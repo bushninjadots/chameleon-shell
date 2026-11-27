@@ -1,4 +1,7 @@
-// polarMath.mjs — pure polar geometry + 170° dynamic quadrant expansion + non-overlapping blueprint callouts.
+// polarMath.mjs — CHAM-20 Mechanical Orbital Dial geometry:
+//   • 4 diagonal quadrants (TL 225° GIT, TR 315° QUICK, BL 135° MEDIA, BR 45° WALL)
+//   • Dynamic 150° active quadrant expansion + physical radial dislocation vectors
+//   • Non-overlapping 45° elbow blueprint callouts anchored outside the dislocated wheel
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
@@ -29,26 +32,33 @@ export function xyToPolar(cx, cy, x, y) {
     return { r: Math.hypot(dx, dy), angle: normAngle(Math.atan2(dy, dx)) };
 }
 
-// Cardinal centers of the 4 spatial quadrants in clockwise screen coordinates:
-//   0 = West  (180° — GIT // REPOS)
-//   3 = North (270° — WALL // THEME)
-//   1 = East  (0°   — QUICK // SYS)
-//   2 = South (90°  — MEDIA // MPRIS)
-const CW_ORDER = [1, 2, 0, 3]; // East (0°), South (90°), West (180°), North (270°)
-const BASE_MID = [180 * DEG, 0, 90 * DEG, 270 * DEG];
+// 4 mechanical diagonal quadrants (screen coords: 0°=East, 90°=South, 180°=West, 270°=North):
+//   0 = Top-Left     (225° — GIT // REPOS)
+//   1 = Top-Right    (315° — QUICK // SYS)
+//   2 = Bottom-Left  (135° — MEDIA // MPRIS)
+//   3 = Bottom-Right ( 45° — WALL // THEME)
+const CW_ORDER = [3, 2, 0, 1]; // BR (45°), BL (135°), TL (225°), TR (315°)
+const BASE_MID = [225 * DEG, 315 * DEG, 135 * DEG, 45 * DEG];
 
-export function quadrantSpan(q) {
-    if (q === 0) return { start: 135 * DEG, end: 225 * DEG, mid: 180 * DEG };
-    if (q === 1) return { start: -45 * DEG, end: 45 * DEG, mid: 0 };
-    if (q === 2) return { start: 45 * DEG, end: 135 * DEG, mid: 90 * DEG };
-    return { start: 225 * DEG, end: 315 * DEG, mid: 270 * DEG };
+export function quadrantMidDeg(q) {
+    return Math.round(BASE_MID[clamp(Math.round(q || 0), 0, 3)] / DEG);
 }
 
-// Dynamic 170° active quadrant expansion: activeQ gets 170°, the 3 inactive quadrants tile the remaining 190° (~63.3° each).
+export function quadrantVector(q) {
+    const rad = BASE_MID[clamp(Math.round(q || 0), 0, 3)];
+    return { x: Math.cos(rad), y: Math.sin(rad), rad: rad };
+}
+
+export function quadrantSpan(q) {
+    const mid = BASE_MID[clamp(Math.round(q || 0), 0, 3)];
+    return { start: mid - 45 * DEG, end: mid + 45 * DEG, mid: mid };
+}
+
+// Dynamic 150° active quadrant expansion vs 3 compact 70° inactive sectors
 export function dynamicQuadrantSpans(activeQ) {
     const qAct = clamp(Math.round(activeQ || 0), 0, 3);
-    const activeArc = 170 * DEG;
-    const inactiveArc = (TAU - activeArc) / 3;
+    const activeArc = 150 * DEG;
+    const inactiveArc = (TAU - activeArc) / 3; // 70° each
     const midAct = BASE_MID[qAct];
     const startAct = midAct - activeArc * 0.5;
     const endAct = midAct + activeArc * 0.5;
@@ -82,42 +92,50 @@ export function dynamicQuadrantAtAngle(rad, activeQ) {
 
 export function quadrantAtAngle(rad) {
     const deg = normAngle(rad) / DEG;
-    if (deg >= 135 && deg < 225) return 0;
-    if (deg >= 45 && deg < 135) return 2;
-    if (deg >= 225 && deg < 315) return 3;
-    return 1;
+    if (deg >= 180 && deg < 270) return 0; // TL
+    if (deg >= 270) return 1;              // TR
+    if (deg >= 90 && deg < 180) return 2;  // BL
+    return 3;                              // BR
 }
 
-// Build evenly separated radial wedges with `gapPx` angular spacing + non-overlapping horizontal callout anchors.
-export function buildWedges(cx, cy, rInner, rOuter, startRad, endRad, count, gapPx, shelfW, canvasH, canvasW) {
+// Build evenly separated radial wedges around a (potentially physically dislocated) deck center (dx, dy)
+// + 45° elbow blueprint callouts guaranteed never to overlap the wheel or each other.
+export function buildWedges(cx, cy, rInner, rOuter, startRad, endRad, count, gapPx, shelfW, canvasH, canvasW, shiftX, shiftY, clearR) {
     const out = [];
     const n = Math.max(0, count);
     if (n === 0 || rOuter <= rInner) return out;
 
+    const sx = shiftX || 0;
+    const sy = shiftY || 0;
+    const dcx = cx + sx;
+    const dcy = cy + sy;
     const totalSpan = endRad - startRad;
     const gapRad = Math.min(totalSpan * 0.06, (gapPx || 6) / Math.max(40, rOuter));
     const step = (totalSpan - gapRad * (n + 1)) / n;
-    const sw = shelfW || 168;
-    const minRowGap = 38;
-    const ch = canvasH || 640;
-    const cw = canvasW || 980;
+    const sw = shelfW || 184;
+    const minRowGap = 40;
+    const ch = canvasH || 760;
+    const cw = canvasW || 1280;
     const rMid = (rInner + rOuter) * 0.5;
+    const safeClear = clearR || (rOuter + 56);
 
     for (let i = 0; i < n; i++) {
         const a0 = startRad + gapRad + i * (step + gapRad);
         const a1 = a0 + Math.max(0.04, step);
         const mid = (a0 + a1) * 0.5;
-        const pMid = polarToXY(cx, cy, rMid, mid);
-        const p0 = polarToXY(cx, cy, rOuter + 3, mid);
-        const p1 = polarToXY(cx, cy, rOuter + 24, mid);
-        // Split top/bottom wedges cleanly left vs right by cos(mid) so callouts fan symmetrically
+        const pMid = polarToXY(dcx, dcy, rMid, mid);
+        const p0 = polarToXY(dcx, dcy, rOuter + 4, mid);
+        const p1 = polarToXY(dcx, dcy, rOuter + 28, mid);
+        // Split callouts cleanly onto the left or right flank of the active quadrant
         const c = Math.cos(mid);
-        const side = Math.abs(c) < 0.02 ? (i < n / 2 ? -1 : 1) : (c >= 0 ? 1 : -1);
+        const side = Math.abs(c) < 0.08 ? (sx < -1 ? -1 : sx > 1 ? 1 : (i < n / 2 ? -1 : 1)) : (c >= 0 ? 1 : -1);
         out.push({
             index: i,
             start: a0,
             end: a1,
             mid: mid,
+            dcx: dcx,
+            dcy: dcy,
             midX: pMid.x,
             midY: pMid.y,
             p0x: p0.x, p0y: p0.y,
@@ -130,14 +148,14 @@ export function buildWedges(cx, cy, rInner, rOuter, startRad, endRad, count, gap
         });
     }
 
-    // Separate vertical label rows independently on left & right sides so horizontal callouts NEVER collide
+    // Separate vertical label rows independently on left & right flanks so callouts never collide
     for (const side of [-1, 1]) {
         const group = [];
         for (let i = 0; i < out.length; i++) if (out[i].side === side) group.push(out[i]);
         if (group.length === 0) continue;
         group.sort((a, b) => a.p2y - b.p2y);
-        const topLim = 34;
-        const botLim = ch - 34;
+        const topLim = 44;
+        const botLim = ch - 44;
         for (let i = 1; i < group.length; i++) {
             if (group[i].p2y - group[i - 1].p2y < minRowGap) {
                 group[i].p2y = group[i - 1].p2y + minRowGap;
@@ -162,14 +180,16 @@ export function buildWedges(cx, cy, rInner, rOuter, startRad, endRad, count, gap
         for (let i = 0; i < group.length; i++) {
             const g = group[i];
             const dyC = g.p2y - cy;
-            const rim = rOuter + 24;
-            const chordX = Math.sqrt(Math.max(0, rim * rim - dyC * dyC));
-            const minOutX = cx + side * Math.max(chordX + 14, Math.abs(g.p0x - cx) + 16);
-            g.p1x = side > 0 ? Math.max(minOutX, g.p0x + 14) : Math.min(minOutX, g.p0x - 14);
+            const chordX = Math.sqrt(Math.max(0, safeClear * safeClear - dyC * dyC));
+            const minOutX = cx + side * Math.max(chordX + 14, Math.abs(g.p0x - cx) + 18);
+            // 45-degree elbow projection
+            const dyElbow = Math.abs(g.p2y - g.p0y);
+            const projX = g.p0x + side * Math.max(18, Math.min(48, dyElbow * 0.7));
+            g.p1x = side > 0 ? Math.max(minOutX, projX) : Math.min(minOutX, projX);
             g.p1y = g.p2y;
-            g.p2x = g.p1x + side * 14;
-            const rawLX = side > 0 ? g.p2x + 5 : g.p2x - 5 - sw;
-            g.labelX = clamp(rawLX, 10, cw - sw - 10);
+            g.p2x = g.p1x + side * 16;
+            const rawLX = side > 0 ? g.p2x + 6 : g.p2x - 6 - sw;
+            g.labelX = clamp(rawLX, 12, cw - sw - 12);
         }
     }
 
@@ -188,13 +208,12 @@ export function wedgeAtAngle(angleRad, wedges) {
     return best;
 }
 
-// Compute normalized 0..1 value along a curved arc slider (startRad..endRad) from polar angle
 export function arcSliderValue(angleRad, startRad, endRad) {
     const span = endRad - startRad;
     if (span <= 0.01) return -1;
     let d = normAngle(angleRad - startRad);
-    if (d > TAU - 0.15) d = 0;
-    if (d > span + 0.15) return -1;
+    if (d > TAU - 0.16) d = 0;
+    if (d > span + 0.16) return -1;
     return clamp(d / span, 0, 1);
 }
 
@@ -211,6 +230,30 @@ export function sparklinePoints(cx, cy, rBase, rAmp, startRad, endRad, values) {
         const norm = clamp((Number(arr[i]) || 0) / peak, 0, 1);
         const pt = polarToXY(cx, cy, rBase + norm * rAmp, rad);
         out.push({ x: pt.x, y: pt.y, value: norm, angle: rad });
+    }
+    return out;
+}
+
+// Smoothly resample 32 cava spectrum bins into N (e.g. 120) full-360° perimeter bars
+export function resampleSpectrum360(rawBins, count) {
+    const n = Math.max(16, count || 120);
+    const out = new Array(n);
+    const src = Array.isArray(rawBins) && rawBins.length > 0 ? rawBins : null;
+    if (!src) {
+        for (let i = 0; i < n; i++) out[i] = 0;
+        return out;
+    }
+    const m = src.length;
+    // Mirror low→high around the circle so bass clusters cleanly at the bottom quadrants and highs at the top
+    for (let i = 0; i < n; i++) {
+        const half = n * 0.5;
+        const distFromBot = Math.abs(((i + n * 0.75) % n) - half) / half; // 0 at bottom (90°), 1 at top (270°)
+        const f = clamp(distFromBot, 0, 1) * (m - 1);
+        const i0 = Math.floor(f);
+        const i1 = Math.min(m - 1, i0 + 1);
+        const frac = f - i0;
+        const v = (Number(src[i0]) || 0) * (1 - frac) + (Number(src[i1]) || 0) * frac;
+        out[i] = clamp(v, 0, 1);
     }
     return out;
 }

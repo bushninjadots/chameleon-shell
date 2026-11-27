@@ -168,6 +168,12 @@ Singleton {
             bottomRightGraph: "wallpapers-theme"
         },
         activeQuadrant: 0,
+        visualizer360: true,
+        showGrid: true,
+        scale: 1.0,
+        thickness: 1.5,
+        backdropOpacity: 0.88,
+        dislocationPx: 32,
         repos: [
             { slug: "bushninjadots/chameleon-shell", path: "~/.config/quickshell/chameleon" },
             { slug: "bushninjadots/geo-lidar", path: "~/Projects/geo-lidar" }

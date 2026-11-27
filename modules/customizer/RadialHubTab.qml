@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
+// RadialHubTab — CHAM-20 Mechanical Orbital Dial & Sector Options.
 ColumnLayout {
     id: tab
     required property var ctx
@@ -11,42 +12,111 @@ ColumnLayout {
     spacing: 7
 
     readonly property var rcfg: ShellState.radial || ShellState.defaultRadial
+    readonly property var hde: (ShellState.hypr && ShellState.hypr.decoration) || ({})
     readonly property var modeOpts: [
         { v: "projects-github", t: "GIT" },
-        { v: "music", t: "MUSIC" },
+        { v: "quick-settings", t: "QUICK" },
+        { v: "music", t: "MEDIA" },
         { v: "wallpapers-theme", t: "WALL" },
-        { v: "folders", t: "DIRS" },
-        { v: "quick-settings", t: "QUICK" }
+        { v: "folders", t: "DIRS" }
     ]
 
+    // ── 1. CHAM-20 MECHANICAL DIAL OPTIONS ──
     CustomizerCard {
-        title: "INTERCHANGEABLE RADIAL HUB"
-        badge: Ui.radialOpen ? "OPEN" : "READY"
+        title: "MECHANICAL DIAL OPTIONS (CHAM-20)"
+        badge: Ui.radialOpen ? "LIVE" : "READY"
 
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             CustomizerChoice {
-                text: Ui.radialOpen ? "◎ CLOSE RADIAL HUB" : "◎ OPEN RADIAL HUB"
+                text: Ui.radialOpen ? "◎ CLOSE ORBITAL DIAL" : "◎ OPEN ORBITAL DIAL"
                 active: Ui.radialOpen
                 onPicked: Ui.radialOpen = !Ui.radialOpen
             }
             CustomizerChoice {
-                text: "↺ REFRESH DATA"
-                Layout.fillWidth: false; implicitWidth: 108
-                onPicked: { GitHubService.refresh(true); FolderService.refresh() }
+                text: "↺ REFRESH"
+                Layout.fillWidth: false; implicitWidth: 86
+                onPicked: { GitHubService.refresh(true); FolderService.refresh(); WallpaperService.scan() }
             }
         }
-        CustomizerLabel {
-            text: "IPC: qs ipc -p ~/.config/quickshell/chameleon call cfg toggleRadialHub · Scroll spins active quadrant; keys 1–4 switch slots; type to search."
-            color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; wrapMode: Text.Wrap; Layout.fillWidth: true
+
+        RowLayout {
+            Layout.fillWidth: true; spacing: 10
+            TacticalToggle {
+                label: "VISUALIZER 360"
+                checked: tab.rcfg.visualizer360 !== false
+                onToggled: on => ShellState.set("radial", "visualizer360", on)
+            }
+            TacticalToggle {
+                label: "CALIBRATION GRID"
+                checked: tab.rcfg.showGrid !== false
+                onToggled: on => ShellState.set("radial", "showGrid", on)
+            }
         }
+
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            ParametricSlider {
+                Layout.fillWidth: true; label: "DIAL SCALE"; from: 0.72; to: 1.25; step: 0.02
+                value: Number(tab.rcfg.scale) || 1.0
+                onMoved: v => ShellState.set("radial", "scale", Math.round(v * 100) / 100)
+            }
+            ParametricSlider {
+                Layout.fillWidth: true; label: "THICKNESS"; from: 0.8; to: 3.0; step: 0.1; unit: "px"; displayScale: 1
+                value: Number(tab.rcfg.thickness) || 1.5
+                onMoved: v => ShellState.set("radial", "thickness", Math.round(v * 10) / 10)
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            ParametricSlider {
+                Layout.fillWidth: true; label: "OPACITY"; from: 0.40; to: 0.98; step: 0.02
+                value: tab.rcfg.backdropOpacity !== undefined ? Number(tab.rcfg.backdropOpacity) : 0.88
+                onMoved: v => ShellState.set("radial", "backdropOpacity", Math.round(v * 100) / 100)
+            }
+            ParametricSlider {
+                Layout.fillWidth: true; label: "DISLOCATION"; from: 0; to: 44; step: 2; unit: "px"; displayScale: 1
+                value: tab.rcfg.dislocationPx !== undefined ? Number(tab.rcfg.dislocationPx) : 32
+                onMoved: v => ShellState.set("radial", "dislocationPx", v)
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            ParametricSlider {
+                Layout.fillWidth: true; label: "BLUR SIZE"; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
+                value: tab.hde.blur_size !== undefined ? Number(tab.hde.blur_size) : 6
+                onMoved: v => Hypr.setHyprOption("decoration.blur_size", v)
+            }
+            ParametricSlider {
+                Layout.fillWidth: true; label: "BLUR PASSES"; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
+                value: tab.hde.blur_passes !== undefined ? Number(tab.hde.blur_passes) : 2
+                onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v)
+            }
+        }
+
+        CustomizerLabel { text: "QUICK VISUAL PRESETS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 3
+            CustomizerChoice { text: "COCKPIT"; onPicked: ShellState.applyPreset("cyber-cockpit") }
+            CustomizerChoice { text: "TACTICAL"; onPicked: ShellState.applyPreset("tactical-cockpit") }
+            CustomizerChoice { text: "HUD MAX"; onPicked: ShellState.applyPreset("hud-max") }
+            CustomizerChoice { text: "WHISPER"; onPicked: ShellState.applyPreset("whisper-minimal") }
+            CustomizerChoice { text: "MONO"; onPicked: ShellState.applyPreset("monochrome-wireframe") }
+        }
+    }
+
+    // ── 2. INTERCHANGEABLE DIAGONAL SECTORS ──
+    CustomizerCard {
+        title: "SECTOR ASSIGNMENTS"
+        badge: "4 QUADRANTS"
+        open: false
 
         Repeater {
             model: [
-                { k: "leftFan", t: "Q1 // LEFT FAN" },
-                { k: "rightActions", t: "Q2 // RIGHT ACTIONS" },
-                { k: "bottomArcs", t: "Q3 // BOTTOM ARCS" },
-                { k: "bottomRightGraph", t: "Q4 // TOP GRAPH" }
+                { k: "leftFan", t: "Q1 // TOP-LEFT (225°)" },
+                { k: "rightActions", t: "Q2 // TOP-RIGHT (315°)" },
+                { k: "bottomArcs", t: "Q3 // BOTTOM-LEFT (135°)" },
+                { k: "bottomRightGraph", t: "Q4 // BOTTOM-RIGHT (45°)" }
             ]
             ColumnLayout {
                 id: qrow
@@ -62,9 +132,11 @@ ColumnLayout {
         }
     }
 
+    // ── 3. GITHUB & LOCAL REPOS ──
     CustomizerCard {
         title: "GITHUB & LOCAL REPOS"
         badge: ((tab.rcfg && tab.rcfg.repos) || []).length + " REPOS"
+        open: false
 
         Repeater {
             model: (tab.rcfg && tab.rcfg.repos) || []
@@ -110,9 +182,11 @@ ColumnLayout {
         }
     }
 
+    // ── 4. PINNED FOLDERS ──
     CustomizerCard {
         title: "PINNED FOLDERS"
         badge: ((tab.rcfg && tab.rcfg.folders) || []).length + " DIRS"
+        open: false
 
         Repeater {
             model: (tab.rcfg && tab.rcfg.folders) || []

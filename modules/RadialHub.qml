@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -12,14 +13,15 @@ import "../components/radial/polarMath.mjs" as PM
 import "../components/radial/polarMotion.mjs" as PMot
 import "../components/radial/polarPaint.mjs" as PP
 
-// RadialHub (CHAM-19 Overhaul) — Precision Hardware Spatial Instrument.
-//   • Full-screen 0.34 dim scrim + r=250px matte carbon backing disc (zero text bleed over windows)
-//   • Dynamic 170° active quadrant expansion vs 3 compact ~63° inactive tabs (double hit area, unclipped labels)
-//   • Purpose-built quadrant visuals:
-//       - Q1 GIT//REPOS: Repo cards (+dirty/↑ahead/PR/CI dot) + PULL / TERM / GITHUB / REFRESH / RELOAD
-//       - Q2 QUICK//SYS: Interactive curved VOL & BRI arc drag-sliders + Wi-Fi/BT/DND/HYPR LAYOUT/Lock
-//       - Q3 MEDIA//MPRIS: Circular album art in center core + progress ring + live cava radial bars + big controls
-//       - Q4 WALL//THEME: Live wallpaper thumbnails along curved fan + 5 live Matugen extracted color dots
+// RadialHub (CHAM-20) — Transforming Mechanical Orbital Dial.
+//   • Full-screen calibration HUD backdrop: 0.50 dark tint + 64px crosshair grid + HORIZON // 1PX & SYS.DIAGNOSTIC vernier rails
+//   • 360-degree outer perimeter audio visualizer ring (120 kinetic bars, strictly refcounted on visibility)
+//   • Spring-damper physical quadrant dislocation (stiffness=180, damping=15, mass=1) + glowing SLIDE_ACTUATOR rails
+//   • 4 Diagonal Mechanical Sectors:
+//       - Q0 (TL 225°): GIT // REPOS   (stacked repo cards + CI pulse + 14-day sparkline + action spokes)
+//       - Q1 (TR 315°): QUICK // SYS   (concentric VOL & BRI radial arc drag/scroll sliders + layout/radio toggles)
+//       - Q2 (BL 135°): MEDIA // MPRIS (counter-rotating optical CD hub + album art + radial EQ fins + big controls)
+//       - Q3 (BR  45°): WALL // THEME  (curved orbital wallpaper thumbnails + 5 live Matugen swatch dots)
 Scope {
     id: root
 
@@ -38,8 +40,16 @@ Scope {
         "quick-settings": "QUICK"
     })
 
-    readonly property real hubW: 980
-    readonly property real hubH: 640
+    // Live CHAM-20 dial parameters from ShellState.radial
+    readonly property bool vis360: rcfg.visualizer360 !== false
+    readonly property bool showGrid: rcfg.showGrid !== false
+    readonly property real dialScale: Math.max(0.72, Math.min(1.25, Number(rcfg.scale) || 1.0))
+    readonly property real strokeWidth: Math.max(0.8, Math.min(3.5, Number(rcfg.thickness) || 1.5))
+    readonly property real backdropOpacity: Math.max(0.35, Math.min(0.98, Number(rcfg.backdropOpacity) || 0.88))
+    readonly property real dislocationTarget: Math.max(0, Math.min(48, rcfg.dislocationPx !== undefined ? Number(rcfg.dislocationPx) : 32))
+
+    readonly property real hubW: 1240
+    readonly property real hubH: 820
     readonly property real cx: hubW * 0.5
     readonly property real cy: hubH * 0.5
 
@@ -47,16 +57,20 @@ Scope {
     property int pendingQuadrant: -1
     property int selectedIndex: 0
     property bool pointerInOuter: false
+    property real lastPtrX: hubW * 0.5
+    property real lastPtrY: hubH * 0.5
     property string draggingSlider: ""      // "" | "vol" | "bri"
     property string query: ""
     property var launcherUsage: ({})
 
-    // Motion states (zero idle burn: animTimer stops when settled)
+    // Multi-force kinetic solver states (zero idle burn: animTimer stops when settled & silent)
     property real apertureRaw: 0
     property real apertureEased: 0
     property var bloomState: PMot.createBloom()
     property var wheelState: PMot.createWheelState()
     property var reticleState: PMot.createReticle(PM.quadrantSpan(0).mid)
+    property var dislocState: PMot.createDislocation()
+    property var orbitState: PMot.createOrbitState()
 
     readonly property string activeMode: {
         const sl = (rcfg && rcfg.slots) || {}
@@ -67,8 +81,15 @@ Scope {
         const ps = Mpris.players.values
         return ps.find(p => p.isPlaying) || ps[0] || null
     }
-    readonly property bool needsSpectrum: Ui.radialOpen && !searchActive && activeMode === "music" && player !== null && player.isPlaying
+    readonly property bool mediaPlaying: player !== null && Boolean(player.isPlaying)
+    readonly property bool needsSpectrum: Ui.radialOpen && (vis360 || (!searchActive && activeMode === "music"))
     readonly property var dynamicSpans: PM.dynamicQuadrantSpans(activeQuadrant)
+
+    // Dislocated active deck center in stage coords
+    readonly property real actDislocPx: searchActive ? 0 : ((dislocState.offsets[activeQuadrant] || 0) * apertureEased * dialScale)
+    readonly property var actVec: PM.quadrantVector(activeQuadrant)
+    readonly property real deckCx: cx + actVec.x * actDislocPx
+    readonly property real deckCy: cy + actVec.y * actDislocPx
 
     // Share Launcher.qml's state/launcher.json frecency
     FileView {
@@ -118,6 +139,7 @@ Scope {
                 root.selectedIndex = 0
                 root.pointerInOuter = false
                 root.bloomState = PMot.triggerBloom()
+                root.dislocState = PMot.createDislocation()
                 root.reticleState = PMot.snapReticle(root.reticleState, PM.quadrantSpan(root.activeQuadrant).mid)
                 animTimer.start()
                 keyCatcher.forceActiveFocus()
@@ -231,25 +253,25 @@ Scope {
         if (m === "projects-github") {
             const out = []
             const rps = GitHubService.repos || []
-            for (let i = 0; i < Math.min(3, rps.length); i++) {
+            for (let i = 0; i < Math.min(2, rps.length); i++) {
                 const r = rps[i]
-                const tag = (r.branch || "main") + (r.dirtyCount > 0 ? " ~" + r.dirtyCount : " CLEAN") + (r.unpushedCount > 0 ? " ↑" + r.unpushedCount : "") + (r.openPRs > 0 ? " PR:" + r.openPRs : "")
-                out.push({ kind: "repo", label: r.name.toUpperCase(), sub: tag, ciStatus: r.ciStatus || "success", alert: r.ciStatus === "failure", nominal: r.ciStatus === "success", repo: r })
+                const tag = (r.branch || "main") + (r.dirtyCount > 0 ? " ~" + r.dirtyCount + " DIRTY" : " CLEAN") + (r.unpushedCount > 0 ? " ↑" + r.unpushedCount : "") + (r.openPRs > 0 ? " PR:" + r.openPRs : "")
+                out.push({ kind: "repo", glyph: "⎇", label: r.name.toUpperCase() + "/", sub: tag, ciStatus: r.ciStatus || "success", alert: r.ciStatus === "failure", nominal: r.ciStatus === "success", repo: r })
             }
             const primaryRepo = rps.length > 0 ? rps[0] : null
             if (primaryRepo) {
-                out.push({ kind: "cmd", label: "GIT PULL", sub: primaryRepo.name.toUpperCase(), cmdId: "git-pull", repo: primaryRepo })
-                out.push({ kind: "cmd", label: "GITHUB WEB", sub: primaryRepo.slug || "BROWSER", cmdId: "git-web", repo: primaryRepo })
+                out.push({ kind: "cmd", glyph: "⚡", label: "BUILD // CHECK", sub: primaryRepo.name.toUpperCase(), cmdId: "git-term", repo: primaryRepo })
+                out.push({ kind: "cmd", glyph: "↓", label: "GIT PULL", sub: primaryRepo.branch || "MAIN", cmdId: "git-pull", repo: primaryRepo })
+                out.push({ kind: "cmd", glyph: "↗", label: "GITHUB WEB", sub: primaryRepo.slug || "PULL_REQUESTS", cmdId: "git-web", repo: primaryRepo })
             }
-            out.push({ kind: "cmd", label: "REFRESH GIT", sub: "POLL REPOS", cmdId: "refresh-git" })
-            out.push({ kind: "cmd", label: "RELOAD HYPR", sub: "COMPOSITOR", cmdId: "reload" })
+            out.push({ kind: "cmd", glyph: "↻", label: "RELOAD HYPR", sub: "COMPOSITOR", cmdId: "reload" })
             return out.slice(0, 6)
         }
         if (m === "music") {
             const p = root.player
             return [
                 { kind: "music", glyph: "⏮", label: "PREV TRACK", sub: "SKIP BACK", action: "prev" },
-                { kind: "music", glyph: p && p.isPlaying ? "⏸" : "▶", label: p && p.isPlaying ? "PAUSE" : "PLAY", sub: p ? (p.trackArtist || p.trackTitle || "MEDIA").slice(0, 18).toUpperCase() : "NO PLAYER", nominal: Boolean(p && p.isPlaying), action: "toggle" },
+                { kind: "music", glyph: p && p.isPlaying ? "⏸" : "▶", label: p && p.isPlaying ? "PAUSE" : "PLAY", sub: p ? (p.trackArtist || p.trackTitle || "MEDIA").slice(0, 20).toUpperCase() : "NO PLAYER", nominal: Boolean(p && p.isPlaying), action: "toggle" },
                 { kind: "music", glyph: "⏭", label: "NEXT TRACK", sub: "SKIP AHEAD", action: "next" },
                 { kind: "music", glyph: AudioService.muted ? "🔇" : "🔊", label: AudioService.muted ? "UNMUTE" : "MUTE AUDIO", sub: "VOL " + Math.round(AudioService.volume * 100) + "%", alert: AudioService.muted, action: "mute" },
                 { kind: "music", glyph: "＋", label: "VOLUME +5%", sub: "AUDIO SINK", action: "vol-up" },
@@ -267,7 +289,7 @@ Scope {
                 const nm = p.split("/").pop().replace(/\.[^.]+$/, "").toUpperCase()
                 out.push({ kind: "wallpaper", label: nm.slice(0, 18), sub: p === WallpaperService.current ? "ACTIVE WALL" : "APPLY + MATUGEN", nominal: p === WallpaperService.current, path: p })
             }
-            out.push({ kind: "cmd", label: "ALL WALLS", sub: "OPEN FILMSTRIP", cmdId: "wall" })
+            out.push({ kind: "cmd", glyph: "▦", label: "ALL WALLS", sub: "OPEN FILMSTRIP", cmdId: "wall" })
             return out
         }
         if (m === "folders") {
@@ -275,13 +297,13 @@ Scope {
             const flds = FolderService.entries || []
             for (let i = 0; i < Math.min(4, flds.length); i++) {
                 const f = flds[i]
-                out.push({ kind: "folder", label: f.name.toUpperCase(), sub: (f.recent || []).length + " ITEMS", path: f.expandedPath, folder: f })
+                out.push({ kind: "folder", glyph: "▤", label: f.name.toUpperCase(), sub: (f.recent || []).length + " ITEMS", path: f.expandedPath, folder: f })
             }
             const selF = flds[Math.min(root.selectedIndex, Math.max(0, flds.length - 1))]
             if (selF && selF.recent) {
                 for (let j = 0; j < Math.min(2, selF.recent.length); j++) {
                     const rf = selF.recent[j]
-                    out.push({ kind: "file", label: rf.name.slice(0, 18).toUpperCase(), sub: rf.isDir ? "DIR" : "RECENT", path: rf.path })
+                    out.push({ kind: "file", glyph: "▪", label: rf.name.slice(0, 18).toUpperCase(), sub: rf.isDir ? "DIR" : "RECENT", path: rf.path })
                 }
             }
             return out.slice(0, 6)
@@ -292,7 +314,7 @@ Scope {
             { kind: "qs", glyph: "ᛒ", label: NetworkService.btOn ? "BT ON" : "BT OFF", sub: "BLUETOOTH", nominal: NetworkService.btOn, action: "bt" },
             { kind: "qs", glyph: "⊘", label: NotificationService.dnd ? "DND ON" : "DND OFF", sub: "NOTIFICATIONS", alert: NotificationService.dnd, action: "dnd" },
             { kind: "qs", glyph: "⊞", label: "LAYOUT: " + (Hypr.currentLayout === "scrolling" ? "SCROLL" : Hypr.currentLayout.toUpperCase()), sub: layTag, nominal: Hypr.currentLayout === "scrolling", action: "cycle-layout" },
-            { kind: "qs", glyph: "⚙", label: "HYPR ENGINE", sub: "OPEN HYPR TAB", action: "hypr" },
+            { kind: "qs", glyph: "⚙", label: "DIAL & HYPR CFG", sub: "CUSTOMIZER", action: "radial-cfg" },
             { kind: "qs", glyph: "⏻", label: "LOCK SESSION", sub: "HYPRLOCK", action: "lock" }
         ]
     }
@@ -336,6 +358,7 @@ Scope {
             else if (item.action === "bt") NetworkService.setBt(!NetworkService.btOn)
             else if (item.action === "dnd") NotificationService.setDnd(!NotificationService.dnd)
             else if (item.action === "cycle-layout") Hypr.cycleLayout()
+            else if (item.action === "radial-cfg") { Ui.settingsTab = "radial"; Ui.settingsOpen = true }
             else if (item.action === "hypr") { Ui.radialOpen = false; Ui.settingsTab = "hypr"; Ui.settingsOpen = true }
             else if (item.action === "lock") { Ui.radialOpen = false; Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"]) }
             else if (item.action === "cfg") { Ui.radialOpen = false; Ui.settingsOpen = true }
@@ -349,7 +372,10 @@ Scope {
             else if (item.cmdId === "lock") { Ui.radialOpen = false; Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"]) }
             else if (item.cmdId === "reload") { Ui.radialOpen = false; Quickshell.execDetached(["hyprctl", "reload"]) }
             else if (item.cmdId === "refresh-git") GitHubService.refresh(true)
-            else if (item.cmdId === "git-pull" && item.repo) {
+            else if (item.cmdId === "git-term" && item.repo) {
+                Ui.radialOpen = false
+                GitHubService.openRepoTerminal(item.repo.expandedPath || item.repo.path)
+            } else if (item.cmdId === "git-pull" && item.repo) {
                 const p = item.repo.expandedPath || item.repo.path
                 if (p) Quickshell.execDetached(["git", "-C", p, "pull"])
                 GitHubService.refresh(true)
@@ -360,33 +386,39 @@ Scope {
         }
     }
 
-    // Active quadrant separated wedges spanning the full 170° expanded arc
+    // Active quadrant separated wedges centered on the physically dislocated deck
     readonly property var wedges: {
         const items = root.currentItems || []
-        const ap = Math.max(0.01, root.apertureEased)
+        const S = Math.max(0.01, root.apertureEased * root.dialScale)
         const bl = Math.max(0.15, root.bloomState.eased)
-        const rInner = 122 * ap
-        const rOuter = (122 + 114 * bl) * ap
+        const rInner = 120 * S
+        const rOuter = (120 + 106 * bl) * S
+        const clearR = (root.vis360 ? 314 : 268) * S
         if (root.searchActive) {
-            return PM.buildWedges(root.cx, root.cy, rInner, rOuter, -Math.PI * 0.92, Math.PI * 0.92, items.length, 6, 174, root.hubH, root.hubW)
+            return PM.buildWedges(root.cx, root.cy, rInner, rOuter, -Math.PI * 0.92, Math.PI * 0.92, items.length, 6, 184, root.hubH, root.hubW, 0, 0, clearR)
         }
         const sp = root.dynamicSpans[root.activeQuadrant]
-        return PM.buildWedges(root.cx, root.cy, rInner, rOuter, sp.start, sp.end, items.length, 6, 174, root.hubH, root.hubW)
+        const sx = root.actVec.x * root.actDislocPx
+        const sy = root.actVec.y * root.actDislocPx
+        return PM.buildWedges(root.cx, root.cy, rInner, rOuter, sp.start, sp.end, items.length, 6, 184, root.hubH, root.hubW, sx, sy, clearR)
     }
 
-    function applyArcSliderAt(angleRad, forceWhich) {
+    // Concentric radial arc slider mapping (outer = VOL, inner = BRI)
+    function applyConcentricSliderAt(polR, angleRad, forceWhich) {
+        const S = root.apertureEased * root.dialScale
         const sp = root.dynamicSpans[root.activeQuadrant]
-        const a0 = sp.start + 0.09, a1 = sp.end - 0.09, aMid = (a0 + a1) * 0.5, gap = 0.07
-        const vVal = PM.arcSliderValue(angleRad, a0, aMid - gap)
-        const bVal = PM.arcSliderValue(angleRad, aMid + gap, a1)
-        const which = forceWhich || (vVal >= 0 ? "vol" : (bVal >= 0 ? "bri" : ""))
-        if (which === "vol" && vVal >= 0) {
-            AudioService.setVolume(vVal)
+        const a0 = sp.start + 0.10, a1 = sp.end - 0.10
+        const val = PM.arcSliderValue(angleRad, a0, a1)
+        if (val < 0) return ""
+        const rSplit = 101 * S
+        const which = forceWhich || (polR >= rSplit ? "vol" : "bri")
+        if (which === "vol") {
+            AudioService.setVolume(val)
             hubCanvas.requestPaint()
             return "vol"
         }
-        if (which === "bri" && bVal >= 0) {
-            BrightnessService.set(Math.max(0.02, bVal))
+        if (which === "bri") {
+            BrightnessService.set(Math.max(0.02, val))
             hubCanvas.requestPaint()
             return "bri"
         }
@@ -406,8 +438,11 @@ Scope {
             root.bloomState = PMot.stepBloom(root.bloomState, dt)
             root.wheelState = PMot.stepWheel(root.wheelState, dt)
             root.reticleState = PMot.stepReticle(root.reticleState, dt)
+            root.dislocState = PMot.stepDislocation(root.dislocState, root.activeQuadrant, root.dislocationTarget, dt, root.searchActive)
+            root.orbitState = PMot.stepOrbit(root.orbitState, root.mediaPlaying, root.wheelState.velocity, dt)
             hubCanvas.requestPaint()
-            if (!ap.active && !root.bloomState.active && !root.wheelState.active && !root.reticleState.active && !root.needsSpectrum) {
+            const kineticActive = ap.active || root.bloomState.active || root.wheelState.active || root.reticleState.active || root.dislocState.active || root.mediaPlaying
+            if (!kineticActive) {
                 animTimer.stop()
             }
         }
@@ -423,6 +458,11 @@ Scope {
     onWedgesChanged: if (win.visible) hubCanvas.requestPaint()
     onSelectedIndexChanged: if (win.visible) hubCanvas.requestPaint()
     onActiveModeChanged: if (win.visible) hubCanvas.requestPaint()
+    onDialScaleChanged: if (win.visible) hubCanvas.requestPaint()
+    onStrokeWidthChanged: if (win.visible) hubCanvas.requestPaint()
+    onBackdropOpacityChanged: if (win.visible) hubCanvas.requestPaint()
+    onVis360Changed: if (win.visible) hubCanvas.requestPaint()
+    onDislocationTargetChanged: if (win.visible) { animTimer.start(); hubCanvas.requestPaint() }
 
     Connections {
         target: ShellState
@@ -460,43 +500,148 @@ Scope {
 
         HyprlandFocusGrab {
             windows: [win]
-            active: Ui.radialOpen
-            onCleared: Ui.radialOpen = false
+            active: Ui.radialOpen && !Ui.settingsOpen
+            onCleared: if (!Ui.settingsOpen) Ui.radialOpen = false
         }
 
-        // Full-screen subtle 0.34 dark backdrop dim so the instrument pops cleanly over any terminal/editor
+        // ── 1. GLOBAL HUD BACKDROP: 0.50 DIM + 64px CROSSHAIR CALIBRATION GRID + HORIZON RAILS ──
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.36 * root.apertureEased)
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52 * root.apertureEased)
             MouseArea {
                 anchors.fill: parent
                 onClicked: Ui.radialOpen = false
             }
         }
 
-        // Centered 980×640 polar instrument stage
+        // Hardware-accelerated 64px calibration grid + intersection crosshairs (+) + edge horizon ticks
+        Shape {
+            visible: root.showGrid && root.apertureEased > 0.1
+            anchors.fill: parent
+            opacity: root.apertureEased
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.08)
+                strokeWidth: 1
+                PathSvg {
+                    path: {
+                        const w = Math.round(win.width), h = Math.round(win.height)
+                        if (w <= 0 || h <= 0) return ""
+                        const p = []
+                        for (let x = 64; x < w; x += 64) p.push("M" + (x + 0.5) + ",24V" + (h - 24))
+                        for (let y = 64; y < h; y += 64) p.push("M0," + (y + 0.5) + "H" + w)
+                        return p.join("")
+                    }
+                }
+            }
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.22)
+                strokeWidth: 1
+                PathSvg {
+                    path: {
+                        const w = Math.round(win.width), h = Math.round(win.height)
+                        if (w <= 0 || h <= 0) return ""
+                        const p = ["M0,22.5H" + w, "M0," + (h - 22.5) + "H" + w]
+                        // Crosshairs (+) at every 128px grid intersection
+                        for (let x = 128; x < w; x += 128) {
+                            for (let y = 128; y < h; y += 128) {
+                                p.push("M" + (x - 3.5) + "," + (y + 0.5) + "H" + (x + 4.5))
+                                p.push("M" + (x + 0.5) + "," + (y - 3.5) + "V" + (y + 4.5))
+                            }
+                        }
+                        // Edge vernier ticks along top & bottom calibration horizons
+                        for (let x = 0; x <= w; x += 16) {
+                            const maj = (x % 64 === 0)
+                            p.push("M" + (x + 0.5) + ",22.5V" + (maj ? 15 : 19))
+                            p.push("M" + (x + 0.5) + "," + (h - 22.5) + "V" + (h - (maj ? 15 : 19)))
+                        }
+                        return p.join("")
+                    }
+                }
+            }
+        }
+
+        // Top Calibration Horizon Rail (HORIZON // 1PX  <->  SYS.DIAGNOSTIC)
+        Item {
+            visible: root.showGrid && root.apertureEased > 0.25
+            opacity: root.apertureEased
+            anchors { top: parent.top; left: parent.left; right: parent.right }
+            height: 22
+            Row {
+                anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                Mono { text: "HORIZON // 1PX"; color: Theme.signal }
+                Mono { text: "ORBITAL DIAL // CHAM-20"; color: Theme.textSecondary }
+                Mono { text: "XP:0000 .. XP:" + Math.round(win.width); color: Theme.muted; font.weight: Font.Medium }
+            }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                Mono { text: "SYS.DIAGNOSTIC"; color: Theme.nominal }
+                Mono { text: "SCALE " + Math.round(root.dialScale * 100) + "% · STROKE " + root.strokeWidth.toFixed(1) + "PX · VIS360:" + (root.vis360 ? "ON" : "OFF"); color: Theme.muted; font.weight: Font.Medium }
+            }
+        }
+
+        // Bottom Calibration Horizon Rail (Active Slide Actuator + Quick SYS.CFG Toggle)
+        Item {
+            visible: root.showGrid && root.apertureEased > 0.25
+            opacity: root.apertureEased
+            anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+            height: 22
+            Row {
+                anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                Mono { text: "0" + (root.activeQuadrant + 1) + " // SLIDE_ACTUATOR"; color: Theme.signal }
+                Mono { text: "+" + Math.round(root.actDislocPx) + "PX @ " + PM.quadrantMidDeg(root.activeQuadrant) + "°"; color: Theme.textSecondary }
+                Mono { text: "LAYOUT: " + Hypr.currentLayout.toUpperCase(); color: Theme.nominal }
+            }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                Mono { text: "SCROLL: SPIN · 1–6: RUN · SPACE: SWAP · TYPE: SEARCH · ESC: CLOSE"; color: Theme.muted; font.weight: Font.Medium }
+                Rectangle {
+                    width: cfgBtn.implicitWidth + 12; height: 16
+                    color: cfgMa.containsMouse ? Theme.signal : Theme.surface
+                    border.width: 1; border.color: Theme.signal
+                    Mono { id: cfgBtn; anchors.centerIn: parent; text: "⚙ DIAL CFG"; color: cfgMa.containsMouse ? Theme.base : Theme.signal }
+                    MouseArea { id: cfgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { Ui.settingsTab = "radial"; Ui.settingsOpen = !Ui.settingsOpen } }
+                }
+            }
+        }
+
+        // ── 2. CENTERED MECHANICAL ORBITAL DIAL STAGE ───────────────────────────────────────────
         Item {
             id: stage
             width: root.hubW
             height: root.hubH
             anchors.centerIn: parent
 
-            // Unmodified wheel spins active fan with OutQuint heavy friction
+            // Unmodified wheel: adjusts VOL/BRI when hovering over concentric arc sliders, else spins active sector with OutQuint inertia
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: (e) => {
+                    const dir = e.angleDelta.y > 0 ? 1 : -1
+                    if (!root.searchActive && root.activeMode === "quick-settings") {
+                        const pol = PM.xyToPolar(root.deckCx, root.deckCy, root.lastPtrX, root.lastPtrY)
+                        const S = root.apertureEased * root.dialScale
+                        if (pol.r >= 82 * S && pol.r <= 118 * S) {
+                            if (pol.r >= 101 * S) AudioService.setVolume(Math.max(0, Math.min(1, AudioService.volume + dir * 0.05)))
+                            else BrightnessService.set(Math.max(0.02, Math.min(1, BrightnessService.brightness + dir * 0.05)))
+                            hubCanvas.requestPaint()
+                            return
+                        }
+                    }
                     const n = root.currentItems.length
                     if (n <= 0) return
-                    const dir = e.angleDelta.y > 0 ? -1 : 1
-                    root.selectedIndex = (root.selectedIndex + dir + n) % n
-                    root.wheelState = PMot.kickWheel(root.wheelState, dir * 0.42)
+                    const step = dir > 0 ? -1 : 1
+                    root.selectedIndex = (root.selectedIndex + step + n) % n
+                    root.wheelState = PMot.kickWheel(root.wheelState, step * 0.45)
                     const wd = root.wedges[root.selectedIndex]
                     if (wd) root.reticleState = PMot.snapReticle(root.reticleState, wd.mid)
                     animTimer.start()
                 }
             }
 
-            // Spatial hover, curved arc slider dragging & click surface
+            // Spatial hover, concentric arc slider dragging & click surface
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
@@ -505,31 +650,34 @@ Scope {
 
                 onPressed: (e) => {
                     if (e.button !== Qt.LeftButton) return
-                    const pol = PM.xyToPolar(root.cx, root.cy, e.x, e.y)
-                    const rCore = 80 * root.apertureEased
-                    const rInner = 122 * root.apertureEased
-                    if (!root.searchActive && root.activeMode === "quick-settings" && pol.r >= rCore + 2 && pol.r <= rInner - 2) {
-                        const hit = root.applyArcSliderAt(pol.angle, "")
+                    const polD = PM.xyToPolar(root.deckCx, root.deckCy, e.x, e.y)
+                    const S = root.apertureEased * root.dialScale
+                    if (!root.searchActive && root.activeMode === "quick-settings" && polD.r >= 82 * S && polD.r <= 118 * S) {
+                        const hit = root.applyConcentricSliderAt(polD.r, polD.angle, "")
                         if (hit) { root.draggingSlider = hit; return }
                     }
                 }
                 onReleased: { root.draggingSlider = "" }
 
                 onPositionChanged: (e) => {
-                    const pol = PM.xyToPolar(root.cx, root.cy, e.x, e.y)
+                    root.lastPtrX = e.x
+                    root.lastPtrY = e.y
+                    const S = root.apertureEased * root.dialScale
+                    const polD = PM.xyToPolar(root.deckCx, root.deckCy, e.x, e.y)
                     if (root.draggingSlider !== "") {
-                        root.applyArcSliderAt(pol.angle, root.draggingSlider)
+                        root.applyConcentricSliderAt(polD.r, polD.angle, root.draggingSlider)
                         return
                     }
-                    const rCore = 80 * root.apertureEased
-                    const rInner = 120 * root.apertureEased
-                    root.pointerInOuter = pol.r >= rInner && pol.r <= 252
-                    if (pol.r < rCore) {
+                    const polC = PM.xyToPolar(root.cx, root.cy, e.x, e.y)
+                    const rCore = 80 * S
+                    const rInner = 118 * S
+                    root.pointerInOuter = (polD.r >= rInner && polD.r <= 258 * S)
+                    if (polC.r < rCore) {
                         dwellTimer.stop(); root.pendingQuadrant = -1
                         return
                     }
                     if (!root.searchActive) {
-                        const q = PM.dynamicQuadrantAtAngle(pol.angle, root.activeQuadrant)
+                        const q = PM.dynamicQuadrantAtAngle(polC.angle, root.activeQuadrant)
                         if (q !== root.activeQuadrant) {
                             if (root.pendingQuadrant !== q) {
                                 root.pendingQuadrant = q
@@ -540,8 +688,8 @@ Scope {
                             dwellTimer.stop(); root.pendingQuadrant = -1
                         }
                     }
-                    if (pol.r >= rInner) {
-                        const wi = PM.wedgeAtAngle(pol.angle, root.wedges)
+                    if (polD.r >= rInner) {
+                        const wi = PM.wedgeAtAngle(polD.angle, root.wedges)
                         if (wi >= 0 && wi !== root.selectedIndex) {
                             root.selectedIndex = wi
                             const wd = root.wedges[wi]
@@ -552,9 +700,11 @@ Scope {
                 }
                 onClicked: (e) => {
                     if (root.draggingSlider !== "") return
-                    const pol = PM.xyToPolar(root.cx, root.cy, e.x, e.y)
-                    if (pol.r > 258 && !root.pointerInOuter) { Ui.radialOpen = false; return }
-                    if (pol.r >= 120 * root.apertureEased && root.selectedItem) {
+                    const S = root.apertureEased * root.dialScale
+                    const polC = PM.xyToPolar(root.cx, root.cy, e.x, e.y)
+                    const polD = PM.xyToPolar(root.deckCx, root.deckCy, e.x, e.y)
+                    if (polC.r > 325 * S && !root.pointerInOuter) { Ui.radialOpen = false; return }
+                    if (polD.r >= 118 * S && root.selectedItem) {
                         root.executeItem(root.selectedItem, e.button === Qt.RightButton)
                     }
                 }
@@ -621,7 +771,7 @@ Scope {
                 }
             }
 
-            // Precision polar canvas
+            // 3D Layered Mechanical Canvas + 360° Perimeter Visualizer
             Canvas {
                 id: hubCanvas
                 anchors.fill: parent
@@ -636,8 +786,14 @@ Scope {
                     PP.paintRadialHub(getContext("2d"), width, height, {
                         aperture: root.apertureEased,
                         bloom: root.bloomState.eased,
+                        scale: root.dialScale,
+                        thickness: root.strokeWidth,
+                        backdropOpacity: root.backdropOpacity,
+                        visualizer360: root.vis360,
                         activeQuadrant: root.activeQuadrant,
                         activeMode: root.activeMode,
+                        dislocationOffsets: root.dislocState.offsets,
+                        orbit: root.orbitState,
                         wedges: root.wedges,
                         items: root.currentItems,
                         selectedIndex: root.selectedIndex,
@@ -666,7 +822,7 @@ Scope {
                 }
             }
 
-            // Compact inactive quadrant tab tags (3 × ~63° tabs; active quadrant uses the full 170° track!)
+            // Compact Inactive Quadrant Sector Tabs (3 × 70°)
             Repeater {
                 model: 4
                 Item {
@@ -675,7 +831,7 @@ Scope {
                     readonly property string slotMode: ((root.rcfg && root.rcfg.slots) || {})[root.slotKeys[index]] || "projects-github"
                     readonly property bool isAct: root.activeQuadrant === index && !root.searchActive
                     readonly property var sp: root.dynamicSpans[index]
-                    readonly property var pt: PM.polarToXY(root.cx, root.cy, 101 * root.apertureEased, sp.mid)
+                    readonly property var pt: PM.polarToXY(root.cx, root.cy, 102 * root.apertureEased * root.dialScale, sp.mid)
                     visible: root.apertureEased > 0.45 && !root.searchActive && !isAct
                     x: Math.round(pt.x - lbl.implicitWidth / 2)
                     y: Math.round(pt.y - lbl.implicitHeight / 2)
@@ -683,35 +839,53 @@ Scope {
                         id: lbl
                         text: root.modeLabels[qHint.slotMode] || ""
                         color: Theme.textSecondary
-                        opacity: 0.72
+                        opacity: 0.78
                     }
                 }
             }
 
-            // Quick-Settings Arc Slider Readout Tags (VOL% & BRI%)
+            // Mechanical Dislocation Rail Micro-Tag ("01 // SLIDE_ACTUATOR")
+            Rectangle {
+                visible: !root.searchActive && root.actDislocPx > 14 && root.apertureEased > 0.6
+                readonly property var pt: PM.polarToXY(root.cx, root.cy, 96 * root.apertureEased * root.dialScale, root.actVec.rad)
+                x: Math.round(pt.x - width / 2)
+                y: Math.round(pt.y - height / 2)
+                width: actTag.implicitWidth + 8
+                height: 14
+                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
+                border.width: 1
+                border.color: Theme.signal
+                Mono {
+                    id: actTag
+                    anchors.centerIn: parent
+                    text: "0" + (root.activeQuadrant + 1) + " // ACTUATOR"
+                    color: Theme.signal
+                    font.pixelSize: Theme.sizeXs - 1
+                }
+            }
+
+            // Concentric VOL & BRI Arc Readout Badges for Q1 (QUICK // SYS)
             Item {
                 visible: root.apertureEased > 0.5 && !root.searchActive && root.activeMode === "quick-settings"
+                readonly property real sc: root.apertureEased * root.dialScale
                 readonly property var sp: root.dynamicSpans[root.activeQuadrant]
-                readonly property real a0: sp.start + 0.09
-                readonly property real a1: sp.end - 0.09
-                readonly property real aMid: (a0 + a1) * 0.5
-                readonly property var pVol: PM.polarToXY(root.cx, root.cy, 100 * root.apertureEased, (a0 + aMid - 0.07) * 0.5)
-                readonly property var pBri: PM.polarToXY(root.cx, root.cy, 100 * root.apertureEased, (aMid + 0.07 + a1) * 0.5)
+                readonly property var pVol: PM.polarToXY(root.deckCx, root.deckCy, 108 * sc, sp.start + 0.34)
+                readonly property var pBri: PM.polarToXY(root.deckCx, root.deckCy, 94 * sc, sp.end - 0.34)
                 Rectangle {
                     x: Math.round(parent.pVol.x - width / 2); y: Math.round(parent.pVol.y - height / 2)
                     width: vTxt.implicitWidth + 8; height: 15
-                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92); border.width: 1; border.color: AudioService.muted ? Theme.warning : Theme.signal
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94); border.width: 1; border.color: AudioService.muted ? Theme.warning : Theme.signal
                     Mono { id: vTxt; anchors.centerIn: parent; text: "VOL " + Math.round(AudioService.volume * 100) + "%"; color: AudioService.muted ? Theme.warning : Theme.text; font.pixelSize: Theme.sizeXs - 1 }
                 }
                 Rectangle {
                     x: Math.round(parent.pBri.x - width / 2); y: Math.round(parent.pBri.y - height / 2)
                     width: bTxt.implicitWidth + 8; height: 15
-                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92); border.width: 1; border.color: Theme.nominal
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94); border.width: 1; border.color: Theme.nominal
                     Mono { id: bTxt; anchors.centerIn: parent; text: "BRI " + Math.round(BrightnessService.brightness * 100) + "%"; color: Theme.text; font.pixelSize: Theme.sizeXs - 1 }
                 }
             }
 
-            // Inside-Wedge Purpose-Built Content: Wallpaper Thumbnails (Q4) OR Large Icon Glyphs (Q2/Q3)
+            // Inside-Wedge Purpose-Built Visuals: Orbital Wallpaper Thumbnails (Q3) + Sector Glyphs (Q0/Q1/Q2)
             Repeater {
                 model: root.currentItems.length
                 Item {
@@ -720,13 +894,14 @@ Scope {
                     readonly property var item: root.currentItems[index] || ({})
                     readonly property var wd: root.wedges[index] || ({ midX: 0, midY: 0, mid: 0 })
                     readonly property bool sel: index === root.selectedIndex
+                    readonly property real sc: root.apertureEased * root.dialScale
                     visible: root.apertureEased > 0.55 && root.bloomState.eased > 0.55
-                    x: Math.round(wd.midX - width / 2)
-                    y: Math.round(wd.midY - height / 2)
-                    width: item.kind === "wallpaper" ? 68 : 34
-                    height: item.kind === "wallpaper" ? 42 : 26
+                    x: Math.round(wd.midX + (sel ? Math.cos(wd.mid) * 4 * sc : 0) - width / 2)
+                    y: Math.round(wd.midY + (sel ? Math.sin(wd.mid) * 4 * sc : 0) - height / 2)
+                    width: item.kind === "wallpaper" ? Math.round(68 * root.dialScale) : 34
+                    height: item.kind === "wallpaper" ? Math.round(42 * root.dialScale) : 26
 
-                    // Wallpaper live thumbnail card inside the curved wedge
+                    // Orbital wallpaper thumbnail card inside chamfered carriage
                     Rectangle {
                         visible: wVisual.item.kind === "wallpaper" && Boolean(wVisual.item.path)
                         anchors.fill: parent
@@ -751,7 +926,7 @@ Scope {
                         }
                     }
 
-                    // Crisp centered glyph for Media & Quick-Settings wedges
+                    // Crisp centered glyph for GIT / QUICK / MEDIA wedges
                     Mono {
                         visible: Boolean(wVisual.item.glyph) && wVisual.item.kind !== "wallpaper"
                         anchors.centerIn: parent
@@ -762,50 +937,58 @@ Scope {
                 }
             }
 
-            // Crisp Non-Overlapping Horizontal Blueprint Callout Pills ([1]–[6])
+            // Crisp Non-Overlapping 45° Engineering Blueprint Callout Pills ([1]–[6])
             Repeater {
                 model: root.currentItems.length
                 Item {
                     id: callout
                     required property int index
                     readonly property var item: root.currentItems[index] || ({ label: "", sub: "" })
-                    readonly property var wd: root.wedges[index] || ({ labelX: 0, p2y: 0, labelW: 174, side: 1, mid: 0 })
+                    readonly property var wd: root.wedges[index] || ({ labelX: 0, p2y: 0, labelW: 184, side: 1, mid: 0 })
                     readonly property bool sel: index === root.selectedIndex
                     visible: root.apertureEased > 0.5 && root.bloomState.eased > 0.45
                     x: Math.round(wd.labelX)
                     y: Math.round(wd.p2y - height / 2)
                     width: wd.labelW
-                    height: 30
+                    height: 32
 
                     Rectangle {
                         anchors.fill: parent
                         color: callout.sel
                              ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.98)
-                             : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.93)
-                        border.width: 1
+                             : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.94)
+                        border.width: callout.sel ? Math.max(1.5, root.strokeWidth) : 1
                         border.color: callout.item.alert ? Theme.warning
                                     : callout.sel ? Theme.signal
                                     : Theme.hairline
                     }
 
+                    // Crisp corner accent bar on selected callout
+                    Rectangle {
+                        visible: callout.sel
+                        x: callout.wd.side > 0 ? 0 : parent.width - 3
+                        width: 3; height: parent.height
+                        color: callout.item.alert ? Theme.warning : Theme.signal
+                    }
+
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left; anchors.leftMargin: 8
-                        anchors.right: parent.right; anchors.rightMargin: 8
+                        anchors.left: parent.left; anchors.leftMargin: 9
+                        anchors.right: parent.right; anchors.rightMargin: 9
                         spacing: 1
                         Row {
                             anchors.left: callout.wd.side > 0 ? parent.left : undefined
                             anchors.right: callout.wd.side < 0 ? parent.right : undefined
                             spacing: 5
                             Mono {
-                                text: "[" + (callout.index + 1) + "]"
+                                text: "[0" + (callout.index + 1) + "]"
                                 color: callout.sel ? Theme.signal : Theme.muted
                             }
                             Mono {
                                 text: callout.item.label || ""
                                 color: callout.item.alert ? Theme.warning : (callout.sel ? Theme.text : Theme.textSecondary)
                                 elide: Text.ElideRight
-                                width: Math.min(134, implicitWidth)
+                                width: Math.min(132, implicitWidth)
                             }
                         }
                         Mono {
@@ -814,7 +997,7 @@ Scope {
                             text: callout.item.sub || ""
                             color: callout.item.nominal ? Theme.nominal : Theme.muted
                             font.weight: Font.Medium
-                            opacity: callout.sel ? 0.95 : 0.72
+                            opacity: callout.sel ? 0.95 : 0.75
                             elide: Text.ElideRight
                         }
                     }
@@ -834,14 +1017,13 @@ Scope {
                 }
             }
 
-            // Center Hub Core (Circular Album Art in MEDIA mode + Crisp Telemetry Readout)
+            // Center Optical CD Hub Core (Album Art in MEDIA mode + Crisp Instrument Telemetry)
             Item {
                 visible: root.apertureEased > 0.35
                 anchors.centerIn: parent
-                width: Math.round(154 * root.apertureEased)
-                height: Math.round(154 * root.apertureEased)
+                width: Math.round(154 * root.apertureEased * root.dialScale)
+                height: Math.round(154 * root.apertureEased * root.dialScale)
 
-                // Circular album art in center core when MEDIA quadrant is active
                 Rectangle {
                     visible: !root.searchActive && root.activeMode === "music" && root.player !== null && Boolean(root.player.trackArtUrl)
                     anchors.fill: parent
@@ -855,11 +1037,10 @@ Scope {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
-                    // Dark carbon scrim over album art so track label remains crisp & legible
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
-                        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.56)
+                        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.58)
                     }
                 }
 
@@ -888,7 +1069,7 @@ Scope {
                         elide: Text.ElideRight
                         font.pixelSize: Theme.sizeMd
                         text: root.searchActive ? (root.query.toUpperCase() + "_")
-                            : (root.activeMode === "music" && root.player ? (root.player.trackTitle || "MEDIA").toUpperCase()
+                            : (root.activeMode === "music" && root.player ? (root.player.trackTitle || "PLAYBACK").toUpperCase()
                             : (root.selectedItem ? root.selectedItem.label : "IDLE"))
                         color: Theme.text
                     }
@@ -899,7 +1080,7 @@ Scope {
                         elide: Text.ElideRight
                         font.weight: Font.Medium
                         text: root.searchActive ? (root.currentItems.length + " MATCHES · ⏎")
-                            : (root.activeMode === "music" && root.player ? (root.player.trackArtist || "MPRIS").toUpperCase()
+                            : (root.activeMode === "music" && root.player ? (root.player.trackArtist || "MPRIS // DAEMON").toUpperCase()
                             : (root.selectedItem ? root.selectedItem.sub : "HOVER · 1–6 · TYPE"))
                         color: (root.selectedItem && root.selectedItem.nominal) ? Theme.nominal : Theme.muted
                     }
