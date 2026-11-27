@@ -1,0 +1,653 @@
+COLORS [('#FF4D29', 308), ('#7A7E85', 294), ('#F2F2F0', 219), ('#E5E5E5@22%', 152), ('#B8FF2C', 121), ('#111214', 111), ('#1C1E22', 66), ('#000000', 59), ('#25282E', 50), ('#F2F2F0@65%', 33), ('#0E151D@85%', 9), ('#0A0F15@92%', 9), ('#070A0E@96%', 9), ('#FFFFFF', 8), ('#000000@78%', 3), ('#FFB800', 2)]
+FONTS [(('JetBrains Mono', 'Regular', 10), 105), (('JetBrains Mono', 'Regular', 11), 87), (('JetBrains Mono', 'Bold', 11), 72), (('JetBrains Mono', 'Regular', 13), 66), (('JetBrains Mono', 'Bold', 14), 64), (('JetBrains Mono', 'Bold', 13), 48), (('JetBrains Mono', 'Bold', 10), 40), (('JetBrains Mono', 'Bold', 8), 33), (('JetBrains Mono', 'Bold', 12), 33), (('JetBrains Mono', 'Medium', 13), 30), (('JetBrains Mono', 'Medium', 10), 24), (('JetBrains Mono', 'Medium', 8), 22), (('JetBrains Mono', 'Bold', 16), 15), (('JetBrains Mono', 'Bold', 18), 11), (('JetBrains Mono', 'Bold', 9), 10), (('JetBrains Mono', 'Bold', 15), 10), (('JetBrains Mono', 'Medium', 11), 8), (('JetBrains Mono', 'Bold', 26), 6), (('JetBrains Mono', 'Bold', 46), 5), (('JetBrains Mono', 'Bold', 17), 5)]
+DOCUMENT Document [0x0]
+  CANVAS 01_Primitives_&_Decals [0x0]
+    FRAME Sheet_Header [675x15]
+      TEXT ATOMIC VECTOR DECALS, TELEMETRY METERS & TACTICAL  [675x15] 'ATOMIC VECTOR DECALS, TELEMETRY METERS & TACTICAL CONTROLS — BOUND TO '
+    TEXT CHAMELEON SHELL // 01_PRIMITIVES_&_DECALS [583x31] 'CHAMELEON SHELL // 01_PRIMITIVES_&_DECALS'
+    TEXT 01 // DECAL/HAZARD_BAR (120x12) [231x15] '01 // DECAL/HAZARD_BAR (120x12)'
+    FRAME Decal/Hazard_Bar [160x80] r=5.0
+      SYMBOL Variant=Signal [120x12]
+        VECTOR Hazard_Stripes [148x12]
+      SYMBOL Variant=Nominal [120x12]
+        VECTOR Hazard_Stripes [148x12]
+    TEXT 02 // DECAL/BARCODE_STAMP (96x18 + LABEL) [306x15] '02 // DECAL/BARCODE_STAMP (96x18 + LABEL)'
+    SYMBOL Decal/Barcode_Stamp [96x31]
+      FRAME Barcode_Bars [96x18]
+        ROUNDED_RECTANGLE Bar_0 [3x16]
+        ROUNDED_RECTANGLE Bar_1 [1x16]
+        ROUNDED_RECTANGLE Bar_2 [2x16]
+        ROUNDED_RECTANGLE Bar_3 [4x16]
+        ROUNDED_RECTANGLE Bar_4 [1x16]
+        ROUNDED_RECTANGLE Bar_5 [2x16]
+        ROUNDED_RECTANGLE Bar_6 [1x16]
+        ROUNDED_RECTANGLE Bar_7 [3x16]
+        ROUNDED_RECTANGLE Bar_8 [2x16]
+        ROUNDED_RECTANGLE Bar_9 [1x16]
+        ROUNDED_RECTANGLE Bar_10 [4x16]
+        ROUNDED_RECTANGLE Bar_11 [2x16]
+        ROUNDED_RECTANGLE Bar_12 [1x16]
+        ROUNDED_RECTANGLE Bar_13 [3x16]
+        ROUNDED_RECTANGLE Bar_14 [1x16]
+        ROUNDED_RECTANGLE Bar_15 [2x16]
+        ROUNDED_RECTANGLE Bar_16 [4x16]
+        ROUNDED_RECTANGLE Bar_17 [1x16]
+        ROUNDED_RECTANGLE Bar_18 [2x16]
+        ROUNDED_RECTANGLE Bar_19 [3x16]
+        ROUNDED_RECTANGLE Bar_20 [1x16]
+        ROUNDED_RECTANGLE Bar_21 [2x16]
+        ROUNDED_RECTANGLE Bar_22 [4x16]
+      TEXT SYS.CHECK // 45.02 [92x10] 'SYS.CHECK // 45.02'
+    TEXT 03 // DECAL/CORNER_BRACKETS [201x15] '03 // DECAL/CORNER_BRACKETS'
+    SYMBOL Decal/Corner_Brackets [260x110]
+      VECTOR Bracket_TL [28x28]
+      VECTOR Bracket_TR [28x28]
+      VECTOR Bracket_BL [28x28]
+      VECTOR Bracket_BR [28x28]
+      TEXT XP -19 / Y -847 [79x11] 'XP -19 / Y -847'
+    TEXT 04 // CONTROL/SEGMENTED_METER (16-SEGMENT) [314x15] '04 // CONTROL/SEGMENTED_METER (16-SEGMENT)'
+    FRAME Control/Segmented_Meter [158x140] r=5.0
+      SYMBOL Level=Low [118x18]
+        ROUNDED_RECTANGLE Seg_1 [5x10]
+        ROUNDED_RECTANGLE Seg_2 [5x10]
+        ROUNDED_RECTANGLE Seg_3 [5x10]
+        ROUNDED_RECTANGLE Seg_4 [5x10]
+        ROUNDED_RECTANGLE Seg_5 [5x10]
+        ROUNDED_RECTANGLE Seg_6 [5x10]
+        ROUNDED_RECTANGLE Seg_7 [5x10]
+        ROUNDED_RECTANGLE Seg_8 [5x10]
+        ROUNDED_RECTANGLE Seg_9 [5x10]
+        ROUNDED_RECTANGLE Seg_10 [5x10]
+        ROUNDED_RECTANGLE Seg_11 [5x10]
+        ROUNDED_RECTANGLE Seg_12 [5x10]
+        ROUNDED_RECTANGLE Seg_13 [5x10]
+        ROUNDED_RECTANGLE Seg_14 [5x10]
+        ROUNDED_RECTANGLE Seg_15 [5x10]
+        ROUNDED_RECTANGLE Seg_16 [5x10]
+      SYMBOL Level=Mid [118x18]
+        ROUNDED_RECTANGLE Seg_1 [5x10]
+        ROUNDED_RECTANGLE Seg_2 [5x10]
+        ROUNDED_RECTANGLE Seg_3 [5x10]
+        ROUNDED_RECTANGLE Seg_4 [5x10]
+        ROUNDED_RECTANGLE Seg_5 [5x10]
+        ROUNDED_RECTANGLE Seg_6 [5x10]
+        ROUNDED_RECTANGLE Seg_7 [5x10]
+        ROUNDED_RECTANGLE Seg_8 [5x10]
+        ROUNDED_RECTANGLE Seg_9 [5x10]
+        ROUNDED_RECTANGLE Seg_10 [5x10]
+        ROUNDED_RECTANGLE Seg_11 [5x10]
+        ROUNDED_RECTANGLE Seg_12 [5x10]
+        ROUNDED_RECTANGLE Seg_13 [5x10]
+        ROUNDED_RECTANGLE Seg_14 [5x10]
+        ROUNDED_RECTANGLE Seg_15 [5x10]
+        ROUNDED_RECTANGLE Seg_16 [5x10]
+      SYMBOL Level=High [118x18]
+        ROUNDED_RECTANGLE Seg_1 [5x10]
+        ROUNDED_RECTANGLE Seg_2 [5x10]
+        ROUNDED_RECTANGLE Seg_3 [5x10]
+        ROUNDED_RECTANGLE Seg_4 [5x10]
+        ROUNDED_RECTANGLE Seg_5 [5x10]
+        ROUNDED_RECTANGLE Seg_6 [5x10]
+        ROUNDED_RECTANGLE Seg_7 [5x10]
+        ROUNDED_RECTANGLE Seg_8 [5x10]
+        ROUNDED_RECTANGLE Seg_9 [5x10]
+        ROUNDED_RECTANGLE Seg_10 [5x10]
+        ROUNDED_RECTANGLE Seg_11 [5x10]
+        ROUNDED_RECTANGLE Seg_12 [5x10]
+        ROUNDED_RECTANGLE Seg_13 [5x10]
+        ROUNDED_RECTANGLE Seg_14 [5x10]
+        ROUNDED_RECTANGLE Seg_15 [5x10]
+        ROUNDED_RECTANGLE Seg_16 [5x10]
+      SYMBOL Level=Nominal [118x18]
+        ROUNDED_RECTANGLE Seg_1 [5x10]
+        ROUNDED_RECTANGLE Seg_2 [5x10]
+        ROUNDED_RECTANGLE Seg_3 [5x10]
+        ROUNDED_RECTANGLE Seg_4 [5x10]
+        ROUNDED_RECTANGLE Seg_5 [5x10]
+        ROUNDED_RECTANGLE Seg_6 [5x10]
+        ROUNDED_RECTANGLE Seg_7 [5x10]
+        ROUNDED_RECTANGLE Seg_8 [5x10]
+        ROUNDED_RECTANGLE Seg_9 [5x10]
+        ROUNDED_RECTANGLE Seg_10 [5x10]
+        ROUNDED_RECTANGLE Seg_11 [5x10]
+        ROUNDED_RECTANGLE Seg_12 [5x10]
+        ROUNDED_RECTANGLE Seg_13 [5x10]
+        ROUNDED_RECTANGLE Seg_14 [5x10]
+        ROUNDED_RECTANGLE Seg_15 [5x10]
+        ROUNDED_RECTANGLE Seg_16 [5x10]
+    TEXT 05 // CONTROL/TACTICAL_SLIDER [216x15] '05 // CONTROL/TACTICAL_SLIDER'
+    SYMBOL Control/Tactical_Slider [260x44]
+      FRAME Slider_Header [260x19]
+        TEXT SATURATION 'SATURATION'
+        FRAME Readout_Badge [33x19]
+      FRAME Track_Container [260x16]
+        ROUNDED_RECTANGLE Track_Bg [260x10]
+        FRAME Track_Segments [260x10]
+        FRAME Thumb_Track [182x14]
+    TEXT 06 // CONTROL/TACTICAL_TOGGLE (ON / OFF) [299x15] '06 // CONTROL/TACTICAL_TOGGLE (ON / OFF)'
+    FRAME Control/Tactical_Toggle [164x114] r=5.0
+      SYMBOL State=ON [106x30]
+        TEXT NET 'NET'
+        TEXT ON 'ON'
+        FRAME Switch_Housing [40x18]
+      SYMBOL State=OFF [112x30]
+        TEXT NET 'NET'
+        TEXT OFF 'OFF'
+        FRAME Switch_Housing [40x18]
+    TEXT 07 // ATOMIC SHELL BADGES (HEX_NODE & SETTINGS_GEA [388x15] '07 // ATOMIC SHELL BADGES (HEX_NODE & SETTINGS_GEAR)'
+    SYMBOL Decal/Hex_Node_Badge [20x20]
+      VECTOR Hex_Outer [16x18]
+      VECTOR Hex_Core [7x8]
+    SYMBOL Decal/Settings_Gear [20x20]
+      FRAME Frame [20x20]
+        VECTOR Vector [15x16]
+        VECTOR Vector [5x5]
+  CANVAS Internal Only Canvas [0x0]
+    VARIABLE_SET Matugen_Theme [0x0]
+    VARIABLE chassis/base [0x0]
+    VARIABLE chassis/surface [0x0]
+    VARIABLE chassis/elevated [0x0]
+    VARIABLE stroke/hairline [0x0]
+    VARIABLE stroke/strong [0x0]
+    VARIABLE text/primary [0x0]
+    VARIABLE text/muted [0x0]
+    VARIABLE accent/signal [0x0]
+    VARIABLE accent/nominal [0x0]
+    VARIABLE geometry/border-width [0x0]
+    VARIABLE geometry/corner-angle [0x0]
+    VARIABLE geometry/corner-radius [0x0]
+  CANVAS 02_Shell_Modules [0x0]
+    FRAME Sheet_Header [517x52]
+      TEXT CHAMELEON SHELL // 02_SHELL_MODULES [517x31] 'CHAMELEON SHELL // 02_SHELL_MODULES'
+      TEXT CORE WAYLAND SHELL MODULES — HYPRLAND + QUICKSHELL [435x15] 'CORE WAYLAND SHELL MODULES — HYPRLAND + QUICKSHELL + MATUGEN'
+    TEXT 01 // MODULE/TOP_NOTCHED_BAR (1920x40) [284x15] '01 // MODULE/TOP_NOTCHED_BAR (1920x40)'
+    SYMBOL Module/Top_Notched_Bar [1920x40]
+      FRAME Left_Section [382x21]
+        FRAME Workspace_Pills [134x21]
+        INSTANCE Node_Badge [20x20]
+        TEXT SYS.STATUS // OK 'SYS.STATUS // OK'
+        INSTANCE Hazard_Bar [84x10]
+      FRAME Center_Section [476x42]
+        FRAME Meter_CPU [142x18]
+        FRAME Center_Drop_Notch [164x42]
+        FRAME Meter_MEM [142x18]
+      FRAME Right_Section [429x31]
+        FRAME Net_Status [125x22]
+        INSTANCE TopBar_Barcode [96x31]
+        FRAME Audio_Meter [142x18]
+        FRAME Settings_Trigger [30x30]
+    TEXT 02 // MODULE/EXPANDED_TACTICAL_ISLAND (580x360) [351x15] '02 // MODULE/EXPANDED_TACTICAL_ISLAND (580x360)'
+    SYMBOL Module/Expanded_Tactical_Island [580x360]
+      VECTOR Chassis_Chamfered_Outer [580x360]
+      VECTOR Chassis_Double_Bevel_Inner [572x352]
+      FRAME Island_Header [544x13]
+        TEXT TACTICAL ISLAND // TELEMETRY & MEDIA DEC 'TACTICAL ISLAND // TELEMETRY & MEDIA DECK'
+        TEXT NODE_04 // LIVE 'NODE_04 // LIVE'
+      FRAME Media_Visualizer_Row [544x69]
+        FRAME Audio_Spectrum [160x44]
+        FRAME Track_Meta [344x47]
+        VECTOR Bracket_TL [8x8]
+        VECTOR Bracket_TR [8x8]
+        VECTOR Bracket_BL [8x8]
+        VECTOR Bracket_BR [8x8]
+      FRAME Controls_Middle_Row [544x98]
+        FRAME Sliders_Col [304x98]
+        FRAME Toggles_2x2 [226x68]
+      FRAME Telemetry_Table [544x42]
+        FRAME Cell_UP // TX [130x42]
+        FRAME Cell_DOWN // RX [130x42]
+        FRAME Cell_CPU TEMP [130x42]
+        FRAME Cell_BAT // CHG [130x42]
+        VECTOR Bracket_TL [8x8]
+        VECTOR Bracket_TR [8x8]
+        VECTOR Bracket_BL [8x8]
+        VECTOR Bracket_BR [8x8]
+      FRAME Warning_Banner [544x26]
+        INSTANCE Decal/Hazard_Bar [72x10]
+        TEXT WARN // THERMAL HEADROOM 46% — FAN CURVE 'WARN // THERMAL HEADROOM 46% — FAN CURVE: TACTICAL'
+    TEXT 03 // MODULE/WINDOW_FOCUS_FRAME (860x640) [306x15] '03 // MODULE/WINDOW_FOCUS_FRAME (860x640)'
+    SYMBOL Module/Window_Focus_Frame [860x640]
+      ROUNDED_RECTANGLE Hairline_Right [1x584]
+      ROUNDED_RECTANGLE Hairline_Left [1x584]
+      ROUNDED_RECTANGLE Hairline_Bottom [804x1]
+      ROUNDED_RECTANGLE Hairline_Top [804x1]
+      INSTANCE Focus_Corner_Brackets [860x640]
+      FRAME Active_Window_Tab [236x22]
+        VECTOR Tab_Shape [236x22]
+        TEXT [SYS.CHECK // ACTIVE_WINDOW] '[SYS.CHECK // ACTIVE_WINDOW]'
+      TEXT X:000 [26x11] 'X:000'
+      TEXT X:430 // CTR [63x11] 'X:430 // CTR'
+      TEXT Y:320 [26x11] 'Y:320'
+    TEXT 04 // MODULE/RUNTIME_CUSTOMIZER_PANEL (460x840) [351x15] '04 // MODULE/RUNTIME_CUSTOMIZER_PANEL (460x840)'
+    SYMBOL Module/Runtime_Customizer_Panel [460x840]
+      VECTOR Chassis_Chamfered_14px [460x840]
+      FRAME Panel_Header [424x34]
+        FRAME Header_Title_Row [424x18]
+        FRAME Header_Divider [424x8]
+      FRAME Section_01 // MATUGEN  [424x183]
+        TEXT 01 // MATUGEN COLOR // RE-ROUTE '01 // MATUGEN COLOR // RE-ROUTE'
+        INSTANCE Toggle_AUTOGEN PALETTE [185x30]
+        INSTANCE Slider_SATURATION [398x44]
+        FRAME Sec1_Sliders_2col [398x44]
+      FRAME Section_02 // GEOMETRY [424x174]
+        TEXT 02 // GEOMETRY & CHASSIS '02 // GEOMETRY & CHASSIS'
+        FRAME Sec2_Sliders_2col [398x44]
+        INSTANCE Slider_BORDER SIZE [398x44]
+        FRAME Frame_Mode_Selector [398x21]
+      FRAME Section_03 // DECALS & [424x183]
+        TEXT 03 // DECALS & TEXTURES '03 // DECALS & TEXTURES'
+        FRAME Sec3_Sliders_A [398x44]
+        FRAME Sec3_Sliders_B [398x44]
+        INSTANCE Toggle_GRIDS & STAMPS [178x30]
+      FRAME Section_04 // WINDOW R [424x129]
+        TEXT 04 // WINDOW RULES & VIEWPORT '04 // WINDOW RULES & VIEWPORT'
+        FRAME Sec4_Sliders [398x44]
+        FRAME Sec4_Toggles [398x30]
+      VECTOR Bracket_Cap_TL [24x24]
+      VECTOR Bracket_Cap_TR [24x24]
+      VECTOR Bracket_Cap_BL [24x24]
+      VECTOR Bracket_Cap_BR [24x24]
+      FRAME Status_Footer [424x36]
+        FRAME Footer_Left [205x12]
+        TEXT C:460x840 // Y2:40 'C:460x840 // Y2:40'
+  CANVAS 03_Desktop_Screens [0x0]
+    FRAME Screen_01_Minimal_Mode [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      INSTANCE Top_Notched_Bar [1920x40]
+      FRAME Bottom_Edge_Ruler [1920x24]
+        VECTOR Ruler_Ticks [1872x12]
+        TEXT HORIZON // 1PX 'HORIZON // 1PX'
+        TEXT HYPRLAND 0.45 // WAYLAND 'HYPRLAND 0.45 // WAYLAND'
+        TEXT 0480 '0480'
+        TEXT << '<<'
+        FRAME Center_Chevron_Down [10x6]
+        TEXT >> '>>'
+        TEXT 0960 // CTR '0960 // CTR'
+        TEXT 1440 '1440'
+        TEXT SYS.DIAGNOSTIC 'SYS.DIAGNOSTIC'
+        TEXT MATUGEN // CHAMELEON_V2 'MATUGEN // CHAMELEON_V2'
+      FRAME Window_Terminal_Kitty [926x980]
+        FRAME Terminal_Titlebar [926x36]
+        FRAME Terminal_Body [926x944]
+      INSTANCE Active_Window_Focus_Frame [926x980]
+      FRAME Window_Code_Editor_Nvim [926x980]
+        FRAME Editor_Tabs [924x35]
+        FRAME Editor_Buffer [924x917]
+        FRAME Editor_Statusline [924x26]
+    FRAME Screen_02_Expanded_Island [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      INSTANCE Top_Notched_Bar [1920x40]
+      FRAME Bottom_Edge_Ruler [1920x24]
+        VECTOR Ruler_Ticks [1872x12]
+        TEXT HORIZON // 1PX 'HORIZON // 1PX'
+        TEXT HYPRLAND 0.45 // WAYLAND 'HYPRLAND 0.45 // WAYLAND'
+        TEXT 0480 '0480'
+        TEXT << '<<'
+        FRAME Center_Chevron_Down [10x6]
+        TEXT >> '>>'
+        TEXT 0960 // CTR '0960 // CTR'
+        TEXT 1440 '1440'
+        TEXT SYS.DIAGNOSTIC 'SYS.DIAGNOSTIC'
+        TEXT MATUGEN // CHAMELEON_V2 'MATUGEN // CHAMELEON_V2'
+      FRAME Window_Terminal_Kitty [926x980]
+        FRAME Terminal_Titlebar [926x36]
+        FRAME Terminal_Body [926x944]
+      INSTANCE Active_Window_Focus_Frame [926x980]
+      FRAME Window_Code_Editor_Nvim [926x980]
+        FRAME Editor_Tabs [924x35]
+        FRAME Editor_Buffer [924x917]
+        FRAME Editor_Statusline [924x26]
+      ROUNDED_RECTANGLE Notch_Island_Connector [2x12]
+      INSTANCE Expanded_Tactical_Island [580x360]
+    FRAME Screen_03_Runtime_Customizer [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      INSTANCE Top_Notched_Bar [1920x40]
+      FRAME Bottom_Edge_Ruler [1920x24]
+        VECTOR Ruler_Ticks [1872x12]
+        TEXT HORIZON // 1PX 'HORIZON // 1PX'
+        TEXT HYPRLAND 0.45 // WAYLAND 'HYPRLAND 0.45 // WAYLAND'
+        TEXT 0480 '0480'
+        TEXT << '<<'
+        FRAME Center_Chevron_Down [10x6]
+        TEXT >> '>>'
+        TEXT 0960 // CTR '0960 // CTR'
+        TEXT 1440 '1440'
+        TEXT SYS.DIAGNOSTIC 'SYS.DIAGNOSTIC'
+        TEXT MATUGEN // CHAMELEON_V2 'MATUGEN // CHAMELEON_V2'
+      INSTANCE Runtime_Customizer_Panel [460x840]
+      FRAME Matugen_Active_Palette_Card [460x124]
+        TEXT ACTIVE MATUGEN SWATCHES // WALLPAPER EXT 'ACTIVE MATUGEN SWATCHES // WALLPAPER EXTRACTED'
+        FRAME Swatches_Row [426x75]
+      FRAME Window_Terminal_Kitty [686x980]
+        FRAME Terminal_Titlebar [686x36]
+        FRAME Terminal_Body [686x944]
+      INSTANCE Active_Window_Focus_Frame [686x980]
+      FRAME Window_Code_Editor_Nvim [686x980]
+        FRAME Editor_Tabs [684x35]
+        FRAME Editor_Buffer [684x917]
+        FRAME Editor_Statusline [684x26]
+  CANVAS 04_Vertical_Slice_Flow [0x0]
+    FRAME Slice_01_Minimal_Split_Islands [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      FRAME Desktop / Persistent terminal [1111x660]
+        FRAME Terminal_Titlebar [1109x42]
+        FRAME Terminal_Body [1111x617]
+      FRAME Shell / Persistent workspace · clock · network · a [1920x140]
+        FRAME Left island [260x52] r=8.0
+        FRAME Clock island [240x52] r=8.0
+        FRAME Right island [512x52] r=8.0
+        FRAME Workspace 1 [42x32] r=4.0
+        FRAME Workspace 2 [42x32] r=4.0
+        FRAME Workspace 3 [42x32] r=4.0
+        FRAME Workspace 4 [42x32] r=4.0
+        TEXT 02:47 AM '02:47 AM'
+        TEXT ⌄ '⌄'
+        TEXT ● '●'
+        TEXT NET // OK 'NET // OK'
+        TEXT VOL 74% 'VOL 74%'
+    TEXT 01 / QUIET BY DEFAULT [328x34] '01 / QUIET BY DEFAULT'
+    TEXT Clock → Open media [173x21] 'Clock → Open media'
+    TEXT → [28x61] '→'
+    TEXT 01 → 02 [59x18] '01 → 02'
+    FRAME Slice_02_Media_Bay_Expanded [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      FRAME Desktop / Persistent terminal [1111x660]
+        FRAME Terminal_Titlebar [1109x42]
+        FRAME Terminal_Body [1111x617]
+      FRAME Shell / Persistent workspace · clock · network · a [1920x140]
+        FRAME Left island [260x52] r=8.0
+        FRAME Clock island [240x52] r=8.0
+        FRAME Right island [512x52] r=8.0
+        FRAME Workspace 1 [42x32] r=4.0
+        FRAME Workspace 2 [42x32] r=4.0
+        FRAME Workspace 3 [42x32] r=4.0
+        FRAME Workspace 4 [42x32] r=4.0
+        TEXT 02:47 AM '02:47 AM'
+        TEXT − '−'
+        TEXT ● '●'
+        TEXT NET // OK 'NET // OK'
+        TEXT VOL 74% 'VOL 74%'
+      FRAME Media & telemetry bay [660x442] r=8.0
+        TEXT MEDIA / TELEMETRY 'MEDIA / TELEMETRY'
+        TEXT MPRIS // LIVE 'MPRIS // LIVE'
+        FRAME Header divider [612x1]
+        FRAME Spectrum bin 1 [5x24]
+        FRAME Spectrum bin 2 [5x42]
+        FRAME Spectrum bin 3 [5x30]
+        FRAME Spectrum bin 4 [5x61]
+        FRAME Spectrum bin 5 [5x50]
+        FRAME Spectrum bin 6 [5x74]
+        FRAME Spectrum bin 7 [5x38]
+        FRAME Spectrum bin 8 [5x66]
+        FRAME Spectrum bin 9 [5x92]
+        FRAME Spectrum bin 10 [5x73]
+        FRAME Spectrum bin 11 [5x49]
+        FRAME Spectrum bin 12 [5x62]
+        FRAME Spectrum bin 13 [5x42]
+        FRAME Spectrum bin 14 [5x25]
+        FRAME Spectrum bin 15 [5x52]
+        FRAME Spectrum bin 16 [5x83]
+        FRAME Spectrum bin 17 [5x67]
+        FRAME Spectrum bin 18 [5x40]
+        FRAME Spectrum bin 19 [5x58]
+        FRAME Spectrum bin 20 [5x32]
+        TEXT KINETIC_GHOST 'KINETIC_GHOST'
+        TEXT SECTOR_09.FLAC 'SECTOR_09.FLAC'
+        TEXT 02:14 / 04:38 · 48kHz / 24-BIT '02:14 / 04:38  ·  48kHz / 24-BIT'
+        TEXT |< || >| '|<     ||     >|'
+        INSTANCE Control/Tactical_Slider [260x44]
+        INSTANCE Control/Tactical_Slider [260x44]
+        INSTANCE Control/Tactical_Toggle [106x30]
+        INSTANCE Control/Tactical_Toggle [105x30]
+        INSTANCE Control/Tactical_Toggle [112x30]
+        INSTANCE Control/Tactical_Toggle [112x30]
+        FRAME Disconnected warning [612x44] r=4.0
+        TEXT Bluetooth disconnected. Network and medi 'Bluetooth disconnected. Network and media remain active.'
+    TEXT 02 / OPEN THE MEDIA BAY [359x34] '02 / OPEN THE MEDIA BAY'
+    TEXT Super+E → Edit layout [202x21] 'Super+E → Edit layout'
+    TEXT → [28x61] '→'
+    TEXT 02 → 03 [59x18] '02 → 03'
+    FRAME Slice_03_Live_Edit_Mode [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      FRAME Desktop / Persistent terminal [1111x660]
+        FRAME Terminal_Titlebar [1109x42]
+        FRAME Terminal_Body [1111x617]
+      FRAME Shell / Persistent workspace · clock · network · a [1920x140]
+        FRAME Left island [260x52] r=8.0
+        FRAME Clock island [240x52] r=8.0
+        FRAME Right island [512x52] r=8.0
+        FRAME Workspace 1 [42x32] r=4.0
+        FRAME Workspace 2 [42x32] r=4.0
+        FRAME Workspace 3 [42x32] r=4.0
+        FRAME Workspace 4 [42x32] r=4.0
+        TEXT 02:47 AM '02:47 AM'
+        TEXT ⌄ '⌄'
+        TEXT ● '●'
+        TEXT NET // OK 'NET // OK'
+        TEXT VOL 74% 'VOL 74%'
+        FRAME Drop slot / LEFT [280x68] r=10.0
+        TEXT LEFT 'LEFT'
+        FRAME Drop slot / CENTER [272x68] r=10.0
+        TEXT CENTER 'CENTER'
+        FRAME Drop slot / RIGHT [536x68] r=10.0
+        TEXT RIGHT 'RIGHT'
+        TEXT :: '::'
+        TEXT :: '::'
+        TEXT :: '::'
+        FRAME NET / Selected module [298x36] r=4.0
+      FRAME Live edit dock [616x60] r=8.0
+        TEXT :: EDIT MODE ':: EDIT MODE'
+        TEXT + ADD MODULE '+ ADD MODULE'
+        TEXT Super+E / DONE 'Super+E / DONE'
+    TEXT 03 / EDIT IN PLACE [281x34] '03 / EDIT IN PLACE'
+    TEXT Select NET → Inspect [192x21] 'Select NET → Inspect'
+    TEXT → [28x61] '→'
+    TEXT 03 → 04 [59x18] '03 → 04'
+    FRAME Slice_04_Per_Module_Inspector [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      FRAME Desktop / Persistent terminal [1111x660]
+        FRAME Terminal_Titlebar [1109x42]
+        FRAME Terminal_Body [1111x617]
+      FRAME Shell / Persistent workspace · clock · network · a [1920x140]
+        FRAME Left island [260x52] r=8.0
+        VECTOR NET / Glass · Chamfer 12px · Brackets override [324x60]
+        FRAME Clock island [240x52] r=8.0
+        FRAME Right island [512x76] r=8.0
+        FRAME Workspace 1 [42x32] r=4.0
+        FRAME Workspace 2 [42x32] r=4.0
+        FRAME Workspace 3 [42x32] r=4.0
+        FRAME Workspace 4 [42x32] r=4.0
+        TEXT 02:47 AM '02:47 AM'
+        TEXT ⌄ '⌄'
+        TEXT ● '●'
+        TEXT NET // OK 'NET // OK'
+        TEXT ↑ 42.8 ↓ 184.2 MB/s '↑ 42.8  ↓ 184.2 MB/s'
+        TEXT VOL 74% 'VOL 74%'
+        FRAME Drop slot / LEFT [280x92] r=10.0
+        TEXT LEFT 'LEFT'
+        FRAME Drop slot / CENTER [272x92] r=10.0
+        TEXT CENTER 'CENTER'
+        FRAME Drop slot / RIGHT [536x92] r=10.0
+        TEXT RIGHT 'RIGHT'
+        TEXT :: '::'
+        TEXT :: '::'
+        TEXT :: '::'
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+      FRAME Live edit dock [616x60] r=8.0
+        TEXT :: EDIT MODE ':: EDIT MODE'
+        TEXT + ADD MODULE '+ ADD MODULE'
+        TEXT Super+E / DONE 'Super+E / DONE'
+      FRAME NET / Per-module inspector [512x630] r=8.0
+        FRAME Anchor stem [1x26]
+        TEXT NET / MODULE INSPECTOR 'NET / MODULE INSPECTOR'
+        TEXT INSTANCE / TOP-BAR.RIGHT.NET 'INSTANCE  /  TOP-BAR.RIGHT.NET'
+        FRAME Inheritance rail [464x48] r=4.0
+        TEXT GLOBAL → BAR → MODULE 'GLOBAL  →  BAR  →  MODULE'
+        TEXT FILL 'FILL'
+        TEXT Glass 'Glass'
+        TEXT ↺ '↺'
+        TEXT Global / Solid 'Global / Solid'
+        FRAME FILL divider [464x1]
+        TEXT BORDER 'BORDER'
+        TEXT Corner Brackets 'Corner Brackets'
+        TEXT ↺ '↺'
+        TEXT Bar / Hairline 'Bar / Hairline'
+        FRAME BORDER divider [464x1]
+        TEXT SHAPE 'SHAPE'
+        TEXT Chamfer 12px 'Chamfer 12px'
+        TEXT ↺ '↺'
+        TEXT Bar / Rounded 8px 'Bar / Rounded 8px'
+        FRAME SHAPE divider [464x1]
+        TEXT DENSITY 'DENSITY'
+        TEXT Full Telemetry 'Full Telemetry'
+        TEXT ↺ '↺'
+        TEXT Global / Compact Tag 'Global / Compact Tag'
+        FRAME DENSITY divider [464x1]
+        TEXT INPUT BINDINGS 'INPUT BINDINGS'
+        TEXT Left / Connections · Wheel / Inherit 'Left / Connections   ·   Wheel / Inherit'
+        TEXT ↺ Reset one field to its parent tier '↺ Reset one field to its parent tier'
+    TEXT 04 / OVERRIDE ONE MODULE [375x34] '04 / OVERRIDE ONE MODULE'
+    TEXT SYS.CFG → Geometry [173x21] 'SYS.CFG → Geometry'
+    TEXT → [28x61] '→'
+    TEXT 04 → 05 [59x18] '04 → 05'
+    FRAME Slice_05_Geometry_Live_Morph [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      FRAME Desktop / Persistent terminal [1111x660]
+        FRAME Terminal_Titlebar [1109x42]
+        FRAME Terminal_Body [1111x617]
+      FRAME Shell / Persistent workspace · clock · network · a [1920x140]
+        VECTOR Smooth dual-notch chassis / radius 18 [1856x80]
+        VECTOR NET / Glass · Chamfer 12px · Brackets override [324x60]
+        FRAME Workspace 1 [42x32] r=4.0
+        FRAME Workspace 2 [42x32] r=4.0
+        FRAME Workspace 3 [42x32] r=4.0
+        FRAME Workspace 4 [42x32] r=4.0
+        TEXT 02:47 AM '02:47 AM'
+        TEXT ● '●'
+        TEXT NET // OK 'NET // OK'
+        TEXT ↑ 42.8 ↓ 184.2 MB/s '↑ 42.8  ↓ 184.2 MB/s'
+        TEXT VOL 74% 'VOL 74%'
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+      FRAME SYS.CFG / Geometry & Notches [520x794] r=8.0
+        TEXT SYS.CFG / LIVE CUSTOMIZER 'SYS.CFG / LIVE CUSTOMIZER'
+        TEXT PROFILE / TOP-BAR · LOCAL PREVIEW 'PROFILE / TOP-BAR  ·  LOCAL PREVIEW'
+        FRAME Theme & Palettes [232x36] r=4.0
+        FRAME Geometry & Notches [232x36] r=4.0
+        FRAME Decals & Textures [232x36] r=4.0
+        FRAME Hyprland Rules & Viewport [232x36] r=4.0
+        TEXT FRAME MODE 'FRAME MODE'
+        TEXT DUAL-NOTCHED PILL 'DUAL-NOTCHED PILL'
+        TEXT Live on TOP-BAR / all four modules retai 'Live on TOP-BAR / all four modules retained'
+        INSTANCE Control/Tactical_Slider [260x44]
+        TEXT 0px ─────────────── 32px '0px ─────────────── 32px'
+        TEXT NOTCH COUNT 'NOTCH COUNT'
+        FRAME Notch count / two [172x42] r=4.0
+        FRAME Notch 1 [472x40] r=4.0
+        FRAME Notch 2 [472x40] r=4.0
+        TEXT VALID GEOMETRY / AUTO-CLAMPED 'VALID GEOMETRY / AUTO-CLAMPED'
+        TEXT Radius ≤ min(value, width/2, height/2) 'Radius ≤ min(value, width/2, height/2)'
+        TEXT Notches merge when inner gap ≤ 16px 'Notches merge when inner gap ≤ 16px'
+        FRAME Compositor divider [472x1]
+        TEXT EXCLUSIVE ZONE 'EXCLUSIVE ZONE'
+        TEXT OFF / PREVIEW 'OFF / PREVIEW'
+        TEXT UI / IMMEDIATE SAVE + IPC / 200ms 'UI / IMMEDIATE      SAVE + IPC / 200ms'
+        TEXT ↺ Revert profile · SAVE AS PRESET '↺ Revert profile     ·     SAVE AS PRESET'
+      FRAME Safety / Auto-revert countdown [1112x66] r=8.0
+        TEXT [LAYOUT UPDATED // AUTO-REVERT IN 08s] '[LAYOUT UPDATED // AUTO-REVERT IN 08s]'
+        TEXT Exclusive zone disabled 'Exclusive zone disabled'
+        FRAME Keep changes [158x38] r=4.0
+        TEXT REVERT 'REVERT'
+    TEXT 05 / MORPH THE GEOMETRY [359x34] '05 / MORPH THE GEOMETRY'
+    TEXT Apply Cockpit preset [192x21] 'Apply Cockpit preset'
+    TEXT → [28x61] '→'
+    TEXT 05 → 06 [59x18] '05 → 06'
+    FRAME Slice_06_Cockpit_Preset_Active [1920x1080]
+      VECTOR Mountain_Ridge_Far [1920x540]
+      VECTOR Mountain_Ridge_Mid [1920x380]
+      VECTOR Mountain_Ridge_Near [1920x220]
+      FRAME Desktop / Persistent terminal [1111x660]
+        FRAME Terminal_Titlebar [1109x42]
+        FRAME Terminal_Body [1111x617]
+      FRAME Shell / Persistent workspace · clock · network · a [1920x140]
+        VECTOR Chamfered dual-notch chassis / 45° [1856x80]
+        VECTOR NET / Glass · Chamfer 12px · Brackets override [324x60]
+        FRAME Workspace 1 [42x32] r=4.0
+        FRAME Workspace 2 [42x32] r=4.0
+        FRAME Workspace 3 [42x32] r=4.0
+        FRAME Workspace 4 [42x32] r=4.0
+        TEXT 02:47 AM '02:47 AM'
+        TEXT ● '●'
+        TEXT NET // OK 'NET // OK'
+        TEXT ↑ 42.8 ↓ 184.2 MB/s '↑ 42.8  ↓ 184.2 MB/s'
+        TEXT VOL 74% 'VOL 74%'
+        TEXT SYS.STATUS // NOMINAL 'SYS.STATUS // NOMINAL'
+        TEXT CPU 38% / MEM 62% 'CPU 38%  /  MEM 62%'
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+        VECTOR NET / Corner bracket [16x16]
+      FRAME Active terminal / Clean focus clamps [1131x680]
+        FRAME Focus clamp horizontal [30x2]
+        FRAME Focus clamp vertical [2x30]
+        FRAME Focus clamp horizontal [30x2]
+        FRAME Focus clamp vertical [2x30]
+        FRAME Focus clamp horizontal [30x2]
+        FRAME Focus clamp vertical [2x30]
+        FRAME Focus clamp horizontal [30x2]
+        FRAME Focus clamp vertical [2x30]
+        FRAME Active window identifier [400x26]
+      TEXT XP -19 / Y -847 [99x15] 'XP -19 / Y -847'
+      FRAME Cockpit / Bottom calibration ruler [1920x24]
+        VECTOR Ruler_Ticks [1872x12]
+        TEXT HORIZON // 1PX 'HORIZON // 1PX'
+        TEXT HYPRLAND 0.45 // WAYLAND 'HYPRLAND 0.45 // WAYLAND'
+        TEXT 0480 '0480'
+        TEXT << '<<'
+        FRAME Center_Chevron_Down [10x6]
+        TEXT >> '>>'
+        TEXT 0960 // CTR '0960 // CTR'
+        TEXT 1440 '1440'
+        TEXT SYS.DIAGNOSTIC 'SYS.DIAGNOSTIC'
+        TEXT MATUGEN // CHAMELEON_V2 'MATUGEN // CHAMELEON_V2'
+      FRAME Cockpit active badge [492x58]
+        TEXT COCKPIT / ACTIVE 'COCKPIT / ACTIVE'
+        TEXT 01 WORKSPACES · 02 CLOCK · 03 NET · 04 A '01 WORKSPACES · 02 CLOCK · 03 NET · 04 AUDIO'
+      INSTANCE Decal/Barcode_Stamp [96x31]
+      INSTANCE Decal/Settings_Gear [20x20]
+    TEXT 06 / ENGAGE THE COCKPIT [359x34] '06 / ENGAGE THE COCKPIT'
+    TEXT Same desktop. Different density. [307x21] 'Same desktop. Different density.'
+    TEXT BASELINE / Same twilight backdrop, active terminal [734x24] 'BASELINE / Same twilight backdrop, active terminal and four modules.'
+    TEXT Focus is a quiet 1px frame. No decorative warning  [531x20] 'Focus is a quiet 1px frame. No decorative warning language.'
+    TEXT DISCLOSURE / Clock opens media; desktop state stay [637x24] 'DISCLOSURE / Clock opens media; desktop state stays intact.'
+    TEXT Amber [!] identifies BT offline. Lime remains rese [639x20] 'Amber [!] identifies BT offline. Lime remains reserved for NET healthy'
+    TEXT EDIT / Super+E exposes Left, Center and Right drop [637x24] 'EDIT / Super+E exposes Left, Center and Right drop targets.'
+    TEXT Drag handles appear only in Edit Mode. Add or stas [648x20] 'Drag handles appear only in Edit Mode. Add or stash modules in the doc'
+    TEXT INHERITANCE / Global → Bar Profile → Module Instan [573x24] 'INHERITANCE / Global → Bar Profile → Module Instance.'
+    TEXT Each ↺ resets only that field. Parent values remai [684x20] 'Each ↺ resets only that field. Parent values remain visible for compar'
+    TEXT GEOMETRY / Radius clamped; adjacent notches merge  [670x24] 'GEOMETRY / Radius clamped; adjacent notches merge within 16px.'
+    TEXT UI updates immediately. Disk and compositor update [630x20] 'UI updates immediately. Disk and compositor updates debounce at 200ms.'
+    TEXT PRESET / Same workspace, clock, NET, volume and te [680x24] 'PRESET / Same workspace, clock, NET, volume and terminal state.'
+    TEXT Recovery contract / Ctrl+Alt+Backspace · quickshel [666x20] 'Recovery contract / Ctrl+Alt+Backspace · quickshell --reset-safe (plan'
+    TEXT SAFETY / 10s confirmation: all bars hidden · opaci [756x20] 'SAFETY / 10s confirmation: all bars hidden · opacity < 15% · exclusive'

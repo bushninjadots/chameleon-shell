@@ -1,0 +1,80 @@
+{
+  "name": "Cyber Cockpit",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 0,
+      "chamferSize": 18,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.94,
+      "density": "compact",
+      "blur": 16
+    },
+    "bars": {
+      "top": {}
+    },
+    "windowFocus": {
+      "mode": "clamps",
+      "padding": 12
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "notch",
+        "height": 52,
+        "gapsOut": 32,
+        "islandGap": 24,
+        "exclusiveZone": true,
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 380,
+            "depth": 28,
+            "slope": 28,
+            "radius": 0,
+            "modules": [
+              "cpumeter",
+              "memmeter"
+            ]
+          },
+          {
+            "edge": "bottom",
+            "pos": 0.82,
+            "width": 272,
+            "depth": 24,
+            "slope": 24,
+            "radius": 0
+          }
+        ],
+        "left": [
+          "workspaces",
+          "sysstatus"
+        ],
+        "center": [
+          "clock"
+        ],
+        "right": [
+          "net",
+          "barcode",
+          "volume",
+          "settings"
+        ],
+        "unused": []
+      }
+    },
+    "moduleOverrides": {
+      "top.right.net": {
+        "fill": "glass",
+        "border": "brackets",
+        "chamferSize": 12,
+        "density": "full"
+      }
+    }
+  }
+}

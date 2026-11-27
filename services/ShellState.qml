@@ -1,0 +1,187 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// ShellState — the single source of truth for every setting.
+//
+// Three JSON files in state/ (theme, geometry, layout). Each is deep-merged over the built-in defaults below,
+// so a missing or partial file never breaks the shell. CHAM-1 (opencode) writes the default files: they MUST
+// use the same shape as these defaults.
+//
+// Inheritance: Global → Bar profile → Module instance.
+//   resolve("top", "top.right.net", "fill")  →  module override ?? bar value ?? global value
+//
+// UI changes apply in memory at once; disk writes are debounced 200ms (Figma: "SAVE + IPC / 200ms").
+Singleton {
+    id: root
+
+    readonly property string dir: Quickshell.shellDir + "/state"
+    readonly property int saveDebounceMs: 200
+
+    // ── built-in defaults (= the "minimal islands" preset) ──────────────────────────────────────────
+    readonly property var defaultTheme: ({
+        source: "static",              // "static" | "matugen"
+        matugenPath: "~/.cache/matugen/chameleon.json",
+        hsl: { hue: 0, saturation: 0, contrast: 0 },
+        tokens: {
+            chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E",
+            strokeHairline: "#38E5E5E5", textPrimary: "#F2F2F0", textMuted: "#7A7E85",
+            accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800"
+        }
+    })
+    readonly property var defaultGeometry: ({
+        global: {
+            fill: "solid",             // solid | glass | none
+            border: "hairline",        // hairline | double-bevel | brackets | none
+            cornerRadius: 8,           // px, clamped to min(value, w/2, h/2)
+            chamferSize: 0,            // px, 0 = no cut
+            chamferAngle: 45,          // degrees, 15–75
+            borderSize: 1,
+            opacity: 0.92,
+            density: "compact",        // icon | compact | full
+            blur: 16
+        },
+        bars: { top: {} },             // bar-profile overrides of `global`
+        windowFocus: { mode: "hairline", padding: 12 }  // hairline | clamps | none
+    })
+    readonly property var defaultLayout: ({
+        bars: {
+            top: {
+                enabled: true,
+                edge: "top",
+                shape: "islands",      // frameless | islands | pill | notch | full
+                height: 52,
+                gapsOut: 24,           // inset from screen edges (islands / pill / notch)
+                islandGap: 24,
+                exclusiveZone: true,
+                notches: [],           // [{ edge:"bottom", pos:0.5, width:300, depth:28, slope:28, radius:0 }]
+                left: ["workspaces"],
+                center: ["clock"],
+                right: ["net", "volume"],
+                unused: ["sysstatus", "cpumem", "settings"]
+            }
+        },
+        moduleOverrides: {}            // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12 } }
+    })
+
+    // ── live state (merged) ─────────────────────────────────────────────────────────────────────────
+    property var theme: defaultTheme
+    property var geometry: defaultGeometry
+    property var layout: defaultLayout
+    property bool loaded: false
+
+    // ── public API ──────────────────────────────────────────────────────────────────────────────────
+
+    // Value of `key` for a module instance, walking module → bar → global.
+    function resolve(barId, moduleKey, key) {
+        const mo = (layout.moduleOverrides || {})[moduleKey]
+        if (mo && mo[key] !== undefined) return mo[key]
+        return barValue(barId, key)
+    }
+    function barValue(barId, key) {
+        const bp = ((geometry.bars || {})[barId]) || {}
+        if (bp[key] !== undefined) return bp[key]
+        return (geometry.global || {})[key]
+    }
+    // Which tier a module's value comes from: "module" | "bar" | "global" (for the ↺ indicator).
+    function sourceOf(barId, moduleKey, key) {
+        const mo = (layout.moduleOverrides || {})[moduleKey]
+        if (mo && mo[key] !== undefined) return "module"
+        const bp = ((geometry.bars || {})[barId]) || {}
+        return bp[key] !== undefined ? "bar" : "global"
+    }
+    function bar(barId) { return (layout.bars || {})[barId] || {} }
+
+    // set("geometry", "global.cornerRadius", 12) — dotted path, creates objects as needed.
+    // value === undefined removes the key (used by ↺ reset).
+    function set(file, path, value) {
+        const obj = clone(root[file])
+        const parts = path.split(".")
+        let o = obj
+        for (let i = 0; i < parts.length - 1; i++) {
+            if (typeof o[parts[i]] !== "object" || o[parts[i]] === null) o[parts[i]] = {}
+            o = o[parts[i]]
+        }
+        if (value === undefined) delete o[parts[parts.length - 1]]
+        else o[parts[parts.length - 1]] = value
+        root[file] = obj
+        scheduleSave(file)
+    }
+    function get(file, path) {
+        let o = root[file]
+        for (const p of path.split(".")) { if (o === undefined || o === null) return undefined; o = o[p] }
+        return o
+    }
+    function setModule(moduleKey, key, value) { set("layout", "moduleOverrides." + moduleKey + "." + key, value) }
+    function resetModule(moduleKey, key) { setModule(moduleKey, key, undefined) }
+
+    // Replace geometry + layout (+ theme if present) from presets/<name>.json, merged over defaults.
+    function applyPreset(name) { presetFile.pending = name; presetFile.path = Quickshell.shellDir + "/presets/" + name + ".json"; presetFile.reload() }
+
+    // Guaranteed visible fallback (panic recovery).
+    function resetSafe() {
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout
+        scheduleSave("theme"); scheduleSave("geometry"); scheduleSave("layout")
+    }
+
+    // ── internals ───────────────────────────────────────────────────────────────────────────────────
+    function clone(o) { return JSON.parse(JSON.stringify(o)) }
+    function merge(base, over) {
+        if (over === null || typeof over !== "object" || Array.isArray(over)) return over === undefined ? clone(base) : over
+        const out = (base && typeof base === "object" && !Array.isArray(base)) ? clone(base) : {}
+        for (const k in over) out[k] = (k in out) ? merge(out[k], over[k]) : over[k]
+        return out
+    }
+    function parse(fv, def) {
+        const t = fv.text()
+        if (!t || !t.trim()) return def
+        try { return merge(def, JSON.parse(t)) } catch (e) { console.warn("chameleon: bad JSON in", fv.path, e); return def }
+    }
+
+    property var dirty: ({})
+    property bool writing: false
+    function scheduleSave(file) { const d = Object.assign({}, dirty); d[file] = true; dirty = d; saveTimer.restart() }
+    Timer {
+        id: saveTimer
+        interval: root.saveDebounceMs
+        onTriggered: {
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile }
+            root.writing = true
+            for (const f in root.dirty) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
+            root.dirty = ({})
+            writeGuard.restart()
+        }
+    }
+    Timer { id: writeGuard; interval: 300; onTriggered: root.writing = false }   // ignore our own change events
+
+    component StateFile: FileView {
+        required property string name
+        path: root.dir + "/" + name + ".json"
+        watchChanges: true
+        printErrors: false
+        atomicWrites: true
+        onFileChanged: if (!root.writing) reload()
+    }
+    StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
+    StateFile { id: geometryFile; name: "geometry"; onLoaded: root.geometry = root.parse(this, root.defaultGeometry); onLoadFailed: root.geometry = root.defaultGeometry }
+    StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
+
+    FileView {
+        id: presetFile
+        property string pending: ""
+        printErrors: false
+        onLoaded: {
+            if (!pending) return
+            try {
+                const p = JSON.parse(text())
+                if (p.geometry) { root.geometry = root.merge(root.defaultGeometry, p.geometry); root.scheduleSave("geometry") }
+                if (p.layout)   { root.layout = root.merge(root.defaultLayout, p.layout);       root.scheduleSave("layout") }
+                if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
+            } catch (e) { console.warn("chameleon: bad preset", pending, e) }
+            pending = ""
+        }
+        onLoadFailed: { console.warn("chameleon: preset not found:", pending); pending = "" }
+    }
+}

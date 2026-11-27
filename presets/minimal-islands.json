@@ -1,0 +1,16 @@
+{
+  "name": "Minimal Islands",
+  "geometry": {
+    "global": { "fill": "solid", "border": "hairline", "cornerRadius": 8, "chamferSize": 0, "chamferAngle": 45,
+                "borderSize": 1, "opacity": 0.92, "density": "compact", "blur": 16 },
+    "bars": { "top": {} },
+    "windowFocus": { "mode": "hairline", "padding": 12 }
+  },
+  "layout": {
+    "bars": { "top": { "enabled": true, "edge": "top", "shape": "islands", "height": 52, "gapsOut": 24,
+      "islandGap": 24, "exclusiveZone": true, "notches": [],
+      "left": ["workspaces"], "center": ["clock"], "right": ["net", "volume"],
+      "unused": ["sysstatus", "cpumem", "settings"] } },
+    "moduleOverrides": {}
+  }
+}

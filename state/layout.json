@@ -1,0 +1,41 @@
+{
+  "bars": {
+    "top": {
+      "enabled": true,
+      "edge": "top",
+      "shape": "islands",
+      "height": 52,
+      "gapsOut": 24,
+      "islandGap": 24,
+      "exclusiveZone": true,
+      "notches": [],
+      "left": [
+        "workspaces"
+      ],
+      "center": [
+        "clock"
+      ],
+      "right": [
+        "settings",
+        "net",
+        "volume"
+      ],
+      "unused": [
+        "sysstatus",
+        "cpumem",
+        "settings"
+      ]
+    }
+  },
+  "moduleOverrides": {
+    "top": {
+      "center": {
+        "clock": {
+          "fill": "none",
+          "border": "double-bevel",
+          "density": "icon"
+        }
+      }
+    }
+  }
+}
