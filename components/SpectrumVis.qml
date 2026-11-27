@@ -23,7 +23,7 @@ Canvas {
     property real t: 0
     property var peaks: []
 
-    readonly property var palette: colourMode === "mono" ? [String(Theme.text)]
+    readonly property var inks: colourMode === "mono" ? [String(Theme.text)]
                                  : colourMode === "accent" ? [String(Theme.signal), String(Theme.text)]
                                  : [String(Theme.signal), String(Theme.nominal), String(Theme.text)]
 
@@ -67,6 +67,6 @@ Canvas {
             peaks = V.fallPeaks(lv, peaks, cols, 0.04)
         }
         const ops = VP.visPlan(style, lv, w, h, { t: t, peaks: peaks, layers: 3, samples: Math.max(24, Math.round(w / 3)) })
-        VP.paintOps(g, ops, palette, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
+        VP.paintOps(g, ops, inks, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
     }
 }

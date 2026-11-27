@@ -1,0 +1,2 @@
+# Quickshell writes this symlink into the config dir for qmlls; machine-specific
+.qmlls.ini
