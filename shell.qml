@@ -63,6 +63,7 @@ ShellRoot {
     WallpaperSwitcher {}
     KeysPanel {}
     Launcher {}
+    PowerMenu {}
     CaptureToast { id: captureToast }
     Osd { id: osdWin }
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
@@ -78,7 +79,15 @@ ShellRoot {
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function keys(): void { Ui.keysOpen = !Ui.keysOpen }
-        function launcher(): void { Ui.launcherOpen = !Ui.launcherOpen }
+        function launcher(): void {
+            if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false
+            else { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
+        }
+        function clipboard(): void {
+            if (Ui.launcherOpen && Ui.launcherMode === "clip") Ui.launcherOpen = false
+            else { Ui.launcherMode = "clip"; Ui.launcherOpen = true }
+        }
+        function power(): void { Ui.powerOpen = !Ui.powerOpen }
         // screenshots: capture region | window | screen
         function capture(mode: string): void { captureToast.capture(mode) }
         // brightness keys: `chameleon osd brightness` after brightnessctl (volume shows on its own)
