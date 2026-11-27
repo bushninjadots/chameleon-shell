@@ -104,6 +104,7 @@ Singleton {
                 root.current = (l[1] || "").trim()
                 const srt = (l[2] || "").trim()
                 if (["name", "newest", "color"].indexOf(srt) !== -1) root.sortMode = srt
+                if (root.current) root.measureLuminance(root.current)
                 if (root.hasMatugen && root.current && ShellState.theme.source === "matugen") {
                     matugenTimer.restart()
                 }

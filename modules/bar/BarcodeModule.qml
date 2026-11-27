@@ -14,5 +14,8 @@ Module {
         anchors.verticalCenter: parent.verticalCenter
         showLabel: root.density !== "icon"
         barHeight: root.density === "icon" ? 10 : 12
+        accentColor: root.accentColor
+        barColor: root.textRole ? Theme.namedColor(root.textRole, Theme.text) : Theme.text
+        labelColor: root.textRole ? Theme.namedColor(root.textRole, Theme.muted) : Theme.muted
     }
 }

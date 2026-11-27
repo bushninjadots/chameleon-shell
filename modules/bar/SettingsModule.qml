@@ -8,8 +8,8 @@ Module {
     Rectangle {
         anchors.fill: parent
         color: mouse.containsMouse ? Theme.elevated : "transparent"
-        border.width: 1; border.color: Theme.hairline
-        BarLabel { anchors.centerIn: parent; text: "⚙"; font.pixelSize: Theme.sizeMd; color: Theme.text }
+        border.width: 1; border.color: root.accentName ? root.accentColor : Theme.hairline
+        BarLabel { anchors.centerIn: parent; text: "⚙"; font.pixelSize: Theme.sizeMd; baseColor: Theme.text }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: if (root.bar) root.bar.settingsRequested() }
     }
 }

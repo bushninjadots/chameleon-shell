@@ -20,7 +20,7 @@ Module {
         BarLabel {
             visible: root.density !== "icon"
             text: "CPU"
-            color: Theme.muted
+            baseColor: Theme.muted
             font.pixelSize: Theme.sizeSm
             strong: true
             anchors.verticalCenter: parent.verticalCenter
@@ -33,6 +33,7 @@ Module {
             gap: 1
             segments: 16
             variant: "signal"
+            activeColor: root.accentName ? root.accentColor : Theme.signal
             value: SystemStats.cpu
             anchors.verticalCenter: parent.verticalCenter
         }

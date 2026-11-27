@@ -14,10 +14,11 @@ Module {
         spacing: 0
         Row {
             spacing: 6
-            Rectangle { width: 4; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: root.ok ? Theme.nominal : Theme.warning; visible: root.ok }
+            Rectangle { width: 4; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: root.ok ? (root.accentName ? root.accentColor : Theme.nominal) : Theme.warning; visible: root.ok }
             BarLabel {
                 text: root.ok ? "NET // OK" : "[!] NET // OFFLINE"
-                color: root.ok ? Theme.nominal : Theme.warning
+                ignoreTextOverride: !root.ok
+                baseColor: root.ok ? (root.accentName ? root.accentColor : Theme.nominal) : Theme.warning
                 strong: true
             }
         }

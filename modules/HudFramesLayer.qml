@@ -44,6 +44,8 @@ PanelWindow {
         readonly property var cfg: ((ShellState.hud && ShellState.hud.frames) || {})[frameId] || {}
         readonly property bool shown: win.hudAllowed && cfg.visible === true
         readonly property alias dragHandle: headerDrag
+        readonly property color accentColor: frame.accent
+        readonly property string accentName: cfg.accent || ""
 
         property bool dragging: false
         property real dragX: 0
@@ -67,6 +69,9 @@ PanelWindow {
             id: frame
             tagText: df.tagText
             frameStyle: df.cfg.style || "cockpit"
+            accentName: df.cfg.accent || ""
+            fillOverride: df.cfg.fill || ""
+            opacityOverride: df.cfg.opacity !== undefined ? Number(df.cfg.opacity) : -1
             showFooter: frameStyle !== "frameless"
             footerText: "XP " + Math.round(df.x) + " / Y " + Math.round(df.y)
             isAlert: df.isAlert
@@ -87,7 +92,7 @@ PanelWindow {
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 text: "::"
-                color: df.dragging ? Theme.signal : Theme.muted
+                color: df.dragging ? frame.accent : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold
@@ -140,6 +145,8 @@ PanelWindow {
         SysDiagWidget {
             id: sysDiagWidget
             active: fSysDiag.shown
+            accentName: fSysDiag.accentName
+            accentColor: fSysDiag.accentColor
         }
     }
 
@@ -152,6 +159,8 @@ PanelWindow {
         NetLinkWidget {
             id: netLinkWidget
             active: fNetLink.shown
+            accentName: fNetLink.accentName
+            accentColor: fNetLink.accentColor
         }
     }
 
@@ -164,6 +173,8 @@ PanelWindow {
         AudioSpecWidget {
             id: audioSpecWidget
             active: fAudioSpec.shown
+            accentName: fAudioSpec.accentName
+            accentColor: fAudioSpec.accentColor
         }
     }
 
@@ -176,6 +187,8 @@ PanelWindow {
         OpticalGaugeWidget {
             id: opticalGaugeWidget
             active: fOpticalGauge.shown
+            accentName: fOpticalGauge.accentName
+            accentColor: fOpticalGauge.accentColor
         }
     }
 
@@ -189,6 +202,8 @@ PanelWindow {
             id: wsWidget
             active: fWsMatrix.shown
             screen: win.screen
+            accentName: fWsMatrix.accentName
+            accentColor: fWsMatrix.accentColor
         }
     }
 }

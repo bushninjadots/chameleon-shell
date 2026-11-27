@@ -8,6 +8,8 @@ Item {
     id: root
 
     property bool active: true
+    property string accentName: ""
+    property color accentColor: Theme.signal
     readonly property bool isAlert: !NetworkService.connected
 
     width: 216
@@ -91,7 +93,7 @@ Item {
                 Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
                 CornerBrackets { anchors.fill: parent; bracketSize: 5; strokeWidth: 1; chamfer: 0; color: Theme.hairline }
                 Mono { x: 6; y: 4; text: "DOWN // RX"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
-                Mono { x: 6; y: 15; text: root.fmtRate(NetworkService.rxRate); color: Theme.nominal; font.pixelSize: Theme.sizeMd }
+                Mono { x: 6; y: 15; text: root.fmtRate(NetworkService.rxRate); color: root.accentName ? root.accentColor : Theme.nominal; font.pixelSize: Theme.sizeMd }
             }
         }
 
@@ -104,7 +106,7 @@ Item {
             spacing: 6
             Mono {
                 text: "PATH // " + GeoBridge.hops.length + " HOPS"
-                color: Theme.signal
+                color: root.accentColor
                 font.pixelSize: Theme.sizeXs
             }
             Mono {

@@ -33,15 +33,16 @@ Module {
                 readonly property real cr: ShellState.resolve(root.barId, root.moduleKey, "cornerRadius") || 0
                 readonly property real ch: ShellState.resolve(root.barId, root.moduleKey, "chamferSize") || 0
                 radius: ch > 0 || root.density === "full" ? 0 : cr >= 99 ? height / 2 : Math.min(cr / 2, 2)
-                color: active ? Theme.signal : (mouse.containsMouse ? Theme.elevated : Theme.surface)
+                color: active ? root.accentColor : (mouse.containsMouse ? Theme.elevated : Theme.surface)
                 border.width: active ? 0 : 1
                 border.color: Theme.hairline
                 BarLabel {
                     anchors.centerIn: parent
                     text: root.density === "full" ? String(pill.wsId).padStart(2, "0") : pill.wsId
                     strong: true
+                    ignoreTextOverride: pill.active
                     font.pixelSize: root.density === "full" ? Theme.sizeXs : Theme.sizeSm
-                    color: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.muted)
+                    baseColor: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.muted)
                 }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: Hypr.focusWorkspace(pill.wsId) }
                 Behavior on color { ColorAnimation { duration: 120 } }

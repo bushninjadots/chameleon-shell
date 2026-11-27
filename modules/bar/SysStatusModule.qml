@@ -12,7 +12,8 @@ Module {
         id: label
         anchors.verticalCenter: parent.verticalCenter
         text: root.hot ? "[!] SYS.STATUS // LOAD" : "SYS.STATUS // NOMINAL"
-        color: root.hot ? Theme.warning : Theme.nominal
+        ignoreTextOverride: root.hot
+        baseColor: root.hot ? Theme.warning : (root.accentName ? root.accentColor : Theme.nominal)
         font.pixelSize: Theme.sizeSm
         strong: true
     }

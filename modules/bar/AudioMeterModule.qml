@@ -17,7 +17,7 @@ Module {
         BarLabel {
             visible: root.density !== "icon"
             text: "AUD"
-            color: Theme.muted
+            baseColor: Theme.muted
             font.pixelSize: Theme.sizeSm
             strong: true
             anchors.verticalCenter: parent.verticalCenter
@@ -30,6 +30,7 @@ Module {
             gap: 1
             segments: 16
             variant: "nominal"
+            activeColor: root.accentName ? root.accentColor : Theme.nominal
             value: AudioService.muted ? 0 : AudioService.volume
             opacity: AudioService.muted ? 0.45 : 1.0
             anchors.verticalCenter: parent.verticalCenter

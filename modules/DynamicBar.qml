@@ -22,11 +22,17 @@ PanelWindow {
     readonly property string outputName: screen ? screen.name : ""
     readonly property var sp: ShellState.screenProfile(outputName)
     readonly property string shape: sp.barShape || cfg.shape || "islands"
-    readonly property bool single: shape === "pill" || shape === "notch" || shape === "full"
-    readonly property real inset: shape === "full" ? 0 : (cfg.gapsOut !== undefined ? cfg.gapsOut : 6)
+    // Edge attachment freedom for any layout: "floating" | "flush" | "center-flush"
+    readonly property string attach: cfg.attach || (shape === "full" ? "flush" : "floating")
+    readonly property bool centerFlush: attach === "center-flush"
+    readonly property bool single: !centerFlush && (shape === "pill" || shape === "notch" || shape === "full")
+    readonly property real rawInset: cfg.gapsOut !== undefined ? cfg.gapsOut : 6
+    readonly property real inset: (shape === "full" && attach === "flush") ? 0 : rawInset
+    readonly property real topGap: attach === "flush" ? 0 : inset
     readonly property real barH: cfg.height || 30
-    readonly property var notchList: shape === "notch" ? (cfg.notches || []) : []
+    readonly property var notchList: (single && shape === "notch") ? (cfg.notches || []) : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, n.depth || 0), 0)
+    readonly property var flatTopCorners: ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
     readonly property string density: ShellState.barValue(barId, "density") || "compact"
 
     property bool drawerOpen: false
@@ -50,8 +56,8 @@ PanelWindow {
 
     visible: cfg.enabled !== false
     anchors { top: true; left: true; right: true }
-    implicitHeight: (shape === "full" ? 0 : inset) + barH + notchDepth + 2 + (Ui.editMode ? 30 : 0)
-    exclusiveZone: cfg.exclusiveZone === false ? 0 : (shape === "full" ? 0 : inset) + barH
+    implicitHeight: topGap + barH + notchDepth + 2 + (Ui.editMode ? 30 : 0)
+    exclusiveZone: cfg.exclusiveZone === false ? 0 : topGap + barH
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -122,7 +128,7 @@ PanelWindow {
         required property string section
         readonly property string moduleKey: win.barId + "." + section + "." + key
         readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
-        readonly property bool boxed: ["fill", "border", "chamferSize", "cornerRadius"].some(k => ov[k] !== undefined)
+        readonly property bool boxed: ["fill", "border", "chamferSize", "cornerRadius", "opacity"].some(k => ov[k] !== undefined)
         readonly property string dens: ov.density || win.density
         readonly property real pad: boxed ? 8 : 0
         readonly property real handleW: Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
@@ -158,6 +164,8 @@ PanelWindow {
                 item.barId = win.barId
                 item.moduleKey = Qt.binding(() => slot.moduleKey)
                 item.density = Qt.binding(() => slot.dens)
+                item.accentName = Qt.binding(() => slot.ov.accent || "")
+                item.textRole = Qt.binding(() => slot.ov.textColor || "")
             }
         }
         // edit mode: tap = select (opens the inspector), drag = move between Left / Center / Right
@@ -209,18 +217,23 @@ PanelWindow {
         id: isl
         required property string name
         readonly property alias sectionItem: sec
+        readonly property bool dockedTop: win.attach === "flush" || (win.centerFlush && name === "center")
+        readonly property bool centerNotch: win.centerFlush && name === "center"
         barId: win.barId
         visible: !win.single && ((win.cfg[name] || []).length > 0 || Ui.editMode)
-        y: win.inset
-        height: win.barH
+        y: dockedTop ? 0 : win.inset
+        height: centerNotch ? (win.barH + win.inset) : win.barH
         width: Math.max(win.minW[name] || 0, sec.contentW + Math.max(0, sec.keys.length - 1) * 14 + win.pad * 2)
+        corners: dockedTop ? win.flatTopCorners : null
+        chamfer: (centerNotch && win.shape === "notch") ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
         fillMode: win.shape === "frameless" ? "none" : inh("fill", "solid")
         borderMode: win.shape === "frameless" ? "none" : inh("border", "hairline")
         Section {
             id: sec
             name: isl.name
             x: win.pad
-            height: parent.height
+            y: isl.centerNotch ? Math.round(win.inset / 2) : 0
+            height: win.barH
             targetWidth: isl.name === "right" ? isl.width - win.pad * 2 : 0
         }
     }
@@ -232,14 +245,16 @@ PanelWindow {
     // ── pill / notch / full ─────────────────────────────────────────────────────────────────────
     AdaptiveContainer {
         id: singleBox
+        readonly property bool dockedTop: win.attach === "flush"
         visible: win.single
         barId: win.barId
-        x: win.inset
-        y: win.shape === "full" ? 0 : win.inset
-        width: win.width - win.inset * 2
+        x: (win.shape === "full" && dockedTop) ? 0 : win.inset
+        y: dockedTop ? 0 : win.inset
+        width: win.width - x * 2
         height: win.barH + win.notchDepth
         notches: win.notchList
-        radius: win.shape === "full" ? 0 : inh("cornerRadius", 8)
+        corners: dockedTop ? win.flatTopCorners : null
+        radius: (win.shape === "full" && dockedTop) ? 0 : inh("cornerRadius", 8)
         Section { id: secL; name: "left";   x: win.pad;                                   height: win.barH }
         Section { id: secC; name: "center"; x: (singleBox.width - width) / 2;             height: win.barH }
         Section { id: secR; name: "right";  x: singleBox.width - width - win.pad;         height: win.barH }
@@ -273,7 +288,7 @@ PanelWindow {
         id: dz
         required property Item target
         required property string label
-        readonly property point p: { target.x; target.y; target.width; win.width; win.shape; return target.mapToItem(win.contentItem, 0, 0) }
+        readonly property point p: { target.x; target.y; target.width; win.width; win.shape; win.attach; return target.mapToItem(win.contentItem, 0, 0) }
         visible: Ui.editMode && target.visible
         x: p.x - 4; y: p.y - 4; width: target.width + 8; height: target.height + 8
         readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()

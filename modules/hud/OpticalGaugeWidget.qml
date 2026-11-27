@@ -11,7 +11,10 @@ Item {
     id: root
 
     property bool active: true
+    property string accentName: ""
+    property color accentColor: Theme.signal
     readonly property bool isAlert: SystemStats.cpuTemp > 85
+    onAccentColorChanged: { vernierCanvas.requestPaint(); scopeCanvas.requestPaint() }
 
     width: 216
     height: col.implicitHeight
@@ -140,7 +143,7 @@ Item {
 
                         // Band 1: Upper [0.03..0.31] — CPU (left) + MEM (right) + RAM hairline marker
                         const b1Top = Math.round(h * 0.03), b1Bot = Math.round(h * 0.31)
-                        drawSegCol(3, b1Top, b1Bot, 4, cpu, root.isAlert ? Theme.warning : Theme.signal, 3)
+                        drawSegCol(3, b1Top, b1Bot, 4, cpu, root.isAlert ? Theme.warning : root.accentColor, 3)
                         drawSegCol(8, b1Top, b1Bot, 4, mem, Theme.textSecondary, 3)
                         const memY = Math.round(b1Bot - mem * (b1Bot - b1Top)) + 0.5
                         ctx.strokeStyle = Theme.text
@@ -158,7 +161,7 @@ Item {
                         }
                         ctx.globalAlpha = 1.0
                         const needleY = Math.round(b2Bot - needleVal * (b2Bot - b2Top))
-                        ctx.fillStyle = Theme.signal
+                        ctx.fillStyle = root.accentColor
                         ctx.fillRect(2, needleY - 1, 13, 2)
                         ctx.fillStyle = Theme.text
                         ctx.fillRect(11, needleY - 1, 4, 2)
@@ -169,7 +172,7 @@ Item {
                         drawSegCol(8, b3Top, b3Bot, 4, net, Theme.nominal, 3)
 
                         // Band separator hairlines at 33.5% and 66.5%
-                        ctx.strokeStyle = Theme.signal
+                        ctx.strokeStyle = root.accentColor
                         ctx.globalAlpha = 0.7
                         ctx.lineWidth = 1
                         const sep1 = Math.round(h * 0.335) + 0.5
@@ -267,7 +270,7 @@ Item {
                         }
 
                         drawSeries(root.netHist, Theme.nominal, 1.0)
-                        drawSeries(root.cpuHist, root.isAlert ? Theme.warning : Theme.signal, 1.5)
+                        drawSeries(root.cpuHist, root.isAlert ? Theme.warning : root.accentColor, 1.5)
 
                         // Odradek 6-blade mechanical aperture reticle (top-right corner, ported from odradek_hud.wgsl)
                         const cx = w - 16
@@ -282,7 +285,7 @@ Item {
                         const maxT = Math.sqrt(Math.max(0, ringR * ringR - inner * inner))
 
                         const reticleCol = root.heat > 0.25 ? Theme.warning
-                                         : (root.combinedLoad > 0.5 ? Theme.signal : Theme.textSecondary)
+                                         : (root.combinedLoad > 0.5 ? root.accentColor : Theme.textSecondary)
 
                         // Faint blade fill inside outer ring
                         ctx.fillStyle = Theme.surface
@@ -330,7 +333,7 @@ Item {
 
             Row {
                 spacing: 4
-                Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: root.isAlert ? Theme.warning : Theme.signal }
+                Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: root.isAlert ? Theme.warning : root.accentColor }
                 Mono { text: "CPU " + Math.round(SystemStats.cpu * 100) + "%"; color: Theme.textSecondary }
             }
 

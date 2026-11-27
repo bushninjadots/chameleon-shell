@@ -87,8 +87,8 @@ Scope {
         screen: root.screenNow
         anchors.bottom: true
         margins.bottom: 16
-        implicitWidth: 440
-        implicitHeight: 30 + (Ui.addOpen ? addList.implicitHeight + 10 : 0)
+        implicitWidth: 480
+        implicitHeight: 54 + (Ui.addOpen ? addList.implicitHeight + 10 : 0)
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-edit"
@@ -119,7 +119,26 @@ Scope {
                     Label { visible: root.unused.length === 0; text: "ALL MODULES ARE ON THE BAR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 30; Layout.leftMargin: 12; Layout.rightMargin: 12
+                    Layout.fillWidth: true; Layout.preferredHeight: 24; Layout.leftMargin: 12; Layout.rightMargin: 12; spacing: 4
+                    Label { text: "EDGE ATTACH"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 6 }
+                    Repeater {
+                        model: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                        Rectangle {
+                            id: attChip
+                            required property var modelData
+                            readonly property string curAttach: root.bar.attach || (root.bar.shape === "full" ? "flush" : "floating")
+                            readonly property bool on: curAttach === modelData.v
+                            Layout.fillWidth: true; implicitHeight: 16
+                            color: on ? Theme.signal : (am.containsMouse ? Theme.elevated : Theme.base)
+                            border.width: on ? 0 : 1; border.color: Theme.hairline
+                            Label { anchors.centerIn: parent; text: attChip.modelData.t; color: attChip.on ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
+                            MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: ShellState.set("layout", "bars.top.attach", attChip.modelData.v) }
+                        }
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 29; Layout.leftMargin: 12; Layout.rightMargin: 12
                     Label { text: ":: EDIT MODE"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
                     Item { Layout.fillWidth: true }
                     Label { text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"; font.pixelSize: Theme.sizeMd
@@ -144,7 +163,7 @@ Scope {
         margins.top: sel ? sel.y + 8 : 0
         margins.left: sel ? Math.max(16, Math.min((screen ? screen.width : 1920) - implicitWidth - 16, sel.x + sel.w / 2 - implicitWidth / 2)) : 0
         implicitWidth: 380
-        implicitHeight: col.implicitHeight + 24
+        implicitHeight: Math.min(540, col.implicitHeight + 24)
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-inspector"
@@ -157,17 +176,24 @@ Scope {
         function parentTier(k) { const bp = ((ShellState.geometry.bars || {})[bid]) || {}; return bp[k] !== undefined ? "Bar" : "Global" }
         function isOv(k) { return ShellState.sourceOf(bid, mk, k) === "module" }
         function shapeName(r, c) { return c > 0 ? "Chamfer " + c + "px" : r >= 99 ? "Pill" : r > 0 ? "Rounded " + r + "px" : "Square" }
-        function title(s) { return s.charAt(0).toUpperCase() + s.slice(1) }
+        function title(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Inherit" }
 
         AdaptiveContainer {
             barId: "top"
             anchors.fill: parent
             panelOpacity: 0.98
             fillMode: "solid"
-            ColumnLayout {
-                id: col
-                x: 12; y: 12; width: parent.width - 24
-                spacing: 7
+            Flickable {
+                anchors.fill: parent
+                anchors.margins: 12
+                contentHeight: col.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                ColumnLayout {
+                    id: col
+                    width: parent.width
+                    spacing: 7
                 Label { text: (insp.sel ? root.names[insp.sel.key] || insp.sel.key.toUpperCase() : "") + " / MODULE INSPECTOR"; font.pixelSize: Theme.sizeLg }
                 Label { text: "INSTANCE  /  " + insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 Rectangle {
@@ -205,6 +231,33 @@ Scope {
                     resetFn: () => ShellState.resetModule(insp.mk, "density")
                     options: ["icon", "compact", "full"].map(v => ({ t: dn[v], apply: () => ShellState.setModule(insp.mk, "density", v) }))
                 }
+                Row_ {
+                    title: "ACCENT COLOR"; value: insp.title(insp.cur("accent") || "signal"); overridden: insp.isOv("accent")
+                    parentText: "Theme / Signal"
+                    resetFn: () => ShellState.resetModule(insp.mk, "accent")
+                    options: ["signal", "nominal", "warning", "text", "muted"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "accent", v) }))
+                }
+                Row_ {
+                    title: "TEXT COLOR"; value: insp.title(insp.cur("textColor") || "inherit"); overridden: insp.isOv("textColor")
+                    parentText: "Theme / Auto"
+                    resetFn: () => ShellState.resetModule(insp.mk, "textColor")
+                    options: ["text", "secondary", "muted", "signal", "nominal", "warning"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "textColor", v) }))
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    ParametricSlider {
+                        Layout.fillWidth: true
+                        label: "BG OPACITY"
+                        from: 0; to: 1; step: 0.02
+                        value: insp.cur("opacity") !== undefined ? insp.cur("opacity") : 0.92
+                        onMoved: v => ShellState.setModule(insp.mk, "opacity", v)
+                    }
+                    Label {
+                        text: "↺"; color: insp.isOv("opacity") ? Theme.signal : Theme.elevated; font.pixelSize: Theme.sizeLg + 2
+                        Layout.alignment: Qt.AlignBottom
+                        MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: insp.isOv("opacity"); onClicked: ShellState.resetModule(insp.mk, "opacity") }
+                    }
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: "↺ Reset one field to its parent tier"; color: Theme.signal; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
@@ -213,6 +266,7 @@ Scope {
                     Item { Layout.preferredWidth: 16 }
                     Label { text: "CLOSE"; font.pixelSize: Theme.sizeXs
                             MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: Ui.selected = null } }
+                }
                 }
             }
         }

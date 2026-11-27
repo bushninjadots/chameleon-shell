@@ -20,7 +20,7 @@ Module {
         BarLabel {
             visible: root.density !== "icon"
             text: root.open ? "-" : "⌄"
-            color: root.open ? Theme.signal : Theme.muted
+            baseColor: root.open ? root.accentColor : Theme.muted
             font.pixelSize: Theme.sizeSm
         }
     }

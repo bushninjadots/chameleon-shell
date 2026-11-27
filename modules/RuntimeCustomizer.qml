@@ -184,6 +184,27 @@ Scope {
                                          onToggled: on => ShellState.set("theme", "source", on ? "matugen" : "static") }
                         Label { visible: ShellState.theme.source === "matugen" && !Theme.matugenData; color: Theme.warning; font.pixelSize: Theme.sizeXs
                                 text: "[!] no Matugen output at " + ShellState.theme.matugenPath + " — install matugen; using static tokens" }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "MATUGEN SCHEME"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+                            Label { text: WallpaperService.activeScheme.replace("scheme-", "").toUpperCase(); color: Theme.signal; font.pixelSize: Theme.sizeXs }
+                        }
+                        Picker {
+                            options: [ { v: "auto", t: "AUTO" }, { v: "scheme-fidelity", t: "FIDELITY" }, { v: "scheme-tonal-spot", t: "TONAL" },
+                                       { v: "scheme-expressive", t: "EXPR" }, { v: "scheme-monochrome", t: "MONO" } ]
+                            current: ShellState.theme.matugenScheme || "auto"
+                            onChose: v => ShellState.set("theme", "matugenScheme", v)
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "HUD READABILITY"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+                            Label { text: "BG LUMA " + Math.round(WallpaperService.bgLuminance * 100) + "%"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        }
+                        Picker {
+                            options: [ { v: "auto", t: "AUTO" }, { v: "scrim", t: "SCRIM" }, { v: "dark", t: "DARK INK" }, { v: "light", t: "LIGHT INK" } ]
+                            current: ShellState.theme.hudContrast || "auto"
+                            onChose: v => ShellState.set("theme", "hudContrast", v)
+                        }
                         Slider { label: "SATURATION"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).saturation || 0
                                  onMoved: v => ShellState.set("theme", "hsl.saturation", v) }
                         Slider { label: "CONTRAST"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).contrast || 0
@@ -223,6 +244,12 @@ Scope {
                                     root.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
                                 root.setBar("shape", v)
                             }
+                        }
+                        Label { text: "EDGE ATTACHMENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker {
+                            options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                            current: root.bar().attach || (root.bar().shape === "full" ? "flush" : "floating")
+                            onChose: v => root.setBar("attach", v)
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
@@ -387,11 +414,19 @@ Scope {
                             ColumnLayout {
                                 id: hrow
                                 required property var modelData
+                                property bool styleOpen: false
                                 readonly property var fr: (((ShellState.hud || {}).frames || {})[modelData.id]) || {}
+                                readonly property bool hasCustom: Boolean(fr.accent || fr.fill || fr.opacity !== undefined)
                                 Layout.fillWidth: true; spacing: 4
                                 RowLayout {
-                                    Layout.fillWidth: true
+                                    Layout.fillWidth: true; spacing: 6
                                     Label { text: hrow.modelData.t; Layout.fillWidth: true }
+                                    Choice {
+                                        text: hrow.styleOpen ? "STYLE ▴" : (hrow.hasCustom ? "✎ STYLE*" : "✎ STYLE")
+                                        Layout.fillWidth: false; implicitWidth: 66
+                                        active: hrow.styleOpen
+                                        onPicked: hrow.styleOpen = !hrow.styleOpen
+                                    }
                                     TacticalToggle { label: ""; checked: hrow.fr.visible === true
                                                      onToggled: on => ShellState.set("hud", "frames." + hrow.modelData.id + ".visible", on) }
                                 }
@@ -400,6 +435,49 @@ Scope {
                                                { v: "hairline", t: "HAIRLINE" }, { v: "frameless", t: "NONE" } ]
                                     current: hrow.fr.style || "cockpit"
                                     onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".style", v)
+                                }
+                                Rectangle {
+                                    visible: hrow.styleOpen
+                                    Layout.fillWidth: true
+                                    implicitHeight: hStyleCol.implicitHeight + 10
+                                    color: Theme.base; border.width: 1; border.color: Theme.hairline
+                                    ColumnLayout {
+                                        id: hStyleCol
+                                        x: 6; y: 5; width: parent.width - 12; spacing: 5
+                                        Label { text: "ACCENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                                        Picker {
+                                            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
+                                                       { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
+                                            current: hrow.fr.accent || ""
+                                            onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".accent", v)
+                                        }
+                                        Label { text: "FILL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                                        Picker {
+                                            options: [ { v: "", t: "AUTO" }, { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" },
+                                                       { v: "tinted", t: "TINT" }, { v: "none", t: "NONE" } ]
+                                            current: hrow.fr.fill || ""
+                                            onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".fill", v)
+                                        }
+                                        Slider {
+                                            label: "OPACITY"; from: 0; to: 1
+                                            value: hrow.fr.opacity !== undefined ? Number(hrow.fr.opacity) : (root.g("opacity") || 0.92)
+                                            onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".opacity", v)
+                                        }
+                                        Choice {
+                                            visible: hrow.hasCustom
+                                            text: "↺ RESET WIDGET STYLE"
+                                            onPicked: {
+                                                const H = ShellState.clone(ShellState.hud)
+                                                if (H.frames && H.frames[hrow.modelData.id]) {
+                                                    delete H.frames[hrow.modelData.id].accent
+                                                    delete H.frames[hrow.modelData.id].fill
+                                                    delete H.frames[hrow.modelData.id].opacity
+                                                    ShellState.hud = H
+                                                    ShellState.scheduleSave("hud")
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

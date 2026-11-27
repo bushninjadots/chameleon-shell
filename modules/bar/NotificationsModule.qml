@@ -22,7 +22,7 @@ Module {
         BarLabel {
             visible: root.density !== "icon"
             text: root.dnd ? "[NTF // DND]" : "[NTF //"
-            color: root.dnd ? Theme.muted : (root.count > 0 ? Theme.text : Theme.muted)
+            baseColor: root.dnd ? Theme.muted : (root.count > 0 ? Theme.text : Theme.muted)
             font.pixelSize: Theme.sizeSm
             font.strikeout: root.dnd
             strong: true
@@ -34,14 +34,15 @@ Module {
             visible: !root.dnd && (root.count > 0 || root.density === "icon")
             width: Math.max(18, countLbl.implicitWidth + 6)
             height: 14
-            color: root.count > 0 ? Theme.signal : Theme.elevated
+            color: root.count > 0 ? root.accentColor : Theme.elevated
             anchors.verticalCenter: parent.verticalCenter
 
             BarLabel {
                 id: countLbl
                 anchors.centerIn: parent
                 text: root.paddedCount
-                color: root.count > 0 ? Theme.base : Theme.muted
+                ignoreTextOverride: root.count > 0
+                baseColor: root.count > 0 ? Theme.base : Theme.muted
                 font.pixelSize: Theme.sizeXs
                 strong: true
             }
@@ -51,7 +52,7 @@ Module {
         BarLabel {
             visible: !root.dnd && root.count === 0 && root.density !== "icon"
             text: "00]"
-            color: Theme.muted
+            baseColor: Theme.muted
             font.pixelSize: Theme.sizeSm
             strong: true
             anchors.verticalCenter: parent.verticalCenter
@@ -60,7 +61,7 @@ Module {
         BarLabel {
             visible: !root.dnd && root.count > 0 && root.density !== "icon"
             text: "]"
-            color: Theme.text
+            baseColor: Theme.text
             font.pixelSize: Theme.sizeSm
             strong: true
             anchors.verticalCenter: parent.verticalCenter
@@ -70,7 +71,7 @@ Module {
         BarLabel {
             visible: root.dnd && root.density === "icon"
             text: "DND"
-            color: Theme.muted
+            baseColor: Theme.muted
             font.pixelSize: Theme.sizeXs
             font.strikeout: true
             strong: true

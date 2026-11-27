@@ -9,6 +9,8 @@ Item {
     id: root
 
     property bool active: true
+    property string accentName: ""
+    property color accentColor: Theme.signal
     readonly property bool isAlert: !AudioService.sink
 
     width: 216
@@ -78,8 +80,8 @@ Item {
                             width: parent.width
                             height: Math.max(2, Math.round(parent.v * parent.height))
                             y: parent.height - height
-                            color: parent.v > 0.72 ? Theme.signal
-                                 : (parent.v > 0.05 ? Theme.nominal : Theme.elevated)
+                            color: parent.v > 0.72 ? root.accentColor
+                                 : (parent.v > 0.05 ? (root.accentName ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.65) : Theme.nominal) : Theme.elevated)
 
                             Behavior on height { NumberAnimation { duration: 60 } }
                         }
@@ -102,6 +104,7 @@ Item {
                 gap: 1
                 segments: 16
                 variant: "nominal"
+                activeColor: root.accentName ? root.accentColor : Theme.nominal
                 value: AudioService.muted ? 0 : AudioService.volume
                 opacity: AudioService.muted ? 0.45 : 1.0
             }

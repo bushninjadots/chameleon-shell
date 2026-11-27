@@ -62,21 +62,25 @@ Singleton {
     }
 
     // Background-adaptive HUD readability tokens ("auto" | "scrim" | "dark" | "light")
+    //   auto:  adds a dark translucent scrim automatically on bright wallpapers (bgLuma > 0.28)
+    //   scrim: always backs edge HUD/decals/transparent frames with a dark scrim
+    //   dark:  dark ink (Theme.base) directly on bright wallpapers (no scrim)
+    //   light: light ink (Theme.text) directly on dark wallpapers (no scrim)
     readonly property string hudContrast: (ShellState.theme || {}).hudContrast || "auto"
     readonly property real bgLuma: WallpaperService.bgLuminance
-    readonly property bool lightInk: hudContrast === "light"
+    readonly property bool darkInk: hudContrast === "dark"
     readonly property real hudScrimAlpha: hudContrast === "scrim" ? 0.70
                                         : hudContrast === "auto" ? Math.max(0, Math.min(0.68, (bgLuma - 0.28) * 1.45))
                                         : 0.0
     readonly property color hudScrim: Qt.rgba(base.r, base.g, base.b, hudScrimAlpha)
-    readonly property color hudText: lightInk ? base : text
-    readonly property color hudTextSecondary: lightInk ? Qt.rgba(base.r, base.g, base.b, 0.78)
+    readonly property color hudText: darkInk ? base : text
+    readonly property color hudTextSecondary: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.78)
                                             : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.85)
                                             : textSecondary
-    readonly property color hudMuted: lightInk ? Qt.rgba(base.r, base.g, base.b, 0.65)
+    readonly property color hudMuted: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.65)
                                     : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.68)
                                     : muted
-    readonly property color hudHairline: lightInk ? Qt.rgba(base.r, base.g, base.b, 0.35)
+    readonly property color hudHairline: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.35)
                                        : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.30)
                                        : hairline
 

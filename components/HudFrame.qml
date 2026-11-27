@@ -21,26 +21,39 @@ Item {
     property bool showFooter: false
     property string footerText: ""                  // e.g. "XP 64 / Y 140"; empty = barcode only
     property bool isAlert: false
+    property string accentName: ""                  // "" = Theme.signal | "signal" | "nominal" | "warning" | "text" | "muted"
+    property string fillOverride: ""                // "" = inherit | "solid" | "glass" | "tinted" | "gradient" | "none"
+    property real opacityOverride: -1               // <0 = inherit | 0..1
     property real padding: frameStyle === "frameless" ? 0 : 8
     default property alias content: bodySlot.data
 
-    readonly property color accent: isAlert ? Theme.warning : Theme.signal
+    readonly property color accent: isAlert ? Theme.warning : Theme.namedColor(accentName, Theme.signal)
+    readonly property bool isTransparentBg: frameStyle === "brackets" || frameStyle === "frameless" || fillOverride === "none"
     readonly property real headerH: showHeaderTag ? 15 : 0
     readonly property real footerH: showFooter ? 14 : 0
     implicitWidth: bodySlot.childrenRect.width + padding * 2
     implicitHeight: headerH + bodySlot.childrenRect.height + padding * 2 + footerH
 
+    // Adaptive scrim for transparent / brackets / frameless cards on bright wallpapers
+    Rectangle {
+        anchors.fill: parent
+        visible: (root.frameStyle === "brackets" || root.frameStyle === "frameless" || root.fillOverride === "none")
+        color: Theme.hudScrim
+    }
+
     // chassis
     AdaptiveContainer {
         anchors.fill: parent
-        visible: root.frameStyle !== "frameless"
+        visible: root.frameStyle !== "frameless" || root.fillOverride !== ""
         radius: root.chamfer > 0 ? 0 : root.radius
         chamfer: Math.min(root.chamfer, root.width * 0.45, root.height * 0.45)
-        fillMode: root.frameStyle === "brackets" ? "none" : ShellState.barValue("top", "fill") || "solid"
+        accentName: root.isAlert ? "warning" : root.accentName
+        fillMode: root.fillOverride !== "" ? root.fillOverride
+                : root.frameStyle === "brackets" ? "none" : (ShellState.barValue("top", "fill") || "solid")
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
                   : root.frameStyle === "hairline" || root.frameStyle === "cockpit" ? "hairline" : "none"
         strokeColor: root.isAlert ? Theme.warning : Theme.hairline
-        panelOpacity: Math.max(0.85, ShellState.barValue("top", "opacity") || 0.92)
+        panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.85, ShellState.barValue("top", "opacity") || 0.92)
     }
 
     // heavy corner clamps (cockpit / brackets / alert)
@@ -79,7 +92,7 @@ Item {
             x: root.frameStyle === "cockpit" ? 6 : 0
             anchors.verticalCenter: parent.verticalCenter
             text: (root.isAlert ? "[!] " : "") + root.tagText
-            color: root.frameStyle === "cockpit" ? Theme.base : (root.isAlert ? Theme.warning : Theme.muted)
+            color: root.frameStyle === "cockpit" ? Theme.base : (root.isAlert ? Theme.warning : (root.isTransparentBg ? Theme.hudMuted : Theme.muted))
             font.family: Theme.font; font.features: Theme.fontFeatures
             font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8
         }
@@ -107,7 +120,7 @@ Item {
         BarcodeStamp { width: 36; height: 8; showLabel: false; barHeight: 7 }
         Text {
             text: root.footerText
-            color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+            color: root.isTransparentBg ? Theme.hudMuted : Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             anchors.verticalCenter: parent.verticalCenter
         }
     }

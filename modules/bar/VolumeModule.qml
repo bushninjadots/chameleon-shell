@@ -9,7 +9,7 @@ Module {
         id: label
         anchors.verticalCenter: parent.verticalCenter
         text: AudioService.muted ? "VOL MUTE" : "VOL " + Math.round(AudioService.volume * 100) + "%"
-        color: AudioService.muted ? Theme.muted : Theme.text
+        baseColor: AudioService.muted ? Theme.muted : Theme.text
         strong: true
     }
     // left click = mixer drawer, right click = mute

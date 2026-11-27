@@ -13,6 +13,8 @@ Item {
 
     property bool active: true
     property var screen: null
+    property string accentName: ""
+    property color accentColor: Theme.signal
     readonly property bool isAlert: false
     readonly property alias mapHitItem: mapBox
 
@@ -145,7 +147,7 @@ Item {
             Item { Layout.fillWidth: true }
             Mono {
                 text: root.focusedClass || "EMPTY"
-                color: root.focusedClass ? Theme.signal : Theme.muted
+                color: root.focusedClass ? root.accentColor : Theme.muted
                 elide: Text.ElideRight
             }
         }
@@ -185,10 +187,10 @@ Item {
                     width: Math.round(Math.max(14, Math.min(mapBox.width - x - 2, modelData.w * sx)))
                     height: Math.round(Math.max(12, Math.min(mapBox.height - y - 2, modelData.h * sy)))
                     color: modelData.active
-                         ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                         ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
                          : (winMouse.containsMouse ? Theme.elevated : Theme.surface)
                     border.width: 1
-                    border.color: modelData.active ? Theme.signal : (winMouse.containsMouse ? Theme.textSecondary : Theme.hairline)
+                    border.color: modelData.active ? root.accentColor : (winMouse.containsMouse ? Theme.textSecondary : Theme.hairline)
 
                     Mono {
                         anchors.centerIn: parent

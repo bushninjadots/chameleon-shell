@@ -8,6 +8,8 @@ Item {
     id: root
 
     property bool active: true
+    property string accentName: ""
+    property color accentColor: Theme.signal
     readonly property bool isAlert: SystemStats.cpuTemp > 85
 
     width: 216
@@ -48,11 +50,12 @@ Item {
                 gap: 1
                 segments: 16
                 variant: "signal"
+                activeColor: root.accentColor
                 value: SystemStats.cpu
             }
             Mono {
                 text: String(Math.round(SystemStats.cpu * 100)).padStart(3, " ") + "%"
-                color: SystemStats.cpu > 0.85 ? Theme.signal : Theme.text
+                color: SystemStats.cpu > 0.85 ? root.accentColor : Theme.text
                 Layout.preferredWidth: 28
                 horizontalAlignment: Text.AlignRight
             }
@@ -70,6 +73,7 @@ Item {
                 gap: 1
                 segments: 16
                 variant: "signal"
+                activeColor: root.accentColor
                 value: SystemStats.mem
             }
             Mono {
@@ -111,6 +115,7 @@ Item {
                 width: 58
                 showLabel: false
                 barHeight: 10
+                accentColor: root.accentColor
             }
             Mono {
                 text: SystemStats.memTotalGiB > 0
