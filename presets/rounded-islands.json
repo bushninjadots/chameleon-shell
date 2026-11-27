@@ -5,7 +5,7 @@
     "global": {
       "fill": "glass",
       "border": "hairline",
-      "cornerRadius": 20,
+      "cornerRadius": 10,
       "chamferSize": 0,
       "chamferAngle": 45,
       "borderSize": 1,
@@ -21,7 +21,7 @@
     },
     "windowFocus": {
       "mode": "hairline",
-      "padding": 10
+      "padding": 6
     }
   },
   "layout": {
@@ -30,9 +30,9 @@
         "enabled": true,
         "edge": "top",
         "shape": "islands",
-        "height": 52,
-        "gapsOut": 24,
-        "islandGap": 24,
+        "height": 28,
+        "gapsOut": 6,
+        "islandGap": 8,
         "exclusiveZone": true,
         "notches": [],
         "left": [
@@ -46,12 +46,7 @@
           "volume",
           "settings"
         ],
-        "unused": [],
-        "minWidths": {
-          "left": 0,
-          "center": 220,
-          "right": 0
-        }
+        "unused": []
       }
     },
     "moduleOverrides": {}

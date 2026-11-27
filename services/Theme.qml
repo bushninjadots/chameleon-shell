@@ -52,10 +52,10 @@ Singleton {
     readonly property string font: "JetBrains Mono"
     readonly property var fontFeatures: ({ "tnum": 1 })
     readonly property int sizeXs: 8
-    readonly property int sizeSm: 10
-    readonly property int sizeMd: 13
-    readonly property int sizeLg: 16
-    readonly property int sizeXl: 26
+    readonly property int sizeSm: 9
+    readonly property int sizeMd: 11
+    readonly property int sizeLg: 12
+    readonly property int sizeXl: 18
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null

@@ -35,7 +35,7 @@ Singleton {
         global: {
             fill: "solid",             // solid | glass | none
             border: "hairline",        // hairline | double-bevel | brackets | none
-            cornerRadius: 8,           // px, clamped to min(value, w/2, h/2)
+            cornerRadius: 4,           // px, clamped to min(value, w/2, h/2)
             chamferSize: 0,            // px, 0 = no cut
             chamferAngle: 45,          // degrees, 15–75
             borderSize: 1,
@@ -52,9 +52,9 @@ Singleton {
                 enabled: true,
                 edge: "top",
                 shape: "islands",      // frameless | islands | pill | notch | full
-                height: 52,
-                gapsOut: 24,           // inset from screen edges (islands / pill / notch)
-                islandGap: 24,
+                height: 30,
+                gapsOut: 6,            // inset from screen edges (islands / pill / notch)
+                islandGap: 8,
                 exclusiveZone: true,
                 notches: [],           // [{ edge:"bottom", pos:0.5, width:300, depth:28, slope:28, radius:0 }]
                 left: ["workspaces"],

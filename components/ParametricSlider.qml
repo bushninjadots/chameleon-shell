@@ -21,7 +21,7 @@ Item {
 
     readonly property real frac: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
     implicitWidth: 260
-    implicitHeight: (showHeader ? 22 : 0) + 18
+    implicitHeight: (showHeader ? 15 : 0) + 10
 
     function setFromX(x) {
         const f = Math.max(0, Math.min(1, (x - track.x) / track.width))
@@ -33,33 +33,33 @@ Item {
     Item {
         id: header
         visible: root.showHeader
-        width: parent.width; height: 18
+        width: parent.width; height: 13
         Text {
             text: root.label.toUpperCase()
-            color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
-            font.letterSpacing: 1; anchors.verticalCenter: parent.verticalCenter
+            color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter
         }
         Rectangle {
-            anchors.right: parent.right; height: 18; width: badge.implicitWidth + 12
+            anchors.right: parent.right; height: 13; width: badge.implicitWidth + 8
             color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.6)
             Text {
                 id: badge; anchors.centerIn: parent
                 text: Math.round(root.value * root.displayScale) + root.unit
                 color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
-                font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
         }
     }
 
     Item {
         id: track
-        y: root.showHeader ? 24 : 2
-        width: parent.width; height: 10
+        y: root.showHeader ? 17 : 2
+        width: parent.width; height: 6
         Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
         // segments
         Rectangle {
             visible: root.rainbow
-            x: 2; y: 2; width: parent.width - 4; height: parent.height - 4
+            x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
             gradient: Gradient { orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "#ff0000" } GradientStop { position: 0.17; color: "#ffff00" }
                 GradientStop { position: 0.33; color: "#00ff00" } GradientStop { position: 0.5; color: "#00ffff" }
@@ -69,8 +69,8 @@ Item {
         Row {
             id: segs
             visible: !root.striped && !root.rainbow
-            x: 2; y: 2; width: parent.width - 4; height: parent.height - 4
-            spacing: 2
+            x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
+            spacing: 1
             readonly property real segW: root.segments > 0 ? (width - (root.segments - 1) * spacing) / root.segments : 0
             Repeater {
                 model: root.segments
@@ -84,18 +84,18 @@ Item {
         // striped fill (Tactical Island look)
         Item {
             visible: root.striped
-            x: 2; y: 2; width: parent.width - 4; height: parent.height - 4
+            x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
             clip: true
             Rectangle { anchors.fill: parent; color: Theme.elevated }
             HazardBar {
                 width: parent.width * root.frac; height: parent.height
-                variant: "signal"; stripeWidth: 5; stripeGap: 4
+                variant: "signal"; stripeWidth: 3; stripeGap: 3
             }
         }
         // thumb
         Rectangle {
             x: Math.max(0, Math.min(track.width - width, track.width * root.frac - width / 2))
-            y: -3; width: 6; height: 16; radius: 2
+            y: -3; width: 3; height: 12; radius: 0
             color: Theme.text; border.width: 1; border.color: Theme.base
         }
     }

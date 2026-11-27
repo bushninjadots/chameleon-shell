@@ -3,15 +3,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// SysDiagWidget — HUD.01 // SYSTEM_DIAGNOSTICS: CPU, MEM, TEMP meters + live numbers + BarcodeStamp.
-// Holds SystemStats.users refcount strictly while active === true.
+// SysDiagWidget — compact HUD.01 // SYSTEM_DIAGNOSTICS (216px inner width → ~232x132 card).
 Item {
     id: root
 
     property bool active: true
     readonly property bool isAlert: SystemStats.cpuTemp > 85
 
-    width: 276
+    width: 216
     height: col.implicitHeight
 
     property bool _statsHeld: false
@@ -29,23 +28,24 @@ Item {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold
-        font.letterSpacing: 0.6
+        font.letterSpacing: 0.4
     }
 
     ColumnLayout {
         id: col
         width: root.width
-        spacing: 8
+        spacing: 4
 
         // CPU
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
-            Mono { text: "CPU"; color: Theme.muted; Layout.preferredWidth: 30 }
+            spacing: 6
+            Mono { text: "CPU"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 24 }
             SegmentedMeter {
                 Layout.fillWidth: true
-                implicitHeight: 14
-                padding: 3
+                implicitHeight: 9
+                padding: 2
+                gap: 1
                 segments: 16
                 variant: "signal"
                 value: SystemStats.cpu
@@ -53,79 +53,76 @@ Item {
             Mono {
                 text: String(Math.round(SystemStats.cpu * 100)).padStart(3, " ") + "%"
                 color: SystemStats.cpu > 0.85 ? Theme.signal : Theme.text
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: 28
                 horizontalAlignment: Text.AlignRight
             }
         }
 
         // MEM
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 3
-            RowLayout {
+            spacing: 6
+            Mono { text: "MEM"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 24 }
+            SegmentedMeter {
                 Layout.fillWidth: true
-                spacing: 8
-                Mono { text: "MEM"; color: Theme.muted; Layout.preferredWidth: 30 }
-                SegmentedMeter {
-                    Layout.fillWidth: true
-                    implicitHeight: 14
-                    padding: 3
-                    segments: 16
-                    variant: "signal"
-                    value: SystemStats.mem
-                }
-                Mono {
-                    text: String(Math.round(SystemStats.mem * 100)).padStart(3, " ") + "%"
-                    Layout.preferredWidth: 36
-                    horizontalAlignment: Text.AlignRight
-                }
+                implicitHeight: 9
+                padding: 2
+                gap: 1
+                segments: 16
+                variant: "signal"
+                value: SystemStats.mem
             }
             Mono {
-                Layout.alignment: Qt.AlignRight
-                text: SystemStats.memTotalGiB > 0
-                    ? SystemStats.memUsedGiB.toFixed(1) + " / " + SystemStats.memTotalGiB.toFixed(0) + " GiB"
-                    : "—"
-                color: Theme.muted
-                font.pixelSize: Theme.sizeXs
-                font.weight: Font.Medium
+                text: String(Math.round(SystemStats.mem * 100)).padStart(3, " ") + "%"
+                Layout.preferredWidth: 28
+                horizontalAlignment: Text.AlignRight
             }
         }
 
         // TEMP
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
-            Mono { text: "TMP"; color: Theme.muted; Layout.preferredWidth: 30 }
+            spacing: 6
+            Mono { text: "TMP"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 24 }
             SegmentedMeter {
                 Layout.fillWidth: true
-                implicitHeight: 14
-                padding: 3
+                implicitHeight: 9
+                padding: 2
+                gap: 1
                 segments: 16
                 variant: root.isAlert ? "warning" : "nominal"
                 value: SystemStats.cpuTemp > 0 ? Math.max(0, Math.min(1, (SystemStats.cpuTemp - 25) / 75)) : 0
             }
             Mono {
-                text: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°C" : "—"
+                text: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°" : "—"
                 color: root.isAlert ? Theme.warning : Theme.text
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: 28
                 horizontalAlignment: Text.AlignRight
             }
         }
 
         Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
-        // Barcode + thermal status
+        // Compact footer telemetry + barcode
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 6
             BarcodeStamp {
-                width: 96
-                barHeight: 12
-                label: "SYS.DIAG // LIVE"
+                width: 58
+                showLabel: false
+                barHeight: 10
+            }
+            Mono {
+                text: SystemStats.memTotalGiB > 0
+                    ? SystemStats.memUsedGiB.toFixed(1) + "/" + SystemStats.memTotalGiB.toFixed(0) + "G"
+                    : "—"
+                color: Theme.muted
+                font.pixelSize: Theme.sizeXs
+                font.weight: Font.Medium
             }
             Item { Layout.fillWidth: true }
             Mono {
-                text: root.isAlert ? "[!] THERMAL HIGH" : "THERMAL // OK"
+                text: root.isAlert ? "[!] TEMP" : "OK"
                 color: root.isAlert ? Theme.warning : Theme.nominal
                 font.pixelSize: Theme.sizeXs
             }

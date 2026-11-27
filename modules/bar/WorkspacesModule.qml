@@ -18,7 +18,7 @@ Module {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        spacing: root.density === "full" ? 4 : 12
+        spacing: root.density === "full" ? 2 : 4
         Repeater {
             model: root.count
             Rectangle {
@@ -27,12 +27,12 @@ Module {
                 readonly property int wsId: index + 1
                 readonly property bool active: wsId === root.activeId
                 readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
-                width: root.density === "full" ? 30 : 42
-                height: root.density === "full" ? 20 : 32
+                width: root.density === "full" ? 18 : 20
+                height: root.density === "full" ? 14 : 18
                 // follow the bar's corner style: pill bars get round pills, chamfered/square bars get square ones
                 readonly property real cr: ShellState.resolve(root.barId, root.moduleKey, "cornerRadius") || 0
                 readonly property real ch: ShellState.resolve(root.barId, root.moduleKey, "chamferSize") || 0
-                radius: ch > 0 || root.density === "full" ? 0 : cr >= 99 ? height / 2 : Math.min(cr / 2, 4)
+                radius: ch > 0 || root.density === "full" ? 0 : cr >= 99 ? height / 2 : Math.min(cr / 2, 2)
                 color: active ? Theme.signal : (mouse.containsMouse ? Theme.elevated : Theme.surface)
                 border.width: active ? 0 : 1
                 border.color: Theme.hairline
@@ -40,7 +40,7 @@ Module {
                     anchors.centerIn: parent
                     text: root.density === "full" ? String(pill.wsId).padStart(2, "0") : pill.wsId
                     strong: true
-                    font.pixelSize: root.density === "full" ? Theme.sizeSm : Theme.sizeMd
+                    font.pixelSize: root.density === "full" ? Theme.sizeXs : Theme.sizeSm
                     color: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.muted)
                 }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: Hypr.focusWorkspace(pill.wsId) }

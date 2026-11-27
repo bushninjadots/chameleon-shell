@@ -1,7 +1,7 @@
 import QtQuick
 import qs.services
 
-// SegmentedMeter — 16-segment telemetry bar (Figma: Control/Segmented_Meter 118x18, 5x10 segments).
+// SegmentedMeter — compact 16-segment telemetry bar (default 96x10, 1px hairline border).
 // Variants: "signal" (vermilion), "nominal" (lime), "warning" (amber).
 Rectangle {
     id: root
@@ -15,19 +15,19 @@ Rectangle {
     property color inactiveColor: Theme.elevated
     property color backgroundColor: Theme.base
     property color borderColor: Theme.hairline
-    property int padding: 4
-    property int gap: 2
-    property real segmentRadius: 1
+    property int padding: 2
+    property int gap: 1
+    property real segmentRadius: 0
 
     readonly property real clampedValue: Math.max(0, Math.min(1, value))
     readonly property int activeCount: Math.round(clampedValue * Math.max(1, segments))
 
-    implicitWidth: 118
-    implicitHeight: 18
+    implicitWidth: 96
+    implicitHeight: 10
     color: backgroundColor
     border.width: 1
     border.color: borderColor
-    radius: 1
+    radius: 0
 
     Row {
         id: segRow
@@ -36,7 +36,7 @@ Rectangle {
         spacing: root.gap
 
         readonly property int count: Math.max(1, root.segments)
-        readonly property real segW: Math.max(1, (width - (count - 1) * spacing) / count)
+        readonly property real segW: Math.max(1, Math.floor((width - (count - 1) * spacing) / count))
 
         Repeater {
             model: segRow.count
@@ -44,7 +44,7 @@ Rectangle {
             Rectangle {
                 required property int index
                 width: segRow.segW
-                height: segRow.height
+                height: Math.max(1, Math.round(segRow.height))
                 radius: root.segmentRadius
                 color: index < root.activeCount ? root.activeColor : root.inactiveColor
 

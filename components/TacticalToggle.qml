@@ -1,9 +1,9 @@
 import QtQuick
 import qs.services
 
-// TacticalToggle — labeled tactical switch (Figma: Control/Tactical_Toggle ~106x30, housing 40x18).
-// By default autoToggle is false so declarative `checked: Service.prop` bindings are never broken;
-// handle `onToggled: (next) => Service.setProp(next)` (or set autoToggle: true for standalone use).
+// TacticalToggle — compact labeled tactical switch (height 22, switch housing 28x12).
+// autoToggle defaults to false so declarative `checked: Service.prop` bindings stay intact;
+// handle `onToggled: (next) => Service.setProp(next)`.
 Rectangle {
     id: root
 
@@ -13,15 +13,15 @@ Rectangle {
     property string offText: "OFF"
     property bool autoToggle: false
     property bool interactive: true
-    property int paddingX: 10
-    property int innerSpacing: 8
+    property int paddingX: 7
+    property int innerSpacing: 6
 
     signal toggled(bool nextChecked)
     signal clicked()
 
-    implicitWidth: Math.max(106, contentRow.implicitWidth + paddingX * 2)
-    implicitHeight: 30
-    radius: 1
+    implicitWidth: Math.max(76, Math.ceil(contentRow.implicitWidth) + paddingX * 2)
+    implicitHeight: 22
+    radius: 0
     color: mouseArea.containsMouse && interactive ? Theme.surface : Theme.base
     border.width: 1
     border.color: checked ? Theme.textSecondary : Theme.hairline
@@ -46,7 +46,7 @@ Rectangle {
                 text: root.label
                 color: root.checked ? Theme.text : Theme.muted
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm + 1
+                font.pixelSize: Theme.sizeSm
                 font.weight: Font.Bold
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
@@ -59,7 +59,7 @@ Rectangle {
                 text: root.checked ? root.onText : root.offText
                 color: root.checked ? Theme.nominal : Theme.muted
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm - 1
+                font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
@@ -67,21 +67,21 @@ Rectangle {
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
 
-            // Placeholder item so implicitWidth includes the switch housing + spacing
+            // Reserves switch housing space inside implicitWidth
             Item {
                 width: switchHousing.width
                 height: switchHousing.height
             }
         }
 
-        // Switch housing right-aligned so the toggle also stretches cleanly to wider columns
+        // Crisp 28x12 switch housing right-aligned so toggles stretch cleanly
         Rectangle {
             id: switchHousing
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: 40
-            height: 18
-            radius: 2
+            width: 28
+            height: 12
+            radius: 1
             color: Theme.base
             border.width: 1
             border.color: root.checked ? Theme.nominal : Theme.hairline
@@ -90,11 +90,10 @@ Rectangle {
 
             // Active left vertical tick ("|")
             Rectangle {
-                width: 2
-                height: 8
-                radius: 1
-                x: 6
-                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 6
+                x: 4
+                y: 3
                 color: Theme.nominal
                 opacity: root.checked ? 1.0 : 0.0
 
@@ -104,9 +103,9 @@ Rectangle {
             // Inactive right vertical tick ("|")
             Rectangle {
                 width: 1
-                height: 8
-                x: parent.width - 7
-                anchors.verticalCenter: parent.verticalCenter
+                height: 6
+                x: parent.width - 5
+                y: 3
                 color: Theme.muted
                 opacity: root.checked ? 0.0 : 0.65
 
@@ -116,15 +115,15 @@ Rectangle {
             // Sliding pill thumb
             Rectangle {
                 id: thumb
-                width: 16
-                height: 12
-                radius: 5
-                y: (parent.height - height) / 2
-                x: root.checked ? parent.width - width - 3 : 3
+                width: 12
+                height: 8
+                radius: 2
+                y: 2
+                x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted
 
-                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on x { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 110 } }
             }
         }
     }

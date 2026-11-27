@@ -3,7 +3,7 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// BarcodeModule — tactical BarcodeStamp decal for bar sections or notch tabs.
+// BarcodeModule — compact BarcodeStamp decal for bar sections or notch tabs.
 Module {
     id: root
 
@@ -13,6 +13,6 @@ Module {
         id: stamp
         anchors.verticalCenter: parent.verticalCenter
         showLabel: root.density !== "icon"
-        barHeight: root.density === "icon" ? 14 : 15
+        barHeight: root.density === "icon" ? 10 : 12
     }
 }

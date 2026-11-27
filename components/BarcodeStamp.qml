@@ -1,7 +1,7 @@
 import QtQuick
 import qs.services
 
-// BarcodeStamp — tactical barcode decal + optional caption (Figma: Decal/Barcode_Stamp 96x31, bars 96x18).
+// BarcodeStamp — compact tactical barcode decal + optional caption (default 76px wide, 12px barHeight).
 Item {
     id: root
 
@@ -13,13 +13,12 @@ Item {
     property color labelColor: Theme.muted
     property int accentIndex: 7                // vermilion accent bar (-1 disables)
     property int mutedCount: 3                 // leading muted bars matching Figma
-    property real barHeight: 16
-    property int barSpacing: 2
-    // Exact 23-bar widths from Figma Decal/Barcode_Stamp (Bar_0..Bar_22, total = 50px + 22*2px = 94px)
+    property real barHeight: 12
+    property int barSpacing: 1
     property var pattern: [3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 3, 1, 2, 4, 1, 2, 3, 1, 2, 4]
 
-    implicitWidth: 96
-    implicitHeight: showLabel ? (barHeight + 2 + labelText.implicitHeight + 3) : (barHeight + 2)
+    implicitWidth: 76
+    implicitHeight: showLabel ? (barHeight + 2 + labelText.implicitHeight + 2) : (barHeight + 2)
 
     readonly property real patternSum: {
         let s = 0
@@ -51,7 +50,7 @@ Item {
                     required property int index
                     required property var modelData
                     width: Math.max(1, Math.round((Number(modelData) || 1) * barsRow.scale))
-                    height: root.barHeight
+                    height: Math.round(root.barHeight)
                     color: index === root.accentIndex ? root.accentColor
                          : index < root.mutedCount ? root.mutedBarColor
                          : root.barColor
@@ -72,7 +71,7 @@ Item {
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignLeft
         anchors.top: barsFrame.bottom
-        anchors.topMargin: 3
+        anchors.topMargin: 2
         anchors.left: parent.left
         anchors.right: parent.right
     }

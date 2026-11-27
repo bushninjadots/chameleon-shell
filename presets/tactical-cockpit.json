@@ -6,7 +6,7 @@
       "fill": "solid",
       "border": "double-bevel",
       "cornerRadius": 0,
-      "chamferSize": 16,
+      "chamferSize": 8,
       "chamferAngle": 45,
       "borderSize": 1,
       "opacity": 0.95,
@@ -21,7 +21,7 @@
     },
     "windowFocus": {
       "mode": "clamps",
-      "padding": 12
+      "padding": 6
     }
   },
   "layout": {
@@ -30,17 +30,17 @@
         "enabled": true,
         "edge": "top",
         "shape": "notch",
-        "height": 52,
-        "gapsOut": 32,
-        "islandGap": 24,
+        "height": 30,
+        "gapsOut": 8,
+        "islandGap": 8,
         "exclusiveZone": true,
         "notches": [
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 380,
-            "depth": 28,
-            "slope": 28,
+            "width": 300,
+            "depth": 16,
+            "slope": 16,
             "radius": 0,
             "modules": [
               "cpumeter",
@@ -50,9 +50,9 @@
           {
             "edge": "bottom",
             "pos": 0.82,
-            "width": 272,
-            "depth": 24,
-            "slope": 24,
+            "width": 200,
+            "depth": 12,
+            "slope": 12,
             "radius": 0
           }
         ],
@@ -76,7 +76,7 @@
       "top.right.net": {
         "fill": "glass",
         "border": "brackets",
-        "chamferSize": 12,
+        "chamferSize": 6,
         "density": "full"
       }
     }

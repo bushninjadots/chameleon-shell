@@ -3,15 +3,15 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// AudioSpecWidget — HUD.03 // SPECTRUM_ANALYZER: 16-bin live cava spectrum + master volume meter.
-// Uses AudioService.spectrumUsers refcount strictly while active === true so it never conflicts with TacticalIsland.
+// AudioSpecWidget — compact HUD.03 // SPECTRUM_ANALYZER (216px inner width → ~232x128 card).
+// Uses AudioService.spectrumUsers refcount strictly while active === true.
 Item {
     id: root
 
     property bool active: true
     readonly property bool isAlert: !AudioService.sink
 
-    width: 276
+    width: 216
     height: col.implicitHeight
 
     property bool _specHeld: false
@@ -29,18 +29,18 @@ Item {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold
-        font.letterSpacing: 0.6
+        font.letterSpacing: 0.4
     }
 
     ColumnLayout {
         id: col
         width: root.width
-        spacing: 8
+        spacing: 4
 
         // 16-bin live spectrum bay
         Item {
             Layout.fillWidth: true
-            implicitHeight: 68
+            implicitHeight: 48
 
             Rectangle {
                 anchors.fill: parent
@@ -49,7 +49,6 @@ Item {
                 border.color: Theme.hairline
             }
 
-            // Subtle 25 / 50 / 75% reference lines
             Repeater {
                 model: 3
                 Rectangle {
@@ -57,27 +56,27 @@ Item {
                     x: 1; width: parent.width - 2; height: 1
                     y: Math.round(parent.height * (index + 1) / 4)
                     color: Theme.hairline
-                    opacity: 0.35
+                    opacity: 0.3
                 }
             }
 
             Row {
                 id: barsRow
                 anchors.fill: parent
-                anchors.margins: 6
-                spacing: 3
+                anchors.margins: 4
+                spacing: 2
 
                 Repeater {
                     model: 16
                     Item {
                         required property int index
                         readonly property real v: (AudioService.spectrum && AudioService.spectrum[index]) || 0
-                        width: (barsRow.width - 15 * barsRow.spacing) / 16
+                        width: Math.max(1, Math.floor((barsRow.width - 15 * barsRow.spacing) / 16))
                         height: barsRow.height
 
                         Rectangle {
                             width: parent.width
-                            height: Math.max(2, parent.v * parent.height)
+                            height: Math.max(2, Math.round(parent.v * parent.height))
                             y: parent.height - height
                             color: parent.v > 0.72 ? Theme.signal
                                  : (parent.v > 0.05 ? Theme.nominal : Theme.elevated)
@@ -92,14 +91,15 @@ Item {
         // Volume meter row
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
 
-            Mono { text: "AUD"; color: Theme.muted; Layout.preferredWidth: 30 }
+            Mono { text: "AUD"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 24 }
 
             SegmentedMeter {
                 Layout.fillWidth: true
-                implicitHeight: 14
-                padding: 3
+                implicitHeight: 9
+                padding: 2
+                gap: 1
                 segments: 16
                 variant: "nominal"
                 value: AudioService.muted ? 0 : AudioService.volume
@@ -107,18 +107,18 @@ Item {
             }
 
             Mono {
-                text: AudioService.muted ? "MUTE" : (String(Math.round(AudioService.volume * 100)).padStart(3, " ") + "%")
+                text: AudioService.muted ? "MUT" : (String(Math.round(AudioService.volume * 100)).padStart(3, " ") + "%")
                 color: AudioService.muted ? Theme.muted : Theme.text
-                Layout.preferredWidth: 38
+                Layout.preferredWidth: 28
                 horizontalAlignment: Text.AlignRight
             }
         }
 
-        // Active PipeWire sink label
+        // Active PipeWire sink
         Mono {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: AudioService.sink ? ("SINK // " + AudioService.sinkLabel(AudioService.sink).toUpperCase()) : "[!] NO PIPEWIRE SINK"
+            text: AudioService.sink ? AudioService.sinkLabel(AudioService.sink).toUpperCase() : "[!] NO PIPEWIRE SINK"
             color: AudioService.sink ? Theme.muted : Theme.warning
             font.pixelSize: Theme.sizeXs
             font.weight: Font.Medium

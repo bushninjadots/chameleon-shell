@@ -3,7 +3,7 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// AudioMeterModule — "AUD" muted label + 16-segment nominal meter. Click to mute, scroll to adjust.
+// AudioMeterModule — compact "AUD" muted label + 16-segment nominal meter. Click to mute, scroll to adjust.
 Module {
     id: root
 
@@ -12,7 +12,7 @@ Module {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: 6
 
         BarLabel {
             visible: root.density !== "icon"
@@ -24,10 +24,10 @@ Module {
         }
 
         SegmentedMeter {
-            width: 118
-            height: 14
-            padding: 3
-            gap: 2
+            width: 92
+            height: 10
+            padding: 2
+            gap: 1
             segments: 16
             variant: "nominal"
             value: AudioService.muted ? 0 : AudioService.volume

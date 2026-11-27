@@ -80,7 +80,7 @@ Scope {
         property string text: ""
         property bool active: false
         signal picked()
-        Layout.fillWidth: true; implicitHeight: 28
+        Layout.fillWidth: true; implicitHeight: 18
         color: active ? Theme.signal : (m.containsMouse ? Theme.elevated : Theme.base)
         border.width: active ? 0 : 1; border.color: Theme.hairline
         Label { anchors.centerIn: parent; text: ch.text; color: ch.active ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
@@ -105,8 +105,8 @@ Scope {
         visible: Ui.settingsOpen
         screen: root.screenNow
         anchors { top: true; left: true; bottom: true }
-        margins { top: 12; left: 24; bottom: 24 }
-        implicitWidth: 520
+        margins { top: 6; left: 8; bottom: 8 }
+        implicitWidth: 380
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-cfg"
@@ -117,15 +117,15 @@ Scope {
             id: chassis
             barId: root.barId
             width: parent.width
-            height: Math.min(parent.height, content.implicitHeight + 48)
-            chamfer: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 ? 14 : 0
+            height: Math.min(parent.height, content.implicitHeight + 24)
+            chamfer: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 ? 8 : 0
             panelOpacity: 0.97
             fillMode: "solid"          // control panels stay readable whatever the bar's fill is
             focus: true
             Keys.onEscapePressed: Ui.settingsOpen = false
 
             Flickable {
-                anchors.fill: parent; anchors.margins: 24
+                anchors.fill: parent; anchors.margins: 12
                 contentHeight: content.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -133,27 +133,27 @@ Scope {
                 ColumnLayout {
                     id: content
                     width: parent.width
-                    spacing: 12
+                    spacing: 7
 
                     // header
                     RowLayout {
                         Layout.fillWidth: true
-                        Label { text: "SYS.CFG / LIVE CUSTOMIZER"; font.pixelSize: Theme.sizeLg + 2 }
+                        Label { text: "SYS.CFG / LIVE CUSTOMIZER"; font.pixelSize: Theme.sizeLg }
                         Item { Layout.fillWidth: true }
-                        Label { text: "✕"; color: Theme.muted; font.pixelSize: Theme.sizeLg
+                        Label { text: "✕"; color: Theme.muted; font.pixelSize: Theme.sizeMd
                                 MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: Ui.settingsOpen = false } }
                     }
                     Label { text: "PROFILE / " + root.barId.toUpperCase() + "-BAR  ·  LOCAL PREVIEW"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-                    HazardBar { Layout.fillWidth: true; implicitHeight: 8; variant: "signal"; intensity: 0.9
+                    HazardBar { Layout.fillWidth: true; implicitHeight: 4; variant: "signal"; intensity: 0.9
                                 visible: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 }
 
                     GridLayout {
-                        Layout.fillWidth: true; columns: 2; rowSpacing: 6; columnSpacing: 6
+                        Layout.fillWidth: true; columns: 2; rowSpacing: 3; columnSpacing: 3
                         Repeater {
                             model: [ { v: "theme", t: "Theme & Palettes" }, { v: "geometry", t: "Geometry & Notches" },
                                      { v: "decals", t: "Decals & Textures" }, { v: "hyprland", t: "Hyprland Rules & Viewport" },
                                      { v: "hud", t: "HUD Frames & Presets" } ]
-                            Choice { required property var modelData; text: modelData.t; implicitHeight: 34
+                            Choice { required property var modelData; text: modelData.t; implicitHeight: 20
                                      active: Ui.settingsTab === modelData.v; onPicked: Ui.settingsTab = modelData.v }
                         }
                     }
@@ -176,7 +176,7 @@ Scope {
 
                     // ── THEME ──
                     ColumnLayout {
-                        visible: Ui.settingsTab === "theme"; Layout.fillWidth: true; spacing: 12
+                        visible: Ui.settingsTab === "theme"; Layout.fillWidth: true; spacing: 8
                         SectionTitle { text: "01 // MATUGEN COLOR // RE-ROUTE" }
                         TacticalToggle { label: "AUTOGEN PALETTE"; checked: ShellState.theme.source === "matugen"
                                          onToggled: on => ShellState.set("theme", "source", on ? "matugen" : "static") }
@@ -197,7 +197,7 @@ Scope {
                                 ColumnLayout {
                                     required property var modelData
                                     Layout.fillWidth: true; spacing: 4
-                                    Rectangle { Layout.fillWidth: true; implicitHeight: 26; color: parent.modelData.c; border.width: 1; border.color: Theme.hairline }
+                                    Rectangle { Layout.fillWidth: true; implicitHeight: 14; color: parent.modelData.c; border.width: 1; border.color: Theme.hairline }
                                     Label { text: parent.modelData.n; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                                 }
                             }
@@ -207,7 +207,7 @@ Scope {
 
                     // ── GEOMETRY ──
                     ColumnLayout {
-                        visible: Ui.settingsTab === "geometry"; Layout.fillWidth: true; spacing: 12
+                        visible: Ui.settingsTab === "geometry"; Layout.fillWidth: true; spacing: 8
                         Label { text: "FRAME MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         Label { text: ({ islands: "SPLIT ISLANDS", frameless: "FRAMELESS", pill: "FLOATING PILL", full: "FULL STRIP",
                                          notch: (root.bar().notches || []).length === 2 ? "DUAL-NOTCHED PILL" : "NOTCHED PILL" })[root.bar().shape] || "—"
@@ -223,12 +223,12 @@ Scope {
                             }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 16
+                            Layout.fillWidth: true; spacing: 8
                             Slider { label: "CORNER RADIUS"; to: 32; step: 1; unit: "px"; displayScale: 1; value: root.g("cornerRadius") || 0; onMoved: v => root.setG("cornerRadius", v) }
                             Slider { label: "CHAMFER CUT"; to: 32; step: 1; unit: "px"; displayScale: 1; value: root.g("chamferSize") || 0; onMoved: v => root.setG("chamferSize", v) }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 16
+                            Layout.fillWidth: true; spacing: 8
                             Slider { label: "CORNER ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: root.g("chamferAngle") || 45; onMoved: v => root.setG("chamferAngle", v) }
                             Slider { label: "BORDER SIZE"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: root.g("borderSize") || 1; onMoved: v => root.setG("borderSize", v) }
                         }
@@ -259,10 +259,10 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Label { text: "NOTCH COUNT"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
-                                Choice { text: "−"; Layout.fillWidth: false; implicitWidth: 40
+                                Choice { text: "−"; Layout.fillWidth: false; implicitWidth: 24
                                          onPicked: root.setBar("notches", (root.bar().notches || []).slice(0, -1)) }
                                 Label { text: (root.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }
-                                Choice { text: "+"; Layout.fillWidth: false; implicitWidth: 40
+                                Choice { text: "+"; Layout.fillWidth: false; implicitWidth: 24
                                          onPicked: { const n = (root.bar().notches || []).slice(); if (n.length < 4) { n.push({ edge: "bottom", pos: [0.5, 0.82, 0.18, 0.66][n.length], width: 260, depth: 24, slope: 24, radius: 0 }); root.setBar("notches", n) } } }
                             }
                             Repeater {
@@ -273,10 +273,10 @@ Scope {
                                     required property int index
                                     readonly property var modelData: (root.bar().notches || [])[index] || ({ pos: 0.5, width: 0, depth: 0 })
                                     function upd(k, v) { const n = ShellState.clone(root.bar().notches); n[index][k] = v; if (k === "depth") n[index].slope = v; root.setBar("notches", n) }
-                                    Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 16
+                                    Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 8
                                     color: Theme.base; border.width: 1; border.color: Theme.hairline
                                     ColumnLayout {
-                                        id: ncol; x: 10; y: 8; width: parent.width - 20; spacing: 6
+                                        id: ncol; x: 6; y: 4; width: parent.width - 12; spacing: 3
                                         Label { text: String(nrow.index + 1).padStart(2, "0") + "   " + (nrow.modelData.edge || "bottom").toUpperCase() + "  /  "
                                                       + Math.round(nrow.modelData.pos * 100) + "%  /  " + nrow.modelData.width + " × " + nrow.modelData.depth + "px" }
                                         RowLayout {
@@ -306,10 +306,10 @@ Scope {
 
                     // ── DECALS ──
                     ColumnLayout {
-                        visible: Ui.settingsTab === "decals"; Layout.fillWidth: true; spacing: 12
+                        visible: Ui.settingsTab === "decals"; Layout.fillWidth: true; spacing: 8
                         SectionTitle { text: "03 // DECALS & TEXTURES" }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 16
+                            Layout.fillWidth: true; spacing: 8
                             Slider { label: "PANEL OPACITY"; from: 0; to: 1; value: root.g("opacity") || 0.92
                                      onMoved: v => v < 0.20 ? root.risky("Panel opacity below 20%", () => root.setG("opacity", v)) : root.setG("opacity", v) }
                             Slider { label: "BLUR STRENGTH"; to: 32; step: 1; unit: "px"; displayScale: 1; value: root.g("blur") || 0; onMoved: v => root.setG("blur", v) }
@@ -336,20 +336,20 @@ Scope {
 
                     // ── HYPRLAND ──
                     ColumnLayout {
-                        visible: Ui.settingsTab === "hyprland"; Layout.fillWidth: true; spacing: 12
+                        visible: Ui.settingsTab === "hyprland"; Layout.fillWidth: true; spacing: 8
                         SectionTitle { text: "04 // WINDOW RULES & VIEWPORT" }
                         Label { text: "FOCUS FRAME"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         Picker { options: [ { v: "hairline", t: "HAIRLINE" }, { v: "clamps", t: "CLAMPS" }, { v: "none", t: "NONE" } ]
                                  current: (ShellState.geometry.windowFocus || {}).mode; onChose: v => ShellState.set("geometry", "windowFocus.mode", v) }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 16
+                            Layout.fillWidth: true; spacing: 8
                             Slider { label: "FOCUS PADDING"; to: 32; step: 1; unit: "px"; displayScale: 1; value: (ShellState.geometry.windowFocus || {}).padding || 0
                                      onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
                             Slider { label: "ROUNDING"; to: 24; step: 1; unit: "px"; displayScale: 1; value: root.rounding
                                      onMoved: v => { root.rounding = v; root.hypr("decoration:rounding", v) } }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 16
+                            Layout.fillWidth: true; spacing: 8
                             Slider { label: "OUTER GAPS"; to: 48; step: 1; unit: "px"; displayScale: 1; value: root.gapsOut
                                      onMoved: v => { root.gapsOut = v; root.hypr("general:gaps_out", v) } }
                             Slider { label: "INNER GAPS"; to: 24; step: 1; unit: "px"; displayScale: 1; value: root.gapsIn
@@ -360,15 +360,15 @@ Scope {
 
                     // ── HUD FRAMES & PRESETS ──
                     ColumnLayout {
-                        visible: Ui.settingsTab === "hud"; Layout.fillWidth: true; spacing: 12
+                        visible: Ui.settingsTab === "hud"; Layout.fillWidth: true; spacing: 8
                         SectionTitle { text: "05 // HUD FRAMES & PRESETS" }
                         Label { text: "DENSITY PRESETS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         GridLayout {
-                            Layout.fillWidth: true; columns: 2; rowSpacing: 6; columnSpacing: 6
+                            Layout.fillWidth: true; columns: 2; rowSpacing: 3; columnSpacing: 3
                             Repeater {
                                 model: [ { v: "whisper-minimal", t: "WHISPER" }, { v: "rounded-islands", t: "ISLANDS" },
                                          { v: "tactical-cockpit", t: "COCKPIT" }, { v: "monochrome-wireframe", t: "MONOCHROME" } ]
-                                Choice { required property var modelData; text: modelData.t; implicitHeight: 32; onPicked: ShellState.applyPreset(modelData.v) }
+                                Choice { required property var modelData; text: modelData.t; implicitHeight: 20; onPicked: ShellState.applyPreset(modelData.v) }
                             }
                         }
                         RowLayout {
@@ -418,7 +418,7 @@ Scope {
         screen: root.screenNow
         anchors.bottom: true
         margins.bottom: 40
-        implicitWidth: 720; implicitHeight: 66
+        implicitWidth: 520; implicitHeight: 38
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-toast"
@@ -427,16 +427,16 @@ Scope {
             anchors.fill: parent
             color: Theme.base; border.width: 1; border.color: Theme.signal
             Column {
-                x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                Label { text: "[LAYOUT UPDATED // AUTO-REVERT IN " + String(root.countdown).padStart(2, "0") + "s]"; font.pixelSize: Theme.sizeMd + 1 }
+                x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                Label { text: "[LAYOUT UPDATED // AUTO-REVERT IN " + String(root.countdown).padStart(2, "0") + "s]"; font.pixelSize: Theme.sizeSm }
                 Label { text: root.riskText; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
             }
             Row {
-                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 12
-                Rectangle { width: 150; height: 36; color: Theme.signal
+                anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                Rectangle { width: 104; height: 22; color: Theme.signal
                     Label { anchors.centerIn: parent; text: "KEEP CHANGES"; color: Theme.base }
                     MouseArea { anchors.fill: parent; onClicked: root.keep() } }
-                Rectangle { width: 90; height: 36; color: "transparent"
+                Rectangle { width: 60; height: 22; color: "transparent"
                     Label { anchors.centerIn: parent; text: "REVERT" }
                     MouseArea { anchors.fill: parent; onClicked: root.revert() } }
             }

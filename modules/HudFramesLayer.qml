@@ -6,10 +6,9 @@ import qs.services
 import qs.components
 import qs.modules.hud
 
-// HudFramesLayer — draggable desktop HUD cards on WlrLayer.Bottom (CHAM-13).
+// HudFramesLayer — compact draggable desktop HUD cards on WlrLayer.Bottom (CHAM-13 / CHAM-15).
 // State lives in ShellState.hud.frames.<id> = { visible, x, y, style }.
-// Input mask exposes ONLY visible frames' header drag bars (plus WorkspaceMatrix map when visible)
-// so the rest of the desktop stays completely click-through.
+// Input mask exposes ONLY visible frames' header drag strips (+ WorkspaceMatrix map when visible).
 PanelWindow {
     id: win
 
@@ -50,14 +49,14 @@ PanelWindow {
         property real pressWinX: 0
         property real pressWinY: 0
 
-        function clampX(v) { return Math.max(8, Math.min(Math.max(8, win.width - df.width - 8), v)) }
-        function clampY(v) { return Math.max(8, Math.min(Math.max(8, win.height - df.height - 8), v)) }
+        function clampX(v) { return Math.round(Math.max(8, Math.min(Math.max(8, win.width - df.width - 8), v))) }
+        function clampY(v) { return Math.round(Math.max(8, Math.min(Math.max(8, win.height - df.height - 8), v))) }
 
         visible: shown
-        width: frame.implicitWidth
-        height: frame.implicitHeight
-        x: dragging ? dragX : clampX(Number(cfg.x) || 0)
-        y: dragging ? dragY : clampY(Number(cfg.y) || 0)
+        width: Math.round(frame.implicitWidth)
+        height: Math.round(frame.implicitHeight)
+        x: dragging ? Math.round(dragX) : clampX(Number(cfg.x) || 0)
+        y: dragging ? Math.round(dragY) : clampY(Number(cfg.y) || 0)
         z: dragging ? 10 : 1
 
         HudFrame {
@@ -75,20 +74,19 @@ PanelWindow {
             x: 0
             y: 0
             width: frame.width
-            height: Math.max(24, frame.headerH + 8)
+            height: Math.max(16, Math.round(frame.headerH) + 3)
             z: 20
 
             Text {
                 visible: (dragMouse.containsMouse || df.dragging) && !df.isAlert
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: ":: DRAG"
+                text: "::"
                 color: df.dragging ? Theme.signal : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold
-                font.letterSpacing: 0.8
             }
 
             MouseArea {
@@ -129,11 +127,10 @@ PanelWindow {
         }
     }
 
-    // ── HUD.01 // SYSTEM_DIAGNOSTICS ────────────────────────────────────────────────────────────────
     DraggableHudFrame {
         id: fSysDiag
         frameId: "sys_diag"
-        tagText: "HUD.01 // SYSTEM_DIAGNOSTICS"
+        tagText: "HUD.01 // SYS_DIAG"
         isAlert: sysDiagWidget.isAlert
 
         SysDiagWidget {
@@ -142,11 +139,10 @@ PanelWindow {
         }
     }
 
-    // ── HUD.02 // NET_&_SIGNAL ──────────────────────────────────────────────────────────────────────
     DraggableHudFrame {
         id: fNetLink
         frameId: "net_link"
-        tagText: "HUD.02 // NET_&_SIGNAL"
+        tagText: "HUD.02 // NET_LINK"
         isAlert: netLinkWidget.isAlert
 
         NetLinkWidget {
@@ -155,11 +151,10 @@ PanelWindow {
         }
     }
 
-    // ── HUD.03 // SPECTRUM_ANALYZER ─────────────────────────────────────────────────────────────────
     DraggableHudFrame {
         id: fAudioSpec
         frameId: "audio_spec"
-        tagText: "HUD.03 // SPECTRUM_ANALYZER"
+        tagText: "HUD.03 // SPECTRUM"
         isAlert: audioSpecWidget.isAlert
 
         AudioSpecWidget {
@@ -168,11 +163,10 @@ PanelWindow {
         }
     }
 
-    // ── HUD.04 // TELEMETRY_DIAL ────────────────────────────────────────────────────────────────────
     DraggableHudFrame {
         id: fOpticalGauge
         frameId: "optical_gauge"
-        tagText: "HUD.04 // TELEMETRY_DIAL"
+        tagText: "HUD.04 // TELEM_DIAL"
         isAlert: opticalGaugeWidget.isAlert
 
         OpticalGaugeWidget {
@@ -181,11 +175,10 @@ PanelWindow {
         }
     }
 
-    // ── HUD.05 // HYPR_TOPOLOGY ─────────────────────────────────────────────────────────────────────
     DraggableHudFrame {
         id: fWsMatrix
         frameId: "workspace_matrix"
-        tagText: "HUD.05 // HYPR_TOPOLOGY"
+        tagText: "HUD.05 // TOPOLOGY"
         isAlert: wsWidget.isAlert
 
         WorkspaceMatrixWidget {

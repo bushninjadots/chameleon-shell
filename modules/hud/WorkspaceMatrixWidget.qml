@@ -6,7 +6,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import qs.services
 
-// WorkspaceMatrixWidget — HUD.05 // HYPR_TOPOLOGY: schematic mini-map of windows on the focused workspace.
+// WorkspaceMatrixWidget — compact HUD.05 // HYPR_TOPOLOGY (216px inner width → ~232x145 card).
 // Click any window rect to focus it (supports both Hyprland Lua config and classic hyprlang via Hypr.lua).
 Item {
     id: root
@@ -16,7 +16,7 @@ Item {
     readonly property bool isAlert: false
     readonly property alias mapHitItem: mapBox
 
-    width: 276
+    width: 216
     height: col.implicitHeight
 
     readonly property var mon: screen ? Hyprland.monitorFor(screen) : Hyprland.focusedMonitor
@@ -29,7 +29,7 @@ Item {
     property string activeWsName: "1"
     property string focusedAddr: ""
     property string focusedClass: ""
-    property var wsClients: []                 // [{ address, cls, title, x, y, w, h, floating, active }]
+    property var wsClients: []
 
     function focusWindow(addr) {
         if (!addr) return
@@ -87,7 +87,6 @@ Item {
                     }
                 } catch (e) {}
 
-                // Draw tiled windows first, floating windows on top
                 clients.sort((a, b) => (a.floating === b.floating ? 0 : (a.floating ? 1 : -1)))
                 root.activeWsId = wsId
                 root.activeWsName = wsName
@@ -129,19 +128,18 @@ Item {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Bold
-        font.letterSpacing: 0.5
+        font.letterSpacing: 0.4
     }
 
     ColumnLayout {
         id: col
         width: root.width
-        spacing: 6
+        spacing: 4
 
-        // Workspace header line
         RowLayout {
             Layout.fillWidth: true
             Mono {
-                text: "WS " + root.activeWsName + " // " + root.wsClients.length + " WIN"
+                text: "WS " + root.activeWsName + " // " + root.wsClients.length
                 color: Theme.textSecondary
             }
             Item { Layout.fillWidth: true }
@@ -152,19 +150,18 @@ Item {
             }
         }
 
-        // Schematic mini-map (scaled proportionally to monitor resolution)
+        // Crisp schematic mini-map (capped at 88px tall so card stays <= 150px)
         Rectangle {
             id: mapBox
             Layout.fillWidth: true
-            implicitHeight: Math.round(root.width * (root.monH / root.monW))
+            implicitHeight: Math.min(88, Math.round(root.width * (root.monH / root.monW)))
             color: Theme.base
             border.width: 1
             border.color: Theme.hairline
             clip: true
 
-            // Subtle viewport gridlines
-            Rectangle { x: parent.width / 2; y: 1; width: 1; height: parent.height - 2; color: Theme.hairline; opacity: 0.3 }
-            Rectangle { x: 1; y: parent.height / 2; width: parent.width - 2; height: 1; color: Theme.hairline; opacity: 0.3 }
+            Rectangle { x: Math.round(parent.width / 2); y: 1; width: 1; height: parent.height - 2; color: Theme.hairline; opacity: 0.3 }
+            Rectangle { x: 1; y: Math.round(parent.height / 2); width: parent.width - 2; height: 1; color: Theme.hairline; opacity: 0.3 }
 
             Mono {
                 visible: root.wsClients.length === 0
@@ -180,22 +177,22 @@ Item {
                 Rectangle {
                     id: winRect
                     required property var modelData
-                    readonly property real sx: (mapBox.width - 6) / root.monW
-                    readonly property real sy: (mapBox.height - 6) / root.monH
+                    readonly property real sx: (mapBox.width - 4) / root.monW
+                    readonly property real sy: (mapBox.height - 4) / root.monH
 
-                    x: Math.max(3, Math.min(mapBox.width - 12, 3 + modelData.x * sx))
-                    y: Math.max(3, Math.min(mapBox.height - 12, 3 + modelData.y * sy))
-                    width: Math.max(18, Math.min(mapBox.width - x - 3, modelData.w * sx))
-                    height: Math.max(14, Math.min(mapBox.height - y - 3, modelData.h * sy))
+                    x: Math.round(Math.max(2, Math.min(mapBox.width - 10, 2 + modelData.x * sx)))
+                    y: Math.round(Math.max(2, Math.min(mapBox.height - 10, 2 + modelData.y * sy)))
+                    width: Math.round(Math.max(14, Math.min(mapBox.width - x - 2, modelData.w * sx)))
+                    height: Math.round(Math.max(12, Math.min(mapBox.height - y - 2, modelData.h * sy)))
                     color: modelData.active
                          ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                          : (winMouse.containsMouse ? Theme.elevated : Theme.surface)
-                    border.width: modelData.active ? 1.5 : 1
+                    border.width: 1
                     border.color: modelData.active ? Theme.signal : (winMouse.containsMouse ? Theme.textSecondary : Theme.hairline)
 
                     Mono {
                         anchors.centerIn: parent
-                        width: parent.width - 6
+                        width: parent.width - 4
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: (winRect.modelData.floating ? "[F] " : "") + winRect.modelData.cls

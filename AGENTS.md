@@ -11,6 +11,15 @@ Switching is done live with sliders/presets, never by restarting.
 Project root: `~/.config/quickshell/chameleon/`  · Run: `quickshell -p ~/.config/quickshell/chameleon`
 Design source: `design/chameleon.fig` (decoded layer tree in `design/figma-layer-tree.txt`).
 
+## COMPACT SPEC (user, 2026-11-27: "thin, neat, sharp, crisp" — overrides Figma sizes)
+- Type: Theme.sizeXs 8 · sizeSm 9 · sizeMd 11 · sizeLg 12 · sizeXl 18. Never literal font sizes.
+- Bar 28–30px tall (brutalist 24), screen inset 6–8px, island gap 8, inner padding 10, module spacing 14.
+- Workspace pills 20×18 (full density 18×14), spacing 4. Notch tabs 12–16px deep, slope = depth.
+- Corners: soft 4px, pill = 999 (clamped), chamfer 6–8px. Strokes 1px; accents ≤ 2px. Snap to whole/half pixels.
+- Clamps 16px / 2px; window tabs 12–14px tall. Sliders: 6px track, 3px thumb. Toggles 22px tall.
+- Drawers/panels ≤ 430px wide, padding 10–12, row spacing 4–7. HUD cards ≤ 240×150, padding 8, header 15px.
+- HUD rails 22px, bottom strip 16px; MAX HUD window gaps 28 (sides) / 20 (bottom).
+
 ## Design tokens (verified from the .fig — use these exact values)
 | Token | Hex | Use |
 |---|---|---|

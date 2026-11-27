@@ -6,7 +6,7 @@
       "fill": "solid",
       "border": "hairline",
       "cornerRadius": 0,
-      "chamferSize": 8,
+      "chamferSize": 6,
       "chamferAngle": 45,
       "borderSize": 1,
       "opacity": 0.85,
@@ -21,7 +21,7 @@
     },
     "windowFocus": {
       "mode": "hairline",
-      "padding": 8
+      "padding": 6
     }
   },
   "layout": {
@@ -30,17 +30,17 @@
         "enabled": true,
         "edge": "top",
         "shape": "notch",
-        "height": 40,
-        "gapsOut": 16,
-        "islandGap": 24,
+        "height": 30,
+        "gapsOut": 8,
+        "islandGap": 8,
         "exclusiveZone": true,
         "notches": [
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 220,
-            "depth": 14,
-            "slope": 14,
+            "width": 200,
+            "depth": 12,
+            "slope": 12,
             "radius": 0
           }
         ],

@@ -19,7 +19,7 @@ PanelWindow {
     id: win
     readonly property var wf: ShellState.geometry.windowFocus || {}
     readonly property string mode: wf.mode || "hairline"
-    readonly property real pad: wf.padding !== undefined ? wf.padding : 12
+    readonly property real pad: wf.padding !== undefined ? wf.padding : 6
     readonly property bool multi: (ShellState.hud || {}).multiWindow === true
     readonly property var mon: Hyprland.monitorFor(screen)
 
@@ -83,7 +83,7 @@ PanelWindow {
             readonly property bool focused: modelData.focused
             readonly property bool show: focused ? win.mode !== "none" : win.multi
             readonly property bool heavy: focused && win.mode === "clamps"
-            readonly property real p: focused ? win.pad : 4
+            readonly property real p: focused ? win.pad : 2
             visible: show
             // padded, kept inside the screen so edge-to-edge windows still show every corner
             readonly property real x0: Math.max(2, modelData.x - p)
@@ -110,12 +110,12 @@ PanelWindow {
             CornerBrackets {
                 anchors.fill: parent
                 visible: !frame.focused
-                bracketSize: 8; strokeWidth: 1; chamfer: 0
+                bracketSize: 6; strokeWidth: 1; chamfer: 0
                 color: Theme.muted
             }
             Rectangle {
                 visible: !frame.focused && frame.height > 60
-                x: 10; y: 6; height: 15; width: wtab.implicitWidth + 12
+                x: 6; y: 4; height: 12; width: wtab.implicitWidth + 8
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
                 border.width: 1; border.color: Theme.hairline
                 Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.modelData.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
@@ -125,27 +125,27 @@ PanelWindow {
             CornerBrackets {
                 anchors.fill: parent
                 visible: frame.heavy
-                bracketSize: 30; strokeWidth: 3; chamfer: 6
+                bracketSize: 16; strokeWidth: 2; chamfer: 3
                 color: Theme.signal
             }
             Rectangle {
                 visible: frame.heavy
                 // above the frame, unless that would land on the bar: then just inside the top edge
-                x: 14; y: frame.y < 130 ? 6 : -24; height: 22; width: tab.implicitWidth + 24
+                x: 10; y: frame.y < 70 ? 4 : -17; height: 14; width: tab.implicitWidth + 12
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
                 border.width: 1; border.color: Theme.signal
-                Mono { id: tab; anchors.centerIn: parent; text: "[SYS.CHECK // ACTIVE_WINDOW]"; color: Theme.signal }
+                Mono { id: tab; anchors.centerIn: parent; text: "[SYS.CHECK // ACTIVE_WINDOW]"; color: Theme.signal; font.pixelSize: Theme.sizeXs }
             }
             Rectangle {
                 visible: frame.heavy
-                anchors.right: parent.right; anchors.rightMargin: 40; y: frame.y < 130 ? 9 : -20
-                height: 16; width: tag.implicitWidth + 16
+                anchors.right: parent.right; anchors.rightMargin: 24; y: frame.y < 70 ? 5 : -15
+                height: 12; width: tag.implicitWidth + 10
                 color: Theme.textSecondary
                 Mono { id: tag; anchors.centerIn: parent; text: frame.modelData.cls; color: Theme.base; font.pixelSize: Theme.sizeXs }
             }
             Mono {
                 visible: frame.heavy
-                anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                anchors.right: parent.right; anchors.rightMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                 text: frame.modelData.w + "×" + frame.modelData.h + "   XP " + Math.round(frame.modelData.x) + " / Y " + Math.round(frame.modelData.y)
                 color: Theme.muted; font.pixelSize: Theme.sizeXs
             }

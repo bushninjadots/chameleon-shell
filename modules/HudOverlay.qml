@@ -8,10 +8,9 @@ import Quickshell.Services.UPower
 import qs.services
 import qs.components
 
-// HudOverlay — "max HUD" WlrLayer.Top click-through overlay (design concepts 06 / 07 / 09).
+// HudOverlay — compact "max HUD" WlrLayer.Top click-through overlay (CHAM-11 / CHAM-15).
 // Visible ONLY when ShellState.barValue("top", "hud") === "max".
-// All content stays strictly inside the screen margins (34px vertical side rails, outer corners,
-// and a 20px bottom edge strip) so window content is never obscured.
+// Slim 22px vertical margin rails + 16px bottom strip + 12px outer corner marks; never covers windows.
 PanelWindow {
     id: win
 
@@ -32,18 +31,18 @@ PanelWindow {
     readonly property bool netFault: !NetworkService.connected
     readonly property string faultText: {
         if (netFault) return "[!] NET // OFFLINE"
-        if (tempFault) return "[!] THERMAL // " + Math.round(SystemStats.cpuTemp) + "°C"
+        if (tempFault) return "[!] TMP // " + Math.round(SystemStats.cpuTemp) + "°"
         if (batFault) return "[!] BAT // " + Math.round(battPct * 100) + "%"
         return ""
     }
 
     readonly property real topClearance: {
         const b = ShellState.bar("top")
-        const h = b.height || 52
-        const g = (b.shape === "full") ? 0 : (b.gapsOut !== undefined ? b.gapsOut : 24)
+        const h = b.height || 36
+        const g = (b.shape === "full") ? 0 : (b.gapsOut !== undefined ? b.gapsOut : 16)
         const nd = (b.shape === "notch" && b.notches)
                  ? b.notches.reduce((m, n) => Math.max(m, n.depth || 0), 0) : 0
-        return h + g + nd + 10
+        return Math.round(h + g + nd + 8)
     }
 
     visible: shown
@@ -54,7 +53,6 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-hud"
     WlrLayershell.layer: WlrLayer.Top
 
-    // Hold SystemStats.users refcount strictly while HUD is visible
     property bool _statsHeld: false
     function _syncStats() {
         if (shown && !_statsHeld) { SystemStats.users++; _statsHeld = true }
@@ -65,7 +63,7 @@ PanelWindow {
     Component.onDestruction: if (_statsHeld) { SystemStats.users--; _statsHeld = false }
 
     function fmtCompactRate(b) {
-        if (b >= 1048576) return (b / 1048576).toFixed(1) + "M"
+        if (b >= 1048576) return (b / 1048576).toFixed(0) + "M"
         if (b >= 1024) return Math.round(b / 1024) + "K"
         return Math.round(b) + "B"
     }
@@ -76,18 +74,18 @@ PanelWindow {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
-        font.letterSpacing: 0.4
+        font.letterSpacing: 0.2
     }
 
     component MicroGauge: Rectangle {
         id: mg
         property real value: 0
         property color fillColor: Theme.signal
-        width: 28
-        height: 3
+        width: 18
+        height: 2
         color: Theme.elevated
         Rectangle {
-            width: Math.max(0, Math.min(mg.width, mg.width * Math.max(0, Math.min(1, mg.value))))
+            width: Math.round(Math.max(0, Math.min(mg.width, mg.width * Math.max(0, Math.min(1, mg.value)))))
             height: parent.height
             color: mg.fillColor
         }
@@ -113,37 +111,31 @@ PanelWindow {
 
                 PathSvg {
                     path: {
-                        const w = win.width
-                        const h = win.height
+                        const w = Math.round(win.width)
+                        const h = Math.round(win.height)
                         if (w <= 0 || h <= 0) return ""
-                        const m = 6
-                        const s = 18
-                        const c = 5
+                        const m = 4.5
+                        const s = 12
+                        const c = 3
                         const parts = [
-                            // 4 chamfered outer corner registration brackets
                             "M" + m + "," + (m + s) + "L" + m + "," + (m + c) + "L" + (m + c) + "," + m + "L" + (m + s) + "," + m,
                             "M" + (w - m - s) + "," + m + "L" + (w - m - c) + "," + m + "L" + (w - m) + "," + (m + c) + "L" + (w - m) + "," + (m + s),
                             "M" + m + "," + (h - m - s) + "L" + m + "," + (h - m - c) + "L" + (m + c) + "," + (h - m) + "L" + (m + s) + "," + (h - m),
                             "M" + (w - m) + "," + (h - m - s) + "L" + (w - m) + "," + (h - m - c) + "L" + (w - m - c) + "," + (h - m) + "L" + (w - m - s) + "," + (h - m)
                         ]
-                        // Subtle margin-only alignment crosses (left rail mid, right rail mid, bottom quarters)
                         const crosses = [
-                            [20, Math.round(h * 0.5)],
-                            [w - 20, Math.round(h * 0.5)],
-                            [Math.round(w * 0.25), h - 14],
-                            [Math.round(w * 0.75), h - 14]
+                            [Math.round(w * 0.25) + 0.5, h - 10.5],
+                            [Math.round(w * 0.75) + 0.5, h - 10.5]
                         ]
                         for (let i = 0; i < crosses.length; i++) {
-                            const cx = crosses[i][0]
-                            const cy = crosses[i][1]
-                            parts.push("M" + (cx - 4) + "," + cy + "H" + (cx + 4) + "M" + cx + "," + (cy - 4) + "V" + (cy + 4))
+                            const cx = crosses[i][0], cy = crosses[i][1]
+                            parts.push("M" + (cx - 3) + "," + cy + "H" + (cx + 3) + "M" + cx + "," + (cy - 3) + "V" + (cy + 3))
                         }
                         return parts.join(" ")
                     }
                 }
             }
 
-            // Sparing signal pips at the 4 extreme corners
             ShapePath {
                 fillColor: "transparent"
                 strokeColor: Theme.signal
@@ -151,11 +143,11 @@ PanelWindow {
 
                 PathSvg {
                     path: {
-                        const w = win.width
-                        const h = win.height
+                        const w = Math.round(win.width)
+                        const h = Math.round(win.height)
                         if (w <= 0 || h <= 0) return ""
-                        const m = 6
-                        const p = 6
+                        const m = 4.5
+                        const p = 4
                         return [
                             "M" + m + "," + (m + p) + "V" + m + "H" + (m + p),
                             "M" + (w - m - p) + "," + m + "H" + (w - m) + "V" + (m + p),
@@ -167,18 +159,17 @@ PanelWindow {
             }
         }
 
-        // ── 2. Left Vertical Margin Rail (34px wide, x: 4) ──────────────────────────────────────────
+        // ── 2. Slim 22px Left Vertical Margin Rail ──────────────────────────────────────────────────
         Item {
             id: leftRail
-            x: 4
+            x: 2
             y: win.topClearance
-            width: 34
-            height: Math.max(120, win.height - win.topClearance - 30)
+            width: 22
+            height: Math.max(100, Math.round(win.height - win.topClearance - 22))
 
-            // Vertical spine + horizontal calibration ticks on inner edge
             Shape {
                 anchors.fill: parent
-                opacity: 0.55
+                opacity: 0.5
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
@@ -188,14 +179,14 @@ PanelWindow {
 
                     PathSvg {
                         path: {
-                            const h = leftRail.height
+                            const h = Math.round(leftRail.height)
                             if (h <= 0) return ""
-                            const xSpine = leftRail.width - 1
+                            const xSpine = leftRail.width - 0.5
                             const parts = ["M" + xSpine + ",0V" + h]
-                            for (let y = 0; y <= h; y += 12) {
-                                const major = (y % 48 === 0)
-                                const len = major ? 6 : 3
-                                parts.push("M" + (xSpine - len) + "," + y + "H" + xSpine)
+                            for (let y = 0; y <= h; y += 16) {
+                                const major = (y % 64 === 0)
+                                const len = major ? 4 : 2
+                                parts.push("M" + (xSpine - len) + "," + (y + 0.5) + "H" + xSpine)
                             }
                             return parts.join("")
                         }
@@ -203,24 +194,23 @@ PanelWindow {
                 }
             }
 
-            // Top-left rail telemetry cluster (CPU / MEM / TEMP)
             Column {
-                x: 2; y: 4
-                width: 28
-                spacing: 6
+                x: 1; y: 2
+                width: 18
+                spacing: 5
 
                 HazardBar {
-                    width: 28; height: 5
+                    width: 18; height: 4
                     stripeWidth: 3; stripeGap: 3
                     variant: win.tempFault ? "warning" : "signal"
                     intensity: 0.75
                 }
 
                 Column {
-                    spacing: 2
-                    HudText { text: "CPU"; font.weight: Font.Bold }
+                    spacing: 1
+                    HudText { text: "C"; font.weight: Font.Bold }
                     HudText {
-                        text: Math.round(SystemStats.cpu * 100) + "%"
+                        text: Math.round(SystemStats.cpu * 100)
                         color: SystemStats.cpu > 0.85 ? Theme.signal : Theme.textSecondary
                         font.weight: Font.Bold
                     }
@@ -228,10 +218,10 @@ PanelWindow {
                 }
 
                 Column {
-                    spacing: 2
-                    HudText { text: "MEM"; font.weight: Font.Bold }
+                    spacing: 1
+                    HudText { text: "M"; font.weight: Font.Bold }
                     HudText {
-                        text: Math.round(SystemStats.mem * 100) + "%"
+                        text: Math.round(SystemStats.mem * 100)
                         color: Theme.textSecondary
                         font.weight: Font.Bold
                     }
@@ -239,8 +229,8 @@ PanelWindow {
                 }
 
                 Column {
-                    spacing: 2
-                    HudText { text: "TMP"; font.weight: Font.Bold }
+                    spacing: 1
+                    HudText { text: "T"; font.weight: Font.Bold }
                     HudText {
                         text: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°" : "—"
                         color: win.tempFault ? Theme.warning : Theme.textSecondary
@@ -249,31 +239,28 @@ PanelWindow {
                 }
             }
 
-            // Bottom-left rail coordinate readout (XP / Y)
             Column {
-                x: 2
+                x: 1
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 4
-                spacing: 2
-
-                HudText { text: "XP" + (win.mon ? Math.round(win.mon.x) : 0); opacity: 0.75 }
-                HudText { text: "Y " + (win.mon ? Math.round(win.mon.y) : 0); opacity: 0.75 }
+                anchors.bottomMargin: 2
+                spacing: 1
+                HudText { text: String(win.mon ? Math.round(win.mon.x) : 0); opacity: 0.65 }
+                HudText { text: String(win.mon ? Math.round(win.mon.y) : 0); opacity: 0.65 }
             }
         }
 
-        // ── 3. Right Vertical Margin Rail (34px wide, rightMargin: 4) ───────────────────────────────
+        // ── 3. Slim 22px Right Vertical Margin Rail ─────────────────────────────────────────────────
         Item {
             id: rightRail
             anchors.right: parent.right
-            anchors.rightMargin: 4
+            anchors.rightMargin: 2
             y: win.topClearance
-            width: 34
-            height: Math.max(120, win.height - win.topClearance - 30)
+            width: 22
+            height: Math.max(100, Math.round(win.height - win.topClearance - 22))
 
-            // Mirrored vertical spine + ticks on inner edge
             Shape {
                 anchors.fill: parent
-                opacity: 0.55
+                opacity: 0.5
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
@@ -283,13 +270,13 @@ PanelWindow {
 
                     PathSvg {
                         path: {
-                            const h = rightRail.height
+                            const h = Math.round(rightRail.height)
                             if (h <= 0) return ""
-                            const parts = ["M1,0V" + h]
-                            for (let y = 0; y <= h; y += 12) {
-                                const major = (y % 48 === 0)
-                                const len = major ? 6 : 3
-                                parts.push("M1," + y + "H" + (1 + len))
+                            const parts = ["M0.5,0V" + h]
+                            for (let y = 0; y <= h; y += 16) {
+                                const major = (y % 64 === 0)
+                                const len = major ? 4 : 2
+                                parts.push("M0.5," + (y + 0.5) + "H" + (0.5 + len))
                             }
                             return parts.join("")
                         }
@@ -297,24 +284,23 @@ PanelWindow {
                 }
             }
 
-            // Top-right rail telemetry cluster (NET / TX / RX / BAT / AUD)
             Column {
-                x: 4; y: 4
-                width: 28
-                spacing: 6
+                x: 3; y: 2
+                width: 18
+                spacing: 5
 
                 HazardBar {
-                    width: 28; height: 5
+                    width: 18; height: 4
                     stripeWidth: 3; stripeGap: 3
                     variant: (win.netFault || win.batFault) ? "warning" : "nominal"
                     intensity: 0.7
                 }
 
                 Column {
-                    spacing: 2
-                    HudText { text: "NET"; font.weight: Font.Bold }
+                    spacing: 1
+                    HudText { text: "N"; font.weight: Font.Bold }
                     HudText {
-                        text: NetworkService.connected ? "OK" : "[!]"
+                        text: NetworkService.connected ? "OK" : "!"
                         color: NetworkService.connected ? Theme.nominal : Theme.warning
                         font.weight: Font.Bold
                     }
@@ -322,21 +308,21 @@ PanelWindow {
 
                 Column {
                     spacing: 1
-                    HudText { text: "TX"; opacity: 0.75 }
+                    HudText { text: "↑"; opacity: 0.7 }
                     HudText { text: win.fmtCompactRate(NetworkService.txRate); color: Theme.textSecondary }
                 }
 
                 Column {
                     spacing: 1
-                    HudText { text: "RX"; opacity: 0.75 }
+                    HudText { text: "↓"; opacity: 0.7 }
                     HudText { text: win.fmtCompactRate(NetworkService.rxRate); color: Theme.textSecondary }
                 }
 
                 Column {
-                    spacing: 2
-                    HudText { text: win.charging ? "CHG" : "BAT"; font.weight: Font.Bold }
+                    spacing: 1
+                    HudText { text: win.charging ? "+" : "B"; font.weight: Font.Bold }
                     HudText {
-                        text: win.battPct >= 0 ? Math.round(win.battPct * 100) + "%" : "AC"
+                        text: win.battPct >= 0 ? Math.round(win.battPct * 100) : "AC"
                         color: win.batFault ? Theme.warning : (win.battPct >= 0 ? Theme.nominal : Theme.textSecondary)
                         font.weight: Font.Bold
                     }
@@ -346,60 +332,47 @@ PanelWindow {
                         fillColor: win.batFault ? Theme.warning : Theme.nominal
                     }
                 }
-
-                Column {
-                    spacing: 1
-                    HudText { text: "AUD"; opacity: 0.75 }
-                    HudText {
-                        text: AudioService.muted ? "MUT" : Math.round(AudioService.volume * 100) + "%"
-                        color: AudioService.muted ? Theme.muted : Theme.textSecondary
-                    }
-                }
             }
 
-            // Bottom-right rail viewport dimensions
             Column {
-                x: 4
+                x: 3
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 4
-                spacing: 2
-
-                HudText { text: String(Math.round(win.width)); opacity: 0.75 }
-                HudText { text: String(Math.round(win.height)); opacity: 0.75 }
+                anchors.bottomMargin: 2
+                spacing: 1
+                HudText { text: String(Math.round(win.width)); opacity: 0.65 }
+                HudText { text: String(Math.round(win.height)); opacity: 0.65 }
             }
         }
 
-        // ── 4. Thin Bottom Margin Strip (20px tall, stays clear of windows) ─────────────────────────
+        // ── 4. Slim 16px Bottom Margin Strip ────────────────────────────────────────────────────────
         Item {
             id: bottomStrip
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.leftMargin: 44
-            anchors.rightMargin: 44
-            anchors.bottomMargin: 4
-            height: 20
+            anchors.leftMargin: 28
+            anchors.rightMargin: 28
+            anchors.bottomMargin: 2
+            height: 16
 
-            // Subtle 1px bottom margin baseline
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 y: 0
                 height: 1
                 color: Theme.hairline
-                opacity: 0.55
+                opacity: 0.5
             }
 
-            // Left: mini barcode stamp + HUD mode + output
             Row {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                spacing: 10
+                spacing: 8
 
                 BarcodeStamp {
-                    width: 58
+                    width: 44
                     showLabel: false
-                    barHeight: 9
+                    barHeight: 7
                     barSpacing: 1
                     barColor: Theme.textSecondary
                     mutedBarColor: Theme.muted
@@ -415,20 +388,19 @@ PanelWindow {
                 }
 
                 HudText {
-                    text: win.screen ? ("OUT // " + win.screen.name) : ""
+                    text: win.screen ? win.screen.name : ""
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
 
-            // Center: crosshair marker + live viewport center X
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                spacing: 8
+                spacing: 6
 
-                HudText { text: "<<"; opacity: 0.65 }
+                HudText { text: "<<"; opacity: 0.6 }
                 HudText { text: "v"; color: Theme.signal; font.weight: Font.Bold }
-                HudText { text: ">>"; opacity: 0.65 }
+                HudText { text: ">>"; opacity: 0.6 }
                 HudText {
                     text: String(Math.round(win.width * 0.5)).padStart(4, "0") + " // CTR"
                     color: Theme.textSecondary
@@ -436,22 +408,21 @@ PanelWindow {
                 }
             }
 
-            // Right: real amber fault pill ONLY on fault, else quiet nominal + XP/Y
             Row {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                spacing: 10
+                spacing: 8
 
                 HazardBar {
                     visible: win.faultText.length > 0
-                    width: 36; height: 8
-                    stripeWidth: 4; stripeGap: 4
+                    width: 28; height: 6
+                    stripeWidth: 3; stripeGap: 3
                     variant: "warning"
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 HudText {
-                    text: win.faultText.length > 0 ? win.faultText : "SYS // NOMINAL"
+                    text: win.faultText.length > 0 ? win.faultText : "SYS // OK"
                     color: win.faultText.length > 0 ? Theme.warning : Theme.nominal
                     opacity: win.faultText.length > 0 ? 1.0 : 0.75
                     font.weight: Font.Bold
@@ -459,7 +430,7 @@ PanelWindow {
                 }
 
                 HudText {
-                    text: "XP " + Math.round(win.width) + " / Y " + Math.round(win.height)
+                    text: Math.round(win.width) + "×" + Math.round(win.height)
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

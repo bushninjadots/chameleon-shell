@@ -6,5 +6,5 @@ Item {
     property string moduleKey: ""          // e.g. "top.right.net"
     property string density: "compact"     // icon | compact | full
     property var bar: null                 // the DynamicBar window (drawer state, screen, …)
-    implicitHeight: 32
+    implicitHeight: 20
 }

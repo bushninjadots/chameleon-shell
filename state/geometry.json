@@ -3,7 +3,7 @@
     "fill": "solid",
     "border": "double-bevel",
     "cornerRadius": 0,
-    "chamferSize": 16,
+    "chamferSize": 8,
     "chamferAngle": 45,
     "borderSize": 1,
     "opacity": 0.95,
@@ -18,6 +18,6 @@
   },
   "windowFocus": {
     "mode": "clamps",
-    "padding": 12
+    "padding": 6
   }
 }

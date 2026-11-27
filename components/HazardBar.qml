@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 
-// HazardBar — 45-degree diagonal tactical hazard stripes (Figma: Decal/Hazard_Bar 120x12).
+// HazardBar — 45-degree diagonal tactical hazard stripes (compact default 84x8).
 // Variants: "signal" (vermilion), "nominal" (lime), "warning" (amber).
 Item {
     id: root
@@ -12,12 +12,12 @@ Item {
                               : variant === "warning" ? Theme.warning
                               : Theme.signal
     property color backgroundColor: "transparent"
-    property real stripeWidth: 7
-    property real stripeGap: 7
+    property real stripeWidth: 5
+    property real stripeGap: 5
     property real intensity: 1.0               // 0..1 opacity multiplier
 
-    implicitWidth: 120
-    implicitHeight: 12
+    implicitWidth: 84
+    implicitHeight: 8
     clip: true
 
     Rectangle {
@@ -37,8 +37,8 @@ Item {
 
             PathSvg {
                 path: {
-                    const w = root.width
-                    const h = root.height
+                    const w = Math.round(root.width)
+                    const h = Math.round(root.height)
                     const sw = Math.max(1, root.stripeWidth)
                     const step = sw + Math.max(1, root.stripeGap)
                     if (w <= 0 || h <= 0) return ""

@@ -20,13 +20,13 @@
       "style": "brackets"
     },
     "optical_gauge": {
-      "visible": false,
+      "visible": true,
       "x": 1500,
       "y": 420,
       "style": "cockpit"
     },
     "workspace_matrix": {
-      "visible": false,
+      "visible": true,
       "x": 1500,
       "y": 700,
       "style": "hairline"

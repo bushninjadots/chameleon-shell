@@ -14,8 +14,8 @@ import qs.components
 PopupWindow {
     id: pop
     required property var bar                                  // the DynamicBar window
-    readonly property real gap: 12
-    implicitWidth: 580
+    readonly property real gap: 6
+    implicitWidth: 430
     implicitHeight: box.height + gap
     color: "transparent"
     visible: true
@@ -60,11 +60,11 @@ PopupWindow {
         property string title: ""
         property string value: ""
         property color valueColor: Theme.text
-        Layout.fillWidth: true; implicitHeight: 42
+        Layout.fillWidth: true; implicitHeight: 30
         Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
-        CornerBrackets { anchors.fill: parent; bracketSize: 6; strokeWidth: 1; chamfer: 0 }
-        Label { x: 10; y: 7; text: cell.title; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-        Label { x: 10; y: 20; text: cell.value; color: cell.valueColor; font.pixelSize: Theme.sizeMd }
+        CornerBrackets { anchors.fill: parent; bracketSize: 4; strokeWidth: 1; chamfer: 0 }
+        Label { x: 6; y: 4; text: cell.title; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        Label { x: 6; y: 14; text: cell.value; color: cell.valueColor; font.pixelSize: Theme.sizeSm }
     }
 
     // 2px vermilion connector from the clock notch to the island
@@ -75,19 +75,19 @@ PopupWindow {
         barId: pop.bar.barId
         y: pop.gap
         width: pop.width
-        height: col.implicitHeight + 36
-        chamfer: pop.cockpit ? 14 : 0
+        height: col.implicitHeight + 20
+        chamfer: pop.cockpit ? 8 : 0
         borderMode: pop.cockpit ? "double-bevel" : "hairline"
 
         ColumnLayout {
             id: col
-            x: 18; y: 18; width: parent.width - 36
-            spacing: 14
+            x: 10; y: 10; width: parent.width - 20
+            spacing: 7
 
             // header
             RowLayout {
                 Layout.fillWidth: true
-                Label { text: pop.cockpit ? "TACTICAL ISLAND // TELEMETRY & MEDIA DECK" : "MEDIA / TELEMETRY"; font.pixelSize: pop.cockpit ? Theme.sizeSm : Theme.sizeMd }
+                Label { text: pop.cockpit ? "TACTICAL ISLAND // TELEMETRY & MEDIA DECK" : "MEDIA / TELEMETRY"; font.pixelSize: Theme.sizeSm }
                 Item { Layout.fillWidth: true }
                 Label { text: pop.player ? "MPRIS // LIVE" : "MPRIS // IDLE"; color: pop.player ? Theme.nominal : Theme.muted; font.pixelSize: Theme.sizeXs }
             }
@@ -95,12 +95,12 @@ PopupWindow {
 
             // media row: spectrum + track + transport
             Item {
-                Layout.fillWidth: true; implicitHeight: 64
-                CornerBrackets { anchors.fill: parent; anchors.margins: -6; bracketSize: 8; strokeWidth: 1; chamfer: 0; visible: pop.cockpit }
+                Layout.fillWidth: true; implicitHeight: 40
+                CornerBrackets { anchors.fill: parent; anchors.margins: -3; bracketSize: 6; strokeWidth: 1; chamfer: 0; visible: pop.cockpit }
                 Row {
                     id: spec
-                    width: 160; height: 56; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
+                    width: 112; height: 36; anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
                     Repeater {
                         model: 16
                         Rectangle {
@@ -115,23 +115,23 @@ PopupWindow {
                     }
                 }
                 Column {
-                    x: 184; anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 184 - 110; spacing: 4
+                    x: 124; anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 124 - 78; spacing: 2
                     Label { text: "NOW PLAYING // " + (pop.player ? (pop.player.identity || "PLAYER").toUpperCase() : "—"); color: Theme.signal; font.pixelSize: Theme.sizeXs }
-                    Label { width: parent.width; elide: Text.ElideRight; text: pop.player ? (pop.player.trackTitle || "Unknown track").toUpperCase() : "NOTHING PLAYING"; font.pixelSize: Theme.sizeMd }
+                    Label { width: parent.width; elide: Text.ElideRight; text: pop.player ? (pop.player.trackTitle || "Unknown track").toUpperCase() : "NOTHING PLAYING"; font.pixelSize: Theme.sizeSm }
                     Label { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.weight: Font.Medium
                             text: pop.player ? (pop.player.trackArtist || "") + "   " + pop.mmss(pop.player.position) + " / " + pop.mmss(pop.player.length) : "" }
                 }
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    spacing: 3
                     Repeater {
                         model: [ { t: "|<", a: "previous" }, { t: pop.player && pop.player.isPlaying ? "||" : ">", a: "togglePlaying" }, { t: ">|", a: "next" } ]
                         Rectangle {
                             id: btn
                             required property var modelData
                             required property int index
-                            width: 28; height: 22
+                            width: 22; height: 16
                             color: index === 1 && pop.player && pop.player.isPlaying ? Theme.signal : (m.containsMouse ? Theme.elevated : "transparent")
                             border.width: 1; border.color: Theme.hairline
                             Label { anchors.centerIn: parent; text: btn.modelData.t; color: btn.index === 1 && pop.player && pop.player.isPlaying ? Theme.base : Theme.text }
@@ -144,10 +144,10 @@ PopupWindow {
             // sliders + toggles
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 18
+                spacing: 10
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 12
+                    spacing: 6
                     ParametricSlider {
                         Layout.fillWidth: true
                         label: "VOL // MASTER"; striped: pop.cockpit
@@ -163,7 +163,7 @@ PopupWindow {
                     }
                 }
                 GridLayout {
-                    columns: 2; rowSpacing: 8; columnSpacing: 8
+                    columns: 2; rowSpacing: 4; columnSpacing: 4
                     TacticalToggle { label: "NET"; checked: NetworkService.connected; onToggled: on => NetworkService.setWifi(on) }
                     TacticalToggle { label: "BT"; checked: NetworkService.btOn; onToggled: on => NetworkService.setBt(on) }
                     TacticalToggle { label: "DND"; checked: ShellState.layout.dnd === true; onToggled: on => ShellState.set("layout", "dnd", on) }
@@ -173,7 +173,7 @@ PopupWindow {
 
             // telemetry
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: 4
                 Cell { title: "UP // TX"; value: pop.mbs(NetworkService.txRate) }
                 Cell { title: "DOWN // RX"; value: pop.mbs(NetworkService.rxRate); valueColor: Theme.nominal }
                 Cell { title: "CPU TEMP"; value: SystemStats.cpuTemp > 0 ? SystemStats.cpuTemp.toFixed(1) + " °C" : "—"
@@ -184,12 +184,12 @@ PopupWindow {
 
             // status line: amber warning (stripes + [!]) only for a real fault, else a quiet lime nominal line
             Rectangle {
-                Layout.fillWidth: true; implicitHeight: 28
+                Layout.fillWidth: true; implicitHeight: 18
                 color: "transparent"
                 border.width: 1; border.color: pop.fault ? Theme.warning : Theme.hairline
-                HazardBar { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 10; variant: pop.fault ? "warning" : "nominal"; intensity: pop.fault ? 1 : 0.6 }
+                HazardBar { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 6; variant: pop.fault ? "warning" : "nominal"; intensity: pop.fault ? 1 : 0.6 }
                 Label {
-                    x: 92; anchors.verticalCenter: parent.verticalCenter
+                    x: 58; anchors.verticalCenter: parent.verticalCenter
                     text: pop.fault || "SYS // NOMINAL — ALL LINKS GREEN"
                     color: pop.fault ? Theme.warning : Theme.nominal
                     font.pixelSize: Theme.sizeXs

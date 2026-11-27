@@ -15,18 +15,18 @@ Item {
     id: root
     property string tagText: ""
     property string frameStyle: "cockpit"
-    property real chamfer: frameStyle === "cockpit" ? Math.max(12, ShellState.barValue("top", "chamferSize") || 0) : (ShellState.barValue("top", "chamferSize") || 0)
+    property real chamfer: frameStyle === "cockpit" ? Math.max(6, ShellState.barValue("top", "chamferSize") || 0) : (ShellState.barValue("top", "chamferSize") || 0)
     property real radius: ShellState.barValue("top", "cornerRadius") || 0
     property bool showHeaderTag: tagText.length > 0 && frameStyle !== "frameless"
     property bool showFooter: false
     property string footerText: ""                  // e.g. "XP 64 / Y 140"; empty = barcode only
     property bool isAlert: false
-    property real padding: frameStyle === "frameless" ? 0 : 14
+    property real padding: frameStyle === "frameless" ? 0 : 8
     default property alias content: bodySlot.data
 
     readonly property color accent: isAlert ? Theme.warning : Theme.signal
-    readonly property real headerH: showHeaderTag ? 22 : 0
-    readonly property real footerH: showFooter ? 22 : 0
+    readonly property real headerH: showHeaderTag ? 15 : 0
+    readonly property real footerH: showFooter ? 14 : 0
     implicitWidth: bodySlot.childrenRect.width + padding * 2
     implicitHeight: headerH + bodySlot.childrenRect.height + padding * 2 + footerH
 
@@ -46,10 +46,10 @@ Item {
     // heavy corner clamps (cockpit / brackets / alert)
     CornerBrackets {
         anchors.fill: parent
-        anchors.margins: root.frameStyle === "brackets" ? 0 : -3
+        anchors.margins: root.frameStyle === "brackets" ? 0 : -2
         visible: root.frameStyle === "cockpit" || root.frameStyle === "brackets" || root.isAlert
-        bracketSize: Math.min(22, root.width / 4, root.height / 4)
-        strokeWidth: root.frameStyle === "cockpit" ? 3 : 2
+        bracketSize: Math.min(12, root.width / 4, root.height / 4)
+        strokeWidth: root.frameStyle === "cockpit" ? 2 : 1.5
         chamfer: root.frameStyle === "cockpit" ? 4 : 0
         color: root.accent
     }
@@ -58,10 +58,10 @@ Item {
     Item {
         id: tab
         visible: root.showHeaderTag
-        x: root.frameStyle === "cockpit" ? Math.max(14, root.chamfer) : 12
-        y: root.frameStyle === "cockpit" ? -1 : 6
-        width: tagLabel.implicitWidth + (root.frameStyle === "cockpit" ? 30 : 0)
-        height: 20
+        x: root.frameStyle === "cockpit" ? Math.max(8, root.chamfer) : 8
+        y: root.frameStyle === "cockpit" ? -1 : 3
+        width: tagLabel.implicitWidth + (root.frameStyle === "cockpit" ? 18 : 0)
+        height: 13
         Shape {
             anchors.fill: parent
             visible: root.frameStyle === "cockpit"
@@ -69,25 +69,25 @@ Item {
                 fillColor: root.accent; strokeColor: "transparent"
                 startX: 0; startY: 0
                 PathLine { x: tab.width; y: 0 }
-                PathLine { x: tab.width - 12; y: 20 }
-                PathLine { x: 0; y: 20 }
+                PathLine { x: tab.width - 7; y: 13 }
+                PathLine { x: 0; y: 13 }
                 PathLine { x: 0; y: 0 }
             }
         }
         Text {
             id: tagLabel
-            x: root.frameStyle === "cockpit" ? 10 : 0
+            x: root.frameStyle === "cockpit" ? 6 : 0
             anchors.verticalCenter: parent.verticalCenter
             text: (root.isAlert ? "[!] " : "") + root.tagText
             color: root.frameStyle === "cockpit" ? Theme.base : (root.isAlert ? Theme.warning : Theme.muted)
             font.family: Theme.font; font.features: Theme.fontFeatures
-            font.pixelSize: Theme.sizeXs + 1; font.weight: Font.Bold; font.letterSpacing: 1
+            font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8
         }
     }
     HazardBar {
         visible: root.isAlert && root.frameStyle !== "frameless"
-        anchors.right: parent.right; anchors.rightMargin: 14; y: 7
-        width: 56; height: 8; variant: "warning"
+        anchors.right: parent.right; anchors.rightMargin: 8; y: 4
+        width: 36; height: 6; variant: "warning"
     }
 
     // content
@@ -102,9 +102,9 @@ Item {
     // footer: barcode + coordinate text
     Row {
         visible: root.showFooter
-        x: root.padding; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
-        spacing: 10
-        BarcodeStamp { width: 52; height: 12; showLabel: false; barHeight: 10 }
+        x: root.padding; anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+        spacing: 6
+        BarcodeStamp { width: 36; height: 8; showLabel: false; barHeight: 7 }
         Text {
             text: root.footerText
             color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs

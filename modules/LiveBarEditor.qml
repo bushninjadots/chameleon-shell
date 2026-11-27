@@ -56,7 +56,7 @@ Scope {
         Label { text: row.title; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         RowLayout {
             Layout.fillWidth: true
-            Label { text: row.value; font.pixelSize: Theme.sizeLg; color: row.overridden ? Theme.text : Theme.textSecondary; Layout.preferredWidth: 210 }
+            Label { text: row.value; font.pixelSize: Theme.sizeMd; color: row.overridden ? Theme.text : Theme.textSecondary; Layout.preferredWidth: 150 }
             Label { text: row.parentText; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; Layout.fillWidth: true }
             Label { text: "↺"; color: row.overridden ? Theme.signal : Theme.elevated; font.pixelSize: Theme.sizeLg + 2
                     MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: row.overridden; onClicked: row.resetFn() } }
@@ -68,7 +68,7 @@ Scope {
                 Rectangle {
                     id: opt
                     required property var modelData
-                    Layout.fillWidth: true; implicitHeight: 24
+                    Layout.fillWidth: true; implicitHeight: 16
                     readonly property bool on: opt.modelData.t === row.value
                     color: on ? Theme.signal : (om.containsMouse ? Theme.elevated : Theme.base)
                     border.width: on ? 0 : 1; border.color: Theme.hairline
@@ -86,9 +86,9 @@ Scope {
         visible: Ui.editMode
         screen: root.screenNow
         anchors.bottom: true
-        margins.bottom: 40
-        implicitWidth: 616
-        implicitHeight: 60 + (Ui.addOpen ? addList.implicitHeight + 12 : 0)
+        margins.bottom: 16
+        implicitWidth: 440
+        implicitHeight: 30 + (Ui.addOpen ? addList.implicitHeight + 10 : 0)
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-edit"
@@ -104,13 +104,13 @@ Scope {
                 Flow {
                     id: addList
                     visible: Ui.addOpen
-                    Layout.fillWidth: true; Layout.margins: 12; spacing: 6
+                    Layout.fillWidth: true; Layout.margins: 6; spacing: 3
                     Repeater {
                         model: root.unused
                         Rectangle {
                             id: chip
                             required property string modelData
-                            width: chipT.implicitWidth + 20; height: 28
+                            width: chipT.implicitWidth + 12; height: 18
                             color: m.containsMouse ? Theme.signal : Theme.base; border.width: 1; border.color: Theme.hairline
                             Label { id: chipT; anchors.centerIn: parent; text: "+ " + root.names[chip.modelData]; color: m.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
                             MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: root.addModule(chip.modelData) }
@@ -119,7 +119,7 @@ Scope {
                     Label { visible: root.unused.length === 0; text: "ALL MODULES ARE ON THE BAR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 60; Layout.leftMargin: 22; Layout.rightMargin: 22
+                    Layout.fillWidth: true; Layout.preferredHeight: 30; Layout.leftMargin: 12; Layout.rightMargin: 12
                     Label { text: ":: EDIT MODE"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
                     Item { Layout.fillWidth: true }
                     Label { text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"; font.pixelSize: Theme.sizeMd
@@ -141,10 +141,10 @@ Scope {
         visible: Ui.editMode && sel !== null
         screen: root.screenNow
         anchors { top: true; left: true }
-        margins.top: sel ? sel.y + 18 : 0
+        margins.top: sel ? sel.y + 8 : 0
         margins.left: sel ? Math.max(16, Math.min((screen ? screen.width : 1920) - implicitWidth - 16, sel.x + sel.w / 2 - implicitWidth / 2)) : 0
-        implicitWidth: 512
-        implicitHeight: col.implicitHeight + 48
+        implicitWidth: 380
+        implicitHeight: col.implicitHeight + 24
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-inspector"
@@ -166,14 +166,14 @@ Scope {
             fillMode: "solid"
             ColumnLayout {
                 id: col
-                x: 24; y: 24; width: parent.width - 48
-                spacing: 14
+                x: 12; y: 12; width: parent.width - 24
+                spacing: 7
                 Label { text: (insp.sel ? root.names[insp.sel.key] || insp.sel.key.toUpperCase() : "") + " / MODULE INSPECTOR"; font.pixelSize: Theme.sizeLg }
                 Label { text: "INSTANCE  /  " + insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 Rectangle {
-                    Layout.fillWidth: true; implicitHeight: 44
+                    Layout.fillWidth: true; implicitHeight: 24
                     color: "transparent"; border.width: 1; border.color: Theme.hairline
-                    Label { x: 18; anchors.verticalCenter: parent.verticalCenter; text: "GLOBAL  →  BAR  →  MODULE"; font.pixelSize: Theme.sizeMd }
+                    Label { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "GLOBAL  →  BAR  →  MODULE"; font.pixelSize: Theme.sizeSm }
                 }
 
                 Row_ {

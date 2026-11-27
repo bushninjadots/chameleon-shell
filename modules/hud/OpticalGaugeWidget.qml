@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// OpticalGaugeWidget — HUD.04 // TELEMETRY_DIAL: Canvas circular optical dial + live scrolling CPU/NET trace.
+// OpticalGaugeWidget — compact HUD.04 // TELEMETRY_DIAL (216px inner width → ~232x130 card).
 // Monochrome-friendly (uses only Theme color tokens). Holds SystemStats.users refcount strictly while active.
 Item {
     id: root
@@ -10,7 +10,7 @@ Item {
     property bool active: true
     readonly property bool isAlert: false
 
-    width: 276
+    width: 216
     height: col.implicitHeight
 
     property bool _statsHeld: false
@@ -26,7 +26,6 @@ Item {
     property var netHist: []
     readonly property int maxSamples: 36
 
-    // Normalized net load 0..1 on log10 scale (1 KB/s..10 MB/s) so both light and heavy traffic stay legible
     readonly property real netNorm: {
         const bps = (NetworkService.rxRate || 0) + (NetworkService.txRate || 0)
         if (bps <= 0) return 0
@@ -34,9 +33,9 @@ Item {
     }
 
     function fmtTotalRate(b) {
-        if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB/s"
-        if (b >= 1024) return (b / 1024).toFixed(0) + " KB/s"
-        return Math.round(b) + " B/s"
+        if (b >= 1048576) return (b / 1048576).toFixed(1) + "M/s"
+        if (b >= 1024) return (b / 1024).toFixed(0) + "K/s"
+        return Math.round(b) + "B/s"
     }
 
     Timer {
@@ -60,7 +59,6 @@ Item {
         }
     }
 
-    // Repaint dial/trace immediately if Theme tokens change (e.g. Matugen / monochrome shift)
     Connections {
         target: Theme
         function onSignalChanged() { dialCanvas.requestPaint(); traceCanvas.requestPaint() }
@@ -74,22 +72,22 @@ Item {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Bold
-        font.letterSpacing: 0.5
+        font.letterSpacing: 0.4
     }
 
     ColumnLayout {
         id: col
         width: root.width
-        spacing: 8
+        spacing: 4
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 6
 
-            // Left: Circular optical telemetry dial
+            // Compact 68x68 circular optical dial
             Item {
-                implicitWidth: 96
-                implicitHeight: 96
+                implicitWidth: 68
+                implicitHeight: 68
 
                 Canvas {
                     id: dialCanvas
@@ -98,72 +96,51 @@ Item {
                         const ctx = getContext("2d")
                         ctx.reset()
                         const w = width, h = height
-                        const cx = w / 2, cy = h / 2
-                        const rOuter = Math.min(w, h) / 2 - 4
-                        const rCpu = rOuter - 7
-                        const rNet = rOuter - 15
+                        const cx = Math.round(w / 2), cy = Math.round(h / 2)
+                        const rOuter = Math.min(w, h) / 2 - 2
+                        const rCpu = rOuter - 5
+                        const rNet = rOuter - 10
                         const startA = Math.PI * 0.75
                         const sweepA = Math.PI * 1.5
 
-                        // Outer 24 radial tick marks
                         ctx.strokeStyle = Theme.hairline
                         ctx.lineWidth = 1
-                        for (let i = 0; i <= 24; i++) {
-                            const a = startA + (i / 24) * sweepA
-                            const len = (i % 6 === 0) ? 5 : 2.5
+                        for (let i = 0; i <= 20; i++) {
+                            const a = startA + (i / 20) * sweepA
+                            const len = (i % 5 === 0) ? 3.5 : 2
                             ctx.beginPath()
                             ctx.moveTo(cx + Math.cos(a) * (rOuter - len), cy + Math.sin(a) * (rOuter - len))
                             ctx.lineTo(cx + Math.cos(a) * rOuter, cy + Math.sin(a) * rOuter)
                             ctx.stroke()
                         }
 
-                        // Background tracks
                         ctx.lineCap = "butt"
                         ctx.strokeStyle = Theme.elevated
-                        ctx.lineWidth = 4
-                        ctx.beginPath()
-                        ctx.arc(cx, cy, rCpu, startA, startA + sweepA)
-                        ctx.stroke()
-
                         ctx.lineWidth = 2.5
-                        ctx.beginPath()
-                        ctx.arc(cx, cy, rNet, startA, startA + sweepA)
-                        ctx.stroke()
+                        ctx.beginPath(); ctx.arc(cx, cy, rCpu, startA, startA + sweepA); ctx.stroke()
 
-                        // Active CPU arc
+                        ctx.lineWidth = 1.5
+                        ctx.beginPath(); ctx.arc(cx, cy, rNet, startA, startA + sweepA); ctx.stroke()
+
                         const cpuVal = Math.max(0, Math.min(1, SystemStats.cpu))
                         if (cpuVal > 0.005) {
                             ctx.strokeStyle = Theme.signal
-                            ctx.lineWidth = 4
-                            ctx.beginPath()
-                            ctx.arc(cx, cy, rCpu, startA, startA + sweepA * cpuVal)
-                            ctx.stroke()
+                            ctx.lineWidth = 2.5
+                            ctx.beginPath(); ctx.arc(cx, cy, rCpu, startA, startA + sweepA * cpuVal); ctx.stroke()
                         }
 
-                        // Active NET load arc
                         const netVal = root.netNorm
                         if (netVal > 0.005) {
                             ctx.strokeStyle = Theme.nominal
-                            ctx.lineWidth = 2.5
-                            ctx.beginPath()
-                            ctx.arc(cx, cy, rNet, startA, startA + sweepA * netVal)
-                            ctx.stroke()
+                            ctx.lineWidth = 1.5
+                            ctx.beginPath(); ctx.arc(cx, cy, rNet, startA, startA + sweepA * netVal); ctx.stroke()
                         }
-
-                        // Center crosshair reticle
-                        ctx.strokeStyle = Theme.hairline
-                        ctx.lineWidth = 1
-                        ctx.beginPath()
-                        ctx.moveTo(cx - 18, cy); ctx.lineTo(cx - 12, cy)
-                        ctx.moveTo(cx + 12, cy); ctx.lineTo(cx + 18, cy)
-                        ctx.moveTo(cx, cy - 18); ctx.lineTo(cx, cy - 12)
-                        ctx.stroke()
                     }
                 }
 
                 Column {
                     anchors.centerIn: parent
-                    spacing: 1
+                    spacing: 0
                     Mono {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Math.round(SystemStats.cpu * 100) + "%"
@@ -171,16 +148,16 @@ Item {
                     }
                     Mono {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "LOAD"
+                        text: "CPU"
                         color: Theme.muted
                     }
                 }
             }
 
-            // Right: Scrolling CPU + NET trace oscilloscope
+            // Compact scrolling oscilloscope trace
             Item {
                 Layout.fillWidth: true
-                implicitHeight: 96
+                implicitHeight: 68
 
                 Rectangle {
                     anchors.fill: parent
@@ -192,24 +169,19 @@ Item {
                 Canvas {
                     id: traceCanvas
                     anchors.fill: parent
-                    anchors.margins: 4
+                    anchors.margins: 3
                     onPaint: {
                         const ctx = getContext("2d")
                         ctx.reset()
                         const w = width, h = height
                         if (w <= 0 || h <= 0) return
 
-                        // Subtle oscilloscope grid
                         ctx.strokeStyle = Theme.hairline
-                        ctx.globalAlpha = 0.35
+                        ctx.globalAlpha = 0.3
                         ctx.lineWidth = 1
                         for (let g = 1; g < 4; g++) {
                             const y = Math.round((h * g) / 4) + 0.5
                             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke()
-                        }
-                        for (let gx = 1; gx < 6; gx++) {
-                            const x = Math.round((w * gx) / 6) + 0.5
-                            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke()
                         }
                         ctx.globalAlpha = 1.0
 
@@ -222,21 +194,21 @@ Item {
                             ctx.beginPath()
                             for (let i = 0; i < arr.length; i++) {
                                 const px = offset + i * stepX
-                                const py = h - 2 - arr[i] * (h - 4)
+                                const py = h - 1.5 - arr[i] * (h - 3)
                                 if (i === 0) ctx.moveTo(px, py)
                                 else ctx.lineTo(px, py)
                             }
                             ctx.stroke()
                         }
 
-                        drawSeries(root.netHist, Theme.nominal, 1.25)
-                        drawSeries(root.cpuHist, Theme.signal, 1.75)
+                        drawSeries(root.netHist, Theme.nominal, 1.0)
+                        drawSeries(root.cpuHist, Theme.signal, 1.5)
                     }
                 }
 
                 Mono {
-                    x: 6; y: 4
-                    text: "TRACE // 36s"
+                    x: 4; y: 3
+                    text: "36s"
                     color: Theme.muted
                     font.weight: Font.Medium
                 }
@@ -246,16 +218,16 @@ Item {
         // Bottom live legend
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
             Row {
                 spacing: 4
-                Rectangle { width: 6; height: 6; anchors.verticalCenter: parent.verticalCenter; color: Theme.signal }
+                Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: Theme.signal }
                 Mono { text: "CPU " + Math.round(SystemStats.cpu * 100) + "%"; color: Theme.textSecondary }
             }
             Item { Layout.fillWidth: true }
             Row {
                 spacing: 4
-                Rectangle { width: 6; height: 6; anchors.verticalCenter: parent.verticalCenter; color: Theme.nominal }
+                Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: Theme.nominal }
                 Mono {
                     text: "NET " + root.fmtTotalRate((NetworkService.rxRate || 0) + (NetworkService.txRate || 0))
                     color: Theme.textSecondary

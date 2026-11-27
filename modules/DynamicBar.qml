@@ -21,8 +21,8 @@ PanelWindow {
     readonly property var cfg: ShellState.bar(barId)
     readonly property string shape: cfg.shape || "islands"
     readonly property bool single: shape === "pill" || shape === "notch" || shape === "full"
-    readonly property real inset: shape === "full" ? 0 : (cfg.gapsOut !== undefined ? cfg.gapsOut : 24)
-    readonly property real barH: cfg.height || 52
+    readonly property real inset: shape === "full" ? 0 : (cfg.gapsOut !== undefined ? cfg.gapsOut : 6)
+    readonly property real barH: cfg.height || 30
     readonly property var notchList: shape === "notch" ? (cfg.notches || []) : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, n.depth || 0), 0)
     readonly property string density: ShellState.barValue(barId, "density") || "compact"
@@ -48,7 +48,7 @@ PanelWindow {
 
     visible: cfg.enabled !== false
     anchors { top: true; left: true; right: true }
-    implicitHeight: (shape === "full" ? 0 : inset) + barH + notchDepth + 4 + (Ui.editMode ? 44 : 0)
+    implicitHeight: (shape === "full" ? 0 : inset) + barH + notchDepth + 2 + (Ui.editMode ? 30 : 0)
     exclusiveZone: cfg.exclusiveZone === false ? 0 : (shape === "full" ? 0 : inset) + barH
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bar"
@@ -121,12 +121,12 @@ PanelWindow {
         readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
         readonly property bool boxed: ["fill", "border", "chamferSize", "cornerRadius"].some(k => ov[k] !== undefined)
         readonly property string dens: ov.density || win.density
-        readonly property real pad: boxed ? 18 : 0
-        readonly property real handleW: Ui.editMode && section.indexOf("notch") !== 0 ? 18 : 0
+        readonly property real pad: boxed ? 8 : 0
+        readonly property real handleW: Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
         readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === moduleKey && Ui.selected.barId === win.barId
         opacity: win.dragKey === key ? 0.35 : 1
         implicitWidth: (loader.item ? loader.item.implicitWidth : 0) + pad * 2 + handleW
-        implicitHeight: Math.max(32, (loader.item ? loader.item.implicitHeight : 0) + (boxed ? 12 : 0))
+        implicitHeight: Math.max(20, (loader.item ? loader.item.implicitHeight : 0) + (boxed ? 4 : 0))
 
         AdaptiveContainer {
             anchors.fill: parent
@@ -191,7 +191,7 @@ PanelWindow {
             for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) w += it.implicitWidth }
             return w
         }
-        spacing: keys.length > 1 && targetWidth > 0 ? Math.max(24, (targetWidth - contentW) / (keys.length - 1)) : 24
+        spacing: keys.length > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (keys.length - 1)) : 14
         Repeater {
             id: rep
             model: sec.keys
@@ -200,8 +200,8 @@ PanelWindow {
     }
 
     // ── islands / frameless ─────────────────────────────────────────────────────────────────────
-    readonly property real pad: 20
-    readonly property var minW: cfg.minWidths || ({ left: 260, center: 240, right: 512 })
+    readonly property real pad: 10
+    readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     component Island: AdaptiveContainer {
         id: isl
         required property string name
@@ -210,7 +210,7 @@ PanelWindow {
         visible: !win.single && ((win.cfg[name] || []).length > 0 || Ui.editMode)
         y: win.inset
         height: win.barH
-        width: Math.max(win.minW[name] || 0, sec.contentW + Math.max(0, sec.keys.length - 1) * 24 + win.pad * 2)
+        width: Math.max(win.minW[name] || 0, sec.contentW + Math.max(0, sec.keys.length - 1) * 14 + win.pad * 2)
         fillMode: win.shape === "frameless" ? "none" : inh("fill", "solid")
         borderMode: win.shape === "frameless" ? "none" : inh("border", "hairline")
         Section {
@@ -254,8 +254,8 @@ PanelWindow {
                 visible: keys.length > 0 && (modelData.edge || "bottom") === "bottom"
                 x: cx - width / 2
                 y: win.barH + Math.max(0, (modelData.depth - height) / 2) - 2
-                height: Math.min(32, modelData.depth)
-                spacing: 16
+                height: Math.min(20, modelData.depth)
+                spacing: 10
                 Repeater {
                     model: tabRow.keys
                     ModuleSlot { required property string modelData; key: modelData; section: "notch" + tabRow.index
@@ -272,7 +272,7 @@ PanelWindow {
         required property string label
         readonly property point p: { target.x; target.y; target.width; win.width; win.shape; return target.mapToItem(win.contentItem, 0, 0) }
         visible: Ui.editMode && target.visible
-        x: p.x - 8; y: p.y - 8; width: target.width + 16; height: target.height + 16
+        x: p.x - 4; y: p.y - 4; width: target.width + 8; height: target.height + 8
         readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()
         Shape {
             anchors.fill: parent
@@ -284,7 +284,7 @@ PanelWindow {
                 PathLine { x: dz.width; y: 0 } PathLine { x: dz.width; y: dz.height } PathLine { x: 0; y: dz.height } PathLine { x: 0; y: 0 }
             }
         }
-        Text { x: 8; y: dz.height + 8; text: dz.label; color: dz.hot ? Theme.signal : Theme.muted
+        Text { x: 4; y: dz.height + 3; text: dz.label; color: dz.hot ? Theme.signal : Theme.muted
                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1 }
     }
     DropZone { target: win.single ? secL : leftBox; label: "LEFT" }
@@ -293,7 +293,7 @@ PanelWindow {
     Rectangle {
         visible: win.dragKey !== ""
         x: win.dragX - width / 2; y: win.dragY - height / 2
-        width: ghost.implicitWidth + 20; height: 26
+        width: ghost.implicitWidth + 14; height: 18
         color: Theme.signal
         Text { id: ghost; anchors.centerIn: parent; text: ":: " + win.dragKey.toUpperCase(); color: Theme.base
                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }

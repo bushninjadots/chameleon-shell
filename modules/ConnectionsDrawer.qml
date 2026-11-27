@@ -6,29 +6,29 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// ConnectionsDrawer — Wi-Fi scanner/connector, Bluetooth paired devices, and VPN toggles.
-// Inherits geometry from the bar's AdaptiveContainer; closes on outside click via bar.connOpen = false.
+// ConnectionsDrawer — compact Wi-Fi, Bluetooth paired devices, and VPN drawer (<= 360px wide).
+// Inherits geometry from the bar's AdaptiveContainer; closes via bar.connOpen = false.
 PopupWindow {
     id: pop
 
     required property var bar
-    readonly property real gap: 12
+    readonly property real gap: 8
     readonly property bool cockpit: (ShellState.bar(bar.barId).shape || "") === "notch"
     readonly property string fault: {
         if (NetworkService.lastError.length > 0) return "[!] " + NetworkService.lastError
-        if (!NetworkService.connected) return "[!] NET // OFFLINE — no active network link"
+        if (!NetworkService.connected) return "[!] NET // OFFLINE — no active link"
         return ""
     }
 
     property string pwTargetSsid: ""
 
-    implicitWidth: 440
-    implicitHeight: Math.min(640, box.height + gap)
+    implicitWidth: 360
+    implicitHeight: Math.min(540, box.height + gap)
     color: "transparent"
     visible: true
     anchor.window: bar
-    anchor.rect.x: Math.max(16, bar.width - implicitWidth - 24)
-    anchor.rect.y: bar.implicitHeight - 4
+    anchor.rect.x: Math.round(Math.max(12, bar.width - implicitWidth - 16))
+    anchor.rect.y: Math.round(bar.implicitHeight - 2)
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -47,7 +47,7 @@ PopupWindow {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold
-        font.letterSpacing: 0.7
+        font.letterSpacing: 0.5
     }
 
     component SectionHeader: RowLayout {
@@ -64,15 +64,15 @@ PopupWindow {
         id: sb
         property int strength: 0               // 0..100
         property bool active: false
-        spacing: 2
-        height: 12
+        spacing: 1
+        height: 9
         Repeater {
             model: 4
             Rectangle {
                 required property int index
                 readonly property int threshold: (index + 1) * 22
-                width: 3
-                height: 3 + index * 3
+                width: 2
+                height: 3 + index * 2
                 y: sb.height - height
                 color: sb.strength >= threshold
                      ? (sb.active ? Theme.nominal : Theme.textSecondary)
@@ -81,11 +81,11 @@ PopupWindow {
         }
     }
 
-    // 2px vermilion connector from bar to drawer
+    // 1px vermilion connector
     Rectangle {
-        x: Math.max(24, pop.width - 120)
+        x: Math.round(Math.max(20, pop.width - 96))
         y: 0
-        width: 2
+        width: 1
         height: pop.gap
         color: Theme.signal
     }
@@ -95,22 +95,22 @@ PopupWindow {
         barId: pop.bar.barId
         y: pop.gap
         width: pop.width
-        height: Math.min(620, col.implicitHeight + 36)
-        chamfer: pop.cockpit ? 14 : 0
+        height: Math.min(520, col.implicitHeight + 24)
+        chamfer: pop.cockpit ? 10 : 0
         borderMode: pop.cockpit ? "double-bevel" : "hairline"
 
         ColumnLayout {
             id: col
-            x: 18; y: 18
-            width: parent.width - 36
-            spacing: 12
+            x: 12; y: 12
+            width: parent.width - 24
+            spacing: 7
 
-            // ── Header ──────────────────────────────────────────────────────────────────────────────
+            // Header
             RowLayout {
                 Layout.fillWidth: true
                 Label {
-                    text: pop.cockpit ? "NET.MATRIX // LINKS & RADIOS" : "CONNECTIONS"
-                    font.pixelSize: pop.cockpit ? Theme.sizeSm : Theme.sizeMd
+                    text: pop.cockpit ? "NET.MATRIX // RADIOS" : "CONNECTIONS"
+                    font.pixelSize: Theme.sizeMd
                 }
                 Item { Layout.fillWidth: true }
                 Label {
@@ -121,10 +121,10 @@ PopupWindow {
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
-            // ── Master Radio Toggles + Scan Action ──────────────────────────────────────────────────
+            // Master radio toggles + scan button
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 TacticalToggle {
                     Layout.fillWidth: true
@@ -144,16 +144,15 @@ PopupWindow {
                 }
 
                 Rectangle {
-                    implicitWidth: 74
-                    implicitHeight: 30
-                    radius: 1
+                    implicitWidth: 56
+                    implicitHeight: 22
                     color: scanMouse.containsMouse ? Theme.surface : Theme.base
                     border.width: 1
                     border.color: NetworkService.scanning ? Theme.signal : Theme.hairline
 
                     Label {
                         anchors.centerIn: parent
-                        text: NetworkService.scanning ? "SCAN..." : "SCAN"
+                        text: NetworkService.scanning ? "SCAN.." : "SCAN"
                         color: NetworkService.scanning ? Theme.signal : Theme.text
                         font.pixelSize: Theme.sizeXs
                     }
@@ -169,17 +168,17 @@ PopupWindow {
                 }
             }
 
-            // ── Wi-Fi Networks ──────────────────────────────────────────────────────────────────────
+            // Wi-Fi networks
             SectionHeader {
-                title: "01 // WI-FI NETWORKS"
-                meta: NetworkService.wifiOn ? (NetworkService.networks.length + " FOUND") : "RADIO OFF"
+                title: "01 // WI-FI"
+                meta: NetworkService.wifiOn ? (NetworkService.networks.length + " FOUND") : "OFF"
             }
 
             Item {
                 Layout.fillWidth: true
                 implicitHeight: NetworkService.wifiOn
-                              ? Math.min(220, Math.max(44, wifiListCol.implicitHeight + 8))
-                              : 36
+                              ? Math.min(184, Math.max(32, wifiListCol.implicitHeight + 6))
+                              : 28
 
                 Rectangle {
                     anchors.fill: parent
@@ -191,7 +190,7 @@ PopupWindow {
                 CornerBrackets {
                     visible: pop.cockpit
                     anchors.fill: parent
-                    bracketSize: 6
+                    bracketSize: 5
                     strokeWidth: 1
                     chamfer: 0
                 }
@@ -201,7 +200,7 @@ PopupWindow {
                     anchors.centerIn: parent
                     text: !NetworkService.wifiOn
                         ? "WI-FI DISABLED"
-                        : (NetworkService.scanning ? "SCANNING SPECTRUM..." : "NO NETWORKS DETECTED")
+                        : (NetworkService.scanning ? "SCANNING..." : "NO NETWORKS")
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium
@@ -210,7 +209,7 @@ PopupWindow {
                 Flickable {
                     visible: NetworkService.wifiOn && NetworkService.networks.length > 0
                     anchors.fill: parent
-                    anchors.margins: 4
+                    anchors.margins: 3
                     contentHeight: wifiListCol.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -218,7 +217,7 @@ PopupWindow {
                     Column {
                         id: wifiListCol
                         width: parent.width
-                        spacing: 3
+                        spacing: 2
 
                         Repeater {
                             model: NetworkService.networks
@@ -230,11 +229,11 @@ PopupWindow {
                                 readonly property bool isPromptOpen: pop.pwTargetSsid === modelData.ssid
                                 readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
                                 width: wifiListCol.width
-                                spacing: 4
+                                spacing: 2
 
                                 Rectangle {
                                     width: parent.width
-                                    height: 30
+                                    height: 24
                                     color: netEntry.modelData.active
                                          ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
                                          : (netMouse.containsMouse ? Theme.surface : "transparent")
@@ -243,9 +242,9 @@ PopupWindow {
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                        anchors.leftMargin: 6
+                                        anchors.rightMargin: 6
+                                        spacing: 6
 
                                         SignalBars {
                                             strength: netEntry.modelData.signal
@@ -273,7 +272,7 @@ PopupWindow {
                                         Label {
                                             text: netEntry.isBusy
                                                 ? "..."
-                                                : (netEntry.modelData.active ? "CONNECTED" : (netEntry.modelData.signal + "%"))
+                                                : (netEntry.modelData.active ? "LINKED" : (netEntry.modelData.signal + "%"))
                                             color: netEntry.isBusy
                                                  ? Theme.signal
                                                  : (netEntry.modelData.active ? Theme.nominal : Theme.muted)
@@ -301,20 +300,20 @@ PopupWindow {
                                     }
                                 }
 
-                                // Inline password prompt for secured, unsaved networks
+                                // Inline password prompt
                                 Rectangle {
                                     visible: netEntry.isPromptOpen
                                     width: parent.width
-                                    height: 32
+                                    height: 26
                                     color: Theme.surface
                                     border.width: 1
                                     border.color: Theme.signal
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 4
-                                        spacing: 6
+                                        anchors.leftMargin: 6
+                                        anchors.rightMargin: 3
+                                        spacing: 4
 
                                         TextInput {
                                             id: pwInput
@@ -350,8 +349,8 @@ PopupWindow {
                                         }
 
                                         Rectangle {
-                                            implicitWidth: 64
-                                            implicitHeight: 22
+                                            implicitWidth: 48
+                                            implicitHeight: 18
                                             color: Theme.signal
                                             Label { anchors.centerIn: parent; text: "JOIN"; color: Theme.base; font.pixelSize: Theme.sizeXs }
                                             MouseArea {
@@ -368,8 +367,8 @@ PopupWindow {
                                         }
 
                                         Rectangle {
-                                            implicitWidth: 22
-                                            implicitHeight: 22
+                                            implicitWidth: 18
+                                            implicitHeight: 18
                                             color: "transparent"
                                             border.width: 1
                                             border.color: Theme.hairline
@@ -388,17 +387,17 @@ PopupWindow {
                 }
             }
 
-            // ── Bluetooth Paired Devices ────────────────────────────────────────────────────────────
+            // Bluetooth paired devices
             SectionHeader {
-                title: "02 // BLUETOOTH PAIRED"
-                meta: NetworkService.btOn ? (NetworkService.btDevices.length + " PAIRED") : "RADIO OFF"
+                title: "02 // BLUETOOTH"
+                meta: NetworkService.btOn ? (NetworkService.btDevices.length + " PAIRED") : "OFF"
             }
 
             Item {
                 Layout.fillWidth: true
                 implicitHeight: NetworkService.btOn && NetworkService.btDevices.length > 0
-                              ? Math.min(132, btListCol.implicitHeight + 8)
-                              : 34
+                              ? Math.min(108, btListCol.implicitHeight + 6)
+                              : 28
 
                 Rectangle {
                     anchors.fill: parent
@@ -410,7 +409,7 @@ PopupWindow {
                 Label {
                     visible: !NetworkService.btOn || NetworkService.btDevices.length === 0
                     anchors.centerIn: parent
-                    text: !NetworkService.btOn ? "BLUETOOTH POWERED OFF" : "NO PAIRED DEVICES"
+                    text: !NetworkService.btOn ? "BLUETOOTH OFF" : "NO PAIRED DEVICES"
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium
@@ -419,7 +418,7 @@ PopupWindow {
                 Flickable {
                     visible: NetworkService.btOn && NetworkService.btDevices.length > 0
                     anchors.fill: parent
-                    anchors.margins: 4
+                    anchors.margins: 3
                     contentHeight: btListCol.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -427,7 +426,7 @@ PopupWindow {
                     Column {
                         id: btListCol
                         width: parent.width
-                        spacing: 3
+                        spacing: 2
 
                         Repeater {
                             model: NetworkService.btDevices
@@ -437,7 +436,7 @@ PopupWindow {
                                 required property var modelData
                                 readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
                                 width: btListCol.width
-                                height: 28
+                                height: 24
                                 color: modelData.connected
                                      ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
                                      : (btMouse.containsMouse ? Theme.surface : "transparent")
@@ -446,12 +445,12 @@ PopupWindow {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    spacing: 8
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    spacing: 6
 
                                     Rectangle {
-                                        width: 6; height: 6; radius: 3
+                                        width: 5; height: 5; radius: 2
                                         color: btRow.modelData.connected ? Theme.nominal : Theme.elevated
                                     }
 
@@ -464,7 +463,7 @@ PopupWindow {
                                     }
 
                                     Label {
-                                        text: btRow.isBusy ? "..." : (btRow.modelData.connected ? "LINKED" : "CONNECT")
+                                        text: btRow.isBusy ? "..." : (btRow.modelData.connected ? "LINKED" : "CONN")
                                         color: btRow.isBusy
                                              ? Theme.signal
                                              : (btRow.modelData.connected ? Theme.nominal : Theme.muted)
@@ -488,17 +487,17 @@ PopupWindow {
                 }
             }
 
-            // ── VPN Tunnels (only shown if nmcli has configured VPN/WireGuard profiles) ─────────────
+            // VPN tunnels (only if present)
             SectionHeader {
                 visible: NetworkService.vpns.length > 0
-                title: "03 // VPN TUNNELS"
+                title: "03 // VPN"
                 meta: NetworkService.vpns.length + " PROFILES"
             }
 
             Column {
                 visible: NetworkService.vpns.length > 0
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 2
 
                 Repeater {
                     model: NetworkService.vpns
@@ -508,7 +507,7 @@ PopupWindow {
                         required property var modelData
                         readonly property bool isBusy: NetworkService.vpnBusyName === modelData.name
                         width: parent.width
-                        height: 28
+                        height: 24
                         color: modelData.active
                              ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
                              : (vpnMouse.containsMouse ? Theme.surface : Theme.base)
@@ -517,9 +516,9 @@ PopupWindow {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 8
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            spacing: 6
 
                             Label {
                                 text: vpnRow.modelData.type
@@ -535,7 +534,7 @@ PopupWindow {
                             }
 
                             Label {
-                                text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "ACTIVE" : "OFF")
+                                text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "ON" : "OFF")
                                 color: vpnRow.isBusy
                                      ? Theme.signal
                                      : (vpnRow.modelData.active ? Theme.nominal : Theme.muted)
@@ -555,26 +554,26 @@ PopupWindow {
                 }
             }
 
-            // ── Amber Fault Banner (ONLY on real fault — amber + stripes + [!]) ─────────────────────
+            // Amber fault banner (only on real fault)
             Rectangle {
                 visible: pop.fault.length > 0
                 Layout.fillWidth: true
-                implicitHeight: 28
+                implicitHeight: 22
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.warning
 
                 HazardBar {
-                    x: 8
+                    x: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 56
-                    height: 10
+                    width: 40
+                    height: 8
                     variant: "warning"
                 }
 
                 Label {
-                    x: 72
-                    width: parent.width - 80
+                    x: 52
+                    width: parent.width - 58
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: pop.fault

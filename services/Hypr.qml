@@ -72,7 +72,7 @@ Singleton {
                 try { const j = JSON.parse(text); g = String(j.css || j.custom || j.int).trim().split(/\s+/).map(Number) } catch (e) {}
                 if (g.length === 1) g = [g[0], g[0], g[0], g[0]]
                 if (!root.savedGaps) root.savedGaps = { top: g[0], right: g[1], bottom: g[2], left: g[3] }
-                root.setOptions({ "general:gaps_out": { top: g[0], right: Math.max(g[1], 46), bottom: Math.max(g[2], 30), left: Math.max(g[3], 46) } })
+                root.setOptions({ "general:gaps_out": { top: g[0], right: Math.max(g[1], 28), bottom: Math.max(g[2], 20), left: Math.max(g[3], 28) } })
             }
         }
     }

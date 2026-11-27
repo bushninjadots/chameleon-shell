@@ -3,7 +3,7 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// MemMeterModule — "MEM" muted label + 16-segment signal meter (fits main bar or notch tabs).
+// MemMeterModule — compact "MEM" muted label + 16-segment signal meter.
 Module {
     id: root
 
@@ -15,7 +15,7 @@ Module {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: 6
 
         BarLabel {
             visible: root.density !== "icon"
@@ -27,10 +27,10 @@ Module {
         }
 
         SegmentedMeter {
-            width: 118
-            height: 14
-            padding: 3
-            gap: 2
+            width: 92
+            height: 10
+            padding: 2
+            gap: 1
             segments: 16
             variant: "signal"
             value: SystemStats.mem

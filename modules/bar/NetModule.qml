@@ -11,10 +11,10 @@ Module {
     Column {
         id: col
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: 0
         Row {
-            spacing: 12
-            Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: root.ok ? Theme.nominal : Theme.warning; visible: root.ok }
+            spacing: 6
+            Rectangle { width: 4; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: root.ok ? Theme.nominal : Theme.warning; visible: root.ok }
             BarLabel {
                 text: root.ok ? "NET // OK" : "[!] NET // OFFLINE"
                 color: root.ok ? Theme.nominal : Theme.warning
@@ -23,9 +23,9 @@ Module {
         }
         BarLabel {
             visible: root.density === "full"
-            x: 18
+            x: 10
             text: "↑ " + root.mbs(NetworkService.txRate) + "  ↓ " + root.mbs(NetworkService.rxRate)
-            font.pixelSize: Theme.sizeSm
+            font.pixelSize: Theme.sizeXs
         }
     }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !Ui.editMode

@@ -6,23 +6,23 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// MixerDrawer — master PipeWire volume, per-app audio stream sliders, and output device picker.
-// Inherits geometry from the bar's AdaptiveContainer; closes on outside click via bar.mixerOpen = false.
+// MixerDrawer — compact PipeWire master volume, per-app stream sliders, and output device picker (<= 360px).
+// Inherits geometry from the bar's AdaptiveContainer; closes via bar.mixerOpen = false.
 PopupWindow {
     id: pop
 
     required property var bar
-    readonly property real gap: 12
+    readonly property real gap: 8
     readonly property bool cockpit: (ShellState.bar(bar.barId).shape || "") === "notch"
     readonly property string fault: !AudioService.sink ? "[!] AUDIO // NO PIPEWIRE OUTPUT SINK" : ""
 
-    implicitWidth: 440
-    implicitHeight: Math.min(620, box.height + gap)
+    implicitWidth: 360
+    implicitHeight: Math.min(540, box.height + gap)
     color: "transparent"
     visible: true
     anchor.window: bar
-    anchor.rect.x: Math.max(16, bar.width - implicitWidth - 24)
-    anchor.rect.y: bar.implicitHeight - 4
+    anchor.rect.x: Math.round(Math.max(12, bar.width - implicitWidth - 16))
+    anchor.rect.y: Math.round(bar.implicitHeight - 2)
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -36,7 +36,7 @@ PopupWindow {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold
-        font.letterSpacing: 0.7
+        font.letterSpacing: 0.5
     }
 
     component SectionHeader: RowLayout {
@@ -49,11 +49,11 @@ PopupWindow {
         Label { visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
     }
 
-    // 2px vermilion connector from bar to drawer
+    // 1px vermilion connector
     Rectangle {
-        x: Math.max(24, pop.width - 72)
+        x: Math.round(Math.max(20, pop.width - 56))
         y: 0
-        width: 2
+        width: 1
         height: pop.gap
         color: Theme.signal
     }
@@ -63,22 +63,22 @@ PopupWindow {
         barId: pop.bar.barId
         y: pop.gap
         width: pop.width
-        height: Math.min(600, col.implicitHeight + 36)
-        chamfer: pop.cockpit ? 14 : 0
+        height: Math.min(520, col.implicitHeight + 24)
+        chamfer: pop.cockpit ? 10 : 0
         borderMode: pop.cockpit ? "double-bevel" : "hairline"
 
         ColumnLayout {
             id: col
-            x: 18; y: 18
-            width: parent.width - 36
-            spacing: 12
+            x: 12; y: 12
+            width: parent.width - 24
+            spacing: 7
 
-            // ── Header ──────────────────────────────────────────────────────────────────────────────
+            // Header
             RowLayout {
                 Layout.fillWidth: true
                 Label {
-                    text: pop.cockpit ? "AUDIO.MIX // PIPEWIRE MATRIX" : "AUDIO MIXER"
-                    font.pixelSize: pop.cockpit ? Theme.sizeSm : Theme.sizeMd
+                    text: pop.cockpit ? "AUDIO.MIX // PIPEWIRE" : "AUDIO MIXER"
+                    font.pixelSize: Theme.sizeMd
                 }
                 Item { Layout.fillWidth: true }
                 Label {
@@ -89,10 +89,10 @@ PopupWindow {
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
-            // ── Master Volume + Mute Toggle ─────────────────────────────────────────────────────────
+            // Master volume + mute toggle
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: 8
 
                 ParametricSlider {
                     Layout.fillWidth: true
@@ -111,23 +111,23 @@ PopupWindow {
                     Layout.alignment: Qt.AlignBottom
                     label: "OUT"
                     onText: "ON"
-                    offText: "MUTE"
+                    offText: "MUT"
                     checked: !AudioService.muted
                     onToggled: () => AudioService.toggleMute()
                 }
             }
 
-            // ── Per-App Playback Streams ────────────────────────────────────────────────────────────
+            // Per-app playback streams
             SectionHeader {
-                title: "01 // APPLICATION STREAMS"
+                title: "01 // APP STREAMS"
                 meta: AudioService.streams.length + " ACTIVE"
             }
 
             Item {
                 Layout.fillWidth: true
                 implicitHeight: AudioService.streams.length > 0
-                              ? Math.min(240, streamsCol.implicitHeight + 12)
-                              : 38
+                              ? Math.min(196, streamsCol.implicitHeight + 8)
+                              : 30
 
                 Rectangle {
                     anchors.fill: parent
@@ -139,7 +139,7 @@ PopupWindow {
                 CornerBrackets {
                     visible: pop.cockpit
                     anchors.fill: parent
-                    bracketSize: 6
+                    bracketSize: 5
                     strokeWidth: 1
                     chamfer: 0
                 }
@@ -156,7 +156,7 @@ PopupWindow {
                 Flickable {
                     visible: AudioService.streams.length > 0
                     anchors.fill: parent
-                    anchors.margins: 6
+                    anchors.margins: 4
                     contentHeight: streamsCol.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -164,7 +164,7 @@ PopupWindow {
                     Column {
                         id: streamsCol
                         width: parent.width
-                        spacing: 8
+                        spacing: 5
 
                         Repeater {
                             model: AudioService.streams
@@ -183,32 +183,32 @@ PopupWindow {
                                 readonly property bool isMuted: modelData && modelData.audio ? Boolean(modelData.audio.muted) : false
 
                                 width: streamsCol.width
-                                height: streamInner.implicitHeight + 14
+                                height: streamInner.implicitHeight + 10
                                 color: Theme.surface
                                 border.width: 1
                                 border.color: Theme.hairline
 
                                 ColumnLayout {
                                     id: streamInner
-                                    x: 10; y: 7
-                                    width: parent.width - 20
-                                    spacing: 6
+                                    x: 7; y: 5
+                                    width: parent.width - 14
+                                    spacing: 4
 
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 8
+                                        spacing: 6
 
                                         Image {
                                             visible: streamCard.iconPath.length > 0 && status === Image.Ready
                                             source: streamCard.iconPath
-                                            sourceSize: Qt.size(16, 16)
-                                            width: 16; height: 16
+                                            sourceSize: Qt.size(14, 14)
+                                            width: 14; height: 14
                                             smooth: true
                                         }
 
                                         Column {
                                             Layout.fillWidth: true
-                                            spacing: 1
+                                            spacing: 0
 
                                             Label {
                                                 width: parent.width
@@ -232,7 +232,7 @@ PopupWindow {
                                         TacticalToggle {
                                             label: ""
                                             onText: "ON"
-                                            offText: "MUTE"
+                                            offText: "MUT"
                                             checked: !streamCard.isMuted
                                             onToggled: () => AudioService.toggleNodeMute(streamCard.modelData)
                                         }
@@ -259,17 +259,17 @@ PopupWindow {
                 }
             }
 
-            // ── Default Output Device Picker ────────────────────────────────────────────────────────
+            // Default output device picker
             SectionHeader {
-                title: "02 // OUTPUT DEVICES"
+                title: "02 // OUTPUTS"
                 meta: AudioService.sinks.length + " SINKS"
             }
 
             Item {
                 Layout.fillWidth: true
                 implicitHeight: AudioService.sinks.length > 0
-                              ? Math.min(136, sinksCol.implicitHeight + 8)
-                              : 34
+                              ? Math.min(108, sinksCol.implicitHeight + 6)
+                              : 28
 
                 Rectangle {
                     anchors.fill: parent
@@ -290,7 +290,7 @@ PopupWindow {
                 Flickable {
                     visible: AudioService.sinks.length > 0
                     anchors.fill: parent
-                    anchors.margins: 4
+                    anchors.margins: 3
                     contentHeight: sinksCol.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -298,7 +298,7 @@ PopupWindow {
                     Column {
                         id: sinksCol
                         width: parent.width
-                        spacing: 3
+                        spacing: 2
 
                         Repeater {
                             model: AudioService.sinks
@@ -308,7 +308,7 @@ PopupWindow {
                                 required property var modelData
                                 readonly property bool isDefault: AudioService.sink && modelData && AudioService.sink.id === modelData.id
                                 width: sinksCol.width
-                                height: 28
+                                height: 24
                                 color: isDefault
                                      ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
                                      : (sinkMouse.containsMouse ? Theme.surface : "transparent")
@@ -317,12 +317,12 @@ PopupWindow {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    spacing: 8
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    spacing: 6
 
                                     Rectangle {
-                                        width: 6; height: 6; radius: 3
+                                        width: 5; height: 5; radius: 2
                                         color: sinkRow.isDefault ? Theme.nominal : Theme.elevated
                                     }
 
@@ -335,7 +335,7 @@ PopupWindow {
                                     }
 
                                     Label {
-                                        text: sinkRow.isDefault ? "DEFAULT" : "SELECT"
+                                        text: sinkRow.isDefault ? "DEFAULT" : "USE"
                                         color: sinkRow.isDefault ? Theme.nominal : Theme.muted
                                         font.pixelSize: Theme.sizeXs
                                     }
@@ -354,26 +354,26 @@ PopupWindow {
                 }
             }
 
-            // ── Amber Fault Banner (ONLY on real fault — amber + stripes + [!]) ─────────────────────
+            // Amber fault banner (only on real fault)
             Rectangle {
                 visible: pop.fault.length > 0
                 Layout.fillWidth: true
-                implicitHeight: 28
+                implicitHeight: 22
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.warning
 
                 HazardBar {
-                    x: 8
+                    x: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 56
-                    height: 10
+                    width: 40
+                    height: 8
                     variant: "warning"
                 }
 
                 Label {
-                    x: 72
-                    width: parent.width - 80
+                    x: 52
+                    width: parent.width - 58
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: pop.fault

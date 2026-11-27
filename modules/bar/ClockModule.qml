@@ -11,17 +11,17 @@ Module {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 40
+        spacing: 8
         BarLabel {
             text: Qt.formatDateTime(clock.date, "hh:mm AP")
             strong: true
-            font.pixelSize: root.density === "full" ? Theme.sizeLg : Theme.sizeLg
+            font.pixelSize: Theme.sizeLg
         }
         BarLabel {
             visible: root.density !== "icon"
             text: root.open ? "-" : "⌄"
             color: root.open ? Theme.signal : Theme.muted
-            font.pixelSize: Theme.sizeLg
+            font.pixelSize: Theme.sizeSm
         }
     }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (root.bar) root.bar.drawerOpen = !root.bar.drawerOpen }

@@ -3,14 +3,14 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
-// NetLinkWidget — HUD.02 // NET_&_SIGNAL: live TX/RX throughput, SSID, Bluetooth, and HazardBar link status.
+// NetLinkWidget — compact HUD.02 // NET_&_SIGNAL (216px inner width → ~232x134 card).
 Item {
     id: root
 
     property bool active: true
     readonly property bool isAlert: !NetworkService.connected
 
-    width: 276
+    width: 216
     height: col.implicitHeight
 
     function fmtRate(b) {
@@ -25,23 +25,23 @@ Item {
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeSm
         font.weight: Font.Bold
-        font.letterSpacing: 0.6
+        font.letterSpacing: 0.4
     }
 
     ColumnLayout {
         id: col
         width: root.width
-        spacing: 8
+        spacing: 4
 
         // Link status + HazardBar
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 6
             HazardBar {
-                width: 68
-                height: 8
-                stripeWidth: 5
-                stripeGap: 5
+                width: 48
+                height: 6
+                stripeWidth: 4
+                stripeGap: 4
                 variant: NetworkService.connected ? (NetworkService.state === "limited" ? "warning" : "nominal") : "warning"
                 intensity: NetworkService.connected ? 0.85 : 1.0
             }
@@ -49,7 +49,7 @@ Item {
             Mono {
                 text: NetworkService.connected
                     ? ("LINK // " + NetworkService.state.toUpperCase())
-                    : "[!] LINK // OFFLINE"
+                    : "[!] OFFLINE"
                 color: NetworkService.connected
                      ? (NetworkService.state === "limited" ? Theme.warning : Theme.nominal)
                      : Theme.warning
@@ -60,7 +60,7 @@ Item {
         // SSID
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
             Mono { text: "SSID"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Mono {
                 Layout.fillWidth: true
@@ -71,27 +71,27 @@ Item {
             }
         }
 
-        // Live TX / RX telemetry boxes
+        // Compact TX / RX telemetry cells
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 4
 
             Item {
                 Layout.fillWidth: true
-                implicitHeight: 40
+                implicitHeight: 30
                 Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
-                CornerBrackets { anchors.fill: parent; bracketSize: 6; strokeWidth: 1; chamfer: 0; color: Theme.hairline }
-                Mono { x: 8; y: 6; text: "UP // TX"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
-                Mono { x: 8; y: 19; text: root.fmtRate(NetworkService.txRate); font.pixelSize: Theme.sizeMd - 1 }
+                CornerBrackets { anchors.fill: parent; bracketSize: 5; strokeWidth: 1; chamfer: 0; color: Theme.hairline }
+                Mono { x: 6; y: 4; text: "UP // TX"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
+                Mono { x: 6; y: 15; text: root.fmtRate(NetworkService.txRate); font.pixelSize: Theme.sizeMd }
             }
 
             Item {
                 Layout.fillWidth: true
-                implicitHeight: 40
+                implicitHeight: 30
                 Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
-                CornerBrackets { anchors.fill: parent; bracketSize: 6; strokeWidth: 1; chamfer: 0; color: Theme.hairline }
-                Mono { x: 8; y: 6; text: "DOWN // RX"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
-                Mono { x: 8; y: 19; text: root.fmtRate(NetworkService.rxRate); color: Theme.nominal; font.pixelSize: Theme.sizeMd - 1 }
+                CornerBrackets { anchors.fill: parent; bracketSize: 5; strokeWidth: 1; chamfer: 0; color: Theme.hairline }
+                Mono { x: 6; y: 4; text: "DOWN // RX"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
+                Mono { x: 6; y: 15; text: root.fmtRate(NetworkService.rxRate); color: Theme.nominal; font.pixelSize: Theme.sizeMd }
             }
         }
 
@@ -101,13 +101,13 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Mono {
-                text: "WIFI // " + (NetworkService.wifiOn ? "ON" : "OFF")
+                text: "WIFI " + (NetworkService.wifiOn ? "ON" : "OFF")
                 color: NetworkService.wifiOn ? Theme.textSecondary : Theme.muted
                 font.pixelSize: Theme.sizeXs
             }
             Item { Layout.fillWidth: true }
             Mono {
-                text: "BT // " + (NetworkService.btOn ? (NetworkService.btConnected ? "LINKED" : "POWERED") : "OFF")
+                text: "BT " + (NetworkService.btOn ? (NetworkService.btConnected ? "LINK" : "ON") : "OFF")
                 color: NetworkService.btConnected ? Theme.nominal : (NetworkService.btOn ? Theme.textSecondary : Theme.muted)
                 font.pixelSize: Theme.sizeXs
             }
