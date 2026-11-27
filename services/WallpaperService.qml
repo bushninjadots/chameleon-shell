@@ -157,7 +157,7 @@ Singleton {
     Process {
         id: swatchProc
         property string target: ""
-        command: ["magick", "-define", "jpeg:size=200x200", target + "[0]", "-resize", "96x96", "-colors", "5", "-unique-colors", "txt:-"]
+        command: ["magick", "-define", "jpeg:size=200x200", target, "-delete", "1--1", "-resize", "96x96", "-colors", "5", "-unique-colors", "txt:-"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const cols = (text.match(/#[0-9A-Fa-f]{6}/g) || []).slice(0, 5)
@@ -171,7 +171,7 @@ Singleton {
     function measureLuminance(path) {
         if (!path) return
         lumaProc.running = false
-        lumaProc.command = ["magick", path + "[0]", "-resize", "64x64!", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]
+        lumaProc.command = ["magick", path, "-delete", "1--1", "-resize", "64x64!", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]
         lumaProc.running = true
     }
     Process {

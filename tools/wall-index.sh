@@ -25,7 +25,7 @@ if (( todo > 0 )); then
   # one line per file: path mtime h s l
   cut -f1,2 "$TMP/todo" | xargs -d '\n' -P 4 -I{} sh -c '
       p="${1%%	*}"; t="${1##*	}"
-      hsl=$(timeout 20 magick -define jpeg:size=64x64 "$p[0]" -resize "1x1!" -colorspace HSL -format "%[fx:u.r] %[fx:u.g] %[fx:u.b]" info: 2>/dev/null) || hsl="0 0 0"
+      hsl=$(timeout 20 magick -define jpeg:size=64x64 "$p" -delete "1--1" -resize "1x1!" -colorspace HSL -format "%[fx:u.r] %[fx:u.g] %[fx:u.b]" info: 2>/dev/null) || hsl="0 0 0"
       set -- $hsl
       printf "%s\t%s\t%s\t%s\t%s\n" "$p" "$t" "${1:-0}" "${2:-0}" "${3:-0}"' _ {} \
   | while IFS= read -r line; do printf '%s\n' "$line" >> "$CACHE"; done0=$((done0 + 1)); (( done0 % 50 == 0 )) && echo "$done0/$total"; done
