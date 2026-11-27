@@ -118,12 +118,33 @@ Singleton {
         }
     })
 
+    readonly property var defaultRadial: ({
+        slots: {
+            leftFan: "projects-github",
+            rightActions: "quick-settings",
+            bottomArcs: "music",
+            bottomRightGraph: "wallpapers-theme"
+        },
+        activeQuadrant: 0,
+        repos: [
+            { slug: "bushninjadots/chameleon-shell", path: "~/.config/quickshell/chameleon" },
+            { slug: "bushninjadots/geo-lidar", path: "~/Projects/geo-lidar" }
+        ],
+        folders: [
+            { name: "Projects", path: "~/Projects" },
+            { name: "Chameleon", path: "~/.config/quickshell/chameleon" },
+            { name: "Wallpapers", path: "~/Pictures/Wallpapers" },
+            { name: "Downloads", path: "~/Downloads" }
+        ]
+    })
+
     // ── live state (merged) ─────────────────────────────────────────────────────────────────────────
     property var theme: defaultTheme
     property var geometry: defaultGeometry
     property var layout: defaultLayout
     property var hud: defaultHud
     property var decals: defaultDecals
+    property var radial: defaultRadial
 
     // ── computed reserved bar heights (used by WallpaperSwitcher, Drawers, Decals, HUD, Customizer) ──
     readonly property real topBarReservedHeight: {
@@ -268,8 +289,8 @@ Singleton {
 
     // Guaranteed visible fallback (panic recovery).
     function resetSafe() {
-        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals
-        scheduleSave("hud"); scheduleSave("decals")
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; radial = defaultRadial
+        scheduleSave("hud"); scheduleSave("decals"); scheduleSave("radial")
         scheduleSave("theme"); scheduleSave("geometry"); scheduleSave("layout")
     }
 
@@ -294,7 +315,7 @@ Singleton {
         id: saveTimer
         interval: root.saveDebounceMs
         onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile }
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, radial: radialFile }
             root.writing = true
             for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
             root.dirty = ({})
@@ -315,6 +336,7 @@ Singleton {
     StateFile { id: geometryFile; name: "geometry"; onLoaded: root.geometry = root.parse(this, root.defaultGeometry); onLoadFailed: root.geometry = root.defaultGeometry }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
+    StateFile { id: radialFile;   name: "radial";   onLoaded: root.radial = root.parse(this, root.defaultRadial);     onLoadFailed: root.radial = root.defaultRadial }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {

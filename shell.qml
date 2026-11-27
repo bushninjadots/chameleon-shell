@@ -52,13 +52,6 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
-        HudOverlay {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    Variants {
-        model: Quickshell.screens
         WindowFocusOverlay {
             required property var modelData
             screen: modelData
@@ -73,6 +66,7 @@ ShellRoot {
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}
+    RadialHub {}
     KeysPanel {}
     Launcher {}
     PowerMenu {}
@@ -90,6 +84,7 @@ ShellRoot {
             ShellState.applyPreset(alias[name] || name)
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
+        function radial(): void { Ui.radialOpen = !Ui.radialOpen }
         function keys(): void { Ui.keysOpen = !Ui.keysOpen }
         function launcher(): void {
             if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false

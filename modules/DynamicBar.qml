@@ -159,7 +159,8 @@ PanelWindow {
         cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
         visualizer: "bar/VisualizerModule.qml",
-        notifications: "bar/NotificationsModule.qml"
+        notifications: "bar/NotificationsModule.qml",
+        tray: "bar/TrayModule.qml"
     })
 
     // ── one module, loaded in isolation; gets its own box when overridden (or split inside a single bar)
