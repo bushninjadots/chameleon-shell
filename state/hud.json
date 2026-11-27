@@ -2,13 +2,13 @@
   "multiWindow": true,
   "frames": {
     "sys_diag": {
-      "visible": true,
+      "visible": false,
       "x": 64,
       "y": 140,
       "style": "cockpit"
     },
     "net_link": {
-      "visible": true,
+      "visible": false,
       "x": 64,
       "y": 420,
       "style": "double-bevel"

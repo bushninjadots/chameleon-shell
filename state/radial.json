@@ -5,7 +5,7 @@
     "bottomArcs": "music",
     "bottomRightGraph": "wallpapers-theme"
   },
-  "activeQuadrant": 3,
+  "activeQuadrant": 1,
   "repos": [
     {
       "slug": "bushninjadots/chameleon-shell",

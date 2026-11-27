@@ -3,27 +3,16 @@
     "top": {
       "enabled": true,
       "edge": "top",
-      "shape": "notch",
+      "mode": "normal",
+      "shape": "full",
       "height": 30,
-      "gapsOut": 8,
-      "islandGap": 8,
+      "gapsOut": 6,
+      "islandGap": 11,
       "exclusiveZone": true,
       "notches": [
         {
           "edge": "bottom",
           "pos": 0.5,
-          "width": 300,
-          "depth": 16,
-          "slope": 16,
-          "radius": 0,
-          "modules": [
-            "cpumeter",
-            "memmeter"
-          ]
-        },
-        {
-          "edge": "bottom",
-          "pos": 0.82,
           "width": 200,
           "depth": 12,
           "slope": 12,
@@ -31,23 +20,58 @@
         }
       ],
       "left": [
-        "workspaces",
-        "sysstatus"
+        "workspaces"
       ],
       "center": [
-        "clock",
-        "visualizer"
+        "clock"
       ],
       "right": [
         "notifications",
         "net",
-        "barcode",
-        "audiometer",
-        "settings"
+        "volume"
       ],
-      "unused": []
+      "unused": [],
+      "attach": "center-flush"
+    },
+    "bottom": {
+      "enabled": true,
+      "edge": "bottom",
+      "mode": "off",
+      "shape": "islands",
+      "attach": "floating",
+      "height": 22,
+      "gapsOut": 6,
+      "islandGap": 8,
+      "exclusiveZone": true,
+      "notches": [
+        {
+          "edge": "top",
+          "pos": 0.5,
+          "width": 260,
+          "depth": 12,
+          "slope": 12,
+          "radius": 0
+        }
+      ],
+      "left": [
+        "sysstatus"
+      ],
+      "center": [
+        "visualizer"
+      ],
+      "right": [
+        "cpumeter",
+        "memmeter",
+        "barcode"
+      ]
     }
   },
-  "moduleOverrides": {},
+  "moduleOverrides": {
+    "top.right.notifications": {
+      "split": true,
+      "attach": "notch",
+      "shapeOverride": "pill"
+    }
+  },
   "screenProfiles": {}
 }
