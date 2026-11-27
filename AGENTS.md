@@ -11,6 +11,12 @@ Switching is done live with sliders/presets, never by restarting.
 Project root: `~/.config/quickshell/chameleon/`  · Run: `quickshell -p ~/.config/quickshell/chameleon`
 Design source: `design/chameleon.fig` (decoded layer tree in `design/figma-layer-tree.txt`).
 
+## Figma mirror (keep in sync when the look changes)
+File https://www.figma.com/design/Vn3xVuZ1d6G5dm8tIXlInP — pages 01–04 = original design (history, don't edit).
+05_Tokens_&_Compact_Spec: variables `Matugen_Theme` (modes Default · Monochrome, colours + compact sizes) and text
+styles `Chameleon/*`. 06_Live_Components: components bound to those variables. 07_Live_Screens: desktops and
+overlays composed from instances. Change a token in services/Theme.qml or presets → change the variable too.
+
 ## COMPACT SPEC (user, 2026-11-27: "thin, neat, sharp, crisp" — overrides Figma sizes)
 - Type: Theme.sizeXs 8 · sizeSm 9 · sizeMd 11 · sizeLg 12 · sizeXl 18. Never literal font sizes.
 - Bar 28–30px tall (brutalist 24), screen inset 6–8px, island gap 8, inner padding 10, module spacing 14.
