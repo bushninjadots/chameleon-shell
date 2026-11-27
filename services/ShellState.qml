@@ -41,7 +41,9 @@ Singleton {
             borderSize: 1,
             opacity: 0.92,
             density: "compact",        // icon | compact | full
-            blur: 16
+            blur: 16,
+            visStyle: "strands",       // audio visualiser: waves bars mirror strands led spikes dots scope
+            visColour: "gradient"      // gradient | accent | mono
         },
         bars: { top: {} },             // bar-profile overrides of `global`
         windowFocus: { mode: "hairline", padding: 12 }  // hairline | clamps | none

@@ -19,7 +19,8 @@ Singleton {
     property bool spectrumWanted: false
     property int spectrumUsers: 0
     readonly property bool spectrumActive: spectrumWanted || spectrumUsers > 0
-    property var spectrum: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    readonly property int spectrumBins: 32
+    property var spectrum: new Array(32).fill(0)
 
     function setVolume(v) {
         if (!sink || !sink.audio) return
@@ -118,21 +119,22 @@ Singleton {
         }
     }
 
-    // 16-bar raw ASCII cava stream; runs while spectrumWanted or spectrumUsers > 0
+    // raw ASCII cava stream (spectrumBins bars); runs while spectrumWanted or spectrumUsers > 0
+    // 32 bins (2026-11-27, was 16): enough for the visualiser styles (components/SpectrumVis) to read smoothly
     Process {
         id: cavaProc
         running: root.spectrumActive
         command: [
             "bash", "-c",
-            "exec cava -p <(printf '[general]\\nbars = 16\\nframerate = 30\\nautosens = 1\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\n')"
+            "exec cava -p <(printf '[general]\\nbars = 32\\nframerate = 30\\nautosens = 1\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\n')"
         ]
         stdout: SplitParser {
             onRead: (line) => {
                 const raw = line.trim()
                 if (!raw) return
                 const parts = raw.split(";")
-                const bins = new Array(16)
-                for (let i = 0; i < 16; i++) {
+                const bins = new Array(root.spectrumBins)
+                for (let i = 0; i < root.spectrumBins; i++) {
                     const n = i < parts.length ? Number(parts[i]) : 0
                     bins[i] = isNaN(n) ? 0 : Math.max(0, Math.min(1, n / 100.0))
                 }

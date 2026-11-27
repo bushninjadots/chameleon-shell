@@ -118,6 +118,7 @@ PanelWindow {
         settings: "bar/SettingsModule.qml",
         cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",     // Antigravity (CHAM-7)
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
+        visualizer: "bar/VisualizerModule.qml",
         notifications: "bar/NotificationsModule.qml"
     })
 

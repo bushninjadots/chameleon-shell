@@ -62,31 +62,13 @@ Item {
                 }
             }
 
-            Row {
+            // the shared visualiser (components/SpectrumVis), same style as the bar and the drawer;
+            // this widget already holds the stream (spectrumUsers), so the canvas doesn't take another
+            SpectrumVis {
                 id: barsRow
                 anchors.fill: parent
                 anchors.margins: 4
-                spacing: 2
-
-                Repeater {
-                    model: 16
-                    Item {
-                        required property int index
-                        readonly property real v: (AudioService.spectrum && AudioService.spectrum[index]) || 0
-                        width: Math.max(1, Math.floor((barsRow.width - 15 * barsRow.spacing) / 16))
-                        height: barsRow.height
-
-                        Rectangle {
-                            width: parent.width
-                            height: Math.max(2, Math.round(parent.v * parent.height))
-                            y: parent.height - height
-                            color: parent.v > 0.72 ? root.accentColor
-                                 : (parent.v > 0.05 ? (root.accentName ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.65) : Theme.nominal) : Theme.elevated)
-
-                            Behavior on height { NumberAnimation { duration: 60 } }
-                        }
-                    }
-                }
+                wanted: false
             }
         }
 

@@ -20,7 +20,7 @@ Item {
     signal moved(real value)
 
     readonly property real frac: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
-    implicitWidth: 260
+    implicitWidth: 120                            // a floor, not a size: rows stretch it (Layout.fillWidth)
     implicitHeight: (showHeader ? 15 : 0) + 10
 
     function setFromX(x) {

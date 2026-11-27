@@ -19,6 +19,17 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
 
+    // sample spectrum for the visualiser previews: strong bass, a mid bump, airy top
+    readonly property var visSample: {
+        const out = []
+        for (let i = 0; i < 32; i++) {
+            const x = i / 31
+            out.push(Math.min(1, 0.95 * Math.exp(-x * 5) + 0.45 * Math.exp(-((x - 0.42) * (x - 0.42)) / 0.01)
+                               + 0.25 * Math.exp(-((x - 0.75) * (x - 0.75)) / 0.004) + 0.12 * Math.abs(Math.sin(i * 1.7))))
+        }
+        return out
+    }
+
     // ── helpers ────────────────────────────────────────────────────────────────────────────────────
     function g(key) { return ShellState.barValue(barId, key) }
     function setG(key, v) { ShellState.set("geometry", "global." + key, v) }
@@ -163,14 +174,17 @@ Scope {
             Keys.onEscapePressed: Ui.settingsOpen = false
 
             Flickable {
+                id: flick
                 anchors.fill: parent; anchors.margins: 12
+                contentWidth: width                          // vertical only: content never wider than the panel
                 contentHeight: content.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.VerticalFlick
 
                 ColumnLayout {
                     id: content
-                    width: parent.width
+                    width: flick.width
                     spacing: 7
 
                     // header
@@ -405,6 +419,51 @@ Scope {
                                  current: root.g("density"); onChose: v => root.setG("density", v) }
                         TacticalToggle { label: "GRIDS & STAMPS"; checked: root.g("decals") === true; onToggled: on => root.setG("decals", on) }
                         Slider { label: "HAZARD INTENSITY"; value: root.g("hazardIntensity") !== undefined ? root.g("hazardIntensity") : 1; onMoved: v => root.setG("hazardIntensity", v) }
+
+                        // ── audio visualiser (evil-disco's 8 styles; one setting for bar, drawer and HUD card) ──
+                        SectionTitle { text: "03b // AUDIO VISUALISER" }
+                        GridLayout {
+                            Layout.fillWidth: true; columns: 4; rowSpacing: 4; columnSpacing: 4
+                            Repeater {
+                                model: ["waves", "bars", "mirror", "strands", "led", "spikes", "dots", "scope"]
+                                Rectangle {
+                                    id: tile
+                                    required property string modelData
+                                    readonly property bool on: (root.g("visStyle") || "strands") === modelData
+                                    Layout.fillWidth: true; implicitHeight: 40
+                                    color: Theme.base
+                                    border.width: 1; border.color: on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.hairline)
+                                    SpectrumVis {
+                                        x: 4; y: 4; width: parent.width - 8; height: 20
+                                        style: tile.modelData
+                                        preview: true; wanted: false
+                                        levels: root.visSample
+                                    }
+                                    Label { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.muted; font.pixelSize: Theme.sizeXs }
+                                    MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: root.setG("visStyle", tile.modelData) }
+                                }
+                            }
+                        }
+                        Picker {
+                            options: [ { v: "gradient", t: "GRADIENT" }, { v: "accent", t: "ACCENT" }, { v: "mono", t: "MONO" } ]
+                            current: root.g("visColour") || "gradient"; onChose: v => root.setG("visColour", v)
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "ON THE BAR"; Layout.fillWidth: true }
+                            TacticalToggle {
+                                label: ""
+                                checked: ["left", "center", "right"].some(sec => (root.bar()[sec] || []).indexOf("visualizer") !== -1)
+                                onToggled: on => {
+                                    for (const sec of ["left", "center", "right"]) {
+                                        const arr = (root.bar()[sec] || []).filter(k => k !== "visualizer")
+                                        if (on && sec === "center") arr.push("visualizer")
+                                        root.setBar(sec, arr)
+                                    }
+                                }
+                            }
+                        }
+                        Label { text: "Runs only while music plays · right-click the bar module to cycle styles"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; wrapMode: Text.Wrap; Layout.fillWidth: true }
                     }
 
                     // ── HYPRLAND ──

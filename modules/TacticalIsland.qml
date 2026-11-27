@@ -96,22 +96,10 @@ PopupWindow {
             Item {
                 Layout.fillWidth: true; implicitHeight: 40
                 CornerBrackets { anchors.fill: parent; anchors.margins: -3; bracketSize: 6; strokeWidth: 1; chamfer: 0; visible: pop.cockpit }
-                Row {
+                // the shared visualiser in the style chosen in SYS.CFG (components/SpectrumVis)
+                SpectrumVis {
                     id: spec
                     width: 112; height: 36; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-                    Repeater {
-                        model: 16
-                        Rectangle {
-                            required property int index
-                            readonly property real v: (AudioService.spectrum && AudioService.spectrum[index]) || 0
-                            width: (spec.width - 15 * spec.spacing) / 16
-                            height: Math.max(2, v * spec.height)
-                            anchors.bottom: parent.bottom
-                            color: v > 0.7 ? Theme.signal : (v > 0.05 ? Theme.nominal : Theme.elevated)
-                            Behavior on height { NumberAnimation { duration: 60 } }
-                        }
-                    }
                 }
                 Column {
                     x: 124; anchors.verticalCenter: parent.verticalCenter

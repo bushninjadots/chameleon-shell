@@ -35,13 +35,14 @@
         "sysstatus"
       ],
       "center": [
-        "clock"
+        "clock",
+        "visualizer"
       ],
       "right": [
         "notifications",
         "net",
         "barcode",
-        "audiometer",
+        "volume",
         "settings"
       ],
       "unused": []

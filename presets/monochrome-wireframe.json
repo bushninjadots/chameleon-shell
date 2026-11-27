@@ -31,7 +31,9 @@
       "blur": 16,
       "decals": true,
       "hud": "max",
-      "hazardIntensity": 1
+      "hazardIntensity": 1,
+      "visStyle": "strands",
+      "visColour": "gradient"
     },
     "bars": {
       "top": {}

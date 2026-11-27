@@ -17,6 +17,7 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **Wallpaper switcher** (`WallpaperSwitcher` + `WallpaperService`, Super+W): bottom slanted filmstrip over `~/Pictures/Wallpapers` — mouse wheel / touchpad or `h`/`l`, `⏎` apply, sort **NAME · NEWEST · COLOR** (`1`/`2`/`3`; colour = dominant hue from a cached background index, `tools/wall-index.sh`), **RANDOM** (`r` jump, `Shift+R` apply), 5-colour swatch ticks, vernier scrub ruler; applies with `awww` and a preset-aware `matugen` scheme.
 - **Hyprland persistence**: SYS.CFG → Hyprland writes `~/.config/hypr/chameleon-runtime.lua` (load it last from `hyprland.lua` with `pcall(dofile, …)`).
 - **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; HUD.04 is a vernier telemetry scale ported from its shaders. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
+- **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → Decals → 03b) drives the bar module, the clock drawer and the HUD.03 card. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
 - **9 presets**: Minimal Islands, Whisper Minimal, Rounded Islands, Glass Pills, Cyber Cockpit, Tactical Cockpit, Brutalist, HUD Max, Monochrome Wireframe.
 
 ## Requirements

@@ -14,7 +14,9 @@
       "blur": 16,
       "decals": true,
       "hud": "off",
-      "hazardIntensity": 1
+      "hazardIntensity": 1,
+      "visStyle": "strands",
+      "visColour": "gradient"
     },
     "bars": {
       "top": {}
@@ -61,7 +63,8 @@
           "sysstatus"
         ],
         "center": [
-          "clock"
+          "clock",
+          "visualizer"
         ],
         "right": [
           "notifications",

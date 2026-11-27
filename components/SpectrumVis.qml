@@ -1,0 +1,72 @@
+import QtQuick
+import qs.services
+import "vis/circuitVis.mjs" as V
+import "vis/circuitVisPaint.mjs" as VP
+
+// SpectrumVis — the one audio visualiser, drawn by evil-disco's own code (vis/*.mjs, ported unchanged):
+//   style:  waves · bars · mirror · strands · led · spikes · dots · scope
+//           (default = SYS.CFG → HUD Frames & Presets → VISUALISER, geometry.global.visStyle)
+//   colour: gradient (signal → nominal across the width; follows matugen) · accent (signal) · mono (text)
+//           — never amber: warning is reserved for faults.
+// Holds the cava stream only while `wanted` and visible (AudioService.spectrumUsers refcount), animates
+// waves/strands only while live, and at rest draws a faint flat line. `levels` overrides the live audio
+// (settings previews).
+Canvas {
+    id: root
+    property string style: ShellState.barValue("top", "visStyle") || "strands"
+    property string colourMode: ShellState.barValue("top", "visColour") || "gradient"
+    property var levels: null                      // null = live audio
+    property bool preview: false                   // settings tiles: always draw (levels are a sample)
+    property bool wanted: true                     // acquire the audio stream (false when a parent holds it)
+    readonly property var lv: levels !== null ? levels : AudioService.spectrum
+    readonly property bool live: preview || lv.some(v => v > 0.02)
+    property real t: 0
+    property var peaks: []
+
+    readonly property var palette: colourMode === "mono" ? [String(Theme.text)]
+                                 : colourMode === "accent" ? [String(Theme.signal), String(Theme.text)]
+                                 : [String(Theme.signal), String(Theme.nominal), String(Theme.text)]
+
+    // ── stream refcount ──
+    property bool holding: false
+    readonly property bool shouldHold: wanted && levels === null && visible && width > 0
+    function sync() {
+        if (shouldHold && !holding) { AudioService.spectrumUsers++; holding = true }
+        else if (!shouldHold && holding) { AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1); holding = false }
+    }
+    onShouldHoldChanged: sync()
+    Component.onCompleted: sync()
+    Component.onDestruction: if (holding) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1)
+
+    // ── repaint ──
+    onLvChanged: requestPaint()
+    onStyleChanged: { peaks = []; requestPaint() }
+    onColourModeChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    Connections { target: Theme; function onSignalChanged() { root.requestPaint() } }
+    Timer {                                        // waves / strands sway even between audio frames
+        interval: 33; repeat: true
+        running: root.live && (root.style === "waves" || root.style === "strands") && root.visible
+        onTriggered: { root.t += 0.033; root.requestPaint() }
+    }
+
+    onPaint: {
+        const g = getContext("2d")
+        g.reset()
+        const w = width, h = height
+        if (w <= 0 || h <= 0) return
+        if (!live) {                               // at rest: a faint flat line
+            g.globalAlpha = 0.35
+            g.fillStyle = String(Theme.hairline)
+            g.fillRect(0, Math.round(style === "bars" || style === "led" || style === "dots" ? h - 1 : h / 2), w, 1)
+            return
+        }
+        if (style === "led") {
+            const cols = Math.max(6, Math.round(w / 6))
+            peaks = V.fallPeaks(lv, peaks, cols, 0.04)
+        }
+        const ops = VP.visPlan(style, lv, w, h, { t: t, peaks: peaks, layers: 3, samples: Math.max(24, Math.round(w / 3)) })
+        VP.paintOps(g, ops, palette, { gradient: [0, 0, w, 0], line: String(Theme.hairline) })
+    }
+}

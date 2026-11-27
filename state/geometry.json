@@ -1,7 +1,7 @@
 {
   "global": {
-    "fill": "gradient",
-    "border": "glow",
+    "fill": "solid",
+    "border": "double-bevel",
     "cornerRadius": 0,
     "chamferSize": 8,
     "chamferAngle": 45,
@@ -9,15 +9,17 @@
     "opacity": 0.95,
     "density": "compact",
     "blur": 16,
+    "visStyle": "strands",
+    "visColour": "gradient",
     "decals": true,
-    "hud": "max",
+    "hud": "off",
     "hazardIntensity": 1
   },
   "bars": {
     "top": {}
   },
   "windowFocus": {
-    "mode": "clamps",
+    "mode": "none",
     "padding": 6
   }
 }

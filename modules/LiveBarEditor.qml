@@ -22,7 +22,7 @@ Scope {
     }
     readonly property var names: ({ workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", sysstatus: "SYS.STATUS",
                                     cpumem: "CPU / MEM", settings: "SETTINGS", cpumeter: "CPU METER", memmeter: "MEM METER",
-                                    audiometer: "AUDIO METER", barcode: "BARCODE", notifications: "NOTIFICATIONS" })
+                                    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", notifications: "NOTIFICATIONS" })
     readonly property var allKeys: Object.keys(names)
     readonly property var bar: ShellState.bar("top")
     readonly property var unused: allKeys.filter(k => ["left", "center", "right"].every(s => (bar[s] || []).indexOf(k) < 0))
