@@ -14,6 +14,9 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate + W×H / XP·Y on the focused window, optional hairline frames with corner ticks on every other window.
 - **HUD layers**: desktop decals (`DecalLayer`), MAX HUD edge rails (`HudOverlay`, widens Hyprland gaps so windows clear them) and five draggable HUD cards (`HudFramesLayer` + `modules/hud/*`: system diagnostics, net & signal, spectrum analyzer, telemetry dial, workspace topology) built on `components/HudFrame.qml`.
 - **Drawers**: connections (Wi-Fi scan/connect, Bluetooth, VPN — click NET) and audio mixer (per-app streams, output device — click VOL; right-click mutes).
+- **Wallpaper switcher** (`WallpaperSwitcher` + `WallpaperService`): bottom slanted filmstrip over `~/Pictures/Wallpapers`, keyboard-first (`h`/`l`, `⏎`, `Esc`), 5-colour swatch ticks, vernier scrub ruler; applies with `awww` and runs `matugen` when installed.
+- **Hyprland persistence**: SYS.CFG → Hyprland writes `~/.config/hypr/chameleon-runtime.lua` (load it last from `hyprland.lua` with `pcall(dofile, …)`).
+- **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; HUD.04 is a vernier telemetry scale ported from its shaders. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
 - **9 presets**: Minimal Islands, Whisper Minimal, Rounded Islands, Glass Pills, Cyber Cockpit, Tactical Cockpit, Brutalist, HUD Max, Monochrome Wireframe.
 
 ## Requirements
@@ -43,6 +46,12 @@ Keybind suggestion: `Super+Shift+E` → `qs ipc -p ~/.config/quickshell/chameleo
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset tactical-cockpit
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset monochrome-wireframe
+
+# Short preset names, wallpaper switcher, HUD cards, persistent Hyprland option
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cockpit      # whisper | islands | cockpit | monochrome
+qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
+qs ipc -p ~/.config/quickshell/chameleon call chameleon hud all on          # <frame-id|all|multi|max> <on|off>
+qs ipc -p ~/.config/quickshell/chameleon call chameleon hypr general:gaps_in 4
 
 # Toggle customizer, edit mode, or media drawer
 qs ipc -p ~/.config/quickshell/chameleon call cfg toggle

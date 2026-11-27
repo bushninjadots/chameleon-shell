@@ -97,6 +97,27 @@ Item {
 
         Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
+        // Optional GeoBridge path hops line (shown ONLY when geo_daemon.py is running)
+        RowLayout {
+            visible: GeoBridge.available
+            Layout.fillWidth: true
+            spacing: 6
+            Mono {
+                text: "PATH // " + GeoBridge.hops.length + " HOPS"
+                color: Theme.signal
+                font.pixelSize: Theme.sizeXs
+            }
+            Mono {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignRight
+                text: GeoBridge.place
+                color: Theme.muted
+                font.pixelSize: Theme.sizeXs
+                font.weight: Font.Medium
+            }
+        }
+
         // Radios summary
         RowLayout {
             Layout.fillWidth: true

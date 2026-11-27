@@ -77,6 +77,28 @@ Singleton {
         }
     }
 
+    // Persist options so they survive Hyprland reloads (geo-lidar hypr-apply.sh pattern, Lua flavour).
+    // Values accumulate in ShellState.geometry.hyprPersist and are written atomically to a Chameleon-managed
+    // file that hyprland.lua loads last: ~/.config/hypr/chameleon-runtime.lua. Classic configs: not written.
+    function persist(opts) {
+        const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
+        for (const k in opts) cur[k] = opts[k]
+        ShellState.set("geometry", "hyprPersist", cur)
+        if (!lua) return
+        const tree = {}
+        for (const k in cur) {
+            const parts = k.split(":"); let o = tree
+            for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}
+            o[parts[parts.length - 1]] = cur[k]
+        }
+        const toLua = v => typeof v === "object" ? "{ " + Object.keys(v).map(k => k + " = " + toLua(v[k])).join(", ") + " }"
+                          : typeof v === "string" ? JSON.stringify(v) : String(v)
+        runtimeFile.setText("-- Managed by Chameleon Shell (SYS.CFG → Hyprland). Rewritten on every change; edit there, not here.\n"
+                            + "-- Loaded last by hyprland.lua; delete this file to drop the overrides.\n"
+                            + "hl.config(" + toLua(tree) + ")\n")
+    }
+    FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false }
+
     // w: number, or a relative string like "e+1" / "e-1"
     function focusWorkspace(w) {
         if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")

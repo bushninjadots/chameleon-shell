@@ -10,5 +10,6 @@ Singleton {
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
+    property bool wallpaperOpen: false
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
 }

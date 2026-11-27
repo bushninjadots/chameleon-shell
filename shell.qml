@@ -68,10 +68,32 @@ ShellRoot {
     onHudMaxChanged: Hypr.hudGaps(hudMax)
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
+    WallpaperSwitcher {}
 
     IpcHandler {
         target: "chameleon"
-        function preset(name: string): void { ShellState.applyPreset(name) }
+        // short names from the build prompt map to the shipped presets
+        function preset(name: string): void {
+            const alias = { whisper: "whisper-minimal", islands: "rounded-islands", cockpit: "tactical-cockpit",
+                            monochrome: "monochrome-wireframe", minimal: "minimal-islands", max: "hud-max" }
+            ShellState.applyPreset(alias[name] || name)
+        }
+        function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
+        // apply + persist one Hyprland option, e.g. `hypr general:gaps_in 4`
+        function hypr(option: string, value: string): void {
+            const n = Number(value); const v = isNaN(n) ? value : n
+            const o = {}; o[option] = v
+            Hypr.setOptions(o); Hypr.persist(o)
+        }
+        // hud <frame-id|all|multi|max|off> <on|off> — e.g. `hud sys_diag on`, `hud all off`, `hud max on`
+        function hud(what: string, state: string): void {
+            const on = state === "on" || state === "true" || state === "1"
+            const ids = ["sys_diag", "net_link", "audio_spec", "optical_gauge", "workspace_matrix"]
+            if (what === "all") ids.forEach(i => ShellState.set("hud", "frames." + i + ".visible", on))
+            else if (what === "multi") ShellState.set("hud", "multiWindow", on)
+            else if (what === "max") ShellState.set("geometry", "global.hud", on ? "max" : "off")
+            else if (ids.indexOf(what) !== -1) ShellState.set("hud", "frames." + what + ".visible", on)
+        }
         function set(file: string, path: string, json: string): void {
             let v
             try { v = JSON.parse(json) } catch (e) { v = json }

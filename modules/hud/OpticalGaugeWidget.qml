@@ -1,14 +1,17 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.UPower
 import qs.services
 
-// OpticalGaugeWidget — compact HUD.04 // TELEMETRY_DIAL (216px inner width → ~232x130 card).
-// Monochrome-friendly (uses only Theme color tokens). Holds SystemStats.users refcount strictly while active.
+// OpticalGaugeWidget — HUD.04 // TELEMETRY_SCALE (frame id: optical_gauge, <= 240x150 in HudFrame).
+// Ported from geo-odradek left_vernier.wgsl (3-band vertical architectural micrometer + graduated ticks)
+// and odradek_hud.wgsl (6-blade mechanical aperture reticle), paired with a live 36s CPU/NET oscilloscope.
+// Pure Canvas using Theme tokens only (no WGSL at runtime). Holds SystemStats.users only while active.
 Item {
     id: root
 
     property bool active: true
-    readonly property bool isAlert: false
+    readonly property bool isAlert: SystemStats.cpuTemp > 85
 
     width: 216
     height: col.implicitHeight
@@ -22,15 +25,25 @@ Item {
     Component.onCompleted: _syncStats()
     Component.onDestruction: if (_statsHeld) { SystemStats.users--; _statsHeld = false }
 
-    property var cpuHist: []
-    property var netHist: []
-    readonly property int maxSamples: 36
+    readonly property var batt: UPower.displayDevice
+    readonly property real battPct: batt && batt.isPresent
+                                  ? Math.max(0, Math.min(1, batt.percentage > 1 ? batt.percentage / 100 : batt.percentage))
+                                  : 1.0
+    readonly property real heat: Math.max(0, Math.min(1, (Math.max(SystemStats.cpu, SystemStats.mem) - 0.75) / 0.25))
 
+    // Log-normalized network activity 0..1 (1 KB/s .. 10 MB/s)
     readonly property real netNorm: {
         const bps = (NetworkService.rxRate || 0) + (NetworkService.txRate || 0)
         if (bps <= 0) return 0
         return Math.max(0, Math.min(1, Math.log10(1 + bps / 1024.0) / 4.0))
     }
+    readonly property real combinedLoad: Math.max(0, Math.min(1, SystemStats.cpu * 0.65 + netNorm * 0.35))
+
+    // Smooth aperture rotation angle (advances slightly on load activity, never runs a 60fps idle loop)
+    property real apertureRot: 0
+    property var cpuHist: []
+    property var netHist: []
+    readonly property int maxSamples: 36
 
     function fmtTotalRate(b) {
         if (b >= 1048576) return (b / 1048576).toFixed(1) + "M/s"
@@ -54,16 +67,20 @@ Item {
             if (n.length > root.maxSamples) n.shift()
             root.netHist = n
 
-            dialCanvas.requestPaint()
-            traceCanvas.requestPaint()
+            // Advance aperture angle proportional to live activity
+            root.apertureRot = (root.apertureRot + 0.08 + root.combinedLoad * 0.35) % (Math.PI * 2)
+
+            vernierCanvas.requestPaint()
+            scopeCanvas.requestPaint()
         }
     }
 
     Connections {
         target: Theme
-        function onSignalChanged() { dialCanvas.requestPaint(); traceCanvas.requestPaint() }
-        function onNominalChanged() { dialCanvas.requestPaint(); traceCanvas.requestPaint() }
-        function onHairlineChanged() { dialCanvas.requestPaint(); traceCanvas.requestPaint() }
+        function onSignalChanged() { vernierCanvas.requestPaint(); scopeCanvas.requestPaint() }
+        function onNominalChanged() { vernierCanvas.requestPaint(); scopeCanvas.requestPaint() }
+        function onHairlineChanged() { vernierCanvas.requestPaint(); scopeCanvas.requestPaint() }
+        function onTextChanged() { vernierCanvas.requestPaint(); scopeCanvas.requestPaint() }
     }
 
     component Mono: Text {
@@ -82,82 +99,111 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 5
 
-            // Compact 68x68 circular optical dial
+            // ── Left: 24px Vertical Vernier Micrometer (ported from left_vernier.wgsl) ──────────────
             Item {
-                implicitWidth: 68
-                implicitHeight: 68
+                implicitWidth: 24
+                implicitHeight: 72
 
                 Canvas {
-                    id: dialCanvas
+                    id: vernierCanvas
                     anchors.fill: parent
                     onPaint: {
                         const ctx = getContext("2d")
                         ctx.reset()
-                        const w = width, h = height
-                        const cx = Math.round(w / 2), cy = Math.round(h / 2)
-                        const rOuter = Math.min(w, h) / 2 - 2
-                        const rCpu = rOuter - 5
-                        const rNet = rOuter - 10
-                        const startA = Math.PI * 0.75
-                        const sweepA = Math.PI * 1.5
+                        const w = Math.round(width)
+                        const h = Math.round(height)
+                        if (w <= 0 || h <= 0) return
 
-                        ctx.strokeStyle = Theme.hairline
+                        const cpu = Math.max(0, Math.min(1, SystemStats.cpu))
+                        const mem = Math.max(0, Math.min(1, SystemStats.mem))
+                        const bat = root.battPct
+                        const net = root.netNorm
+                        const needleVal = root.combinedLoad
+
+                        // Chassis base
+                        ctx.fillStyle = Theme.base
+                        ctx.fillRect(0, 0, w, h)
+
+                        // Helper to draw segmented micrometer vertical column filling upward
+                        function drawSegCol(x, yTop, yBot, colW, val, fillColor, segStep) {
+                            const bandH = yBot - yTop
+                            for (let py = yBot - segStep + 1; py >= yTop; py -= segStep) {
+                                const u = (yBot - py) / bandH
+                                ctx.fillStyle = (u <= val) ? fillColor : Theme.elevated
+                                ctx.globalAlpha = (u <= val) ? 0.92 : 0.4
+                                ctx.fillRect(x, Math.round(py), colW, Math.max(1, segStep - 1))
+                            }
+                            ctx.globalAlpha = 1.0
+                        }
+
+                        // Band 1: Upper [0.03..0.31] — CPU (left) + MEM (right) + RAM hairline marker
+                        const b1Top = Math.round(h * 0.03), b1Bot = Math.round(h * 0.31)
+                        drawSegCol(3, b1Top, b1Bot, 4, cpu, root.isAlert ? Theme.warning : Theme.signal, 3)
+                        drawSegCol(8, b1Top, b1Bot, 4, mem, Theme.textSecondary, 3)
+                        const memY = Math.round(b1Bot - mem * (b1Bot - b1Top)) + 0.5
+                        ctx.strokeStyle = Theme.text
+                        ctx.globalAlpha = 0.85
                         ctx.lineWidth = 1
-                        for (let i = 0; i <= 20; i++) {
-                            const a = startA + (i / 20) * sweepA
-                            const len = (i % 5 === 0) ? 3.5 : 2
+                        ctx.beginPath(); ctx.moveTo(2, memY); ctx.lineTo(13, memY); ctx.stroke()
+                        ctx.globalAlpha = 1.0
+
+                        // Band 2: Middle [0.36..0.64] — vernier calibration field + active 2px load needle
+                        const b2Top = Math.round(h * 0.36), b2Bot = Math.round(h * 0.64)
+                        for (let py = b2Bot - 2; py >= b2Top; py -= 3) {
+                            ctx.fillStyle = Theme.elevated
+                            ctx.globalAlpha = 0.45
+                            ctx.fillRect(3, Math.round(py), 9, 2)
+                        }
+                        ctx.globalAlpha = 1.0
+                        const needleY = Math.round(b2Bot - needleVal * (b2Bot - b2Top))
+                        ctx.fillStyle = Theme.signal
+                        ctx.fillRect(2, needleY - 1, 13, 2)
+                        ctx.fillStyle = Theme.text
+                        ctx.fillRect(11, needleY - 1, 4, 2)
+
+                        // Band 3: Lower [0.69..0.97] — BAT (left) + NET (right)
+                        const b3Top = Math.round(h * 0.69), b3Bot = Math.round(h * 0.97)
+                        drawSegCol(3, b3Top, b3Bot, 4, bat, bat < 0.15 ? Theme.warning : Theme.nominal, 3)
+                        drawSegCol(8, b3Top, b3Bot, 4, net, Theme.nominal, 3)
+
+                        // Band separator hairlines at 33.5% and 66.5%
+                        ctx.strokeStyle = Theme.signal
+                        ctx.globalAlpha = 0.7
+                        ctx.lineWidth = 1
+                        const sep1 = Math.round(h * 0.335) + 0.5
+                        const sep2 = Math.round(h * 0.665) + 0.5
+                        ctx.beginPath()
+                        ctx.moveTo(2, sep1); ctx.lineTo(w - 2, sep1)
+                        ctx.moveTo(2, sep2); ctx.lineTo(w - 2, sep2)
+                        ctx.stroke()
+                        ctx.globalAlpha = 1.0
+
+                        // Graduated 1px micrometer ticks along right edge (x = 15..23)
+                        for (let y = 2; y < h - 1; y += 4) {
+                            const major = (y % 20 === 2)
+                            ctx.strokeStyle = major ? Theme.textSecondary : Theme.hairline
+                            ctx.globalAlpha = major ? 0.85 : 0.7
                             ctx.beginPath()
-                            ctx.moveTo(cx + Math.cos(a) * (rOuter - len), cy + Math.sin(a) * (rOuter - len))
-                            ctx.lineTo(cx + Math.cos(a) * rOuter, cy + Math.sin(a) * rOuter)
+                            ctx.moveTo(w - (major ? 8 : 4), y + 0.5)
+                            ctx.lineTo(w - 1, y + 0.5)
                             ctx.stroke()
                         }
+                        ctx.globalAlpha = 1.0
 
-                        ctx.lineCap = "butt"
-                        ctx.strokeStyle = Theme.elevated
-                        ctx.lineWidth = 2.5
-                        ctx.beginPath(); ctx.arc(cx, cy, rCpu, startA, startA + sweepA); ctx.stroke()
-
-                        ctx.lineWidth = 1.5
-                        ctx.beginPath(); ctx.arc(cx, cy, rNet, startA, startA + sweepA); ctx.stroke()
-
-                        const cpuVal = Math.max(0, Math.min(1, SystemStats.cpu))
-                        if (cpuVal > 0.005) {
-                            ctx.strokeStyle = Theme.signal
-                            ctx.lineWidth = 2.5
-                            ctx.beginPath(); ctx.arc(cx, cy, rCpu, startA, startA + sweepA * cpuVal); ctx.stroke()
-                        }
-
-                        const netVal = root.netNorm
-                        if (netVal > 0.005) {
-                            ctx.strokeStyle = Theme.nominal
-                            ctx.lineWidth = 1.5
-                            ctx.beginPath(); ctx.arc(cx, cy, rNet, startA, startA + sweepA * netVal); ctx.stroke()
-                        }
-                    }
-                }
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 0
-                    Mono {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Math.round(SystemStats.cpu * 100) + "%"
-                        font.pixelSize: Theme.sizeMd
-                    }
-                    Mono {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "CPU"
-                        color: Theme.muted
+                        // 1px chassis outline
+                        ctx.strokeStyle = Theme.hairline
+                        ctx.lineWidth = 1
+                        ctx.strokeRect(0.5, 0.5, w - 1, h - 1)
                     }
                 }
             }
 
-            // Compact scrolling oscilloscope trace
+            // ── Right: Oscilloscope Trace + Odradek 6-Blade Aperture Reticle (odradek_hud.wgsl) ────
             Item {
                 Layout.fillWidth: true
-                implicitHeight: 68
+                implicitHeight: 72
 
                 Rectangle {
                     anchors.fill: parent
@@ -167,48 +213,110 @@ Item {
                 }
 
                 Canvas {
-                    id: traceCanvas
+                    id: scopeCanvas
                     anchors.fill: parent
                     anchors.margins: 3
                     onPaint: {
                         const ctx = getContext("2d")
                         ctx.reset()
-                        const w = width, h = height
+                        const w = Math.round(width)
+                        const h = Math.round(height)
                         if (w <= 0 || h <= 0) return
 
+                        // Subtle oscilloscope calibration grid
                         ctx.strokeStyle = Theme.hairline
-                        ctx.globalAlpha = 0.3
+                        ctx.globalAlpha = 0.28
                         ctx.lineWidth = 1
                         for (let g = 1; g < 4; g++) {
                             const y = Math.round((h * g) / 4) + 0.5
                             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke()
                         }
+                        for (let gx = 1; gx < 6; gx++) {
+                            const x = Math.round((w * gx) / 6) + 0.5
+                            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke()
+                        }
+                        ctx.globalAlpha = 1.0
+
+                        // Right-edge graduated vernier reference ticks inside scope
+                        ctx.strokeStyle = Theme.hairline
+                        ctx.globalAlpha = 0.55
+                        for (let ty = 4; ty < h; ty += 8) {
+                            const len = (ty % 16 === 4) ? 5 : 2.5
+                            ctx.beginPath(); ctx.moveTo(w - len, ty + 0.5); ctx.lineTo(w, ty + 0.5); ctx.stroke()
+                        }
                         ctx.globalAlpha = 1.0
 
                         function drawSeries(arr, strokeCol, lw) {
                             if (!arr || arr.length < 2) return
-                            const stepX = w / (root.maxSamples - 1)
+                            const stepX = (w - 6) / (root.maxSamples - 1)
                             const offset = (root.maxSamples - arr.length) * stepX
                             ctx.strokeStyle = strokeCol
                             ctx.lineWidth = lw
                             ctx.beginPath()
                             for (let i = 0; i < arr.length; i++) {
                                 const px = offset + i * stepX
-                                const py = h - 1.5 - arr[i] * (h - 3)
+                                const py = h - 2 - arr[i] * (h - 4)
                                 if (i === 0) ctx.moveTo(px, py)
                                 else ctx.lineTo(px, py)
                             }
                             ctx.stroke()
+                            // Live needle pip at rightmost sample
+                            const lastY = Math.round(h - 2 - arr[arr.length - 1] * (h - 4))
+                            ctx.fillStyle = strokeCol
+                            ctx.fillRect(w - 5, lastY - 1, 4, 2)
                         }
 
                         drawSeries(root.netHist, Theme.nominal, 1.0)
-                        drawSeries(root.cpuHist, Theme.signal, 1.5)
+                        drawSeries(root.cpuHist, root.isAlert ? Theme.warning : Theme.signal, 1.5)
+
+                        // Odradek 6-blade mechanical aperture reticle (top-right corner, ported from odradek_hud.wgsl)
+                        const cx = w - 16
+                        const cy = 14
+                        const ringR = 10.5
+                        const blades = 6
+                        const seg = (Math.PI * 2) / blades
+                        const rot = root.apertureRot
+                        const closure = Math.max(0, Math.min(1, root.combinedLoad))
+                        const inner = Math.max(1.8, 6.2 - closure * 4.4)
+                        const halfEdge = inner * Math.tan(seg * 0.5)
+                        const maxT = Math.sqrt(Math.max(0, ringR * ringR - inner * inner))
+
+                        const reticleCol = root.heat > 0.25 ? Theme.warning
+                                         : (root.combinedLoad > 0.5 ? Theme.signal : Theme.textSecondary)
+
+                        // Faint blade fill inside outer ring
+                        ctx.fillStyle = Theme.surface
+                        ctx.globalAlpha = 0.55
+                        ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2); ctx.fill()
+
+                        // Outer ring
+                        ctx.strokeStyle = reticleCol
+                        ctx.globalAlpha = 0.85
+                        ctx.lineWidth = 1
+                        ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2); ctx.stroke()
+
+                        // 6 inner polygon edges + tangent blade seams extending to outer ring
+                        ctx.beginPath()
+                        for (let k = 0; k < blades; k++) {
+                            const th = rot + (k + 0.5) * seg
+                            const nx = Math.cos(th), ny = Math.sin(th)
+                            const tx = -ny, ty = nx
+                            // Opening polygon edge from -halfEdge to +halfEdge, continued as blade seam to +maxT
+                            const x0 = cx + nx * inner - tx * halfEdge
+                            const y0 = cy + ny * inner - ty * halfEdge
+                            const x1 = cx + nx * inner + tx * maxT
+                            const y1 = cy + ny * inner + ty * maxT
+                            ctx.moveTo(x0, y0)
+                            ctx.lineTo(x1, y1)
+                        }
+                        ctx.stroke()
+                        ctx.globalAlpha = 1.0
                     }
                 }
 
                 Mono {
-                    x: 4; y: 3
-                    text: "36s"
+                    x: 5; y: 3
+                    text: "SCALE // 36s"
                     color: Theme.muted
                     font.weight: Font.Medium
                 }
@@ -219,17 +327,26 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
+
             Row {
                 spacing: 4
-                Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: Theme.signal }
+                Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: root.isAlert ? Theme.warning : Theme.signal }
                 Mono { text: "CPU " + Math.round(SystemStats.cpu * 100) + "%"; color: Theme.textSecondary }
             }
+
+            Mono {
+                text: "MEM " + Math.round(SystemStats.mem * 100) + "%"
+                color: Theme.muted
+                font.weight: Font.Medium
+            }
+
             Item { Layout.fillWidth: true }
+
             Row {
                 spacing: 4
                 Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: Theme.nominal }
                 Mono {
-                    text: "NET " + root.fmtTotalRate((NetworkService.rxRate || 0) + (NetworkService.txRate || 0))
+                    text: root.fmtTotalRate((NetworkService.rxRate || 0) + (NetworkService.txRate || 0))
                     color: Theme.textSecondary
                 }
             }

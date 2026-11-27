@@ -166,7 +166,7 @@ PanelWindow {
     DraggableHudFrame {
         id: fOpticalGauge
         frameId: "optical_gauge"
-        tagText: "HUD.04 // TELEM_DIAL"
+        tagText: "HUD.04 // TELEMETRY_SCALE"
         isAlert: opticalGaugeWidget.isAlert
 
         OpticalGaugeWidget {

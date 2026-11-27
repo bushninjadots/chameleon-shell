@@ -45,19 +45,21 @@ Scope {
     function hypr(name, value) { const p = Object.assign({}, hyprPending); p[name] = value; hyprPending = p; hyprTimer.restart() }
     Timer {
         id: hyprTimer; interval: ShellState.saveDebounceMs
-        onTriggered: { Hypr.setOptions(root.hyprPending); root.hyprPending = ({}) }
+        onTriggered: { Hypr.setOptions(root.hyprPending); Hypr.persist(root.hyprPending); root.hyprPending = ({}) }
     }
     property int gapsOut: 12
     property int gapsIn: 6
     property int rounding: 0
+    property int borderSize: 1
     Process {
         running: true
-        command: ["sh", "-c", "hyprctl getoption general:gaps_out -j; echo; hyprctl getoption general:gaps_in -j; echo; hyprctl getoption decoration:rounding -j"]
+        command: ["sh", "-c", "hyprctl getoption general:gaps_out -j; echo; hyprctl getoption general:gaps_in -j; echo; hyprctl getoption decoration:rounding -j; echo; hyprctl getoption general:border_size -j"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.split(/\n(?=\{)/)
                 const num = o => { try { const j = JSON.parse(o); if (j.int !== undefined) return j.int; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseInt(c) || 0 } catch (e) { return 0 } }
                 if (parts.length >= 3) { root.gapsOut = num(parts[0]); root.gapsIn = num(parts[1]); root.rounding = num(parts[2]) }
+                if (parts.length >= 4) root.borderSize = num(parts[3])
             }
         }
     }
@@ -348,6 +350,8 @@ Scope {
                             Slider { label: "ROUNDING"; to: 24; step: 1; unit: "px"; displayScale: 1; value: root.rounding
                                      onMoved: v => { root.rounding = v; root.hypr("decoration:rounding", v) } }
                         }
+                        Slider { label: "WINDOW BORDER"; to: 6; step: 1; unit: "px"; displayScale: 1; value: root.borderSize
+                                 onMoved: v => { root.borderSize = v; root.hypr("general:border_size", v) } }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             Slider { label: "OUTER GAPS"; to: 48; step: 1; unit: "px"; displayScale: 1; value: root.gapsOut
@@ -355,7 +359,7 @@ Scope {
                             Slider { label: "INNER GAPS"; to: 24; step: 1; unit: "px"; displayScale: 1; value: root.gapsIn
                                      onMoved: v => { root.gapsIn = v; root.hypr("general:gaps_in", v) } }
                         }
-                        Label { text: "Applied live — resets when Hyprland reloads its config. To keep them, set them in your Hyprland config."; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                        Label { text: Hypr.lua ? "Applied live and saved to ~/.config/hypr/chameleon-runtime.lua (loaded last by hyprland.lua)." : "Applied live — resets when Hyprland reloads (classic config: not persisted)."; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; wrapMode: Text.Wrap; Layout.fillWidth: true }
                     }
 
                     // ── HUD FRAMES & PRESETS ──

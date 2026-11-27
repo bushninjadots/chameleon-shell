@@ -19,5 +19,8 @@
   "windowFocus": {
     "mode": "clamps",
     "padding": 6
+  },
+  "hyprPersist": {
+    "general:gaps_in": 6
   }
 }
