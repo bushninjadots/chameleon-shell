@@ -164,8 +164,27 @@ Singleton {
         if (!ssidProc.running) ssidProc.running = true
     }
 
+    // Event-driven NetworkManager monitor + gentle fallback timer (keeps background CPU near zero)
+    Process {
+        id: nmMonitorProc
+        running: true
+        command: ["nmcli", "monitor"]
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (line && line.trim().length > 0) nmEventDebounce.restart()
+            }
+        }
+    }
+
     Timer {
-        interval: 3000
+        id: nmEventDebounce
+        interval: 350
+        repeat: false
+        onTriggered: root._pollNetwork()
+    }
+
+    Timer {
+        interval: 15000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -396,7 +415,7 @@ Singleton {
     }
 
     Timer {
-        interval: 4000
+        interval: 15000
         running: true
         repeat: true
         triggeredOnStart: true

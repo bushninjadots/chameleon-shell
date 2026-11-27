@@ -26,6 +26,7 @@ PanelWindow {
     // [{ addr, x, y, w, h, cls, focused }] in this screen's coordinates
     property var wins: []
 
+    visible: (win.mode !== "none" || win.multi) && win.wins.length > 0
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"

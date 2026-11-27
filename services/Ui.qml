@@ -11,5 +11,7 @@ Singleton {
     property var selected: null
     property bool addOpen: false
     property bool wallpaperOpen: false
+    property bool keysOpen: false
+    property bool notificationsOpen: false
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
 }

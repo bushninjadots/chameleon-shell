@@ -63,7 +63,8 @@ Singleton {
                 unused: ["sysstatus", "cpumem", "settings"]
             }
         },
-        moduleOverrides: {}            // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12 } }
+        moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12 } }
+        screenProfiles: {}             // { "DP-1": { barShape: "islands", decals: false, hudEnabled: false } }
     })
 
     // ── live state (merged) ─────────────────────────────────────────────────────────────────────────
@@ -106,6 +107,7 @@ Singleton {
         return bp[key] !== undefined ? "bar" : "global"
     }
     function bar(barId) { return (layout.bars || {})[barId] || {} }
+    function screenProfile(outputName) { return (outputName && layout.screenProfiles && layout.screenProfiles[outputName]) || ({}) }
 
     // set("geometry", "global.cornerRadius", 12) — dotted path, creates objects as needed.
     // value === undefined removes the key (used by ↺ reset).

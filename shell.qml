@@ -61,14 +61,19 @@ ShellRoot {
     // hints) are handed over too, so nothing stacks. chameleon.service already hands over the bar.
     readonly property bool ownsDesktop: ShellState.barValue("top", "decals") === true
         || Object.values(((ShellState.hud || {}).frames) || {}).some(f => f.visible === true)
-    onOwnsDesktopChanged: haloOff.setText(ownsDesktop ? "bar\ndesktop\n" : "bar\n")
+    readonly property string haloOffText: ownsDesktop ? "bar\nnotifications\ndesktop\n" : "bar\nnotifications\n"
+    onHaloOffTextChanged: haloOff.setText(haloOffText)
     FileView { id: haloOff; path: Quickshell.env("HOME") + "/.local/state/halo/off"; printErrors: false
-               onLoaded: setText(shell.ownsDesktop ? "bar\ndesktop\n" : "bar\n") }
+               onLoaded: setText(shell.haloOffText) }
     readonly property bool hudMax: ShellState.barValue("top", "hud") === "max"
     onHudMaxChanged: Hypr.hudGaps(hudMax)
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}
+    KeysPanel {}
+    Osd { id: osdWin }
+    Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
+    NotificationsDrawer {}
 
     IpcHandler {
         target: "chameleon"
@@ -79,6 +84,12 @@ ShellRoot {
             ShellState.applyPreset(alias[name] || name)
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
+        function keys(): void { Ui.keysOpen = !Ui.keysOpen }
+        // brightness keys: `chameleon osd brightness` after brightnessctl (volume shows on its own)
+        function osd(kind: string): void {
+            if (kind === "brightness") { BrightnessService.refresh(); osdBri.restart() }
+            else osdWin.show("VOL", AudioService.volume, AudioService.muted)
+        }
         // apply + persist one Hyprland option, e.g. `hypr general:gaps_in 4`
         function hypr(option: string, value: string): void {
             const n = Number(value); const v = isNaN(n) ? value : n
@@ -105,6 +116,7 @@ ShellRoot {
         function get(file: string, path: string): string { return JSON.stringify(ShellState.get(file, path)) }
         function resetSafe(): void { ShellState.resetSafe() }
         function edit(): void { Ui.editMode = !Ui.editMode }
+        function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
         // open/close the media & telemetry drawer on the focused screen
         function drawer(): void {
             const m = Hyprland.focusedMonitor

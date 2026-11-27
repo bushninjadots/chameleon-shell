@@ -12,7 +12,10 @@ import qs.modules.hud
 PanelWindow {
     id: win
 
-    readonly property bool anyVisible: fSysDiag.shown || fNetLink.shown || fAudioSpec.shown || fOpticalGauge.shown || fWsMatrix.shown
+    readonly property string outputName: screen ? screen.name : ""
+    readonly property var sp: ShellState.screenProfile(outputName)
+    readonly property bool hudAllowed: sp.hudEnabled !== undefined ? (sp.hudEnabled === true) : true
+    readonly property bool anyVisible: hudAllowed && (fSysDiag.shown || fNetLink.shown || fAudioSpec.shown || fOpticalGauge.shown || fWsMatrix.shown)
 
     visible: anyVisible
     anchors { top: true; bottom: true; left: true; right: true }
@@ -20,6 +23,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-hudframes"
     WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     mask: Region {
         Region { item: fSysDiag.shown ? fSysDiag.dragHandle : null }
@@ -38,7 +42,7 @@ PanelWindow {
         default property alias content: frame.content
 
         readonly property var cfg: ((ShellState.hud && ShellState.hud.frames) || {})[frameId] || {}
-        readonly property bool shown: cfg.visible === true
+        readonly property bool shown: win.hudAllowed && cfg.visible === true
         readonly property alias dragHandle: headerDrag
 
         property bool dragging: false

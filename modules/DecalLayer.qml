@@ -12,8 +12,10 @@ import qs.components
 PanelWindow {
     id: win
 
-    readonly property bool shown: ShellState.barValue("top", "decals") === true
-    readonly property bool hudMax: ShellState.barValue("top", "hud") === "max"
+    readonly property string outputName: screen ? screen.name : ""
+    readonly property var sp: ShellState.screenProfile(outputName)
+    readonly property bool shown: sp.decals !== undefined ? (sp.decals === true) : (ShellState.barValue("top", "decals") === true)
+    readonly property bool hudMax: (sp.hudEnabled !== undefined ? sp.hudEnabled === true : true) && ShellState.barValue("top", "hud") === "max"
     readonly property real sideInset: hudMax ? 30 : 18
     readonly property real intensity: {
         const v = ShellState.barValue("top", "hazardIntensity")

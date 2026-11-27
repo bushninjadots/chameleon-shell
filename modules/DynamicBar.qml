@@ -19,7 +19,9 @@ PanelWindow {
 
     property string barId: "top"
     readonly property var cfg: ShellState.bar(barId)
-    readonly property string shape: cfg.shape || "islands"
+    readonly property string outputName: screen ? screen.name : ""
+    readonly property var sp: ShellState.screenProfile(outputName)
+    readonly property string shape: sp.barShape || cfg.shape || "islands"
     readonly property bool single: shape === "pill" || shape === "notch" || shape === "full"
     readonly property real inset: shape === "full" ? 0 : (cfg.gapsOut !== undefined ? cfg.gapsOut : 6)
     readonly property real barH: cfg.height || 30
@@ -109,7 +111,8 @@ PanelWindow {
         volume: "bar/VolumeModule.qml", sysstatus: "bar/SysStatusModule.qml", cpumem: "bar/CpuMemModule.qml",
         settings: "bar/SettingsModule.qml",
         cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",     // Antigravity (CHAM-7)
-        audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml"
+        audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
+        notifications: "bar/NotificationsModule.qml"
     })
 
     // ── one module, loaded in isolation; gets its own box only if it has a per-module shape/fill override

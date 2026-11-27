@@ -1,0 +1,159 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Services.Notifications
+
+// NotificationService — native freedesktop.org NotificationServer singleton (Quickshell.Services.Notifications).
+// Maintains up to 50 notifications with urgency, actions, DND (persisted in ShellState.layout.dnd),
+// floating toast state, and click-to-dismiss / action invocation.
+Singleton {
+    id: root
+
+    readonly property int maxEntries: 50
+    readonly property bool dnd: (ShellState.layout || {}).dnd === true
+
+    // Array of plain snapshots (newest first):
+    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, dismissed, toastActive }
+    property var notifications: []
+    property var _liveMap: ({})
+
+    readonly property var activeNotifications: {
+        const out = []
+        const list = root.notifications || []
+        for (let i = 0; i < list.length; i++) {
+            if (!list[i].dismissed) out.push(list[i])
+        }
+        return out
+    }
+
+    readonly property int unreadCount: activeNotifications.length
+
+    readonly property var activeToasts: {
+        if (root.dnd) return []
+        const out = []
+        const list = root.notifications || []
+        for (let i = 0; i < list.length && out.length < 5; i++) {
+            if (!list[i].dismissed && list[i].toastActive) out.push(list[i])
+        }
+        return out
+    }
+
+    function setDnd(on) {
+        const val = !!on
+        ShellState.set("layout", "dnd", val)
+        if (val) {
+            // Quiet any currently floating toasts when DND turns on
+            root.notifications = root.notifications.map(e => Object.assign({}, e, { toastActive: false }))
+        }
+    }
+
+    function _urgencyName(u) {
+        if (u === NotificationUrgency.Critical) return "critical"
+        if (u === NotificationUrgency.Low) return "low"
+        return "normal"
+    }
+
+    function dismissToast(id) {
+        const list = root.notifications
+        let changed = false
+        const next = list.map(e => {
+            if (e.id === id && e.toastActive) {
+                changed = true
+                return Object.assign({}, e, { toastActive: false })
+            }
+            return e
+        })
+        if (changed) root.notifications = next
+    }
+
+    function dismiss(id) {
+        const key = String(id)
+        const live = root._liveMap[key]
+        if (live) {
+            delete root._liveMap[key]
+            try { live.dismiss() } catch (e) {}
+        }
+        root.notifications = root.notifications.map(e =>
+            e.id === id ? Object.assign({}, e, { dismissed: true, toastActive: false }) : e
+        )
+    }
+
+    function dismissAll() {
+        const map = root._liveMap
+        root._liveMap = ({})
+        for (const k in map) {
+            try { map[k].dismiss() } catch (e) {}
+        }
+        root.notifications = []
+    }
+
+    function invokeAction(id, actionId) {
+        const live = root._liveMap[String(id)]
+        if (live && live.actions) {
+            for (let i = 0; i < live.actions.length; i++) {
+                const act = live.actions[i]
+                if (act && act.identifier === actionId) {
+                    try { act.invoke() } catch (e) {}
+                    break
+                }
+            }
+        }
+        dismissToast(id)
+    }
+
+    function formatTime(ts) {
+        const d = new Date(ts)
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+    }
+
+    NotificationServer {
+        id: server
+        bodySupported: true
+        actionsSupported: true
+        persistenceSupported: true
+        imageSupported: true
+        keepOnReload: false
+
+        onNotification: (n) => {
+            if (!n) return
+            n.tracked = true
+
+            const acts = []
+            if (n.actions) {
+                for (let i = 0; i < n.actions.length; i++) {
+                    const a = n.actions[i]
+                    if (a) acts.push({ id: String(a.identifier || ""), label: String(a.text || a.identifier || "ACTION") })
+                }
+            }
+
+            const entry = {
+                id: n.id,
+                appName: String(n.appName || "SYSTEM"),
+                summary: String(n.summary || ""),
+                body: String(n.body || ""),
+                urgency: root._urgencyName(n.urgency),
+                timestamp: Date.now(),
+                actions: acts,
+                image: String(n.image || ""),
+                appIcon: String(n.appIcon || ""),
+                dismissed: false,
+                toastActive: !root.dnd
+            }
+
+            const map = Object.assign({}, root._liveMap)
+            map[String(n.id)] = n
+            root._liveMap = map
+
+            // Replace existing id if updated, prepend newest, cap at maxEntries
+            const filtered = root.notifications.filter(e => e.id !== n.id)
+            filtered.unshift(entry)
+            if (filtered.length > root.maxEntries) {
+                const dropped = filtered.splice(root.maxEntries)
+                for (let i = 0; i < dropped.length; i++) {
+                    delete root._liveMap[String(dropped[i].id)]
+                }
+            }
+            root.notifications = filtered
+        }
+    }
+}
