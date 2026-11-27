@@ -109,7 +109,7 @@ Scope {
         visible: root.toastVisible
         screen: root.screenNow
         anchors { bottom: true; right: true }
-        margins { bottom: 26; right: 16 }
+        margins { bottom: ShellState.bottomBarReservedHeight + 18; right: 16 }
         implicitWidth: 340
         implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
         exclusiveZone: 0

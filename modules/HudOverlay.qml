@@ -38,14 +38,8 @@ PanelWindow {
         return ""
     }
 
-    readonly property real topClearance: {
-        const b = ShellState.bar("top")
-        const h = b.height || 36
-        const g = (b.shape === "full") ? 0 : (b.gapsOut !== undefined ? b.gapsOut : 16)
-        const nd = (b.shape === "notch" && b.notches)
-                 ? b.notches.reduce((m, n) => Math.max(m, n.depth || 0), 0) : 0
-        return Math.round(h + g + nd + 8)
-    }
+    readonly property real topClearance: ShellState.topBarReservedHeight + 8
+    readonly property real bottomClearance: ShellState.bottomBarReservedHeight > 0 ? (ShellState.bottomBarReservedHeight + 6) : 22
 
     visible: shown
     anchors { top: true; bottom: true; left: true; right: true }
@@ -167,7 +161,7 @@ PanelWindow {
             x: 2
             y: win.topClearance
             width: 22
-            height: Math.max(100, Math.round(win.height - win.topClearance - 22))
+            height: Math.max(100, Math.round(win.height - win.topClearance - win.bottomClearance))
 
             Rectangle {
                 anchors.fill: parent
@@ -263,7 +257,7 @@ PanelWindow {
             anchors.rightMargin: 2
             y: win.topClearance
             width: 22
-            height: Math.max(100, Math.round(win.height - win.topClearance - 22))
+            height: Math.max(100, Math.round(win.height - win.topClearance - win.bottomClearance))
 
             Rectangle {
                 anchors.fill: parent
@@ -356,9 +350,10 @@ PanelWindow {
             }
         }
 
-        // ── 4. Slim 16px Bottom Margin Strip ────────────────────────────────────────────────────────
+        // ── 4. Slim 16px Bottom Margin Strip (hidden when Bottom Bar owns the bottom edge) ──────────
         Item {
             id: bottomStrip
+            visible: ShellState.bottomBarReservedHeight <= 0
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom

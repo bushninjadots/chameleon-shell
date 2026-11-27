@@ -57,11 +57,17 @@ Singleton {
     }
     function setBlur(on) { blurEnabled = on; setOptions({ "decoration:blur:enabled": on }) }
 
-    // MAX HUD: windows stop short of the side rails / bottom strip. Remembers the gaps it replaced.
+    // MAX HUD / docked-perimeter: windows stop short of the side rails / bottom strip.
+    // Writes reserved margins atomically to chameleon-runtime.lua so hyprctl reload preserves them,
+    // and cleanly restores savedGaps when turned off.
     property var savedGaps: null
     function hudGaps(on) {
-        if (on) { gapsQuery.running = true }          // read current gaps, then widen (see below)
-        else if (savedGaps) { setOptions({ "general:gaps_out": savedGaps }); savedGaps = null }
+        if (on) { gapsQuery.running = true }
+        else if (savedGaps) {
+            setOptions({ "general:gaps_out": savedGaps })
+            persist({ "general:gaps_out": savedGaps })
+            savedGaps = null
+        }
     }
     Process {
         id: gapsQuery
@@ -72,7 +78,10 @@ Singleton {
                 try { const j = JSON.parse(text); g = String(j.css || j.custom || j.int).trim().split(/\s+/).map(Number) } catch (e) {}
                 if (g.length === 1) g = [g[0], g[0], g[0], g[0]]
                 if (!root.savedGaps) root.savedGaps = { top: g[0], right: g[1], bottom: g[2], left: g[3] }
-                root.setOptions({ "general:gaps_out": { top: g[0], right: Math.max(g[1], 28), bottom: Math.max(g[2], 20), left: Math.max(g[3], 28) } })
+                const botMin = ShellState.bottomBarReservedHeight > 0 ? Math.max(g[2], 14) : Math.max(g[2], 22)
+                const reserved = { top: g[0], right: Math.max(g[1], 28), bottom: botMin, left: Math.max(g[3], 28) }
+                root.setOptions({ "general:gaps_out": reserved })
+                root.persist({ "general:gaps_out": reserved })
             }
         }
     }

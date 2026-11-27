@@ -20,6 +20,7 @@ PanelWindow {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     anchors { left: true; right: true; bottom: true }
+    margins.bottom: ShellState.bottomBarReservedHeight + 4
     implicitHeight: 132
     exclusiveZone: 0
     color: "transparent"

@@ -3,11 +3,10 @@ import QtQuick.Shapes
 import qs.services
 import "Geometry.js" as G
 
-// AdaptiveContainer — every bar, island, drawer and panel is drawn by this one parametric shape.
+// AdaptiveContainer — every bar, island, drawer, window frame and HUD card is drawn by this one parametric shape.
 //
-// Set the shape directly (radius, chamfer, corners, notches) or let it inherit from ShellState by
-// setting barId (+ moduleKey for a per-module override). Children go in `content` area = the body
-// (notch tabs extend below/above it; put things into a tab with `tabAt(i)`).
+// Set the shape directly (radius, chamfer, corners, notches, skewAngle, shapeOverride, edge) or let it inherit
+// from ShellState by setting barId (+ moduleKey for a per-module override).
 Item {
     id: root
 
@@ -21,17 +20,28 @@ Item {
     }
 
     // ── shape ──
+    property string edge: "top"                          // "top" | "bottom" (inverts notches upward on bottom)
+    property string shapeOverride: inh("shapeOverride", "inherit")  // inherit | pill | chamfer | square | parallelogram
     property real radius: inh("cornerRadius", 8)
     property real chamfer: inh("chamferSize", 0)
     property real chamferAngle: inh("chamferAngle", 45)
-    property var corners: null          // { tl:{radius,chamfer}, … } per-corner overrides
-    property var notches: []            // see Geometry.js
+    property real skewAngle: inh("skewAngle", 0)
+    property var corners: null                           // { tl:{radius,chamfer}, … } per-corner overrides
+    property var notches: []                             // see Geometry.js
     property real bodyHeight: height - topDepth - bottomDepth
 
+    readonly property real effRadius: shapeOverride === "pill" ? 999
+                                    : (shapeOverride === "square" || shapeOverride === "chamfer" || shapeOverride === "parallelogram") ? 0
+                                    : radius
+    readonly property real effChamfer: shapeOverride === "chamfer" ? Math.max(8, chamfer)
+                                     : (shapeOverride === "pill" || shapeOverride === "square" || shapeOverride === "parallelogram") ? 0
+                                     : chamfer
+    readonly property real effSkew: shapeOverride === "parallelogram" ? (skewAngle !== 0 ? skewAngle : -16)
+                                  : (shapeOverride === "inherit" ? skewAngle : 0)
+
     // ── surface ──
-    // fill:   solid | glass (frosted: translucent + top sheen; real blur via the Hyprland layer rule) |
-    //         gradient (surface → base) | tinted (signal-tinted base) | none
-    // border: hairline | double-bevel | brackets | accent (signal line) | glow (signal + soft halo) | dashed | none
+    // fill:   solid | glass | gradient | tinted | none
+    // border: hairline | double-bevel | brackets | stepped | accent | glow | dashed | none
     property string fillMode: inh("fill", "solid")
     property string borderMode: inh("border", "hairline")
     property string accentName: inh("accent", "")
@@ -46,19 +56,23 @@ Item {
     property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.hairline) : Theme.hairline
     property color bracketColor: borderColorName ? Theme.namedColor(borderColorName, resolvedAccent) : resolvedAccent
     property real bracketSize: Math.min(16, width / 4, height / 3)
-    property bool selected: false        // selection = solid vermilion outline (never a warning look)
-    readonly property bool lineBorder: ["hairline", "double-bevel", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
+    property bool selected: false
+    readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
         : borderColorName ? Theme.namedColor(borderColorName, resolvedAccent)
         : (borderMode === "accent" || borderMode === "glow" ? resolvedAccent : strokeColor)
 
-    readonly property real topDepth: G.maxDepth(width, notches, "top")
-    readonly property real bottomDepth: G.maxDepth(width, notches, "bottom")
+    readonly property bool invertNotches: edge === "bottom"
+    readonly property real topDepth: G.maxDepth(width, notches, "top", invertNotches)
+    readonly property real bottomDepth: G.maxDepth(width, notches, "bottom", invertNotches)
     readonly property alias body: bodyItem
     default property alias content: bodyItem.data
 
-    readonly property var shapeOpts: ({ radius: radius, chamfer: chamfer, chamferAngle: chamferAngle,
-                                        corners: corners, notches: notches })
+    readonly property var shapeOpts: ({
+        radius: effRadius, chamfer: effChamfer, chamferAngle: chamferAngle,
+        skewAngle: effSkew, corners: corners, notches: notches,
+        edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped"
+    })
     function pathFor(inset) { return G.path(width, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
 
     Shape {
@@ -82,27 +96,48 @@ Item {
             fillColor: root.fillMode === "gradient" ? "transparent" : root.fillColor
             fillGradient: root.fillMode === "gradient" ? grad : null
             strokeColor: (root.selected || (root.lineBorder && root.borderSize > 0)) ? root.lineColor : "transparent"
-            strokeWidth: root.selected ? Math.max(1, root.borderSize) : root.borderSize
+            strokeWidth: root.selected ? Math.max(1, root.borderSize)
+                       : (root.borderMode === "double-bevel" ? Math.max(1.5, root.borderSize) : root.borderSize)
             strokeStyle: root.borderMode === "dashed" && !root.selected ? ShapePath.DashLine : ShapePath.SolidLine
             dashPattern: [4, 3]
             joinStyle: ShapePath.MiterJoin
             PathSvg { path: root.pathFor(root.borderSize / 2) }
         }
-        // glass sheen: a soft highlight fading down from the top edge
+        // glass sheen
         ShapePath {
             strokeColor: "transparent"
             fillColor: "transparent"
             fillGradient: root.fillMode === "glass" ? sheen : null
             PathSvg { path: root.fillMode === "glass" ? root.pathFor(root.borderSize + 0.5) : "" }
         }
-        // double-bevel: a second hairline inset cleanly inside the outer stroke
+        // double-bevel: inner 1px hairline inset by (borderSize + 3)px
         ShapePath {
             fillColor: "transparent"
-            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 ? root.lineColor : "transparent"
-            strokeWidth: Math.max(1, root.borderSize)
-            PathSvg { path: root.borderMode === "double-bevel" ? root.pathFor(Math.max(1, root.borderSize) + 3) : "" }
+            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 ? Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.72) : "transparent"
+            strokeWidth: 1
+            PathSvg { path: root.borderMode === "double-bevel" ? root.pathFor(Math.max(1, root.borderSize) + 3.5) : "" }
+        }
+        // double-bevel: 45° corner bridge ticks linking outer & inner bevels
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.resolvedAccent : "transparent"
+            strokeWidth: 1
+            PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, Math.max(1, root.borderSize) + 3.5, root.shapeOpts) : "" }
         }
     }
+
+    // Stepped industrial accent hazard strip along top center recessed bay
+    HazardBar {
+        visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24
+        x: Math.round((root.width - width) * 0.5)
+        y: root.topDepth + 1
+        width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))
+        height: 3
+        stripeWidth: 3; stripeGap: 3
+        variant: "signal"
+        intensity: 0.8
+    }
+
     LinearGradient {
         id: grad
         x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + root.bodyHeight
@@ -126,7 +161,7 @@ Item {
         height: root.bodyHeight + 4
         bracketSize: root.bracketSize
         strokeWidth: Math.max(1, root.borderSize)
-        chamfer: root.chamfer > 0 ? Math.min(root.chamfer, root.bracketSize * 0.45) : 0
+        chamfer: root.effChamfer > 0 ? Math.min(root.effChamfer, root.bracketSize * 0.45) : 0
         chamferAngle: root.chamferAngle
         color: root.bracketColor
     }

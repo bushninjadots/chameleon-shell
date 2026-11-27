@@ -1,0 +1,18 @@
+{
+  "showGrid": true,
+  "showCrosshairs": true,
+  "showTopLeft": true,
+  "showTopRight": true,
+  "showBottomLeft": true,
+  "showBottomRight": true,
+  "showRuler": true,
+  "stampStyle": "code128",
+  "customLabel": "CHAMELEON // 01",
+  "scale": 1.0,
+  "offsets": {
+    "topLeft": { "dx": 0, "dy": 0 },
+    "topRight": { "dx": 0, "dy": 0 },
+    "bottomLeft": { "dx": 0, "dy": 0 },
+    "bottomRight": { "dx": 0, "dy": 0 }
+  }
+}

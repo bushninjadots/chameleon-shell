@@ -23,7 +23,16 @@
     "windowFocus": {
       "mode": "clamps",
       "padding": 6
-    }
+    },
+    "frame": {
+      "activeFrameMode": "brackets",
+      "unfocusedFrameMode": "ticks",
+      "linkFrameGeometry": true,
+      "showFrameTab": true,
+      "frameTabStyle": "clipped",
+      "showFrameCoords": true
+    },
+    "hudLayout": "docked-perimeter"
   },
   "layout": {
     "bars": {
@@ -73,6 +82,27 @@
           "settings"
         ],
         "unused": []
+      },
+      "bottom": {
+        "enabled": true,
+        "edge": "bottom",
+        "mode": "dock",
+        "attach": "flush",
+        "height": 34,
+        "gapsOut": 0,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "left": [
+          "sysstatus"
+        ],
+        "center": [
+          "visualizer"
+        ],
+        "right": [
+          "cpumeter",
+          "memmeter",
+          "barcode"
+        ]
       }
     },
     "moduleOverrides": {}

@@ -24,7 +24,16 @@
     "windowFocus": {
       "mode": "hairline",
       "padding": 6
-    }
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "linkFrameGeometry": true,
+      "showFrameTab": true,
+      "frameTabStyle": "minimal",
+      "showFrameCoords": false
+    },
+    "hudLayout": "overlay"
   },
   "layout": {
     "bars": {
@@ -58,6 +67,13 @@
           "volume"
         ],
         "unused": []
+      },
+      "bottom": {
+        "enabled": true,
+        "edge": "bottom",
+        "mode": "ruler",
+        "height": 22,
+        "exclusiveZone": true
       }
     },
     "moduleOverrides": {}

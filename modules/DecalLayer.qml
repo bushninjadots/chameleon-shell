@@ -21,15 +21,11 @@ PanelWindow {
         const v = ShellState.barValue("top", "hazardIntensity")
         return v === undefined ? 1.0 : Math.max(0, Math.min(1, Number(v)))
     }
+    readonly property var dcfg: ShellState.decals || {}
+    readonly property real dScale: Math.max(0.7, Math.min(1.5, Number(dcfg.scale) || 1.0))
     readonly property var mon: Hyprland.monitorFor(screen)
-    readonly property real topClearance: {
-        const b = ShellState.bar("top")
-        const h = b.height || 36
-        const g = (b.shape === "full") ? 0 : (b.gapsOut !== undefined ? b.gapsOut : 16)
-        const nd = (b.shape === "notch" && b.notches)
-                 ? b.notches.reduce((m, n) => Math.max(m, n.depth || 0), 0) : 0
-        return Math.round(h + g + nd + 14)
-    }
+    readonly property real topClearance: ShellState.topBarReservedHeight + 12
+    readonly property real bottomClearance: ShellState.bottomBarReservedHeight + 8
 
     visible: shown
     anchors { top: true; bottom: true; left: true; right: true }
@@ -94,6 +90,7 @@ PanelWindow {
 
         // ── 1. Faint 64px alignment grid + crosshairs + edge ticks ──────────────────────────────────
         Shape {
+            visible: win.dcfg.showGrid !== false
             anchors.fill: parent
             opacity: 0.24
             preferredRendererType: Shape.CurveRenderer
@@ -119,6 +116,7 @@ PanelWindow {
         }
 
         Shape {
+            visible: win.dcfg.showCrosshairs !== false
             anchors.fill: parent
             opacity: 0.5
             preferredRendererType: Shape.CurveRenderer
@@ -162,9 +160,11 @@ PanelWindow {
         // ── 2. Compact top-left cluster (~40% smaller) ──────────────────────────────────────────────
         Item {
             id: topLeftCluster
-            visible: !win.collidesHudFrame(x, y, width, height)
-            x: Math.round(win.sideInset)
-            y: win.topClearance
+            visible: win.dcfg.showTopLeft !== false && !win.collidesHudFrame(x, y, width, height)
+            x: Math.round(win.sideInset + (((win.dcfg.offsets || {}).topLeft || {}).dx || 0))
+            y: Math.round(win.topClearance + (((win.dcfg.offsets || {}).topLeft || {}).dy || 0))
+            scale: win.dScale
+            transformOrigin: Item.TopLeft
             width: 144
             height: tlCol.implicitHeight + 12
 
@@ -242,10 +242,12 @@ PanelWindow {
         // ── 3. Compact top-right cluster (~40% smaller) ─────────────────────────────────────────────
         Item {
             id: topRightCluster
-            visible: !win.collidesHudFrame(x, y, width, height)
+            visible: win.dcfg.showTopRight !== false && !win.collidesHudFrame(x, y, width, height)
             anchors.right: parent.right
-            anchors.rightMargin: Math.round(win.sideInset)
-            y: win.topClearance
+            anchors.rightMargin: Math.round(win.sideInset - (((win.dcfg.offsets || {}).topRight || {}).dx || 0))
+            y: Math.round(win.topClearance + (((win.dcfg.offsets || {}).topRight || {}).dy || 0))
+            scale: win.dScale
+            transformOrigin: Item.TopRight
             width: 144
             height: trCol.implicitHeight + 12
 
@@ -311,10 +313,12 @@ PanelWindow {
         // ── 4. Compact bottom-left chassis card ─────────────────────────────────────────────────────
         Rectangle {
             id: bottomLeftCard
-            visible: !win.collidesHudFrame(x, y, width, height)
-            x: Math.round(win.sideInset)
+            visible: win.dcfg.showBottomLeft !== false && !win.collidesHudFrame(x, y, width, height)
+            x: Math.round(win.sideInset + (((win.dcfg.offsets || {}).bottomLeft || {}).dx || 0))
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 24
+            anchors.bottomMargin: Math.round(win.bottomClearance + 16 - (((win.dcfg.offsets || {}).bottomLeft || {}).dy || 0))
+            scale: win.dScale
+            transformOrigin: Item.BottomLeft
             width: Math.min(240, Math.round(blCol.implicitWidth) + 16)
             height: blCol.implicitHeight + 10
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
@@ -345,16 +349,20 @@ PanelWindow {
         // ── 5. Compact bottom-right barcode + coordinate tag ────────────────────────────────────────
         Column {
             id: bottomRightCluster
-            visible: !win.collidesHudFrame(x, y, width, height)
+            visible: win.dcfg.showBottomRight !== false && !win.collidesHudFrame(x, y, width, height)
             anchors.right: parent.right
-            anchors.rightMargin: Math.round(win.sideInset)
+            anchors.rightMargin: Math.round(win.sideInset - (((win.dcfg.offsets || {}).bottomRight || {}).dx || 0))
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 24
+            anchors.bottomMargin: Math.round(win.bottomClearance + 16 - (((win.dcfg.offsets || {}).bottomRight || {}).dy || 0))
+            scale: win.dScale
+            transformOrigin: Item.BottomRight
             spacing: 3
 
             BarcodeStamp {
                 anchors.right: parent.right
-                width: 68
+                width: 84
+                stampStyle: win.dcfg.stampStyle || "code128"
+                customLabel: win.dcfg.customLabel || ""
                 label: "DISP // " + Math.round(win.width) + "×" + Math.round(win.height)
                 barColor: Theme.textSecondary
                 mutedBarColor: Theme.muted
@@ -380,10 +388,10 @@ PanelWindow {
             }
         }
 
-        // ── 6. Compact 16px bottom calibration ruler (hidden when hudMax owns bottom edge) ──────────
+        // ── 6. Compact 16px bottom calibration ruler (hidden when hudMax or BottomBar owns bottom edge)
         Item {
             id: bottomRuler
-            visible: !win.hudMax
+            visible: !win.hudMax && ShellState.bottomBarReservedHeight <= 0 && win.dcfg.showRuler !== false
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom

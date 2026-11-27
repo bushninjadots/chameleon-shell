@@ -12,6 +12,8 @@ Module {
     BarcodeStamp {
         id: stamp
         anchors.verticalCenter: parent.verticalCenter
+        stampStyle: (ShellState.decals && ShellState.decals.stampStyle) || "code128"
+        customLabel: (ShellState.decals && ShellState.decals.customLabel) || ""
         showLabel: root.density !== "icon"
         barHeight: root.density === "icon" ? 10 : 12
         accentColor: root.accentColor

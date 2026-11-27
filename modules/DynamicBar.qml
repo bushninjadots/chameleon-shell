@@ -3,37 +3,50 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 
-// DynamicBar — one top bar per screen, in any topology:
-//   islands   three separate boxes (Left / Center / Right)            ← minimal preset (Figma slice 01)
-//   frameless same positions, no backgrounds
-//   pill      one inset box
-//   notch     one inset box with tabs hanging below (layout.notches)  ← cockpit preset (Figma slice 06)
-//   full      edge-to-edge strip
-// Everything reads ShellState live, so a change in SYS.CFG reshapes the bar on the next frame.
+// DynamicBar — dual-edge parametric bar ("top" or "bottom") in any topology:
+//   top:    islands | frameless | pill | notch | full  (+ floating / flush / center-flush + per-module split)
+//   bottom: off (unmapped) | ruler (22px whisper calibration strip) | islands | dock | notched (upward mirrored notches)
 PanelWindow {
     id: win
 
     property string barId: "top"
+    property string edge: barId === "bottom" ? "bottom" : "top"
+    readonly property bool isBottom: edge === "bottom"
     readonly property var cfg: ShellState.bar(barId)
+    readonly property string barMode: cfg.mode || (isBottom ? "off" : "normal")
+    readonly property bool isRuler: isBottom && barMode === "ruler"
+    readonly property bool activeBar: cfg.enabled !== false && (!isBottom || barMode !== "off")
+
     readonly property string outputName: screen ? screen.name : ""
     readonly property var sp: ShellState.screenProfile(outputName)
-    readonly property string shape: sp.barShape || cfg.shape || "islands"
-    // Edge attachment freedom for any layout: "floating" | "flush" | "center-flush"
+    readonly property string shape: {
+        if (isBottom) {
+            if (barMode === "dock") return "full"
+            if (barMode === "notched") return "notch"
+            if (barMode === "islands") return "islands"
+            return cfg.shape || "islands"
+        }
+        return sp.barShape || cfg.shape || "islands"
+    }
     readonly property string attach: cfg.attach || (shape === "full" ? "flush" : "floating")
     readonly property bool centerFlush: attach === "center-flush"
-    readonly property bool single: !centerFlush && (shape === "pill" || shape === "notch" || shape === "full")
-    readonly property real rawInset: cfg.gapsOut !== undefined ? cfg.gapsOut : 6
+    readonly property bool single: !isRuler && !centerFlush && (shape === "pill" || shape === "notch" || shape === "full")
+    readonly property real rawInset: cfg.gapsOut !== undefined ? Number(cfg.gapsOut) : 6
     readonly property real inset: (shape === "full" && attach === "flush") ? 0 : rawInset
-    readonly property real islandGap: cfg.islandGap !== undefined ? cfg.islandGap : 8
-    readonly property real topGap: attach === "flush" ? 0 : inset
-    readonly property real barH: cfg.height || 30
+    readonly property real islandGap: cfg.islandGap !== undefined ? Number(cfg.islandGap) : 8
+    readonly property real edgeGap: (isRuler || attach === "flush") ? 0 : inset
+    readonly property real barH: isRuler ? Math.min(28, Number(cfg.height) > 0 ? Number(cfg.height) : 22)
+                               : (isBottom && barMode === "dock" ? (Number(cfg.height) >= 26 ? Number(cfg.height) : 36) : (Number(cfg.height) || 30))
     readonly property var notchList: (single && shape === "notch") ? (cfg.notches || []) : []
-    readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, n.depth || 0), 0)
-    readonly property var flatTopCorners: ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
+    readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+    readonly property var flatEdgeCorners: isBottom
+        ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
+        : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
     readonly property string density: ShellState.barValue(barId, "density") || "compact"
 
     function modOv(section, key) {
@@ -43,21 +56,19 @@ PanelWindow {
         const ov = modOv(section, key)
         return ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
     }
-    readonly property bool hasExtendedChild: centerFlush || ["left", "center", "right"].some(s => (cfg[s] || []).some(k => {
+    readonly property bool hasExtendedChild: !isRuler && (centerFlush || ["left", "center", "right"].some(s => (cfg[s] || []).some(k => {
         const ov = modOv(s, k)
         return ov.attach === "floating" || ov.attach === "notch"
-    }))
-    readonly property real effectiveExtraH: (topGap === 0 && hasExtendedChild) ? rawInset : 0
+    })))
+    readonly property real effectiveExtraH: (edgeGap === 0 && hasExtendedChild) ? rawInset : 0
 
     property bool drawerOpen: false
-    // the drawer loads only while open, by URL so a broken service can't take down the bar
     Loader {
         id: drawer
         onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: drawer failed to load"); win.drawerOpen = false }
     }
     onDrawerOpenChanged: { if (drawerOpen) { connOpen = false; mixerOpen = false } drawerOpen ? drawer.setSource("TacticalIsland.qml", { bar: win }) : drawer.source = "" }
 
-    // Antigravity's drawers (CHAM-9 / CHAM-10): NET opens connections, VOL opens the mixer. One drawer at a time.
     property bool connOpen: false
     property bool mixerOpen: false
     Loader { id: connLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: connections drawer failed"); win.connOpen = false } }
@@ -68,22 +79,28 @@ PanelWindow {
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
 
-    visible: cfg.enabled !== false
-    anchors { top: true; left: true; right: true }
-    implicitHeight: topGap + barH + effectiveExtraH + notchDepth + 2 + (Ui.editMode ? 30 : 0)
-    exclusiveZone: cfg.exclusiveZone === false ? 0 : topGap + barH + effectiveExtraH
+    visible: activeBar
+    anchors {
+        top: !isBottom
+        bottom: isBottom
+        left: true
+        right: true
+    }
+    implicitHeight: isRuler ? barH : (edgeGap + barH + effectiveExtraH + notchDepth + 2 + (!isBottom && Ui.editMode ? 30 : 0))
+    exclusiveZone: (!activeBar || cfg.exclusiveZone === false) ? 0 : (isRuler ? barH : edgeGap + barH + effectiveExtraH)
     color: "transparent"
-    WlrLayershell.namespace: "chameleon-bar"
+    WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
 
-    // only the drawn boxes take input; the rest of the strip is click-through (whole strip in edit mode)
+    // only the drawn boxes take input; the rest of the strip is click-through (whole strip in edit mode on top bar)
     property Region normalMask: Region {
-        Region { item: win.single ? singleBox : null }
-        Region { item: win.single ? null : leftBox }
-        Region { item: win.single ? null : centerBox }
-        Region { item: win.single ? null : rightBox }
+        Region { item: win.isRuler ? rulerBar : null }
+        Region { item: !win.isRuler && win.single ? singleBox : null }
+        Region { item: !win.isRuler && !win.single ? leftBox : null }
+        Region { item: !win.isRuler && !win.single ? centerBox : null }
+        Region { item: !win.isRuler && !win.single ? rightBox : null }
     }
-    mask: Ui.editMode ? null : normalMask
+    mask: (!isBottom && Ui.editMode) ? null : normalMask
 
     // ── edit mode: move a module (keeps its per-module overrides by renaming the override key) ──
     function sectionItem(name) {
@@ -139,7 +156,7 @@ PanelWindow {
         workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
         volume: "bar/VolumeModule.qml", sysstatus: "bar/SysStatusModule.qml", cpumem: "bar/CpuMemModule.qml",
         settings: "bar/SettingsModule.qml",
-        cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",     // Antigravity (CHAM-7)
+        cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
         visualizer: "bar/VisualizerModule.qml",
         notifications: "bar/NotificationsModule.qml"
@@ -157,12 +174,13 @@ PanelWindow {
         readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
         readonly property bool isSplit: ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
         readonly property string modAttach: (ov.attach && ov.attach !== "inherit") ? ov.attach : "floating"
-        readonly property bool modDockedTop: inSingleBar && isSplit && (modAttach === "flush" || modAttach === "notch")
+        readonly property bool modDockedEdge: inSingleBar && isSplit && (modAttach === "flush" || modAttach === "notch")
         readonly property bool modNotch: inSingleBar && isSplit && modAttach === "notch"
-        readonly property bool boxed: !insideSplitIsland && (isSplit || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "opacity"].some(k => ov[k] !== undefined))
+        readonly property bool hasShapeOv: Boolean(ov.shapeOverride && ov.shapeOverride !== "inherit")
+        readonly property bool boxed: !insideSplitIsland && (isSplit || hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => ov[k] !== undefined))
         readonly property string dens: ov.density || win.density
-        readonly property real pad: boxed ? 8 : 0
-        readonly property real handleW: Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
+        readonly property real pad: boxed ? (ov.shapeOverride === "parallelogram" ? 12 : 8) : 0
+        readonly property real handleW: !win.isBottom && Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
         readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === moduleKey && Ui.selected.barId === win.barId
         opacity: win.dragKey === key ? 0.35 : 1
         implicitWidth: (loader.item ? loader.item.implicitWidth : 0) + pad * 2 + handleW
@@ -170,13 +188,16 @@ PanelWindow {
 
         AdaptiveContainer {
             visible: slot.boxed
+            edge: win.edge
             x: 0
-            y: slot.modDockedTop ? -((win.barH - slot.height) / 2 + (win.attach === "flush" ? 0 : win.inset)) : 0
+            y: slot.modDockedEdge
+                ? (win.isBottom ? 0 : -((win.barH - slot.height) / 2 + (win.attach === "flush" ? 0 : win.inset)))
+                : 0
             width: slot.width
-            height: slot.modNotch ? (win.barH + win.rawInset) : (slot.modDockedTop ? win.barH : slot.height)
+            height: slot.modNotch ? (win.barH + win.rawInset) : (slot.modDockedEdge ? win.barH : slot.height)
             barId: win.barId
             moduleKey: slot.moduleKey
-            corners: slot.modDockedTop ? win.flatTopCorners : null
+            corners: slot.modDockedEdge ? win.flatEdgeCorners : null
             chamfer: (slot.modNotch && slot.ov.chamferSize === undefined && slot.ov.cornerRadius === undefined) ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
         }
         Text {
@@ -202,12 +223,12 @@ PanelWindow {
                 item.density = Qt.binding(() => slot.dens)
                 item.accentName = Qt.binding(() => slot.ov.accent || "")
                 item.textRole = Qt.binding(() => slot.ov.textColor || "")
+                item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
             }
         }
-        // edit mode: tap = select (opens the inspector), drag = move between Left / Center / Right
         MouseArea {
             anchors.fill: parent; anchors.margins: -4
-            visible: Ui.editMode && slot.handleW > 0
+            visible: !win.isBottom && Ui.editMode && slot.handleW > 0
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             property bool moved: false
             property real sx: 0
@@ -227,7 +248,7 @@ PanelWindow {
         }
     }
 
-    // ── a section = a row of modules; spreads them out when its box is wider than its content
+    // ── a section = a row of modules ──
     component Section: Row {
         id: sec
         required property string name
@@ -256,6 +277,90 @@ PanelWindow {
         }
     }
 
+    // ── BOTTOM RULER MODE (Whisper 22px vernier calibration strip) ──────────────────────────────
+    Item {
+        id: rulerBar
+        visible: win.isRuler
+        anchors.fill: parent
+        readonly property var mon: win.screen ? Hyprland.monitorFor(win.screen) : null
+
+        Rectangle { anchors.fill: parent; color: Theme.hudScrim }
+
+        // Continuous 1px top hairline + vernier calibration ticks + corner L-brackets
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Theme.hudHairline
+                strokeWidth: 1
+                PathSvg {
+                    path: {
+                        const w = Math.round(rulerBar.width)
+                        const h = Math.round(rulerBar.height)
+                        if (w <= 0 || h <= 0) return ""
+                        const parts = ["M0,0.5H" + w]
+                        for (let x = 0; x <= w; x += 16) {
+                            const major = (x % 64 === 0)
+                            parts.push("M" + (x + 0.5) + ",0.5V" + (major ? 6 : 3))
+                        }
+                        // Left & right corner L-brackets
+                        parts.push("M4.5," + (h - 9) + "V" + (h - 2.5) + "H13")
+                        parts.push("M" + (w - 13) + "," + (h - 2.5) + "H" + (w - 4.5) + "V" + (h - 9))
+                        return parts.join("")
+                    }
+                }
+            }
+        }
+
+        // Left: HORIZON // 1PX
+        Row {
+            anchors.left: parent.left; anchors.leftMargin: 16
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+            spacing: 10
+            Text { text: "HORIZON // 1PX"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7 }
+            Text { text: (win.screen ? win.screen.name : "OUT") + "  ·  " + Math.round(win.width) + "×" + Math.round(win.height); color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs }
+        }
+
+        // Center: compact pill inheriting top bar's chamfer / radius
+        AdaptiveContainer {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 2
+            barId: "top"
+            edge: "bottom"
+            width: rulerCtr.implicitWidth + 18
+            height: 16
+            radius: Math.min(inh("cornerRadius", 4), 8)
+            chamfer: Math.min(inh("chamferSize", 0), 5)
+            panelOpacity: 0.78
+            Row {
+                id: rulerCtr
+                anchors.centerIn: parent
+                spacing: 8
+                Text { text: (ShellState.bar("top").shape || "islands").toUpperCase(); color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { text: "//"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { text: "WS " + (rulerBar.mon && rulerBar.mon.activeWorkspace ? rulerBar.mon.activeWorkspace.id : 1); color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+            }
+        }
+
+        // Right: SYS.DIAGNOSTIC + live XP / Y coordinates
+        Row {
+            anchors.right: parent.right; anchors.rightMargin: 16
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+            spacing: 10
+            Text {
+                text: NetworkService.connected ? "SYS.DIAGNOSTIC" : "[!] NET // OFFLINE"
+                color: NetworkService.connected ? Theme.nominal : Theme.warning
+                font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7
+            }
+            Text {
+                text: "XP " + (rulerBar.mon ? Math.round(rulerBar.mon.x) : 0) + " / Y " + Math.round(win.height)
+                color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+            }
+        }
+    }
+
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     readonly property real pad: 10
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
@@ -277,16 +382,16 @@ PanelWindow {
                     grp.keys.push(k)
                 }
             }
-            if (out.length === 0 && Ui.editMode) out.push({ split: false, key: "", keys: [] })
+            if (out.length === 0 && !win.isBottom && Ui.editMode) out.push({ split: false, key: "", keys: [] })
             return JSON.stringify(out)
         }
         on_ClusterJsonChanged: clusters = JSON.parse(_clusterJson)
         Component.onCompleted: clusters = JSON.parse(_clusterJson)
 
-        visible: !win.single && ((win.cfg[name] || []).length > 0 || Ui.editMode)
-        y: 0
+        visible: !win.isRuler && !win.single && ((win.cfg[name] || []).length > 0 || (!win.isBottom && Ui.editMode))
+        y: win.isBottom ? (win.height - height) : 0
         height: win.barH + win.rawInset
-        width: Math.max((clusters.length <= 1 ? (win.minW[name] || 0) : 0), clusterRow.implicitWidth, (Ui.editMode ? 72 : 0))
+        width: Math.max((clusters.length <= 1 ? (win.minW[name] || 0) : 0), clusterRow.implicitWidth, (!win.isBottom && Ui.editMode ? 72 : 0))
 
         Row {
             id: clusterRow
@@ -309,20 +414,24 @@ PanelWindow {
                         if (win.attach === "flush") return "flush"
                         return "floating"
                     }
-                    readonly property bool dockedTop: effAttach === "flush" || effAttach === "notch"
+                    readonly property bool dockedEdge: effAttach === "flush" || effAttach === "notch"
                     readonly property bool isNotch: effAttach === "notch"
-                    readonly property real modPad: (isSplit && ov.padX !== undefined) ? Number(ov.padX) : win.pad
+                    readonly property real modPad: (isSplit && ov.padX !== undefined) ? Number(ov.padX)
+                                                 : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad)
 
+                    edge: win.edge
                     barId: win.barId
                     moduleKey: isSplit ? splitMk : ""
-                    y: dockedTop ? 0 : win.rawInset
                     height: isNotch ? (win.barH + win.rawInset) : win.barH
+                    y: win.isBottom
+                        ? (dockedEdge ? (strip.height - height) : 0)
+                        : (dockedEdge ? 0 : win.rawInset)
                     width: Math.max(
                         (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
                         clSec.contentW + Math.max(0, clSec.keys.length - 1) * 14 + modPad * 2,
-                        (clSec.keys.length === 0 && Ui.editMode) ? 72 : 0
+                        (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                     )
-                    corners: dockedTop ? win.flatTopCorners : null
+                    corners: dockedEdge ? win.flatEdgeCorners : null
                     chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                            ? Math.max(10, inh("chamferSize", 0))
                            : inh("chamferSize", 0)
@@ -351,25 +460,37 @@ PanelWindow {
     SectionStrip { id: centerBox; name: "center"; x: Math.round((win.width - width) / 2) }
     SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.inset - width) }
 
-    // ── pill / notch / full ─────────────────────────────────────────────────────────────────────
+    // ── pill / notch / full / bottom dock ───────────────────────────────────────────────────────
     AdaptiveContainer {
         id: singleBox
-        readonly property bool dockedTop: win.attach === "flush"
+        readonly property bool dockedEdge: win.attach === "flush"
         visible: win.single
+        edge: win.edge
         barId: win.barId
-        x: (win.shape === "full" && dockedTop) ? 0 : win.inset
-        y: dockedTop ? 0 : win.inset
-        width: win.width - x * 2
+        x: (win.shape === "full" && dockedEdge) ? 0 : win.inset
         height: win.barH + win.notchDepth
+        y: win.isBottom
+            ? (dockedEdge ? (win.height - height) : (win.height - height - win.inset))
+            : (dockedEdge ? 0 : win.inset)
+        width: win.width - x * 2
         notches: win.notchList
-        corners: dockedTop ? win.flatTopCorners : null
-        radius: (win.shape === "full" && dockedTop) ? 0 : inh("cornerRadius", 8)
+        corners: dockedEdge ? win.flatEdgeCorners : null
+        radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
+        borderMode: (win.isBottom && win.barMode === "dock") ? (inh("border", "double-bevel")) : inh("border", "hairline")
+
         Section { id: secL; name: "left";   inSingleBar: true; x: win.pad;                           height: win.barH }
         Section { id: secC; name: "center"; inSingleBar: true; x: (singleBox.width - width) / 2;     height: win.barH }
         Section { id: secR; name: "right";  inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH }
 
-        // modules placed inside notch tabs: notches[i].modules = ["cpumeter"] (concept 01).
-        // Module key = "<bar>.notch<i>.<name>"; centered in the tab's flat part.
+        // Optional tactical HazardBar divider accents in bottom dock mode
+        HazardBar {
+            visible: win.isBottom && win.barMode === "dock" && singleBox.width > 420
+            x: secL.x + secL.width + 10
+            anchors.verticalCenter: secL.verticalCenter
+            width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "signal"; intensity: 0.7
+        }
+
+        // modules placed inside notch tabs (inverted upward automatically on bottom edge)
         Repeater {
             model: win.notchList
             Row {
@@ -378,9 +499,11 @@ PanelWindow {
                 required property int index
                 readonly property var keys: modelData.modules || []
                 readonly property real cx: modelData.pos > 1 ? modelData.pos : modelData.pos * singleBox.width
-                visible: keys.length > 0 && (modelData.edge || "bottom") === "bottom"
+                visible: keys.length > 0
                 x: cx - width / 2
-                y: win.barH + Math.max(0, (modelData.depth - height) / 2) - 2
+                y: win.isBottom
+                    ? Math.max(0, (modelData.depth - height) / 2) + 2 - singleBox.topDepth
+                    : win.barH + Math.max(0, (modelData.depth - height) / 2) - 2
                 height: Math.min(20, modelData.depth)
                 spacing: 10
                 Repeater {
@@ -392,13 +515,13 @@ PanelWindow {
         }
     }
 
-    // ── edit-mode overlays: dashed drop zones with labels + drag ghost ──
+    // ── edit-mode overlays: dashed drop zones with labels + drag ghost (top bar) ──
     component DropZone: Item {
         id: dz
         required property Item target
         required property string label
         readonly property point p: { target.x; target.y; target.width; win.width; win.shape; win.attach; return target.mapToItem(win.contentItem, 0, 0) }
-        visible: Ui.editMode && target.visible
+        visible: !win.isBottom && Ui.editMode && target.visible
         x: p.x - 4; y: p.y - 4; width: target.width + 8; height: target.height + 8
         readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()
         Shape {
@@ -418,7 +541,7 @@ PanelWindow {
     DropZone { target: win.single ? secC : centerBox; label: "CENTER" }
     DropZone { target: win.single ? secR : rightBox; label: "RIGHT" }
     Rectangle {
-        visible: win.dragKey !== ""
+        visible: !win.isBottom && win.dragKey !== ""
         x: win.dragX - width / 2; y: win.dragY - height / 2
         width: ghost.implicitWidth + 14; height: 18
         color: Theme.signal

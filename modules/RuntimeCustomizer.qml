@@ -236,7 +236,7 @@ Scope {
         visible: Ui.settingsOpen
         screen: root.screenNow
         anchors { top: true; left: true; bottom: true }
-        margins { top: 6; left: 8; bottom: 8 }
+        margins { top: ShellState.topBarReservedHeight + 6; left: 8; bottom: ShellState.bottomBarReservedHeight + 6 }
         implicitWidth: 416
         exclusiveZone: 0
         color: "transparent"
@@ -370,11 +370,61 @@ Scope {
                             }
                             RowLayout {
                                 Layout.fillWidth: true
+                                Label { text: "TOP BAR VISIBLE"; Layout.fillWidth: true }
+                                TacticalToggle {
+                                    label: ""; checked: root.bar().enabled !== false
+                                    onToggled: on => {
+                                        const botOff = (ShellState.bar("bottom").mode || "off") === "off"
+                                        if (!on && botOff) root.risky("Both top & bottom bars disabled", () => root.setBar("enabled", false))
+                                        else root.setBar("enabled", on)
+                                    }
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
                                 Label { text: "EXCLUSIVE ZONE"; Layout.fillWidth: true }
                                 TacticalToggle {
                                     label: ""; checked: root.bar().exclusiveZone !== false
                                     onToggled: on => on ? root.setBar("exclusiveZone", true)
                                                         : root.risky("Exclusive zone disabled", () => root.setBar("exclusiveZone", false))
+                                }
+                            }
+                        }
+
+                        Card {
+                            title: "BOTTOM BAR (DUAL-EDGE)"
+                            badge: (ShellState.bar("bottom").mode || "off").toUpperCase()
+                            Label { text: "BOTTOM BAR MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
+                                current: ShellState.bar("bottom").mode || "off"
+                                onChose: v => {
+                                    if (v === "off" && root.bar().enabled === false) {
+                                        root.risky("Both top & bottom bars disabled", () => ShellState.set("layout", "bars.bottom.mode", "off"))
+                                    } else {
+                                        ShellState.set("layout", "bars.bottom.mode", v)
+                                    }
+                                }
+                            }
+                            Label { visible: (ShellState.bar("bottom").mode || "off") !== "off" && (ShellState.bar("bottom").mode || "off") !== "ruler"; text: "EDGE ATTACHMENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                visible: (ShellState.bar("bottom").mode || "off") !== "off" && (ShellState.bar("bottom").mode || "off") !== "ruler"
+                                options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                                current: ShellState.bar("bottom").attach || "flush"
+                                onChose: v => ShellState.set("layout", "bars.bottom.attach", v)
+                            }
+                            RowLayout {
+                                visible: (ShellState.bar("bottom").mode || "off") !== "off"
+                                Layout.fillWidth: true; spacing: 8
+                                Slider {
+                                    label: "HEIGHT"; from: 18; to: 46; step: 1; unit: "px"; displayScale: 1
+                                    value: Number(ShellState.bar("bottom").height) || 22
+                                    onMoved: v => ShellState.set("layout", "bars.bottom.height", v)
+                                }
+                                Slider {
+                                    label: "OUTER GAP"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                                    value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6
+                                    onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v)
                                 }
                             }
                         }
@@ -466,6 +516,12 @@ Scope {
                                                 Choice { text: "BRACK"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
                                                 Choice { text: "RAW"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                                             }
+                                            Label { text: "SHAPE OVERRIDE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                                            Picker {
+                                                options: [ { v: "", t: "AUTO" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMF" }, { v: "square", t: "SQR" }, { v: "parallelogram", t: "SLANT" } ]
+                                                current: mrow.ov.shapeOverride || ""
+                                                onChose: v => ShellState.setModule(mrow.mk, "shapeOverride", v || undefined)
+                                            }
                                             Label { text: "FILL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                                             Picker {
                                                 options: [ { v: "", t: "AUTO" }, { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "tinted", t: "TINT" }, { v: "none", t: "NONE" } ]
@@ -474,7 +530,7 @@ Scope {
                                             }
                                             Label { text: "BORDER"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                                             Picker {
-                                                options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACK" }, { v: "accent", t: "ACC" }, { v: "glow", t: "GLOW" }, { v: "none", t: "NONE" } ]
+                                                options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACK" }, { v: "stepped", t: "STEP" }, { v: "accent", t: "ACC" }, { v: "none", t: "NONE" } ]
                                                 current: mrow.ov.border || ""
                                                 onChose: v => ShellState.setModule(mrow.mk, "border", v || undefined)
                                             }
@@ -596,11 +652,11 @@ Scope {
                             badge: (root.g("border") || "hairline").toUpperCase() + " · " + (root.g("borderSize") !== undefined ? root.g("borderSize") : 1) + "PX"
                             Label { text: "BORDER STYLE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                             Picker {
-                                options: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "none", t: "NONE" } ]
+                                options: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "stepped", t: "STEPPED" } ]
                                 current: root.g("border"); onChose: v => root.setG("border", v)
                             }
                             Picker {
-                                options: [ { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" } ]
+                                options: [ { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" }, { v: "none", t: "NONE" } ]
                                 current: root.g("border"); onChose: v => root.setG("border", v)
                             }
                             Label { text: "BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
@@ -665,7 +721,7 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
                                 Slider { label: "PANEL OPACITY"; from: 0; to: 1; value: root.g("opacity") || 0.92
-                                         onMoved: v => v < 0.20 ? root.risky("Panel opacity below 20%", () => root.setG("opacity", v)) : root.setG("opacity", v) }
+                                         onMoved: v => v < 0.15 ? root.risky("Panel opacity below 15%", () => root.setG("opacity", v)) : root.setG("opacity", v) }
                                 Slider { label: "BLUR STRENGTH"; to: 32; step: 1; unit: "px"; displayScale: 1; value: root.g("blur") || 0; onMoved: v => root.setG("blur", v) }
                             }
                             RowLayout {
@@ -689,6 +745,56 @@ Scope {
                                 Layout.fillWidth: true; spacing: 8
                                 TacticalToggle { label: "GRIDS & STAMPS"; checked: root.g("decals") === true; onToggled: on => root.setG("decals", on) }
                                 Slider { label: "HAZARD"; value: root.g("hazardIntensity") !== undefined ? root.g("hazardIntensity") : 1; onMoved: v => root.setG("hazardIntensity", v) }
+                            }
+                        }
+
+                        Card {
+                            title: "EDITABLE DECALS & STAMPS"
+                            badge: ((ShellState.decals || {}).stampStyle || "code128").toUpperCase()
+                            open: root.g("decals") === true
+                            Label { text: "DECAL LAYERS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            GridLayout {
+                                Layout.fillWidth: true; columns: 4; rowSpacing: 3; columnSpacing: 3
+                                Repeater {
+                                    model: [
+                                        { k: "showGrid", t: "GRID" }, { k: "showCrosshairs", t: "CROSS" }, { k: "showRuler", t: "RULER" }, { k: "showTopLeft", t: "TL" },
+                                        { k: "showTopRight", t: "TR" }, { k: "showBottomLeft", t: "BL" }, { k: "showBottomRight", t: "BR" }
+                                    ]
+                                    Choice {
+                                        required property var modelData
+                                        text: modelData.t
+                                        active: (ShellState.decals || {})[modelData.k] !== false
+                                        onPicked: ShellState.set("decals", modelData.k, !active)
+                                    }
+                                }
+                            }
+                            Label { text: "STAMP STYLE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                options: [ { v: "code128", t: "BARCODE" }, { v: "datamatrix", t: "MATRIX" }, { v: "serial-tag", t: "SERIAL" }, { v: "reticle", t: "RETICLE" }, { v: "custom-text", t: "TEXT" } ]
+                                current: (ShellState.decals || {}).stampStyle || "code128"
+                                onChose: v => ShellState.set("decals", "stampStyle", v)
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                Label { text: "LABEL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                                Rectangle {
+                                    Layout.fillWidth: true; implicitHeight: 20
+                                    color: Theme.base; border.width: 1; border.color: stampInput.activeFocus ? Theme.signal : Theme.hairline
+                                    TextInput {
+                                        id: stampInput
+                                        anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        text: (ShellState.decals || {}).customLabel || ""
+                                        color: Theme.text; selectionColor: Theme.signal; clip: true
+                                        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                                        onTextEdited: ShellState.set("decals", "customLabel", text)
+                                    }
+                                }
+                            }
+                            Slider {
+                                label: "DECAL SCALE"; from: 0.7; to: 1.4; step: 0.05; unit: "x"; displayScale: 1
+                                value: (ShellState.decals || {}).scale || 1.0
+                                onMoved: v => ShellState.set("decals", "scale", v)
                             }
                         }
 
@@ -844,24 +950,74 @@ Scope {
                         }
 
                         Card {
-                            title: "CHAMELEON FOCUS OVERLAY"
-                            badge: ((ShellState.geometry.windowFocus || {}).mode || "hairline").toUpperCase()
-                            Picker { options: [ { v: "hairline", t: "HAIRLINE" }, { v: "clamps", t: "CLAMPS" }, { v: "none", t: "NONE" } ]
-                                     current: (ShellState.geometry.windowFocus || {}).mode; onChose: v => ShellState.set("geometry", "windowFocus.mode", v) }
+                            title: "UNIFIED WINDOW & HUD FRAMES"
+                            badge: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "brackets").toUpperCase()
+                            Label { text: "ACTIVE FRAME MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "brackets", t: "BRACK" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
+                                current: ((ShellState.geometry || {}).frame || {}).activeFrameMode || "brackets"
+                                onChose: v => {
+                                    ShellState.set("geometry", "frame.activeFrameMode", v)
+                                    ShellState.set("geometry", "windowFocus.mode", v === "brackets" ? "clamps" : v)
+                                }
+                            }
+                            Label { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "ticks", t: "CORNER TICKS" } ]
+                                current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "ticks"
+                                onChose: v => {
+                                    ShellState.set("geometry", "frame.unfocusedFrameMode", v)
+                                    ShellState.set("hud", "multiWindow", v !== "none")
+                                }
+                            }
                             Label { text: "OVERLAY COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                             Picker { options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
                                      current: (ShellState.geometry.windowFocus || {}).color || ""; onChose: v => ShellState.set("geometry", "windowFocus.color", v) }
                             RowLayout {
+                                Layout.fillWidth: true
+                                TacticalToggle {
+                                    label: "LINK FRAME GEOMETRY"
+                                    checked: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry !== false
+                                    onToggled: on => ShellState.set("geometry", "frame.linkFrameGeometry", on)
+                                }
+                            }
+                            RowLayout {
+                                visible: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry === false
+                                Layout.fillWidth: true; spacing: 8
+                                Slider { label: "FRAME CHAMFER"; to: 24; step: 1; unit: "px"; displayScale: 1
+                                         value: ((ShellState.geometry || {}).frame || {}).frameChamfer !== undefined ? Number(ShellState.geometry.frame.frameChamfer) : 8
+                                         onMoved: v => ShellState.set("geometry", "frame.frameChamfer", v) }
+                                Slider { label: "FRAME RADIUS"; to: 24; step: 1; unit: "px"; displayScale: 1
+                                         value: ((ShellState.geometry || {}).frame || {}).frameRadius !== undefined ? Number(ShellState.geometry.frame.frameRadius) : 0
+                                         onMoved: v => ShellState.set("geometry", "frame.frameRadius", v) }
+                            }
+                            RowLayout {
                                 Layout.fillWidth: true; spacing: 8
                                 Slider { label: "PADDING"; to: 32; step: 1; unit: "px"; displayScale: 1; value: (ShellState.geometry.windowFocus || {}).padding || 0
                                          onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
-                                Slider { label: "WIDTH"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: (ShellState.geometry.windowFocus || {}).thickness || 1
-                                         onMoved: v => ShellState.set("geometry", "windowFocus.thickness", v) }
+                                Slider { label: "STROKE"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: (ShellState.geometry.windowFocus || {}).thickness || 2
+                                         onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) } }
+                                Slider { label: "BRACKET"; from: 6; to: 32; step: 1; unit: "px"; displayScale: 1
+                                         value: ((ShellState.geometry || {}).frame || {}).bracketLength !== undefined ? Number(ShellState.geometry.frame.bracketLength) : 16
+                                         onMoved: v => ShellState.set("geometry", "frame.bracketLength", v) }
                             }
                             RowLayout {
-                                Layout.fillWidth: true
-                                Label { text: "MULTI-WINDOW FRAMES"; Layout.fillWidth: true }
-                                TacticalToggle { label: ""; checked: (ShellState.hud || {}).multiWindow === true; onToggled: on => ShellState.set("hud", "multiWindow", on) }
+                                Layout.fillWidth: true; spacing: 8
+                                TacticalToggle { label: "NAMEPLATE TAB"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
+                                TacticalToggle { label: "COORDS"; checked: ((ShellState.geometry || {}).frame || {}).showFrameCoords !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameCoords", on) }
+                            }
+                            Label { visible: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false; text: "TAB STYLE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                visible: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false
+                                options: [ { v: "clipped", t: "CLIPPED" }, { v: "minimal", t: "MINIMAL" }, { v: "pill", t: "PILL" } ]
+                                current: ((ShellState.geometry || {}).frame || {}).frameTabStyle || "clipped"
+                                onChose: v => ShellState.set("geometry", "frame.frameTabStyle", v)
+                            }
+                            Label { text: "HUD TILING MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Picker {
+                                options: [ { v: "overlay", t: "OVERLAY" }, { v: "docked-perimeter", t: "DOCKED PERIMETER" } ]
+                                current: (ShellState.geometry || {}).hudLayout || "overlay"
+                                onChose: v => ShellState.set("geometry", "hudLayout", v)
                             }
                         }
                     }

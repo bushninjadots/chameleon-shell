@@ -22,6 +22,18 @@ ShellRoot {
         DynamicBar {
             required property var modelData
             screen: modelData
+            barId: "top"
+            edge: "top"
+        }
+    }
+    Variants {
+        id: bottomBars
+        model: Quickshell.screens
+        DynamicBar {
+            required property var modelData
+            screen: modelData
+            barId: "bottom"
+            edge: "bottom"
         }
     }
     Variants {
@@ -55,9 +67,9 @@ ShellRoot {
 
     RuntimeCustomizer {}
     // install the blur layer rule at startup (touching the Hypr singleton)
-    Component.onCompleted: { Hypr.lua; if (hudMax) Hypr.hudGaps(true) }
-    readonly property bool hudMax: ShellState.barValue("top", "hud") === "max"
-    onHudMaxChanged: Hypr.hudGaps(hudMax)
+    Component.onCompleted: { Hypr.lua; if (hudPerimeter) Hypr.hudGaps(true) }
+    readonly property bool hudPerimeter: ShellState.barValue("top", "hud") === "max" || (ShellState.geometry && ShellState.geometry.hudLayout === "docked-perimeter")
+    onHudPerimeterChanged: Hypr.hudGaps(hudPerimeter)
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}

@@ -17,14 +17,7 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
-    readonly property real topClearance: {
-        const b = ShellState.bar("top")
-        const h = b.height || 30
-        const g = (b.shape === "full") ? 0 : (b.gapsOut !== undefined ? b.gapsOut : 6)
-        const nd = (b.shape === "notch" && b.notches)
-                 ? b.notches.reduce((m, n) => Math.max(m, n.depth || 0), 0) : 0
-        return Math.round(h + g + nd + 8)
-    }
+    readonly property real topClearance: ShellState.topBarReservedHeight + 8
 
     // Group active notifications by appName (preserving newest-app-first order)
     readonly property var appGroups: {
@@ -256,7 +249,7 @@ Scope {
         visible: Ui.notificationsOpen
         screen: root.screenNow
         anchors { top: true; right: true; bottom: true }
-        margins { top: root.topClearance; right: 14; bottom: 16 }
+        margins { top: root.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 }
         implicitWidth: 360
         exclusiveZone: 0
         color: "transparent"

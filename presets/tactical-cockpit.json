@@ -24,7 +24,16 @@
     "windowFocus": {
       "mode": "clamps",
       "padding": 6
-    }
+    },
+    "frame": {
+      "activeFrameMode": "double-bevel",
+      "unfocusedFrameMode": "ticks",
+      "linkFrameGeometry": true,
+      "showFrameTab": true,
+      "frameTabStyle": "clipped",
+      "showFrameCoords": true
+    },
+    "hudLayout": "overlay"
   },
   "layout": {
     "bars": {

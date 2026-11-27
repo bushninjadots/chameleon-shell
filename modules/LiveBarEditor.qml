@@ -116,7 +116,7 @@ Scope {
         visible: Ui.editMode
         screen: root.screenNow
         anchors.bottom: true
-        margins.bottom: 16
+        margins.bottom: ShellState.bottomBarReservedHeight + 16
         implicitWidth: 560
         implicitHeight: 56 + (Ui.addOpen ? addList.implicitHeight + 10 : 0)
         exclusiveZone: 0
@@ -320,11 +320,11 @@ Scope {
                             options: ["solid", "glass", "gradient", "tinted", "none"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "fill", v) }))
                         }
                         Row_ {
-                            readonly property var bn: ({ hairline: "Hair", "double-bevel": "Bevel", brackets: "Brack", accent: "Acc", glow: "Glow", dashed: "Dash", none: "None" })
+                            readonly property var bn: ({ hairline: "Hair", "double-bevel": "Bevel", brackets: "Brack", stepped: "Step", accent: "Acc", glow: "Glow", dashed: "Dash", none: "None" })
                             title: "BORDER"; value: bn[insp.cur("border") || "hairline"]; overridden: insp.isOv("border")
                             parentText: insp.parentTier("border") + " / " + bn[insp.parentVal("border") || "hairline"]
                             resetFn: () => ShellState.resetModule(insp.mk, "border")
-                            options: ["hairline", "double-bevel", "brackets", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
+                            options: ["hairline", "double-bevel", "brackets", "stepped", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
                         }
                         Row_ {
                             readonly property var dn: ({ icon: "Icon", compact: "Compact", full: "Full" })
@@ -359,6 +359,13 @@ Scope {
                         visible: insp.inspTab === "shape"
                         Layout.fillWidth: true; spacing: 6
 
+                        Row_ {
+                            readonly property var sn: ({ inherit: "Inherit", pill: "Pill", chamfer: "Chamfer", square: "Square", parallelogram: "Slant -16°" })
+                            title: "SHAPE MODE"; value: sn[insp.ov.shapeOverride || "inherit"]; overridden: insp.isOv("shapeOverride")
+                            parentText: "Bar / Inherit"
+                            resetFn: () => ShellState.resetModule(insp.mk, "shapeOverride")
+                            options: ["inherit", "pill", "chamfer", "square", "parallelogram"].map(v => ({ t: sn[v], apply: () => ShellState.setModule(insp.mk, "shapeOverride", v === "inherit" ? undefined : v) }))
+                        }
                         Row_ {
                             title: "CORNERS"
                             value: insp.shapeName(insp.cur("cornerRadius") || 0, insp.cur("chamferSize") || 0)

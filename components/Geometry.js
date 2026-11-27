@@ -5,13 +5,11 @@
 //   path(w, h, opts) → "M … Z"
 //   opts.corners: { tl, tr, bl, br } each { radius, chamfer }   (or opts.radius / opts.chamfer for all four)
 //   opts.chamferAngle: degrees (45 = equal cut; <45 = longer horizontal cut)
+//   opts.skewAngle: degrees (-30..30; e.g. -16 = forward-slanted parallelogram, clamped inside bounds)
+//   opts.edge: "top" | "bottom" (bottom automatically mirrors notch edges upward symmetrically)
+//   opts.stepped: true adds symmetric industrial center step tabs on top & bottom edges
 //   opts.notches: [{ edge:"bottom"|"top", pos:0..1 (center) or px (>1), width, depth, slope, radius }]
-//       A notch is a tab that sticks OUT of the edge by `depth` (as in the Figma cockpit bar).
-//       `h` is the body height; the caller adds max notch depth to the item height.
-//   inset: half the stroke width, so strokes are not clipped.
-//
-// Clamping (Figma: "Radius ≤ min(value, width/2, height/2)"; chamfer ≤ 0.45 of the side):
-// every vertex rounding is also limited to half of its two adjacent edges, so shapes never invert.
+//   opts.inset: half the stroke width, so strokes are not clipped.
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
@@ -23,9 +21,15 @@ function cornerSpec(opts, name) {
     }
 }
 
+function flipEdge(e, invert) {
+    const base = e || "bottom"
+    if (!invert) return base
+    return base === "bottom" ? "top" : "bottom"
+}
+
 // Merge notches whose inner gap is ≤ 16px into one bay; resolve pos to px centers.
-function normalizeNotches(w, list, edge) {
-    const ns = (list || []).filter(n => (n.edge || "bottom") === edge && n.width > 0 && n.depth > 0).map(n => {
+function normalizeNotches(w, list, edge, invert) {
+    const ns = (list || []).filter(n => flipEdge(n.edge, invert) === edge && n.width > 0 && n.depth > 0).map(n => {
         const cx = n.pos > 1 ? n.pos : n.pos * w
         const half = n.width / 2
         return { x0: clamp(cx - half, 0, w), x1: clamp(cx + half, 0, w), depth: n.depth,
@@ -41,13 +45,12 @@ function normalizeNotches(w, list, edge) {
             last.radius = Math.max(last.radius, n.radius)
         } else out.push(Object.assign({}, n))
     }
-    // keep slopes valid: the flat part of a tab must not be negative
     for (const n of out) n.slope = clamp(n.slope, 0, (n.x1 - n.x0) * 0.45)
     return out
 }
 
-function maxDepth(w, notches, edge) {
-    return normalizeNotches(w, notches, edge).reduce((m, n) => Math.max(m, n.depth), 0)
+function maxDepth(w, notches, edge, invert) {
+    return normalizeNotches(w, notches, edge, invert).reduce((m, n) => Math.max(m, n.depth), 0)
 }
 
 // Build polygon vertices (clockwise) with a rounding radius per vertex, then emit a path with
@@ -55,47 +58,70 @@ function maxDepth(w, notches, edge) {
 function path(w, h, opts) {
     opts = opts || {}
     const s = opts.inset || 0
+    const invert = opts.invertNotches === true || opts.edge === "bottom"
     const angle = clamp(opts.chamferAngle || 45, 15, 75) * Math.PI / 180
-    const top = normalizeNotches(w, opts.notches, "top")
-    const bottom = normalizeNotches(w, opts.notches, "bottom")
-    const yTop = maxDepth(w, opts.notches, "top")   // body starts below top tabs
+    const skew = clamp(opts.skewAngle || 0, -30, 30)
+    const top = normalizeNotches(w, opts.notches, "top", invert)
+    const bottom = normalizeNotches(w, opts.notches, "bottom", invert)
+    const yTop = maxDepth(w, opts.notches, "top", invert)
     const x0 = s, x1 = w - s, y0 = yTop + s, y1 = yTop + h - s
     const bw = x1 - x0, bh = y1 - y0
     if (bw <= 0 || bh <= 0) return ""
 
+    // Parallelogram skew shifts top/bottom corners strictly inside [x0, x1] so nothing clips
+    const adx = skew !== 0 ? clamp(Math.abs(Math.tan(skew * Math.PI / 180)) * bh, 0, bw * 0.32) : 0
+    const tlX = skew < 0 ? x0 + adx : x0
+    const trX = skew > 0 ? x1 - adx : x1
+    const brX = skew < 0 ? x1 - adx : x1
+    const blX = skew > 0 ? x0 + adx : x0
+
     const lim = Math.min(bw, bh)
     const pts = []   // { x, y, r }
     function corner(name, cx, cy, dx, dy) {
-        // dx/dy: direction from the corner into the shape (±1)
         const spec = cornerSpec(opts, name)
-        const ch = clamp(spec.chamfer, 0, 0.45 * lim)
+        const ch = adx > 0 ? 0 : clamp(spec.chamfer, 0, 0.45 * lim)
         const r = clamp(spec.radius, 0, lim / 2)
         if (ch > 0) {
-            // cut length along x and y from the angle (45° → equal)
             const cx2 = ch, cy2 = clamp(ch * Math.tan(angle), 0, 0.45 * lim)
             return [{ x: cx, y: cy + dy * cy2, r: r }, { x: cx + dx * cx2, y: cy, r: r }]
         }
         return [{ x: cx, y: cy, r: r }]
     }
-    // order each corner's two points along the clockwise walk
     function cw(list, flip) { return flip ? list.reverse() : list }
 
-    // top-left → walk clockwise
-    pts.push(...corner("tl", x0, y0, 1, 1))
-    for (const n of top) {   // tabs sticking up out of the top edge, walking left→right
-        pts.push({ x: n.x0 + s, y: y0, r: n.radius }, { x: n.x0 + s + n.slope, y: y0 - n.depth, r: n.radius },
-                 { x: n.x1 - s - n.slope, y: y0 - n.depth, r: n.radius }, { x: n.x1 - s, y: y0, r: n.radius })
-    }
-    pts.push(...cw(corner("tr", x1, y0, -1, 1), true))
-    pts.push(...corner("br", x1, y1, -1, -1))
-    for (let i = bottom.length - 1; i >= 0; i--) {   // tabs hanging below the bottom edge, walking right→left
-        const n = bottom[i]
-        pts.push({ x: n.x1 - s, y: y1, r: n.radius }, { x: n.x1 - s - n.slope, y: y1 + n.depth, r: n.radius },
-                 { x: n.x0 + s + n.slope, y: y1 + n.depth, r: n.radius }, { x: n.x0 + s, y: y1, r: n.radius })
-    }
-    pts.push(...cw(corner("bl", x0, y1, 1, -1), true))
+    // Optional industrial "stepped" recessed center bays when no explicit notches occupy that edge
+    const stepped = opts.stepped === true && bw >= 72 && bh >= 24 && adx === 0
+    const stepW = Math.min(bw * 0.42, Math.max(36, bw * 0.28))
+    const stepD = Math.min(4, Math.max(2, bh * 0.10))
+    const stepS = stepD
+    const scx = (x0 + x1) * 0.5
 
-    // drop duplicate consecutive points (e.g. notch flush with a corner)
+    // top-left → walk clockwise
+    pts.push(...corner("tl", tlX, y0, 1, 1))
+    if (top.length > 0) {
+        for (const n of top) {
+            pts.push({ x: n.x0 + s, y: y0, r: n.radius }, { x: n.x0 + s + n.slope, y: y0 - n.depth, r: n.radius },
+                     { x: n.x1 - s - n.slope, y: y0 - n.depth, r: n.radius }, { x: n.x1 - s, y: y0, r: n.radius })
+        }
+    } else if (stepped) {
+        pts.push({ x: scx - stepW * 0.5, y: y0, r: 0 }, { x: scx - stepW * 0.5 + stepS, y: y0 + stepD, r: 0 },
+                 { x: scx + stepW * 0.5 - stepS, y: y0 + stepD, r: 0 }, { x: scx + stepW * 0.5, y: y0, r: 0 })
+    }
+    pts.push(...cw(corner("tr", trX, y0, -1, 1), true))
+    pts.push(...corner("br", brX, y1, -1, -1))
+    if (bottom.length > 0) {
+        for (let i = bottom.length - 1; i >= 0; i--) {
+            const n = bottom[i]
+            pts.push({ x: n.x1 - s, y: y1, r: n.radius }, { x: n.x1 - s - n.slope, y: y1 + n.depth, r: n.radius },
+                     { x: n.x0 + s + n.slope, y: y1 + n.depth, r: n.radius }, { x: n.x0 + s, y: y1, r: n.radius })
+        }
+    } else if (stepped) {
+        pts.push({ x: scx + stepW * 0.5, y: y1, r: 0 }, { x: scx + stepW * 0.5 - stepS, y: y1 - stepD, r: 0 },
+                 { x: scx - stepW * 0.5 + stepS, y: y1 - stepD, r: 0 }, { x: scx - stepW * 0.5, y: y1, r: 0 })
+    }
+    pts.push(...cw(corner("bl", blX, y1, 1, -1), true))
+
+    // drop duplicate consecutive points
     const P = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return Math.abs(p.x - q.x) > 0.01 || Math.abs(p.y - q.y) > 0.01 })
     const n = P.length
     const f = v => Math.round(v * 100) / 100
@@ -110,4 +136,34 @@ function path(w, h, opts) {
         d += (i === 0 ? "M " : " L ") + f(ax) + " " + f(ay) + " Q " + f(p.x) + " " + f(p.y) + " " + f(bx) + " " + f(by)
     }
     return d + " Z"
+}
+
+// 45° diagonal corner bridge ticks connecting outer double-bevel stroke to the inner bevel
+function bevelBridgePath(w, h, outerInset, innerInset, opts) {
+    opts = opts || {}
+    const invert = opts.invertNotches === true || opts.edge === "bottom"
+    const yTop = maxDepth(w, opts.notches, "top", invert)
+    const x0 = outerInset, x1 = w - outerInset
+    const y0 = yTop + outerInset, y1 = yTop + h - outerInset
+    const ix0 = innerInset, ix1 = w - innerInset
+    const iy0 = yTop + innerInset, iy1 = yTop + h - innerInset
+    if (ix1 - ix0 < 12 || iy1 - iy0 < 12) return ""
+    const f = v => Math.round(v * 100) / 100
+    const ch = Math.max(0, opts.chamfer || 0)
+    if (ch > 2) {
+        // bridge midpoints of the 4 chamfer diagonals
+        const c = Math.min(ch, Math.min(w, h) * 0.45) * 0.5
+        return [
+            "M " + f(x0 + c) + " " + f(y0 + c) + " L " + f(ix0 + c) + " " + f(iy0 + c),
+            "M " + f(x1 - c) + " " + f(y0 + c) + " L " + f(ix1 - c) + " " + f(iy0 + c),
+            "M " + f(x1 - c) + " " + f(y1 - c) + " L " + f(ix1 - c) + " " + f(iy1 - c),
+            "M " + f(x0 + c) + " " + f(y1 - c) + " L " + f(ix0 + c) + " " + f(iy1 - c)
+        ].join(" ")
+    }
+    return [
+        "M " + f(x0) + " " + f(y0) + " L " + f(ix0) + " " + f(iy0),
+        "M " + f(x1) + " " + f(y0) + " L " + f(ix1) + " " + f(iy0),
+        "M " + f(x1) + " " + f(y1) + " L " + f(ix1) + " " + f(iy1),
+        "M " + f(x0) + " " + f(y1) + " L " + f(ix0) + " " + f(iy1)
+    ].join(" ")
 }

@@ -45,14 +45,28 @@ Singleton {
             visStyle: "strands",       // audio visualiser: waves bars mirror strands led spikes dots scope
             visColour: "gradient"      // gradient | accent | mono
         },
-        bars: { top: {} },             // bar-profile overrides of `global`
-        windowFocus: { mode: "hairline", padding: 12 }  // hairline | clamps | none
+        bars: { top: {}, bottom: {} }, // bar-profile overrides of `global`
+        windowFocus: { mode: "hairline", padding: 12 }, // legacy mirror of frame.activeFrameMode
+        frame: {
+            activeFrameMode: "brackets",    // none | brackets | hairline | double-bevel | stepped
+            unfocusedFrameMode: "ticks",    // none | hairline | ticks
+            linkFrameGeometry: true,        // inherit cornerRadius / chamferSize / chamferAngle / borderSize from global
+            frameChamfer: 8,
+            frameRadius: 0,
+            frameStrokeWidth: 2,
+            bracketLength: 16,
+            showFrameTab: true,
+            frameTabStyle: "clipped",       // clipped | minimal | pill
+            showFrameCoords: true
+        },
+        hudLayout: "overlay"                // overlay | docked-perimeter
     })
     readonly property var defaultLayout: ({
         bars: {
             top: {
                 enabled: true,
                 edge: "top",
+                mode: "normal",
                 shape: "islands",      // frameless | islands | pill | notch | full
                 height: 30,
                 gapsOut: 6,            // inset from screen edges (islands / pill / notch)
@@ -63,10 +77,45 @@ Singleton {
                 center: ["clock"],
                 right: ["net", "volume"],
                 unused: ["sysstatus", "cpumem", "settings"]
+            },
+            bottom: {
+                enabled: true,
+                edge: "bottom",
+                mode: "off",           // off | ruler | islands | dock | notched
+                shape: "islands",
+                attach: "flush",       // floating | flush | center-flush
+                height: 22,
+                gapsOut: 6,
+                islandGap: 8,
+                exclusiveZone: true,
+                notches: [
+                    { edge: "top", pos: 0.5, width: 260, depth: 12, slope: 12, radius: 0 }
+                ],
+                left: ["sysstatus"],
+                center: ["visualizer"],
+                right: ["cpumeter", "memmeter", "barcode"]
             }
         },
-        moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12 } }
+        moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
         screenProfiles: {}             // { "DP-1": { barShape: "islands", decals: false, hudEnabled: false } }
+    })
+    readonly property var defaultDecals: ({
+        showGrid: true,
+        showCrosshairs: true,
+        showTopLeft: true,
+        showTopRight: true,
+        showBottomLeft: true,
+        showBottomRight: true,
+        showRuler: true,
+        stampStyle: "code128",         // code128 | datamatrix | serial-tag | reticle | custom-text
+        customLabel: "CHAMELEON // 01",
+        scale: 1.0,
+        offsets: {
+            topLeft: { dx: 0, dy: 0 },
+            topRight: { dx: 0, dy: 0 },
+            bottomLeft: { dx: 0, dy: 0 },
+            bottomRight: { dx: 0, dy: 0 }
+        }
     })
 
     // ── live state (merged) ─────────────────────────────────────────────────────────────────────────
@@ -74,6 +123,36 @@ Singleton {
     property var geometry: defaultGeometry
     property var layout: defaultLayout
     property var hud: defaultHud
+    property var decals: defaultDecals
+
+    // ── computed reserved bar heights (used by WallpaperSwitcher, Drawers, Decals, HUD, Customizer) ──
+    readonly property real topBarReservedHeight: {
+        const b = bar("top")
+        if (b.enabled === false) return 0
+        const sh = b.shape || "islands"
+        const att = b.attach || (sh === "full" ? "flush" : "floating")
+        const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
+        const topG = att === "flush" ? 0 : gap
+        const h = Number(b.height) || 30
+        const nd = (att !== "center-flush" && sh === "notch" && b.notches)
+                 ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
+        return Math.round(topG + h + nd)
+    }
+    readonly property real bottomBarReservedHeight: {
+        const b = bar("bottom")
+        const mode = b.mode || "off"
+        if (b.enabled === false || mode === "off") return 0
+        if (mode === "ruler") return Math.round(Number(b.height) > 0 ? Math.min(28, Number(b.height)) : 22)
+        const sh = mode === "dock" ? "full" : mode === "notched" ? "notch" : (b.shape || "islands")
+        const att = b.attach || (sh === "full" ? "flush" : "floating")
+        const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
+        const botG = att === "flush" ? 0 : gap
+        const defH = mode === "dock" ? 36 : 32
+        const h = Number(b.height) >= 24 ? Number(b.height) : defH
+        const nd = (att !== "center-flush" && sh === "notch" && b.notches)
+                 ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
+        return Math.round(botG + h + nd)
+    }
 
     // HUD frame widgets (state/hud.json). Positions in px from the screen's top-left; style = HudFrame frameStyle.
     readonly property var defaultHud: ({
@@ -189,8 +268,8 @@ Singleton {
 
     // Guaranteed visible fallback (panic recovery).
     function resetSafe() {
-        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud
-        scheduleSave("hud")
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals
+        scheduleSave("hud"); scheduleSave("decals")
         scheduleSave("theme"); scheduleSave("geometry"); scheduleSave("layout")
     }
 
@@ -215,9 +294,9 @@ Singleton {
         id: saveTimer
         interval: root.saveDebounceMs
         onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile }
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile }
             root.writing = true
-            for (const f in root.dirty) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
+            for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
             root.dirty = ({})
             writeGuard.restart()
         }
@@ -235,6 +314,7 @@ Singleton {
     StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
     StateFile { id: geometryFile; name: "geometry"; onLoaded: root.geometry = root.parse(this, root.defaultGeometry); onLoadFailed: root.geometry = root.defaultGeometry }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
+    StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {
@@ -249,6 +329,7 @@ Singleton {
                 if (p.layout)   { root.layout = root.merge(root.defaultLayout, p.layout);       root.scheduleSave("layout") }
                 if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
                 if (p.hud)      { root.hud = root.merge(root.defaultHud, p.hud);                root.scheduleSave("hud") }
+                if (p.decals)   { root.decals = root.merge(root.defaultDecals, p.decals);       root.scheduleSave("decals") }
             } catch (e) { console.warn("chameleon: bad preset", pending, e) }
             pending = ""
         }
