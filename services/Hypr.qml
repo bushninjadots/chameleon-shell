@@ -77,12 +77,23 @@ Singleton {
         }
     }
 
+    // Convert a Qt.color to Hyprland "rgba(rrggbbaa)" string.
+    function colorRgba(c, alphaOverride) {
+        const hex2 = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0")
+        const a = alphaOverride !== undefined ? alphaOverride : c.a
+        return "rgba(" + hex2(c.r) + hex2(c.g) + hex2(c.b) + hex2(a) + ")"
+    }
+
     // Persist options so they survive Hyprland reloads (geo-lidar hypr-apply.sh pattern, Lua flavour).
     // Values accumulate in ShellState.geometry.hyprPersist and are written atomically to a Chameleon-managed
     // file that hyprland.lua loads last: ~/.config/hypr/chameleon-runtime.lua. Classic configs: not written.
+    // Pass undefined/null for a key to remove that override.
     function persist(opts) {
         const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
-        for (const k in opts) cur[k] = opts[k]
+        for (const k in opts) {
+            if (opts[k] === undefined || opts[k] === null) delete cur[k]
+            else cur[k] = opts[k]
+        }
         ShellState.set("geometry", "hyprPersist", cur)
         if (!lua) return
         const tree = {}

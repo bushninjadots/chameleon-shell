@@ -128,7 +128,7 @@ PanelWindow {
         required property string section
         readonly property string moduleKey: win.barId + "." + section + "." + key
         readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
-        readonly property bool boxed: ["fill", "border", "chamferSize", "cornerRadius", "opacity"].some(k => ov[k] !== undefined)
+        readonly property bool boxed: ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "opacity"].some(k => ov[k] !== undefined)
         readonly property string dens: ov.density || win.density
         readonly property real pad: boxed ? 8 : 0
         readonly property real handleW: Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0

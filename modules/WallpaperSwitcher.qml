@@ -59,7 +59,8 @@ PanelWindow {
         barId: "top"
         fillMode: "solid"
         panelOpacity: 0.94
-        radius: Math.min(ShellState.barValue("top", "cornerRadius") || 0, 6)
+        radius: Math.min(inh("cornerRadius", 0), 16)
+        chamfer: Math.min(inh("chamferSize", 0), 14)
 
         // header
         Row {

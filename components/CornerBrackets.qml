@@ -9,7 +9,8 @@ Item {
 
     property real bracketSize: 16
     property real strokeWidth: 1.5
-    property real chamfer: 4                   // 0 = sharp 90° L-bracket; >0 = 45° chamfered corner
+    property real chamfer: 4                   // 0 = sharp 90° L-bracket; >0 = chamfered corner
+    property real chamferAngle: 45             // degrees, 15..75 (45 = equal cut)
     property color color: Theme.signal
     property string coordText: ""              // e.g. "XP -19 / Y -847"
     property string coordAlign: "right"        // "right" | "left"
@@ -22,6 +23,7 @@ Item {
 
     readonly property real s: Math.max(4, Math.min(bracketSize, width / 2, height / 2))
     readonly property real c: Math.max(0, Math.min(chamfer, s * 0.45))
+    readonly property real cy: Math.max(0, Math.min(s * 0.45, c * Math.tan(Math.max(15, Math.min(75, chamferAngle)) * Math.PI / 180)))
 
     Rectangle {
         visible: root.showHairlines
@@ -47,16 +49,17 @@ Item {
                     const w = Math.round(root.width)
                     const h = Math.round(root.height)
                     const s = Math.round(root.s)
-                    const c = Math.round(root.c)
+                    const cx = Math.round(root.c)
+                    const cy = Math.round(root.cy)
                     const o = root.strokeWidth / 2
                     if (w <= 0 || h <= 0) return ""
 
-                    if (c >= 1) {
+                    if (cx >= 1 && cy >= 1) {
                         return [
-                            "M" + o + "," + s + "L" + o + "," + (o + c) + "L" + (o + c) + "," + o + "L" + s + "," + o,
-                            "M" + (w - s) + "," + o + "L" + (w - o - c) + "," + o + "L" + (w - o) + "," + (o + c) + "L" + (w - o) + "," + s,
-                            "M" + o + "," + (h - s) + "L" + o + "," + (h - o - c) + "L" + (o + c) + "," + (h - o) + "L" + s + "," + (h - o),
-                            "M" + (w - o) + "," + (h - s) + "L" + (w - o) + "," + (h - o - c) + "L" + (w - o - c) + "," + (h - o) + "L" + (w - s) + "," + (h - o)
+                            "M" + o + "," + s + "L" + o + "," + (o + cy) + "L" + (o + cx) + "," + o + "L" + s + "," + o,
+                            "M" + (w - s) + "," + o + "L" + (w - o - cx) + "," + o + "L" + (w - o) + "," + (o + cy) + "L" + (w - o) + "," + s,
+                            "M" + o + "," + (h - s) + "L" + o + "," + (h - o - cy) + "L" + (o + cx) + "," + (h - o) + "L" + s + "," + (h - o),
+                            "M" + (w - o) + "," + (h - s) + "L" + (w - o) + "," + (h - o - cy) + "L" + (w - o - cx) + "," + (h - o) + "L" + (w - s) + "," + (h - o)
                         ].join(" ")
                     }
 

@@ -70,6 +70,11 @@ PanelWindow {
             tagText: df.tagText
             frameStyle: df.cfg.style || "cockpit"
             accentName: df.cfg.accent || ""
+            borderColorName: df.cfg.borderColor || ""
+            borderSizeOverride: df.cfg.borderSize !== undefined ? Number(df.cfg.borderSize) : -1
+            radiusOverride: df.cfg.cornerRadius !== undefined ? Number(df.cfg.cornerRadius) : -1
+            chamferOverride: df.cfg.chamferSize !== undefined ? Number(df.cfg.chamferSize) : -1
+            chamferAngleOverride: df.cfg.chamferAngle !== undefined ? Number(df.cfg.chamferAngle) : -1
             fillOverride: df.cfg.fill || ""
             opacityOverride: df.cfg.opacity !== undefined ? Number(df.cfg.opacity) : -1
             showFooter: frameStyle !== "frameless"

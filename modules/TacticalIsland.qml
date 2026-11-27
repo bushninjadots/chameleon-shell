@@ -76,8 +76,7 @@ PopupWindow {
         y: pop.gap
         width: pop.width
         height: col.implicitHeight + 20
-        chamfer: pop.cockpit ? 8 : 0
-        borderMode: pop.cockpit ? "double-bevel" : "hairline"
+        chamfer: Math.min(inh("chamferSize", 0), 18)
 
         ColumnLayout {
             id: col

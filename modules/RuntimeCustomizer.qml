@@ -50,16 +50,52 @@ Scope {
     property int gapsOut: 12
     property int gapsIn: 6
     property int rounding: 0
+    property real roundingPower: 2.0
     property int borderSize: 1
+    property string activeBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).active || "auto"
+    property string inactiveBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).inactive || "auto"
+    property int borderAngle: ((ShellState.geometry || {}).hyprBorder || {}).angle || 0
+
+    function applyHyprBorder(which, role, angle) {
+        const hb = Object.assign({ active: activeBorderRole, inactive: inactiveBorderRole, angle: borderAngle }, (ShellState.geometry || {}).hyprBorder || {})
+        if (which === "active") { hb.active = role; activeBorderRole = role }
+        else if (which === "inactive") { hb.inactive = role; inactiveBorderRole = role }
+        else if (which === "angle") { hb.angle = angle; borderAngle = angle }
+        ShellState.set("geometry", "hyprBorder", hb)
+
+        const key = which === "inactive" ? "general:col:inactive_border" : "general:col:active_border"
+        const r = which === "inactive" ? hb.inactive : hb.active
+        if (r === "auto") {
+            Hypr.persist({ [key]: undefined })
+            if (Hypr.lua) {
+                Quickshell.execDetached(["hyprctl", "eval", 'pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon-colors.lua")'])
+            }
+            return
+        }
+        let val = "rgba(00000000)"
+        if (r !== "none") {
+            const c1 = Theme.namedColor(r, Theme.signal)
+            const a1 = which === "inactive" ? 0.35 : 0.93
+            if (which !== "inactive" && hb.angle > 0) {
+                const c2 = Theme.hairline
+                val = Hypr.colorRgba(c1, a1) + " " + Hypr.colorRgba(c2, 0.55) + " " + Math.round(hb.angle) + "deg"
+            } else {
+                val = Hypr.colorRgba(c1, a1)
+            }
+        }
+        hypr(key, val)
+    }
+
     Process {
         running: true
-        command: ["sh", "-c", "hyprctl getoption general:gaps_out -j; echo; hyprctl getoption general:gaps_in -j; echo; hyprctl getoption decoration:rounding -j; echo; hyprctl getoption general:border_size -j"]
+        command: ["sh", "-c", "hyprctl getoption general:gaps_out -j; echo; hyprctl getoption general:gaps_in -j; echo; hyprctl getoption decoration:rounding -j; echo; hyprctl getoption general:border_size -j; echo; hyprctl getoption decoration:rounding_power -j"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.split(/\n(?=\{)/)
-                const num = o => { try { const j = JSON.parse(o); if (j.int !== undefined) return j.int; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseInt(c) || 0 } catch (e) { return 0 } }
-                if (parts.length >= 3) { root.gapsOut = num(parts[0]); root.gapsIn = num(parts[1]); root.rounding = num(parts[2]) }
-                if (parts.length >= 4) root.borderSize = num(parts[3])
+                const num = o => { try { const j = JSON.parse(o); if (j.int !== undefined) return j.int; if (j.float !== undefined) return j.float; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseFloat(c) || 0 } catch (e) { return 0 } }
+                if (parts.length >= 3) { root.gapsOut = Math.round(num(parts[0])); root.gapsIn = Math.round(num(parts[1])); root.rounding = Math.round(num(parts[2])) }
+                if (parts.length >= 4) root.borderSize = Math.round(num(parts[3]))
+                if (parts.length >= 5) root.roundingPower = Math.max(1.5, Math.min(6.0, num(parts[4]) || 2.0))
             }
         }
     }
@@ -120,7 +156,7 @@ Scope {
             barId: root.barId
             width: parent.width
             height: Math.min(parent.height, content.implicitHeight + 24)
-            chamfer: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 ? 8 : 0
+            chamfer: Math.min(ShellState.barValue(root.barId, "chamferSize") || 0, 16)
             panelOpacity: 0.97
             fillMode: "solid"          // control panels stay readable whatever the bar's fill is
             focus: true
@@ -259,7 +295,7 @@ Scope {
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             Slider { label: "CORNER ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: root.g("chamferAngle") || 45; onMoved: v => root.setG("chamferAngle", v) }
-                            Slider { label: "BORDER SIZE"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: root.g("borderSize") || 1; onMoved: v => root.setG("borderSize", v) }
+                            Slider { label: "BORDER SIZE"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: root.g("borderSize") !== undefined ? root.g("borderSize") : 1; onMoved: v => root.setG("borderSize", v) }
                         }
                         Label { text: "BORDER MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         Picker {
@@ -269,6 +305,13 @@ Scope {
                         Picker {
                             options: [ { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" } ]
                             current: root.g("border"); onChose: v => root.setG("border", v)
+                        }
+                        Label { text: "BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker {
+                            options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
+                                       { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
+                            current: root.g("borderColor") || ""
+                            onChose: v => root.setG("borderColor", v)
                         }
                         Label { text: "CORNERS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         Picker {
@@ -307,12 +350,13 @@ Scope {
                                     ColumnLayout {
                                         id: ncol; x: 6; y: 4; width: parent.width - 12; spacing: 3
                                         Label { text: String(nrow.index + 1).padStart(2, "0") + "   " + (nrow.modelData.edge || "bottom").toUpperCase() + "  /  "
-                                                      + Math.round(nrow.modelData.pos * 100) + "%  /  " + nrow.modelData.width + " × " + nrow.modelData.depth + "px" }
+                                                      + Math.round(nrow.modelData.pos * 100) + "%  /  " + nrow.modelData.width + "×" + nrow.modelData.depth + "  r" + (nrow.modelData.radius || 0) }
                                         RowLayout {
-                                            Layout.fillWidth: true; spacing: 10
+                                            Layout.fillWidth: true; spacing: 8
                                             Slider { showHeader: false; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
                                             Slider { showHeader: false; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
                                             Slider { showHeader: false; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
+                                            Slider { showHeader: false; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
                                         }
                                     }
                                 }
@@ -367,18 +411,49 @@ Scope {
                     ColumnLayout {
                         visible: Ui.settingsTab === "hyprland"; Layout.fillWidth: true; spacing: 8
                         SectionTitle { text: "04 // WINDOW RULES & VIEWPORT" }
-                        Label { text: "FOCUS FRAME"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Label { text: "FOCUS OVERLAY FRAME"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         Picker { options: [ { v: "hairline", t: "HAIRLINE" }, { v: "clamps", t: "CLAMPS" }, { v: "none", t: "NONE" } ]
                                  current: (ShellState.geometry.windowFocus || {}).mode; onChose: v => ShellState.set("geometry", "windowFocus.mode", v) }
+                        Label { text: "FOCUS OVERLAY COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker { options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
+                                 current: (ShellState.geometry.windowFocus || {}).color || ""; onChose: v => ShellState.set("geometry", "windowFocus.color", v) }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             Slider { label: "FOCUS PADDING"; to: 32; step: 1; unit: "px"; displayScale: 1; value: (ShellState.geometry.windowFocus || {}).padding || 0
                                      onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
+                            Slider { label: "FOCUS WIDTH"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: (ShellState.geometry.windowFocus || {}).thickness || 1
+                                     onMoved: v => ShellState.set("geometry", "windowFocus.thickness", v) }
+                        }
+                        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+                        Label { text: "HYPRLAND WINDOW CORNERS & BORDERS"; color: Theme.signal; font.pixelSize: Theme.sizeXs }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 8
                             Slider { label: "ROUNDING"; to: 24; step: 1; unit: "px"; displayScale: 1; value: root.rounding
                                      onMoved: v => { root.rounding = v; root.hypr("decoration:rounding", v) } }
+                            Slider { label: "CORNER POWER"; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: root.roundingPower
+                                     onMoved: v => { root.roundingPower = v; root.hypr("decoration:rounding_power", v) } }
                         }
-                        Slider { label: "WINDOW BORDER"; to: 6; step: 1; unit: "px"; displayScale: 1; value: root.borderSize
-                                 onMoved: v => { root.borderSize = v; root.hypr("general:border_size", v) } }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 8
+                            Slider { label: "WINDOW BORDER"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1; value: root.borderSize
+                                     onMoved: v => { root.borderSize = v; root.hypr("general:border_size", v) } }
+                            Slider { label: "BORDER ANGLE"; from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: root.borderAngle
+                                     onMoved: v => root.applyHyprBorder("angle", root.activeBorderRole, v) }
+                        }
+                        Label { text: "ACTIVE WINDOW BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker {
+                            options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
+                                       { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
+                            current: root.activeBorderRole
+                            onChose: v => root.applyHyprBorder("active", v, root.borderAngle)
+                        }
+                        Label { text: "INACTIVE WINDOW BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker {
+                            options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" },
+                                       { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
+                            current: root.inactiveBorderRole
+                            onChose: v => root.applyHyprBorder("inactive", v, root.borderAngle)
+                        }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             Slider { label: "OUTER GAPS"; to: 48; step: 1; unit: "px"; displayScale: 1; value: root.gapsOut
@@ -416,7 +491,7 @@ Scope {
                                 required property var modelData
                                 property bool styleOpen: false
                                 readonly property var fr: (((ShellState.hud || {}).frames || {})[modelData.id]) || {}
-                                readonly property bool hasCustom: Boolean(fr.accent || fr.fill || fr.opacity !== undefined)
+                                readonly property bool hasCustom: Boolean(fr.accent || fr.borderColor || fr.fill || fr.opacity !== undefined || fr.borderSize !== undefined || fr.cornerRadius !== undefined || fr.chamferSize !== undefined || fr.chamferAngle !== undefined)
                                 Layout.fillWidth: true; spacing: 4
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 6
@@ -451,12 +526,45 @@ Scope {
                                             current: hrow.fr.accent || ""
                                             onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".accent", v)
                                         }
+                                        Label { text: "BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                                        Picker {
+                                            options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
+                                                       { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" } ]
+                                            current: hrow.fr.borderColor || ""
+                                            onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".borderColor", v)
+                                        }
                                         Label { text: "FILL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                                         Picker {
                                             options: [ { v: "", t: "AUTO" }, { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" },
                                                        { v: "tinted", t: "TINT" }, { v: "none", t: "NONE" } ]
                                             current: hrow.fr.fill || ""
                                             onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".fill", v)
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true; spacing: 8
+                                            Slider {
+                                                label: "RADIUS"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                                                value: hrow.fr.cornerRadius !== undefined ? Number(hrow.fr.cornerRadius) : (root.g("cornerRadius") || 0)
+                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".cornerRadius", v)
+                                            }
+                                            Slider {
+                                                label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                                                value: hrow.fr.chamferSize !== undefined ? Number(hrow.fr.chamferSize) : (root.g("chamferSize") || 0)
+                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".chamferSize", v)
+                                            }
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true; spacing: 8
+                                            Slider {
+                                                label: "ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                                                value: hrow.fr.chamferAngle !== undefined ? Number(hrow.fr.chamferAngle) : (root.g("chamferAngle") || 45)
+                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".chamferAngle", v)
+                                            }
+                                            Slider {
+                                                label: "BORDER"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                                                value: hrow.fr.borderSize !== undefined ? Number(hrow.fr.borderSize) : (root.g("borderSize") !== undefined ? root.g("borderSize") : 1)
+                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".borderSize", v)
+                                            }
                                         }
                                         Slider {
                                             label: "OPACITY"; from: 0; to: 1
@@ -469,9 +577,9 @@ Scope {
                                             onPicked: {
                                                 const H = ShellState.clone(ShellState.hud)
                                                 if (H.frames && H.frames[hrow.modelData.id]) {
-                                                    delete H.frames[hrow.modelData.id].accent
-                                                    delete H.frames[hrow.modelData.id].fill
-                                                    delete H.frames[hrow.modelData.id].opacity
+                                                    const f = H.frames[hrow.modelData.id]
+                                                    delete f.accent; delete f.borderColor; delete f.fill; delete f.opacity
+                                                    delete f.borderSize; delete f.cornerRadius; delete f.chamferSize; delete f.chamferAngle
                                                     ShellState.hud = H
                                                     ShellState.scheduleSave("hud")
                                                 }

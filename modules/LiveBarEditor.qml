@@ -216,6 +216,12 @@ Scope {
                     options: ["hairline", "double-bevel", "brackets", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
                 }
                 Row_ {
+                    title: "BORDER COLOR"; value: insp.title(insp.cur("borderColor") || "inherit"); overridden: insp.isOv("borderColor")
+                    parentText: insp.parentTier("borderColor") + " / " + insp.title(insp.parentVal("borderColor") || "hairline")
+                    resetFn: () => ShellState.resetModule(insp.mk, "borderColor")
+                    options: ["hairline", "signal", "nominal", "warning", "text", "muted"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "borderColor", v) }))
+                }
+                Row_ {
                     title: "SHAPE"
                     value: insp.shapeName(insp.cur("cornerRadius") || 0, insp.cur("chamferSize") || 0)
                     overridden: insp.isOv("cornerRadius") || insp.isOv("chamferSize")
@@ -223,6 +229,38 @@ Scope {
                     resetFn: () => { ShellState.resetModule(insp.mk, "cornerRadius"); ShellState.resetModule(insp.mk, "chamferSize") }
                     options: [ { t: "Square", r: 0, c: 0 }, { t: "Rounded 8px", r: 8, c: 0 }, { t: "Pill", r: 999, c: 0 }, { t: "Chamfer 12px", r: 0, c: 12 } ].map(o => ({
                         t: o.t, apply: () => { ShellState.setModule(insp.mk, "cornerRadius", o.r); ShellState.setModule(insp.mk, "chamferSize", o.c) } }))
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    ParametricSlider {
+                        Layout.fillWidth: true; label: "RADIUS"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+                        value: insp.cur("cornerRadius") || 0
+                        onMoved: v => ShellState.setModule(insp.mk, "cornerRadius", v)
+                    }
+                    ParametricSlider {
+                        Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                        value: insp.cur("chamferSize") || 0
+                        onMoved: v => ShellState.setModule(insp.mk, "chamferSize", v)
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    ParametricSlider {
+                        Layout.fillWidth: true; label: "ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                        value: insp.cur("chamferAngle") || 45
+                        onMoved: v => ShellState.setModule(insp.mk, "chamferAngle", v)
+                    }
+                    ParametricSlider {
+                        Layout.fillWidth: true; label: "BORDER SIZE"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                        value: insp.cur("borderSize") !== undefined ? insp.cur("borderSize") : 1
+                        onMoved: v => ShellState.setModule(insp.mk, "borderSize", v)
+                    }
+                    Label {
+                        text: "↺"; color: (insp.isOv("chamferAngle") || insp.isOv("borderSize")) ? Theme.signal : Theme.elevated; font.pixelSize: Theme.sizeLg + 2
+                        Layout.alignment: Qt.AlignBottom
+                        MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: insp.isOv("chamferAngle") || insp.isOv("borderSize")
+                                    onClicked: { ShellState.resetModule(insp.mk, "chamferAngle"); ShellState.resetModule(insp.mk, "borderSize") } }
+                    }
                 }
                 Row_ {
                     readonly property var dn: ({ icon: "Icon", compact: "Compact Tag", full: "Full Telemetry" })

@@ -15,8 +15,16 @@ Item {
     id: root
     property string tagText: ""
     property string frameStyle: "cockpit"
-    property real chamfer: frameStyle === "cockpit" ? Math.max(6, ShellState.barValue("top", "chamferSize") || 0) : (ShellState.barValue("top", "chamferSize") || 0)
-    property real radius: ShellState.barValue("top", "cornerRadius") || 0
+    property real chamferOverride: -1               // <0 = inherit from ShellState
+    property real radiusOverride: -1                // <0 = inherit from ShellState
+    property real chamferAngleOverride: -1          // <0 = inherit from ShellState
+    property real borderSizeOverride: -1            // <0 = inherit from ShellState
+    property string borderColorName: ""             // "" = inherit from ShellState
+    property real chamfer: chamferOverride >= 0 ? chamferOverride
+                         : (frameStyle === "cockpit" ? Math.max(6, ShellState.barValue("top", "chamferSize") || 0) : (ShellState.barValue("top", "chamferSize") || 0))
+    property real radius: radiusOverride >= 0 ? radiusOverride : (ShellState.barValue("top", "cornerRadius") || 0)
+    property real chamferAngle: chamferAngleOverride >= 0 ? chamferAngleOverride : (ShellState.barValue("top", "chamferAngle") || 45)
+    property real borderSize: borderSizeOverride >= 0 ? borderSizeOverride : (ShellState.barValue("top", "borderSize") !== undefined ? ShellState.barValue("top", "borderSize") : 1)
     property bool showHeaderTag: tagText.length > 0 && frameStyle !== "frameless"
     property bool showFooter: false
     property string footerText: ""                  // e.g. "XP 64 / Y 140"; empty = barcode only
@@ -28,6 +36,7 @@ Item {
     default property alias content: bodySlot.data
 
     readonly property color accent: isAlert ? Theme.warning : Theme.namedColor(accentName, Theme.signal)
+    readonly property string resolvedBorderColor: isAlert ? "warning" : (borderColorName || ShellState.barValue("top", "borderColor") || "")
     readonly property bool isTransparentBg: frameStyle === "brackets" || frameStyle === "frameless" || fillOverride === "none"
     readonly property real headerH: showHeaderTag ? 15 : 0
     readonly property real footerH: showFooter ? 14 : 0
@@ -45,14 +54,18 @@ Item {
     AdaptiveContainer {
         anchors.fill: parent
         visible: root.frameStyle !== "frameless" || root.fillOverride !== ""
-        radius: root.chamfer > 0 ? 0 : root.radius
+        radius: root.radius
         chamfer: Math.min(root.chamfer, root.width * 0.45, root.height * 0.45)
+        chamferAngle: root.chamferAngle
+        borderSize: root.borderSize
         accentName: root.isAlert ? "warning" : root.accentName
+        borderColorName: root.resolvedBorderColor
         fillMode: root.fillOverride !== "" ? root.fillOverride
                 : root.frameStyle === "brackets" ? "none" : (ShellState.barValue("top", "fill") || "solid")
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
-                  : root.frameStyle === "hairline" || root.frameStyle === "cockpit" ? "hairline" : "none"
-        strokeColor: root.isAlert ? Theme.warning : Theme.hairline
+                  : root.frameStyle === "hairline" || root.frameStyle === "cockpit" ? (ShellState.barValue("top", "border") === "dashed" || ShellState.barValue("top", "border") === "glow" || ShellState.barValue("top", "border") === "accent" ? ShellState.barValue("top", "border") : "hairline")
+                  : "none"
+        strokeColor: root.isAlert ? Theme.warning : (root.resolvedBorderColor ? Theme.namedColor(root.resolvedBorderColor, Theme.hairline) : Theme.hairline)
         panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.85, ShellState.barValue("top", "opacity") || 0.92)
     }
 
@@ -60,11 +73,12 @@ Item {
     CornerBrackets {
         anchors.fill: parent
         anchors.margins: root.frameStyle === "brackets" ? 0 : -2
-        visible: root.frameStyle === "cockpit" || root.frameStyle === "brackets" || root.isAlert
+        visible: (root.frameStyle === "cockpit" || root.frameStyle === "brackets" || root.isAlert) && root.borderSize > 0
         bracketSize: Math.min(12, root.width / 4, root.height / 4)
-        strokeWidth: root.frameStyle === "cockpit" ? 2 : 1.5
-        chamfer: root.frameStyle === "cockpit" ? 4 : 0
-        color: root.accent
+        strokeWidth: root.frameStyle === "cockpit" ? Math.max(1.5, root.borderSize + 0.5) : Math.max(1, root.borderSize)
+        chamfer: root.chamfer > 0 ? Math.min(root.chamfer, 6) : 0
+        chamferAngle: root.chamferAngle
+        color: root.isAlert ? Theme.warning : (root.borderColorName ? Theme.namedColor(root.borderColorName, root.accent) : root.accent)
     }
 
     // clipped header tab

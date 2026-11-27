@@ -20,6 +20,12 @@ PanelWindow {
     readonly property var wf: ShellState.geometry.windowFocus || {}
     readonly property string mode: wf.mode || "hairline"
     readonly property real pad: wf.padding !== undefined ? wf.padding : 6
+    readonly property real thickness: wf.thickness !== undefined ? Number(wf.thickness) : (mode === "clamps" ? 2 : (ShellState.barValue("top", "borderSize") || 1))
+    readonly property string focusColorName: wf.color || ""
+    readonly property color focusColor: Theme.namedColor(focusColorName, mode === "clamps" ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45))
+    readonly property real focusRadius: ShellState.barValue("top", "cornerRadius") || 0
+    readonly property real focusChamfer: Math.min(ShellState.barValue("top", "chamferSize") || 0, 14)
+    readonly property real focusAngle: ShellState.barValue("top", "chamferAngle") || 45
     readonly property bool multi: (ShellState.hud || {}).multiWindow === true
     readonly property var mon: Hyprland.monitorFor(screen)
 
@@ -97,21 +103,30 @@ PanelWindow {
             Behavior on width { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
 
-            // 1px perimeter: focused in hairline mode, and every unfocused window in multi mode
+            // perimeter: focused in hairline mode, and every unfocused window in multi mode
             AdaptiveContainer {
                 anchors.fill: parent
                 visible: !frame.heavy
                 fillMode: "none"
-                borderMode: "hairline"
-                radius: ShellState.barValue("top", "cornerRadius") || 0
-                chamfer: Math.min(ShellState.barValue("top", "chamferSize") || 0, 10)
-                strokeColor: frame.focused ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45) : Theme.hairline
+                borderMode: {
+                    if (!frame.focused) return "hairline"
+                    const b = ShellState.barValue("top", "border") || "hairline"
+                    return (b === "dashed" || b === "glow" || b === "double-bevel") ? b : "hairline"
+                }
+                borderSize: frame.focused ? win.thickness : 1
+                radius: win.focusRadius
+                chamfer: win.focusChamfer
+                chamferAngle: win.focusAngle
+                borderColorName: frame.focused ? win.focusColorName : ""
+                strokeColor: frame.focused ? win.focusColor : Theme.hairline
             }
-            // 8px ticks on unfocused windows
+            // ticks on unfocused windows
             CornerBrackets {
                 anchors.fill: parent
                 visible: !frame.focused
-                bracketSize: 6; strokeWidth: 1; chamfer: 0
+                bracketSize: 6; strokeWidth: 1
+                chamfer: Math.min(win.focusChamfer, 3)
+                chamferAngle: win.focusAngle
                 color: Theme.muted
             }
             Rectangle {
@@ -126,16 +141,19 @@ PanelWindow {
             CornerBrackets {
                 anchors.fill: parent
                 visible: frame.heavy
-                bracketSize: 16; strokeWidth: 2; chamfer: 3
-                color: Theme.signal
+                bracketSize: 16
+                strokeWidth: Math.max(1, win.thickness)
+                chamfer: win.focusChamfer > 0 ? Math.min(win.focusChamfer, 6) : 3
+                chamferAngle: win.focusAngle
+                color: win.focusColor
             }
             Rectangle {
                 visible: frame.heavy
                 // above the frame, unless that would land on the bar: then just inside the top edge
                 x: 10; y: frame.y < 70 ? 4 : -17; height: 14; width: tab.implicitWidth + 12
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
-                border.width: 1; border.color: Theme.signal
-                Mono { id: tab; anchors.centerIn: parent; text: "[SYS.CHECK // ACTIVE_WINDOW]"; color: Theme.signal; font.pixelSize: Theme.sizeXs }
+                border.width: 1; border.color: win.focusColor
+                Mono { id: tab; anchors.centerIn: parent; text: "[SYS.CHECK // ACTIVE_WINDOW]"; color: win.focusColor; font.pixelSize: Theme.sizeXs }
             }
             Rectangle {
                 visible: frame.heavy
