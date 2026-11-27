@@ -36,7 +36,7 @@ Scope {
         "quick-settings": "QUICK"
     })
 
-    readonly property real hubW: 820
+    readonly property real hubW: 900
     readonly property real hubH: 580
     readonly property real cx: hubW * 0.5
     readonly property real cy: hubH * 0.5
@@ -371,6 +371,21 @@ Scope {
     }
 
     Connections {
+        target: ShellState
+        function onRadialChanged() {
+            const q = Number(((ShellState.radial || {}).activeQuadrant))
+            if (!isNaN(q) && q >= 0 && q < 4 && q !== root.activeQuadrant) {
+                root.activeQuadrant = q
+                root.selectedIndex = 0
+                root.bloomState = PMot.triggerBloom()
+                root.reticleState = PMot.snapReticle(root.reticleState, PM.quadrantSpan(q).mid)
+                animTimer.start()
+                hubCanvas.requestPaint()
+            }
+        }
+    }
+
+    Connections {
         target: AudioService
         enabled: root.needsSpectrum
         function onSpectrumChanged() { hubCanvas.requestPaint() }
@@ -612,9 +627,13 @@ Scope {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -3
-                    color: callout.sel ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82) : "transparent"
-                    border.width: callout.sel ? 1 : 0
-                    border.color: callout.item.alert ? Theme.warning : Theme.signal
+                    color: callout.sel
+                         ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.96)
+                         : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
+                    border.width: 1
+                    border.color: callout.item.alert ? Theme.warning
+                                : callout.sel ? Theme.signal
+                                : Theme.hairline
                 }
 
                 Column {

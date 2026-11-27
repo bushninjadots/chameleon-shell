@@ -107,10 +107,13 @@ export function buildWedges(cx, cy, rInner, rOuter, startRad, endRad, count, gap
         }
         for (let i = 0; i < group.length; i++) {
             const g = group[i];
-            const dy = g.p2y - g.p0y;
-            g.p1x = g.p0x + side * Math.min(24, Math.max(10, Math.abs(dy) * 0.55));
+            // Push elbow cleanly outside the radial circle at that y-level so callouts never overlap wedges
+            const dyC = g.p2y - cy;
+            const chordX = Math.sqrt(Math.max(0, (rOuter + 14) * (rOuter + 14) - dyC * dyC));
+            const minOutX = cx + side * Math.max(chordX + 12, Math.abs(g.p0x - cx) + 14);
+            g.p1x = side > 0 ? Math.max(minOutX, g.p0x + 16) : Math.min(minOutX, g.p0x - 16);
             g.p1y = g.p2y;
-            g.p2x = g.p1x + side * 16;
+            g.p2x = g.p1x + side * 14;
             g.labelX = side > 0 ? g.p2x + 4 : g.p2x - 4 - sw;
         }
     }
