@@ -478,7 +478,14 @@ Singleton {
     function parse(fv, def) {
         const t = fv.text()
         if (!t || !t.trim()) return def
-        try { return merge(def, JSON.parse(t)) } catch (e) { console.warn("chameleon: bad JSON in", fv.path, e); return def }
+        try { return merge(def, JSON.parse(t)) } catch (e) {
+            // keep the broken file before the next save overwrites it with defaults, and say so
+            console.warn("chameleon: bad JSON in", fv.path, e)
+            Quickshell.execDetached(["sh", "-c",
+                'b="$1.bad.$(date +%s)"; cp -f "$1" "$b" && notify-send -a Chameleon -u critical "Settings file was unreadable" "Started $(basename "$1") from defaults. The broken copy is $b"',
+                "sh", fv.path])
+            return def
+        }
     }
 
     property var dirty: ({})

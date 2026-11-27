@@ -70,6 +70,8 @@ ShellRoot {
     KeysPanel {}
     Launcher {}
     PowerMenu {}
+    PrivacyPanel {}
+    SetupsPanel {}
     CaptureToast { id: captureToast }
     Osd { id: osdWin }
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
@@ -131,6 +133,13 @@ ShellRoot {
         function resetSafe(): void { ShellState.resetSafe() }
         function edit(): void { Ui.editMode = !Ui.editMode }
         function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
+        // do not disturb: `dnd on|off|toggle`; `dndState` prints 1 or 0 (game-mode.sh, focus-mode.sh)
+        function dnd(state: string): void {
+            NotificationService.setDnd(state === "toggle" ? !NotificationService.dnd : (state === "on" || state === "1" || state === "true"))
+        }
+        function dndState(): string { return NotificationService.dnd ? "1" : "0" }
+        function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
+        function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
         // open/close the media & telemetry drawer on the focused screen
         function drawer(): void {
             const m = Hyprland.focusedMonitor

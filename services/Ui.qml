@@ -16,6 +16,8 @@ Singleton {
     property bool launcherOpen: false
     property string launcherMode: "apps"        // apps | clip
     property bool powerOpen: false
+    property bool privacyOpen: false
+    property bool setupsOpen: false
     property bool radialOpen: false
     property bool radialHold: false
     signal radialHoldRelease()
