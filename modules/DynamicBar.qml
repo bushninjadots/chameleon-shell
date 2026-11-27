@@ -350,6 +350,7 @@ PanelWindow {
         visualizer: "bar/VisualizerModule.qml",
         notifications: "bar/NotificationsModule.qml",
         tray: "bar/TrayModule.qml",
+        layout: "bar/LayoutModule.qml",
         expander: "bar/ExpanderModule.qml"
     })
     function resolveModuleSource(k) {

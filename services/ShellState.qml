@@ -180,6 +180,47 @@ Singleton {
         ]
     })
 
+    readonly property var defaultHypr: ({
+        layout: "dwindle",                      // scrolling | dwindle | master
+        scrolling: {
+            direction: "right",                 // right | left | down | up
+            column_width: 0.65,
+            fullscreen_on_one_column: true,
+            focus_fit_method: 0,                // 0 center | 1 fit
+            follow_focus: true,
+            wrap_focus: true,
+            explicit_column_widths: "0.333, 0.5, 0.667, 1.0"
+        },
+        dwindle: {
+            pseudotile: true,
+            preserve_split: true
+        },
+        master: {
+            mfact: 0.55,
+            orientation: "left"
+        },
+        decoration: {
+            gaps_in: 6,
+            gaps_out: 12,
+            border_size: 1,
+            rounding: 4,
+            active_opacity: 1.0,
+            inactive_opacity: 0.94,
+            dim_inactive: false,
+            dim_strength: 0.12,
+            blur_enabled: true,
+            blur_size: 6,
+            blur_passes: 2,
+            shadow_enabled: true
+        },
+        animations: {
+            enabled: true,
+            speed: 1.0
+        },
+        vrr: 0,
+        workspaceLayouts: {}
+    })
+
     // ── live state (merged) ─────────────────────────────────────────────────────────────────────────
     property var theme: defaultTheme
     property var geometry: defaultGeometry
@@ -187,6 +228,7 @@ Singleton {
     property var hud: defaultHud
     property var decals: defaultDecals
     property var radial: defaultRadial
+    property var hypr: defaultHypr
 
     // ── computed reserved bar heights (used by WallpaperSwitcher, Drawers, Decals, HUD, Customizer) ──
     readonly property real topBarReservedHeight: {
@@ -420,8 +462,8 @@ Singleton {
 
     // Guaranteed visible fallback (panic recovery).
     function resetSafe() {
-        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; radial = defaultRadial
-        scheduleSave("hud"); scheduleSave("decals"); scheduleSave("radial")
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; radial = defaultRadial; hypr = defaultHypr
+        scheduleSave("hud"); scheduleSave("decals"); scheduleSave("radial"); scheduleSave("hypr")
         scheduleSave("theme"); scheduleSave("geometry"); scheduleSave("layout")
     }
 
@@ -446,7 +488,7 @@ Singleton {
         id: saveTimer
         interval: root.saveDebounceMs
         onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, radial: radialFile }
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, radial: radialFile, hypr: hyprFile }
             root.writing = true
             for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
             root.dirty = ({})
@@ -468,6 +510,7 @@ Singleton {
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
     StateFile { id: radialFile;   name: "radial";   onLoaded: root.radial = root.parse(this, root.defaultRadial);     onLoadFailed: root.radial = root.defaultRadial }
+    StateFile { id: hyprFile;     name: "hypr";     onLoaded: root.hypr = root.parse(this, root.defaultHypr);         onLoadFailed: root.hypr = root.defaultHypr }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {

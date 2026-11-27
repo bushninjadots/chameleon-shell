@@ -100,7 +100,8 @@ Scope {
     readonly property string activeTab: {
         const t = Ui.settingsTab || "bar"
         if (t === "modules" || t === "decals" || t === "bar") return "bar"
-        if (t === "hyprland" || t === "hud" || t === "frames") return "frames"
+        if (t === "hyprland" || t === "hypr") return "hypr"
+        if (t === "hud" || t === "frames") return "frames"
         if (t === "geometry" || t === "theme" || t === "radial") return t
         return "bar"
     }
@@ -169,12 +170,12 @@ Scope {
                     HazardBar { Layout.fillWidth: true; implicitHeight: 3; variant: "signal"; intensity: 0.9
                                 visible: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 }
 
-                    // 5 Modular Tabs
+                    // 6 Modular Tabs
                     RowLayout {
                         Layout.fillWidth: true; spacing: 3
                         Repeater {
                             model: [ { v: "bar", t: "BAR/FX" }, { v: "geometry", t: "SHAPE" }, { v: "theme", t: "THEME" },
-                                     { v: "frames", t: "FRAMES" }, { v: "radial", t: "RADIAL" } ]
+                                     { v: "frames", t: "FRAMES" }, { v: "hypr", t: "HYPR" }, { v: "radial", t: "RADIAL" } ]
                             CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
                                                active: root.activeTab === modelData.v; onPicked: Ui.settingsTab = modelData.v }
                         }
@@ -211,6 +212,7 @@ Scope {
                     GeometryTab  { visible: root.activeTab === "geometry"; ctx: root }
                     ThemeTab     { visible: root.activeTab === "theme";    ctx: root }
                     FramesTab    { visible: root.activeTab === "frames";   ctx: root }
+                    HyprTab      { visible: root.activeTab === "hypr";     ctx: root }
                     RadialHubTab { visible: root.activeTab === "radial";   ctx: root }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
