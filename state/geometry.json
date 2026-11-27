@@ -1,7 +1,7 @@
 {
   "global": {
-    "fill": "solid",
-    "border": "double-bevel",
+    "fill": "gradient",
+    "border": "glow",
     "cornerRadius": 0,
     "chamferSize": 8,
     "chamferAngle": 45,
@@ -9,17 +9,39 @@
     "opacity": 0.95,
     "density": "compact",
     "blur": 16,
-    "visStyle": "strands",
+    "visStyle": "led",
     "visColour": "gradient",
     "decals": true,
-    "hud": "off",
+    "hud": "max",
     "hazardIntensity": 1
   },
   "bars": {
-    "top": {}
+    "top": {},
+    "bottom": {}
   },
   "windowFocus": {
-    "mode": "none",
+    "mode": "clamps",
     "padding": 6
+  },
+  "frame": {
+    "activeFrameMode": "brackets",
+    "unfocusedFrameMode": "ticks",
+    "linkFrameGeometry": true,
+    "frameChamfer": 8,
+    "frameRadius": 0,
+    "frameStrokeWidth": 2,
+    "bracketLength": 16,
+    "showFrameTab": true,
+    "frameTabStyle": "clipped",
+    "showFrameCoords": true
+  },
+  "hudLayout": "overlay",
+  "hyprPersist": {
+    "general:gaps_out": {
+      "top": 12,
+      "right": 28,
+      "bottom": 22,
+      "left": 28
+    }
   }
 }
