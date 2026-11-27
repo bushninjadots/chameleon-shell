@@ -73,6 +73,7 @@
           "clock"
         ],
         "right": [
+          "notifications",
           "net",
           "barcode",
           "audiometer",

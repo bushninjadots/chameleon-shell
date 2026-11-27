@@ -192,6 +192,45 @@ Scope {
                                 }
                             }
 
+                            // Inline reply input (when app supports freedesktop inline-reply)
+                            Rectangle {
+                                visible: toastCard.modelData.hasInlineReply === true
+                                Layout.fillWidth: true
+                                implicitHeight: 22
+                                color: Theme.base
+                                border.width: 1
+                                border.color: replyInput.activeFocus ? Theme.signal : Theme.hairline
+
+                                TextInput {
+                                    id: replyInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    verticalAlignment: Text.AlignVCenter
+                                    color: Theme.text
+                                    selectionColor: Theme.signal
+                                    selectedTextColor: Theme.base
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.sizeXs
+                                    clip: true
+                                    Keys.onReturnPressed: {
+                                        if (text.trim().length > 0) {
+                                            NotificationService.sendInlineReply(toastCard.modelData.id, text)
+                                            text = ""
+                                        }
+                                    }
+
+                                    Text {
+                                        visible: replyInput.text.length === 0
+                                        text: toastCard.modelData.inlineReplyPlaceholder || "REPLY..."
+                                        color: Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.sizeXs
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+                            }
+
                             // 1px countdown decay bar (pauses on hover)
                             Rectangle {
                                 Layout.fillWidth: true

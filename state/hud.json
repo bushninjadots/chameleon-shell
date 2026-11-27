@@ -21,14 +21,14 @@
     },
     "optical_gauge": {
       "visible": true,
-      "x": 1500,
-      "y": 420,
+      "x": 1512,
+      "y": 409,
       "style": "cockpit"
     },
     "workspace_matrix": {
       "visible": true,
-      "x": 1500,
-      "y": 700,
+      "x": 1596,
+      "y": 689,
       "style": "hairline"
     }
   }

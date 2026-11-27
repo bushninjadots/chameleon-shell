@@ -61,6 +61,8 @@ ShellRoot {
     // hints) are handed over too, so nothing stacks. chameleon.service already hands over the bar.
     readonly property bool ownsDesktop: ShellState.barValue("top", "decals") === true
         || Object.values(((ShellState.hud || {}).frames) || {}).some(f => f.visible === true)
+// notifications belong to Chameleon (NotificationService). halo reads this list at START, so it never creates
+    // its own server and never takes org.freedesktop.Notifications (a part unloaded later keeps the name).
     readonly property string haloOffText: ownsDesktop ? "bar\nnotifications\ndesktop\n" : "bar\nnotifications\n"
     onHaloOffTextChanged: haloOff.setText(haloOffText)
     FileView { id: haloOff; path: Quickshell.env("HOME") + "/.local/state/halo/off"; printErrors: false

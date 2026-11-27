@@ -42,6 +42,7 @@
           "clock"
         ],
         "right": [
+          "notifications",
           "cpumem",
           "net",
           "volume",

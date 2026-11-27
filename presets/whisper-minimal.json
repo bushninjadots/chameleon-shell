@@ -51,6 +51,7 @@
           "clock"
         ],
         "right": [
+          "notifications",
           "net",
           "volume"
         ],

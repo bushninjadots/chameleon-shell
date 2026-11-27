@@ -101,6 +101,15 @@ Singleton {
         dismissToast(id)
     }
 
+    function sendInlineReply(id, replyText) {
+        if (!replyText || !replyText.trim()) return
+        const live = root._liveMap[String(id)]
+        if (live && live.hasInlineReply) {
+            try { live.sendInlineReply(replyText) } catch (e) {}
+        }
+        dismissToast(id)
+    }
+
     function formatTime(ts) {
         const d = new Date(ts)
         return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
@@ -112,6 +121,7 @@ Singleton {
         actionsSupported: true
         persistenceSupported: true
         imageSupported: true
+        inlineReplySupported: true
         keepOnReload: false
 
         onNotification: (n) => {
@@ -136,6 +146,8 @@ Singleton {
                 actions: acts,
                 image: String(n.image || ""),
                 appIcon: String(n.appIcon || ""),
+                hasInlineReply: Boolean(n.hasInlineReply),
+                inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
                 dismissed: false,
                 toastActive: !root.dnd
             }

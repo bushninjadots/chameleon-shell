@@ -64,6 +64,7 @@
           "clock"
         ],
         "right": [
+          "notifications",
           "net",
           "barcode",
           "volume",
