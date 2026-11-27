@@ -15,6 +15,7 @@ function rgba(hex, alpha) {
 
 export function paintRadialHub(ctx, w, h, st, col) {
     ctx.reset();
+    ctx.clearRect(0, 0, w, h);
     if (w <= 0 || h <= 0) return;
 
     const ap = clamp(st.aperture || 1, 0.01, 1);

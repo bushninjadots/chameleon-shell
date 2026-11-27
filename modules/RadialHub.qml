@@ -370,18 +370,25 @@ Scope {
         }
     }
 
+    onActiveQuadrantChanged: {
+        selectedIndex = 0
+        bloomState = PMot.triggerBloom()
+        reticleState = PMot.snapReticle(reticleState, PM.quadrantSpan(activeQuadrant).mid)
+        animTimer.start()
+        hubCanvas.requestPaint()
+    }
+    onWedgesChanged: if (win.visible) hubCanvas.requestPaint()
+    onSelectedIndexChanged: if (win.visible) hubCanvas.requestPaint()
+    onActiveModeChanged: if (win.visible) hubCanvas.requestPaint()
+
     Connections {
         target: ShellState
         function onRadialChanged() {
             const q = Number(((ShellState.radial || {}).activeQuadrant))
             if (!isNaN(q) && q >= 0 && q < 4 && q !== root.activeQuadrant) {
                 root.activeQuadrant = q
-                root.selectedIndex = 0
-                root.bloomState = PMot.triggerBloom()
-                root.reticleState = PMot.snapReticle(root.reticleState, PM.quadrantSpan(q).mid)
-                animTimer.start()
-                hubCanvas.requestPaint()
             }
+            if (win.visible) hubCanvas.requestPaint()
         }
     }
 
