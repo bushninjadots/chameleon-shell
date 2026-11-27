@@ -54,25 +54,16 @@ ShellRoot {
     }
 
     RuntimeCustomizer {}
-    // install the blur layer rule at startup (touching the Hypr singleton). Taking over from halo's bar is done
-    // by chameleon.service (ExecStartPre/ExecStopPost write ~/.local/state/halo/off), so it also undoes on a crash.
+    // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: { Hypr.lua; if (hudMax) Hypr.hudGaps(true) }
-    // While Chameleon draws on the desktop (decals or HUD cards), halo's own desktop widgets (clock, commits,
-    // hints) are handed over too, so nothing stacks. chameleon.service already hands over the bar.
-    readonly property bool ownsDesktop: ShellState.barValue("top", "decals") === true
-        || Object.values(((ShellState.hud || {}).frames) || {}).some(f => f.visible === true)
-// notifications belong to Chameleon (NotificationService). halo reads this list at START, so it never creates
-    // its own server and never takes org.freedesktop.Notifications (a part unloaded later keeps the name).
-    readonly property string haloOffText: ownsDesktop ? "bar\nnotifications\ndesktop\n" : "bar\nnotifications\n"
-    onHaloOffTextChanged: haloOff.setText(haloOffText)
-    FileView { id: haloOff; path: Quickshell.env("HOME") + "/.local/state/halo/off"; printErrors: false
-               onLoaded: setText(shell.haloOffText) }
     readonly property bool hudMax: ShellState.barValue("top", "hud") === "max"
     onHudMaxChanged: Hypr.hudGaps(hudMax)
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}
     KeysPanel {}
+    Launcher {}
+    CaptureToast { id: captureToast }
     Osd { id: osdWin }
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
@@ -87,6 +78,9 @@ ShellRoot {
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function keys(): void { Ui.keysOpen = !Ui.keysOpen }
+        function launcher(): void { Ui.launcherOpen = !Ui.launcherOpen }
+        // screenshots: capture region | window | screen
+        function capture(mode: string): void { captureToast.capture(mode) }
         // brightness keys: `chameleon osd brightness` after brightnessctl (volume shows on its own)
         function osd(kind: string): void {
             if (kind === "brightness") { BrightnessService.refresh(); osdBri.restart() }

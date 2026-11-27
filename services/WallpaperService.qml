@@ -5,8 +5,7 @@ import Quickshell.Io
 
 // WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
 //   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp)
-//   apply():  awww img (wipe transition) + tells halo's wallpaper part to step aside
-//             (~/.local/state/halo/wallpaper = path; "horizon" brings halo's animated horizon back)
+//   apply():  awww img (wipe transition), remembered in ~/.local/state/chameleon/wallpaper,
 //             + matugen image <path> when matugen is installed (Theme follows via theme.source = "matugen")
 //   swatch:   ImageMagick, 5 dominant colours of the selected file (debounced; one process at a time)
 Singleton {
@@ -15,7 +14,7 @@ Singleton {
     property string dir: home + "/Pictures/Wallpapers"
     property var files: []                 // absolute paths, sorted
     property bool scanning: false
-    property string current: ""            // last applied path ("horizon" = halo's animated wallpaper)
+    property string current: ""            // last applied path
     property var swatch: []                // ["#rrggbb", …] for swatchFor
     property string swatchFor: ""
     property bool hasMatugen: false
@@ -28,13 +27,13 @@ Singleton {
     }
     Process {
         running: true
-        command: ["sh", "-c", "command -v matugen >/dev/null && echo yes; cat \"$HOME/.local/state/halo/wallpaper\" 2>/dev/null"]
+        command: ["sh", "-c", "command -v matugen >/dev/null && echo yes; cat \"$HOME/.local/state/chameleon/wallpaper\" 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
                 root.hasMatugen = l[0] === "yes"
                 const cur = (root.hasMatugen ? l[1] : l[0]) || ""
-                root.current = cur.trim() || "horizon"
+                root.current = cur.trim()
             }
         }
     }
@@ -58,14 +57,12 @@ Singleton {
 
     // ── apply ──
     function apply(path) {
+        if (!path) return
         current = path
-        if (path === "horizon") {
-            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$HOME/.local/state/halo" && printf horizon > "$HOME/.local/state/halo/wallpaper"'])
-            return
-        }
         Quickshell.execDetached(["sh", "-c",
             'awww img "$1" --transition-type wipe --transition-angle 30 --transition-duration 0.7 --transition-fps 60 && ' +
-            'mkdir -p "$HOME/.local/state/halo" && printf %s "$1" > "$HOME/.local/state/halo/wallpaper"' +
+            'mkdir -p "$HOME/.local/state/chameleon" && printf %s "$1" > "$HOME/.local/state/chameleon/wallpaper"' +
             (hasMatugen ? ' && matugen image "$1" >/dev/null 2>&1' : ''), "sh", path])
     }
+
 }

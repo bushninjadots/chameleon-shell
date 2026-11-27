@@ -9,7 +9,7 @@ import qs.components
 // WallpaperSwitcher — bottom-anchored slanted filmstrip (keeps ~85% of the desktop clear).
 //   h / l / ← / →  move      Shift+h/l  jump 10      Home / End     first / last
 //   Enter / click  apply     Esc         close        wheel          scroll
-// Card 0 is HORIZON (halo's animated wallpaper). The selected card gets signal clamps, an index tag and
+// The selected card gets signal clamps, an index tag and
 // five colour ticks; the bottom vernier ruler shows where you are in the whole folder.
 PanelWindow {
     id: win
@@ -26,7 +26,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property var items: ["horizon"].concat(WallpaperService.files)
+    readonly property var items: WallpaperService.files
     readonly property real skew: Math.tan(-16 * Math.PI / 180)
     readonly property int cardW: 150
     readonly property int cardH: 84
@@ -42,11 +42,11 @@ PanelWindow {
         target: WallpaperService
         function onFilesChanged() {
             const i = win.items.indexOf(WallpaperService.current)
-            if (i > 0) { strip.currentIndex = i; strip.positionViewAtIndex(i, ListView.Center) }
+            if (i >= 0) { strip.currentIndex = i; strip.positionViewAtIndex(i, ListView.Center) }
         }
     }
 
-    function nameOf(p) { return p === "horizon" ? "HORIZON" : p.split("/").pop().replace(/\.[^.]+$/, "").toUpperCase() }
+    function nameOf(p) { return p.split("/").pop().replace(/\.[^.]+$/, "").toUpperCase() }
 
     AdaptiveContainer {
         anchors.fill: parent

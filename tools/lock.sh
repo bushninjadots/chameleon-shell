@@ -16,7 +16,7 @@ pgrep -f "^quickshell -n -p $QML" >/dev/null && exit 0
 
 # hyprlock (the fallback) reads $wallpaper from here
 mkdir -p "$HOME/.cache/hyprlock"
-wall="$(cat "$HOME/.local/state/halo/wallpaper" 2>/dev/null || true)"
+wall="$(cat "$HOME/.local/state/chameleon/wallpaper" 2>/dev/null || true)"
 [[ -f "$wall" ]] || wall=screenshot
 echo "\$wallpaper = $wall" > "$HOME/.cache/hyprlock/wallpaper.conf"
 

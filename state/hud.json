@@ -3,14 +3,14 @@
   "frames": {
     "sys_diag": {
       "visible": true,
-      "x": 64,
-      "y": 140,
+      "x": 8,
+      "y": 83,
       "style": "cockpit"
     },
     "net_link": {
       "visible": true,
-      "x": 64,
-      "y": 420,
+      "x": 38,
+      "y": 291,
       "style": "double-bevel"
     },
     "audio_spec": {
@@ -21,8 +21,8 @@
     },
     "optical_gauge": {
       "visible": true,
-      "x": 1512,
-      "y": 409,
+      "x": 1680,
+      "y": 136,
       "style": "cockpit"
     },
     "workspace_matrix": {

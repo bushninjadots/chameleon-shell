@@ -65,7 +65,7 @@ Scope {
         color: "transparent"
         WlrLayershell.namespace: "chameleon-toasts"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: NotificationService.activeToasts.some(t => t.hasInlineReply) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         Column {
             id: toastCol
@@ -92,7 +92,7 @@ Scope {
                     Timer {
                         interval: 50
                         repeat: true
-                        running: toastWin.visible && !toastCard.hovered
+                        running: toastWin.visible && !toastCard.hovered && !replyInput.activeFocus
                         onTriggered: {
                             toastCard.remainingMs -= 50
                             if (toastCard.remainingMs <= 0) {

@@ -13,5 +13,8 @@ Singleton {
     property bool wallpaperOpen: false
     property bool keysOpen: false
     property bool notificationsOpen: false
+    property bool launcherOpen: false
+    property string launcherMode: "apps"        // apps | clip
+    property bool powerOpen: false
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
 }

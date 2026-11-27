@@ -8,8 +8,10 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// Launcher — compact keyboard-first DesktopEntries launcher (<= 480px wide, opens with Ui.launcherOpen).
-// Fuzzy subsequence matching + frecency persistence in state/launcher.json via own FileView.
+// Launcher — compact keyboard-first DesktopEntries launcher + cliphist clipboard history (<= 460px wide).
+// Opens via Ui.launcherOpen with mode Ui.launcherMode ("apps" | "clip").
+// Apps: fuzzy match + frecency persisted in state/launcher.json, launches via DesktopEntry.execute().
+// Clipboard: `cliphist list` preview (images labeled [IMG]), Enter = decode | wl-copy, Delete = cliphist delete.
 Scope {
     id: root
 
@@ -18,10 +20,12 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
+    readonly property bool clipMode: Ui.launcherMode === "clip"
 
     property string query: ""
     property int currentIndex: 0
     property var usage: ({})
+    property var clipEntries: []               // [{ id, raw, text, isImage, imgMeta }]
 
     // ── Usage / frecency persistence (state/launcher.json) ──────────────────────────────────────────
     FileView {
@@ -53,6 +57,53 @@ Scope {
         return Math.log2(1 + (e.count || 0)) * 25 + (days < 1 ? 40 : days < 7 ? 20 : 0)
     }
 
+    // ── Clipboard history via cliphist ──────────────────────────────────────────────────────────────
+    function refreshClip() {
+        if (!clipListProc.running) clipListProc.running = true
+    }
+
+    Process {
+        id: clipListProc
+        command: ["cliphist", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.split("\n")
+                const out = []
+                for (let i = 0; i < lines.length && out.length < 150; i++) {
+                    const raw = lines[i]
+                    if (!raw) continue
+                    const tab = raw.indexOf("\t")
+                    if (tab <= 0) continue
+                    const id = raw.slice(0, tab)
+                    const preview = raw.slice(tab + 1)
+                    const binMatch = preview.match(/^\[\[\s*binary data\s+(.*?)\s*\]\]$/i)
+                    out.push({
+                        id: id,
+                        raw: raw,
+                        text: binMatch ? ("IMAGE · " + binMatch[1]) : preview,
+                        isImage: !!binMatch,
+                        imgMeta: binMatch ? binMatch[1] : ""
+                    })
+                }
+                root.clipEntries = out
+            }
+        }
+    }
+
+    Process { id: clipDeleteProc }
+
+    function deleteClipAt(idx) {
+        if (!root.clipMode) return
+        const item = root.results[idx]
+        if (!item || !item.raw) return
+        clipDeleteProc.running = false
+        clipDeleteProc.command = ["sh", "-c", 'printf "%s\\n" "$1" | cliphist delete', "sh", item.raw]
+        clipDeleteProc.running = true
+        root.clipEntries = root.clipEntries.filter(c => c.id !== item.id)
+        const nextLen = root.results.length
+        if (root.currentIndex >= nextLen) root.currentIndex = Math.max(0, nextLen - 1)
+    }
+
     // ── Fuzzy matching (exact > prefix > word-boundary > subsequence) ───────────────────────────────
     function fuzzyScore(q, text) {
         if (!text) return -1
@@ -61,7 +112,6 @@ Scope {
         if (s.indexOf(q) === 0) return 800 - Math.min(80, s.length - q.length)
         const idx = s.indexOf(q)
         if (idx > 0) return (/[\s\-_.]/.test(s[idx - 1]) ? 650 : 450) - Math.min(80, idx)
-        // Greedy subsequence with consecutive + word-start bonuses
         let qi = 0
         let score = 0
         let last = -2
@@ -81,6 +131,19 @@ Scope {
 
     readonly property var results: {
         const q = root.query.trim().toLowerCase()
+        if (root.clipMode) {
+            const list = root.clipEntries || []
+            if (!q) return list.slice(0, 50)
+            const matched = []
+            for (let i = 0; i < list.length; i++) {
+                const c = list[i]
+                const sc = root.fuzzyScore(q, c.text)
+                if (sc >= 0) matched.push(Object.assign({}, c, { score: sc }))
+            }
+            matched.sort((a, b) => b.score - a.score)
+            return matched.slice(0, 50)
+        }
+
         const list = root.allEntries || []
         const scored = []
         for (let i = 0; i < list.length; i++) {
@@ -116,12 +179,29 @@ Scope {
 
     onQueryChanged: currentIndex = 0
 
+    function switchMode(m) {
+        Ui.launcherMode = m
+        root.query = ""
+        root.currentIndex = 0
+        if (m === "clip") root.refreshClip()
+        searchInput.forceActiveFocus()
+    }
+
     Connections {
         target: Ui
         function onLauncherOpenChanged() {
             if (Ui.launcherOpen) {
                 root.query = ""
                 root.currentIndex = 0
+                if (Ui.launcherMode === "clip") root.refreshClip()
+                searchInput.forceActiveFocus()
+            }
+        }
+        function onLauncherModeChanged() {
+            if (Ui.launcherOpen) {
+                root.query = ""
+                root.currentIndex = 0
+                if (Ui.launcherMode === "clip") root.refreshClip()
                 searchInput.forceActiveFocus()
             }
         }
@@ -136,7 +216,13 @@ Scope {
 
     function launchIndex(idx) {
         const item = root.results[idx]
-        if (!item || !item.entry) return
+        if (!item) return
+        if (root.clipMode) {
+            Ui.launcherOpen = false
+            Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", String(item.id)])
+            return
+        }
+        if (!item.entry) return
         root.bumpUsage(item.id)
         Ui.launcherOpen = false
         try { item.entry.execute() } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
@@ -174,79 +260,124 @@ Scope {
         HudFrame {
             id: frame
             width: win.implicitWidth
-            tagText: "APP.LAUNCH // EXEC"
+            tagText: root.clipMode ? "CLIP.HIST // BUFFER" : "APP.LAUNCH // EXEC"
             frameStyle: root.cockpit ? "cockpit" : "hairline"
             showFooter: true
-            footerText: root.results.length + " APPS  ·  ↑↓ NAV  ·  ⏎ RUN  ·  ESC"
+            footerText: root.clipMode
+                      ? (root.results.length + " ITEMS  ·  ⏎ COPY  ·  DEL REMOVE  ·  ESC")
+                      : (root.results.length + " APPS  ·  ↑↓ NAV  ·  ⏎ RUN  ·  ESC")
 
             ColumnLayout {
                 width: frame.width - frame.padding * 2
                 spacing: 6
 
-                // Search input row
-                Rectangle {
+                // Search input + compact mode switch ([APPS] [CLIP])
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 26
-                    color: Theme.base
-                    border.width: 1
-                    border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
+                    spacing: 4
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 6
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 26
+                        color: Theme.base
+                        border.width: 1
+                        border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
 
-                        Label { text: ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 6
 
-                        TextInput {
-                            id: searchInput
-                            Layout.fillWidth: true
-                            color: Theme.text
-                            selectionColor: Theme.signal
-                            selectedTextColor: Theme.base
-                            font.family: Theme.font
-                            font.features: Theme.fontFeatures
-                            font.pixelSize: Theme.sizeMd
-                            clip: true
-                            text: root.query
-                            onTextChanged: root.query = text
+                            Label { text: root.clipMode ? "#" : ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
 
-                            Keys.onUpPressed: root.moveSelection(-1)
-                            Keys.onDownPressed: root.moveSelection(1)
-                            Keys.onTabPressed: root.moveSelection(1)
-                            Keys.onBacktabPressed: root.moveSelection(-1)
-                            Keys.onReturnPressed: root.launchIndex(root.currentIndex)
-                            Keys.onEnterPressed: root.launchIndex(root.currentIndex)
-                            Keys.onEscapePressed: {
-                                if (root.query.length > 0) root.query = ""
-                                else Ui.launcherOpen = false
-                            }
-                            Keys.onPressed: (e) => {
-                                if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { root.moveSelection(1); e.accepted = true }
-                                else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { root.moveSelection(-1); e.accepted = true }
-                            }
-
-                            Text {
-                                visible: searchInput.text.length === 0
-                                text: "SEARCH APPLICATIONS..."
-                                color: Theme.muted
+                            TextInput {
+                                id: searchInput
+                                Layout.fillWidth: true
+                                color: Theme.text
+                                selectionColor: Theme.signal
+                                selectedTextColor: Theme.base
                                 font.family: Theme.font
-                                font.pixelSize: Theme.sizeSm
-                                anchors.verticalCenter: parent.verticalCenter
+                                font.features: Theme.fontFeatures
+                                font.pixelSize: Theme.sizeMd
+                                clip: true
+                                text: root.query
+                                onTextChanged: root.query = text
+
+                                Keys.onUpPressed: root.moveSelection(-1)
+                                Keys.onDownPressed: root.moveSelection(1)
+                                Keys.onTabPressed: (e) => {
+                                    if (e.modifiers & Qt.ControlModifier) root.switchMode(root.clipMode ? "apps" : "clip")
+                                    else root.moveSelection(1)
+                                }
+                                Keys.onBacktabPressed: root.moveSelection(-1)
+                                Keys.onReturnPressed: root.launchIndex(root.currentIndex)
+                                Keys.onEnterPressed: root.launchIndex(root.currentIndex)
+                                Keys.onDeletePressed: {
+                                    if (root.clipMode && searchInput.text.length === 0) root.deleteClipAt(root.currentIndex)
+                                    else if (root.clipMode && (searchInput.cursorPosition === searchInput.text.length)) root.deleteClipAt(root.currentIndex)
+                                }
+                                Keys.onEscapePressed: {
+                                    if (root.query.length > 0) root.query = ""
+                                    else Ui.launcherOpen = false
+                                }
+                                Keys.onPressed: (e) => {
+                                    if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { root.moveSelection(1); e.accepted = true }
+                                    else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { root.moveSelection(-1); e.accepted = true }
+                                    else if (root.clipMode && (e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Delete) { root.deleteClipAt(root.currentIndex); e.accepted = true }
+                                }
+
+                                Text {
+                                    visible: searchInput.text.length === 0
+                                    text: root.clipMode ? "FILTER CLIPBOARD..." : "SEARCH APPLICATIONS..."
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.sizeSm
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            Label {
+                                visible: root.query.length > 0
+                                text: "✕"
+                                color: Theme.muted
+                                font.pixelSize: Theme.sizeXs
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { root.query = ""; searchInput.forceActiveFocus() }
+                                }
                             }
                         }
+                    }
 
-                        Label {
-                            visible: root.query.length > 0
-                            text: "✕"
-                            color: Theme.muted
-                            font.pixelSize: Theme.sizeXs
+                    // Mode chips
+                    Repeater {
+                        model: [ { m: "apps", t: "APPS" }, { m: "clip", t: "CLIP" } ]
+                        Rectangle {
+                            id: mChip
+                            required property var modelData
+                            readonly property bool active: Ui.launcherMode === modelData.m
+                            implicitWidth: 38
+                            implicitHeight: 26
+                            color: active ? Theme.signal : (mcMouse.containsMouse ? Theme.surface : Theme.base)
+                            border.width: 1
+                            border.color: active ? Theme.signal : Theme.hairline
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: mChip.modelData.t
+                                color: mChip.active ? Theme.base : Theme.muted
+                                font.pixelSize: Theme.sizeXs
+                            }
+
                             MouseArea {
+                                id: mcMouse
                                 anchors.fill: parent
-                                anchors.margins: -4
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.query = ""; searchInput.forceActiveFocus() }
+                                onClicked: root.switchMode(mChip.modelData.m)
                             }
                         }
                     }
@@ -262,7 +393,7 @@ Scope {
                     Label {
                         visible: root.results.length === 0
                         anchors.centerIn: parent
-                        text: "NO MATCHING APPLICATIONS"
+                        text: root.clipMode ? "CLIPBOARD HISTORY EMPTY" : "NO MATCHING APPLICATIONS"
                         color: Theme.muted
                         font.pixelSize: Theme.sizeXs
                         font.weight: Font.Medium
@@ -282,7 +413,7 @@ Scope {
                             required property var modelData
                             required property int index
                             readonly property bool selected: index === root.currentIndex
-                            readonly property string iconUrl: modelData.icon ? Quickshell.iconPath(modelData.icon, true) : ""
+                            readonly property string iconUrl: (!root.clipMode && modelData.icon) ? Quickshell.iconPath(modelData.icon, true) : ""
 
                             width: listView.width
                             height: 24
@@ -292,20 +423,31 @@ Scope {
                             border.width: selected ? 1 : 0
                             border.color: Theme.signal
 
-                            // Left active indicator bar
                             Rectangle {
                                 visible: rowItem.selected
                                 x: 0; y: 0; width: 2; height: parent.height
                                 color: Theme.signal
                             }
 
+                            MouseArea {
+                                id: rowMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: root.currentIndex = rowItem.index
+                                onClicked: root.launchIndex(rowItem.index)
+                            }
+
+                            // ── App row layout ──
                             RowLayout {
+                                visible: !root.clipMode
                                 anchors.fill: parent
                                 anchors.leftMargin: 7
                                 anchors.rightMargin: 7
                                 spacing: 7
 
                                 Image {
+                                    id: appImg
                                     visible: rowItem.iconUrl.length > 0 && status === Image.Ready
                                     source: rowItem.iconUrl
                                     sourceSize: Qt.size(16, 16)
@@ -314,20 +456,20 @@ Scope {
                                 }
 
                                 Rectangle {
-                                    visible: !(rowItem.iconUrl.length > 0 && parent.children[0].status === Image.Ready)
+                                    visible: !appImg.visible
                                     width: 14; height: 14
                                     color: Theme.elevated
                                     border.width: 1; border.color: Theme.hairline
                                     Label {
                                         anchors.centerIn: parent
-                                        text: rowItem.modelData.name.charAt(0).toUpperCase()
+                                        text: (rowItem.modelData.name || "?").charAt(0).toUpperCase()
                                         color: Theme.muted
                                         font.pixelSize: Theme.sizeXs
                                     }
                                 }
 
                                 Label {
-                                    text: rowItem.modelData.name
+                                    text: rowItem.modelData.name || ""
                                     color: rowItem.selected ? Theme.text : Theme.textSecondary
                                     font.pixelSize: Theme.sizeSm
                                     font.weight: rowItem.selected ? Font.Bold : Font.Medium
@@ -337,7 +479,7 @@ Scope {
 
                                 Label {
                                     Layout.fillWidth: true
-                                    text: rowItem.modelData.sub
+                                    text: rowItem.modelData.sub || ""
                                     color: Theme.muted
                                     font.pixelSize: Theme.sizeXs
                                     font.weight: Font.Medium
@@ -352,13 +494,52 @@ Scope {
                                 }
                             }
 
-                            MouseArea {
-                                id: rowMouse
+                            // ── Clipboard row layout ──
+                            RowLayout {
+                                visible: root.clipMode
                                 anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: root.currentIndex = rowItem.index
-                                onClicked: root.launchIndex(rowItem.index)
+                                anchors.leftMargin: 7
+                                anchors.rightMargin: 6
+                                spacing: 6
+
+                                Rectangle {
+                                    visible: rowItem.modelData.isImage === true
+                                    implicitWidth: 26
+                                    implicitHeight: 14
+                                    color: Theme.nominal
+                                    Label { anchors.centerIn: parent; text: "IMG"; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                                }
+
+                                Label {
+                                    visible: rowItem.modelData.isImage !== true
+                                    text: "#" + String(rowItem.modelData.id || "")
+                                    color: Theme.muted
+                                    font.pixelSize: Theme.sizeXs
+                                    font.weight: Font.Medium
+                                    Layout.preferredWidth: 30
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: rowItem.modelData.text || ""
+                                    color: rowItem.selected ? Theme.text : Theme.textSecondary
+                                    font.pixelSize: Theme.sizeSm
+                                    font.weight: rowItem.selected ? Font.Bold : Font.Medium
+                                    elide: Text.ElideRight
+                                }
+
+                                Label {
+                                    visible: rowItem.selected || rowMouse.containsMouse
+                                    text: "✕"
+                                    color: Theme.muted
+                                    font.pixelSize: Theme.sizeXs
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.deleteClipAt(rowItem.index)
+                                    }
+                                }
                             }
                         }
                     }
