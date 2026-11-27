@@ -15,6 +15,7 @@ import qs.components
 Scope {
     id: root
     readonly property string backend: Quickshell.env("HOME") + "/.config/waybar/scripts/privacy-backend.py"
+    readonly property string panicScript: Quickshell.env("HOME") + "/.config/hypr/scripts/panic.sh"
     readonly property var screenNow: {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
@@ -29,7 +30,10 @@ Scope {
     readonly property var rows: {
         const s = st || {}
         const dns = s.dns || {}
-        return [
+        // panic.sh's notice says "Super+O → All clear": offer it first while panic mode is on
+        const panic = s.panic ? [{ id: "panic", label: "PANIC MODE", on: true, onText: "ALL CLEAR ⏎", offText: "", run: [root.panicScript, "clear"],
+                                   detail: "mic and camera were cut; restore them" }] : []
+        return panic.concat([
             { id: "mic",   label: "MICROPHONE", on: !s.mic_muted, onText: "LIVE", offText: "MUTED", args: ["mic"],
               detail: names((s.usage || {}).mic).join(", ") || "not in use" },
             { id: "cam",   label: "CAMERA", on: !s.cam_off, onText: "CONNECTED", offText: "UNPLUGGED", args: ["cam", s.cam_off ? "on" : "off"],
@@ -40,15 +44,15 @@ Scope {
               detail: "clears copied secrets" },
             { id: "share", label: "SHARE MODE", on: !!s.share_mode, onText: "ON", offText: "OFF", args: ["set", "share_mode", s.share_mode ? "false" : "true"],
               detail: "screen: " + (names((s.usage || {}).screen).join(", ") || "not shared") }
-        ]
+        ])
     }
 
     function move(d) { currentIndex = (currentIndex + d + rows.length) % rows.length }
     function toggle(i) {
         const r = rows[i]
-        if (!r || !r.args || runner.running) return
+        if (!r || !(r.args || r.run) || runner.running) return
         busy = r.id
-        runner.command = ["python3", root.backend].concat(r.args)
+        runner.command = r.run || ["python3", root.backend].concat(r.args)
         runner.running = true
     }
 
@@ -139,9 +143,10 @@ Scope {
                             required property var modelData
                             required property int index
                             readonly property bool selected: index === root.currentIndex
-                            readonly property bool usable: modelData.args !== null
+                            readonly property bool usable: !!(modelData.args || modelData.run)
                             // a live mic/camera that something is using reads as signal; off states stay muted
-                            readonly property color stateColor: !usable ? Theme.muted : modelData.on ? Theme.signal : Theme.muted
+                            readonly property color stateColor: modelData.id === "panic" ? Theme.warning
+                                                              : !usable ? Theme.muted : modelData.on ? Theme.signal : Theme.muted
                             Layout.fillWidth: true
                             implicitHeight: 32
                             color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)

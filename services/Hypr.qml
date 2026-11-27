@@ -34,6 +34,8 @@ Singleton {
             const parts = []
             for (const k in v) {
                 if (v[k] === undefined || v[k] === null) continue
+                // keys go into Lua source unquoted: only plain identifiers, so a bad key can't break or extend the file
+                if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { console.warn("chameleon: skipped Hyprland option key", k); continue }
                 parts.push(k + " = " + _toLua(v[k]))
             }
             return "{ " + parts.join(", ") + " }"
