@@ -1,0 +1,11 @@
+{
+  "chassisBase": "{{colors.surface_container_lowest.dark.hex | set_lightness: 6.0}}",
+  "chassisSurface": "{{colors.surface_container.dark.hex | set_lightness: 10.0}}",
+  "chassisElevated": "{{colors.surface_container_high.dark.hex | set_lightness: 15.0}}",
+  "strokeHairline": "#38{{colors.on_surface.dark.hex_stripped}}",
+  "textPrimary": "{{colors.on_surface.dark.hex}}",
+  "textMuted": "{{colors.on_surface_variant.dark.hex}}",
+  "accentSignal": "{{colors.primary.dark.hex}}",
+  "accentNominal": "{{colors.nominal.dark.hex}}",
+  "accentWarning": "{{colors.warning.dark.hex}}"
+}

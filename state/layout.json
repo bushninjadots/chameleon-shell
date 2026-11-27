@@ -3,7 +3,7 @@
     "top": {
       "enabled": true,
       "edge": "top",
-      "shape": "notch",
+      "shape": "islands",
       "height": 30,
       "gapsOut": 8,
       "islandGap": 8,
@@ -32,13 +32,14 @@
       ],
       "left": [
         "workspaces",
-        "sysstatus"
+        "memmeter"
       ],
       "center": [
-        "clock"
+        "sysstatus",
+        "clock",
+        "notifications"
       ],
       "right": [
-        "notifications",
         "net",
         "barcode",
         "volume",
@@ -47,6 +48,35 @@
       "unused": []
     }
   },
-  "moduleOverrides": {},
+  "moduleOverrides": {
+    "top.center.clock": {
+      "fill": "solid",
+      "border": "accent",
+      "cornerRadius": 999,
+      "chamferSize": 0,
+      "density": "full"
+    },
+    "top.center.notifications": {
+      "density": "full",
+      "border": "none",
+      "fill": "solid",
+      "cornerRadius": 0,
+      "chamferSize": 0
+    },
+    "top.left.sysstatus": {
+      "border": "dashed"
+    },
+    "top.right.barcode": {
+      "cornerRadius": 8,
+      "chamferSize": 0,
+      "density": "compact",
+      "border": "glow",
+      "fill": "tinted"
+    },
+    "top.right.volume": {
+      "density": "full",
+      "fill": "none"
+    }
+  },
   "screenProfiles": {}
 }

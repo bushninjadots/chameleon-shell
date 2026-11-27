@@ -15,7 +15,8 @@ Design source: `design/chameleon.fig` (decoded layer tree in `design/figma-layer
 File https://www.figma.com/design/Vn3xVuZ1d6G5dm8tIXlInP — pages 01–04 = original design (history, don't edit).
 05_Tokens_&_Compact_Spec: variables `Matugen_Theme` (modes Default · Monochrome, colours + compact sizes) and text
 styles `Chameleon/*`. 06_Live_Components: components bound to those variables. 07_Live_Screens: desktops and
-overlays composed from instances. Change a token in services/Theme.qml or presets → change the variable too.
+overlays composed from instances (minimal, cockpit, HUD max, edit mode + inspector, lock, launcher, power,
+notifications, clock drawer, Wi-Fi drawer, mixer, SYS.CFG, keys, wallpaper switcher). Change a token in services/Theme.qml or presets → change the variable too.
 
 ## COMPACT SPEC (user, 2026-11-27: "thin, neat, sharp, crisp" — overrides Figma sizes)
 - Type: Theme.sizeXs 8 · sizeSm 9 · sizeMd 11 · sizeLg 12 · sizeXl 18. Never literal font sizes.

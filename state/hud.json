@@ -2,15 +2,15 @@
   "multiWindow": true,
   "frames": {
     "sys_diag": {
-      "visible": true,
-      "x": 8,
-      "y": 83,
+      "visible": false,
+      "x": 64,
+      "y": 140,
       "style": "cockpit"
     },
     "net_link": {
-      "visible": true,
-      "x": 38,
-      "y": 291,
+      "visible": false,
+      "x": 64,
+      "y": 420,
       "style": "double-bevel"
     },
     "audio_spec": {
@@ -20,15 +20,15 @@
       "style": "brackets"
     },
     "optical_gauge": {
-      "visible": true,
-      "x": 1680,
-      "y": 136,
+      "visible": false,
+      "x": 1500,
+      "y": 420,
       "style": "cockpit"
     },
     "workspace_matrix": {
-      "visible": true,
-      "x": 1596,
-      "y": 689,
+      "visible": false,
+      "x": 1500,
+      "y": 700,
       "style": "hairline"
     }
   }
