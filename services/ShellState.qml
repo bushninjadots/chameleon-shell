@@ -76,7 +76,28 @@ Singleton {
                 left: ["workspaces"],
                 center: ["clock"],
                 right: ["net", "volume"],
-                unused: ["sysstatus", "cpumem", "settings"]
+                unused: ["sysstatus", "cpumem", "settings"],
+                reveal: {
+                    mode: "all",             // all | center | left | right | center-left | center-right | edges
+                    trigger: "pinned",       // pinned | module | edge
+                    triggerModule: "clock",
+                    origin: "center",        // center | edge | slide-y
+                    openDelayMs: 60,
+                    closeDelayMs: 650,
+                    clickPin: true,
+                    peekOnEvents: []         // notifications | volume | music | workspace
+                },
+                notchMotion: {
+                    behavior: "static",      // static | fold-in | extend | fold-away
+                    trigger: "hover+click",  // hover | click | hover+click | event
+                    openDelayMs: 60,
+                    closeDelayMs: 650,
+                    extendDepth: 22,
+                    extendWidth: 140,
+                    modules: [],
+                    peekOnEvents: ["notifications", "volume", "music"],
+                    peekHoldMs: 3000
+                }
             },
             bottom: {
                 enabled: true,
@@ -93,7 +114,28 @@ Singleton {
                 ],
                 left: ["sysstatus"],
                 center: ["visualizer"],
-                right: ["cpumeter", "memmeter", "barcode"]
+                right: ["cpumeter", "memmeter", "barcode"],
+                reveal: {
+                    mode: "all",
+                    trigger: "pinned",
+                    triggerModule: "visualizer",
+                    origin: "center",
+                    openDelayMs: 60,
+                    closeDelayMs: 650,
+                    clickPin: true,
+                    peekOnEvents: []
+                },
+                notchMotion: {
+                    behavior: "static",
+                    trigger: "hover+click",
+                    openDelayMs: 60,
+                    closeDelayMs: 650,
+                    extendDepth: 20,
+                    extendWidth: 140,
+                    modules: [],
+                    peekOnEvents: ["notifications", "volume", "music"],
+                    peekHoldMs: 3000
+                }
             }
         },
         moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
@@ -280,6 +322,95 @@ Singleton {
                 }
             }
         }
+        layout = L
+        scheduleSave("layout")
+    }
+
+    function isExpanderKey(key) {
+        return key === "expander" || (typeof key === "string" && key.indexOf("expander_") === 0)
+    }
+
+    function addExpander(barId, section) {
+        const bid = barId || "top"
+        const sec = section || "right"
+        const L = clone(layout)
+        const b = (L.bars || {})[bid]
+        if (!b) return null
+        const used = {}
+        for (const s of ["left", "center", "right"]) {
+            for (const k of (b[s] || [])) used[k] = true
+        }
+        let key = "expander"
+        let n = 2
+        while (used[key]) { key = "expander_" + n; n++ }
+        const dst = (b[sec] || []).slice()
+        dst.push(key)
+        b[sec] = dst
+        const mk = bid + "." + sec + "." + key
+        const mo = L.moduleOverrides || (L.moduleOverrides = {})
+        mo[mk] = {
+            modules: ["tray", "cpumeter", "memmeter"],
+            trigger: "hover+click",
+            direction: sec === "left" ? "right" : "left",
+            openDelayMs: 80,
+            closeDelayMs: 550,
+            glyph: "chevrons",
+            customLabel: "AUX",
+            showCount: true,
+            panelStyle: "inherit",
+            peekOnEvents: [],
+            peekHoldMs: 2600
+        }
+        layout = L
+        scheduleSave("layout")
+        return { key: key, section: sec, moduleKey: mk }
+    }
+
+    function toggleExpanderModule(barId, expanderMk, childKey, moveFromBar) {
+        if (!expanderMk || !childKey || isExpanderKey(childKey)) return
+        const bid = barId || "top"
+        const L = clone(layout)
+        const mo = L.moduleOverrides || (L.moduleOverrides = {})
+        const ov = mo[expanderMk] || (mo[expanderMk] = {})
+        const cur = Array.isArray(ov.modules) ? ov.modules.slice() : []
+        const idx = cur.indexOf(childKey)
+        if (idx >= 0) {
+            cur.splice(idx, 1)
+        } else {
+            cur.push(childKey)
+            if (moveFromBar !== false && L.bars && L.bars[bid]) {
+                for (const s of ["left", "center", "right"]) {
+                    if (Array.isArray(L.bars[bid][s]))
+                        L.bars[bid][s] = L.bars[bid][s].filter(k => k !== childKey)
+                }
+            }
+        }
+        ov.modules = cur
+        layout = L
+        scheduleSave("layout")
+    }
+
+    function toggleNotchModule(barId, childKey, moveFromBar) {
+        if (!childKey || isExpanderKey(childKey)) return
+        const bid = barId || "top"
+        const L = clone(layout)
+        const b = (L.bars || {})[bid]
+        if (!b) return
+        const nm = b.notchMotion || (b.notchMotion = {})
+        const cur = Array.isArray(nm.modules) ? nm.modules.slice() : []
+        const idx = cur.indexOf(childKey)
+        if (idx >= 0) {
+            cur.splice(idx, 1)
+        } else {
+            cur.push(childKey)
+            if (moveFromBar !== false) {
+                for (const s of ["left", "center", "right"]) {
+                    if (Array.isArray(b[s]))
+                        b[s] = b[s].filter(k => k !== childKey)
+                }
+            }
+        }
+        nm.modules = cur
         layout = L
         scheduleSave("layout")
     }

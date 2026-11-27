@@ -24,8 +24,13 @@ Scope {
     readonly property var names: ({ workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", sysstatus: "SYS.STATUS",
                                     cpumem: "CPU / MEM", settings: "SETTINGS", cpumeter: "CPU METER", memmeter: "MEM METER",
                                     audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-                                    tray: "SYSTEM TRAY" })
-    readonly property var allKeys: Object.keys(names)
+                                    tray: "SYSTEM TRAY", expander: "EXPANDER" })
+    readonly property var allKeys: Object.keys(names).filter(k => k !== "expander")
+    function labelOf(k) {
+        if (k === "expander") return "EXPANDER"
+        if (ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
+        return names[k] || String(k || "").toUpperCase()
+    }
     readonly property var bar: ShellState.bar("top")
     readonly property var unused: allKeys.filter(k => ["left", "center", "right"].every(s => (bar[s] || []).indexOf(k) < 0))
 
@@ -136,6 +141,12 @@ Scope {
                     id: addList
                     visible: Ui.addOpen
                     Layout.fillWidth: true; Layout.margins: 6; spacing: 3
+                    Rectangle {
+                        width: expChipT.implicitWidth + 12; height: 18
+                        color: expM.containsMouse ? Theme.signal : Theme.elevated; border.width: 1; border.color: Theme.signal
+                        Label { id: expChipT; anchors.centerIn: parent; text: "+ EXPANDER"; color: expM.containsMouse ? Theme.base : Theme.signal; font.pixelSize: Theme.sizeXs }
+                        MouseArea { id: expM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ShellState.addExpander("top", "right"); Ui.addOpen = false } }
+                    }
                     Repeater {
                         model: root.unused
                         Rectangle {
@@ -143,11 +154,11 @@ Scope {
                             required property string modelData
                             width: chipT.implicitWidth + 12; height: 18
                             color: m.containsMouse ? Theme.signal : Theme.base; border.width: 1; border.color: Theme.hairline
-                            Label { id: chipT; anchors.centerIn: parent; text: "+ " + root.names[chip.modelData]; color: m.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
+                            Label { id: chipT; anchors.centerIn: parent; text: "+ " + root.labelOf(chip.modelData); color: m.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
                             MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addModule(chip.modelData) }
                         }
                     }
-                    Label { visible: root.unused.length === 0; text: "ALL MODULES ARE ON THE BAR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                    Label { visible: root.unused.length === 0; text: "ALL STANDARD MODULES PLACED"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 }
                 RowLayout {
                     Layout.fillWidth: true; Layout.preferredHeight: 26; Layout.leftMargin: 10; Layout.rightMargin: 10; spacing: 4
@@ -188,7 +199,9 @@ Scope {
     PanelWindow {
         id: insp
         readonly property var sel: Ui.selected
-        property string inspTab: "surface"   // surface | shape | colors
+        readonly property bool isExpander: sel !== null && ShellState.isExpanderKey(sel.key)
+        property string inspTab: "surface"   // expander | surface | shape | colors
+        onSelChanged: if (sel !== null) inspTab = ShellState.isExpanderKey(sel.key) ? "expander" : "surface"
         visible: Ui.editMode && sel !== null
         screen: root.screenNow
         anchors { top: true; left: true }
@@ -240,7 +253,7 @@ Scope {
                         Layout.fillWidth: true; spacing: 6
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Label { text: (insp.sel ? root.names[insp.sel.key] || insp.sel.key.toUpperCase() : "") + " // MODULE"; font.pixelSize: Theme.sizeLg }
+                            Label { text: (insp.sel ? root.labelOf(insp.sel.key) : "") + " // MODULE"; font.pixelSize: Theme.sizeLg }
                             Label { text: insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         }
                         Chip {
@@ -301,12 +314,72 @@ Scope {
                         }
                     }
 
-                    // ── Sub-tabs: SURFACE | SHAPE | COLORS ──
+                    // ── Sub-tabs: [EXPANDER] | SURFACE | SHAPE | COLORS ──
                     RowLayout {
                         Layout.fillWidth: true; spacing: 3
+                        Chip { visible: insp.isExpander; text: "00 EXPANDER"; active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
                         Chip { text: "01 SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
-                        Chip { text: "02 SHAPE & BORDERS"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
+                        Chip { text: "02 SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
                         Chip { text: "03 COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
+                    }
+
+                    // TAB 0: EXPANDER CONFIG
+                    ColumnLayout {
+                        id: expTabCol
+                        visible: insp.isExpander && insp.inspTab === "expander"
+                        Layout.fillWidth: true; spacing: 6
+                        readonly property var expMods: Array.isArray(insp.ov.modules) ? insp.ov.modules : []
+                        readonly property var expEvents: Array.isArray(insp.ov.peekOnEvents) ? insp.ov.peekOnEvents : []
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "TRIGGER"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+                            Repeater {
+                                model: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENT" } ]
+                                Chip { required property var modelData; text: modelData.t; active: (insp.ov.trigger || "hover+click") === modelData.v; onPicked: ShellState.setModule(insp.mk, "trigger", modelData.v) }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "SLIDE"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+                            Repeater {
+                                model: [ { v: "left", t: "← L" }, { v: "right", t: "R →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
+                                Chip { required property var modelData; text: modelData.t; active: (insp.ov.direction || "left") === modelData.v; onPicked: ShellState.setModule(insp.mk, "direction", modelData.v) }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 4
+                            Label { text: "GLYPH"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+                            Repeater {
+                                model: [ { v: "chevrons", t: "‹›" }, { v: "plus", t: "+" }, { v: "dots", t: "::" }, { v: "count", t: "+N" } ]
+                                Chip { required property var modelData; text: modelData.t; active: (insp.ov.glyph || "chevrons") === modelData.v; onPicked: ShellState.setModule(insp.mk, "glyph", modelData.v) }
+                            }
+                            Chip { text: Ui.previewExpanderKey === insp.mk ? "● OPEN" : "PREVIEW"; active: Ui.previewExpanderKey === insp.mk; onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === insp.mk ? "" : insp.mk) }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 8
+                            ParametricSlider { Layout.fillWidth: true; label: "OPEN"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
+                                               value: insp.ov.openDelayMs !== undefined ? Number(insp.ov.openDelayMs) : 80
+                                               onMoved: v => ShellState.setModule(insp.mk, "openDelayMs", v) }
+                            ParametricSlider { Layout.fillWidth: true; label: "LINGER"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
+                                               value: insp.ov.closeDelayMs !== undefined ? Number(insp.ov.closeDelayMs) : 550
+                                               onMoved: v => ShellState.setModule(insp.mk, "closeDelayMs", v) }
+                        }
+                        Label { text: "MODULES INSIDE EXPANDER (" + expTabCol.expMods.length + ")"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Flow {
+                            Layout.fillWidth: true; spacing: 3
+                            Repeater {
+                                model: root.allKeys
+                                Rectangle {
+                                    id: emChip; required property string modelData
+                                    readonly property bool on: expTabCol.expMods.indexOf(modelData) >= 0
+                                    width: emLbl.implicitWidth + 10; height: 18
+                                    color: on ? Theme.signal : (emMa.containsMouse ? Theme.elevated : Theme.base)
+                                    border.width: on ? 0 : 1; border.color: Theme.hairline
+                                    Label { id: emLbl; anchors.centerIn: parent; text: root.labelOf(emChip.modelData); color: emChip.on ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
+                                    MouseArea { id: emMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.toggleExpanderModule(insp.bid, insp.mk, emChip.modelData, true) }
+                                }
+                            }
+                        }
                     }
 
                     // TAB 1: SURFACE

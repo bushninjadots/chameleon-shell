@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Services.Mpris
 import qs.services
 import qs.components
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
@@ -42,8 +43,184 @@ PanelWindow {
     readonly property real edgeGap: (isRuler || attach === "flush") ? 0 : inset
     readonly property real barH: isRuler ? Math.min(28, Number(cfg.height) > 0 ? Number(cfg.height) : 22)
                                : (isBottom && barMode === "dock" ? (Number(cfg.height) >= 26 ? Number(cfg.height) : 36) : (Number(cfg.height) || 30))
-    readonly property var notchList: (single && shape === "notch") ? (cfg.notches || []) : []
+    readonly property var baseNotches: {
+        if (!single || shape !== "notch") return []
+        const list = cfg.notches || []
+        if (list.length > 0) return list
+        return [{ edge: isBottom ? "top" : "bottom", pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }]
+    }
+    // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
+    readonly property var revealCfg: cfg.reveal || ({})
+    readonly property string revealMode: revealCfg.mode || "all"          // all | center | left | right | center-left | center-right | edges
+    readonly property string revealTrigger: revealCfg.trigger || "pinned" // pinned | module | edge
+    readonly property string revealTriggerMod: revealCfg.triggerModule || "clock"
+    readonly property string revealOrigin: revealCfg.origin || "center"   // center | edge | slide-y
+    readonly property int revealOpenMs: revealCfg.openDelayMs !== undefined ? Math.max(0, Number(revealCfg.openDelayMs)) : 60
+    readonly property int revealCloseMs: revealCfg.closeDelayMs !== undefined ? Math.max(100, Number(revealCfg.closeDelayMs)) : 650
+    readonly property bool revealClickPin: revealCfg.clickPin !== false
+    readonly property var revealEvents: Array.isArray(revealCfg.peekOnEvents) ? revealCfg.peekOnEvents : []
+
+    function isSectionPinned(sec) {
+        if (revealMode === "all") return true
+        if (revealMode === "center") return sec === "center"
+        if (revealMode === "left") return sec === "left"
+        if (revealMode === "right") return sec === "right"
+        if (revealMode === "center-left") return sec === "center" || sec === "left"
+        if (revealMode === "center-right") return sec === "center" || sec === "right"
+        if (revealMode === "edges") return sec === "left" || sec === "right"
+        return true
+    }
+
+    property bool _motionReady: false
+    Timer { interval: 1500; running: true; onTriggered: win._motionReady = true }
+
+    property var _openExpanders: ({})
+    readonly property bool anyExpanderOpen: Object.keys(_openExpanders).length > 0
+    function notifyExpander(mk, on) {
+        const next = Object.assign({}, _openExpanders)
+        if (on) next[mk] = true
+        else delete next[mk]
+        _openExpanders = next
+    }
+
+    property var _revealHoverZones: ({})
+    readonly property bool revealHovered: Object.keys(_revealHoverZones).length > 0
+    property bool revealHoverOpen: false
+    property bool revealPinned: false
+    property bool revealEventPeek: false
+    readonly property bool revealActive: revealMode === "all" || revealHoverOpen || revealPinned || revealEventPeek
+                                      || anyExpanderOpen || Ui.previewBarReveal || (!isBottom && Ui.editMode)
+                                      || drawerOpen || connOpen || mixerOpen
+    property real revealFrac: revealActive ? 1.0 : 0.0
+    Behavior on revealFrac { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
+
+    function setRevealZoneHover(zone, hovered) {
+        const next = Object.assign({}, _revealHoverZones)
+        if (hovered) next[zone] = true
+        else delete next[zone]
+        _revealHoverZones = next
+    }
+    onRevealHoveredChanged: {
+        if (revealMode === "all") return
+        if (revealHovered) {
+            revealCloseTimer.stop()
+            if (!revealHoverOpen) {
+                if (revealOpenMs <= 0) revealHoverOpen = true
+                else revealOpenTimer.restart()
+            }
+        } else {
+            revealOpenTimer.stop()
+            if (revealHoverOpen) revealCloseTimer.restart()
+        }
+    }
+    Timer { id: revealOpenTimer; interval: Math.max(1, win.revealOpenMs); onTriggered: if (win.revealHovered) win.revealHoverOpen = true }
+    Timer { id: revealCloseTimer; interval: win.revealCloseMs; onTriggered: if (!win.revealHovered) win.revealHoverOpen = false }
+    Timer { id: revealPeekTimer; interval: 2600; onTriggered: win.revealEventPeek = false }
+
+    // ── morphing / foldable notch ("fold-in" | "extend" | "fold-away" | "static") ───────────────
+    readonly property var nmCfg: cfg.notchMotion || ({})
+    readonly property string nmBehavior: nmCfg.behavior || "static"
+    readonly property string nmTrigger: nmCfg.trigger || "hover+click"
+    readonly property int nmOpenMs: nmCfg.openDelayMs !== undefined ? Math.max(0, Number(nmCfg.openDelayMs)) : 60
+    readonly property int nmCloseMs: nmCfg.closeDelayMs !== undefined ? Math.max(100, Number(nmCfg.closeDelayMs)) : 650
+    readonly property real nmExtDepth: nmCfg.extendDepth !== undefined ? Math.max(8, Number(nmCfg.extendDepth)) : 22
+    readonly property real nmExtWidth: nmCfg.extendWidth !== undefined ? Math.max(0, Number(nmCfg.extendWidth)) : 140
+    readonly property var nmModules: Array.isArray(nmCfg.modules) ? nmCfg.modules.filter(k => k && !ShellState.isExpanderKey(k)) : []
+    readonly property var nmEvents: Array.isArray(nmCfg.peekOnEvents) ? nmCfg.peekOnEvents : []
+    readonly property int nmHoldMs: nmCfg.peekHoldMs !== undefined ? Math.max(500, Number(nmCfg.peekHoldMs)) : 3000
+
+    property bool notchHovered: false
+    property bool notchHoverOpen: false
+    property bool notchPinned: false
+    property bool notchEventPeek: false
+    readonly property bool notchTriggered: notchHoverOpen || notchPinned || notchEventPeek || anyExpanderOpen
+                                        || Ui.previewNotch || (!isBottom && Ui.editMode)
+    property real notchProgress: notchTriggered ? 1.0 : 0.0
+    Behavior on notchProgress { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+    onNotchHoveredChanged: {
+        if (nmBehavior === "static" || Ui.editMode) return
+        if (nmTrigger === "hover" || nmTrigger === "hover+click") {
+            if (notchHovered) {
+                notchCloseTimer.stop()
+                if (!notchHoverOpen) {
+                    if (nmOpenMs <= 0) notchHoverOpen = true
+                    else notchOpenTimer.restart()
+                }
+            } else {
+                notchOpenTimer.stop()
+                if (notchHoverOpen) notchCloseTimer.restart()
+            }
+        }
+    }
+    Timer { id: notchOpenTimer; interval: Math.max(1, win.nmOpenMs); onTriggered: if (win.notchHovered) win.notchHoverOpen = true }
+    Timer { id: notchCloseTimer; interval: win.nmCloseMs; onTriggered: if (!win.notchHovered) win.notchHoverOpen = false }
+    Timer { id: notchPeekTimer; interval: win.nmHoldMs; onTriggered: win.notchEventPeek = false }
+
+    function triggerBarEvent(kind) {
+        if (!_motionReady) return
+        if (revealMode !== "all" && revealEvents.indexOf(kind) >= 0) {
+            revealEventPeek = true
+            revealPeekTimer.restart()
+        }
+        if (nmBehavior !== "static" && nmEvents.indexOf(kind) >= 0) {
+            notchEventPeek = true
+            notchPeekTimer.restart()
+        }
+    }
+    Connections {
+        target: NotificationService
+        function onUnreadCountChanged() { if (NotificationService.unreadCount > 0) win.triggerBarEvent("notifications") }
+    }
+    Connections {
+        target: AudioService
+        function onVolumeChanged() { win.triggerBarEvent("volume") }
+        function onMutedChanged() { win.triggerBarEvent("volume") }
+    }
+    Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() { win.triggerBarEvent("workspace") }
+    }
+    Connections {
+        target: Mpris.players
+        function onValuesChanged() { win.triggerBarEvent("music") }
+    }
+
+    readonly property var notchList: {
+        if (baseNotches.length === 0) return []
+        const p = notchProgress
+        const beh = nmBehavior
+        return baseNotches.map(n => {
+            const baseD = Number(n.depth) || 24
+            const baseW = Number(n.width) || 260
+            const baseS = n.slope !== undefined ? Number(n.slope) : baseD
+            let d = baseD, w = baseW, s = baseS
+            if (beh === "fold-in") {
+                d = baseD * p
+                s = baseS * p
+                w = baseW * (0.72 + 0.28 * p)
+            } else if (beh === "fold-away") {
+                const inv = 1.0 - p
+                d = baseD * inv
+                s = baseS * inv
+            } else if (beh === "extend") {
+                d = baseD + nmExtDepth * p
+                s = baseS + Math.min(nmExtDepth * 0.55, 14) * p
+                w = baseW + nmExtWidth * p
+            }
+            return Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s })
+        })
+    }
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+    readonly property real maxNotchHeadroom: {
+        if (baseNotches.length > 0) {
+            const baseMax = baseNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 24), 0)
+            return nmBehavior === "extend" ? (baseMax + nmExtDepth) : baseMax
+        }
+        if ((centerFlush || hasExtendedChild) && nmBehavior !== "static")
+            return nmExtDepth
+        return 0
+    }
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
@@ -86,21 +263,33 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: isRuler ? barH : (edgeGap + barH + effectiveExtraH + notchDepth + 2 + (!isBottom && Ui.editMode ? 30 : 0))
+    implicitHeight: isRuler ? barH : (edgeGap + barH + effectiveExtraH + maxNotchHeadroom + 4 + (!isBottom && Ui.editMode ? 30 : 0))
     exclusiveZone: (!activeBar || cfg.exclusiveZone === false) ? 0 : (isRuler ? barH : edgeGap + barH + effectiveExtraH)
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
 
-    // only the drawn boxes take input; the rest of the strip is click-through (whole strip in edit mode on top bar)
+    // only the drawn / visible boxes take input; collapsed hover-reveal wings and folded notches stay click-through
     property Region normalMask: Region {
         Region { item: win.isRuler ? rulerBar : null }
+        Region { item: !win.isRuler && win.revealMode !== "all" && win.revealTrigger === "edge" ? edgeHotspot : null }
         Region { item: !win.isRuler && win.single ? singleBox : null }
-        Region { item: !win.isRuler && !win.single ? leftBox : null }
-        Region { item: !win.isRuler && !win.single ? centerBox : null }
-        Region { item: !win.isRuler && !win.single ? rightBox : null }
+        Region { item: !win.isRuler && !win.single && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
+        Region { item: !win.isRuler && !win.single && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
+        Region { item: !win.isRuler && !win.single && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
     }
     mask: (!isBottom && Ui.editMode) ? null : normalMask
+
+    // Screen-edge hotspot strip when bar reveal trigger === "edge"
+    Item {
+        id: edgeHotspot
+        visible: !win.isRuler && win.revealMode !== "all" && win.revealTrigger === "edge"
+        x: 0
+        y: win.isBottom ? (win.height - 5) : 0
+        width: win.width
+        height: 5
+        HoverHandler { onHoveredChanged: win.setRevealZoneHover("edge", hovered) }
+    }
 
     // ── edit mode: move a module (keeps its per-module overrides by renaming the override key) ──
     function sectionItem(name) {
@@ -160,8 +349,15 @@ PanelWindow {
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
         visualizer: "bar/VisualizerModule.qml",
         notifications: "bar/NotificationsModule.qml",
-        tray: "bar/TrayModule.qml"
+        tray: "bar/TrayModule.qml",
+        expander: "bar/ExpanderModule.qml"
     })
+    function resolveModuleSource(k) {
+        if (!k) return ""
+        if (registry[k]) return registry[k]
+        if (ShellState.isExpanderKey(k)) return "bar/ExpanderModule.qml"
+        return ""
+    }
 
     // ── one module, loaded in isolation; gets its own box when overridden (or split inside a single bar)
     component ModuleSlot: Item {
@@ -215,7 +411,7 @@ PanelWindow {
             id: loader
             x: slot.pad + slot.handleW
             anchors.verticalCenter: parent.verticalCenter
-            source: win.registry[slot.key] || ""
+            source: win.resolveModuleSource(slot.key)
             onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key)
             onLoaded: {
                 item.bar = win
@@ -226,6 +422,16 @@ PanelWindow {
                 item.textRole = Qt.binding(() => slot.ov.textColor || "")
                 item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
             }
+        }
+        // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
+        HoverHandler {
+            enabled: win.revealMode !== "all" && win.revealTrigger === "module" && slot.key === win.revealTriggerMod
+            onHoveredChanged: win.setRevealZoneHover("mod:" + slot.key, hovered)
+        }
+        TapHandler {
+            enabled: win.revealMode !== "all" && win.revealClickPin && win.revealTrigger === "module" && slot.key === win.revealTriggerMod && !Ui.editMode
+            acceptedButtons: Qt.MiddleButton
+            onTapped: win.revealPinned = !win.revealPinned
         }
         MouseArea {
             anchors.fill: parent; anchors.margins: -4
@@ -389,10 +595,33 @@ PanelWindow {
         on_ClusterJsonChanged: clusters = JSON.parse(_clusterJson)
         Component.onCompleted: clusters = JSON.parse(_clusterJson)
 
-        visible: !win.isRuler && !win.single && ((win.cfg[name] || []).length > 0 || (!win.isBottom && Ui.editMode))
+        readonly property bool pinned: win.isSectionPinned(name)
+        readonly property real revealSlideDx: {
+            if (pinned || win.revealMode === "all") return 0
+            const inv = 1.0 - win.revealFrac
+            if (win.revealOrigin === "center") return name === "left" ? 28 * inv : name === "right" ? -28 * inv : 0
+            if (win.revealOrigin === "edge") return name === "left" ? -36 * inv : name === "right" ? 36 * inv : 0
+            return 0
+        }
+        readonly property real revealSlideDy: (!pinned && win.revealMode !== "all" && win.revealOrigin === "slide-y")
+            ? (win.isBottom ? 24 : -24) * (1.0 - win.revealFrac) : 0
+
+        visible: !win.isRuler && !win.single && (pinned || win.revealFrac > 0.01) && ((win.cfg[name] || []).length > 0 || (!win.isBottom && Ui.editMode))
+        opacity: pinned ? 1.0 : win.revealFrac
+        transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
         y: win.isBottom ? (win.height - height) : 0
-        height: win.barH + win.rawInset
+        height: win.barH + win.rawInset + ((win.centerFlush && name === "center" && win.nmBehavior !== "static") ? win.nmExtDepth : 0)
         width: Math.max((clusters.length <= 1 ? (win.minW[name] || 0) : 0), clusterRow.implicitWidth, (!win.isBottom && Ui.editMode ? 72 : 0))
+
+        HoverHandler {
+            enabled: win.revealMode !== "all" && (strip.pinned ? win.revealTrigger === "pinned" : win.revealFrac > 0.05)
+            onHoveredChanged: win.setRevealZoneHover("strip:" + strip.name, hovered)
+        }
+        TapHandler {
+            enabled: win.revealMode !== "all" && win.revealClickPin && strip.pinned && !Ui.editMode
+            acceptedButtons: Qt.MiddleButton
+            onTapped: win.revealPinned = !win.revealPinned
+        }
 
         Row {
             id: clusterRow
@@ -417,19 +646,29 @@ PanelWindow {
                     }
                     readonly property bool dockedEdge: effAttach === "flush" || effAttach === "notch"
                     readonly property bool isNotch: effAttach === "notch"
+                    readonly property real liveNotchExtra: {
+                        if (!isNotch) return 0
+                        if (win.nmBehavior === "static") return win.rawInset
+                        if (win.nmBehavior === "fold-in") return (win.rawInset + win.nmExtDepth * 0.6) * win.notchProgress
+                        if (win.nmBehavior === "fold-away") return win.rawInset * (1.0 - win.notchProgress)
+                        if (win.nmBehavior === "extend") return win.rawInset + win.nmExtDepth * 0.75 * win.notchProgress
+                        return win.rawInset
+                    }
+                    readonly property bool showNotchExtraMods: isNotch && !isSplit && strip.name === "center" && win.nmModules.length > 0 && win.nmBehavior !== "static" && liveNotchExtra >= 12
                     readonly property real modPad: (isSplit && ov.padX !== undefined) ? Number(ov.padX)
                                                  : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad)
 
                     edge: win.edge
                     barId: win.barId
                     moduleKey: isSplit ? splitMk : ""
-                    height: isNotch ? (win.barH + win.rawInset) : win.barH
+                    height: isNotch ? (win.barH + liveNotchExtra) : win.barH
                     y: win.isBottom
-                        ? (dockedEdge ? (strip.height - height) : 0)
+                        ? (dockedEdge ? (strip.height - height) : (strip.height - height - win.rawInset))
                         : (dockedEdge ? 0 : win.rawInset)
                     width: Math.max(
                         (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
                         clSec.contentW + Math.max(0, clSec.keys.length - 1) * 14 + modPad * 2,
+                        showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
                         (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                     )
                     corners: dockedEdge ? win.flatEdgeCorners : null
@@ -441,6 +680,16 @@ PanelWindow {
                     borderMode: (!isSplit && win.shape === "frameless") ? "none"
                               : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
 
+                    HoverHandler {
+                        enabled: cl.isNotch && win.nmBehavior !== "static"
+                        onHoveredChanged: win.notchHovered = hovered
+                    }
+                    TapHandler {
+                        enabled: cl.isNotch && win.nmBehavior !== "static" && (win.nmTrigger === "click" || win.nmTrigger === "hover+click") && !Ui.editMode
+                        acceptedButtons: Qt.MiddleButton
+                        onTapped: win.notchPinned = !win.notchPinned
+                    }
+
                     Section {
                         id: clSec
                         name: strip.name
@@ -449,9 +698,25 @@ PanelWindow {
                         x: (strip.name === "center" && !cl.isSplit && strip.clusters.length === 1)
                            ? Math.round((cl.width - width) / 2)
                            : cl.modPad
-                        y: cl.isNotch ? Math.round(win.rawInset / 2) : 0
+                        y: cl.isNotch ? (win.isBottom ? Math.round(cl.height - win.barH) : Math.round(Math.min(cl.liveNotchExtra, win.rawInset) / 2)) : 0
                         height: win.barH
                         targetWidth: (!cl.isSplit && strip.clusters.length === 1 && strip.name === "right") ? cl.width - cl.modPad * 2 : 0
+                    }
+
+                    // Extra revealed modules inside an extended center-flush notch
+                    Row {
+                        id: clNotchExtra
+                        visible: cl.showNotchExtraMods
+                        opacity: cl.showNotchExtraMods ? Math.min(1, (cl.liveNotchExtra - 10) / 10) : 0
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: win.isBottom ? 4 : (win.barH + 2)
+                        height: Math.min(20, Math.max(0, cl.liveNotchExtra - 2))
+                        spacing: 10
+                        Repeater {
+                            model: cl.showNotchExtraMods ? win.nmModules : []
+                            ModuleSlot { required property string modelData; key: modelData; section: "notch0"
+                                         anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+                        }
                     }
                 }
             }
@@ -479,9 +744,60 @@ PanelWindow {
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
         borderMode: (win.isBottom && win.barMode === "dock") ? (inh("border", "double-bevel")) : inh("border", "hairline")
 
-        Section { id: secL; name: "left";   inSingleBar: true; x: win.pad;                           height: win.barH }
-        Section { id: secC; name: "center"; inSingleBar: true; x: (singleBox.width - width) / 2;     height: win.barH }
-        Section { id: secR; name: "right";  inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH }
+        HoverHandler {
+            enabled: win.revealMode !== "all" && win.revealTrigger === "pinned"
+            onHoveredChanged: win.setRevealZoneHover("single", hovered)
+        }
+        HoverHandler {
+            enabled: win.shape === "notch" && win.nmBehavior !== "static"
+            onHoveredChanged: win.notchHovered = hovered
+        }
+
+        Section {
+            id: secL; name: "left"; inSingleBar: true; x: win.pad; height: win.barH
+            readonly property bool pinned: win.isSectionPinned("left")
+            visible: pinned || win.revealFrac > 0.01
+            opacity: pinned ? 1.0 : win.revealFrac
+            transform: Translate {
+                x: (!secL.pinned && win.revealMode !== "all") ? ((win.revealOrigin === "edge" ? -28 : 24) * (1.0 - win.revealFrac)) : 0
+                y: (!secL.pinned && win.revealMode !== "all" && win.revealOrigin === "slide-y") ? ((win.isBottom ? 16 : -16) * (1.0 - win.revealFrac)) : 0
+            }
+        }
+        Section {
+            id: secC; name: "center"; inSingleBar: true; x: (singleBox.width - width) / 2; height: win.barH
+            readonly property bool pinned: win.isSectionPinned("center")
+            visible: pinned || win.revealFrac > 0.01
+            opacity: pinned ? 1.0 : win.revealFrac
+        }
+        Section {
+            id: secR; name: "right"; inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH
+            readonly property bool pinned: win.isSectionPinned("right")
+            visible: pinned || win.revealFrac > 0.01
+            opacity: pinned ? 1.0 : win.revealFrac
+            transform: Translate {
+                x: (!secR.pinned && win.revealMode !== "all") ? ((win.revealOrigin === "edge" ? 28 : -24) * (1.0 - win.revealFrac)) : 0
+                y: (!secR.pinned && win.revealMode !== "all" && win.revealOrigin === "slide-y") ? ((win.isBottom ? 16 : -16) * (1.0 - win.revealFrac)) : 0
+            }
+        }
+
+        // Subtle clickable notch morph handle along the center edge when notchMotion is active
+        Rectangle {
+            visible: win.shape === "notch" && win.nmBehavior !== "static" && !Ui.editMode
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: win.isBottom ? (1 - singleBox.topDepth) : (win.barH + win.notchDepth - 4)
+            width: 34; height: 3; radius: 1.5
+            color: win.notchPinned ? Theme.signal : (notchHandleMa.containsMouse ? Theme.text : Theme.hairline)
+            opacity: win.notchPinned || notchHandleMa.containsMouse ? 0.95 : 0.65
+            MouseArea {
+                id: notchHandleMa
+                anchors.fill: parent; anchors.margins: -6
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (win.notchPinned) { win.notchPinned = false; win.notchHoverOpen = false }
+                    else win.notchPinned = true
+                }
+            }
+        }
 
         // Optional tactical HazardBar divider accents in bottom dock mode
         HazardBar {
@@ -491,26 +807,42 @@ PanelWindow {
             width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "signal"; intensity: 0.7
         }
 
-        // modules placed inside notch tabs (inverted upward automatically on bottom edge)
+        // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)
         Repeater {
             model: win.notchList
-            Row {
-                id: tabRow
+            Item {
+                id: tabWrap
                 required property var modelData
                 required property int index
-                readonly property var keys: modelData.modules || []
+                readonly property var keys: {
+                    const out = []
+                    const base = Array.isArray(modelData.modules) ? modelData.modules : []
+                    for (const k of base) if (out.indexOf(k) < 0) out.push(k)
+                    if (index === 0) {
+                        for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)
+                    }
+                    return out
+                }
+                readonly property real liveD: Number(modelData.depth) || 0
                 readonly property real cx: modelData.pos > 1 ? modelData.pos : modelData.pos * singleBox.width
-                visible: keys.length > 0
-                x: cx - width / 2
+                visible: keys.length > 0 && liveD > 4
+                clip: true
+                x: Math.round(cx - tabRow.implicitWidth / 2)
                 y: win.isBottom
-                    ? Math.max(0, (modelData.depth - height) / 2) + 2 - singleBox.topDepth
-                    : win.barH + Math.max(0, (modelData.depth - height) / 2) - 2
-                height: Math.min(20, modelData.depth)
-                spacing: 10
-                Repeater {
-                    model: tabRow.keys
-                    ModuleSlot { required property string modelData; key: modelData; section: "notch" + tabRow.index
-                                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+                    ? Math.max(0, (liveD - height) / 2) + 1 - singleBox.topDepth
+                    : win.barH + Math.max(0, (liveD - height) / 2) - 1
+                width: tabRow.implicitWidth
+                height: Math.min(22, Math.max(0, liveD - 2))
+                opacity: Math.min(1, Math.max(0, (liveD - 6) / 10))
+                Row {
+                    id: tabRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
+                    Repeater {
+                        model: tabWrap.visible ? tabWrap.keys : []
+                        ModuleSlot { required property string modelData; key: modelData; section: "notch" + tabWrap.index
+                                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+                    }
                 }
             }
         }

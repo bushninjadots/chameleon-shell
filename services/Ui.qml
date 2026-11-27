@@ -19,5 +19,12 @@ Singleton {
     property bool radialOpen: false
     property bool radialHold: false
     signal radialHoldRelease()
+
+    // Live preview flags (transient, never persisted)
+    property bool previewBarReveal: false
+    property string previewExpanderKey: ""
+    property bool previewNotch: false
+
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
+    onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }
