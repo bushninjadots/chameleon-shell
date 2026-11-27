@@ -110,7 +110,9 @@ Scope {
         function toggle(): void { Ui.settingsOpen = !Ui.settingsOpen }
         function open(tab: string): void { if (tab) Ui.settingsTab = tab; Ui.settingsOpen = true }
         function close(): void { Ui.settingsOpen = false }
-        function toggleRadialHub(): void { Ui.radialOpen = !Ui.radialOpen }
+        function toggleRadialHub(): void { Ui.radialHold = false; Ui.radialOpen = !Ui.radialOpen }
+        function openRadialHold(): void { Ui.radialHold = true; Ui.radialOpen = true }
+        function releaseRadialHold(): void { if (Ui.radialOpen && Ui.radialHold) Ui.radialHoldRelease(); else { Ui.radialHold = false; Ui.radialOpen = false } }
     }
 
     PanelWindow {

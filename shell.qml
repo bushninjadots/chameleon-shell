@@ -84,7 +84,9 @@ ShellRoot {
             ShellState.applyPreset(alias[name] || name)
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
-        function radial(): void { Ui.radialOpen = !Ui.radialOpen }
+        function radial(): void { Ui.radialHold = false; Ui.radialOpen = !Ui.radialOpen }
+        function radialHoldOpen(): void { Ui.radialHold = true; Ui.radialOpen = true }
+        function radialHoldRelease(): void { if (Ui.radialOpen && Ui.radialHold) Ui.radialHoldRelease(); else { Ui.radialHold = false; Ui.radialOpen = false } }
         function keys(): void { Ui.keysOpen = !Ui.keysOpen }
         function launcher(): void {
             if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false

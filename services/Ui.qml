@@ -17,5 +17,7 @@ Singleton {
     property string launcherMode: "apps"        // apps | clip
     property bool powerOpen: false
     property bool radialOpen: false
+    property bool radialHold: false
+    signal radialHoldRelease()
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
 }
