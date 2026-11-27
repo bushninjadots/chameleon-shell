@@ -8,7 +8,8 @@ import qs.components
 
 // WallpaperSwitcher — bottom-anchored slanted filmstrip (keeps ~85% of the desktop clear).
 //   h / l / ← / →  move      Shift+h/l  jump 10      Home / End     first / last
-//   Enter / click  apply     Esc         close        wheel          scroll
+//   Enter / click  apply     Esc         close        wheel          scroll (mouse or touchpad)
+//   1 / 2 / 3      sort NAME / NEWEST / COLOR         r  jump to a random one   Shift+R  apply a random one
 // The selected card gets signal clamps, an index tag and
 // five colour ticks; the bottom vernier ruler shows where you are in the whole folder.
 PanelWindow {
@@ -31,19 +32,23 @@ PanelWindow {
     readonly property int cardW: 150
     readonly property int cardH: 84
 
-    onVisibleChanged: if (visible) {
-        if (!WallpaperService.files.length) WallpaperService.scan()
-        const i = items.indexOf(WallpaperService.current)
+    // the card you're on, by path: re-sorting (or the colour index filling in) keeps you on it
+    property string selectedPath: ""
+    function selectPath(p) {
+        const i = items.indexOf(p)
         strip.currentIndex = i >= 0 ? i : 0
         strip.positionViewAtIndex(strip.currentIndex, ListView.Center)
+    }
+    function step(n) { strip.currentIndex = Math.max(0, Math.min(strip.count - 1, strip.currentIndex + n)) }
+    function jumpRandom() { selectPath(WallpaperService.randomPath()) }
+    onVisibleChanged: if (visible) {
+        WallpaperService.scan()                              // cheap; also tops up the colour index
+        selectPath(WallpaperService.current)
         strip.forceActiveFocus()
     }
     Connections {
         target: WallpaperService
-        function onFilesChanged() {
-            const i = win.items.indexOf(WallpaperService.current)
-            if (i >= 0) { strip.currentIndex = i; strip.positionViewAtIndex(i, ListView.Center) }
-        }
+        function onFilesChanged() { win.selectPath(win.selectedPath || WallpaperService.current) }
     }
 
     function nameOf(p) { return p.split("/").pop().replace(/\.[^.]+$/, "").toUpperCase() }
@@ -67,10 +72,42 @@ PanelWindow {
             Text { text: WallpaperService.hasMatugen ? "MATUGEN // ON" : "MATUGEN // NOT INSTALLED"; color: WallpaperService.hasMatugen ? Theme.nominal : Theme.muted
                    font.family: Theme.font; font.pixelSize: Theme.sizeXs }
         }
-        Text {
-            anchors.right: parent.right; anchors.rightMargin: 10; y: 5
-            text: "H/L ←/→ MOVE · ⏎ APPLY · ESC"
-            color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+        Row {
+            anchors.right: parent.right; anchors.rightMargin: 10; y: 3
+            spacing: 4
+            Text {
+                visible: WallpaperService.sortMode === "color" && WallpaperService.indexing
+                anchors.verticalCenter: parent.verticalCenter; rightPadding: 6
+                text: "COLOR INDEX " + WallpaperService.indexDone + " / " + WallpaperService.indexTotal
+                color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+            }
+            Repeater {
+                model: [ { v: "name", t: "1 NAME" }, { v: "newest", t: "2 NEWEST" }, { v: "color", t: "3 COLOR" } ]
+                Rectangle {
+                    id: chip
+                    required property var modelData
+                    readonly property bool on: WallpaperService.sortMode === modelData.v
+                    width: chipT.implicitWidth + 10; height: 13
+                    color: on ? Theme.signal : (cm.containsMouse ? Theme.elevated : "transparent")
+                    border.width: on ? 0 : 1; border.color: Theme.hairline
+                    Text { id: chipT; anchors.centerIn: parent; text: chip.modelData.t; color: chip.on ? Theme.base : Theme.muted
+                           font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: WallpaperService.setSort(chip.modelData.v) }
+                }
+            }
+            Rectangle {
+                width: rndT.implicitWidth + 10; height: 13
+                color: rm.containsMouse ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.signal
+                Text { id: rndT; anchors.centerIn: parent; text: "⟳ RANDOM"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                // click = jump to a random wallpaper (preview), Shift+click or right click = apply it at once
+                MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: e => (e.button === Qt.RightButton || (e.modifiers & Qt.ShiftModifier)) ? WallpaperService.applyRandom() : win.jumpRandom() }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter; leftPadding: 6
+                text: "WHEEL/H/L MOVE · ⏎ APPLY · R/⇧R RANDOM · ESC"
+                color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+            }
         }
 
         ListView {
@@ -82,10 +119,11 @@ PanelWindow {
             highlightRangeMode: ListView.StrictlyEnforceRange
             preferredHighlightBegin: (width - win.cardW) / 2; preferredHighlightEnd: preferredHighlightBegin + win.cardW
             highlightMoveDuration: 120
+            interactive: false                             // the wheel area below drives it (a Flickable eats wheel events)
             cacheBuffer: 600
             model: win.items
             focus: true
-            onCurrentIndexChanged: { const p = win.items[currentIndex]; if (p && p !== "horizon") WallpaperService.requestSwatch(p) }
+            onCurrentIndexChanged: { const p = win.items[currentIndex]; if (p) { win.selectedPath = p; WallpaperService.requestSwatch(p) } }
 
             Keys.onPressed: e => {
                 const step = (e.modifiers & Qt.ShiftModifier) ? 10 : 1
@@ -95,8 +133,11 @@ PanelWindow {
                 else if (e.key === Qt.Key_End) { currentIndex = count - 1; e.accepted = true }
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { WallpaperService.apply(win.items[currentIndex]); e.accepted = true }
                 else if (e.key === Qt.Key_Escape) { Ui.wallpaperOpen = false; e.accepted = true }
+                else if (e.key === Qt.Key_1) { WallpaperService.setSort("name"); e.accepted = true }
+                else if (e.key === Qt.Key_2) { WallpaperService.setSort("newest"); e.accepted = true }
+                else if (e.key === Qt.Key_3) { WallpaperService.setSort("color"); e.accepted = true }
+                else if (e.key === Qt.Key_R) { if (e.modifiers & Qt.ShiftModifier) WallpaperService.applyRandom(); else win.jumpRandom(); e.accepted = true }
             }
-            WheelHandler { onWheel: e => strip.currentIndex = Math.max(0, Math.min(strip.count - 1, strip.currentIndex + (e.angleDelta.y > 0 || e.angleDelta.x > 0 ? -1 : 1))) }
 
             delegate: Item {
                 id: card
@@ -143,6 +184,19 @@ PanelWindow {
             }
         }
 
+        // mouse wheel / touchpad over the whole panel: one notch (120) = one card; touchpads accumulate pixels
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton                   // clicks fall through to the cards and chips
+            property real acc: 0
+            onWheel: w => {
+                const d = (w.pixelDelta.x || w.pixelDelta.y) ? -(w.pixelDelta.y || w.pixelDelta.x) * 3 : -(w.angleDelta.y || w.angleDelta.x)
+                acc += d
+                while (acc >= 120) { win.step(1); acc -= 120 }
+                while (acc <= -120) { win.step(-1); acc += 120 }
+            }
+        }
+
         // instrumentation for the selected card (outside the clip so it stays crisp)
         Item {
             id: inst
@@ -152,7 +206,7 @@ PanelWindow {
             width: win.cardW; height: win.cardH
             CornerBrackets { anchors.fill: parent; anchors.margins: -4; bracketSize: 10; strokeWidth: 2; chamfer: 0; color: Theme.signal }
             Rectangle {
-                y: -14; x: -4; height: 12; width: tagText.implicitWidth + 8
+                y: -14; x: -4; height: 12; width: Math.min(tagText.implicitWidth, 260) + 8; clip: true
                 color: Theme.signal
                 Text {
                     id: tagText; anchors.centerIn: parent

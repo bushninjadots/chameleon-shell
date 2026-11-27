@@ -44,6 +44,42 @@ Singleton {
     readonly property color nominal: tok("accentNominal", true)
     readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
 
+    // named token resolver for per-widget & per-module overrides
+    function namedColor(name, fallback) {
+        if (!name || name === "inherit" || name === "auto") return fallback
+        if (name === "signal") return signal
+        if (name === "nominal") return nominal
+        if (name === "warning") return warning
+        if (name === "text" || name === "primary") return text
+        if (name === "secondary") return textSecondary
+        if (name === "muted") return muted
+        if (name === "base") return base
+        if (name === "surface") return surface
+        if (name === "elevated") return elevated
+        if (name === "hairline") return hairline
+        if (typeof name === "string" && name.charAt(0) === "#") return Qt.color(name)
+        return fallback
+    }
+
+    // Background-adaptive HUD readability tokens ("auto" | "scrim" | "dark" | "light")
+    readonly property string hudContrast: (ShellState.theme || {}).hudContrast || "auto"
+    readonly property real bgLuma: WallpaperService.bgLuminance
+    readonly property bool lightInk: hudContrast === "light"
+    readonly property real hudScrimAlpha: hudContrast === "scrim" ? 0.70
+                                        : hudContrast === "auto" ? Math.max(0, Math.min(0.68, (bgLuma - 0.28) * 1.45))
+                                        : 0.0
+    readonly property color hudScrim: Qt.rgba(base.r, base.g, base.b, hudScrimAlpha)
+    readonly property color hudText: lightInk ? base : text
+    readonly property color hudTextSecondary: lightInk ? Qt.rgba(base.r, base.g, base.b, 0.78)
+                                            : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.85)
+                                            : textSecondary
+    readonly property color hudMuted: lightInk ? Qt.rgba(base.r, base.g, base.b, 0.65)
+                                    : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.68)
+                                    : muted
+    readonly property color hudHairline: lightInk ? Qt.rgba(base.r, base.g, base.b, 0.35)
+                                       : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.30)
+                                       : hairline
+
     // panel fill for a fill mode + opacity
     function fill(mode, opacity) {
         if (mode === "none") return "transparent"

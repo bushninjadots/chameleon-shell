@@ -71,7 +71,7 @@ PanelWindow {
     }
 
     component HudText: Text {
-        color: Theme.muted
+        color: Theme.hudMuted
         font.family: Theme.font
         font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeXs
@@ -169,6 +169,11 @@ PanelWindow {
             width: 22
             height: Math.max(100, Math.round(win.height - win.topClearance - 22))
 
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.hudScrim
+            }
+
             Shape {
                 anchors.fill: parent
                 opacity: 0.5
@@ -259,6 +264,11 @@ PanelWindow {
             y: win.topClearance
             width: 22
             height: Math.max(100, Math.round(win.height - win.topClearance - 22))
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.hudScrim
+            }
 
             Shape {
                 anchors.fill: parent
@@ -356,6 +366,11 @@ PanelWindow {
             anchors.rightMargin: 28
             anchors.bottomMargin: 2
             height: 16
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.hudScrim
+            }
 
             Rectangle {
                 anchors.left: parent.left
