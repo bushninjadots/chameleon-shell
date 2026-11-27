@@ -30,5 +30,6 @@ Singleton {
             }
         }
     }
+    function refresh() { reader.running = true }
     Timer { interval: 5000; running: true; repeat: true; onTriggered: reader.running = true }
 }

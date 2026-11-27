@@ -1,0 +1,65 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+
+// Osd — volume / brightness popup (replaces halo's osd). Volume shows on any PipeWire change by itself;
+// brightness keys call `chameleon osd brightness` (brightnessctl has no change signal) which re-reads and shows.
+// Compact strip at the bottom centre: label · segmented meter · value. Muted = muted colours, never amber.
+PanelWindow {
+    id: win
+    property string kind: "VOL"
+    property real value: 0
+    property bool muted: false
+    property bool armed: false               // ignore the values PipeWire reports at startup
+    visible: hideTimer.running
+    screen: {
+        const m = Hyprland.focusedMonitor
+        return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
+    }
+    anchors.bottom: true
+    margins.bottom: 56
+    implicitWidth: 236; implicitHeight: 30
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-osd"
+    WlrLayershell.layer: WlrLayer.Overlay
+
+    function show(kind, value, muted) { win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.restart() }
+    Timer { id: hideTimer; interval: 1300 }
+    Timer { interval: 1500; running: true; onTriggered: win.armed = true }
+    Connections {
+        target: AudioService
+        function onVolumeChanged() { if (win.armed) win.show("VOL", AudioService.volume, AudioService.muted) }
+        function onMutedChanged() { if (win.armed) win.show("VOL", AudioService.volume, AudioService.muted) }
+    }
+    Connections {
+        target: BrightnessService
+        function onBrightnessChanged() { if (win.armed && win.kind === "LUM" && hideTimer.running) win.value = BrightnessService.brightness }
+    }
+
+    AdaptiveContainer {
+        anchors.fill: parent
+        barId: "top"
+        fillMode: "solid"
+        panelOpacity: 0.96
+        Row {
+            x: 10; anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            Text { text: win.muted ? "MUTE" : win.kind; width: 30; anchors.verticalCenter: parent.verticalCenter
+                   color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            SegmentedMeter {
+                width: 150; height: 8; anchors.verticalCenter: parent.verticalCenter
+                segments: 20; value: Math.min(1, win.value)
+                variant: win.value > 1 ? "warning" : "signal"
+                opacity: win.muted ? 0.35 : 1
+            }
+            Text { text: Math.round(win.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter
+                   color: win.muted ? Theme.muted : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
+                   font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+        }
+    }
+}

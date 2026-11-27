@@ -71,14 +71,7 @@
         "unused": []
       }
     },
-    "moduleOverrides": {
-      "top.right.net": {
-        "fill": "glass",
-        "border": "brackets",
-        "chamferSize": 6,
-        "density": "full"
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {},
   "hud": {
