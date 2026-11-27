@@ -5,7 +5,7 @@ import Quickshell
 // Ui — transient, non-persisted UI state shared across windows.
 Singleton {
     property bool settingsOpen: false
-    property string settingsTab: "geometry"     // theme | geometry | decals | hyprland
+    property string settingsTab: "modules"      // modules | geometry | decals | theme | hyprland | hud
     property bool editMode: false
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null

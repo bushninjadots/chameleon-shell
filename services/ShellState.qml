@@ -142,6 +142,47 @@ Singleton {
         scheduleSave("layout")
     }
     function resetModule(moduleKey, key) { setModule(moduleKey, key, undefined) }
+    function setModuleMany(moduleKey, patch) {
+        const L = clone(layout)
+        const mo = L.moduleOverrides || (L.moduleOverrides = {})
+        const o = mo[moduleKey] || (mo[moduleKey] = {})
+        for (const k in patch) {
+            if (patch[k] === undefined || patch[k] === null) delete o[k]
+            else o[k] = patch[k]
+        }
+        if (Object.keys(o).length === 0) delete mo[moduleKey]
+        layout = L
+        scheduleSave("layout")
+    }
+    function clearModule(moduleKey) {
+        const L = clone(layout)
+        if (L.moduleOverrides && L.moduleOverrides[moduleKey]) {
+            delete L.moduleOverrides[moduleKey]
+            layout = L
+            scheduleSave("layout")
+        }
+    }
+    function splitAllModules(barId, split) {
+        const L = clone(layout)
+        const b = (L.bars || {})[barId]
+        if (!b) return
+        const mo = L.moduleOverrides || (L.moduleOverrides = {})
+        if (split && (b.shape === "pill" || b.shape === "notch" || b.shape === "full")) b.shape = "islands"
+        for (const sec of ["left", "center", "right"]) {
+            for (const k of (b[sec] || [])) {
+                const mk = barId + "." + sec + "." + k
+                if (split) {
+                    mo[mk] = Object.assign({}, mo[mk] || {}, { split: true })
+                } else if (mo[mk]) {
+                    delete mo[mk].split
+                    delete mo[mk].attach
+                    if (Object.keys(mo[mk]).length === 0) delete mo[mk]
+                }
+            }
+        }
+        layout = L
+        scheduleSave("layout")
+    }
 
     // Replace geometry + layout (+ theme if present) from presets/<name>.json, merged over defaults.
     function applyPreset(name) { presetFile.pending = name; presetFile.path = Quickshell.shellDir + "/presets/" + name + ".json"; presetFile.reload() }

@@ -28,12 +28,26 @@ PanelWindow {
     readonly property bool single: !centerFlush && (shape === "pill" || shape === "notch" || shape === "full")
     readonly property real rawInset: cfg.gapsOut !== undefined ? cfg.gapsOut : 6
     readonly property real inset: (shape === "full" && attach === "flush") ? 0 : rawInset
+    readonly property real islandGap: cfg.islandGap !== undefined ? cfg.islandGap : 8
     readonly property real topGap: attach === "flush" ? 0 : inset
     readonly property real barH: cfg.height || 30
     readonly property var notchList: (single && shape === "notch") ? (cfg.notches || []) : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, n.depth || 0), 0)
     readonly property var flatTopCorners: ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
     readonly property string density: ShellState.barValue(barId, "density") || "compact"
+
+    function modOv(section, key) {
+        return (ShellState.layout.moduleOverrides || {})[win.barId + "." + section + "." + key] || {}
+    }
+    function isModSplit(section, key) {
+        const ov = modOv(section, key)
+        return ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
+    }
+    readonly property bool hasExtendedChild: centerFlush || ["left", "center", "right"].some(s => (cfg[s] || []).some(k => {
+        const ov = modOv(s, k)
+        return ov.attach === "floating" || ov.attach === "notch"
+    }))
+    readonly property real effectiveExtraH: (topGap === 0 && hasExtendedChild) ? rawInset : 0
 
     property bool drawerOpen: false
     // the drawer loads only while open, by URL so a broken service can't take down the bar
@@ -56,8 +70,8 @@ PanelWindow {
 
     visible: cfg.enabled !== false
     anchors { top: true; left: true; right: true }
-    implicitHeight: topGap + barH + notchDepth + 2 + (Ui.editMode ? 30 : 0)
-    exclusiveZone: cfg.exclusiveZone === false ? 0 : topGap + barH
+    implicitHeight: topGap + barH + effectiveExtraH + notchDepth + 2 + (Ui.editMode ? 30 : 0)
+    exclusiveZone: cfg.exclusiveZone === false ? 0 : topGap + barH + effectiveExtraH
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -74,12 +88,20 @@ PanelWindow {
     // ── edit mode: move a module (keeps its per-module overrides by renaming the override key) ──
     function sectionItem(name) {
         if (win.single) return name === "left" ? secL : name === "center" ? secC : secR
-        return name === "left" ? leftBox.sectionItem : name === "center" ? centerBox.sectionItem : rightBox.sectionItem
+        return name === "left" ? leftBox : name === "center" ? centerBox : rightBox
+    }
+    function collectSlots(it, out) {
+        if (!it || !it.children) return
+        for (let i = 0; i < it.children.length; i++) {
+            const ch = it.children[i]
+            if (ch.isModuleSlot === true) out.push(ch)
+            else collectSlots(ch, out)
+        }
     }
     function sectionAt(sceneX) {
         let best = "right", bestD = 1e9
         for (const n of ["left", "center", "right"]) {
-            const it = win.single ? sectionItem(n) : (n === "left" ? leftBox : n === "center" ? centerBox : rightBox)
+            const it = sectionItem(n)
             const p = it.mapToItem(null, 0, 0)
             const d = sceneX < p.x ? p.x - sceneX : sceneX > p.x + it.width ? sceneX - p.x - it.width : 0
             if (d < bestD) { bestD = d; best = n }
@@ -92,10 +114,11 @@ PanelWindow {
         const src = (b[from] || []).slice(), dst = from === to ? src : (b[to] || []).slice()
         const i = src.indexOf(key); if (i < 0) return
         src.splice(i, 1)
-        const secIt = sectionItem(to)
+        const slots = []
+        collectSlots(sectionItem(to), slots)
         let idx = 0
-        for (let c = 0; c < secIt.children.length; c++) {
-            const ch = secIt.children[c]
+        for (let c = 0; c < slots.length; c++) {
+            const ch = slots[c]
             if (!ch.key || ch.key === key) continue
             const p = ch.mapToItem(null, ch.width / 2, 0)
             if (p.x < sceneX) idx = dst.indexOf(ch.key) + 1
@@ -122,27 +145,39 @@ PanelWindow {
         notifications: "bar/NotificationsModule.qml"
     })
 
-    // ── one module, loaded in isolation; gets its own box only if it has a per-module shape/fill override
+    // ── one module, loaded in isolation; gets its own box when overridden (or split inside a single bar)
     component ModuleSlot: Item {
         id: slot
+        readonly property bool isModuleSlot: true
         required property string key
         required property string section
+        property bool insideSplitIsland: false
+        property bool inSingleBar: false
         readonly property string moduleKey: win.barId + "." + section + "." + key
         readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
-        readonly property bool boxed: ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "opacity"].some(k => ov[k] !== undefined)
+        readonly property bool isSplit: ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
+        readonly property string modAttach: (ov.attach && ov.attach !== "inherit") ? ov.attach : "floating"
+        readonly property bool modDockedTop: inSingleBar && isSplit && (modAttach === "flush" || modAttach === "notch")
+        readonly property bool modNotch: inSingleBar && isSplit && modAttach === "notch"
+        readonly property bool boxed: !insideSplitIsland && (isSplit || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "opacity"].some(k => ov[k] !== undefined))
         readonly property string dens: ov.density || win.density
         readonly property real pad: boxed ? 8 : 0
         readonly property real handleW: Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
         readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === moduleKey && Ui.selected.barId === win.barId
         opacity: win.dragKey === key ? 0.35 : 1
         implicitWidth: (loader.item ? loader.item.implicitWidth : 0) + pad * 2 + handleW
-        implicitHeight: Math.max(20, (loader.item ? loader.item.implicitHeight : 0) + (boxed ? 4 : 0))
+        implicitHeight: modNotch ? (win.barH + win.rawInset) : Math.max(20, (loader.item ? loader.item.implicitHeight : 0) + (boxed ? 6 : 0))
 
         AdaptiveContainer {
-            anchors.fill: parent
             visible: slot.boxed
+            x: 0
+            y: slot.modDockedTop ? -((win.barH - slot.height) / 2 + (win.attach === "flush" ? 0 : win.inset)) : 0
+            width: slot.width
+            height: slot.modNotch ? (win.barH + win.rawInset) : (slot.modDockedTop ? win.barH : slot.height)
             barId: win.barId
             moduleKey: slot.moduleKey
+            corners: slot.modDockedTop ? win.flatTopCorners : null
+            chamfer: (slot.modNotch && slot.ov.chamferSize === undefined && slot.ov.cornerRadius === undefined) ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
         }
         Text {
             visible: slot.handleW > 0
@@ -196,8 +231,11 @@ PanelWindow {
     component Section: Row {
         id: sec
         required property string name
+        property var customKeys: null
+        property bool insideSplitIsland: false
+        property bool inSingleBar: false
         property real targetWidth: 0
-        readonly property var keys: win.cfg[name] || []
+        readonly property var keys: customKeys !== null ? customKeys : (win.cfg[name] || [])
         readonly property real contentW: {
             let w = 0
             for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) w += it.implicitWidth }
@@ -207,41 +245,111 @@ PanelWindow {
         Repeater {
             id: rep
             model: sec.keys
-            ModuleSlot { required property string modelData; key: modelData; section: sec.name; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+            ModuleSlot {
+                required property string modelData
+                key: modelData
+                section: sec.name
+                insideSplitIsland: sec.insideSplitIsland
+                inSingleBar: sec.inSingleBar
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+            }
         }
     }
 
-    // ── islands / frameless ─────────────────────────────────────────────────────────────────────
+    // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     readonly property real pad: 10
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
-    component Island: AdaptiveContainer {
-        id: isl
+    component SectionStrip: Item {
+        id: strip
         required property string name
-        readonly property alias sectionItem: sec
-        readonly property bool dockedTop: win.attach === "flush" || (win.centerFlush && name === "center")
-        readonly property bool centerNotch: win.centerFlush && name === "center"
-        barId: win.barId
+        property var clusters: []
+        readonly property string _clusterJson: {
+            const ks = win.cfg[name] || []
+            const out = []
+            let grp = null
+            for (let i = 0; i < ks.length; i++) {
+                const k = ks[i]
+                if (win.isModSplit(name, k)) {
+                    grp = null
+                    out.push({ split: true, key: k, keys: [k] })
+                } else {
+                    if (!grp) { grp = { split: false, key: "", keys: [] }; out.push(grp) }
+                    grp.keys.push(k)
+                }
+            }
+            if (out.length === 0 && Ui.editMode) out.push({ split: false, key: "", keys: [] })
+            return JSON.stringify(out)
+        }
+        on_ClusterJsonChanged: clusters = JSON.parse(_clusterJson)
+        Component.onCompleted: clusters = JSON.parse(_clusterJson)
+
         visible: !win.single && ((win.cfg[name] || []).length > 0 || Ui.editMode)
-        y: dockedTop ? 0 : win.inset
-        height: centerNotch ? (win.barH + win.inset) : win.barH
-        width: Math.max(win.minW[name] || 0, sec.contentW + Math.max(0, sec.keys.length - 1) * 14 + win.pad * 2)
-        corners: dockedTop ? win.flatTopCorners : null
-        chamfer: (centerNotch && win.shape === "notch") ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
-        fillMode: win.shape === "frameless" ? "none" : inh("fill", "solid")
-        borderMode: win.shape === "frameless" ? "none" : inh("border", "hairline")
-        Section {
-            id: sec
-            name: isl.name
-            x: win.pad
-            y: isl.centerNotch ? Math.round(win.inset / 2) : 0
-            height: win.barH
-            targetWidth: isl.name === "right" ? isl.width - win.pad * 2 : 0
+        y: 0
+        height: win.barH + win.rawInset
+        width: Math.max((clusters.length <= 1 ? (win.minW[name] || 0) : 0), clusterRow.implicitWidth, (Ui.editMode ? 72 : 0))
+
+        Row {
+            id: clusterRow
+            spacing: win.islandGap
+            height: parent.height
+            x: strip.name === "center" ? Math.round((strip.width - implicitWidth) / 2) : 0
+
+            Repeater {
+                model: strip.clusters
+                AdaptiveContainer {
+                    id: cl
+                    required property var modelData
+                    readonly property bool isSplit: Boolean(modelData && modelData.split)
+                    readonly property string splitKey: isSplit ? String(modelData.key || "") : ""
+                    readonly property string splitMk: isSplit ? (win.barId + "." + strip.name + "." + splitKey) : ""
+                    readonly property var ov: isSplit ? ((ShellState.layout.moduleOverrides || {})[splitMk] || {}) : ({})
+                    readonly property string effAttach: {
+                        if (isSplit && ov.attach && ov.attach !== "inherit") return ov.attach
+                        if (win.centerFlush && strip.name === "center") return "notch"
+                        if (win.attach === "flush") return "flush"
+                        return "floating"
+                    }
+                    readonly property bool dockedTop: effAttach === "flush" || effAttach === "notch"
+                    readonly property bool isNotch: effAttach === "notch"
+                    readonly property real modPad: (isSplit && ov.padX !== undefined) ? Number(ov.padX) : win.pad
+
+                    barId: win.barId
+                    moduleKey: isSplit ? splitMk : ""
+                    y: dockedTop ? 0 : win.rawInset
+                    height: isNotch ? (win.barH + win.rawInset) : win.barH
+                    width: Math.max(
+                        (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
+                        clSec.contentW + Math.max(0, clSec.keys.length - 1) * 14 + modPad * 2,
+                        (clSec.keys.length === 0 && Ui.editMode) ? 72 : 0
+                    )
+                    corners: dockedTop ? win.flatTopCorners : null
+                    chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
+                           ? Math.max(10, inh("chamferSize", 0))
+                           : inh("chamferSize", 0)
+                    fillMode: (!isSplit && win.shape === "frameless") ? "none"
+                            : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
+                    borderMode: (!isSplit && win.shape === "frameless") ? "none"
+                              : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
+
+                    Section {
+                        id: clSec
+                        name: strip.name
+                        customKeys: cl.modelData ? cl.modelData.keys : []
+                        insideSplitIsland: cl.isSplit
+                        x: (strip.name === "center" && !cl.isSplit && strip.clusters.length === 1)
+                           ? Math.round((cl.width - width) / 2)
+                           : cl.modPad
+                        y: cl.isNotch ? Math.round(win.rawInset / 2) : 0
+                        height: win.barH
+                        targetWidth: (!cl.isSplit && strip.clusters.length === 1 && strip.name === "right") ? cl.width - cl.modPad * 2 : 0
+                    }
+                }
+            }
         }
     }
-    Island { id: leftBox; name: "left"; x: win.inset }
-    Island { id: centerBox; name: "center"; x: (win.width - width) / 2
-             Component.onCompleted: sectionItem.x = Qt.binding(() => (width - sectionItem.width) / 2) }
-    Island { id: rightBox; name: "right"; x: win.width - win.inset - width }
+    SectionStrip { id: leftBox; name: "left"; x: win.inset }
+    SectionStrip { id: centerBox; name: "center"; x: Math.round((win.width - width) / 2) }
+    SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.inset - width) }
 
     // ── pill / notch / full ─────────────────────────────────────────────────────────────────────
     AdaptiveContainer {
@@ -256,9 +364,9 @@ PanelWindow {
         notches: win.notchList
         corners: dockedTop ? win.flatTopCorners : null
         radius: (win.shape === "full" && dockedTop) ? 0 : inh("cornerRadius", 8)
-        Section { id: secL; name: "left";   x: win.pad;                                   height: win.barH }
-        Section { id: secC; name: "center"; x: (singleBox.width - width) / 2;             height: win.barH }
-        Section { id: secR; name: "right";  x: singleBox.width - width - win.pad;         height: win.barH }
+        Section { id: secL; name: "left";   inSingleBar: true; x: win.pad;                           height: win.barH }
+        Section { id: secC; name: "center"; inSingleBar: true; x: (singleBox.width - width) / 2;     height: win.barH }
+        Section { id: secR; name: "right";  inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH }
 
         // modules placed inside notch tabs: notches[i].modules = ["cpumeter"] (concept 01).
         // Module key = "<bar>.notch<i>.<name>"; centered in the tab's flat part.
