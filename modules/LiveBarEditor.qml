@@ -98,6 +98,7 @@ Scope {
             barId: "top"
             anchors.fill: parent
             panelOpacity: 0.97
+            fillMode: "solid"
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 0; spacing: 0
                 Flow {
@@ -155,13 +156,14 @@ Scope {
         function parentVal(k) { return ShellState.barValue(bid, k) }
         function parentTier(k) { const bp = ((ShellState.geometry.bars || {})[bid]) || {}; return bp[k] !== undefined ? "Bar" : "Global" }
         function isOv(k) { return ShellState.sourceOf(bid, mk, k) === "module" }
-        function shapeName(r, c) { return c > 0 ? "Chamfer " + c + "px" : r > 0 ? "Rounded " + r + "px" : "Square" }
+        function shapeName(r, c) { return c > 0 ? "Chamfer " + c + "px" : r >= 99 ? "Pill" : r > 0 ? "Rounded " + r + "px" : "Square" }
         function title(s) { return s.charAt(0).toUpperCase() + s.slice(1) }
 
         AdaptiveContainer {
             barId: "top"
             anchors.fill: parent
             panelOpacity: 0.98
+            fillMode: "solid"
             ColumnLayout {
                 id: col
                 x: 24; y: 24; width: parent.width - 48
@@ -178,14 +180,14 @@ Scope {
                     title: "FILL"; value: insp.title(insp.cur("fill") || "solid"); overridden: insp.isOv("fill")
                     parentText: insp.parentTier("fill") + " / " + insp.title(insp.parentVal("fill") || "solid")
                     resetFn: () => ShellState.resetModule(insp.mk, "fill")
-                    options: ["solid", "glass", "none"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "fill", v) }))
+                    options: ["solid", "glass", "gradient", "tinted", "none"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "fill", v) }))
                 }
                 Row_ {
-                    readonly property var bn: ({ hairline: "Hairline", "double-bevel": "Double-Bevel", brackets: "Corner Brackets", none: "None" })
+                    readonly property var bn: ({ hairline: "Hairline", "double-bevel": "Bevel", brackets: "Brackets", accent: "Accent", glow: "Glow", dashed: "Dashed", none: "None" })
                     title: "BORDER"; value: bn[insp.cur("border") || "hairline"]; overridden: insp.isOv("border")
                     parentText: insp.parentTier("border") + " / " + bn[insp.parentVal("border") || "hairline"]
                     resetFn: () => ShellState.resetModule(insp.mk, "border")
-                    options: ["hairline", "double-bevel", "brackets", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
+                    options: ["hairline", "double-bevel", "brackets", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
                 }
                 Row_ {
                     title: "SHAPE"
@@ -193,7 +195,7 @@ Scope {
                     overridden: insp.isOv("cornerRadius") || insp.isOv("chamferSize")
                     parentText: insp.parentTier("cornerRadius") + " / " + insp.shapeName(insp.parentVal("cornerRadius") || 0, insp.parentVal("chamferSize") || 0)
                     resetFn: () => { ShellState.resetModule(insp.mk, "cornerRadius"); ShellState.resetModule(insp.mk, "chamferSize") }
-                    options: [ { t: "Square", r: 0, c: 0 }, { t: "Rounded 8px", r: 8, c: 0 }, { t: "Chamfer 12px", r: 0, c: 12 } ].map(o => ({
+                    options: [ { t: "Square", r: 0, c: 0 }, { t: "Rounded 8px", r: 8, c: 0 }, { t: "Pill", r: 999, c: 0 }, { t: "Chamfer 12px", r: 0, c: 12 } ].map(o => ({
                         t: o.t, apply: () => { ShellState.setModule(insp.mk, "cornerRadius", o.r); ShellState.setModule(insp.mk, "chamferSize", o.c) } }))
                 }
                 Row_ {

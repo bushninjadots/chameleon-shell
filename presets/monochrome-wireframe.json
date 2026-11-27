@@ -1,0 +1,121 @@
+{
+  "name": "Monochrome Wireframe",
+  "theme": {
+    "source": "static",
+    "hsl": {
+      "hue": 0,
+      "saturation": 0,
+      "contrast": 0.1
+    },
+    "tokens": {
+      "accentSignal": "#F2F2F0",
+      "accentNominal": "#A8ABB0",
+      "textPrimary": "#F2F2F0",
+      "textMuted": "#7A7E85",
+      "chassisBase": "#111214",
+      "chassisSurface": "#16171A",
+      "chassisElevated": "#202226",
+      "strokeHairline": "#55F2F2F0"
+    }
+  },
+  "geometry": {
+    "global": {
+      "fill": "none",
+      "border": "hairline",
+      "cornerRadius": 0,
+      "chamferSize": 10,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.9,
+      "density": "full",
+      "blur": 16,
+      "decals": true,
+      "hud": "max",
+      "hazardIntensity": 1
+    },
+    "bars": {
+      "top": {}
+    },
+    "windowFocus": {
+      "mode": "clamps",
+      "padding": 12
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "notch",
+        "height": 52,
+        "gapsOut": 32,
+        "islandGap": 24,
+        "exclusiveZone": true,
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 380,
+            "depth": 28,
+            "slope": 28,
+            "radius": 0,
+            "modules": [
+              "cpumeter",
+              "memmeter"
+            ]
+          }
+        ],
+        "left": [
+          "workspaces",
+          "sysstatus"
+        ],
+        "center": [
+          "clock"
+        ],
+        "right": [
+          "net",
+          "barcode",
+          "audiometer",
+          "settings"
+        ],
+        "unused": []
+      }
+    },
+    "moduleOverrides": {}
+  },
+  "hud": {
+    "multiWindow": true,
+    "frames": {
+      "sys_diag": {
+        "visible": true,
+        "x": 64,
+        "y": 140,
+        "style": "hairline"
+      },
+      "net_link": {
+        "visible": false,
+        "x": 64,
+        "y": 420,
+        "style": "double-bevel"
+      },
+      "audio_spec": {
+        "visible": false,
+        "x": 1500,
+        "y": 140,
+        "style": "brackets"
+      },
+      "optical_gauge": {
+        "visible": true,
+        "x": 1500,
+        "y": 420,
+        "style": "brackets"
+      },
+      "workspace_matrix": {
+        "visible": true,
+        "x": 1500,
+        "y": 700,
+        "style": "hairline"
+      }
+    }
+  }
+}

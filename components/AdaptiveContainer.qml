@@ -29,15 +29,23 @@ Item {
     property real bodyHeight: height - topDepth - bottomDepth
 
     // ── surface ──
-    property string fillMode: inh("fill", "solid")            // solid | glass | none
-    property string borderMode: inh("border", "hairline")     // hairline | double-bevel | brackets | none
+    // fill:   solid | glass (frosted: translucent + top sheen; real blur via the Hyprland layer rule) |
+    //         gradient (surface → base) | tinted (signal-tinted base) | none
+    // border: hairline | double-bevel | brackets | accent (signal line) | glow (signal + soft halo) | dashed | none
+    property string fillMode: inh("fill", "solid")
+    property string borderMode: inh("border", "hairline")
     property real panelOpacity: inh("opacity", 0.92)
     property real borderSize: inh("borderSize", 1)
-    property color fillColor: Theme.fill(fillMode, panelOpacity)
+    property color fillColor: fillMode === "tinted"
+        ? Qt.rgba(Theme.base.r * 0.88 + Theme.signal.r * 0.12, Theme.base.g * 0.88 + Theme.signal.g * 0.12, Theme.base.b * 0.88 + Theme.signal.b * 0.12, panelOpacity)
+        : fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(panelOpacity, 0.55))
+        : Theme.fill(fillMode, panelOpacity)
     property color strokeColor: Theme.hairline
     property color bracketColor: Theme.signal
     property real bracketSize: Math.min(16, width / 4, height / 3)
     property bool selected: false        // selection = solid vermilion outline (never a warning look)
+    readonly property bool lineBorder: ["hairline", "double-bevel", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
+    readonly property color lineColor: selected || borderMode === "accent" || borderMode === "glow" ? Theme.signal : strokeColor
 
     readonly property real topDepth: G.maxDepth(width, notches, "top")
     readonly property real bottomDepth: G.maxDepth(width, notches, "bottom")
@@ -51,13 +59,36 @@ Item {
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
+        // glow halo (under the main line)
         ShapePath {
-            fillColor: root.fillColor
-            strokeColor: root.selected ? Theme.signal
-                       : (root.borderMode === "hairline" || root.borderMode === "double-bevel") ? root.strokeColor : "transparent"
+            fillColor: "transparent"
+            strokeColor: root.borderMode === "glow" ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.10) : "transparent"
+            strokeWidth: 8
+            PathSvg { path: root.borderMode === "glow" ? root.pathFor(root.borderSize / 2) : "" }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: root.borderMode === "glow" ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : "transparent"
+            strokeWidth: 4
+            PathSvg { path: root.borderMode === "glow" ? root.pathFor(root.borderSize / 2) : "" }
+        }
+        // body
+        ShapePath {
+            fillColor: root.fillMode === "gradient" ? "transparent" : root.fillColor
+            fillGradient: root.fillMode === "gradient" ? grad : null
+            strokeColor: root.selected || root.lineBorder ? root.lineColor : "transparent"
             strokeWidth: root.selected ? Math.max(1, root.borderSize) : root.borderSize
+            strokeStyle: root.borderMode === "dashed" && !root.selected ? ShapePath.DashLine : ShapePath.SolidLine
+            dashPattern: [4, 3]
             joinStyle: ShapePath.MiterJoin
             PathSvg { path: root.pathFor(root.borderSize / 2) }
+        }
+        // glass sheen: a soft highlight fading down from the top edge
+        ShapePath {
+            strokeColor: "transparent"
+            fillColor: "transparent"
+            fillGradient: root.fillMode === "glass" ? sheen : null
+            PathSvg { path: root.fillMode === "glass" ? root.pathFor(root.borderSize + 0.5) : "" }
         }
         // double-bevel: a second hairline inset by 4px
         ShapePath {
@@ -66,6 +97,19 @@ Item {
             strokeWidth: root.borderSize
             PathSvg { path: root.borderMode === "double-bevel" ? root.pathFor(4) : "" }
         }
+    }
+    LinearGradient {
+        id: grad
+        x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + root.bodyHeight
+        GradientStop { position: 0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.panelOpacity) }
+        GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, root.panelOpacity) }
+    }
+    LinearGradient {
+        id: sheen
+        x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + Math.min(root.bodyHeight, 60)
+        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.09) }
+        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.025) }
+        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
     }
 
     // brackets: L-shaped corner marks just outside the body corners

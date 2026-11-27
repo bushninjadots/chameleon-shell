@@ -12,6 +12,8 @@ Module {
         color: AudioService.muted ? Theme.muted : Theme.text
         strong: true
     }
-    MouseArea { anchors.fill: parent; onClicked: AudioService.toggleMute() }
+    // left click = mixer drawer, right click = mute
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; enabled: !Ui.editMode
+                onClicked: e => e.button === Qt.RightButton ? AudioService.toggleMute() : (root.bar && (root.bar.mixerOpen = !root.bar.mixerOpen)) }
     WheelHandler { onWheel: e => AudioService.setVolume(Math.max(0, Math.min(1.5, AudioService.volume + (e.angleDelta.y > 0 ? 0.02 : -0.02)))) }
 }

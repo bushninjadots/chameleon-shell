@@ -70,6 +70,19 @@ Singleton {
     property var theme: defaultTheme
     property var geometry: defaultGeometry
     property var layout: defaultLayout
+    property var hud: defaultHud
+
+    // HUD frame widgets (state/hud.json). Positions in px from the screen's top-left; style = HudFrame frameStyle.
+    readonly property var defaultHud: ({
+        multiWindow: false,           // frame every window on the workspace, not just the focused one
+        frames: {
+            sys_diag:         { visible: false, x: 64,   y: 140, style: "cockpit" },
+            net_link:         { visible: false, x: 64,   y: 420, style: "double-bevel" },
+            audio_spec:       { visible: false, x: 1500, y: 140, style: "brackets" },
+            optical_gauge:    { visible: false, x: 1500, y: 420, style: "cockpit" },
+            workspace_matrix: { visible: false, x: 1500, y: 700, style: "hairline" }
+        }
+    })
     property bool loaded: false
 
     // ── public API ──────────────────────────────────────────────────────────────────────────────────
@@ -114,7 +127,16 @@ Singleton {
         for (const p of path.split(".")) { if (o === undefined || o === null) return undefined; o = o[p] }
         return o
     }
-    function setModule(moduleKey, key, value) { set("layout", "moduleOverrides." + moduleKey + "." + key, value) }
+    // moduleKey contains dots ("top.right.net"), so it is one key, never a path.
+    function setModule(moduleKey, key, value) {
+        const L = clone(layout)
+        const mo = L.moduleOverrides || (L.moduleOverrides = {})
+        const o = mo[moduleKey] || (mo[moduleKey] = {})
+        if (value === undefined) delete o[key]; else o[key] = value
+        if (Object.keys(o).length === 0) delete mo[moduleKey]
+        layout = L
+        scheduleSave("layout")
+    }
     function resetModule(moduleKey, key) { setModule(moduleKey, key, undefined) }
 
     // Replace geometry + layout (+ theme if present) from presets/<name>.json, merged over defaults.
@@ -122,7 +144,8 @@ Singleton {
 
     // Guaranteed visible fallback (panic recovery).
     function resetSafe() {
-        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud
+        scheduleSave("hud")
         scheduleSave("theme"); scheduleSave("geometry"); scheduleSave("layout")
     }
 
@@ -147,7 +170,7 @@ Singleton {
         id: saveTimer
         interval: root.saveDebounceMs
         onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile }
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile }
             root.writing = true
             for (const f in root.dirty) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
             root.dirty = ({})
@@ -166,6 +189,7 @@ Singleton {
     }
     StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
     StateFile { id: geometryFile; name: "geometry"; onLoaded: root.geometry = root.parse(this, root.defaultGeometry); onLoadFailed: root.geometry = root.defaultGeometry }
+    StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {
@@ -179,6 +203,7 @@ Singleton {
                 if (p.geometry) { root.geometry = root.merge(root.defaultGeometry, p.geometry); root.scheduleSave("geometry") }
                 if (p.layout)   { root.layout = root.merge(root.defaultLayout, p.layout);       root.scheduleSave("layout") }
                 if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
+                if (p.hud)      { root.hud = root.merge(root.defaultHud, p.hud);                root.scheduleSave("hud") }
             } catch (e) { console.warn("chameleon: bad preset", pending, e) }
             pending = ""
         }

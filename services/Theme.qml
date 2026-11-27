@@ -39,7 +39,7 @@ Singleton {
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
     readonly property color signal: tok("accentSignal", true)
     readonly property color nominal: tok("accentNominal", true)
-    readonly property color warning: tok("accentWarning", true)
+    readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
 
     // panel fill for a fill mode + opacity
     function fill(mode, opacity) {

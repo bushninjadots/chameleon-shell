@@ -5,21 +5,26 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 
-// WindowFocusOverlay — a click-through layer (empty input mask) that frames the focused window.
-//   hairline: quiet 1px frame (minimal, Figma slice 01)
-//   clamps:   vermilion L-clamps outside the corners + [SYS.CHECK // ACTIVE_WINDOW] tab + class tag + XP/Y readout
-//   none:     nothing
-// Geometry comes from `hyprctl activewindow -j`, refreshed on Hyprland window events (debounced).
+// WindowFocusOverlay — click-through layer (empty input mask) that frames windows on the visible workspace.
+//   focused window, by geometry.windowFocus.mode:
+//     hairline  quiet 1px frame (minimal)
+//     clamps    3px signal clamps + [SYS.CHECK // ACTIVE_WINDOW] nameplate + class tag + W×H and XP/Y stamps
+//     none      nothing
+//   other windows (only when hud.multiWindow is on): 1px hairline + 8px corner ticks + [WIN // class] tab
+// Geometry: `hyprctl clients -j` + `activewindow -j`, refreshed on Hyprland window events (debounced).
+// Fullscreen windows are never framed.
 PanelWindow {
     id: win
     readonly property var wf: ShellState.geometry.windowFocus || {}
     readonly property string mode: wf.mode || "hairline"
     readonly property real pad: wf.padding !== undefined ? wf.padding : 12
+    readonly property bool multi: (ShellState.hud || {}).multiWindow === true
     readonly property var mon: Hyprland.monitorFor(screen)
 
-    property var aw: null      // { x, y, w, h, cls, fullscreen } relative to this screen
-    readonly property bool show: mode !== "none" && aw !== null && !aw.fullscreen
+    // [{ addr, x, y, w, h, cls, focused }] in this screen's coordinates
+    property var wins: []
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -30,15 +35,22 @@ PanelWindow {
 
     Process {
         id: query
-        command: ["hyprctl", "activewindow", "-j"]
+        command: ["sh", "-c", "hyprctl activewindow -j; printf '\\n@@@\\n'; hyprctl clients -j"]
         stdout: StdioCollector {
             onStreamFinished: {
-                let j = null
-                try { j = JSON.parse(text) } catch (e) {}
-                if (!j || !j.at || !win.mon || j.monitor !== win.mon.id) { win.aw = null; return }
-                const sx = win.mon.x, sy = win.mon.y, sc = win.mon.scale || 1
-                win.aw = { x: (j.at[0] - sx) / 1, y: (j.at[1] - sy) / 1, w: j.size[0], h: j.size[1],
-                           cls: (j.class || "window").toUpperCase(), fullscreen: (j.fullscreen || 0) > 0 }
+                const parts = text.split("\n@@@\n")
+                let act = null, clients = []
+                try { act = JSON.parse(parts[0]) } catch (e) {}
+                try { clients = JSON.parse(parts[1]) } catch (e) {}
+                if (!win.mon) { win.wins = []; return }
+                const ws = win.mon.activeWorkspace ? win.mon.activeWorkspace.id : -1
+                const sx = win.mon.x, sy = win.mon.y
+                const fullscreen = clients.some(c => c.workspace && c.workspace.id === ws && (c.fullscreen || 0) > 0)
+                if (fullscreen) { win.wins = []; return }
+                win.wins = clients
+                    .filter(c => c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.monitor === win.mon.id)
+                    .map(c => ({ addr: c.address, x: c.at[0] - sx, y: c.at[1] - sy, w: c.size[0], h: c.size[1],
+                                 cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address }))
             }
         }
     }
@@ -51,8 +63,9 @@ PanelWindow {
                 debounce.restart()
         }
     }
-    // floating windows can be dragged without an event per frame; poll gently while something is focused
-    Timer { interval: 500; repeat: true; running: win.show; onTriggered: debounce.restart() }
+    // floating windows can be dragged without an event per frame; poll gently while something is shown
+    Timer { interval: 500; repeat: true; running: win.wins.length > 0 && win.mode !== "none"; onTriggered: debounce.restart() }
+    onMultiChanged: debounce.restart()
     Component.onCompleted: query.running = true
 
     component Mono: Text {
@@ -60,57 +73,82 @@ PanelWindow {
         font.weight: Font.Bold; font.letterSpacing: 0.8
     }
 
-    Item {
-        id: frame
-        visible: win.show
-        x: win.aw ? win.aw.x - win.pad : 0
-        y: win.aw ? win.aw.y - win.pad : 0
-        width: win.aw ? win.aw.w + win.pad * 2 : 0
-        height: win.aw ? win.aw.h + win.pad * 2 : 0
-        Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Repeater {
+        // model = count: frames persist across refreshes, so moves animate instead of flickering
+        model: win.wins.length
+        Item {
+            id: frame
+            required property int index
+            readonly property var modelData: win.wins[index] || ({ x: 0, y: 0, w: 0, h: 0, cls: "", focused: false })
+            readonly property bool focused: modelData.focused
+            readonly property bool show: focused ? win.mode !== "none" : win.multi
+            readonly property bool heavy: focused && win.mode === "clamps"
+            readonly property real p: focused ? win.pad : 4
+            visible: show
+            // padded, kept inside the screen so edge-to-edge windows still show every corner
+            readonly property real x0: Math.max(2, modelData.x - p)
+            readonly property real y0: Math.max(2, modelData.y - p)
+            x: x0; y: y0
+            width: Math.min(win.width - 2, modelData.x + modelData.w + p) - x0
+            height: Math.min(win.height - 2, modelData.y + modelData.h + p) - y0
+            Behavior on x { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
 
-        // hairline
-        Rectangle {
-            visible: win.mode === "hairline"
-            anchors.fill: parent
-            color: "transparent"; border.width: 1; border.color: Theme.hairline
-        }
-
-        // clamps
-        Repeater {
-            model: win.mode === "clamps" ? 4 : 0
-            Item {
-                id: cl
-                required property int index
-                readonly property bool atR: index === 1 || index === 2
-                readonly property bool atB: index >= 2
-                width: 30; height: 30
-                x: atR ? frame.width - width : 0
-                y: atB ? frame.height - height : 0
-                Rectangle { width: 30; height: 3; color: Theme.signal; y: cl.atB ? 27 : 0 }
-                Rectangle { width: 3; height: 30; color: Theme.signal; x: cl.atR ? 27 : 0 }
+            // 1px perimeter: focused in hairline mode, and every unfocused window in multi mode
+            AdaptiveContainer {
+                anchors.fill: parent
+                visible: !frame.heavy
+                fillMode: "none"
+                borderMode: "hairline"
+                radius: ShellState.barValue("top", "cornerRadius") || 0
+                chamfer: Math.min(ShellState.barValue("top", "chamferSize") || 0, 10)
+                strokeColor: frame.focused ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45) : Theme.hairline
             }
-        }
-        Rectangle {
-            visible: win.mode === "clamps"
-            x: 12; y: -24; height: 22; width: tab.implicitWidth + 24
-            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.9)
-            Mono { id: tab; anchors.centerIn: parent; text: "[SYS.CHECK // ACTIVE_WINDOW]"; color: Theme.signal }
-        }
-        Rectangle {
-            visible: win.mode === "clamps"
-            anchors.right: parent.right; anchors.rightMargin: 40; y: -20; height: 16; width: tag.implicitWidth + 16
-            color: Theme.textSecondary
-            Mono { id: tag; anchors.centerIn: parent; text: win.aw ? win.aw.cls : ""; color: Theme.base; font.pixelSize: Theme.sizeXs }
-        }
-        Mono {
-            visible: win.mode === "clamps"
-            x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
-            text: win.aw ? "XP " + Math.round(win.aw.x) + " / Y " + Math.round(win.aw.y) : ""
-            color: Theme.muted; font.pixelSize: Theme.sizeXs
+            // 8px ticks on unfocused windows
+            CornerBrackets {
+                anchors.fill: parent
+                visible: !frame.focused
+                bracketSize: 8; strokeWidth: 1; chamfer: 0
+                color: Theme.muted
+            }
+            Rectangle {
+                visible: !frame.focused && frame.height > 60
+                x: 10; y: 6; height: 15; width: wtab.implicitWidth + 12
+                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
+                border.width: 1; border.color: Theme.hairline
+                Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.modelData.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            }
+
+            // heavy clamps on the focused window
+            CornerBrackets {
+                anchors.fill: parent
+                visible: frame.heavy
+                bracketSize: 30; strokeWidth: 3; chamfer: 6
+                color: Theme.signal
+            }
+            Rectangle {
+                visible: frame.heavy
+                // above the frame, unless that would land on the bar: then just inside the top edge
+                x: 14; y: frame.y < 130 ? 6 : -24; height: 22; width: tab.implicitWidth + 24
+                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
+                border.width: 1; border.color: Theme.signal
+                Mono { id: tab; anchors.centerIn: parent; text: "[SYS.CHECK // ACTIVE_WINDOW]"; color: Theme.signal }
+            }
+            Rectangle {
+                visible: frame.heavy
+                anchors.right: parent.right; anchors.rightMargin: 40; y: frame.y < 130 ? 9 : -20
+                height: 16; width: tag.implicitWidth + 16
+                color: Theme.textSecondary
+                Mono { id: tag; anchors.centerIn: parent; text: frame.modelData.cls; color: Theme.base; font.pixelSize: Theme.sizeXs }
+            }
+            Mono {
+                visible: frame.heavy
+                anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                text: frame.modelData.w + "×" + frame.modelData.h + "   XP " + Math.round(frame.modelData.x) + " / Y " + Math.round(frame.modelData.y)
+                color: Theme.muted; font.pixelSize: Theme.sizeXs
+            }
         }
     }
 }

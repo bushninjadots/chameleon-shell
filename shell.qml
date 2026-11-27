@@ -13,6 +13,9 @@ import qs.services
 import qs.modules
 
 ShellRoot {
+    id: shell
+    // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
+    settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
     Variants {
         id: bars
         model: Quickshell.screens
@@ -30,6 +33,20 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
+        HudFramesLayer {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    Variants {
+        model: Quickshell.screens
+        HudOverlay {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    Variants {
+        model: Quickshell.screens
         WindowFocusOverlay {
             required property var modelData
             screen: modelData
@@ -37,6 +54,19 @@ ShellRoot {
     }
 
     RuntimeCustomizer {}
+    // install the blur layer rule at startup (touching the Hypr singleton). Taking over from halo's bar is done
+    // by chameleon.service (ExecStartPre/ExecStopPost write ~/.local/state/halo/off), so it also undoes on a crash.
+    Component.onCompleted: { Hypr.lua; if (hudMax) Hypr.hudGaps(true) }
+    // While Chameleon draws on the desktop (decals or HUD cards), halo's own desktop widgets (clock, commits,
+    // hints) are handed over too, so nothing stacks. chameleon.service already hands over the bar.
+    readonly property bool ownsDesktop: ShellState.barValue("top", "decals") === true
+        || Object.values(((ShellState.hud || {}).frames) || {}).some(f => f.visible === true)
+    onOwnsDesktopChanged: haloOff.setText(ownsDesktop ? "bar\ndesktop\n" : "bar\n")
+    FileView { id: haloOff; path: Quickshell.env("HOME") + "/.local/state/halo/off"; printErrors: false
+               onLoaded: setText(shell.ownsDesktop ? "bar\ndesktop\n" : "bar\n") }
+    readonly property bool hudMax: ShellState.barValue("top", "hud") === "max"
+    onHudMaxChanged: Hypr.hudGaps(hudMax)
+    Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
 
     IpcHandler {

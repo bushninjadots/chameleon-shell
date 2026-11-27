@@ -1,0 +1,119 @@
+{
+  "name": "HUD Max",
+  "geometry": {
+    "global": {
+      "fill": "gradient",
+      "border": "glow",
+      "cornerRadius": 0,
+      "chamferSize": 18,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.95,
+      "density": "compact",
+      "blur": 16,
+      "decals": true,
+      "hud": "max",
+      "hazardIntensity": 1
+    },
+    "bars": {
+      "top": {}
+    },
+    "windowFocus": {
+      "mode": "clamps",
+      "padding": 14
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "notch",
+        "height": 52,
+        "gapsOut": 32,
+        "islandGap": 24,
+        "exclusiveZone": true,
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 380,
+            "depth": 28,
+            "slope": 28,
+            "radius": 0,
+            "modules": [
+              "cpumeter",
+              "memmeter"
+            ]
+          },
+          {
+            "edge": "bottom",
+            "pos": 0.82,
+            "width": 272,
+            "depth": 24,
+            "slope": 24,
+            "radius": 0
+          }
+        ],
+        "left": [
+          "workspaces",
+          "sysstatus"
+        ],
+        "center": [
+          "clock"
+        ],
+        "right": [
+          "net",
+          "barcode",
+          "audiometer",
+          "settings"
+        ],
+        "unused": []
+      }
+    },
+    "moduleOverrides": {
+      "top.right.net": {
+        "fill": "glass",
+        "border": "brackets",
+        "chamferSize": 12,
+        "density": "full"
+      }
+    }
+  },
+  "theme": {},
+  "hud": {
+    "multiWindow": true,
+    "frames": {
+      "sys_diag": {
+        "visible": true,
+        "x": 64,
+        "y": 140,
+        "style": "cockpit"
+      },
+      "net_link": {
+        "visible": true,
+        "x": 64,
+        "y": 420,
+        "style": "double-bevel"
+      },
+      "audio_spec": {
+        "visible": false,
+        "x": 1500,
+        "y": 140,
+        "style": "brackets"
+      },
+      "optical_gauge": {
+        "visible": false,
+        "x": 1500,
+        "y": 420,
+        "style": "cockpit"
+      },
+      "workspace_matrix": {
+        "visible": false,
+        "x": 1500,
+        "y": 700,
+        "style": "hairline"
+      }
+    }
+  }
+}

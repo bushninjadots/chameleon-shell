@@ -4,11 +4,12 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
-// AudioService — PipeWire default sink volume/mute + on-demand 16-bin cava audio spectrum.
+// AudioService — PipeWire default sink, output device switching, per-app playback streams,
+// and on-demand 16-bin cava audio spectrum.
 Singleton {
     id: root
 
-    // Public API (matches AGENTS.md work split)
+    // ── Core public API (preserved from CHAM-3) ─────────────────────────────────────────────────────
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property real volume: sink && sink.audio && !isNaN(sink.audio.volume)
                                  ? Math.max(0, Math.min(1, sink.audio.volume))
@@ -16,6 +17,8 @@ Singleton {
     readonly property bool muted: sink && sink.audio ? Boolean(sink.audio.muted) : false
 
     property bool spectrumWanted: false
+    property int spectrumUsers: 0
+    readonly property bool spectrumActive: spectrumWanted || spectrumUsers > 0
     property var spectrum: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
     function setVolume(v) {
@@ -29,20 +32,96 @@ Singleton {
         sink.audio.muted = !sink.audio.muted
     }
 
-    PwObjectTracker {
-        objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
+    // ── Extended API for MixerDrawer (CHAM-10) ──────────────────────────────────────────────────────
+    readonly property var _allNodes: Pipewire.nodes ? Pipewire.nodes.values : []
+
+    // Output hardware/virtual sinks (Audio/Sink)
+    readonly property var sinks: {
+        const out = []
+        const list = root._allNodes || []
+        for (let i = 0; i < list.length; i++) {
+            const n = list[i]
+            if (n && n.audio && n.isSink && !n.isStream) out.push(n)
+        }
+        return out
     }
 
-    onSpectrumWantedChanged: {
-        if (!spectrumWanted) {
+    // Per-app playback streams (Stream/Output/Audio, excluding cava capture)
+    readonly property var streams: {
+        const out = []
+        const list = root._allNodes || []
+        for (let i = 0; i < list.length; i++) {
+            const n = list[i]
+            if (!n || !n.audio || !n.isStream) continue
+            const p = n.properties || {}
+            const mclass = p["media.class"] || ""
+            if (mclass && mclass !== "Stream/Output/Audio") continue
+            const app = (p["application.name"] || "").toLowerCase()
+            if (app === "cava") continue
+            out.push(n)
+        }
+        return out
+    }
+
+    function sinkLabel(node) {
+        if (!node) return "NO OUTPUT"
+        return node.description || node.nickname || node.name || "Output Device"
+    }
+
+    function streamLabel(node) {
+        if (!node) return "Audio Stream"
+        const p = node.properties || {}
+        return p["application.name"] || p["node.description"] || node.description || node.nickname || node.name || "Audio Stream"
+    }
+
+    function streamMedia(node) {
+        if (!node || !node.properties) return ""
+        const m = node.properties["media.name"] || ""
+        return m === streamLabel(node) ? "" : m
+    }
+
+    function streamIcon(node) {
+        if (!node || !node.properties) return ""
+        return node.properties["application.icon-name"] || node.properties["node.icon-name"] || ""
+    }
+
+    function setDefaultSink(node) {
+        if (!node) return
+        Pipewire.preferredDefaultAudioSink = node
+    }
+
+    function setNodeVolume(node, v) {
+        if (!node || !node.audio) return
+        const clamped = Math.max(0, Math.min(1, Number(v) || 0))
+        node.audio.volume = clamped
+    }
+
+    function toggleNodeMute(node) {
+        if (!node || !node.audio) return
+        node.audio.muted = !node.audio.muted
+    }
+
+    // Track all PipeWire nodes (default sink + all sinks + all streams) so audio properties bind live
+    PwObjectTracker {
+        objects: {
+            const list = root._allNodes ? root._allNodes.slice() : []
+            if (Pipewire.defaultAudioSink && list.indexOf(Pipewire.defaultAudioSink) < 0) {
+                list.push(Pipewire.defaultAudioSink)
+            }
+            return list
+        }
+    }
+
+    onSpectrumActiveChanged: {
+        if (!spectrumActive) {
             root.spectrum = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         }
     }
 
-    // 16-bar raw ASCII cava stream; only runs while spectrumWanted is true
+    // 16-bar raw ASCII cava stream; runs while spectrumWanted or spectrumUsers > 0
     Process {
         id: cavaProc
-        running: root.spectrumWanted
+        running: root.spectrumActive
         command: [
             "bash", "-c",
             "exec cava -p <(printf '[general]\\nbars = 16\\nframerate = 30\\nautosens = 1\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\n')"

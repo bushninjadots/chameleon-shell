@@ -28,4 +28,6 @@ Module {
             font.pixelSize: Theme.sizeSm
         }
     }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !Ui.editMode
+                onClicked: if (root.bar) root.bar.connOpen = !root.bar.connOpen }
 }

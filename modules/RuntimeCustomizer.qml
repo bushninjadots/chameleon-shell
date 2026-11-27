@@ -40,19 +40,13 @@ Scope {
     }
     Timer { id: tick; interval: 1000; repeat: true; onTriggered: { root.countdown--; if (root.countdown <= 0) root.revert() } }
 
-    // hyprctl keywords, debounced
+    // Hyprland options, debounced (Hypr.setOptions picks Lua eval or classic keyword)
     property var hyprPending: ({})
     function hypr(name, value) { const p = Object.assign({}, hyprPending); p[name] = value; hyprPending = p; hyprTimer.restart() }
     Timer {
         id: hyprTimer; interval: ShellState.saveDebounceMs
-        onTriggered: {
-            const args = []
-            for (const k in root.hyprPending) args.push("keyword " + k + " " + root.hyprPending[k])
-            root.hyprPending = ({})
-            if (args.length) { hyprProc.command = ["hyprctl", "--batch", args.join(" ; ")]; hyprProc.running = true }
-        }
+        onTriggered: { Hypr.setOptions(root.hyprPending); root.hyprPending = ({}) }
     }
-    Process { id: hyprProc }
     property int gapsOut: 12
     property int gapsIn: 6
     property int rounding: 0
@@ -62,7 +56,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const parts = text.split(/\n(?=\{)/)
-                const num = o => { try { const j = JSON.parse(o); if (j.int !== undefined) return j.int; const c = String(j.custom || "").trim().split(/\s+/)[0]; return parseInt(c) || 0 } catch (e) { return 0 } }
+                const num = o => { try { const j = JSON.parse(o); if (j.int !== undefined) return j.int; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseInt(c) || 0 } catch (e) { return 0 } }
                 if (parts.length >= 3) { root.gapsOut = num(parts[0]); root.gapsIn = num(parts[1]); root.rounding = num(parts[2]) }
             }
         }
@@ -126,6 +120,7 @@ Scope {
             height: Math.min(parent.height, content.implicitHeight + 48)
             chamfer: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 ? 14 : 0
             panelOpacity: 0.97
+            fillMode: "solid"          // control panels stay readable whatever the bar's fill is
             focus: true
             Keys.onEscapePressed: Ui.settingsOpen = false
 
@@ -156,7 +151,8 @@ Scope {
                         Layout.fillWidth: true; columns: 2; rowSpacing: 6; columnSpacing: 6
                         Repeater {
                             model: [ { v: "theme", t: "Theme & Palettes" }, { v: "geometry", t: "Geometry & Notches" },
-                                     { v: "decals", t: "Decals & Textures" }, { v: "hyprland", t: "Hyprland Rules & Viewport" } ]
+                                     { v: "decals", t: "Decals & Textures" }, { v: "hyprland", t: "Hyprland Rules & Viewport" },
+                                     { v: "hud", t: "HUD Frames & Presets" } ]
                             Choice { required property var modelData; text: modelData.t; implicitHeight: 34
                                      active: Ui.settingsTab === modelData.v; onPicked: Ui.settingsTab = modelData.v }
                         }
@@ -167,7 +163,14 @@ Scope {
                         Layout.fillWidth: true; spacing: 6
                         Label { text: "PRESET"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 70 }
                         Choice { text: "MINIMAL ISLANDS"; active: (root.bar().shape || "") === "islands"; onPicked: ShellState.applyPreset("minimal-islands") }
-                        Choice { text: "CYBER COCKPIT"; active: (root.bar().shape || "") === "notch"; onPicked: ShellState.applyPreset("cyber-cockpit") }
+                        Choice { text: "CYBER COCKPIT"; active: (root.bar().shape || "") === "notch" && root.g("hud") !== "max"; onPicked: ShellState.applyPreset("cyber-cockpit") }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 6
+                        Item { Layout.preferredWidth: 70 }
+                        Choice { text: "GLASS PILLS"; active: (root.bar().shape || "") === "islands" && root.g("fill") === "glass"; onPicked: ShellState.applyPreset("glass-pills") }
+                        Choice { text: "BRUTALIST"; active: (root.bar().shape || "") === "full"; onPicked: ShellState.applyPreset("brutalist") }
+                        Choice { text: "HUD MAX"; active: root.g("hud") === "max"; onPicked: ShellState.applyPreset("hud-max") }
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
@@ -234,6 +237,20 @@ Scope {
                             options: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "DOUBLE-BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "none", t: "NONE" } ]
                             current: root.g("border"); onChose: v => root.setG("border", v)
                         }
+                        Picker {
+                            options: [ { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" } ]
+                            current: root.g("border"); onChose: v => root.setG("border", v)
+                        }
+                        Label { text: "CORNERS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker {
+                            options: [ { v: "square", t: "SQUARE" }, { v: "soft", t: "SOFT 8" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMFER" }, { v: "fillet", t: "FILLETED" } ]
+                            current: { const r = root.g("cornerRadius") || 0, c = root.g("chamferSize") || 0
+                                       return c > 0 && r > 0 ? "fillet" : c > 0 ? "chamfer" : r >= 99 ? "pill" : r > 0 ? "soft" : "square" }
+                            onChose: v => {
+                                const m = { square: [0, 0], soft: [8, 0], pill: [999, 0], chamfer: [0, 14], fillet: [6, 14] }[v]
+                                root.setG("cornerRadius", m[0]); root.setG("chamferSize", m[1])
+                            }
+                        }
 
                         // notches
                         ColumnLayout {
@@ -249,11 +266,12 @@ Scope {
                                          onPicked: { const n = (root.bar().notches || []).slice(); if (n.length < 4) { n.push({ edge: "bottom", pos: [0.5, 0.82, 0.18, 0.66][n.length], width: 260, depth: 24, slope: 24, radius: 0 }); root.setBar("notches", n) } } }
                             }
                             Repeater {
-                                model: root.bar().notches || []
+                                // model = count, not the array: rows must survive value updates or a drag ends after one step
+                                model: (root.bar().notches || []).length
                                 Rectangle {
                                     id: nrow
-                                    required property var modelData
                                     required property int index
+                                    readonly property var modelData: (root.bar().notches || [])[index] || ({ pos: 0.5, width: 0, depth: 0 })
                                     function upd(k, v) { const n = ShellState.clone(root.bar().notches); n[index][k] = v; if (k === "depth") n[index].slope = v; root.setBar("notches", n) }
                                     Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 16
                                     color: Theme.base; border.width: 1; border.color: Theme.hairline
@@ -293,12 +311,22 @@ Scope {
                         RowLayout {
                             Layout.fillWidth: true; spacing: 16
                             Slider { label: "PANEL OPACITY"; from: 0; to: 1; value: root.g("opacity") || 0.92
-                                     onMoved: v => v < 0.15 ? root.risky("Panel opacity below 15%", () => root.setG("opacity", v)) : root.setG("opacity", v) }
+                                     onMoved: v => v < 0.20 ? root.risky("Panel opacity below 20%", () => root.setG("opacity", v)) : root.setG("opacity", v) }
                             Slider { label: "BLUR STRENGTH"; to: 32; step: 1; unit: "px"; displayScale: 1; value: root.g("blur") || 0; onMoved: v => root.setG("blur", v) }
                         }
                         Label { text: "FILL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-                        Picker { options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "none", t: "NONE" } ]
+                        Picker { options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "gradient", t: "GRADIENT" }, { v: "tinted", t: "TINTED" }, { v: "none", t: "NONE" } ]
                                  current: root.g("fill"); onChose: v => root.setG("fill", v) }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            TacticalToggle { label: "REAL BLUR"; checked: Hypr.blurEnabled; onToggled: on => Hypr.setBlur(on) }
+                            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                                    text: "Hyprland blur behind glass panels. Also blurs your translucent windows; costs some GPU." }
+                        }
+                        Label { text: "HUD LEVEL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Picker { options: [ { v: "off", t: "OFF" }, { v: "edges", t: "DESKTOP DECALS" }, { v: "max", t: "MAX HUD" } ]
+                                 current: root.g("hud") === "max" ? "max" : root.g("decals") === true ? "edges" : "off"
+                                 onChose: v => { root.setG("decals", v !== "off"); root.setG("hud", v === "max" ? "max" : "off") } }
                         Label { text: "DENSITY"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                         Picker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT TAG" }, { v: "full", t: "FULL TELEMETRY" } ]
                                  current: root.g("density"); onChose: v => root.setG("density", v) }
@@ -327,7 +355,50 @@ Scope {
                             Slider { label: "INNER GAPS"; to: 24; step: 1; unit: "px"; displayScale: 1; value: root.gapsIn
                                      onMoved: v => { root.gapsIn = v; root.hypr("general:gaps_in", v) } }
                         }
-                        Label { text: "Live via hyprctl keyword — resets on Hyprland reload. Persist in hyprland.conf."; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                        Label { text: "Applied live — resets when Hyprland reloads its config. To keep them, set them in your Hyprland config."; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                    }
+
+                    // ── HUD FRAMES & PRESETS ──
+                    ColumnLayout {
+                        visible: Ui.settingsTab === "hud"; Layout.fillWidth: true; spacing: 12
+                        SectionTitle { text: "05 // HUD FRAMES & PRESETS" }
+                        Label { text: "DENSITY PRESETS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        GridLayout {
+                            Layout.fillWidth: true; columns: 2; rowSpacing: 6; columnSpacing: 6
+                            Repeater {
+                                model: [ { v: "whisper-minimal", t: "WHISPER" }, { v: "rounded-islands", t: "ISLANDS" },
+                                         { v: "tactical-cockpit", t: "COCKPIT" }, { v: "monochrome-wireframe", t: "MONOCHROME" } ]
+                                Choice { required property var modelData; text: modelData.t; implicitHeight: 32; onPicked: ShellState.applyPreset(modelData.v) }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "MULTI-WINDOW FRAMES"; Layout.fillWidth: true }
+                            TacticalToggle { label: ""; checked: (ShellState.hud || {}).multiWindow === true; onToggled: on => ShellState.set("hud", "multiWindow", on) }
+                        }
+                        Label { text: "HUD WIDGETS  ·  drag a widget by its header to move it"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        Repeater {
+                            model: [ { id: "sys_diag", t: "SYS_DIAG" }, { id: "net_link", t: "NET_LINK" }, { id: "audio_spec", t: "AUDIO_SPEC" },
+                                     { id: "optical_gauge", t: "OPTICAL_GAUGE" }, { id: "workspace_matrix", t: "WORKSPACE_MATRIX" } ]
+                            ColumnLayout {
+                                id: hrow
+                                required property var modelData
+                                readonly property var fr: (((ShellState.hud || {}).frames || {})[modelData.id]) || {}
+                                Layout.fillWidth: true; spacing: 4
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: hrow.modelData.t; Layout.fillWidth: true }
+                                    TacticalToggle { label: ""; checked: hrow.fr.visible === true
+                                                     onToggled: on => ShellState.set("hud", "frames." + hrow.modelData.id + ".visible", on) }
+                                }
+                                Picker {
+                                    options: [ { v: "cockpit", t: "COCKPIT" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" },
+                                               { v: "hairline", t: "HAIRLINE" }, { v: "frameless", t: "NONE" } ]
+                                    current: hrow.fr.style || "cockpit"
+                                    onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".style", v)
+                                }
+                            }
+                        }
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }

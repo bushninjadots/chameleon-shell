@@ -10,7 +10,11 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **Live parametric bar** (`islands`, `frameless`, `pill`, `notch`, `full`) with configurable corner radii, chamfer cuts, multi-notch tabs, and per-module style overrides.
 - **Media & Telemetry drawer** (`TacticalIsland`): MPRIS playback, 16-bin `cava` audio spectrum, PipeWire volume & display brightness sliders, Wi-Fi/BT/DND/Cockpit toggles, and live TX/RX, CPU temp, and battery readouts.
 - **Live Customizer** (`SYS.CFG`) & **Live Bar Editor**: real-time theme/HSL shifts, geometry morphing, Hyprland gaps/rounding, and drag/module inspection with 10s safety auto-revert.
-- **Desktop overlays**: active window focus frame (`WindowFocusOverlay`) and toggleable bottom-layer HUD decals (`DecalLayer`).
+- **Looks**: fills `solid · glass · gradient · tinted · none`, borders `hairline · double-bevel · brackets · accent · glow · dashed · none`, corners `square · soft · pill · chamfer · filleted`, optional real Hyprland blur.
+- **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate + W×H / XP·Y on the focused window, optional hairline frames with corner ticks on every other window.
+- **HUD layers**: desktop decals (`DecalLayer`), MAX HUD edge rails (`HudOverlay`, widens Hyprland gaps so windows clear them) and five draggable HUD cards (`HudFramesLayer` + `modules/hud/*`: system diagnostics, net & signal, spectrum analyzer, telemetry dial, workspace topology) built on `components/HudFrame.qml`.
+- **Drawers**: connections (Wi-Fi scan/connect, Bluetooth, VPN — click NET) and audio mixer (per-app streams, output device — click VOL; right-click mutes).
+- **9 presets**: Minimal Islands, Whisper Minimal, Rounded Islands, Glass Pills, Cyber Cockpit, Tactical Cockpit, Brutalist, HUD Max, Monochrome Wireframe.
 
 ## Requirements
 
@@ -18,6 +22,7 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - Hyprland
 - JetBrains Mono font
 - Optional runtime tools: `nmcli` (NetworkManager), `bluetoothctl`, `cava`, `brightnessctl`, `matugen`
+- Works with classic `hyprland.conf` and Lua (`hyprland.lua`) Hyprland configs — dispatch/option calls go through `services/Hypr.qml`.
 
 ## Usage
 
@@ -25,14 +30,19 @@ Clone or place this directory at `~/.config/quickshell/chameleon`, then run:
 
 ```bash
 qs -p ~/.config/quickshell/chameleon
+CHAMELEON_DEV=1 qs -p ~/.config/quickshell/chameleon   # auto-reload on file save while developing
 ```
+
+Or as a systemd user service (`chameleon.service`, `ExecStart=/usr/bin/quickshell -n -p %h/.config/quickshell/chameleon`).
+Keybind suggestion: `Super+Shift+E` → `qs ipc -p ~/.config/quickshell/chameleon call chameleon edit`.
 
 ### IPC Commands
 
 ```bash
 # Switch presets
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cyber-cockpit
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset tactical-cockpit
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset monochrome-wireframe
 
 # Toggle customizer, edit mode, or media drawer
 qs ipc -p ~/.config/quickshell/chameleon call cfg toggle
@@ -47,8 +57,9 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe
 ## Structure
 
 - `shell.qml` — Entry point and IPC handlers
-- `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), sliders, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`)
-- `modules/` — `DynamicBar`, `TacticalIsland`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, and `modules/bar/*`
-- `services/` — `ShellState`, `Theme`, `SystemStats`, `NetworkService`, `AudioService`, `BrightnessService`, `Ui`
-- `presets/` — `minimal-islands.json`, `cyber-cockpit.json`
+- `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`)
+- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, `HudOverlay`, `HudFramesLayer`, `modules/bar/*`, `modules/hud/*`
+- `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance), `Theme`, `Hypr`, `SystemStats`, `NetworkService`, `AudioService`, `BrightnessService`, `Ui`
+- `presets/` — 9 turnkey presets (see Features)
+- `AGENTS.md` — design spec + decisions shared by the agents that built this
 - `design/` — Figma source (`chameleon.fig`), rendered screens, and concept art

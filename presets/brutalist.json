@@ -1,0 +1,91 @@
+{
+  "name": "Brutalist",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "accent",
+      "cornerRadius": 0,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 2,
+      "opacity": 1.0,
+      "density": "full",
+      "blur": 16,
+      "decals": false,
+      "hud": "off",
+      "hazardIntensity": 1
+    },
+    "bars": {
+      "top": {}
+    },
+    "windowFocus": {
+      "mode": "hairline",
+      "padding": 0
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "full",
+        "height": 44,
+        "gapsOut": 24,
+        "islandGap": 24,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "workspaces",
+          "sysstatus"
+        ],
+        "center": [
+          "clock"
+        ],
+        "right": [
+          "cpumem",
+          "net",
+          "volume",
+          "settings"
+        ],
+        "unused": []
+      }
+    },
+    "moduleOverrides": {}
+  },
+  "theme": {},
+  "hud": {
+    "multiWindow": false,
+    "frames": {
+      "sys_diag": {
+        "visible": false,
+        "x": 64,
+        "y": 140,
+        "style": "cockpit"
+      },
+      "net_link": {
+        "visible": false,
+        "x": 64,
+        "y": 420,
+        "style": "double-bevel"
+      },
+      "audio_spec": {
+        "visible": false,
+        "x": 1500,
+        "y": 140,
+        "style": "brackets"
+      },
+      "optical_gauge": {
+        "visible": false,
+        "x": 1500,
+        "y": 420,
+        "style": "cockpit"
+      },
+      "workspace_matrix": {
+        "visible": false,
+        "x": 1500,
+        "y": 700,
+        "style": "hairline"
+      }
+    }
+  }
+}

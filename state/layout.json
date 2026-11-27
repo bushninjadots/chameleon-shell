@@ -3,39 +3,55 @@
     "top": {
       "enabled": true,
       "edge": "top",
-      "shape": "islands",
+      "shape": "notch",
       "height": 52,
-      "gapsOut": 24,
+      "gapsOut": 32,
       "islandGap": 24,
       "exclusiveZone": true,
-      "notches": [],
+      "notches": [
+        {
+          "edge": "bottom",
+          "pos": 0.5,
+          "width": 380,
+          "depth": 28,
+          "slope": 28,
+          "radius": 0,
+          "modules": [
+            "cpumeter",
+            "memmeter"
+          ]
+        },
+        {
+          "edge": "bottom",
+          "pos": 0.82,
+          "width": 272,
+          "depth": 24,
+          "slope": 24,
+          "radius": 0
+        }
+      ],
       "left": [
-        "workspaces"
+        "workspaces",
+        "sysstatus"
       ],
       "center": [
         "clock"
       ],
       "right": [
-        "settings",
         "net",
-        "volume"
-      ],
-      "unused": [
-        "sysstatus",
-        "cpumem",
+        "barcode",
+        "volume",
         "settings"
-      ]
+      ],
+      "unused": []
     }
   },
   "moduleOverrides": {
-    "top": {
-      "center": {
-        "clock": {
-          "fill": "none",
-          "border": "double-bevel",
-          "density": "icon"
-        }
-      }
+    "top.right.net": {
+      "fill": "glass",
+      "border": "brackets",
+      "chamferSize": 12,
+      "density": "full"
     }
   }
 }

@@ -29,7 +29,10 @@ Module {
                 readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
                 width: root.density === "full" ? 30 : 42
                 height: root.density === "full" ? 20 : 32
-                radius: root.density === "full" ? 0 : 3
+                // follow the bar's corner style: pill bars get round pills, chamfered/square bars get square ones
+                readonly property real cr: ShellState.resolve(root.barId, root.moduleKey, "cornerRadius") || 0
+                readonly property real ch: ShellState.resolve(root.barId, root.moduleKey, "chamferSize") || 0
+                radius: ch > 0 || root.density === "full" ? 0 : cr >= 99 ? height / 2 : Math.min(cr / 2, 4)
                 color: active ? Theme.signal : (mouse.containsMouse ? Theme.elevated : Theme.surface)
                 border.width: active ? 0 : 1
                 border.color: Theme.hairline
@@ -40,13 +43,13 @@ Module {
                     font.pixelSize: root.density === "full" ? Theme.sizeSm : Theme.sizeMd
                     color: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.muted)
                 }
-                MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: Hyprland.dispatch("workspace " + pill.wsId) }
+                MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: Hypr.focusWorkspace(pill.wsId) }
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
         }
     }
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: e => Hyprland.dispatch(e.angleDelta.y > 0 ? "workspace e-1" : "workspace e+1")
+        onWheel: e => Hypr.focusWorkspace(e.angleDelta.y > 0 ? "e-1" : "e+1")
     }
 }

@@ -14,6 +14,8 @@ PanelWindow {
     id: win
 
     readonly property bool shown: ShellState.barValue("top", "decals") === true
+    readonly property bool hudMax: ShellState.barValue("top", "hud") === "max"
+    readonly property real sideInset: hudMax ? 56 : 28
     readonly property real intensity: {
         const v = ShellState.barValue("top", "hazardIntensity")
         return v === undefined ? 1.0 : Math.max(0, Math.min(1, Number(v)))
@@ -55,6 +57,23 @@ PanelWindow {
         const b = ShellState.bar("top")
         const all = [].concat(b.left || [], b.center || [], b.right || [])
         return all.map((k, i) => String(i + 1).padStart(2, "0") + " " + String(k).toUpperCase()).join(" · ")
+    }
+    // Returns true if rect (rx, ry, rw, rh) intersects any currently visible HUD frame (estimated 320x240 + 16px pad).
+    function collidesHudFrame(rx, ry, rw, rh) {
+        const frames = (ShellState.hud && ShellState.hud.frames) || {}
+        const fw = 320
+        const fh = 240
+        const pad = 16
+        for (const k in frames) {
+            const f = frames[k]
+            if (!f || f.visible !== true) continue
+            const fx = Math.max(8, Math.min(Math.max(8, win.width - fw - 8), Number(f.x) || 0))
+            const fy = Math.max(8, Math.min(Math.max(8, win.height - fh - 8), Number(f.y) || 0))
+            if (rx < fx + fw + pad && rx + rw > fx - pad && ry < fy + fh + pad && ry + rh > fy - pad) {
+                return true
+            }
+        }
+        return false
     }
 
     component DecalText: Text {
@@ -129,14 +148,16 @@ PanelWindow {
                                 parts.push("M" + (cx - 5) + "," + cy + "H" + (cx + 5) + "M" + cx + "," + (cy - 5) + "V" + (cy + 5))
                             }
                         }
-                        // Vertical side-edge calibration ticks (left and right mid-band, concept 05)
-                        const y0 = Math.round(h * 0.35)
-                        const y1 = Math.round(h * 0.65)
-                        for (let y = y0; y <= y1; y += 12) {
-                            const major = ((y - y0) % 48 === 0)
-                            const len = major ? 10 : 5
-                            parts.push("M12," + y + "H" + (12 + len))
-                            parts.push("M" + (w - 12 - len) + "," + y + "H" + (w - 12))
+                        // Vertical side-edge calibration ticks (hidden in hud-max where HudOverlay owns the side rails)
+                        if (!win.hudMax) {
+                            const y0 = Math.round(h * 0.35)
+                            const y1 = Math.round(h * 0.65)
+                            for (let y = y0; y <= y1; y += 12) {
+                                const major = ((y - y0) % 48 === 0)
+                                const len = major ? 10 : 5
+                                parts.push("M12," + y + "H" + (12 + len))
+                                parts.push("M" + (w - 12 - len) + "," + y + "H" + (w - 12))
+                            }
                         }
                         return parts.join("")
                     }
@@ -147,7 +168,8 @@ PanelWindow {
         // ── 2. Top-left cluster: live system telemetry stack + coordinates ──────────────────────────
         Item {
             id: topLeftCluster
-            x: 28
+            visible: !win.collidesHudFrame(x, y, width, height)
+            x: win.sideInset
             y: win.topClearance
             width: 210
             height: tlCol.implicitHeight + 20
@@ -234,8 +256,9 @@ PanelWindow {
         // ── 3. Top-right cluster: live network / BT stack + monitor tag ─────────────────────────────
         Item {
             id: topRightCluster
+            visible: !win.collidesHudFrame(x, y, width, height)
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: win.sideInset
             y: win.topClearance
             width: 210
             height: trCol.implicitHeight + 20
@@ -320,9 +343,10 @@ PanelWindow {
         // ── 4. Bottom-left cluster: chassis state card (slice-06-cockpit.png) ───────────────────────
         Rectangle {
             id: bottomLeftCard
-            x: 28
-            anchors.bottom: bottomRuler.top
-            anchors.bottomMargin: 12
+            visible: !win.collidesHudFrame(x, y, width, height)
+            x: win.sideInset
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 40
             width: Math.min(360, blCol.implicitWidth + 28)
             height: blCol.implicitHeight + 18
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
@@ -354,10 +378,11 @@ PanelWindow {
         // ── 5. Bottom-right cluster: barcode stamp + hazard strip + coordinate tag ──────────────────
         Column {
             id: bottomRightCluster
+            visible: !win.collidesHudFrame(x, y, width, height)
             anchors.right: parent.right
-            anchors.rightMargin: 28
-            anchors.bottom: bottomRuler.top
-            anchors.bottomMargin: 12
+            anchors.rightMargin: win.sideInset
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 40
             spacing: 5
 
             BarcodeStamp {
@@ -390,8 +415,10 @@ PanelWindow {
         }
 
         // ── 6. Bottom 1px calibration ruler (exact match to slice-06-cockpit.png) ───────────────────
+        // Hidden when HudOverlay is active ("hud" === "max") so HudOverlay cleanly owns the bottom edge.
         Item {
             id: bottomRuler
+            visible: !win.hudMax
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
