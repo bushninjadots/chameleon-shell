@@ -60,9 +60,9 @@ ShellRoot {
 
     RuntimeCustomizer {}
     // install the blur layer rule at startup (touching the Hypr singleton)
-    Component.onCompleted: { Hypr.lua; if (hudPerimeter) Hypr.hudGaps(true) }
+    Component.onCompleted: { Hypr.lua; if (hudPerimeter) Qt.callLater(() => Hypr.hudGaps(true)) }
     readonly property bool hudPerimeter: ShellState.barValue("top", "hud") === "max" || (ShellState.geometry && ShellState.geometry.hudLayout === "docked-perimeter")
-    onHudPerimeterChanged: Hypr.hudGaps(hudPerimeter)
+    onHudPerimeterChanged: Qt.callLater(() => Hypr.hudGaps(shell.hudPerimeter))
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}
