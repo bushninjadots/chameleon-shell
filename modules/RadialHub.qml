@@ -332,8 +332,8 @@ Scope {
             return
         }
         if (item.kind === "qs") {
-            if (item.action === "wifi") NetworkService.toggleWifi()
-            else if (item.action === "bt") NetworkService.toggleBt()
+            if (item.action === "wifi") NetworkService.setWifi(!NetworkService.wifiOn)
+            else if (item.action === "bt") NetworkService.setBt(!NetworkService.btOn)
             else if (item.action === "dnd") NotificationService.setDnd(!NotificationService.dnd)
             else if (item.action === "cycle-layout") Hypr.cycleLayout()
             else if (item.action === "hypr") { Ui.radialOpen = false; Ui.settingsTab = "hypr"; Ui.settingsOpen = true }
