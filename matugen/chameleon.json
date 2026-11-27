@@ -4,8 +4,8 @@
   "chassisElevated": "{{colors.surface_container_high.dark.hex | set_lightness: 15.0}}",
   "strokeHairline": "#38{{colors.on_surface.dark.hex_stripped}}",
   "textPrimary": "{{colors.on_surface.dark.hex}}",
-  "textMuted": "{{colors.on_surface_variant.dark.hex}}",
+  "textMuted": "{{colors.on_surface_variant.dark.hex | set_lightness: 52.0}}",
   "accentSignal": "{{colors.primary.dark.hex}}",
-  "accentNominal": "{{colors.nominal.dark.hex}}",
-  "accentWarning": "{{colors.warning.dark.hex}}"
+  "accentNominal": "{{colors.nominal_container.dark.hex}}",
+  "accentWarning": "{{colors.warning_container.dark.hex}}"
 }

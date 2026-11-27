@@ -14,7 +14,10 @@ Singleton {
     readonly property var mat: matugenData
 
     function pick(name) {
-        if (ShellState.theme.source === "matugen" && mat && mat[name]) return mat[name]
+        if (ShellState.theme.source === "matugen" && mat) {
+            if (mat[name]) return mat[name]
+            if (mat.colors && mat.colors[name]) return mat.colors[name]
+        }
         return t[name]
     }
     function shift(c, isAccent) {

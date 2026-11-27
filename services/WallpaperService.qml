@@ -6,7 +6,7 @@ import Quickshell.Io
 // WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
 //   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp)
 //   apply():  awww img (wipe transition), remembered in ~/.local/state/chameleon/wallpaper,
-//             + matugen image <path> when matugen is installed (Theme follows via theme.source = "matugen")
+//             + preset-aware `matugen image --source-color-index 0 -m dark -t <scheme>` when installed.
 //   swatch:   ImageMagick, 5 dominant colours of the selected file (debounced; one process at a time)
 Singleton {
     id: root
@@ -18,6 +18,21 @@ Singleton {
     property var swatch: []                // ["#rrggbb", …] for swatchFor
     property string swatchFor: ""
     property bool hasMatugen: false
+    property string lastScheme: ""
+
+    // Maps active Chameleon look / preset to the best Matugen scheme (can be overridden via theme.matugenScheme).
+    readonly property string activeScheme: {
+        const ov = (ShellState.theme || {}).matugenScheme
+        if (ov && ov !== "auto") return String(ov)
+        const sat = ((ShellState.theme || {}).hsl || {}).saturation || 0
+        if (sat <= -0.9) return "scheme-monochrome"
+        const b = ShellState.bar("top") || {}
+        const shape = b.shape || "islands"
+        const hud = ShellState.barValue("top", "hud") || "off"
+        const chamfer = ShellState.barValue("top", "chamferSize") || 0
+        if (shape === "notch" || hud === "max" || chamfer >= 10) return "scheme-fidelity"
+        return "scheme-tonal-spot"
+    }
 
     function scan() { if (!lister.running) { scanning = true; lister.running = true } }
     Process {
@@ -34,6 +49,47 @@ Singleton {
                 root.hasMatugen = l[0] === "yes"
                 const cur = (root.hasMatugen ? l[1] : l[0]) || ""
                 root.current = cur.trim()
+                if (root.hasMatugen && root.current && ShellState.theme.source === "matugen") {
+                    matugenTimer.restart()
+                }
+            }
+        }
+    }
+
+    // ── Preset-aware Matugen regeneration (debounced so live sliders never spam matugen) ───────────
+    function runMatugen(path, schemeOverride) {
+        if (!root.hasMatugen || !path) return
+        const scheme = schemeOverride || root.activeScheme
+        root.lastScheme = scheme
+        matugenProc.running = false
+        matugenProc.command = ["matugen", "image", path, "--source-color-index", "0", "-m", "dark", "-t", scheme]
+        matugenProc.running = true
+    }
+
+    Process { id: matugenProc }
+
+    Timer {
+        id: matugenTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (root.hasMatugen && root.current && ShellState.theme.source === "matugen") {
+                root.runMatugen(root.current, root.activeScheme)
+            }
+        }
+    }
+
+    onActiveSchemeChanged: {
+        if (hasMatugen && current && ShellState.theme.source === "matugen" && activeScheme !== lastScheme) {
+            matugenTimer.restart()
+        }
+    }
+
+    Connections {
+        target: ShellState
+        function onThemeChanged() {
+            if (root.hasMatugen && root.current && ShellState.theme.source === "matugen" && root.activeScheme !== root.lastScheme) {
+                matugenTimer.restart()
             }
         }
     }
@@ -59,10 +115,12 @@ Singleton {
     function apply(path) {
         if (!path) return
         current = path
+        const scheme = root.activeScheme
+        root.lastScheme = scheme
         Quickshell.execDetached(["sh", "-c",
             'awww img "$1" --transition-type wipe --transition-angle 30 --transition-duration 0.7 --transition-fps 60 && ' +
             'mkdir -p "$HOME/.local/state/chameleon" && printf %s "$1" > "$HOME/.local/state/chameleon/wallpaper"' +
-            (hasMatugen ? ' && matugen image "$1" >/dev/null 2>&1' : ''), "sh", path])
+            (hasMatugen ? ' && matugen image "$1" --source-color-index 0 -m dark -t "$2" >/dev/null 2>&1' : ''),
+            "sh", path, scheme])
     }
-
 }
