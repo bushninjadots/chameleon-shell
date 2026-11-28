@@ -8,10 +8,11 @@ import qs.services
 import qs.modules.herdr
 import "herdr/HerdrGeom.js" as Geom
 
-// HerdrDrawer — grows out of whatever the bar is (Figma 08_Herdr_Monitor §02–04). One outline with the host:
-// notch tab (45° slopes), island (its radius/chamfer), pill (10px fillets), dock (square), bezel (17px chamfer),
-// bottom ruler (mirrored, rises). Frameless bars get a separate chamfered panel tied by a 2×12 signal connector.
-// Hosted by HerdrModule; open/close/pin state lives there.
+// HerdrDrawer — grows out of whatever the bar is (Figma 08_Herdr_Monitor §02–04): one outline fused with the host
+// (notch tab, island, pill, dock, bezel, ruler); frameless bars get a chamfered panel tied by a 2×12 connector.
+// Layouts (one PopupWindow): flyout 340 (+ DetailCard sliding out beside it on hover, placed right or left so it
+// never leaves the screen) · split 590 (list + embedded card) · compact 310 (list only) · trace (opens on TRACE).
+// The TRACE tab always widens the panel to 610. Open / close / pin state lives in HerdrModule.
 PopupWindow {
     id: pop
 
@@ -22,13 +23,17 @@ PopupWindow {
     readonly property bool flip: host.bottom
     readonly property bool frameless: kind === "frameless"
     readonly property string layoutName: module.drawerLayout
-    readonly property real dw: 420
-    readonly property real dd: layoutName === "compact" ? 150 : (tab === 1 ? 220 : 240)
-    readonly property var st: Geom.style(kind, host.radius || 8, host.chamfer, host.bezelChamfer)
+    property int tab: 0
+    property string zoom: "1H"
+    property string traceSpace: ""
 
-    // drawer span in bar-window coords: centred on the module, kept on screen, snapped flush to a near host edge
+    // primary panel
+    readonly property real dw: tab === 1 ? 610 : layoutName === "split" ? 590 : layoutName === "compact" ? 310 : 340
+    readonly property real viewNat: tab === 1 ? traceView.naturalHeight : wsView.naturalHeight
+    readonly property real dd: Math.round(Math.min(460, Math.max(layoutName === "compact" ? 150 : 190, viewNat + 66)))
+    readonly property var st: Geom.style(kind, host.radius || 8, host.chamfer, host.bezelChamfer)
     readonly property real edgeMin: (kind === "ruler" || kind === "bezel" || host.x1 <= 0) ? 0 : host.inset
-    readonly property real dx1: {
+    readonly property real dx1: {   // centred on the module, kept on screen, snapped flush to a near host edge
         let a = Math.max(edgeMin, Math.min(host.mid - dw / 2, host.winW - edgeMin - dw))
         if (!frameless && Math.abs(a - host.x1) < 24) a = host.x1
         else if (!frameless && Math.abs(a + dw - host.x2) < 24) a = host.x2 - dw
@@ -43,27 +48,51 @@ PopupWindow {
         : Geom.paths({ hx1: host.x1 - x0, hx2: host.x2 - x0, dx1: margin, dx2: margin + dw, T: topPad, d: dd,
                        s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst })
 
+    // side DetailCard (flyout / trace layouts): right of the panel when it fits, else left
+    readonly property real sideW: 310
+    readonly property real sideGap: 8
+    readonly property var sideWorkspace: {
+        if (layoutName !== "flyout" && layoutName !== "trace") return null
+        if (tab === 0) return wsView.activeWorkspace
+        if (traceSpace === "") return null
+        for (const w of (HerdrService.allWorkspaces || HerdrService.workspaces || []))
+            if (String(w.id) === traceSpace || String(w.rawSpaceId) === traceSpace) return w
+        return null
+    }
+    readonly property bool fitsRight: dx1 + dw + sideGap + sideW <= host.winW - 8
+    readonly property bool fitsLeft: dx1 - sideGap - sideW >= 8
+    readonly property bool showSide: sideWorkspace !== null && (fitsRight || fitsLeft)
+    readonly property bool sideLeft: showSide && !fitsRight
+    readonly property real ox: sideLeft ? sideW + sideGap : 0
+    readonly property real sideH: Math.min(460, Math.max(120, sideCard.implicitHeight))
+    readonly property real totalH: showSide ? Math.max(ph, topPad + gapY + sideH + 2) : ph
+    readonly property real oy: flip ? totalH - ph : 0
+    readonly property real sideX: sideLeft ? margin : ox + margin + dw + sideGap
+    readonly property real sideY: flip ? totalH - topPad - gapY - sideH : topPad + gapY
+    readonly property real sideR: st.bst === "round" ? Math.min(st.br, 12) : 0
+    readonly property real sideC: st.bst === "chamfer" ? Math.min(st.br, 8) : 0
+
     readonly property string fillMode: ShellState.barValue(bar.barId, "fill") || "solid"
     readonly property real panelOpacity: Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92)
     readonly property bool hasBorder: (ShellState.barValue(bar.barId, "border") || "hairline") !== "none"
+    readonly property real borderSize: Number(ShellState.barValue(bar.barId, "borderSize") ?? 1)
     readonly property color fillColor: fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(panelOpacity, 0.55))
-                                     : Theme.fill(fillMode === "none" || fillMode === "solid" || fillMode === "glass" ? fillMode : "solid",
+                                     : Theme.fill(fillMode === "none" || fillMode === "solid" ? fillMode : "solid",
                                                   fillMode === "none" ? 0.92 : panelOpacity)
-
-    property int tab: layoutName === "trace" ? 1 : 0
-    property string machine: "ALL"
-    property string zoom: "1H"
 
     function close() { module.pinned = false; module.isOpen = false }
 
-    implicitWidth: dw + margin * 2
-    implicitHeight: ph
+    implicitWidth: ox + margin + dw + (showSide && !sideLeft ? sideGap + sideW + 1 : margin)
+    implicitHeight: totalH
     color: "transparent"
     visible: true
     anchor.window: bar
-    anchor.rect.x: x0
-    anchor.rect.y: flip ? host.T - ph + topPad : host.T - topPad
+    anchor.rect.x: Math.round(x0 - ox)
+    anchor.rect.y: Math.round(flip ? host.T - totalH + topPad : host.T - topPad)
 
+    onTabChanged: traceSpace = ""
+    Component.onCompleted: tab = module.requestedTab >= 0 ? module.requestedTab : layoutName === "trace" ? 1 : 0
+    Connections { target: pop.module; function onTabRequested(index) { pop.tab = index } }
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
         active: pop.module.pinned
@@ -73,78 +102,149 @@ PopupWindow {
     Item {
         id: body
         width: pop.implicitWidth
-        height: pop.ph
+        height: pop.totalH
 
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            transform: Scale { yScale: pop.flip ? -1 : 1; origin.y: pop.ph / 2 }
-            ShapePath {
-                fillColor: pop.fillColor
-                strokeColor: "transparent"
-                PathSvg { path: pop.frameless ? "" : pop.outline.fill }
+        Item {   // primary outline, fused with the host
+            x: pop.ox; y: pop.oy
+            width: pop.dw + pop.margin * 2; height: pop.ph
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                transform: Scale { yScale: pop.flip ? -1 : 1; origin.y: pop.ph / 2 }
+                ShapePath {
+                    fillColor: pop.fillColor
+                    strokeColor: "transparent"
+                    PathSvg { path: pop.frameless ? "" : pop.outline.fill }
+                }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: pop.hasBorder ? Theme.hairline : "transparent"
+                    strokeWidth: pop.borderSize
+                    PathSvg { path: pop.frameless ? "" : pop.outline.stroke }
+                }
+                ShapePath {   // frameless: a standalone chamfered panel below a short connector
+                    fillColor: pop.fillColor
+                    strokeColor: Theme.hairline
+                    strokeWidth: 1
+                    PathSvg { path: pop.frameless ? Geom.panel(pop.margin, pop.topPad + pop.gapY, pop.dw, pop.dd, 6) : "" }
+                }
             }
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: pop.hasBorder ? Theme.hairline : "transparent"
-                strokeWidth: Number(ShellState.barValue(pop.bar.barId, "borderSize") ?? 1)
-                PathSvg { path: pop.frameless ? "" : pop.outline.stroke }
+            Rectangle {
+                visible: pop.frameless
+                x: Math.round(pop.host.mid - pop.x0 - 1); width: 2; height: 12
+                y: pop.flip ? pop.ph - pop.topPad - 12 + 4 : pop.topPad - 4
+                color: Theme.signal
             }
-            ShapePath {   // frameless: a standalone chamfered panel below a short connector
-                fillColor: pop.fillColor
-                strokeColor: Theme.hairline
-                strokeWidth: 1
-                PathSvg { path: pop.frameless ? Geom.panel(pop.margin, pop.topPad + pop.gapY, pop.dw, pop.dd, 6) : "" }
-            }
-        }
-        Rectangle {
-            visible: pop.frameless
-            x: Math.round(pop.host.mid - pop.x0 - 1); width: 2; height: 12
-            y: pop.flip ? pop.ph - pop.topPad - 12 + 4 : pop.topPad - 4
-            color: Theme.signal
         }
 
         GridLayout {
-            id: content
             columns: 1
-            rowSpacing: 4
-            x: pop.margin + 10
+            rowSpacing: 0
+            x: pop.ox + pop.margin + 10
             width: pop.dw - 20
-            y: pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 8 : pop.topPad + pop.gapY + 6
-            height: pop.dd - 16
+            y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 8 : pop.topPad + pop.gapY + 6)
+            height: pop.dd - 14
 
             HerdrHeader {
-                Layout.row: pop.flip ? 2 : 0
+                Layout.row: pop.flip ? 4 : 0
                 Layout.fillWidth: true
-                Layout.preferredHeight: 22
                 tab: pop.tab
-                machine: pop.machine
                 zoom: pop.zoom
                 pinned: pop.module.pinned
                 onTabPicked: index => pop.tab = index
-                onMachinePicked: name => pop.machine = name
                 onZoomPicked: name => pop.zoom = name
                 onPinToggled: pop.module.pinned = !pop.module.pinned
                 onCloseRequested: pop.close()
             }
             Rectangle { Layout.row: 1; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             StackLayout {
-                Layout.row: pop.flip ? 0 : 2
+                Layout.row: 2
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex: pop.tab
                 HerdrWorkspacesView {
                     id: wsView
-                    machine: pop.machine
-                    showDetail: pop.layoutName !== "compact"
-                    reversed: pop.flip
+                    layoutMode: pop.layoutName === "split" ? "split" : pop.layoutName === "compact" ? "compact" : "flyout"
                     onJumped: pop.close()
                 }
                 HerdrTraceView {
+                    id: traceView
                     zoom: pop.zoom
+                    onLaneHovered: spaceID => pop.traceSpace = spaceID
                     onJumped: pop.close()
                 }
             }
+            Rectangle { Layout.row: 3; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            RowLayout {   // footer: idle toggle · layout chips
+                Layout.row: pop.flip ? 0 : 4
+                Layout.fillWidth: true
+                Layout.preferredHeight: 24
+                spacing: 4
+                HerdrLabel {
+                    visible: pop.tab === 0 && ((HerdrService.idleSpacesCount || 0) > 0 || HerdrService.showIdle)
+                    text: HerdrService.showIdle ? qsTr("HIDE IDLE") : qsTr("SHOW %1 IDLE").arg(HerdrService.idleSpacesCount || 0)
+                    size: "xs"
+                    color: idleHover.hovered ? Theme.text : Theme.textSecondary
+                    Accessible.role: Accessible.Button
+                    Accessible.name: text
+                    HoverHandler { id: idleHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: HerdrService.toggleShowIdle() }
+                }
+                Item { Layout.fillWidth: true }
+                Repeater {
+                    model: ["flyout", "split", "compact"]
+                    delegate: Rectangle {
+                        id: chip
+                        required property string modelData
+                        readonly property bool on: pop.layoutName === modelData
+                        Layout.preferredHeight: 14
+                        Layout.preferredWidth: chipLabel.implicitWidth + 10
+                        color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
+                        border { width: 1; color: on ? Theme.signal : Theme.hairline }
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: modelData
+                        HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
+                        HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: ShellState.setModule(pop.module.moduleKey, "herdrDrawerLayout", chip.modelData) }
+                    }
+                }
+            }
+        }
+
+        Item {   // side DetailCard, its own frame in the host's corner language
+            id: sideBox
+            visible: pop.showSide
+            x: pop.sideX; y: pop.sideY
+            width: pop.sideW; height: pop.sideH
+            onVisibleChanged: if (visible) fadeIn.restart()
+            Rectangle {
+                visible: pop.sideC === 0
+                anchors.fill: parent
+                radius: pop.sideR
+                color: pop.fillColor
+                border { width: 1; color: Theme.hairline }
+            }
+            Shape {
+                visible: pop.sideC > 0
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: pop.fillColor
+                    strokeColor: Theme.hairline
+                    strokeWidth: 1
+                    PathSvg { path: Geom.panel(0.5, 0.5, pop.sideW - 1, pop.sideH - 1, pop.sideC) }
+                }
+            }
+            HerdrDetailCard {
+                id: sideCard
+                width: pop.sideW
+                height: pop.sideH
+                clip: true
+                visible: pop.showSide
+                workspace: pop.sideWorkspace
+                onJumped: pop.close()
+            }
+            OpacityAnimator { id: fadeIn; target: sideBox; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
         }
 
         HoverHandler { onHoveredChanged: pop.module.hoverDrawer = hovered }
@@ -152,11 +252,13 @@ PopupWindow {
         Keys.onPressed: event => {
             const k = event.key
             if (k === Qt.Key_Escape) pop.close()
-            else if (k === Qt.Key_J || k === Qt.Key_Down) wsView.move(pop.flip ? -1 : 1)
-            else if (k === Qt.Key_K || k === Qt.Key_Up) wsView.move(pop.flip ? 1 : -1)
-            else if (k === Qt.Key_Return || k === Qt.Key_Enter) wsView.activate()
             else if (k === Qt.Key_1) pop.tab = 0
             else if (k === Qt.Key_2) pop.tab = 1
+            else if (k === Qt.Key_I) HerdrService.toggleShowIdle()
+            else if (pop.tab !== 0) return
+            else if (k === Qt.Key_J || k === Qt.Key_Down) wsView.move(1)
+            else if (k === Qt.Key_K || k === Qt.Key_Up) wsView.move(-1)
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter) wsView.activate()
             else return
             event.accepted = true
         }

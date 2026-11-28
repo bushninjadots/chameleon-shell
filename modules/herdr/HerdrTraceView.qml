@@ -2,110 +2,239 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 
-// View 02 // TRACE: YOU lane on top (Herdr focus, sampled only while Herdr is the front window), then agent lanes
-// sorted by total needs-you time, helpers indented under their parent. signal = needs you · nominal = working ·
-// thin muted = finished · warning = error · 1.5px text underline = you were watching that agent. Click → jump.
+// TRACE tab as a profiler (herdr-notch TraceView): the finding, a YOU lane, one lane per agent (helpers indented),
+// clock axis + signal NOW rule. Hover → laneHovered (160ms dwell, feeds the side card) · click → jump.
 Item {
     id: trace
+
     property string zoom: "1H"
     signal jumped()
+    signal laneHovered(string spaceID)
 
-    readonly property real windowMs: zoom === "24H" ? 86400000 : zoom === "6H" ? 21600000 : 3600000
-    readonly property var traceData: HerdrService.traceLanes(windowMs, HerdrService.historyRevision)
-    readonly property var lanes: traceData.lanes.slice(0, 8)
-    readonly property real labelW: 44
-    readonly property real trackW: width - labelW
-    readonly property var ticks: zoom === "24H" ? ["-24h", "-18h", "-12h", "-6h", "NOW"]
-                               : zoom === "6H" ? ["-6h", "-4.5h", "-3h", "-1.5h", "NOW"] : ["-60m", "-45m", "-30m", "-15m", "NOW"]
+    readonly property int windowSec: zoom === "24H" ? 86400 : zoom === "6H" ? 21600 : 3600
+    readonly property var td: (HerdrService.traceData ? HerdrService.traceData(windowSec, HerdrService.historyRevision) : null)
+                                || ({ you: [], lanes: [], ticks: [], hidden: 0, waitedTotal: 0, waitingAgents: 0, recordingSinceText: "" })
+    readonly property var lanes: td.lanes || []
+    readonly property real labelW: 165
+    readonly property real figW: 68
+    readonly property real trackX: labelW
+    readonly property real trackW: Math.max(40, width - labelW - figW - 8)
+    readonly property real lanesH: lanes.reduce((h, l) => h + (l.isChild ? 18 : 24), 0)
+    readonly property real naturalHeight: 24 + 22 + 5 + Math.max(lanesH, 40) + (td.hidden > 0 ? 18 : 0) + 18
+    property string pendingSpace: ""
 
-    function spaceOf(address) {
-        for (const w of HerdrService.workspaces) for (const a of w.agents) if (a.address === address) return w.id
-        return ""
-    }
-    function colorOf(s) { return s === "needs" ? Theme.signal : s === "fault" ? Theme.warning : s === "working" ? Theme.nominal : Theme.muted }
+    function inkOf(s) { return s === "needs" ? Theme.signal : s === "fault" ? Theme.warning : s === "working" ? Theme.nominal : Theme.muted }
+    function spanX(x0) { return trackX + Math.max(0, x0) * trackW }
+    function spanW(x0, x1, min) { return Math.max(min, (Math.min(1, x1) - Math.max(0, x0)) * trackW) }
 
-    Column {
-        id: lanesCol
+    Timer { id: dwell; interval: 160; onTriggered: trace.laneHovered(trace.pendingSpace) }
+    Item {
+        id: finding
         width: parent.width
-        spacing: 4
-        // YOU
+        height: 24
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 7
+            Rectangle { visible: trace.td.waitedTotal > 0; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; color: Theme.signal }
+            HerdrLabel {
+                text: trace.td.waitedTotal > 0 ? qsTr("Agents waited on you for ") + trace.td.waitedTotalText : qsTr("Nothing waited on you in this window.")
+                size: "sm"; strong: trace.td.waitedTotal > 0
+                color: trace.td.waitedTotal > 0 ? Theme.text : Theme.textSecondary
+            }
+            HerdrLabel {
+                visible: trace.td.waitedTotal > 0
+                text: qsTr("across ") + trace.td.waitingAgents + (trace.td.waitingAgents === 1 ? qsTr(" agent") : qsTr(" agents"))
+                size: "sm"; strong: false; color: Theme.textSecondary
+            }
+        }
+        HerdrLabel {
+            visible: (trace.td.recordingSinceText || "") !== ""
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            text: qsTr("Recording since ") + trace.td.recordingSinceText
+            size: "xs"; strong: false; color: Theme.muted
+        }
+    }
+
+    Item {
+        id: grid
+        anchors { top: finding.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+
+        // tick grid + NOW rule behind every lane
+        Repeater {
+            model: trace.td.ticks || []
+            delegate: Rectangle {
+                required property var modelData
+                x: Math.round(trace.trackX + modelData.frac * trace.trackW)
+                width: 1; height: grid.height - axis.height
+                color: Theme.hairline
+            }
+        }
+        Rectangle { x: Math.round(trace.trackX + trace.trackW) - 1; width: 1; height: grid.height - 4; color: Theme.signal }
+
+        // YOU lane
         Item {
             id: youLane
-            width: parent.width; height: 12
-            HerdrLabel { text: qsTr("YOU"); size: "xs"; anchors.verticalCenter: parent.verticalCenter }
-            Rectangle { x: trace.labelW; width: trace.trackW; height: 1; anchors.verticalCenter: parent.verticalCenter; color: Theme.hairline }
+            width: parent.width
+            height: 22
+            HerdrLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTr("YOU"); size: "sm" }
+            Rectangle { x: trace.trackX; width: trace.trackW; height: 10; anchors.verticalCenter: parent.verticalCenter; color: Theme.elevated; opacity: 0.6 }
             Repeater {
-                model: trace.traceData.you
+                model: trace.td.you || []
                 delegate: Rectangle {
+                    id: youBar
                     required property var modelData
-                    x: trace.labelW + modelData.x0 * trace.trackW
-                    width: Math.max(1, (modelData.x1 - modelData.x0) * trace.trackW)
-                    height: 4; y: (youLane.height - height) / 2
+                    x: trace.spanX(modelData.x0)
+                    width: trace.spanW(modelData.x0, modelData.x1, 2)
+                    height: 10
+                    y: 6
                     color: Theme.text
+                    HerdrLabel {
+                        visible: youBar.width > 40
+                        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
+                        text: youBar.modelData.space || ""
+                        size: "xs"; color: Theme.base
+                    }
                 }
             }
         }
-        Repeater {
-            model: trace.lanes
-            delegate: Item {
-                id: lane
-                required property var modelData
-                readonly property bool helper: modelData.depth > 0
-                width: parent.width; height: helper ? 10 : 13
+        Rectangle { id: youRule; y: youLane.height + 2; width: parent.width; height: 1; color: Theme.hairline }
+
+        Flickable {
+            id: flick
+            y: youRule.y + 3
+            width: parent.width
+            height: grid.height - y - axis.height
+            contentHeight: laneCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+                id: laneCol
+                width: flick.width
+                Repeater {
+                    model: trace.lanes
+                    delegate: Item {
+                        id: lane
+                        required property var modelData
+                        readonly property var meta: modelData.meta || ({})
+                        readonly property bool child: !!modelData.isChild
+                        readonly property real barH: child ? 6 : 10
+                        readonly property real indent: child ? 14 : 0
+                        readonly property string spaceID: String(meta.spaceID || meta.spaceId || "")
+                        width: laneCol.width
+                        height: child ? 18 : 24
+                        Accessible.role: Accessible.Button
+                        Accessible.name: (meta.space || "") + ", " + qsTr("waited ") + (modelData.waitedText || "0s")
+
+                        Rectangle { anchors.fill: parent; color: laneHover.hovered ? Theme.surface : "transparent" }
+                        Row {
+                            x: lane.indent
+                            width: trace.labelW - lane.indent - 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 0
+                            clip: true
+                            HerdrLabel {
+                                id: spaceLabel
+                                visible: !lane.child
+                                text: lane.meta.space || lane.meta.workspaceName || ""
+                                size: "sm"; elide: Text.ElideNone
+                            }
+                            HerdrLabel {
+                                width: parent.width - (spaceLabel.visible ? spaceLabel.implicitWidth : 0)
+                                text: lane.child ? (lane.meta.title || qsTr("helper")) : (lane.meta.title ? "  " + lane.meta.title : "")
+                                size: "xs"; strong: false
+                                color: lane.child ? Theme.muted : Theme.textSecondary
+                            }
+                        }
+                        Repeater {
+                            model: lane.modelData.segments || []
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool trail: modelData.state === "done"
+                                visible: modelData.state !== "idle"
+                                x: trace.spanX(modelData.x0)
+                                width: trace.spanW(modelData.x0, modelData.x1, 2)
+                                height: trail ? 2 : lane.barH
+                                y: Math.round((lane.height - height) / 2)
+                                color: trace.inkOf(modelData.state)
+                                opacity: modelData.state === "working" ? 0.8 : trail ? 0.7 : 1
+                            }
+                        }
+                        Repeater {   // where your attention overlapped this agent
+                            model: lane.modelData.yours || []
+                            delegate: Rectangle {
+                                required property var modelData
+                                x: trace.spanX(modelData.x0)
+                                width: trace.spanW(modelData.x0, modelData.x1, 2)
+                                height: 1.5
+                                y: Math.round(lane.height / 2 + lane.barH / 2 + 2)
+                                color: Theme.text
+                            }
+                        }
+                        HerdrLabel {
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            width: trace.figW
+                            horizontalAlignment: Text.AlignRight
+                            text: lane.modelData.waited >= 60 ? qsTr("waited ") + lane.modelData.waitedText
+                                : lane.modelData.ran >= 60 && !lane.child ? qsTr("ran ") + lane.modelData.ranText : ""
+                            size: "xs"; strong: false
+                            color: lane.modelData.waited >= 60 ? Theme.signal : Theme.muted
+                        }
+                        HoverHandler {
+                            id: laneHover
+                            cursorShape: Qt.PointingHandCursor
+                            onHoveredChanged: {
+                                if (hovered) { trace.pendingSpace = lane.spaceID; dwell.restart() }
+                                else if (trace.pendingSpace === lane.spaceID) dwell.stop()
+                            }
+                        }
+                        TapHandler {
+                            onTapped: {
+                                HerdrService.jumpToAgent(lane.meta.rawSpaceId || lane.spaceID, lane.modelData.id)
+                                trace.jumped()
+                            }
+                        }
+                    }
+                }
                 HerdrLabel {
-                    x: lane.helper ? 5 : 0
-                    width: trace.labelW - x - 2
-                    text: (lane.helper ? "└ " : "") + lane.modelData.address
-                    size: "xs"; color: Theme.muted
-                    anchors.verticalCenter: parent.verticalCenter
+                    visible: trace.td.hidden > 0
+                    height: 18
+                    text: qsTr("and %1 quieter agents").arg(trace.td.hidden)
+                    size: "xs"; strong: false; color: Theme.muted
                 }
-                Rectangle { x: trace.labelW; width: trace.trackW; height: 1; anchors.verticalCenter: parent.verticalCenter; color: Theme.hairline; opacity: 0.5 }
-                Repeater {
-                    model: lane.modelData.segments
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool fin: modelData.state === "done" || modelData.state === "idle"
-                        x: trace.labelW + modelData.x0 * trace.trackW + (lane.helper ? 5 : 0)
-                        width: Math.max(1, (modelData.x1 - modelData.x0) * trace.trackW - (lane.helper ? 5 : 0))
-                        height: fin ? 2 : (lane.helper ? 4 : 6)
-                        y: (lane.height - height) / 2
-                        color: trace.colorOf(modelData.state)
-                    }
-                }
-                Repeater {
-                    model: lane.modelData.watched
-                    delegate: Rectangle {
-                        required property var modelData
-                        x: trace.labelW + modelData.x0 * trace.trackW
-                        width: Math.max(1, (modelData.x1 - modelData.x0) * trace.trackW)
-                        height: 1.5; y: lane.height / 2 + 4
-                        color: Theme.text
-                    }
-                }
-                TapHandler {
-                    onTapped: { HerdrService.jumpToAgent(trace.spaceOf(lane.modelData.address), lane.modelData.address); trace.jumped() }
+                HerdrLabel {
+                    visible: trace.lanes.length === 0
+                    width: laneCol.width
+                    height: 40
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Nothing ran in this window. Agents appear here as they work.")
+                    size: "sm"; strong: false; color: Theme.textSecondary
                 }
             }
         }
+
+        // axis: clock ticks + now
         Item {
-            width: parent.width; height: 12
+            id: axis
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 18
             Repeater {
-                model: trace.ticks
+                model: trace.td.ticks || []
                 delegate: HerdrLabel {
-                    required property string modelData
-                    required property int index
-                    x: trace.labelW + index * trace.trackW / 4 - (index === 4 ? implicitWidth : index === 0 ? 0 : implicitWidth / 2)
-                    text: modelData; size: "xs"
-                    color: index === 4 ? Theme.signal : Theme.muted
+                    required property var modelData
+                    x: Math.round(trace.trackX + modelData.frac * trace.trackW) + 3
+                    height: axis.height
+                    text: modelData.label
+                    size: "xs"; strong: false; color: Theme.muted
                 }
             }
+            HerdrLabel {
+                x: Math.round(trace.trackX + trace.trackW) + 4
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("now")
+                size: "xs"; color: Theme.signal
+            }
         }
-    }
-    Rectangle { x: trace.labelW + trace.trackW - 1; width: 1; height: lanesCol.height - 12; color: Theme.signal }
-    HerdrLabel {
-        visible: trace.lanes.length === 0
-        anchors.centerIn: parent
-        text: qsTr("No agent history yet. Lanes fill in as agents work.")
-        size: "sm"; strong: false; color: Theme.muted
     }
 }

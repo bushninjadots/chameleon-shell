@@ -1,222 +1,218 @@
 .pragma library
-// HerdrParse — pure functions for HerdrService. No QML state.
-// Inputs: `hc events --json` snapshot line, `herdr-app ls` JSON, `herdr-app status` JSON, `hc read` text.
 
 const RANK = { needs: 0, fault: 0, working: 1, done: 2, idle: 3 }
-const HOUR = 3600000
-const DAY = 24 * HOUR
+const STATES = { blocked: "needs", error: "fault", working: "working", done: "done", idle: "idle" }
 
-// hc agent status → monitor state. blocked = a person is needed (permission/question).
-function classify(status) {
-    const s = status && status.state
-    if (s === "blocked") return "needs"
-    if (s === "error") return "fault"
-    if (s === "working") return "working"
-    if (s === "done") return "done"
-    if (s === "idle") return "idle"
-    return ""
+function parse(text) {
+    try { return JSON.parse(text) } catch (e) { return null }
 }
 
-// First line of `hc events --json` → { address: agent } for live agent terminals only.
+function appName(app) {
+    const name = String(app || "agent")
+    return name === "claude-code" ? "Claude Code" : name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+function machineName(machine) { return machine || "local" }
+
 function snapshot(line) {
-    let o
-    try { o = JSON.parse(line) } catch (e) { return null }
-    if (!o || !Array.isArray(o.terminals)) return null
-    const out = {}
-    for (const t of o.terminals) {
-        if (!t || t.state !== "live") continue
-        const st = classify(t.status)
-        if (!st) continue
-        const lb = t.labels || {}
-        out[t.address] = {
-            address: t.address, app: (t.status && t.status.app) || "", state: st,
-            sinceMs: Number(t.status_ms) || 0, parent: t.parent || "",
-            turn: Number(t.turn) || 0, name: t.name || "", cwd: t.cwd || "",
-            space: lb["herdr.space"] || "", where: lb.where || ""
+    const obj = parse(line)
+    if (!obj || !Array.isArray(obj.terminals)) return null
+    const out = Object.create(null)
+    for (const t of obj.terminals) {
+        if (!t || t.state !== "live" || typeof t.address !== "string" || !t.address || !t.status) continue
+        const state = STATES[t.status.state]
+        if (typeof state !== "string") continue
+        const labels = t.labels || {}, address = t.address
+        const machine = address.includes("/") ? address.split("/")[0] : ""
+        const cwd = String(t.cwd || "")
+        const spaceName = String(labels.where || "").split(" / ")[0].trim()
+            || cwd.split("/").filter(Boolean).pop() || String(labels["herdr.space"] || address)
+        const rawSpaceId = String(labels["herdr.space"] || spaceName)
+        const parent = String(t.parent || "")
+        const app = String(t.status.app || "agent")
+        const rawStatusMs = Number(t.status_ms)
+        const sinceMs = Number.isFinite(rawStatusMs) ? Math.max(0, rawStatusMs) : 0
+        let title = String(t.title || "").trim() || String(t.name || "").trim()
+        const suffix = " | " + spaceName
+        if (title.endsWith(suffix)) title = title.slice(0, -suffix.length).trim()
+        out[address] = {
+            address, machine, app, appName: appName(app), title, summary: String(labels["herdr.summary"] || ""), cwd,
+            state, sinceMs, waitS: 0, ageText: "", parent, isChild: Boolean(parent), pane: "",
+            spaceId: machine ? machine + "/" + rawSpaceId : rawSpaceId, rawSpaceId, spaceName, tab: ""
         }
     }
     return out
 }
 
-// `hc events --json` delta line → true when it may change agent state (titles are spinner noise).
-function isStateEvent(line) {
-    if (line.indexOf("\"terminals\"") >= 0) return false
-    const m = line.match(/"type"\s*:\s*"([a-z_]+)"/)
-    return !!m && m[1] !== "title"
+function offlineMachines(text) {
+    const o = parse(text)
+    return o && Array.isArray(o.machines)
+        ? o.machines.filter(m => m && m.state !== "connected" && m.name).map(m => String(m.name)) : null
 }
 
-// `herdr-app ls` → { spaces: [{id,name,machine}], where: { terminal: {pane, space, tab} } }
+function isStateEvent(line) {
+    const event = parse(line)
+    return Boolean(event && typeof event.type === "string" && event.type !== "title" && !Array.isArray(event.terminals))
+}
+
 function layout(text) {
-    let o
-    try { o = JSON.parse(text) } catch (e) { return null }
-    const spaces = [], where = {}
-    for (const sp of (o && o.spaces) || []) {
+    const o = parse(text)
+    if (!o || !Array.isArray(o.spaces)) return null
+    const spaces = [], where = Object.create(null)
+    for (const sp of o.spaces) {
+        if (!sp || !sp.id) continue
         spaces.push({ id: sp.id, name: sp.name || "", machine: sp.machine || "" })
-        for (const tb of sp.tabs || [])
+        for (const tb of sp.tabs || []) {
             for (const tm of tb.terminals || []) {
-                where[tm.terminal] = { pane: tm.pane || "", space: sp.id, tab: tb.name || "" }
+                const entry = { pane: tm.pane || "", space: sp.id, tab: tb.name || "", machine: sp.machine || "" }
+                where[tm.terminal] = entry
                 for (const sub of tm.sub_agents || [])
-                    if (!where[sub]) where[sub] = { pane: tm.pane || "", space: sp.id, tab: tb.name || "", helperOf: tm.terminal }
+                    if (!where[sub]) where[sub] = Object.assign({ helperOf: tm.terminal }, entry)
             }
+        }
     }
-    return { spaces: spaces, where: where }
+    return { spaces, where }
 }
 
 function focus(text) {
-    try { const o = JSON.parse(text); return { agent: o.agent || "", space: o.space || "", pane: o.focused_pane || "" } }
-    catch (e) { return { agent: "", space: "", pane: "" } }
+    const o = parse(text) || {}
+    return { agent: o.agent || "", space: o.space || "", pane: o.focused_pane || "" }
 }
 
-function byUrgency(now) {
-    return (a, b) => (RANK[a.state] - RANK[b.state]) || ((now - b.sinceMs) - (now - a.sinceMs))
+function compare(a, b) {
+    return RANK[a.state] - RANK[b.state]
+        || (RANK[a.state] === 0 ? a.sinceMs - b.sinceMs : b.sinceMs - a.sinceMs)
+        || a.address.localeCompare(b.address)
 }
 
-// Combine agents + layout → the reactive model the UI binds to.
-function model(agents, lay, now, seenAtMs) {
-    const L = lay || { spaces: [], where: {} }
-    const spaces = {}
-    for (const sp of L.spaces) spaces[sp.id] = { id: sp.id, name: sp.name, machine: sp.machine || "local", agents: [] }
-    let needs = 0, oldest = 0, working = 0, unseen = 0
-    for (const k in agents) {
-        const a = agents[k], w = L.where[k] || {}
-        const sid = w.space || a.space
-        if (!sid) continue
-        if (!spaces[sid]) spaces[sid] = { id: sid, name: a.where.split(" / ")[0] || sid, machine: "local", agents: [] }
-        const item = { address: a.address, app: a.app, state: a.state, sinceMs: a.sinceMs,
-                       waitS: Math.max(0, Math.round((now - a.sinceMs) / 1000)),
-                       parent: a.parent || w.helperOf || "", pane: w.pane || "", spaceId: sid, tab: w.tab || "" }
-        spaces[sid].agents.push(item)
-        if (a.state === "needs" || a.state === "fault") { needs++; oldest = Math.max(oldest, item.waitS) }
-        else if (a.state === "working") working++
-        else if (a.state === "done" && a.sinceMs > seenAtMs) unseen++
+function effectiveFilter(machineIDs, filter) {
+    return filter && machineIDs.length && !machineIDs.includes(filter) ? "" : filter || ""
+}
+
+function enrich(agents, lay, now) {
+    const spaceNames = new Map((lay ? lay.spaces : []).filter(s => !s.machine).map(s => [s.id, s.name]))
+    const out = Object.create(null)
+    for (const a of Object.values(agents)) {
+        const match = (lay && lay.where[a.address]) || {}
+        const rawSpaceId = a.machine ? a.rawSpaceId : match.space || a.rawSpaceId
+        const parent = a.parent || ((match.machine || "") === a.machine ? match.helperOf || "" : "")
+        out[a.address] = Object.assign({}, a, {
+            rawSpaceId, spaceId: a.machine ? a.machine + "/" + rawSpaceId : rawSpaceId,
+            spaceName: (!a.machine && spaceNames.get(rawSpaceId)) || a.spaceName,
+            pane: match.pane || "", tab: match.tab || "", parent, isChild: Boolean(parent),
+            waitS: a.sinceMs > 0 ? Math.max(0, Math.floor((now - a.sinceMs) / 1000)) : 0,
+            ageText: fmtAge(a.sinceMs, now)
+        })
     }
-    const list = []
-    for (const id in spaces) {
-        const s = spaces[id]
-        if (!s.agents.length) continue
-        s.agents.sort(byUrgency(now))
-        s.top = s.agents[0]
-        list.push(s)
-    }
-    list.sort((a, b) => byUrgency(now)(a.top, b.top))
-    const machines = []
-    for (const s of list) if (machines.indexOf(s.machine) < 0) machines.push(s.machine)
-    return { workspaces: list, needsYouCount: needs, oldestWaitSeconds: oldest,
-             workingCount: working, unseenFinishedCount: unseen, machines: machines }
+    return out
 }
 
-// New needs/done transitions between two agent maps → banner events, most urgent first.
+function model(agents, lay, now, seenAtMs, machineFilter, showIdle) {
+    const enriched = enrich(agents, lay, now)
+    const list = Object.values(enriched)
+    const machineIDs = Array.from(new Set(list.map(a => a.machine))).sort()
+    const filter = effectiveFilter(machineIDs, machineFilter)
+    const grouped = new Map()
+    const result = { agents: enriched, machineIDs, machines: machineIDs.map(machineName), machineGroups: [],
+        allWorkspaces: [], workspaces: [], needsYouCount: 0, oldestWaitSeconds: 0,
+        workingCount: 0, doneCount: 0, unseenFinishedCount: 0, idleSpacesCount: 0 }
+    for (const a of list) {
+        if (filter && a.machine !== filter) continue
+        if (RANK[a.state] === 0) {
+            result.needsYouCount++
+            result.oldestWaitSeconds = Math.max(result.oldestWaitSeconds, a.waitS)
+        } else if (a.state === "working") result.workingCount++
+        else if (a.state === "done") {
+            result.doneCount++
+            if (!a.isChild && a.sinceMs > seenAtMs) result.unseenFinishedCount++
+        }
+        if (!grouped.has(a.spaceId)) grouped.set(a.spaceId, [])
+        grouped.get(a.spaceId).push(a)
+    }
+    const byMachine = new Map()
+    for (const [id, rows] of grouped) {
+        rows.sort(compare)
+        const top = rows[0], machine = top.machine
+        const summary = top.summary || (rows.find(a => a.summary) || {}).summary || ""
+        const workspace = { id, rawSpaceId: top.rawSpaceId, machine, machineName: machineName(machine),
+            name: top.spaceName, cwd: top.cwd, summary, state: top.state, top, agents: rows }
+        if (!byMachine.has(machine)) byMachine.set(machine, [])
+        byMachine.get(machine).push(workspace)
+    }
+    for (const id of machineIDs) {
+        const all = byMachine.get(id)
+        if (!all) continue
+        all.sort((a, b) => compare(a.top, b.top))
+        const workspaces = showIdle ? all : all.filter(w => w.state !== "idle")
+        result.idleSpacesCount += all.filter(w => w.state === "idle").length
+        result.machineGroups.push({ id, name: machineName(id), workspaces, hiddenIdleCount: all.length - workspaces.length })
+        result.workspaces.push(...workspaces)
+        result.allWorkspaces.push(...all)
+    }
+    return result
+}
+
 function transitions(prev, cur) {
-    const out = []
-    for (const k in cur) {
-        const was = prev && prev[k] ? prev[k].state : ""
-        const now = cur[k].state
-        if (now !== was && (now === "needs" || now === "fault" || now === "done"))
-            out.push({ address: k, state: now })
-    }
-    out.sort((a, b) => RANK[a.state] - RANK[b.state])
-    return out
+    return Object.values(cur).filter(a => !a.isChild && (RANK[a.state] === 0 || a.state === "done")
+        && (!prev || !prev[a.address] || prev[a.address].state !== a.state)).sort(compare)
 }
 
-function bannerText(ev) {
-    const verb = ev.state === "done" ? "done" : ev.state === "fault" ? "error" : "needs input"
-    return (ev.address + ": " + verb).slice(0, 18)
+function announcementFor(events) {
+    const a = events[0]
+    if (!a) return null
+    const verb = a.state === "done" ? "finished" : a.state === "fault" ? "hit an error" : "needs you"
+    const short = a.state === "done" ? "done" : a.state === "fault" ? "error" : "needs input"
+    return { state: a.state, text: (a.spaceName || a.address) + " " + verb
+        + (events.length > 1 ? " and " + (events.length - 1) + " more" : ""),
+        shortText: (a.address + ": " + short).slice(0, 18) }
 }
 
-// ── history: { agents: { addr: { parent, spans: [[start, end, state]] } }, you: [[start, end, addr]] }
-function emptyHistory() { return { agents: {}, you: [] } }
-
-function extend(spans, now, value, gapMs) {
-    const last = spans.length ? spans[spans.length - 1] : null
-    if (last && last[2] === value && now - last[1] <= gapMs) last[1] = now
-    else spans.push([now, now, value])
+function cleanRead(text, keep) {
+    const chrome = ["auto mode on", "to manage", "for shortcuts", "bypass permissions", "/restart to apply",
+        "esc to interrupt", "Ask Codex", "/clear to save", " default · ", "context left", "Compacted while idle",
+        "still running in background", "Skills restored", "Referenced file", "ctrl+o to expand", "ctrl+r to expand",
+        "Auto-update failed", "shift+tab"]
+    const tool = /^[A-Z][A-Za-z]+(\(.*|\s+\d+ (lines?|files?).*)$/
+    const listItem = /^(- |\d+[.)] )/
+    let timer
+    try { timer = new RegExp("^[A-Z]\\p{L}+ for \\d", "u") }
+    catch (e) { timer = /^[A-Z][a-z]+ for \d/ }
+    const blocks = []
+    let current = "", skipping = false
+    function close() {
+        const block = current.trim()
+        if (Array.from(block).length >= 16 && !timer.test(block)) blocks.push(block)
+        current = ""
+    }
+    for (const raw of String(text || "").split("\n")) {
+        const stripped = raw.replace(/\x1b\[[0-?]*[ -/]*[@-~]|\x1b/g, "")
+        let line = stripped.replace(/[\u2500-\u259f]/g, "").trim()
+        if (!line) { close(); skipping = false; continue }
+        if (chrome.some(fragment => line.includes(fragment))) continue
+        if (/^[●⏺•※]/.test(line)) {
+            close()
+            skipping = false
+            line = line.slice(1).trim().replace(/^recap:\s*/i, "Recap: ")
+            if (tool.test(line)) { skipping = true; continue }
+        } else if (/^[⎿└∟❯›>⏵✻✶✳✢✽*?]/.test(stripped.trim()) || /^[⎿∟❯›>⏵✻✶✳✢✽*?]/.test(line)
+                   || /^[╭╰]/.test(stripped.trim())) {
+            close()
+            skipping = true
+        }
+        if (skipping || !line) continue
+        line = line.replace(/\s+/g, " ")
+        if (listItem.test(line)) current += (current ? "\n" : "") + "–  " + line.replace(listItem, "")
+        else current += (current ? " " : "") + line
+    }
+    close()
+    return blocks.slice(-(keep || 2))
 }
 
-// Returns true when a state changed (caller persists only then).
-function record(h, agents, youAgent, now, tickMs) {
-    let changed = false
-    const gap = tickMs * 3
-    for (const k in agents) {
-        const a = agents[k]
-        const e = h.agents[k] || (h.agents[k] = { parent: a.parent || "", spans: [] })
-        const before = e.spans.length ? e.spans[e.spans.length - 1][2] : ""
-        if (before !== a.state) changed = true
-        extend(e.spans, now, a.state, gap)
-    }
-    if (youAgent) extend(h.you, now, youAgent, gap)
-    const cut = now - DAY
-    for (const k in h.agents) {
-        const sp = h.agents[k].spans.filter(s => s[1] >= cut)
-        if (sp.length) h.agents[k].spans = sp; else delete h.agents[k]
-    }
-    h.you = h.you.filter(s => s[1] >= cut)
-    return changed
-}
-
-// 12 × 5-minute buckets for the last hour: "needs" > "working" > "quiet".
-function buckets(h, now) {
-    const out = []
-    for (let i = 0; i < 12; i++) {
-        const b0 = now - HOUR + i * 300000, b1 = b0 + 300000
-        let v = "quiet"
-        for (const k in h.agents)
-            for (const s of h.agents[k].spans) {
-                if (s[1] < b0 || s[0] > b1) continue
-                if (s[2] === "needs" || s[2] === "fault") v = "needs"
-                else if (s[2] === "working" && v !== "needs") v = "working"
-            }
-        out.push(v)
-    }
-    return out
-}
-
-// Trace lanes for a window: YOU first, parents sorted by needs time, helpers right under their parent.
-function lanes(h, now, windowMs) {
-    const t0 = now - windowMs
-    const fx = t => Math.max(0, Math.min(1, (t - t0) / windowMs))
-    const you = h.you.filter(s => s[1] >= t0).map(s => ({ x0: fx(s[0]), x1: fx(s[1]), agent: s[2] }))
-    const rows = []
-    for (const k in h.agents) {
-        const e = h.agents[k]
-        const segs = e.spans.filter(s => s[1] >= t0).map(s => ({ x0: fx(s[0]), x1: fx(s[1]), state: s[2] }))
-        if (!segs.length) continue
-        let needMs = 0
-        for (const s of e.spans) if (s[2] === "needs" || s[2] === "fault") needMs += s[1] - s[0]
-        const watched = []
-        for (const y of you) if (y.agent === k)
-            for (const s of segs) {
-                const a = Math.max(s.x0, y.x0), b = Math.min(s.x1, y.x1)
-                if (b > a) watched.push({ x0: a, x1: b })
-            }
-        rows.push({ address: k, parent: e.parent && h.agents[e.parent] ? e.parent : "", needMs: needMs, segments: segs, watched: watched })
-    }
-    const parents = rows.filter(r => !r.parent).sort((a, b) => b.needMs - a.needMs)
-    const out = []
-    for (const p of parents) {
-        out.push(Object.assign({ depth: 0 }, p))
-        for (const c of rows) if (c.parent === p.address) out.push(Object.assign({ depth: 1 }, c))
-    }
-    return { you: you, lanes: out }
-}
-
-// `hc read` screen → readable paragraphs: drop box borders, prompts, tool chrome and status bars; rejoin hard wraps.
-function cleanRead(text, maxChars) {
-    const junk = /^(❯|\$ |> |[│┃|]\s*$)|esc to interrupt|auto mode|shift\+tab|context ·|% context|⏵|Tip: |ctrl\+[a-z] to|↑\/↓ |esc to cancel|tab amend|^\s*[─━═╌┄-]{6,}\s*$/i
-    const chrome = /^\s*(●|⎿|✢|✻|✶|·|∗|\*)\s/
-    const paras = []
-    let cur = ""
-    for (let raw of String(text || "").split("\n")) {
-        let l = raw.replace(/[╭╮╰╯│┃┏┓┗┛]/g, "").replace(/\s+$/, "")
-        if (junk.test(l.trim())) { if (cur) { paras.push(cur); cur = "" } continue }
-        l = l.replace(chrome, "").trim()
-        if (!l) { if (cur) { paras.push(cur); cur = "" } continue }
-        cur = cur ? cur + " " + l : l
-    }
-    if (cur) paras.push(cur)
-    const keep = []
-    let n = 0
-    for (let i = paras.length - 1; i >= 0 && n < (maxChars || 600); i--) { keep.unshift(paras[i]); n += paras[i].length }
-    return keep
+function fmtAge(ms, now) {
+    if (!(ms > 0)) return ""
+    const s = Math.max(0, ((now === undefined ? Date.now() : now) - ms) / 1000)
+    return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m"
+        : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"
 }
 
 function fmtWait(s) {

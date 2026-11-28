@@ -2,121 +2,182 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 
-// View 01 // WORKSPACES: urgency-sorted rows grouped by machine (left) + DetailCard with the selected
-// workspace's most urgent agent, read live from `hc read` (right). Rows reverse on bottom bars so the
-// most urgent one sits next to the bar.
+// WORKSPACES tab (herdr-notch list): summary counts · fault / offline notices · urgency-sorted rows grouped by
+// machine. Resting on a row for 160ms inspects it (flyout: the drawer slides the DetailCard out beside the panel;
+// split: the embedded card on the right follows). compact: list only.
 Item {
     id: view
-    property string machine: "ALL"
-    property bool showDetail: true
-    property bool reversed: false
-    property int selected: 0
+
+    required property string layoutMode          // flyout | split | compact
+    property int selectedIndex: 0
+    property var inspectedWorkspace: null
     signal jumped()
 
-    readonly property var shown: HerdrService.workspaces.filter(w => machine === "ALL" || w.machine.toUpperCase() === machine)
-    readonly property var current: shown.length ? shown[Math.min(selected, shown.length - 1)] : null
-    property var paragraphs: []
+    readonly property bool split: layoutMode === "split"
+    readonly property var groups: HerdrService.machineGroups || []
+    readonly property bool showHeaders: groups.length > 1
+    readonly property var flat: {
+        const out = []
+        for (const g of groups) for (const w of (g.workspaces || [])) out.push(w)
+        return out.length || groups.length ? out : (HerdrService.workspaces || [])
+    }
+    // the model is rebuilt every tick: always hand out the live copy of the inspected workspace
+    readonly property var activeWorkspace: {
+        if (!inspectedWorkspace) return null
+        for (const w of flat) if (w.id === inspectedWorkspace.id) return w
+        return null
+    }
+    readonly property var counts: [
+        { n: HerdrService.needsYouCount, t: qsTr("needs you"), c: Theme.signal },
+        { n: HerdrService.workingCount, t: qsTr("working"), c: Theme.nominal },
+        { n: HerdrService.doneCount || 0, t: qsTr("done"), c: Theme.muted }
+    ].filter(e => e.n > 0)
+    readonly property var offline: HerdrService.offlineMachines || []
+    readonly property real listW: split ? 270 : width
+    readonly property real naturalHeight: 24 + (HerdrService.errorMessage ? 20 : 0) + (offline.length ? 20 : 0)
+                                          + Math.max(listCol.implicitHeight, 44, split ? detail.implicitHeight - 24 : 0) + 4
+    property var pendingWorkspace: null
 
-    function move(d) { if (shown.length) selected = (selected + d + shown.length) % shown.length }
+    function indexOf(ws) { for (let i = 0; i < flat.length; i++) if (flat[i].id === ws.id) return i; return -1 }
+    function inspect(ws) {
+        if (!ws) return
+        inspectedWorkspace = ws
+        if (ws.top) HerdrService.requestTail(ws.top.address)
+    }
+    function move(d) {
+        if (!flat.length) return
+        selectedIndex = (selectedIndex + d + flat.length) % flat.length
+        inspect(flat[selectedIndex])
+    }
     function activate() {
-        if (!current) return
-        HerdrService.jumpToAgent(current.id, current.top.address)
+        const ws = flat[Math.min(selectedIndex, flat.length - 1)]
+        if (!ws || !ws.top) return
+        HerdrService.jumpToAgent(ws.top.rawSpaceId || ws.rawSpaceId, ws.top.address)
         view.jumped()
     }
-    function refreshDetail() {
-        if (!showDetail || !current) { paragraphs = []; return }
-        HerdrService.readAgentOutput(current.top.address, p => view.paragraphs = p)
+    // open straight onto the most urgent workspace: always in split, in flyout only when it is asking for you
+    function seed() {
+        if (inspectedWorkspace || !flat.length || layoutMode === "compact") return
+        const top = flat[0]
+        if (split || top.state === "needs" || top.state === "fault") { selectedIndex = 0; inspect(top) }
     }
-    // the model is rebuilt every tick; only a different agent should trigger a new read
-    readonly property string currentAddress: current ? current.top.address : ""
-    onCurrentAddressChanged: refreshDetail()
-    onShowDetailChanged: refreshDetail()
-    Component.onDestruction: HerdrService.cancelRead()
-    Timer { interval: 4000; repeat: true; running: view.visible && view.showDetail; onTriggered: view.refreshDetail() }
 
-    RowLayout {
-        anchors.fill: parent
-        spacing: 6
-        Column {
-            Layout.preferredWidth: view.showDetail ? 195 : parent.width
-            Layout.fillHeight: true
-            spacing: 3
-            HerdrLabel {
-                visible: view.shown.length === 0
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: HerdrService.available ? qsTr("No agents running. Start one in Herdr and it appears here.")
-                                             : qsTr("Herdr isn't running. Start herdr-app to see your agents.")
-                size: "sm"; strong: false; color: Theme.muted
-            }
+    onFlatChanged: seed()
+    onLayoutModeChanged: { if (layoutMode === "compact") inspectedWorkspace = null; else seed() }
+    Component.onCompleted: seed()
+    component Notice: RowLayout {
+        id: notice
+        property string text: ""
+        Layout.fillWidth: true
+        Layout.preferredHeight: 20
+        spacing: 7
+        HazardBar { variant: "warning"; Layout.preferredWidth: 22; Layout.preferredHeight: 6; stripeWidth: 3; stripeGap: 3 }
+        HerdrLabel { Layout.fillWidth: true; text: "[!] " + notice.text; size: "xs"; color: Theme.warning }
+    }
+    Timer { id: dwell; interval: 160; onTriggered: { view.selectedIndex = Math.max(0, view.indexOf(view.pendingWorkspace)); view.inspect(view.pendingWorkspace) } }
+
+    ColumnLayout {
+        width: view.listW
+        height: parent.height
+        spacing: 0
+
+        RowLayout {   // summary: only the counts that ask something of you; idle is left out
+            Layout.fillWidth: true
+            Layout.preferredHeight: 24
+            spacing: 14
             Repeater {
-                model: view.reversed ? view.shown.slice().reverse() : view.shown
-                delegate: Column {
-                    id: entry
+                model: view.counts
+                delegate: Row {
+                    id: cnt
                     required property var modelData
-                    required property int index
-                    readonly property int realIndex: view.reversed ? view.shown.length - 1 - index : index
-                    readonly property var prev: realIndex > 0 ? view.shown[realIndex - 1] : null
-                    width: parent.width
-                    spacing: 3
-                    HerdrLabel {
-                        visible: HerdrService.machines.length > 1 && (!entry.prev || entry.prev.machine !== entry.modelData.machine)
-                        text: entry.modelData.machine.toUpperCase()
-                        size: "xs"; color: Theme.muted
-                    }
-                    HerdrRow {
-                        width: parent.width
-                        workspace: entry.modelData
-                        selected: entry.realIndex === view.selected
-                        onHovered: view.selected = entry.realIndex
-                        onActivated: { view.selected = entry.realIndex; view.activate() }
-                    }
+                    spacing: 5
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: cnt.modelData.c }
+                    HerdrLabel { text: cnt.modelData.n; size: "sm" }
+                    HerdrLabel { text: cnt.modelData.t; size: "xs"; strong: false; color: Theme.textSecondary }
                 }
             }
+            HerdrLabel { visible: view.counts.length === 0; text: qsTr("Nothing running"); size: "xs"; strong: false; color: Theme.textSecondary }
+            Item { Layout.fillWidth: true }
         }
-        Rectangle { visible: view.showDetail; Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.hairline }
-        ColumnLayout {
-            visible: view.showDetail && view.current !== null
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+
+        Notice { visible: (HerdrService.errorMessage || "") !== ""; text: HerdrService.errorMessage || "" }
+        Notice {
+            visible: view.offline.length > 0
+            text: view.offline.join(", ") + qsTr(" offline — agents not counted")
+        }
+
+        Flickable {
+            id: flick
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 5
-            HerdrLabel { Layout.fillWidth: true; text: view.current ? view.current.top.address + " // " + view.current.name : "" }
-            HerdrLabel {
-                Layout.fillWidth: true
-                size: "xs"
-                readonly property var a: view.current ? view.current.top : null
-                text: !a ? "" : a.state === "needs" ? "[!] " + qsTr("NEEDS YOU") + " · " + HerdrService.fmtWait(a.waitS)
-                     : a.state === "fault" ? "[!] " + qsTr("ERROR") + " · " + HerdrService.fmtWait(a.waitS)
-                     : a.state.toUpperCase() + " · " + HerdrService.fmtWait(a.waitS)
-                color: !a ? Theme.muted : a.state === "needs" ? Theme.signal : a.state === "fault" ? Theme.warning
-                     : a.state === "working" ? Theme.nominal : Theme.muted
-            }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                Column {
-                    width: parent.width
-                    anchors.bottom: parent.bottom    // newest text stays visible
-                    spacing: 5
-                    Repeater {
-                        model: view.paragraphs
-                        delegate: HerdrLabel {
-                            required property string modelData
-                            required property int index
-                            width: parent.width
-                            text: modelData
-                            wrapMode: Text.Wrap
-                            elide: Text.ElideNone
-                            strong: false
-                            color: index === view.paragraphs.length - 1 ? Theme.text : Theme.textSecondary
+            Layout.topMargin: 4
+            contentHeight: listCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+                id: listCol
+                width: flick.width
+                Repeater {
+                    model: view.groups
+                    delegate: Column {
+                        id: sec
+                        required property var modelData
+                        width: listCol.width
+                        HerdrLabel {
+                            visible: view.showHeaders
+                            height: 20
+                            leftPadding: 4
+                            text: String(sec.modelData.name || sec.modelData.id || "").toUpperCase()
+                                  + (sec.modelData.hiddenIdleCount > 0 ? " · " + sec.modelData.hiddenIdleCount + qsTr(" idle") : "")
+                            size: "xs"; color: Theme.muted
+                            verticalAlignment: Text.AlignBottom
+                        }
+                        Repeater {
+                            model: sec.modelData.workspaces || []
+                            delegate: HerdrRow {
+                                required property var modelData
+                                width: sec.width
+                                workspace: modelData
+                                selected: view.activeWorkspace !== null && view.activeWorkspace.id === modelData.id
+                                onHovered: ws => { view.pendingWorkspace = ws; dwell.restart() }
+                                onActivated: ws => { view.selectedIndex = Math.max(0, view.indexOf(ws)); view.activate() }
+                            }
                         }
                     }
                 }
+                HerdrLabel {
+                    visible: view.flat.length === 0
+                    width: listCol.width
+                    height: 44
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: !HerdrService.available ? qsTr("Herdr isn't running. Start herdr-app to see your agents.")
+                        : (HerdrService.idleSpacesCount || 0) > 0 ? qsTr("Everything here is idle.") : qsTr("No agents running.")
+                    size: "sm"; strong: false; color: Theme.textSecondary
+                }
             }
-            HerdrLabel { text: qsTr("↵ JUMP · J/K MOVE · ESC"); size: "xs"; color: Theme.muted }
         }
+    }
+
+    Rectangle {
+        visible: view.split
+        x: view.listW + 8
+        width: 1
+        height: parent.height
+        color: Theme.hairline
+    }
+    HerdrDetailCard {
+        id: detail
+        visible: view.split && view.activeWorkspace !== null
+        x: view.listW + 9
+        width: parent.width - x
+        height: parent.height
+        embedded: true
+        workspace: view.activeWorkspace
+        onJumped: view.jumped()
     }
 }
