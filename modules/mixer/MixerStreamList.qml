@@ -116,7 +116,7 @@ Item {
 
                             TacticalToggle {
                                 label: ""
-                                offText: "MUT"
+                                labelOff: "MUT"
                                 checked: !streamCard.isMuted
                                 onToggled: () => AudioService.toggleNodeMute(streamCard.modelData)
                             }

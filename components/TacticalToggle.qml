@@ -9,8 +9,8 @@ Rectangle {
 
     property string label: ""
     property bool checked: false
-    property string onText: "ON"
-    property string offText: "OFF"
+    property string labelOn: "ON"
+    property string labelOff: "OFF"
     property bool autoToggle: false
     property bool interactive: true
     property int paddingX: 7
@@ -56,7 +56,7 @@ Rectangle {
 
             Text {
                 id: stateText
-                text: root.checked ? root.onText : root.offText
+                text: root.checked ? root.labelOn : root.labelOff
                 color: root.checked ? Theme.nominal : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeXs
