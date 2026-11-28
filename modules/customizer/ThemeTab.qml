@@ -66,4 +66,14 @@ ColumnLayout {
                            value: (ShellState.theme.hsl || {}).hue || 0; onMoved: v => ShellState.set("theme", "hsl.hue", v) }
         CustomizerChoice { text: "↺ RESET COLOR SHIFTS"; onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
     }
+
+    CustomizerCard {
+        title: "MOTION & ACCESSIBILITY"
+        badge: Theme.reducedMotion ? "REDUCED" : "NORMAL"
+        TacticalToggle {
+            label: "REDUCED MOTION"
+            checked: Theme.reducedMotion
+            onToggled: on => ShellState.set("theme", "reducedMotion", on)
+        }
+    }
 }
