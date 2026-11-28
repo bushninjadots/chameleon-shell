@@ -11,8 +11,9 @@ PanelWindow {
     id: insp
     readonly property var sel: Ui.selected
     readonly property bool isExpander: sel !== null && ShellState.isExpanderKey(sel.key)
-    property string inspTab: "surface"   // expander | surface | shape | colors
-    onSelChanged: if (sel !== null) inspTab = ShellState.isExpanderKey(sel.key) ? "expander" : "surface"
+    readonly property bool isHerdr: sel !== null && sel.key === "herdr"
+    property string inspTab: "surface"   // expander | herdr | surface | shape | colors
+    onSelChanged: if (sel !== null) inspTab = ShellState.isExpanderKey(sel.key) ? "expander" : sel.key === "herdr" ? "herdr" : "surface"
     visible: Ui.editMode && sel !== null
     screen: insp.editor.screenNow
     anchors { top: true; left: true }
@@ -129,11 +130,13 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
                     EditorChip { visible: insp.isExpander; text: "00 EXPANDER"; active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
+                    EditorChip { visible: insp.isHerdr; text: "00 HERDR"; active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
                     EditorChip { text: "01 SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
                     EditorChip { text: "02 SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
                     EditorChip { text: "03 COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
                 }
 
+                HerdrInspectorTab { visible: insp.isHerdr && insp.inspTab === "herdr"; Layout.fillWidth: true; mk: insp.mk; ov: insp.ov }
                 // TAB 0: EXPANDER CONFIG
                 ColumnLayout {
                     id: expTabCol
