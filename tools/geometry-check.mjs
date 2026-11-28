@@ -117,6 +117,43 @@ check("12 shallow wide slope (40 over 8)", W, Object.assign({ chamfer: 8, topNot
           return Math.abs(sl(p0) - sl(p1)) > 1e-6 ? `bevel slope ${sl(p1).toFixed(4)} ≠ rim slope ${sl(p0).toFixed(4)}` : null
       })
 
+// ── CHAM-27 frame tabs: absolute bays, never merged with each other ──
+const B = { Geometry: G }
+vm.runInNewContext(readFileSync(fileURLToPath(new URL("../modules/bar/BarGeometry.js", import.meta.url)), "utf8")
+    .replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/m, "") +
+    "\n;Object.assign(B, { frameMode, islandAttach, tabRestDepth, tabBay, metrics })", { B, Geometry: G, Math, Object, Number })
+const tabs3 = [B.tabBay(40, 200, 30, "chamfer"), B.tabBay(208, 400, 30, "round"), B.tabBay(408, 600, 30, "square")]
+check("13 three tabs 8px apart stay three bays", W, Object.assign({ chamfer: 17, topTabs: tabs3 }, bar),
+      (P, b) => bays(b) !== 3 ? `expected 3 separate tab bays, got ${bays(b)}` : null)
+check("14 tab shapes round/square/chamfer at grow 3.5", W, Object.assign({ chamfer: 8, topTabs: tabs3, bottomTabs: [B.tabBay(800, 1100, 22, "round")] }, bar))
+check("15 tab overlapping a notch is dropped", W, Object.assign({ chamfer: 8, topNotches: topN, topTabs: [B.tabBay(900, 1020, 30, "chamfer")] }, bar),
+      (P, b) => bays(b) !== 1 ? `expected the notch only, got ${bays(b)} bays` : null)
+check("16 deep tabs top + bottom in a short box never meet", [0, 0, 400, 80], { chamfer: 4, barX: 0, barW: 400,
+      topTabs: [B.tabBay(60, 340, 60, "round")], bottomTabs: [B.tabBay(60, 340, 60, "chamfer")] },
+      (P, b) => { const ys = b.map(p => p.y); const top = Math.max(...ys.filter(y => y < 40)), bot = Math.min(...ys.filter(y => y > 40)); return bot - top < 20 ? "tabs meet" : null })
+{
+    const errs = []
+    const eq = (got, want, what) => { if (got !== want) errs.push(`${what}: got ${got}, want ${want}`) }
+    eq(B.frameMode({}, 0, "top"), "none", "no bezel")
+    eq(B.frameMode({ mergeBarsWithBezel: true }, 10, "top"), "fused", "legacy merge true")
+    eq(B.frameMode({ mergeBarsWithBezel: false }, 10, "top"), "floating", "legacy merge false")
+    eq(B.frameMode({ mergeBarsWithBezel: false, frameModes: { top: "tabs" } }, 10, "top"), "tabs", "explicit mode wins")
+    eq(B.frameMode({ frameModes: { top: "bogus" } }, 10, "top"), "fused", "invalid mode falls back")
+    eq(B.islandAttach("tabs", {}), "tab", "tabs inherit")
+    eq(B.islandAttach("tabs", { frameAttach: "float" }), "float", "tabs → float")
+    eq(B.islandAttach("tabs", { frameAttach: "fused" }), "tab", "fused only exists in a fused bar")
+    eq(B.islandAttach("floating", { frameAttach: "tab" }), "tab", "floating → tab")
+    eq(B.islandAttach("fused", {}), "fused", "fused inherit")
+    eq(B.islandAttach("fused", { frameAttach: "float" }), "float", "fused → float keeps a chassis")
+    const top = { height: 30 }
+    eq(B.tabRestDepth(top, "top", "tabs", {}, {}), 30, "tab depth defaults to bar height")
+    eq(B.tabRestDepth(top, "top", "tabs", { tabDepth: 40 }, {}), 40, "global tab depth")
+    eq(B.tabRestDepth(top, "top", "floating", {}, { "top.right.net": { frameAttach: "tab", tabDepth: 46 } }), 46, "floating bar with one deep tab")
+    eq(B.tabRestDepth(top, "top", "fused", {}, { "bottom.left.x": { frameAttach: "tab" } }), 0, "other bar's override ignored")
+    fails += errs.length ? 1 : 0
+    console.log((errs.length ? "FAIL " : "ok   ") + "17 frame modes: legacy migration, island attach, resting depth" + (errs.length ? "\n       " + errs.join("\n       ") : ""))
+}
+
 // helpers produce well-formed paths
 const helpers = [G.railTicks(8, 1912, 60, 1020, 24, 4, 2, 4), G.stripTicks(40, 1880, 1, 24, 4, 2, 4, [[100, 300]]),
                  G.cornerCaps(...W, G.bezelCorner({ innerChamfer: 8 }, 1904, 1028), 10, 2),

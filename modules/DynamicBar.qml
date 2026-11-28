@@ -21,7 +21,12 @@ PanelWindow {
     readonly property bool isBottom: edge === "bottom"
     readonly property var cfg: ShellState.bar(barId)
     readonly property string outputName: screen ? screen.name : ""
-    readonly property bool bezelMerged: ShellState.bezelMerged
+    // CHAM-27 frame mode for this bar: fused | tabs | floating | none. "In frame" (fused, tabs) = no own chassis or zone.
+    readonly property string frameMode: ShellState.frameModeOf(barId)
+    readonly property bool bezelMerged: frameMode === "fused" || frameMode === "tabs"
+    readonly property real frameRim: isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop
+    readonly property real tabBase: BarGeometry.tabBaseDepth(cfg, isBottom, ShellState.bezelCfg)
+    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {})
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, ShellState.screenProfile(outputName), bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
     readonly property bool activeBar: barMetrics.active
@@ -36,7 +41,8 @@ PanelWindow {
     readonly property real barH: barMetrics.height
     readonly property var baseNotches: BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
-    readonly property real barExtent: BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {})
+    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}),
+                                               frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
     // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
     readonly property var revealCfg: cfg.reveal || ({})
     readonly property string revealMode: revealCfg.mode || "all"          // all | center | left | right | center-left | center-right | edges
@@ -410,7 +416,8 @@ PanelWindow {
         opacity: pinned ? 1.0 : win.revealFrac
         transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
         y: win.isBottom ? (win.height - height) : 0
-        height: win.barH + win.rawInset + ((win.centerFlush && name === "center" && win.nmBehavior !== "static") ? win.nmExtDepth : 0)
+        height: Math.max(win.barH + win.rawInset + ((win.centerFlush && name === "center" && win.nmBehavior !== "static") ? win.nmExtDepth : 0),
+                         win.frameReach > 0 ? win.frameRim + win.frameReach : 0)
         width: Math.max((clusters.length <= 1 ? (win.minW[name] || 0) : 0), clusterRow.implicitWidth, (!win.isBottom && Ui.editMode ? 72 : 0))
 
         HoverHandler {
@@ -444,7 +451,14 @@ PanelWindow {
                         if (win.attach === "flush") return "flush"
                         return "floating"
                     }
-                    readonly property bool dockedEdge: effAttach === "flush" || effAttach === "notch"
+                    // CHAM-27: tab = drawn by the bezel from the rim; float = own chassis (one gap below the rim in TABS)
+                    readonly property string frameAttach: BarGeometry.islandAttach(win.frameMode, ov)
+                    readonly property bool isTab: frameAttach === "tab"
+                    readonly property bool hangsBelowRim: frameAttach === "float" && win.frameMode === "tabs"
+                    readonly property real tabRest: isTab ? BarGeometry.numberOr(ov.tabDepth, win.tabBase) : 0
+                    readonly property real frameY: isTab ? win.frameRim + Math.max(0, (tabRest - win.barH) / 2)
+                                                  : hangsBelowRim ? win.frameRim + win.rawInset : -1
+                    readonly property bool dockedEdge: (effAttach === "flush" || effAttach === "notch") && !hangsBelowRim
                     readonly property bool isNotch: effAttach === "notch"
                     readonly property real liveNotchExtra: {
                         if (!isNotch) return 0
@@ -462,8 +476,8 @@ PanelWindow {
                     barId: win.barId
                     moduleKey: isSplit ? splitMk : ""
                     height: isNotch ? (win.barH + liveNotchExtra) : win.barH
-                    y: win.isBottom
-                        ? (dockedEdge ? (strip.height - height) : (strip.height - height - win.rawInset))
+                    y: frameY >= 0 ? (win.isBottom ? strip.height - height - frameY : frameY)
+                        : win.isBottom ? (dockedEdge ? (strip.height - height) : (strip.height - height - win.rawInset))
                         : (dockedEdge ? 0 : win.rawInset)
                     width: Math.max(
                         (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
@@ -475,10 +489,16 @@ PanelWindow {
                     chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                            ? Math.max(10, inh("chamferSize", 0))
                            : inh("chamferSize", 0)
-                    fillMode: (win.bezelMerged || (!isSplit && win.shape === "frameless")) ? "none"
-                            : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
-                    borderMode: (win.bezelMerged || (!isSplit && win.shape === "frameless")) ? "none"
-                              : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
+                    readonly property bool chassisless: isTab || (win.bezelMerged && frameAttach !== "float") || (!isSplit && win.shape === "frameless")
+                    fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
+                    borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
+
+                    FrameTabReporter {
+                        barKey: win.outputName + ":" + win.barId; ov: cl.ov; eventPeek: win.notchEventPeek
+                        partId: strip.name + ":" + (cl.isSplit ? cl.splitKey : (cl.modelData ? cl.modelData.keys.join(",") : ""))
+                        active: cl.isTab && strip.visible && cl.visible; restDepth: cl.tabRest
+                        x0: strip.x + clusterRow.x + cl.x - 6; x1: strip.x + clusterRow.x + cl.x + cl.width + 6
+                    }
 
                     HoverHandler {
                         enabled: cl.isNotch && win.nmBehavior !== "static"
@@ -522,7 +542,7 @@ PanelWindow {
             }
         }
     }
-    readonly property real stripInset: bezelMerged ? ShellState.bezelBarX : inset
+    readonly property real stripInset: frameMode === "tabs" ? ShellState.bezelBarX + 24 : bezelMerged ? ShellState.bezelBarX : inset  // tabs clear the corner reach
     SectionStrip { id: leftBox; name: "left"; x: win.stripInset }
     SectionStrip { id: centerBox; name: "center"; x: Math.round((win.width - width) / 2) }
     SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.stripInset - width) }
@@ -536,11 +556,15 @@ PanelWindow {
         barId: win.barId
         x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset)
         height: win.barH + win.notchDepth
-        y: win.isBottom
-            ? (dockedEdge ? (win.height - height) : (win.height - height - win.inset))
+        y: win.frameMode === "tabs" ? (win.isBottom ? win.height - height - win.frameRim : win.frameRim)
+            : win.isBottom ? (dockedEdge ? (win.height - height) : (win.height - height - win.inset))
             : (dockedEdge ? 0 : win.inset)
         width: win.width - x * 2
         notches: win.notchList
+        FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
+            barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: win.tabBase
+            active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width
+        }
         corners: dockedEdge ? win.flatEdgeCorners : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid")

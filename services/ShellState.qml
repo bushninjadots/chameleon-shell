@@ -52,7 +52,11 @@ Singleton {
         if (b.width !== undefined && Number(b.width) > 0) return Math.max(2, Math.min(24, Number(b.width)))
         return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
     }
-    readonly property bool bezelMerged: bezelWidth > 0 && bezelCfg.mergeBarsWithBezel !== false
+    // frame modes (CHAM-27): fused | tabs | floating per bar — see BarGeometry.frameMode
+    function frameModeOf(id) { return BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
+    function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }
+    readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
+    function frameTabRestDepth(id) { return bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
     readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0
     readonly property real bezelInnerGap: Math.max(0, Math.min(32, BarGeometry.numberOr(bezelCfg.innerGap, 6)))
     readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
@@ -80,22 +84,23 @@ Singleton {
                  bottom: Math.max(bezelCutBottom, bezelRimBottom + c) + s, left: side }
     }
     // notches the merged bars draw (DynamicBar.baseNotches); the bezel extrudes them out of its cutout rim
-    readonly property var bezelTopNotches: bezelMerged ? barNotches("top").filter(n => n.edge === "bottom") : []
-    readonly property var bezelBottomNotches: bezelMerged ? barNotches("bottom") : []
+    readonly property var bezelTopNotches: frameModeOf("top") === "fused" ? barNotches("top").filter(n => n.edge === "bottom") : []
+    readonly property var bezelBottomNotches: frameModeOf("bottom") === "fused" ? barNotches("bottom") : []
     readonly property real bezelTopNotchDepth: bezelTopNotches.reduce((m, n) => n.width > 0 ? Math.max(m, n.depth) : m, 0)
     readonly property real bezelBottomNotchDepth: bezelBottomNotches.reduce((m, n) => n.width > 0 ? Math.max(m, n.depth) : m, 0)
     // The merged rim follows the painted body. Its cut additionally clears the base bays.
     readonly property real bezelRimTop: bezelRim("top")
     readonly property real bezelRimBottom: bezelRim("bottom")
-    readonly property real bezelCutTop: bezelRimTop + bezelTopNotchDepth
-    readonly property real bezelCutBottom: bezelRimBottom + bezelBottomNotchDepth
+    readonly property real bezelCutTop: bezelRimTop + Math.max(bezelTopNotchDepth, frameTabRestDepth("top"))
+    readonly property real bezelCutBottom: bezelRimBottom + Math.max(bezelBottomNotchDepth, frameTabRestDepth("bottom"))
     function bezelRim(id) {
-        const metrics = BarGeometry.metrics(bar(id), id === "bottom", {}, bezelMerged)
-        return !metrics.active ? bezelWidth : bezelMerged ? Math.max(bezelWidth, metrics.height) : Math.min(bezelWidth, 4)
+        const mode = frameModeOf(id), metrics = BarGeometry.metrics(bar(id), id === "bottom", {}, barInFrame(id))
+        if (!metrics.active || mode === "tabs") return bezelWidth
+        return mode === "fused" ? Math.max(bezelWidth, metrics.height) : Math.min(bezelWidth, 4)
     }
     function barNotches(id) {
         const cfg = bar(id), bottom = id === "bottom"
-        return BarGeometry.notches(cfg, bottom, BarGeometry.metrics(cfg, bottom, {}, bezelMerged))
+        return BarGeometry.notches(cfg, bottom, BarGeometry.metrics(cfg, bottom, {}, barInFrame(id)))
     }
     // Retain the legacy configured-list depth for callers.
     function reservedNotchDepth(id) {
@@ -105,7 +110,7 @@ Singleton {
     }
     function barExclusiveExtent(id, outputName) {
         const cfg = bar(id)
-        if (bezelMerged || cfg.exclusiveZone === false) return 0
+        if (barInFrame(id) || cfg.exclusiveZone === false) return 0
         return BarGeometry.extent(cfg, id, BarGeometry.metrics(cfg, id === "bottom", screenProfile(outputName), false), layout.moduleOverrides || {})
     }
 
@@ -114,7 +119,7 @@ Singleton {
         const b = bar("top")
         if (b.enabled === false) return 0
         const sh = b.shape || "islands"
-        const att = bezelMerged ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
+        const att = barInFrame("top") ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
         const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
         const topG = att === "flush" ? 0 : gap
         const h = Number(b.height) || 30
@@ -128,7 +133,7 @@ Singleton {
         if (b.enabled === false || mode === "off") return 0
         if (mode === "ruler") return Math.round(Number(b.height) > 0 ? Math.min(28, Number(b.height)) : 22)
         const sh = mode === "dock" ? "full" : mode === "notched" ? "notch" : (b.shape || "islands")
-        const att = bezelMerged ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
+        const att = barInFrame("bottom") ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
         const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
         const botG = att === "flush" ? 0 : gap
         const defH = mode === "dock" ? 36 : 32

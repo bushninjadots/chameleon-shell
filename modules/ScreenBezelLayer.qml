@@ -38,13 +38,19 @@ PanelWindow {
     // merged notched bars: notch pos/width are relative to DynamicBar's bar box
     readonly property real barX: ShellState.bezelBarX !== undefined ? Number(ShellState.bezelBarX) : (bw + 2)
     readonly property var corner: G.bezelCorner({ innerChamfer: innerCh, innerRadius: innerR }, iw, ih)
+    // CHAM-27 TAB islands this screen's bars report (absolute x); extruded from the rim, one outline with it
+    readonly property string outputName: screen ? screen.name : ""
+    readonly property var topTabs: Ui.frameTabs[outputName + ":top"] || []
+    readonly property var bottomTabs: Ui.frameTabs[outputName + ":bottom"] || []
+    readonly property bool hasTabs: topTabs.length > 0 || bottomTabs.length > 0
 
     function cut(grow) {
         return G.cutoutPath(x0, y0, x1, y1, {
             radius: corner.radius, chamfer: corner.chamfer, grow: grow,
             shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
             barX: barX, barW: width - barX * 2,
-            topNotches: ShellState.bezelTopNotches, bottomNotches: ShellState.bezelBottomNotches
+            topNotches: ShellState.bezelTopNotches, bottomNotches: ShellState.bezelBottomNotches,
+            topTabs: topTabs, bottomTabs: bottomTabs
         })
     }
 
@@ -63,8 +69,8 @@ PanelWindow {
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bezel"
-    // merged: sit under the bars (Top) so their modules draw on the frame; windows stay inside via gaps_out
-    WlrLayershell.layer: merged ? WlrLayer.Bottom : WlrLayer.Top
+    // in-frame bars or any tab: sit under the bars (Top) so their modules draw on the frame; windows stay inside via gaps_out
+    WlrLayershell.layer: merged || hasTabs ? WlrLayer.Bottom : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
 
