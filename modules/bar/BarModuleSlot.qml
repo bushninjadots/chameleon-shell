@@ -24,7 +24,7 @@ Item {
     readonly property real handleW: !win.isBottom && Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === moduleKey && Ui.selected.barId === win.barId
     opacity: win.dragKey === key ? 0.35 : 1
-    implicitWidth: (loader.item ? loader.item.implicitWidth : 0) + pad * 2 + handleW
+    implicitWidth: (loader.item ? loader.item.implicitWidth : (failTag.visible ? failTag.implicitWidth : 0)) + pad * 2 + handleW
     implicitHeight: modNotch ? (win.barH + win.rawInset) : Math.max(20, (loader.item ? loader.item.implicitHeight : 0) + (boxed ? 6 : 0))
         AdaptiveContainer {
             visible: slot.boxed
@@ -55,7 +55,7 @@ Item {
             x: slot.pad + slot.handleW
             anchors.verticalCenter: parent.verticalCenter
             source: slot.win.resolveModuleSource(slot.key)
-            onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key)
+            onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key, String(source))
             onLoaded: {
                 item.bar = win
                 item.barId = slot.win.barId
@@ -65,6 +65,15 @@ Item {
                 item.textRole = Qt.binding(() => slot.ov.textColor || "")
                 item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
             }
+        }
+        // failed module stays visible as a warning tag instead of silently vanishing (DESIGN: warning = amber + [!])
+        Text {
+            id: failTag
+            visible: loader.status === Loader.Error
+            x: slot.pad + slot.handleW
+            anchors.verticalCenter: parent.verticalCenter
+            text: "[!] " + slot.key.toUpperCase()
+            color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
         HoverHandler {
@@ -97,4 +106,3 @@ Item {
             }
         }
     }
-}

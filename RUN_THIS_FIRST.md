@@ -7,21 +7,21 @@
 
 ## Phase 1 — Safe Backup & Deployment to `~/.config/quickshell/chameleon`
 
-1. **Preserve Live User State:**
-   Before modifying `~/.config/quickshell/chameleon`, back up any existing runtime state files so the user's saved theme, layout, or launcher history are never lost:
+1. **Preserve Live User State (one timestamp, one folder):**
    ```bash
-   mkdir -p /tmp/chameleon-backup-$(date +%s)
-   cp -rn ~/.config/quickshell/chameleon/state /tmp/chameleon-backup-$(date +%s)/ 2>/dev/null || true
+   BK="$HOME/.local/state/chameleon-backup-$(date +%Y%m%d-%H%M%S)"
+   mkdir -p "$BK" && cp -a ~/.config/quickshell/chameleon/state "$BK"/ 2>/dev/null || true
    ```
-2. **Sync All Refactored Files Into `~/.config/quickshell/chameleon`:**
-   Copy/rsync the entire contents of this unpacked `chameleon-shell-main/` directory into `~/.config/quickshell/chameleon/` (preserving the user's existing `state/*.json` files):
+   (The old snippet called `date +%s` twice, so the copy could target a folder that was never created, and `/tmp` is wiped on reboot.)
+2. **Deploy through git, not rsync:** `~/.config/quickshell/chameleon` is the git checkout and `state/*.json` is gitignored, so state is never touched.
    ```bash
-   rsync -av --exclude='state/' ./ ~/.config/quickshell/chameleon/
+   cd ~/.config/quickshell/chameleon
+   git status --short            # must be clean; commit or stash local edits first
+   git switch -c refactor/zip-waves
+   git am ~/Downloads/chameleon-zip-waves.mbox      # 2 commits: zip as delivered + load-blocker fixes
    ```
-3. **Set Executable Permissions on All `tools/` Scripts:**
-   ```bash
-   chmod +x ~/.config/quickshell/chameleon/tools/*.sh ~/.config/quickshell/chameleon/tools/*.py
-   ```
+   Rollback is `git switch main` and a shell restart.
+3. **Executable bits** are committed in git (`tools/*.sh`, `tools/*.py`); only re-run `chmod +x tools/*.sh tools/*.py` if a checkout lost them.
 
 ---
 
@@ -77,3 +77,14 @@
 - **Eliminated Remaining `sh -c` Pipelines:** Extracted `SystemStats.qml` hwmon probe and `WeatherService.qml` Open-Meteo fetch into `tools/hwmon-probe.sh` and `tools/weather-fetch.sh`, and converted `lock/shell.qml` to a direct argument array.
 - **WCAG Contrast Upgrade (`Theme.muted` → `Theme.textSecondary`):** Promoted interactive chips, close buttons, and secondary action labels in `Launcher.qml`, `LiveBarEditor.qml`, `ConnectionsDrawer.qml`, `NotificationsDrawer.qml`, `TacticalIsland.qml`, and `PowerMenu.qml` from passive muted gray (`~4.3:1`) to `Theme.textSecondary` (`~9.8:1`).
 - **Reduced-Motion Parity (`Theme.animMs`):** Added `Theme.reducedMotion` and `Theme.animMs(ms)` in `services/Theme.qml` and wired all 11 animated QML components/modules (`AdaptiveContainer`, `SegmentedMeter`, `TacticalToggle`, `CornerArcWidget`, `DecalLayer`, `DynamicBar`, `HudFramesLayer`, `WallpaperSwitcher`, `WindowFocusOverlay`, `ExpanderModule`, `WorkspacesModule`) to respect reduced-motion preferences with `Easing.OutCubic`.
+
+### Wave 5 — Load-Blocker Fixes & Contract Gaps (reviewed against live `def7172`)
+- **Fixed 5 files that did not parse** (the bar, radial hub and customizer could not load): stray closing braces in `modules/bar/BarModuleSlot.qml`, `modules/bar/BarRulerOverlay.qml`, `modules/customizer/ModuleListCard.qml`, `modules/radial/RadialCalloutOverlay.qml`; the quadrant-tab `Repeater` was split across `RadialHub.qml` and `RadialCalloutOverlay.qml` and is now whole in the overlay.
+- **Fixed wrong relative imports** in `modules/radial/*.qml` (`../components/radial/` → `../../components/radial/`).
+- **Removed the last `bash -c`** (`AudioService` cava): static `tools/cava-raw.conf` passed with `cava -p`.
+- **`tools/hypr-query.sh`** always emits `\n---\n` between `hyprctl -j` outputs, so `split("\n---\n")` in `Hypr.qml` / `RuntimeCustomizer.qml` cannot collapse when a JSON block lacks a trailing newline.
+- **One tool path convention:** `SystemStats` and `WeatherService` use `Quickshell.shellDir + "/tools/…"` like every other service.
+- **Lock follows the live theme:** `lock/shell.qml` reads `state/theme.json` relative to its own folder and applies Matugen colors when `theme.source === "matugen"`; `tools/lock.sh` resolves `lock/shell.qml` from its own location instead of a hardcoded `~/.config` path.
+- **Failed bar modules stay visible** as an amber `[!] KEY` tag instead of vanishing; the warning log now names the source file.
+- Parse-checked every QML file (`qmlformat`), every shell script (`bash -n`) and every Python tool (`py_compile`).
+

@@ -17,7 +17,7 @@ Singleton {
     property string _tempPath: ""
     Process {
         running: true
-        command: [Qt.resolvedUrl("../tools/hwmon-probe.sh").toString().replace(/^file:\/\//, "")]
+        command: [Quickshell.shellDir + "/tools/hwmon-probe.sh"]
         stdout: StdioCollector { onStreamFinished: root._tempPath = text.trim() }
     }
     FileView {

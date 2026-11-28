@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
-import "../components/radial/polarMath.mjs" as PM
-import "../components/radial/polarMotion.mjs" as PMot
+import "../../components/radial/polarMath.mjs" as PM
+import "../../components/radial/polarMotion.mjs" as PMot
 
 Item {
     id: overlay
@@ -14,6 +14,8 @@ Item {
         color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures
         font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.4
     }
+            Repeater {
+                model: 4
                 Item {
                     id: qHint
                     required property int index
@@ -283,4 +285,3 @@ Item {
                 }
             }
         }
-}

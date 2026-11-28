@@ -124,10 +124,7 @@ Singleton {
     Process {
         id: cavaProc
         running: root.spectrumActive
-        command: [
-            "bash", "-c",
-            "exec cava -p <(printf '[general]\\nbars = 32\\nframerate = 30\\nautosens = 1\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\n')"
-        ]
+        command: ["cava", "-p", Quickshell.shellDir + "/tools/cava-raw.conf"]   // keep bars = spectrumBins
         stdout: SplitParser {
             onRead: (line) => {
                 const raw = line.trim()

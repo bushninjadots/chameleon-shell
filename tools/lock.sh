@@ -8,7 +8,8 @@
 # Engine: settings.json lock.engine = "hyprlock" → hyprlock only.
 # Emergency from a TTY (Ctrl+Alt+F3): pkill -f "chameleon/lock/shell.qml" → hyprlock appears.
 set -u
-QML="$HOME/.config/quickshell/chameleon/lock/shell.qml"
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"   # shell root, wherever it is installed
+QML="$ROOT/lock/shell.qml"
 S="$HOME/.config/hypr/scripts"
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 pidof hyprlock >/dev/null && exit 0

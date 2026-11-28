@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import qs.services
-import "../components/radial/polarMath.mjs" as PM
+import "../../components/radial/polarMath.mjs" as PM
 
 Item {
     id: backdrop

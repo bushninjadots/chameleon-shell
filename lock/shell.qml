@@ -25,14 +25,29 @@ ShellRoot {
     property bool reducedMotion: false
     property var tok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
                          textPrimary: "#F2F2F0", textMuted: "#7A7E85", accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800" })
+    // state lives next to lock/ (shell root/state), wherever the shell is installed
+    property string matugenPath: ""
     FileView {
-        path: Quickshell.env("HOME") + "/.config/quickshell/chameleon/state/theme.json"
+        path: Quickshell.shellDir + "/../state/theme.json"
         printErrors: false
         onLoaded: {
             try {
                 const j = JSON.parse(text())
                 if (j.tokens) root.tok = Object.assign({}, root.tok, j.tokens)
                 root.reducedMotion = Boolean(j.reducedMotion)
+                root.matugenPath = j.source === "matugen" ? String(j.matugenPath || "").replace(/^~/, Quickshell.env("HOME")) : ""
+            } catch (e) {}
+        }
+    }
+    // matugen mode: same token names as Theme.pick() (top level or under .colors)
+    FileView {
+        path: root.matugenPath
+        printErrors: false
+        onLoaded: {
+            try {
+                const m = JSON.parse(text()), src = m.colors || m, over = {}
+                for (const k in root.tok) if (src[k] || m[k]) over[k] = m[k] || src[k]
+                root.tok = Object.assign({}, root.tok, over)
             } catch (e) {}
         }
     }

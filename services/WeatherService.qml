@@ -83,7 +83,7 @@ Singleton {
         const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
             + "&current=temperature_2m,weather_code,wind_speed_10m,precipitation"
             + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
-        const script = Qt.resolvedUrl("../tools/weather-fetch.sh").toString().replace(/^file:\/\//, "")
+        const script = Quickshell.shellDir + "/tools/weather-fetch.sh"
         fetchProc.command = [script, url, cachePath]
         fetchProc.running = true
     }

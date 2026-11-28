@@ -5,12 +5,10 @@ for h in /sys/class/hwmon/hwmon*; do
   case "$(cat "$h/name")" in
     k10temp|coretemp|zenpower)
       if [ -r "$h/temp1_input" ]; then
-        printf '%s
-' "$h/temp1_input"
+        printf '%s\n' "$h/temp1_input"
         exit 0
       fi
       ;;
   esac
 done
-printf '%s
-' "/sys/class/thermal/thermal_zone0/temp"
+printf '%s\n' "/sys/class/thermal/thermal_zone0/temp"

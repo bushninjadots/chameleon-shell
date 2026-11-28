@@ -733,9 +733,7 @@ Scope {
                 }
             }
 
-            // Compact Inactive Quadrant Sector Tabs (3 × 70°)
-            Repeater {
-                model: 4
+            // Compact Inactive Quadrant Sector Tabs (3 × 70°) + callouts → modules/radial/RadialCalloutOverlay.qml
             RadialCalloutOverlay { root: root; animTimer: animTimer }
         }
     }
