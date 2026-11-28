@@ -16,6 +16,8 @@ Singleton {
     property int users: 0
     readonly property bool active: users > 0
     readonly property int tickMs: 3000
+    readonly property string execPath: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("HOME") + "/.cargo/bin:" + (Quickshell.env("PATH") || "/usr/local/bin:/usr/bin")
+    function cmd(bin, args) { return ["/usr/bin/env", "PATH=" + execPath, bin].concat(args || []) }
 
     // ── public state ──
     property bool available: false
@@ -104,15 +106,15 @@ Singleton {
     function readAgentOutput(address, cb) {
         readCb = cb
         if (readProc.running) { readPending = address; return }
-        readProc.command = ["hc", "read", String(address)]
+        readProc.command = root.cmd("hc", ["read", String(address)])
         readProc.running = true
     }
 
     function cancelRead() { readCb = null; readPending = "" }
 
     function jumpToAgent(spaceId, address) {
-        if (spaceId) Quickshell.execDetached(["herdr-app", "do", "space.select", "--id", String(spaceId)])
-        if (address) Quickshell.execDetached(["herdr-app", "do", "pane.focus", "--terminal", String(address)])
+        if (spaceId) Quickshell.execDetached(root.cmd("herdr-app", ["do", "space.select", "--id", String(spaceId)]))
+        if (address) Quickshell.execDetached(root.cmd("herdr-app", ["do", "pane.focus", "--terminal", String(address)]))
         const w = (Hypr.clients || []).find(c => c.class === "herdr-app")
         if (!w) return
         if (Hypr.lua) Hyprland.dispatch('hl.dsp.focus({ window = "address:' + w.address + '" })')
@@ -122,7 +124,7 @@ Singleton {
     // ── processes ──
     Process {
         id: eventsProc
-        command: ["hc", "events", "--json"]
+        command: root.cmd("hc", ["events", "--json"])
         running: root.active && root.streamOn
         stdout: SplitParser {
             onRead: line => {
@@ -146,7 +148,7 @@ Singleton {
 
     Process {
         id: lsProc
-        command: ["herdr-app", "ls"]
+        command: root.cmd("herdr-app", ["ls"])
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = HP.layout(text)
@@ -156,7 +158,7 @@ Singleton {
     }
     Process {
         id: statusProc
-        command: ["herdr-app", "status"]
+        command: root.cmd("herdr-app", ["status"])
         stdout: StdioCollector { onStreamFinished: root.foc = HP.focus(text) }
     }
     Process {

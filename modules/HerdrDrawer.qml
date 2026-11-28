@@ -61,8 +61,8 @@ PopupWindow {
     color: "transparent"
     visible: true
     anchor.window: bar
-    anchor.rect.x: x0
-    anchor.rect.y: flip ? host.T - ph + topPad : host.T - topPad
+    anchor.rect.x: Math.round(x0)
+    anchor.rect.y: Math.round(flip ? host.T - ph + topPad : host.T - topPad)
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
