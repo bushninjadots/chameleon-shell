@@ -142,6 +142,7 @@ Item {
                                 required property var modelData
                                 width: sec.width
                                 workspace: modelData
+                                compact: view.layoutMode === "compact"
                                 selected: view.activeWorkspace !== null && view.activeWorkspace.id === modelData.id
                                 onHovered: ws => { view.pendingWorkspace = ws; dwell.restart() }
                                 onActivated: ws => { view.selectedIndex = Math.max(0, view.indexOf(ws)); view.activate() }

@@ -9,6 +9,7 @@ Item {
 
     required property var workspace
     property bool selected: false
+    property bool compact: false
     signal hovered(var ws)
     signal activated(var ws)
 
@@ -22,7 +23,7 @@ Item {
 
     function inkOf(s) { return s === "needs" ? Theme.signal : s === "fault" ? Theme.warning : s === "working" ? Theme.nominal : Theme.muted }
 
-    implicitHeight: 38
+    implicitHeight: compact ? 22 : 38
     Accessible.role: Accessible.ListItem
     Accessible.name: qsTr("%1, %2").arg(workspace.name).arg(stateLabel)
 
@@ -51,12 +52,13 @@ Item {
         spacing: 2
         HerdrLabel {
             width: parent.width
-            text: row.workspace.name || ""
+            text: row.compact && row.lead.address ? (row.workspace.name || "") + " · " + row.lead.address : row.workspace.name || ""
             size: "sm"
             color: row.quiet ? Theme.textSecondary : Theme.text
         }
         HerdrLabel {
             width: parent.width
+            visible: !row.compact
             text: row.lead.title || ((row.lead.appName || row.lead.app || "") + " · " + row.stateLabel)
             size: "xs"
             strong: false
@@ -91,7 +93,7 @@ Item {
         }
         HerdrLabel {
             anchors.verticalCenter: parent.verticalCenter
-            text: row.lead.ageText || ""
+            text: row.st === "needs" || row.st === "fault" ? HerdrService.fmtWait(row.lead.waitS || 0) : row.lead.ageText || ""
             size: "xs"
             horizontalAlignment: Text.AlignRight
             color: row.st === "needs" ? Theme.signal : Theme.muted

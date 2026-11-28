@@ -28,9 +28,9 @@ PopupWindow {
     property string traceSpace: ""
 
     // primary panel
-    readonly property real dw: tab === 1 ? 610 : layoutName === "split" ? 590 : layoutName === "compact" ? 310 : 340
+    readonly property real dw: tab === 1 ? 610 : layoutName === "split" ? 590 : layoutName === "compact" ? 380 : 340
     readonly property real viewNat: tab === 1 ? traceView.naturalHeight : wsView.naturalHeight
-    readonly property real dd: Math.round(Math.min(460, Math.max(layoutName === "compact" ? 150 : 190, viewNat + 66)))
+    readonly property real dd: Math.round(Math.min(tab === 0 && layoutName === "compact" ? 210 : 460, Math.max(layoutName === "compact" ? 150 : 190, viewNat + 66)))
     readonly property var st: Geom.style(kind, host.radius || 8, host.chamfer, host.bezelChamfer)
     readonly property real edgeMin: (kind === "ruler" || kind === "bezel" || host.x1 <= 0) ? 0 : host.inset
     readonly property real dx1: {   // centred on the module, kept on screen, snapped flush to a near host edge
@@ -248,6 +248,7 @@ PopupWindow {
         }
 
         HoverHandler { onHoveredChanged: pop.module.hoverDrawer = hovered }
+        TapHandler { onTapped: if (pop.module.isOpen && !pop.module.pinned) pop.module.pinned = true }
         focus: true
         Keys.onPressed: event => {
             const k = event.key
