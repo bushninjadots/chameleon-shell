@@ -1,0 +1,221 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+
+Item {
+    required property var drawer
+    Layout.fillWidth: true
+    implicitHeight: NetworkService.wifiOn
+                  ? Math.min(184, Math.max(32, wifiListCol.implicitHeight + 6))
+                  : 28
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.base
+        border.width: 1
+        border.color: Theme.hairline
+    }
+
+    CornerBrackets {
+        visible: drawer.cockpit
+        anchors.fill: parent
+        bracketSize: 5
+        strokeWidth: 1
+        chamfer: 0
+    }
+
+    ConnLabel {
+        visible: !NetworkService.wifiOn || NetworkService.networks.length === 0
+        anchors.centerIn: parent
+        text: !NetworkService.wifiOn
+            ? "WI-FI DISABLED"
+            : (NetworkService.scanning ? "SCANNING..." : "NO NETWORKS")
+        color: Theme.muted
+        font.pixelSize: Theme.sizeXs
+        font.weight: Font.Medium
+    }
+
+    Flickable {
+        visible: NetworkService.wifiOn && NetworkService.networks.length > 0
+        anchors.fill: parent
+        anchors.margins: 3
+        contentHeight: wifiListCol.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        Column {
+            id: wifiListCol
+            width: parent.width
+            spacing: 2
+
+            Repeater {
+                model: NetworkService.networks
+
+                Column {
+                    id: netEntry
+                    required property var modelData
+                    required property int index
+                    readonly property bool isPromptOpen: drawer.pwTargetSsid === modelData.ssid
+                    readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
+                    width: wifiListCol.width
+                    spacing: 2
+
+                    Rectangle {
+                        width: parent.width
+                        height: 24
+                        color: netEntry.modelData.active
+                             ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
+                             : (netMouse.containsMouse ? Theme.surface : "transparent")
+                        border.width: netEntry.modelData.active || netEntry.isPromptOpen ? 1 : 0
+                        border.color: netEntry.modelData.active ? Theme.nominal : Theme.signal
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            spacing: 6
+
+                            ConnSignalBars {
+                                strength: netEntry.modelData.signal
+                                active: netEntry.modelData.active
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+
+                            ConnLabel {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: netEntry.modelData.ssid
+                                color: netEntry.modelData.active ? Theme.nominal : Theme.text
+                                font.pixelSize: Theme.sizeSm
+                                font.weight: netEntry.modelData.active ? Font.Bold : Font.Medium
+                            }
+
+                            ConnLabel {
+                                visible: netEntry.modelData.secured && !netEntry.modelData.active
+                                text: netEntry.modelData.saved ? "SAVED" : "LOCK"
+                                color: Theme.muted
+                                font.pixelSize: Theme.sizeXs
+                                font.weight: Font.Medium
+                            }
+
+                            ConnLabel {
+                                text: netEntry.isBusy
+                                    ? "..."
+                                    : (netEntry.modelData.active ? "LINKED" : (netEntry.modelData.signal + "%"))
+                                color: netEntry.isBusy
+                                     ? Theme.signal
+                                     : (netEntry.modelData.active ? Theme.nominal : Theme.muted)
+                                font.pixelSize: Theme.sizeXs
+                            }
+                        }
+
+                        MouseArea {
+                            id: netMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const n = netEntry.modelData
+                                if (n.active) {
+                                    drawer.pwTargetSsid = ""
+                                    NetworkService.disconnectWifi()
+                                } else if (n.secured && !n.saved) {
+                                    drawer.pwTargetSsid = (drawer.pwTargetSsid === n.ssid) ? "" : n.ssid
+                                } else {
+                                    drawer.pwTargetSsid = ""
+                                    NetworkService.connect(n.ssid, "")
+                                }
+                            }
+                        }
+                    }
+
+                    // Inline password prompt
+                    Rectangle {
+                        visible: netEntry.isPromptOpen
+                        width: parent.width
+                        height: 26
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.signal
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 3
+                            spacing: 4
+
+                            TextInput {
+                                id: pwInput
+                                Layout.fillWidth: true
+                                color: Theme.text
+                                selectionColor: Theme.signal
+                                selectedTextColor: Theme.base
+                                font.family: Theme.font
+                                font.pixelSize: Theme.sizeSm
+                                echoMode: TextInput.Password
+                                clip: true
+                                focus: netEntry.isPromptOpen
+                                onVisibleChanged: {
+                                    if (visible) { text = ""; forceActiveFocus() }
+                                }
+                                Keys.onReturnPressed: {
+                                    if (text.length > 0) {
+                                        const pw = text
+                                        drawer.pwTargetSsid = ""
+                                        NetworkService.connect(netEntry.modelData.ssid, pw)
+                                    }
+                                }
+                                Keys.onEscapePressed: drawer.pwTargetSsid = ""
+
+                                Text {
+                                    visible: pwInput.text.length === 0
+                                    text: "PASSPHRASE..."
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.sizeXs
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            Rectangle {
+                                implicitWidth: 48
+                                implicitHeight: 18
+                                color: Theme.signal
+                                ConnLabel { anchors.centerIn: parent; text: "JOIN"; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (pwInput.text.length > 0) {
+                                            const pw = pwInput.text
+                                            drawer.pwTargetSsid = ""
+                                            NetworkService.connect(netEntry.modelData.ssid, pw)
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                implicitWidth: 18
+                                implicitHeight: 18
+                                color: "transparent"
+                                border.width: 1
+                                border.color: Theme.hairline
+                                ConnLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: drawer.pwTargetSsid = ""
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

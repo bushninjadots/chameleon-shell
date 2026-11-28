@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "net/NetParse.js" as NP
 
 // NetworkService — live network, Wi-Fi scan/connect, Bluetooth paired devices, VPNs, and /proc/net/dev rates.
 // Uses nmcli / bluetoothctl via Quickshell Process and /proc/net/dev via FileView (1s).
@@ -130,32 +131,14 @@ Singleton {
         blockLoading: true
         printErrors: false
         onLoaded: {
-            const lines = text().split("\n")
-            let rx = 0
-            let tx = 0
-            for (let i = 2; i < lines.length; i++) {
-                const line = lines[i]
-                const colon = line.indexOf(":")
-                if (colon < 0) continue
-                const iface = line.slice(0, colon).trim()
-                if (!iface || iface === "lo") continue
-                const cols = line.slice(colon + 1).trim().split(/\s+/)
-                if (cols.length < 9) continue
-                rx += Number(cols[0]) || 0
-                tx += Number(cols[8]) || 0
+            const c = NP.netDev(text()), now = Date.now(), last = root._lastNet
+            if (last) {
+                const dt = (now - last.ts) / 1000.0
+                const ok = dt > 0 && c.rx >= last.rx && c.tx >= last.tx
+                root.rxRate = ok ? (c.rx - last.rx) / dt : 0
+                root.txRate = ok ? (c.tx - last.tx) / dt : 0
             }
-            const now = Date.now()
-            if (root._lastNet) {
-                const dt = (now - root._lastNet.ts) / 1000.0
-                if (dt > 0 && rx >= root._lastNet.rx && tx >= root._lastNet.tx) {
-                    root.rxRate = (rx - root._lastNet.rx) / dt
-                    root.txRate = (tx - root._lastNet.tx) / dt
-                } else {
-                    root.rxRate = 0
-                    root.txRate = 0
-                }
-            }
-            root._lastNet = { rx: rx, tx: tx, ts: now }
+            root._lastNet = { rx: c.rx, tx: c.tx, ts: now }
         }
     }
 
@@ -208,30 +191,11 @@ Singleton {
         command: ["nmcli", "-t", "-f", "STATE,CONNECTIVITY,WIFI", "general", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const line = text.trim().split("\n")[0] || ""
-                const parts = line.split(":")
-                if (parts.length < 2) {
-                    root.connected = false
-                    root.state = "offline"
-                    return
-                }
-                const st = (parts[0] || "").trim().toLowerCase()
-                const conn = (parts[1] || "").trim().toLowerCase()
-                const wifi = (parts[2] || "").trim().toLowerCase()
-                root.wifiOn = (wifi === "enabled")
-
-                if (st.indexOf("connected") === 0) {
-                    root.connected = true
-                    if (conn === "limited" || conn === "portal" || st.indexOf("local") >= 0 || st.indexOf("site") >= 0) {
-                        root.state = "limited"
-                    } else {
-                        root.state = "ok"
-                    }
-                } else {
-                    root.connected = false
-                    root.state = "offline"
-                    root.ssid = ""
-                }
+                const r = NP.nmStatus(text)
+                root.connected = r.connected
+                root.state = r.state
+                if (r.wifiOn !== undefined) root.wifiOn = r.wifiOn
+                if (!r.connected) root.ssid = ""
             }
         }
     }
@@ -240,114 +204,23 @@ Singleton {
         id: ssidProc
         command: [root.toolDir + "/net-probe.sh", "ssid"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                const sections = text.split("\n---\n")
-                const wifiSsid = (sections[0] || "").trim()
-                if (wifiSsid.length > 0) {
-                    root.ssid = wifiSsid
-                    return
-                }
-                const activeLines = (sections[1] || "").trim().split("\n")
-                let fallback = ""
-                for (let i = 0; i < activeLines.length; i++) {
-                    const l = activeLines[i]
-                    const idx = l.indexOf(":")
-                    if (idx < 0) continue
-                    const type = l.slice(0, idx).trim()
-                    const name = l.slice(idx + 1).trim()
-                    if (type === "loopback" || type === "bridge" || type === "tun") continue
-                    if (type === "802-11-wireless") {
-                        root.ssid = name
-                        return
-                    }
-                    if (!fallback && name) fallback = name
-                }
-                root.ssid = fallback
-            }
+            onStreamFinished: root.ssid = NP.ssid(text)
         }
     }
 
-    // Parse nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY output safely (handles escaped colons \:)
-    function _parseWifiList(raw) {
-        const lines = (raw || "").split("\n")
-        const bySsid = {}
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i]
-            if (!line || line.length < 3) continue
-            // Split on unescaped colons
-            const cols = []
-            let cur = ""
-            for (let j = 0; j < line.length; j++) {
-                if (line[j] === "\\" && j + 1 < line.length && line[j + 1] === ":") {
-                    cur += ":"
-                    j++
-                } else if (line[j] === ":") {
-                    cols.push(cur)
-                    cur = ""
-                } else {
-                    cur += line[j]
-                }
-            }
-            cols.push(cur)
-            if (cols.length < 4) continue
-            const active = cols[0].trim() === "*"
-            const ssid = cols[1].trim()
-            if (!ssid) continue
-            const sig = Math.max(0, Math.min(100, parseInt(cols[2]) || 0))
-            const sec = cols[3].trim()
-            const secured = sec.length > 0 && sec !== "--"
-            const saved = !!(root._savedWifi && root._savedWifi[ssid])
-            const prev = bySsid[ssid]
-            if (!prev || active || (!prev.active && sig > prev.signal)) {
-                bySsid[ssid] = {
-                    ssid: ssid,
-                    signal: prev ? Math.max(sig, prev.signal) : sig,
-                    security: sec === "--" ? "" : sec,
-                    secured: secured,
-                    active: active || (prev ? prev.active : false),
-                    saved: saved
-                }
-            }
-        }
-        const arr = Object.keys(bySsid).map(k => bySsid[k])
-        arr.sort((a, b) => {
-            if (a.active !== b.active) return a.active ? -1 : 1
-            return b.signal - a.signal
-        })
-        root.networks = arr
-    }
+    // nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY → root.networks (parser: services/net/NetParse.js)
+    function _parseWifiList(raw) { root.networks = NP.wifiList(raw, root._savedWifi) }
 
     Process {
         id: savedConnsProc
         command: ["nmcli", "-t", "-f", "TYPE,ACTIVE,NAME", "connection", "show"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = text.trim().split("\n")
-                const saved = {}
-                const vpnList = []
-                for (let i = 0; i < lines.length; i++) {
-                    const l = lines[i]
-                    const i1 = l.indexOf(":")
-                    if (i1 < 0) continue
-                    const i2 = l.indexOf(":", i1 + 1)
-                    if (i2 < 0) continue
-                    const type = l.slice(0, i1).trim()
-                    const active = l.slice(i1 + 1, i2).trim() === "yes"
-                    const name = l.slice(i2 + 1).replace(/\\:/g, ":").trim()
-                    if (!name) continue
-                    if (type === "802-11-wireless") {
-                        saved[name] = true
-                    } else if (type === "vpn" || type === "wireguard") {
-                        vpnList.push({ name: name, type: type === "wireguard" ? "WG" : "VPN", active: active })
-                    }
-                }
-                root._savedWifi = saved
-                vpnList.sort((a, b) => (a.active !== b.active ? (a.active ? -1 : 1) : a.name.localeCompare(b.name)))
-                root.vpns = vpnList
-                // Refresh saved flag on already-scanned networks
-                if (root.networks.length > 0) {
-                    root.networks = root.networks.map(n => Object.assign({}, n, { saved: !!saved[n.ssid] }))
-                }
+                const r = NP.savedConns(text)
+                root._savedWifi = r.saved
+                root.vpns = r.vpns
+                if (root.networks.length > 0)   // refresh saved flag on already-scanned networks
+                    root.networks = root.networks.map(n => Object.assign({}, n, { saved: !!r.saved[n.ssid] }))
             }
         }
     }
@@ -432,43 +305,10 @@ Singleton {
         command: [root.toolDir + "/net-probe.sh", "bt"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const sections = text.split("\n---\n")
-                const poweredLine = (sections[0] || "").trim()
-                root.btOn = poweredLine.indexOf("yes") >= 0
-
-                const connMap = {}
-                const connLines = (sections[1] || "").trim().split("\n")
-                let anyConnected = false
-                for (let i = 0; i < connLines.length; i++) {
-                    const m = connLines[i].match(/^Device\s+([0-9A-Fa-f:]{17})\s+(.*)$/)
-                    if (m) {
-                        connMap[m[1]] = m[2].trim() || m[1]
-                        anyConnected = true
-                    }
-                }
-                root.btConnected = root.btOn && anyConnected
-
-                const devs = []
-                const seen = {}
-                const pairedLines = (sections[2] || "").trim().split("\n")
-                for (let i = 0; i < pairedLines.length; i++) {
-                    const m = pairedLines[i].match(/^Device\s+([0-9A-Fa-f:]{17})\s+(.*)$/)
-                    if (m) {
-                        const mac = m[1]
-                        seen[mac] = true
-                        devs.push({
-                            mac: mac,
-                            name: m[2].trim() || mac,
-                            connected: !!connMap[mac]
-                        })
-                    }
-                }
-                // Include any connected device even if not returned by Paired
-                for (const mac in connMap) {
-                    if (!seen[mac]) devs.push({ mac: mac, name: connMap[mac], connected: true })
-                }
-                devs.sort((a, b) => (a.connected !== b.connected ? (a.connected ? -1 : 1) : a.name.localeCompare(b.name)))
-                root.btDevices = devs
+                const r = NP.bluetooth(text)
+                root.btOn = r.btOn
+                root.btConnected = r.btConnected
+                root.btDevices = r.devices
             }
         }
     }

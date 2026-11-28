@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.decals
 
 // DecalLayer — compact desktop-layer tactical HUD overlay (CHAM-8 / CHAM-12 / CHAM-14 / CHAM-15).
 // Lives on WlrLayer.Bottom, click-through (empty mask), visible only when GRIDS & STAMPS is ON.
@@ -70,15 +71,6 @@ PanelWindow {
             }
         }
         return false
-    }
-
-    component DecalText: Text {
-        color: Theme.hudMuted
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeXs
-        font.weight: Font.Medium
-        font.letterSpacing: 0.4
     }
 
     Item {
@@ -158,157 +150,10 @@ PanelWindow {
         }
 
         // ── 2. Compact top-left cluster (~40% smaller) ──────────────────────────────────────────────
-        Item {
-            id: topLeftCluster
-            visible: win.dcfg.showTopLeft !== false && !win.collidesHudFrame(x, y, width, height)
-            x: Math.round(win.sideInset + (((win.dcfg.offsets || {}).topLeft || {}).dx || 0))
-            y: Math.round(win.topClearance + (((win.dcfg.offsets || {}).topLeft || {}).dy || 0))
-            scale: win.dScale
-            transformOrigin: Item.TopLeft
-            width: 144
-            height: tlCol.implicitHeight + 12
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.hudScrim
-            }
-
-            CornerBrackets {
-                anchors.fill: parent
-                bracketSize: 7
-                strokeWidth: 1
-                chamfer: 0
-                color: Theme.hairline
-            }
-
-            Column {
-                id: tlCol
-                x: 8; y: 6
-                width: parent.width - 16
-                spacing: 2
-
-                Row {
-                    width: parent.width
-                    spacing: 6
-                    DecalText {
-                        text: "SYS // LIVE"
-                        color: Theme.textSecondary
-                        font.weight: Font.Bold
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    HazardBar {
-                        width: 28; height: 4
-                        stripeWidth: 3; stripeGap: 3
-                        variant: SystemStats.cpuTemp > 85 ? "warning" : "signal"
-                        intensity: 0.7
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                Rectangle { width: parent.width; height: 1; color: Theme.hairline }
-
-                Row {
-                    width: parent.width
-                    DecalText { text: "CPU"; width: 30 }
-                    DecalText {
-                        text: Math.round(SystemStats.cpu * 100) + "%"
-                        color: SystemStats.cpu > 0.85 ? Theme.signal : Theme.textSecondary
-                        font.weight: Font.Bold
-                    }
-                    DecalText {
-                        text: SystemStats.cpuTemp > 0 ? " · " + Math.round(SystemStats.cpuTemp) + "°" : ""
-                        color: SystemStats.cpuTemp > 85 ? Theme.warning : Theme.muted
-                    }
-                }
-
-                Row {
-                    width: parent.width
-                    DecalText { text: "MEM"; width: 30 }
-                    DecalText {
-                        text: SystemStats.memTotalGiB > 0
-                            ? SystemStats.memUsedGiB.toFixed(1) + "/" + SystemStats.memTotalGiB.toFixed(0) + "G"
-                            : "—"
-                        color: Theme.textSecondary
-                    }
-                }
-
-                DecalText {
-                    text: "XP " + (win.mon ? Math.round(win.mon.x) : 0) + " / Y " + (win.mon ? Math.round(win.mon.y) : 0)
-                    opacity: 0.7
-                }
-            }
-        }
+        DecalTopLeft { id: topLeftCluster; layer: win }
 
         // ── 3. Compact top-right cluster (~40% smaller) ─────────────────────────────────────────────
-        Item {
-            id: topRightCluster
-            visible: win.dcfg.showTopRight !== false && !win.collidesHudFrame(x, y, width, height)
-            anchors.right: parent.right
-            anchors.rightMargin: Math.round(win.sideInset - (((win.dcfg.offsets || {}).topRight || {}).dx || 0))
-            y: Math.round(win.topClearance + (((win.dcfg.offsets || {}).topRight || {}).dy || 0))
-            scale: win.dScale
-            transformOrigin: Item.TopRight
-            width: 144
-            height: trCol.implicitHeight + 12
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.hudScrim
-            }
-
-            CornerBrackets {
-                anchors.fill: parent
-                bracketSize: 7
-                strokeWidth: 1
-                chamfer: 0
-                color: Theme.hairline
-            }
-
-            Column {
-                id: trCol
-                x: 8; y: 6
-                width: parent.width - 16
-                spacing: 2
-
-                Row {
-                    width: parent.width
-                    spacing: 6
-                    DecalText {
-                        text: "NET // " + NetworkService.state.toUpperCase()
-                        color: NetworkService.connected ? Theme.nominal : Theme.warning
-                        opacity: 0.85
-                        font.weight: Font.Bold
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    HazardBar {
-                        width: 28; height: 4
-                        stripeWidth: 3; stripeGap: 3
-                        variant: NetworkService.connected ? "nominal" : "warning"
-                        intensity: 0.65
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                Rectangle { width: parent.width; height: 1; color: Theme.hairline }
-
-                Row {
-                    width: parent.width
-                    DecalText { text: "TX"; width: 24 }
-                    DecalText { text: win.fmtRate(NetworkService.txRate); color: Theme.textSecondary }
-                }
-
-                Row {
-                    width: parent.width
-                    DecalText { text: "RX"; width: 24 }
-                    DecalText { text: win.fmtRate(NetworkService.rxRate); color: Theme.textSecondary }
-                }
-
-                DecalText {
-                    text: (win.screen ? win.screen.name : "OUT") + " · BT " + (NetworkService.btOn ? "ON" : "OFF")
-                    opacity: 0.7
-                }
-            }
-        }
+        DecalTopRight { id: topRightCluster; layer: win }
 
         // ── 4. Compact bottom-left chassis card ─────────────────────────────────────────────────────
         Rectangle {

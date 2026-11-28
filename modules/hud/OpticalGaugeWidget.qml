@@ -86,15 +86,6 @@ Item {
         function onTextChanged() { vernierCanvas.requestPaint(); scopeCanvas.requestPaint() }
     }
 
-    component Mono: Text {
-        color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeXs
-        font.weight: Font.Bold
-        font.letterSpacing: 0.4
-    }
-
     ColumnLayout {
         id: col
         width: root.width
@@ -317,7 +308,7 @@ Item {
                     }
                 }
 
-                Mono {
+                GaugeMono {
                     x: 5; y: 3
                     text: "SCALE // 36s"
                     color: Theme.muted
@@ -334,10 +325,10 @@ Item {
             Row {
                 spacing: 4
                 Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: root.isAlert ? Theme.warning : root.accentColor }
-                Mono { text: "CPU " + Math.round(SystemStats.cpu * 100) + "%"; color: Theme.textSecondary }
+                GaugeMono { text: "CPU " + Math.round(SystemStats.cpu * 100) + "%"; color: Theme.textSecondary }
             }
 
-            Mono {
+            GaugeMono {
                 text: "MEM " + Math.round(SystemStats.mem * 100) + "%"
                 color: Theme.muted
                 font.weight: Font.Medium
@@ -348,7 +339,7 @@ Item {
             Row {
                 spacing: 4
                 Rectangle { width: 5; height: 5; anchors.verticalCenter: parent.verticalCenter; color: Theme.nominal }
-                Mono {
+                GaugeMono {
                     text: root.fmtTotalRate((NetworkService.rxRate || 0) + (NetworkService.txRate || 0))
                     color: Theme.textSecondary
                 }

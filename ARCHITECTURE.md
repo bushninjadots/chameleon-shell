@@ -33,7 +33,9 @@
    - Reusable, stateless visual primitives (`AdaptiveContainer`, `HudFrame`, `ParametricSlider`, `HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`, `DotMatrixText`, `SpectrumVis`).
    - Must read colors/typography exclusively from `Theme` (`qs.services`).
 3. **`modules/` (`≤ 350 lines` per file; complex multi-layer hosts `≤ 720 lines`):**
-   - Top-level Wayland `PanelWindow` overlays, bars, drawers, and sub-directories (`modules/bar/`, `modules/arc/`, `modules/radial/`, `modules/customizer/`, `modules/hud/`).
+   - Top-level Wayland `PanelWindow` overlays, bars, drawers, and sub-directories (`modules/bar/`, `modules/arc/`, `modules/radial/`, `modules/customizer/`, `modules/hud/`, `modules/editor/`, `modules/notif/`, `modules/launcher/`, `modules/connections/`, `modules/mixer/`, `modules/decals/`).
+   - Complex multi-layer hosts (`≤ 720 lines`): `DynamicBar.qml`, `RadialHub.qml`, `CornerArcWidget.qml` only.
+   - Pure item builders / parsers live beside their owner as `.pragma library` JS (`modules/radial/RadialItems.js`, `services/net/NetParse.js`).
 4. **`tools/` (`chmod +x` executable `.sh` and `.py` scripts):**
    - All multi-step shell pipelines, filesystem scans, git/GitHub API queries, wallpaper indexing, and `hyprctl` batch probes live here—never inline in QML.
 5. **`lock/shell.qml` (`≤ 280 lines`):**

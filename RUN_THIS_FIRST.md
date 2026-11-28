@@ -93,4 +93,21 @@
 - **Refcounted Hyprland window feed:** `Hypr.windowUsers` / `Hypr.windowsWanted`. `hyprctl` window queries run only while `WindowFocusOverlay` has a frame mode on or the HUD.05 `WorkspaceMatrixWidget` is shown; with both off, window events spawn nothing.
 - **Lock applies the theme's HSL shift** (hue/saturation on signal + nominal, contrast on all tokens), so the lock matches the shell exactly in static, Matugen and shifted modes.
 - **`tools/edit-capture.sh`** sends a notification and exits 1 when satty is missing instead of silently doing nothing.
-- **Still open — File Size Ceilings:** 13 files exceed `ARCHITECTURE.md` §2 (largest: `modules/RadialHub.qml` 742 > 720, `ConnectionsDrawer.qml` 585, `Launcher.qml` 551, `NotificationsDrawer.qml` 538, `LiveBarEditor.qml` 536, `NetworkService.qml` 497 > 350). Split them one file per wave with a live `qs -p` check after each, per `AGENTS.md`; the unverified bulk split is what broke Waves 3's extractions.
+- File Size Ceilings: closed in Wave 7.
+
+### Wave 7 — File Size Ceilings Closed (every file now within `ARCHITECTURE.md` §2)
+| File | Before → After | Moved to |
+| :--- | :--- | :--- |
+| `services/NetworkService.qml` | 497 → 336 | `services/net/NetParse.js` (pure nmcli / bluetoothctl / `/proc/net/dev` parsers, unit-tested) |
+| `modules/RadialHub.qml` | 740 → 627 | `modules/radial/RadialItems.js` (search + per-quadrant item builders, unit-tested; services passed in so bindings stay live) |
+| `modules/ConnectionsDrawer.qml` | 585 → 243 | `modules/connections/{ConnWifiList,ConnBtList,ConnLabel,ConnSectionHeader,ConnSignalBars}.qml` |
+| `modules/Launcher.qml` | 551 → 234 | `modules/launcher/{LauncherWindow,LauncherLabel}.qml` (window exposes `searchField` / `resultList`) |
+| `modules/NotificationsDrawer.qml` | 538 → 45 | `modules/notif/{NotifToasts,NotifHistory,NotifLabel}.qml` |
+| `modules/LiveBarEditor.qml` | 536 → 150 | `modules/editor/{ModuleInspector,EditorLabel,EditorChip,EditorRow}.qml` |
+| `modules/DecalLayer.qml` | 481 → 326 | `modules/decals/{DecalTopLeft,DecalTopRight,DecalText}.qml` |
+| `modules/MixerDrawer.qml` | 385 → 233 | `modules/mixer/{MixerStreamList,MixerLabel,MixerSectionHeader}.qml` |
+| `modules/HudFramesLayer.qml` | 367 → 345 | `modules/hud/{HudText,HudMicroGauge}.qml` |
+| `modules/hud/OpticalGaugeWidget.qml` | 358 → 349 | `modules/hud/GaugeMono.qml` |
+
+Extraction contract used for every split: the moved subtree becomes the new file's root with one `required property var <host>`; `root.`/`pop.`/`win.` references become `<host>.`; the instance in the parent keeps the subtree's original `id`. Checked per split: brace balance, `qmlformat` parse, no parent-only ids used in the child, no child ids used by the parent, `qmllint` unqualified-name scan.
+

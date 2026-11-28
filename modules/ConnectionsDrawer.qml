@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.connections
 
 // ConnectionsDrawer — compact Wi-Fi, Bluetooth paired devices, and VPN drawer (<= 360px wide).
 // Inherits geometry from the bar's AdaptiveContainer; closes via bar.connOpen = false.
@@ -41,46 +42,6 @@ PopupWindow {
         if (NetworkService.wifiOn) NetworkService.scan()
     }
 
-    component Label: Text {
-        color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold
-        font.letterSpacing: 0.5
-    }
-
-    component SectionHeader: RowLayout {
-        id: sh
-        property string title: ""
-        property string meta: ""
-        Layout.fillWidth: true
-        Label { text: sh.title; color: Theme.signal; font.pixelSize: Theme.sizeXs }
-        Item { Layout.fillWidth: true }
-        Label { visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
-    }
-
-    component SignalBars: Row {
-        id: sb
-        property int strength: 0               // 0..100
-        property bool active: false
-        spacing: 1
-        height: 9
-        Repeater {
-            model: 4
-            Rectangle {
-                required property int index
-                readonly property int threshold: (index + 1) * 22
-                width: 2
-                height: 3 + index * 2
-                y: sb.height - height
-                color: sb.strength >= threshold
-                     ? (sb.active ? Theme.nominal : Theme.textSecondary)
-                     : Theme.elevated
-            }
-        }
-    }
-
     // 1px vermilion connector
     Rectangle {
         x: Math.round(Math.max(20, pop.width - 96))
@@ -107,12 +68,12 @@ PopupWindow {
             // Header
             RowLayout {
                 Layout.fillWidth: true
-                Label {
+                ConnLabel {
                     text: pop.cockpit ? "NET.MATRIX // RADIOS" : "CONNECTIONS"
                     font.pixelSize: Theme.sizeMd
                 }
                 Item { Layout.fillWidth: true }
-                Label {
+                ConnLabel {
                     text: NetworkService.connected ? ("NET // " + NetworkService.state.toUpperCase()) : "[!] OFFLINE"
                     color: NetworkService.connected ? Theme.nominal : Theme.warning
                     font.pixelSize: Theme.sizeXs
@@ -149,7 +110,7 @@ PopupWindow {
                     border.width: 1
                     border.color: NetworkService.scanning ? Theme.signal : Theme.hairline
 
-                    Label {
+                    ConnLabel {
                         anchors.centerIn: parent
                         text: NetworkService.scanning ? "SCAN.." : "SCAN"
                         color: NetworkService.scanning ? Theme.signal : Theme.text
@@ -168,326 +129,23 @@ PopupWindow {
             }
 
             // Wi-Fi networks
-            SectionHeader {
+            ConnSectionHeader {
                 title: "01 // WI-FI"
                 meta: NetworkService.wifiOn ? (NetworkService.networks.length + " FOUND") : "OFF"
             }
 
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: NetworkService.wifiOn
-                              ? Math.min(184, Math.max(32, wifiListCol.implicitHeight + 6))
-                              : 28
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theme.base
-                    border.width: 1
-                    border.color: Theme.hairline
-                }
-
-                CornerBrackets {
-                    visible: pop.cockpit
-                    anchors.fill: parent
-                    bracketSize: 5
-                    strokeWidth: 1
-                    chamfer: 0
-                }
-
-                Label {
-                    visible: !NetworkService.wifiOn || NetworkService.networks.length === 0
-                    anchors.centerIn: parent
-                    text: !NetworkService.wifiOn
-                        ? "WI-FI DISABLED"
-                        : (NetworkService.scanning ? "SCANNING..." : "NO NETWORKS")
-                    color: Theme.muted
-                    font.pixelSize: Theme.sizeXs
-                    font.weight: Font.Medium
-                }
-
-                Flickable {
-                    visible: NetworkService.wifiOn && NetworkService.networks.length > 0
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    contentHeight: wifiListCol.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Column {
-                        id: wifiListCol
-                        width: parent.width
-                        spacing: 2
-
-                        Repeater {
-                            model: NetworkService.networks
-
-                            Column {
-                                id: netEntry
-                                required property var modelData
-                                required property int index
-                                readonly property bool isPromptOpen: pop.pwTargetSsid === modelData.ssid
-                                readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
-                                width: wifiListCol.width
-                                spacing: 2
-
-                                Rectangle {
-                                    width: parent.width
-                                    height: 24
-                                    color: netEntry.modelData.active
-                                         ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
-                                         : (netMouse.containsMouse ? Theme.surface : "transparent")
-                                    border.width: netEntry.modelData.active || netEntry.isPromptOpen ? 1 : 0
-                                    border.color: netEntry.modelData.active ? Theme.nominal : Theme.signal
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 6
-                                        anchors.rightMargin: 6
-                                        spacing: 6
-
-                                        SignalBars {
-                                            strength: netEntry.modelData.signal
-                                            active: netEntry.modelData.active
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
-
-                                        Label {
-                                            Layout.fillWidth: true
-                                            elide: Text.ElideRight
-                                            text: netEntry.modelData.ssid
-                                            color: netEntry.modelData.active ? Theme.nominal : Theme.text
-                                            font.pixelSize: Theme.sizeSm
-                                            font.weight: netEntry.modelData.active ? Font.Bold : Font.Medium
-                                        }
-
-                                        Label {
-                                            visible: netEntry.modelData.secured && !netEntry.modelData.active
-                                            text: netEntry.modelData.saved ? "SAVED" : "LOCK"
-                                            color: Theme.muted
-                                            font.pixelSize: Theme.sizeXs
-                                            font.weight: Font.Medium
-                                        }
-
-                                        Label {
-                                            text: netEntry.isBusy
-                                                ? "..."
-                                                : (netEntry.modelData.active ? "LINKED" : (netEntry.modelData.signal + "%"))
-                                            color: netEntry.isBusy
-                                                 ? Theme.signal
-                                                 : (netEntry.modelData.active ? Theme.nominal : Theme.muted)
-                                            font.pixelSize: Theme.sizeXs
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: netMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            const n = netEntry.modelData
-                                            if (n.active) {
-                                                pop.pwTargetSsid = ""
-                                                NetworkService.disconnectWifi()
-                                            } else if (n.secured && !n.saved) {
-                                                pop.pwTargetSsid = (pop.pwTargetSsid === n.ssid) ? "" : n.ssid
-                                            } else {
-                                                pop.pwTargetSsid = ""
-                                                NetworkService.connect(n.ssid, "")
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Inline password prompt
-                                Rectangle {
-                                    visible: netEntry.isPromptOpen
-                                    width: parent.width
-                                    height: 26
-                                    color: Theme.surface
-                                    border.width: 1
-                                    border.color: Theme.signal
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 6
-                                        anchors.rightMargin: 3
-                                        spacing: 4
-
-                                        TextInput {
-                                            id: pwInput
-                                            Layout.fillWidth: true
-                                            color: Theme.text
-                                            selectionColor: Theme.signal
-                                            selectedTextColor: Theme.base
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.sizeSm
-                                            echoMode: TextInput.Password
-                                            clip: true
-                                            focus: netEntry.isPromptOpen
-                                            onVisibleChanged: {
-                                                if (visible) { text = ""; forceActiveFocus() }
-                                            }
-                                            Keys.onReturnPressed: {
-                                                if (text.length > 0) {
-                                                    const pw = text
-                                                    pop.pwTargetSsid = ""
-                                                    NetworkService.connect(netEntry.modelData.ssid, pw)
-                                                }
-                                            }
-                                            Keys.onEscapePressed: pop.pwTargetSsid = ""
-
-                                            Text {
-                                                visible: pwInput.text.length === 0
-                                                text: "PASSPHRASE..."
-                                                color: Theme.muted
-                                                font.family: Theme.font
-                                                font.pixelSize: Theme.sizeXs
-                                                anchors.verticalCenter: parent.verticalCenter
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            implicitWidth: 48
-                                            implicitHeight: 18
-                                            color: Theme.signal
-                                            Label { anchors.centerIn: parent; text: "JOIN"; color: Theme.base; font.pixelSize: Theme.sizeXs }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    if (pwInput.text.length > 0) {
-                                                        const pw = pwInput.text
-                                                        pop.pwTargetSsid = ""
-                                                        NetworkService.connect(netEntry.modelData.ssid, pw)
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            implicitWidth: 18
-                                            implicitHeight: 18
-                                            color: "transparent"
-                                            border.width: 1
-                                            border.color: Theme.hairline
-                                            Label { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: pop.pwTargetSsid = ""
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ConnWifiList { drawer: pop }
 
             // Bluetooth paired devices
-            SectionHeader {
+            ConnSectionHeader {
                 title: "02 // BLUETOOTH"
                 meta: NetworkService.btOn ? (NetworkService.btDevices.length + " PAIRED") : "OFF"
             }
 
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: NetworkService.btOn && NetworkService.btDevices.length > 0
-                              ? Math.min(108, btListCol.implicitHeight + 6)
-                              : 28
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theme.base
-                    border.width: 1
-                    border.color: Theme.hairline
-                }
-
-                Label {
-                    visible: !NetworkService.btOn || NetworkService.btDevices.length === 0
-                    anchors.centerIn: parent
-                    text: !NetworkService.btOn ? "BLUETOOTH OFF" : "NO PAIRED DEVICES"
-                    color: Theme.muted
-                    font.pixelSize: Theme.sizeXs
-                    font.weight: Font.Medium
-                }
-
-                Flickable {
-                    visible: NetworkService.btOn && NetworkService.btDevices.length > 0
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    contentHeight: btListCol.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Column {
-                        id: btListCol
-                        width: parent.width
-                        spacing: 2
-
-                        Repeater {
-                            model: NetworkService.btDevices
-
-                            Rectangle {
-                                id: btRow
-                                required property var modelData
-                                readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
-                                width: btListCol.width
-                                height: 24
-                                color: modelData.connected
-                                     ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
-                                     : (btMouse.containsMouse ? Theme.surface : "transparent")
-                                border.width: modelData.connected ? 1 : 0
-                                border.color: Theme.nominal
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 6
-                                    anchors.rightMargin: 6
-                                    spacing: 6
-
-                                    Rectangle {
-                                        width: 5; height: 5; radius: 2
-                                        color: btRow.modelData.connected ? Theme.nominal : Theme.elevated
-                                    }
-
-                                    Label {
-                                        Layout.fillWidth: true
-                                        elide: Text.ElideRight
-                                        text: btRow.modelData.name
-                                        color: btRow.modelData.connected ? Theme.nominal : Theme.text
-                                        font.weight: btRow.modelData.connected ? Font.Bold : Font.Medium
-                                    }
-
-                                    Label {
-                                        text: btRow.isBusy ? "..." : (btRow.modelData.connected ? "LINKED" : "CONN")
-                                        color: btRow.isBusy
-                                             ? Theme.signal
-                                             : (btRow.modelData.connected ? Theme.nominal : Theme.muted)
-                                        font.pixelSize: Theme.sizeXs
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: btMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: !btRow.isBusy
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: btRow.modelData.connected
-                                             ? NetworkService.btDisconnect(btRow.modelData.mac)
-                                             : NetworkService.btConnect(btRow.modelData.mac)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            ConnBtList { drawer: pop }
 
             // VPN tunnels (only if present)
-            SectionHeader {
+            ConnSectionHeader {
                 visible: NetworkService.vpns.length > 0
                 title: "03 // VPN"
                 meta: NetworkService.vpns.length + " PROFILES"
@@ -519,20 +177,20 @@ PopupWindow {
                             anchors.rightMargin: 6
                             spacing: 6
 
-                            Label {
+                            ConnLabel {
                                 text: vpnRow.modelData.type
                                 color: vpnRow.modelData.active ? Theme.nominal : Theme.muted
                                 font.pixelSize: Theme.sizeXs
                             }
 
-                            Label {
+                            ConnLabel {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: vpnRow.modelData.name
                                 color: vpnRow.modelData.active ? Theme.nominal : Theme.text
                             }
 
-                            Label {
+                            ConnLabel {
                                 text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "ON" : "OFF")
                                 color: vpnRow.isBusy
                                      ? Theme.signal
@@ -570,7 +228,7 @@ PopupWindow {
                     variant: "warning"
                 }
 
-                Label {
+                ConnLabel {
                     x: 52
                     width: parent.width - 58
                     anchors.verticalCenter: parent.verticalCenter

@@ -1,0 +1,324 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+
+PanelWindow {
+    required property var launcher
+    // the launcher root drives focus and scrolling on these
+    property alias searchField: searchInput
+    property alias resultList: listView
+    id: win
+    visible: Ui.launcherOpen
+    screen: launcher.screenNow
+    anchors { top: true }
+    margins.top: Math.round((screen ? screen.height : 1080) * 0.16)
+    implicitWidth: 460
+    implicitHeight: Math.max(88, Math.round(frame.implicitHeight))
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-launcher"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+    HyprlandFocusGrab {
+        windows: [win]
+        active: win.visible
+        onCleared: Ui.launcherOpen = false
+    }
+
+    HudFrame {
+        id: frame
+        width: win.implicitWidth
+        tagText: launcher.clipMode ? "CLIP.HIST // BUFFER" : "APP.LAUNCH // EXEC"
+        frameStyle: launcher.cockpit ? "cockpit" : "hairline"
+        showFooter: true
+        footerText: launcher.clipMode
+                  ? (launcher.results.length + " ITEMS  ·  ⏎ COPY  ·  DEL REMOVE  ·  ESC")
+                  : (launcher.results.length + " APPS  ·  ↑↓ NAV  ·  ⏎ RUN  ·  ESC")
+
+        ColumnLayout {
+            width: frame.width - frame.padding * 2
+            spacing: 6
+
+            // Search input + compact mode switch ([APPS] [CLIP])
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 26
+                    color: Theme.base
+                    border.width: 1
+                    border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 6
+
+                        LauncherLabel { text: launcher.clipMode ? "#" : ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+
+                        TextInput {
+                            id: searchInput
+                            Layout.fillWidth: true
+                            color: Theme.text
+                            selectionColor: Theme.signal
+                            selectedTextColor: Theme.base
+                            font.family: Theme.font
+                            font.features: Theme.fontFeatures
+                            font.pixelSize: Theme.sizeMd
+                            clip: true
+                            text: launcher.query
+                            onTextChanged: launcher.query = text
+
+                            Keys.onUpPressed: launcher.moveSelection(-1)
+                            Keys.onDownPressed: launcher.moveSelection(1)
+                            Keys.onTabPressed: (e) => {
+                                if (e.modifiers & Qt.ControlModifier) launcher.switchMode(launcher.clipMode ? "apps" : "clip")
+                                else launcher.moveSelection(1)
+                            }
+                            Keys.onBacktabPressed: launcher.moveSelection(-1)
+                            Keys.onReturnPressed: launcher.launchIndex(launcher.currentIndex)
+                            Keys.onEnterPressed: launcher.launchIndex(launcher.currentIndex)
+                            Keys.onDeletePressed: {
+                                if (launcher.clipMode && searchInput.text.length === 0) launcher.deleteClipAt(launcher.currentIndex)
+                                else if (launcher.clipMode && (searchInput.cursorPosition === searchInput.text.length)) launcher.deleteClipAt(launcher.currentIndex)
+                            }
+                            Keys.onEscapePressed: {
+                                if (launcher.query.length > 0) launcher.query = ""
+                                else Ui.launcherOpen = false
+                            }
+                            Keys.onPressed: (e) => {
+                                if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { launcher.moveSelection(1); e.accepted = true }
+                                else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { launcher.moveSelection(-1); e.accepted = true }
+                                else if (launcher.clipMode && (e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Delete) { launcher.deleteClipAt(launcher.currentIndex); e.accepted = true }
+                            }
+
+                            Text {
+                                visible: searchInput.text.length === 0
+                                text: launcher.clipMode ? "FILTER CLIPBOARD..." : "SEARCH APPLICATIONS..."
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: Theme.sizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        LauncherLabel {
+                            visible: launcher.query.length > 0
+                            text: "✕"
+                            color: Theme.muted
+                            font.pixelSize: Theme.sizeXs
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { launcher.query = ""; searchInput.forceActiveFocus() }
+                            }
+                        }
+                    }
+                }
+
+                // Mode chips
+                Repeater {
+                    model: [ { m: "apps", t: "APPS" }, { m: "clip", t: "CLIP" } ]
+                    Rectangle {
+                        id: mChip
+                        required property var modelData
+                        readonly property bool active: Ui.launcherMode === modelData.m
+                        implicitWidth: 38
+                        implicitHeight: 26
+                        color: active ? Theme.signal : (mcMouse.containsMouse ? Theme.surface : Theme.base)
+                        border.width: 1
+                        border.color: active ? Theme.signal : Theme.hairline
+
+                        LauncherLabel {
+                            anchors.centerIn: parent
+                            text: mChip.modelData.t
+                            color: mChip.active ? Theme.base : Theme.textSecondary
+                            font.pixelSize: Theme.sizeXs
+                        }
+
+                        MouseArea {
+                            id: mcMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: launcher.switchMode(mChip.modelData.m)
+                        }
+                    }
+                }
+            }
+
+            // Results list (max 8 visible rows = 208px)
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: launcher.results.length > 0
+                              ? Math.min(208, launcher.results.length * 26)
+                              : 36
+
+                LauncherLabel {
+                    visible: launcher.results.length === 0
+                    anchors.centerIn: parent
+                    text: launcher.clipMode ? "CLIPBOARD HISTORY EMPTY" : "NO MATCHING APPLICATIONS"
+                    color: Theme.muted
+                    font.pixelSize: Theme.sizeXs
+                    font.weight: Font.Medium
+                }
+
+                ListView {
+                    id: listView
+                    visible: launcher.results.length > 0
+                    anchors.fill: parent
+                    clip: true
+                    spacing: 2
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: launcher.results
+
+                    delegate: Rectangle {
+                        id: rowItem
+                        required property var modelData
+                        required property int index
+                        readonly property bool selected: index === launcher.currentIndex
+                        readonly property string iconUrl: (!launcher.clipMode && modelData.icon) ? Quickshell.iconPath(modelData.icon, true) : ""
+
+                        width: listView.width
+                        height: 24
+                        color: selected
+                             ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
+                             : (rowMouse.containsMouse ? Theme.surface : "transparent")
+                        border.width: selected ? 1 : 0
+                        border.color: Theme.signal
+
+                        Rectangle {
+                            visible: rowItem.selected
+                            x: 0; y: 0; width: 2; height: parent.height
+                            color: Theme.signal
+                        }
+
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: launcher.currentIndex = rowItem.index
+                            onClicked: launcher.launchIndex(rowItem.index)
+                        }
+
+                        // ── App row layout ──
+                        RowLayout {
+                            visible: !launcher.clipMode
+                            anchors.fill: parent
+                            anchors.leftMargin: 7
+                            anchors.rightMargin: 7
+                            spacing: 7
+
+                            Image {
+                                id: appImg
+                                visible: rowItem.iconUrl.length > 0 && status === Image.Ready
+                                source: rowItem.iconUrl
+                                sourceSize: Qt.size(16, 16)
+                                width: 16; height: 16
+                                smooth: true
+                            }
+
+                            Rectangle {
+                                visible: !appImg.visible
+                                width: 14; height: 14
+                                color: Theme.elevated
+                                border.width: 1; border.color: Theme.hairline
+                                LauncherLabel {
+                                    anchors.centerIn: parent
+                                    text: (rowItem.modelData.name || "?").charAt(0).toUpperCase()
+                                    color: Theme.muted
+                                    font.pixelSize: Theme.sizeXs
+                                }
+                            }
+
+                            LauncherLabel {
+                                text: rowItem.modelData.name || ""
+                                color: rowItem.selected ? Theme.text : Theme.textSecondary
+                                font.pixelSize: Theme.sizeSm
+                                font.weight: rowItem.selected ? Font.Bold : Font.Medium
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: 200
+                            }
+
+                            LauncherLabel {
+                                Layout.fillWidth: true
+                                text: rowItem.modelData.sub || ""
+                                color: Theme.muted
+                                font.pixelSize: Theme.sizeXs
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            LauncherLabel {
+                                visible: rowItem.selected
+                                text: "⏎"
+                                color: Theme.signal
+                                font.pixelSize: Theme.sizeXs
+                            }
+                        }
+
+                        // ── Clipboard row layout ──
+                        RowLayout {
+                            visible: launcher.clipMode
+                            anchors.fill: parent
+                            anchors.leftMargin: 7
+                            anchors.rightMargin: 6
+                            spacing: 6
+
+                            Rectangle {
+                                visible: rowItem.modelData.isImage === true
+                                implicitWidth: 26
+                                implicitHeight: 14
+                                color: Theme.nominal
+                                LauncherLabel { anchors.centerIn: parent; text: "IMG"; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                            }
+
+                            LauncherLabel {
+                                visible: rowItem.modelData.isImage !== true
+                                text: "#" + String(rowItem.modelData.id || "")
+                                color: Theme.muted
+                                font.pixelSize: Theme.sizeXs
+                                font.weight: Font.Medium
+                                Layout.preferredWidth: 30
+                            }
+
+                            LauncherLabel {
+                                Layout.fillWidth: true
+                                text: rowItem.modelData.text || ""
+                                color: rowItem.selected ? Theme.text : Theme.textSecondary
+                                font.pixelSize: Theme.sizeSm
+                                font.weight: rowItem.selected ? Font.Bold : Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            LauncherLabel {
+                                visible: rowItem.selected || rowMouse.containsMouse
+                                text: "✕"
+                                color: Theme.muted
+                                font.pixelSize: Theme.sizeXs
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: launcher.deleteClipAt(rowItem.index)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

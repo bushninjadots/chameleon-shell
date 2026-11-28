@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.mixer
 
 // MixerDrawer — compact PipeWire master volume, per-app stream sliders, and output device picker (<= 360px).
 // Inherits geometry from the bar's AdaptiveContainer; closes via bar.mixerOpen = false.
@@ -28,25 +29,6 @@ PopupWindow {
         windows: [pop, pop.bar]
         active: pop.visible
         onCleared: pop.bar.mixerOpen = false
-    }
-
-    component Label: Text {
-        color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold
-        font.letterSpacing: 0.5
-    }
-
-    component SectionHeader: RowLayout {
-        id: sh
-        property string title: ""
-        property string meta: ""
-        Layout.fillWidth: true
-        Label { text: sh.title; color: Theme.signal; font.pixelSize: Theme.sizeXs }
-        Item { Layout.fillWidth: true }
-        Label { visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
     }
 
     // 1px vermilion connector
@@ -75,12 +57,12 @@ PopupWindow {
             // Header
             RowLayout {
                 Layout.fillWidth: true
-                Label {
+                MixerLabel {
                     text: pop.cockpit ? "AUDIO.MIX // PIPEWIRE" : "AUDIO MIXER"
                     font.pixelSize: Theme.sizeMd
                 }
                 Item { Layout.fillWidth: true }
-                Label {
+                MixerLabel {
                     text: AudioService.muted ? "OUT // MUTED" : ("OUT // " + Math.round(AudioService.volume * 100) + "%")
                     color: AudioService.muted ? Theme.muted : Theme.nominal
                     font.pixelSize: Theme.sizeXs
@@ -117,149 +99,15 @@ PopupWindow {
             }
 
             // Per-app playback streams
-            SectionHeader {
+            MixerSectionHeader {
                 title: "01 // APP STREAMS"
                 meta: AudioService.streams.length + " ACTIVE"
             }
 
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: AudioService.streams.length > 0
-                              ? Math.min(196, streamsCol.implicitHeight + 8)
-                              : 30
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theme.base
-                    border.width: 1
-                    border.color: Theme.hairline
-                }
-
-                CornerBrackets {
-                    visible: pop.cockpit
-                    anchors.fill: parent
-                    bracketSize: 5
-                    strokeWidth: 1
-                    chamfer: 0
-                }
-
-                Label {
-                    visible: AudioService.streams.length === 0
-                    anchors.centerIn: parent
-                    text: "NO ACTIVE PLAYBACK STREAMS"
-                    color: Theme.muted
-                    font.pixelSize: Theme.sizeXs
-                    font.weight: Font.Medium
-                }
-
-                Flickable {
-                    visible: AudioService.streams.length > 0
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    contentHeight: streamsCol.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Column {
-                        id: streamsCol
-                        width: parent.width
-                        spacing: 5
-
-                        Repeater {
-                            model: AudioService.streams
-
-                            Rectangle {
-                                id: streamCard
-                                required property var modelData
-                                readonly property string appName: AudioService.streamLabel(modelData)
-                                readonly property string mediaTitle: AudioService.streamMedia(modelData)
-                                readonly property string iconPath: {
-                                    const ic = AudioService.streamIcon(modelData)
-                                    return ic ? Quickshell.iconPath(ic, true) : ""
-                                }
-                                readonly property real vol: modelData && modelData.audio && !isNaN(modelData.audio.volume)
-                                                          ? Math.max(0, Math.min(1, modelData.audio.volume)) : 0
-                                readonly property bool isMuted: modelData && modelData.audio ? Boolean(modelData.audio.muted) : false
-
-                                width: streamsCol.width
-                                height: streamInner.implicitHeight + 10
-                                color: Theme.surface
-                                border.width: 1
-                                border.color: Theme.hairline
-
-                                ColumnLayout {
-                                    id: streamInner
-                                    x: 7; y: 5
-                                    width: parent.width - 14
-                                    spacing: 4
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 6
-
-                                        Image {
-                                            visible: streamCard.iconPath.length > 0 && status === Image.Ready
-                                            source: streamCard.iconPath
-                                            sourceSize: Qt.size(14, 14)
-                                            width: 14; height: 14
-                                            smooth: true
-                                        }
-
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: 0
-
-                                            Label {
-                                                width: parent.width
-                                                elide: Text.ElideRight
-                                                text: streamCard.appName.toUpperCase()
-                                                color: streamCard.isMuted ? Theme.muted : Theme.text
-                                                font.pixelSize: Theme.sizeSm
-                                            }
-
-                                            Label {
-                                                visible: streamCard.mediaTitle.length > 0
-                                                width: parent.width
-                                                elide: Text.ElideRight
-                                                text: streamCard.mediaTitle
-                                                color: Theme.muted
-                                                font.pixelSize: Theme.sizeXs
-                                                font.weight: Font.Medium
-                                            }
-                                        }
-
-                                        TacticalToggle {
-                                            label: ""
-                                            onText: "ON"
-                                            offText: "MUT"
-                                            checked: !streamCard.isMuted
-                                            onToggled: () => AudioService.toggleNodeMute(streamCard.modelData)
-                                        }
-                                    }
-
-                                    ParametricSlider {
-                                        Layout.fillWidth: true
-                                        label: ""
-                                        showHeader: false
-                                        value: streamCard.vol
-                                        from: 0
-                                        to: 1
-                                        step: 0.01
-                                        unit: "%"
-                                        displayScale: 100
-                                        striped: pop.cockpit
-                                        opacity: streamCard.isMuted ? 0.45 : 1.0
-                                        onMoved: (v) => AudioService.setNodeVolume(streamCard.modelData, v)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            MixerStreamList { drawer: pop }
 
             // Default output device picker
-            SectionHeader {
+            MixerSectionHeader {
                 title: "02 // OUTPUTS"
                 meta: AudioService.sinks.length + " SINKS"
             }
@@ -277,7 +125,7 @@ PopupWindow {
                     border.color: Theme.hairline
                 }
 
-                Label {
+                MixerLabel {
                     visible: AudioService.sinks.length === 0
                     anchors.centerIn: parent
                     text: "NO OUTPUT DEVICES"
@@ -325,7 +173,7 @@ PopupWindow {
                                         color: sinkRow.isDefault ? Theme.nominal : Theme.elevated
                                     }
 
-                                    Label {
+                                    MixerLabel {
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         text: AudioService.sinkLabel(sinkRow.modelData)
@@ -333,7 +181,7 @@ PopupWindow {
                                         font.weight: sinkRow.isDefault ? Font.Bold : Font.Medium
                                     }
 
-                                    Label {
+                                    MixerLabel {
                                         text: sinkRow.isDefault ? "DEFAULT" : "USE"
                                         color: sinkRow.isDefault ? Theme.nominal : Theme.muted
                                         font.pixelSize: Theme.sizeXs
@@ -370,7 +218,7 @@ PopupWindow {
                     variant: "warning"
                 }
 
-                Label {
+                MixerLabel {
                     x: 52
                     width: parent.width - 58
                     anchors.verticalCenter: parent.verticalCenter

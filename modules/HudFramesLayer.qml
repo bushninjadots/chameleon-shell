@@ -78,28 +78,6 @@ PanelWindow {
         Region { item: fWsMatrix.shown ? wsWidget.mapHitItem : null }
     }
 
-    component HudText: Text {
-        color: Theme.hudMuted
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeXs
-        font.weight: Font.Medium
-        font.letterSpacing: 0.2
-    }
-
-    component MicroGauge: Rectangle {
-        id: mg
-        property real value: 0
-        property color fillColor: Theme.signal
-        width: 18; height: 2
-        color: Theme.elevated
-        Rectangle {
-            width: Math.round(Math.max(0, Math.min(mg.width, mg.width * Math.max(0, Math.min(1, mg.value)))))
-            height: parent.height
-            color: mg.fillColor
-        }
-    }
-
     // ── MAX-HUD Perimeter Rails (consolidated from HudOverlay) ──────────────────────────────────
     Item {
         id: maxRails
@@ -171,8 +149,8 @@ PanelWindow {
             Column {
                 x: 1; y: 2; width: 18; spacing: 5
                 HazardBar { width: 18; height: 4; stripeWidth: 3; stripeGap: 3; variant: win.tempFault ? "warning" : "signal"; intensity: 0.75 }
-                Column { spacing: 1; HudText { text: "C"; font.weight: Font.Bold } HudText { text: Math.round(SystemStats.cpu * 100); color: SystemStats.cpu > 0.85 ? Theme.signal : Theme.textSecondary; font.weight: Font.Bold } MicroGauge { value: SystemStats.cpu; fillColor: Theme.signal } }
-                Column { spacing: 1; HudText { text: "M"; font.weight: Font.Bold } HudText { text: Math.round(SystemStats.mem * 100); color: Theme.textSecondary; font.weight: Font.Bold } MicroGauge { value: SystemStats.mem; fillColor: Theme.signal } }
+                Column { spacing: 1; HudText { text: "C"; font.weight: Font.Bold } HudText { text: Math.round(SystemStats.cpu * 100); color: SystemStats.cpu > 0.85 ? Theme.signal : Theme.textSecondary; font.weight: Font.Bold } HudMicroGauge { value: SystemStats.cpu; fillColor: Theme.signal } }
+                Column { spacing: 1; HudText { text: "M"; font.weight: Font.Bold } HudText { text: Math.round(SystemStats.mem * 100); color: Theme.textSecondary; font.weight: Font.Bold } HudMicroGauge { value: SystemStats.mem; fillColor: Theme.signal } }
                 Column { spacing: 1; HudText { text: "T"; font.weight: Font.Bold } HudText { text: SystemStats.cpuTemp > 0 ? Math.round(SystemStats.cpuTemp) + "°" : "—"; color: win.tempFault ? Theme.warning : Theme.textSecondary; font.weight: Font.Bold } }
             }
             Column {
@@ -213,7 +191,7 @@ PanelWindow {
                     spacing: 1
                     HudText { text: win.charging ? "+" : "B"; font.weight: Font.Bold }
                     HudText { text: win.battPct >= 0 ? Math.round(win.battPct * 100) : "AC"; color: win.batFault ? Theme.warning : (win.battPct >= 0 ? Theme.nominal : Theme.textSecondary); font.weight: Font.Bold }
-                    MicroGauge { visible: win.battPct >= 0; value: win.battPct >= 0 ? win.battPct : 1; fillColor: win.batFault ? Theme.warning : Theme.nominal }
+                    HudMicroGauge { visible: win.battPct >= 0; value: win.battPct >= 0 ? win.battPct : 1; fillColor: win.batFault ? Theme.warning : Theme.nominal }
                 }
             }
             Column {
