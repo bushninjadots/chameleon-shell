@@ -17,7 +17,7 @@ Singleton {
     property string _tempPath: ""
     Process {
         running: true
-        command: ["sh", "-c", "for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in k10temp|coretemp|zenpower) echo $h/temp1_input; exit;; esac; done; echo /sys/class/thermal/thermal_zone0/temp"]
+        command: [Qt.resolvedUrl("../tools/hwmon-probe.sh").toString().replace(/^file:\/\//, "")]
         stdout: StdioCollector { onStreamFinished: root._tempPath = text.trim() }
     }
     FileView {

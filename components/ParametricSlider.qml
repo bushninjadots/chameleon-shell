@@ -61,10 +61,10 @@ Item {
             visible: root.rainbow
             x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
             gradient: Gradient { orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#ff0000" } GradientStop { position: 0.17; color: "#ffff00" }
-                GradientStop { position: 0.33; color: "#00ff00" } GradientStop { position: 0.5; color: "#00ffff" }
-                GradientStop { position: 0.67; color: "#0000ff" } GradientStop { position: 0.83; color: "#ff00ff" }
-                GradientStop { position: 1.0; color: "#ff0000" } }
+                GradientStop { position: 0.0; color: Theme.hueColors[0] } GradientStop { position: 0.17; color: Theme.hueColors[1] }
+                GradientStop { position: 0.33; color: Theme.hueColors[2] } GradientStop { position: 0.5; color: Theme.hueColors[3] }
+                GradientStop { position: 0.67; color: Theme.hueColors[4] } GradientStop { position: 0.83; color: Theme.hueColors[5] }
+                GradientStop { position: 1.0; color: Theme.hueColors[6] } }
         }
         Row {
             id: segs

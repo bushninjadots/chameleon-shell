@@ -326,7 +326,7 @@ Scope {
                             border.width: 1
                             border.color: Theme.hairline
 
-                            Label { anchors.centerIn: parent; text: "✕"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                            Label { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
 
                             MouseArea {
                                 id: closeMouse

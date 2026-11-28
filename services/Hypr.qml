@@ -9,6 +9,11 @@ import Quickshell.Hyprland
 // per-workspace layout rules, and atomic persistence to ~/.config/hypr/chameleon-runtime.lua.
 Singleton {
     id: root
+    readonly property string toolDir: Quickshell.shellDir + "/tools"
+    property var activeWorkspace: ({ id: 1, name: "1" })
+    property var activeWindow: null
+    property var clients: []
+    signal windowsUpdated()
     property bool lua: false
     property bool blurEnabled: true
 
@@ -80,14 +85,7 @@ Singleton {
 
     Process {
         id: liveQuery
-        command: ["sh", "-c",
-            "hyprctl getoption decoration:blur:enabled -j; echo '---';" +
-            "hyprctl getoption general:layout -j; echo '---';" +
-            "hyprctl getoption scrolling:column_width -j; echo '---';" +
-            "hyprctl getoption scrolling:direction -j; echo '---';" +
-            "hyprctl getoption decoration:dim_inactive -j; echo '---';" +
-            "hyprctl getoption animations:enabled -j"
-        ]
+        command: [root.toolDir + "/hypr-query.sh", "state"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const segs = text.split("---")
@@ -360,4 +358,50 @@ Singleton {
         if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")
         else Hyprland.dispatch("workspace " + w)
     }
+
+    // ── Centralized Hyprland window & workspace snapshot (shared by WindowFocusOverlay & WorkspaceMatrixWidget) ──
+    function refreshWindows() {
+        if (!winQueryProc.running) winQueryProc.running = true
+    }
+
+    Process {
+        id: winQueryProc
+        command: [root.toolDir + "/hypr-query.sh", "windows"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.split("\n---\n")
+                try {
+                    const ws = JSON.parse(parts[0] || "{}")
+                    if (ws && ws.id !== undefined) root.activeWorkspace = ws
+                } catch (e) {}
+                try {
+                    const aw = JSON.parse(parts[1] || "null")
+                    root.activeWindow = (aw && aw.address) ? aw : null
+                } catch (e) {}
+                try {
+                    const all = JSON.parse(parts[2] || "[]")
+                    root.clients = Array.isArray(all) ? all : []
+                } catch (e) {}
+                root.windowsUpdated()
+            }
+        }
+    }
+
+    Timer {
+        id: winDebounce
+        interval: 40
+        onTriggered: root.refreshWindows()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) {
+            if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
+                 "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1) {
+                winDebounce.restart()
+            }
+        }
+    }
+
+    Component.onCompleted: refreshWindows()
 }

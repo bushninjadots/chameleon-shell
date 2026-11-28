@@ -86,7 +86,7 @@ PanelWindow {
         anchors.fill: parent
         opacity: win.intensity
 
-        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
 
         // ── 1. Faint 64px alignment grid + crosshairs + edge ticks ──────────────────────────────────
         Shape {

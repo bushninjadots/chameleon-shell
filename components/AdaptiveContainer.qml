@@ -172,7 +172,7 @@ Item {
         width: root.width; height: root.bodyHeight
     }
 
-    Behavior on radius { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-    Behavior on chamfer { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-    Behavior on chamferAngle { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on radius { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+    Behavior on chamfer { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+    Behavior on chamferAngle { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
 }

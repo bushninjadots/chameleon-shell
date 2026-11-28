@@ -1,5 +1,7 @@
 # Chameleon Shell — shared brief for all agents (Claude Code + opencode)
 
+> **MANDATORY PRE-FLIGHT RULE:** Before planning, creating, or modifying any file, read **`ARCHITECTURE.md`** and this file in full. Strictly enforce all Folder Boundaries, File Size Ceilings, Zero-`sh -c` Process rules, and `Theme.*` token rules defined in `ARCHITECTURE.md`. Never execute broad multi-subsystem rewrites in a single step—work in isolated, verifiable waves and test with `qs -p ~/.config/quickshell/chameleon` after each change.
+
 Read this whole file before writing code. It is the single source of truth.
 When the Figma design and the old markdown plan disagree, **the Figma design wins** (see "Resolved conflicts").
 

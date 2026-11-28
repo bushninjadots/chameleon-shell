@@ -92,7 +92,7 @@ PanelWindow {
                                       || anyExpanderOpen || Ui.previewBarReveal || (!isBottom && Ui.editMode)
                                       || drawerOpen || connOpen || mixerOpen
     property real revealFrac: revealActive ? 1.0 : 0.0
-    Behavior on revealFrac { NumberAnimation { duration: 230; easing.type: Easing.OutCubic } }
+    Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
 
     function setRevealZoneHover(zone, hovered) {
         const next = Object.assign({}, _revealHoverZones)
@@ -136,7 +136,7 @@ PanelWindow {
     readonly property bool notchTriggered: notchHoverOpen || notchPinned || notchEventPeek || anyExpanderOpen
                                         || Ui.previewNotch || (!isBottom && Ui.editMode)
     property real notchProgress: notchTriggered ? 1.0 : 0.0
-    Behavior on notchProgress { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    Behavior on notchProgress { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
 
     onNotchHoveredChanged: {
         if (nmBehavior === "static" || Ui.editMode) return
@@ -360,101 +360,7 @@ PanelWindow {
         return ""
     }
 
-    // ── one module, loaded in isolation; gets its own box when overridden (or split inside a single bar)
-    component ModuleSlot: Item {
-        id: slot
-        readonly property bool isModuleSlot: true
-        required property string key
-        required property string section
-        property bool insideSplitIsland: false
-        property bool inSingleBar: false
-        readonly property string moduleKey: win.barId + "." + section + "." + key
-        readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
-        readonly property bool isSplit: ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
-        readonly property string modAttach: (ov.attach && ov.attach !== "inherit") ? ov.attach : "floating"
-        readonly property bool modDockedEdge: inSingleBar && isSplit && (modAttach === "flush" || modAttach === "notch")
-        readonly property bool modNotch: inSingleBar && isSplit && modAttach === "notch"
-        readonly property bool hasShapeOv: Boolean(ov.shapeOverride && ov.shapeOverride !== "inherit")
-        readonly property bool boxed: !insideSplitIsland && (isSplit || hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => ov[k] !== undefined))
-        readonly property string dens: ov.density || win.density
-        readonly property real pad: boxed ? (ov.shapeOverride === "parallelogram" ? 12 : 8) : 0
-        readonly property real handleW: !win.isBottom && Ui.editMode && section.indexOf("notch") !== 0 ? 12 : 0
-        readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === moduleKey && Ui.selected.barId === win.barId
-        opacity: win.dragKey === key ? 0.35 : 1
-        implicitWidth: (loader.item ? loader.item.implicitWidth : 0) + pad * 2 + handleW
-        implicitHeight: modNotch ? (win.barH + win.rawInset) : Math.max(20, (loader.item ? loader.item.implicitHeight : 0) + (boxed ? 6 : 0))
-
-        AdaptiveContainer {
-            visible: slot.boxed
-            edge: win.edge
-            x: 0
-            y: slot.modDockedEdge
-                ? (win.isBottom ? 0 : -((win.barH - slot.height) / 2 + (win.attach === "flush" ? 0 : win.inset)))
-                : 0
-            width: slot.width
-            height: slot.modNotch ? (win.barH + win.rawInset) : (slot.modDockedEdge ? win.barH : slot.height)
-            barId: win.barId
-            moduleKey: slot.moduleKey
-            corners: slot.modDockedEdge ? win.flatEdgeCorners : null
-            chamfer: (slot.modNotch && slot.ov.chamferSize === undefined && slot.ov.cornerRadius === undefined) ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
-        }
-        Text {
-            visible: slot.handleW > 0
-            anchors.verticalCenter: parent.verticalCenter
-            text: "::"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-        }
-        Rectangle {
-            visible: slot.isSelected
-            anchors.fill: parent; anchors.margins: -4
-            color: "transparent"; border.width: 1; border.color: Theme.signal
-        }
-        Loader {
-            id: loader
-            x: slot.pad + slot.handleW
-            anchors.verticalCenter: parent.verticalCenter
-            source: win.resolveModuleSource(slot.key)
-            onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key)
-            onLoaded: {
-                item.bar = win
-                item.barId = win.barId
-                item.moduleKey = Qt.binding(() => slot.moduleKey)
-                item.density = Qt.binding(() => slot.dens)
-                item.accentName = Qt.binding(() => slot.ov.accent || "")
-                item.textRole = Qt.binding(() => slot.ov.textColor || "")
-                item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
-            }
-        }
-        // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
-        HoverHandler {
-            enabled: win.revealMode !== "all" && win.revealTrigger === "module" && slot.key === win.revealTriggerMod
-            onHoveredChanged: win.setRevealZoneHover("mod:" + slot.key, hovered)
-        }
-        TapHandler {
-            enabled: win.revealMode !== "all" && win.revealClickPin && win.revealTrigger === "module" && slot.key === win.revealTriggerMod && !Ui.editMode
-            acceptedButtons: Qt.MiddleButton
-            onTapped: win.revealPinned = !win.revealPinned
-        }
-        MouseArea {
-            anchors.fill: parent; anchors.margins: -4
-            visible: !win.isBottom && Ui.editMode && slot.handleW > 0
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            property bool moved: false
-            property real sx: 0
-            onPressed: e => { moved = false; sx = e.x }
-            onPositionChanged: e => {
-                if (!moved && Math.abs(e.x - sx) > 6) { moved = true; win.dragKey = slot.key }
-                if (moved) { const p = mapToItem(null, e.x, e.y); win.dragX = p.x; win.dragY = p.y }
-            }
-            onReleased: e => {
-                if (moved) { const p = mapToItem(null, e.x, e.y); win.dragKey = ""; win.moveModule(slot.key, slot.section, win.sectionAt(p.x), p.x) }
-                else {
-                    const p = slot.mapToItem(null, 0, 0)
-                    Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: win.barId,
-                                                             x: p.x, w: slot.width, y: p.y + slot.height, screen: win.screen }
-                }
-            }
-        }
-    }
+    component ModuleSlot: BarModuleSlot { win: win }
 
     // ── a section = a row of modules ──
     component Section: Row {
@@ -485,89 +391,7 @@ PanelWindow {
         }
     }
 
-    // ── BOTTOM RULER MODE (Whisper 22px vernier calibration strip) ──────────────────────────────
-    Item {
-        id: rulerBar
-        visible: win.isRuler
-        anchors.fill: parent
-        readonly property var mon: win.screen ? Hyprland.monitorFor(win.screen) : null
-
-        Rectangle { anchors.fill: parent; color: Theme.hudScrim }
-
-        // Continuous 1px top hairline + vernier calibration ticks + corner L-brackets
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: Theme.hudHairline
-                strokeWidth: 1
-                PathSvg {
-                    path: {
-                        const w = Math.round(rulerBar.width)
-                        const h = Math.round(rulerBar.height)
-                        if (w <= 0 || h <= 0) return ""
-                        const parts = ["M0,0.5H" + w]
-                        for (let x = 0; x <= w; x += 16) {
-                            const major = (x % 64 === 0)
-                            parts.push("M" + (x + 0.5) + ",0.5V" + (major ? 6 : 3))
-                        }
-                        // Left & right corner L-brackets
-                        parts.push("M4.5," + (h - 9) + "V" + (h - 2.5) + "H13")
-                        parts.push("M" + (w - 13) + "," + (h - 2.5) + "H" + (w - 4.5) + "V" + (h - 9))
-                        return parts.join("")
-                    }
-                }
-            }
-        }
-
-        // Left: HORIZON // 1PX
-        Row {
-            anchors.left: parent.left; anchors.leftMargin: 16
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 3
-            spacing: 10
-            Text { text: "HORIZON // 1PX"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7 }
-            Text { text: (win.screen ? win.screen.name : "OUT") + "  ·  " + Math.round(win.width) + "×" + Math.round(win.height); color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs }
-        }
-
-        // Center: compact pill inheriting top bar's chamfer / radius
-        AdaptiveContainer {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 2
-            barId: "top"
-            edge: "bottom"
-            width: rulerCtr.implicitWidth + 18
-            height: 16
-            radius: Math.min(inh("cornerRadius", 4), 8)
-            chamfer: Math.min(inh("chamferSize", 0), 5)
-            panelOpacity: 0.78
-            Row {
-                id: rulerCtr
-                anchors.centerIn: parent
-                spacing: 8
-                Text { text: (ShellState.bar("top").shape || "islands").toUpperCase(); color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                Text { text: "//"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                Text { text: "WS " + (rulerBar.mon && rulerBar.mon.activeWorkspace ? rulerBar.mon.activeWorkspace.id : 1); color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            }
-        }
-
-        // Right: SYS.DIAGNOSTIC + live XP / Y coordinates
-        Row {
-            anchors.right: parent.right; anchors.rightMargin: 16
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 3
-            spacing: 10
-            Text {
-                text: NetworkService.connected ? "SYS.DIAGNOSTIC" : "[!] NET // OFFLINE"
-                color: NetworkService.connected ? Theme.nominal : Theme.warning
-                font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7
-            }
-            Text {
-                text: "XP " + (rulerBar.mon ? Math.round(rulerBar.mon.x) : 0) + " / Y " + Math.round(win.height)
-                color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
-            }
-        }
-    }
+    BarRulerOverlay { win: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     readonly property real pad: 10
@@ -860,6 +684,7 @@ PanelWindow {
         readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()
         Shape {
             anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 fillColor: dz.hot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08) : "transparent"
                 strokeColor: dz.hot ? Theme.signal : Theme.muted; strokeWidth: 1
@@ -868,7 +693,7 @@ PanelWindow {
                 PathLine { x: dz.width; y: 0 } PathLine { x: dz.width; y: dz.height } PathLine { x: 0; y: dz.height } PathLine { x: 0; y: 0 }
             }
         }
-        Text { x: 4; y: dz.height + 3; text: dz.label; color: dz.hot ? Theme.signal : Theme.muted
+        Text { x: 4; y: dz.height + 3; text: dz.label; color: dz.hot ? Theme.signal : Theme.textSecondary
                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1 }
     }
     DropZone { target: win.single ? secL : leftBox; label: "LEFT" }

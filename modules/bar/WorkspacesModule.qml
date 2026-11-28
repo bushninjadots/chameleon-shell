@@ -45,7 +45,7 @@ Module {
                     baseColor: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.muted)
                 }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: Hypr.focusWorkspace(pill.wsId) }
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
         }
     }

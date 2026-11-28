@@ -19,6 +19,7 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
+    readonly property string toolDir: Quickshell.shellDir + "/tools"
 
     property bool toastVisible: false
     property string filePath: ""
@@ -71,7 +72,7 @@ Scope {
     function editImage() {
         if (!root.filePath) return
         const out = root.filePath.replace(/\.png$/, "-edit.png")
-        Quickshell.execDetached(["sh", "-c", 'command -v satty >/dev/null && exec satty --filename "$1" --output-filename "$2" --early-exit --copy-command "wl-copy --type image/png"', "sh", root.filePath, out])
+        Quickshell.execDetached([root.toolDir + "/edit-capture.sh", root.filePath, out])
         dismiss()
     }
 

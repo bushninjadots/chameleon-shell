@@ -84,11 +84,11 @@ Scope {
 
     Process {
         running: true
-        command: ["sh", "-c", "hyprctl getoption general:gaps_out -j; echo; hyprctl getoption general:gaps_in -j; echo; hyprctl getoption decoration:rounding -j; echo; hyprctl getoption general:border_size -j; echo; hyprctl getoption decoration:rounding_power -j"]
+        command: [Quickshell.shellDir + "/tools/hypr-query.sh", "geometry"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const parts = text.split(/\n(?=\{)/)
-                const num = o => { try { const j = JSON.parse(o); if (j.int !== undefined) return j.int; if (j.float !== undefined) return j.float; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseFloat(c) || 0 } catch (e) { return 0 } }
+                const parts = text.split("\n---\n")
+                const num = o => { try { const j = JSON.parse(o.trim()); if (j.int !== undefined) return j.int; if (j.float !== undefined) return j.float; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseFloat(c) || 0 } catch (e) { return 0 } }
                 if (parts.length >= 3) { root.gapsOut = Math.round(num(parts[0])); root.gapsIn = Math.round(num(parts[1])); root.rounding = Math.round(num(parts[2])) }
                 if (parts.length >= 4) root.borderSize = Math.round(num(parts[3]))
                 if (parts.length >= 5) root.roundingPower = Math.max(1.5, Math.min(6.0, num(parts[4]) || 2.0))

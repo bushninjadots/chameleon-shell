@@ -106,7 +106,7 @@ PopupWindow {
                     width: parent.width - 124 - 78; spacing: 2
                     Label { text: "NOW PLAYING // " + (pop.player ? (pop.player.identity || "PLAYER").toUpperCase() : "—"); color: Theme.signal; font.pixelSize: Theme.sizeXs }
                     Label { width: parent.width; elide: Text.ElideRight; text: pop.player ? (pop.player.trackTitle || "Unknown track").toUpperCase() : "NOTHING PLAYING"; font.pixelSize: Theme.sizeSm }
-                    Label { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.weight: Font.Medium
+                    Label { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.weight: Font.Medium
                             text: pop.player ? (pop.player.trackArtist || "") + "   " + pop.mmss(pop.player.position) + " / " + pop.mmss(pop.player.length) : "" }
                 }
                 Row {

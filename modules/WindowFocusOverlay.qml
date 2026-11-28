@@ -53,39 +53,26 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-focus"
     WlrLayershell.layer: WlrLayer.Top
 
-    Process {
-        id: query
-        command: ["sh", "-c", "hyprctl activewindow -j; printf '\\n@@@\\n'; hyprctl clients -j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = text.split("\n@@@\n")
-                let act = null, clients = []
-                try { act = JSON.parse(parts[0]) } catch (e) {}
-                try { clients = JSON.parse(parts[1]) } catch (e) {}
-                if (!win.mon) { win.wins = []; return }
-                const ws = win.mon.activeWorkspace ? win.mon.activeWorkspace.id : -1
-                const sx = win.mon.x, sy = win.mon.y
-                const fullscreen = clients.some(c => c.workspace && c.workspace.id === ws && (c.fullscreen || 0) > 0)
-                if (fullscreen) { win.wins = []; return }
-                win.wins = clients
-                    .filter(c => c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.monitor === win.mon.id)
-                    .map(c => ({ addr: c.address, x: c.at[0] - sx, y: c.at[1] - sy, w: c.size[0], h: c.size[1],
-                                 cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address }))
-            }
-        }
+    function syncFromHypr() {
+        if (!win.mon) { win.wins = []; return }
+        const act = Hypr.activeWindow
+        const clients = Hypr.clients || []
+        const ws = win.mon.activeWorkspace ? win.mon.activeWorkspace.id : -1
+        const sx = win.mon.x, sy = win.mon.y
+        const fullscreen = clients.some(c => c.workspace && c.workspace.id === ws && (c.fullscreen || 0) > 0)
+        if (fullscreen) { win.wins = []; return }
+        win.wins = clients
+            .filter(c => c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.monitor === win.mon.id)
+            .map(c => ({ addr: c.address, x: c.at[0] - sx, y: c.at[1] - sy, w: c.size[0], h: c.size[1],
+                         cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address }))
     }
-    Timer { id: debounce; interval: 40; onTriggered: if (!query.running) query.running = true }
     Connections {
-        target: Hyprland
-        function onRawEvent(e) {
-            if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
-                 "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1)
-                debounce.restart()
-        }
+        target: Hypr
+        function onWindowsUpdated() { win.syncFromHypr() }
     }
-    Timer { interval: 500; repeat: true; running: win.wins.length > 0 && (win.activeMode !== "none" || win.showUnfocused); onTriggered: debounce.restart() }
-    onShowUnfocusedChanged: debounce.restart()
-    Component.onCompleted: query.running = true
+    Timer { interval: 500; repeat: true; running: win.wins.length > 0 && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }
+    onShowUnfocusedChanged: Hypr.refreshWindows()
+    Component.onCompleted: { syncFromHypr(); Hypr.refreshWindows() }
 
     component Mono: Text {
         font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
@@ -109,10 +96,10 @@ PanelWindow {
             x: x0; y: y0
             width: Math.min(win.width - 2, modelData.x + modelData.w + p) - x0
             height: Math.min(win.height - 2, modelData.y + modelData.h + p) - y0
-            Behavior on x { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
 
             // Perimeter frame: hairline / double-bevel / stepped for focused, hairline for unfocused
             AdaptiveContainer {

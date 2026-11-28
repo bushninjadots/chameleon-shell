@@ -151,7 +151,7 @@ PanelWindow {
                 y: 4
                 z: sel ? 2 : 0
                 opacity: sel ? 1 : 0.62
-                Behavior on opacity { NumberAnimation { duration: 90 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animMs(90) } }
 
                 // the parallelogram: a skewed, clipped box; the image inside is un-skewed so it isn't distorted
                 Item {
@@ -248,7 +248,7 @@ PanelWindow {
                 x: Math.round(strip.count > 1 ? strip.currentIndex / (strip.count - 1) * (ruler.width - 2) : 0)
                 width: 2; height: 10; anchors.bottom: parent.bottom
                 color: Theme.signal
-                Behavior on x { NumberAnimation { duration: 90 } }
+                Behavior on x { NumberAnimation { duration: Theme.animMs(90) } }
             }
             MouseArea {
                 anchors.fill: parent; anchors.topMargin: -4

@@ -7,6 +7,7 @@ import Quickshell.Io
 // Uses nmcli / bluetoothctl via Quickshell Process and /proc/net/dev via FileView (1s).
 Singleton {
     id: root
+    readonly property string toolDir: Quickshell.shellDir + "/tools"
 
     // ── Core public API (preserved from CHAM-3) ─────────────────────────────────────────────────────
     property bool connected: false
@@ -237,10 +238,7 @@ Singleton {
 
     Process {
         id: ssidProc
-        command: [
-            "sh", "-c",
-            "nmcli -t -f ACTIVE,SSID dev wifi list --rescan no 2>/dev/null | sed -n 's/^yes://p' | head -n1; echo '---'; nmcli -t -f TYPE,NAME connection show --active 2>/dev/null"
-        ]
+        command: [root.toolDir + "/net-probe.sh", "ssid"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const sections = text.split("\n---\n")
@@ -431,10 +429,7 @@ Singleton {
 
     Process {
         id: btStatusProc
-        command: [
-            "sh", "-c",
-            "bluetoothctl show 2>/dev/null | grep -m1 'Powered:'; echo '---'; bluetoothctl devices Connected 2>/dev/null; echo '---'; bluetoothctl devices Paired 2>/dev/null"
-        ]
+        command: [root.toolDir + "/net-probe.sh", "bt"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const sections = text.split("\n---\n")

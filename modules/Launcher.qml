@@ -21,6 +21,7 @@ Scope {
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
     readonly property bool clipMode: Ui.launcherMode === "clip"
+    readonly property string toolDir: Quickshell.shellDir + "/tools"
 
     property string query: ""
     property int currentIndex: 0
@@ -43,7 +44,7 @@ Scope {
 
     function bumpUsage(appId) {
         if (!appId) return
-        const next = JSON.parse(JSON.stringify(root.usage || {}))
+        const next = ShellState.clone(root.usage || {})
         const prev = next[appId] || { count: 0, last: 0 }
         next[appId] = { count: (prev.count || 0) + 1, last: Date.now() }
         root.usage = next
@@ -97,7 +98,7 @@ Scope {
         const item = root.results[idx]
         if (!item || !item.raw) return
         clipDeleteProc.running = false
-        clipDeleteProc.command = ["sh", "-c", 'printf "%s\\n" "$1" | cliphist delete', "sh", item.raw]
+        clipDeleteProc.command = [root.toolDir + "/clip-action.sh", "delete", String(item.raw)]
         clipDeleteProc.running = true
         root.clipEntries = root.clipEntries.filter(c => c.id !== item.id)
         const nextLen = root.results.length
@@ -219,7 +220,7 @@ Scope {
         if (!item) return
         if (root.clipMode) {
             Ui.launcherOpen = false
-            Quickshell.execDetached(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", String(item.id)])
+            Quickshell.execDetached([root.toolDir + "/clip-action.sh", "copy", String(item.id)])
             return
         }
         if (!item.entry) return
@@ -368,7 +369,7 @@ Scope {
                             Label {
                                 anchors.centerIn: parent
                                 text: mChip.modelData.t
-                                color: mChip.active ? Theme.base : Theme.muted
+                                color: mChip.active ? Theme.base : Theme.textSecondary
                                 font.pixelSize: Theme.sizeXs
                             }
 

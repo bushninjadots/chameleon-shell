@@ -26,8 +26,8 @@ Rectangle {
     border.width: 1
     border.color: checked ? Theme.textSecondary : Theme.hairline
 
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: Theme.animMs(100) } }
+    Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
 
     Item {
         anchors.fill: parent
@@ -51,7 +51,7 @@ Rectangle {
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
 
             Text {
@@ -64,7 +64,7 @@ Rectangle {
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
 
             // Reserves switch housing space inside implicitWidth
@@ -86,7 +86,7 @@ Rectangle {
             border.width: 1
             border.color: root.checked ? Theme.nominal : Theme.hairline
 
-            Behavior on border.color { ColorAnimation { duration: 120 } }
+            Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
 
             // Active left vertical tick ("|")
             Rectangle {
@@ -97,7 +97,7 @@ Rectangle {
                 color: Theme.nominal
                 opacity: root.checked ? 1.0 : 0.0
 
-                Behavior on opacity { NumberAnimation { duration: 100 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animMs(100) } }
             }
 
             // Inactive right vertical tick ("|")
@@ -109,7 +109,7 @@ Rectangle {
                 color: Theme.muted
                 opacity: root.checked ? 0.0 : 0.65
 
-                Behavior on opacity { NumberAnimation { duration: 100 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.animMs(100) } }
             }
 
             // Sliding pill thumb
@@ -122,8 +122,8 @@ Rectangle {
                 x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted
 
-                Behavior on x { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 110 } }
+                Behavior on x { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
             }
         }
     }

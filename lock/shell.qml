@@ -22,18 +22,26 @@ ShellRoot {
     readonly property string user: Quickshell.env("USER") || ""
 
     // ── theme: Chameleon's tokens straight from state/theme.json (fallback = defaults) ──
+    property bool reducedMotion: false
     property var tok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
                          textPrimary: "#F2F2F0", textMuted: "#7A7E85", accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800" })
     FileView {
         path: Quickshell.env("HOME") + "/.config/quickshell/chameleon/state/theme.json"
         printErrors: false
-        onLoaded: { try { const t = JSON.parse(text()).tokens; if (t) root.tok = Object.assign({}, root.tok, t) } catch (e) {} }
+        onLoaded: {
+            try {
+                const j = JSON.parse(text())
+                if (j.tokens) root.tok = Object.assign({}, root.tok, j.tokens)
+                root.reducedMotion = Boolean(j.reducedMotion)
+            } catch (e) {}
+        }
     }
     readonly property color cBase: tok.chassisBase
     readonly property color cSurface: tok.chassisSurface
     readonly property color cElev: tok.chassisElevated
     readonly property color cLine: tok.strokeHairline
     readonly property color cText: tok.textPrimary
+    readonly property color cTextSecondary: Qt.rgba(cText.r, cText.g, cText.b, 0.65)
     readonly property color cMuted: tok.textMuted
     readonly property color cSignal: tok.accentSignal
     readonly property color cNominal: tok.accentNominal
@@ -68,7 +76,7 @@ ShellRoot {
     function unlock() {
         if (phase === "ok") return
         phase = "ok"; pass = ""
-        Quickshell.execDetached(["sh", "-c", "$HOME/.config/hypr/scripts/sound.sh unlock 2>/dev/null"])
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/sound.sh", "unlock"])
         outro.start()
     }
     SequentialAnimation {
@@ -153,8 +161,8 @@ ShellRoot {
         Ticks { x: 16; y: face.height - 30; dx: 1; dy: -1; c: root.cMuted }
         Ticks { x: face.width - 30; y: face.height - 30; dx: -1; dy: -1; c: root.cMuted }
         Mono { x: 36; y: 18; text: "SYS.LOCK // SESSION SECURED"; color: root.cSignal }
-        Mono { anchors.right: parent.right; anchors.rightMargin: 36; y: 18; text: "BAT " + root.battText; color: root.cMuted }
-        Mono { x: 36; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; color: root.cMuted
+        Mono { anchors.right: parent.right; anchors.rightMargin: 36; y: 18; text: "BAT " + root.battText; color: root.cTextSecondary }
+        Mono { x: 36; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; color: root.cTextSecondary
                text: (face.screenRef ? face.screenRef.name : "") + " // " + face.width + "×" + face.height }
 
         // the panel
@@ -186,12 +194,12 @@ ShellRoot {
             Column {
                 x: 16; y: 14; width: panel.width - 32
                 spacing: 6
-                Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cMuted; font.pixelSize: 8 }
+                Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: 8 }
                 Text {
                     text: Qt.formatTime(clock.date, "hh:mm AP")
                     color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: 40; font.weight: Font.Bold
                 }
-                Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase() + "  ·  " + Qt.formatTime(clock.date, "ss") + "s"; color: root.cMuted }
+                Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase() + "  ·  " + Qt.formatTime(clock.date, "ss") + "s"; color: root.cTextSecondary }
                 Item { width: 1; height: 6 }
                 // password field
                 Rectangle {
@@ -210,13 +218,13 @@ ShellRoot {
                     Mono {
                         visible: root.pass.length === 0
                         x: 10; anchors.verticalCenter: parent.verticalCenter
-                        text: root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cMuted
+                        text: root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cTextSecondary
                     }
                     Rectangle {   // blinking caret
                         visible: !root.busy && root.phase !== "ok"
                         x: 10 + Math.min(root.pass.length, 28) * 9; width: 2; height: 12; anchors.verticalCenter: parent.verticalCenter
                         color: root.cSignal
-                        SequentialAnimation on opacity { loops: Animation.Infinite; NumberAnimation { to: 0; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
+                        SequentialAnimation on opacity { running: !root.reducedMotion; loops: Animation.Infinite; NumberAnimation { to: 0; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
                     }
                     TextInput {
                         id: input
@@ -242,7 +250,7 @@ ShellRoot {
                     Mono {
                         text: root.phase === "bad" ? "[!] AUTH FAILED" + (root.failMsg ? " — " + root.failMsg.toUpperCase() : "") + "  ·  ATTEMPT " + root.attempts
                             : root.phase === "ok" ? "ACCESS GRANTED" : root.busy ? "PAM // VERIFYING" : "⏎ UNLOCK"
-                        color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cMuted
+                        color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cTextSecondary
                     }
                 }
             }

@@ -42,87 +42,50 @@ Item {
         }
     }
 
-    Process {
-        id: queryProc
-        command: [
-            "sh", "-c",
-            "hyprctl activeworkspace -j 2>/dev/null; echo '---'; hyprctl activewindow -j 2>/dev/null; echo '---'; hyprctl clients -j 2>/dev/null"
-        ]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = text.split("\n---\n")
-                let wsId = root.activeWsId
-                let wsName = root.activeWsName
-                try {
-                    const ws = JSON.parse(parts[0] || "{}")
-                    if (ws && ws.id !== undefined) { wsId = ws.id; wsName = String(ws.name || ws.id) }
-                } catch (e) {}
+    function syncFromHypr() {
+        const ws = Hypr.activeWorkspace || {}
+        const wsId = ws.id !== undefined ? ws.id : root.activeWsId
+        const wsName = ws.id !== undefined ? String(ws.name || ws.id) : root.activeWsName
+        const aw = Hypr.activeWindow
+        const fAddr = (aw && aw.address) ? aw.address : ""
+        const fCls = (aw && aw.address) ? (aw.class || "").toUpperCase() : ""
+        const all = Hypr.clients || []
+        const clients = []
 
-                let fAddr = ""
-                let fCls = ""
-                try {
-                    const aw = JSON.parse(parts[1] || "{}")
-                    if (aw && aw.address) { fAddr = aw.address; fCls = (aw.class || "").toUpperCase() }
-                } catch (e) {}
-
-                let clients = []
-                try {
-                    const all = JSON.parse(parts[2] || "[]")
-                    if (Array.isArray(all)) {
-                        for (let i = 0; i < all.length; i++) {
-                            const c = all[i]
-                            if (!c || !c.mapped || c.hidden) continue
-                            if (!c.workspace || c.workspace.id !== wsId) continue
-                            if (!c.at || !c.size || c.size[0] <= 0 || c.size[1] <= 0) continue
-                            clients.push({
-                                address: c.address || "",
-                                cls: (c.class || "WIN").toUpperCase(),
-                                title: c.title || "",
-                                x: c.at[0] - root.monX,
-                                y: c.at[1] - root.monY,
-                                w: c.size[0],
-                                h: c.size[1],
-                                floating: !!c.floating,
-                                active: c.address === fAddr
-                            })
-                        }
-                    }
-                } catch (e) {}
-
-                clients.sort((a, b) => (a.floating === b.floating ? 0 : (a.floating ? 1 : -1)))
-                root.activeWsId = wsId
-                root.activeWsName = wsName
-                root.focusedAddr = fAddr
-                root.focusedClass = fCls
-                root.wsClients = clients
-            }
+        for (let i = 0; i < all.length; i++) {
+            const c = all[i]
+            if (!c || !c.mapped || c.hidden) continue
+            if (!c.workspace || c.workspace.id !== wsId) continue
+            if (!c.at || !c.size || c.size[0] <= 0 || c.size[1] <= 0) continue
+            clients.push({
+                address: c.address || "",
+                cls: (c.class || "WIN").toUpperCase(),
+                title: c.title || "",
+                x: c.at[0] - root.monX,
+                y: c.at[1] - root.monY,
+                w: c.size[0],
+                h: c.size[1],
+                floating: !!c.floating,
+                active: c.address === fAddr
+            })
         }
-    }
 
-    Timer {
-        id: debounce
-        interval: 60
-        onTriggered: if (root.active && !queryProc.running) queryProc.running = true
-    }
-
-    Timer {
-        interval: 2000
-        running: root.active
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: if (!queryProc.running) queryProc.running = true
+        clients.sort((a, b) => (a.floating === b.floating ? 0 : (a.floating ? 1 : -1)))
+        root.activeWsId = wsId
+        root.activeWsName = wsName
+        root.focusedAddr = fAddr
+        root.focusedClass = fCls
+        root.wsClients = clients
     }
 
     Connections {
-        target: Hyprland
+        target: Hypr
         enabled: root.active
-        function onRawEvent(e) {
-            if (["activewindowv2", "movewindowv2", "closewindow", "openwindow", "fullscreen",
-                 "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow"].indexOf(e.name) !== -1) {
-                debounce.restart()
-            }
-        }
+        function onWindowsUpdated() { root.syncFromHypr() }
     }
+
+    onActiveChanged: if (active) { syncFromHypr(); Hypr.refreshWindows() }
+    Component.onCompleted: { syncFromHypr(); if (active) Hypr.refreshWindows() }
 
     component Mono: Text {
         color: Theme.text

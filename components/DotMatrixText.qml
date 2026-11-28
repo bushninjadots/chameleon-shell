@@ -1,8 +1,7 @@
 import QtQuick
 import qs.services
 
-// DotMatrixText — crisp 5x7 CMF/Nothing-inspired hardware dot-matrix typography renderer.
-// Repaints strictly on text/color/size property changes (zero continuous animation or idle burn).
+// DotMatrixText — GPU-rendered 5x7 hardware dot-matrix typography via declarative Repeater items.
 Item {
     id: root
 
@@ -15,8 +14,6 @@ Item {
     property bool showOffDots: false
 
     readonly property real pitch: dotSize + dotGap
-    readonly property int charCount: Math.max(1, text.length)
-    readonly property real glyphW: 5 * dotSize + 4 * dotGap
     readonly property real glyphH: 7 * dotSize + 6 * dotGap
 
     readonly property var _glyphs: ({
@@ -67,57 +64,42 @@ Item {
         "Z": ["11111","00001","00010","00100","01000","10000","11111"]
     })
 
-    function _totalWidth() {
+    readonly property var _layoutData: {
         const s = String(text || "").toUpperCase()
-        if (s.length === 0) return 0
-        let w = 0
-        for (let i = 0; i < s.length; i++) {
-            const g = _glyphs[s[i]] || _glyphs[" "]
+        const dots = []
+        if (!s.length) return { w: 0, dots: dots }
+        let xOff = 0
+        const p = pitch
+        for (let ci = 0; ci < s.length; ci++) {
+            const g = _glyphs[s[ci]] || _glyphs[" "]
             const cols = g[0].length
-            w += cols * dotSize + Math.max(0, cols - 1) * dotGap
-            if (i < s.length - 1) w += charGap
+            for (let row = 0; row < 7; row++) {
+                const line = g[row]
+                for (let col = 0; col < cols; col++) {
+                    const on = line[col] === "1"
+                    if (!on && !showOffDots) continue
+                    dots.push({ x: xOff + col * p, y: row * p, on: on })
+                }
+            }
+            xOff += cols * dotSize + Math.max(0, cols - 1) * dotGap
+            if (ci < s.length - 1) xOff += charGap
         }
-        return Math.ceil(w)
+        return { w: Math.ceil(xOff), dots: dots }
     }
 
-    implicitWidth: _totalWidth()
+    implicitWidth: _layoutData.w
     implicitHeight: Math.ceil(glyphH)
 
-    onTextChanged: dotCanvas.requestPaint()
-    onColorChanged: dotCanvas.requestPaint()
-    onOffColorChanged: dotCanvas.requestPaint()
-    onDotSizeChanged: dotCanvas.requestPaint()
-    onDotGapChanged: dotCanvas.requestPaint()
-    onShowOffDotsChanged: dotCanvas.requestPaint()
-
-    Canvas {
-        id: dotCanvas
-        anchors.fill: parent
-        onPaint: {
-            const ctx = getContext("2d")
-            ctx.reset()
-            ctx.clearRect(0, 0, width, height)
-            const s = String(root.text || "").toUpperCase()
-            if (!s.length) return
-            const r = root.dotSize * 0.5
-            const p = root.pitch
-            let xOff = 0
-            for (let ci = 0; ci < s.length; ci++) {
-                const g = root._glyphs[s[ci]] || root._glyphs[" "]
-                const cols = g[0].length
-                for (let row = 0; row < 7; row++) {
-                    const line = g[row]
-                    for (let col = 0; col < cols; col++) {
-                        const on = line[col] === "1"
-                        if (!on && !root.showOffDots) continue
-                        ctx.beginPath()
-                        ctx.arc(xOff + col * p + r, row * p + r, r, 0, Math.PI * 2)
-                        ctx.fillStyle = on ? String(root.color) : String(root.offColor)
-                        ctx.fill()
-                    }
-                }
-                xOff += cols * root.dotSize + Math.max(0, cols - 1) * root.dotGap + root.charGap
-            }
+    Repeater {
+        model: root._layoutData.dots
+        Rectangle {
+            required property var modelData
+            x: modelData.x
+            y: modelData.y
+            width: root.dotSize
+            height: root.dotSize
+            radius: root.dotSize * 0.5
+            color: modelData.on ? root.color : root.offColor
         }
     }
 }

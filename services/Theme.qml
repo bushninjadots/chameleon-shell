@@ -110,4 +110,8 @@ Singleton {
         onLoaded: { try { root.matugenData = JSON.parse(text()) } catch (e) { root.matugenData = null } }
         onLoadFailed: root.matugenData = null
     }
+
+    readonly property bool reducedMotion: Boolean((ShellState.theme || {}).reducedMotion)
+    function animMs(ms) { return reducedMotion ? 0 : ms }
+    readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]
 }

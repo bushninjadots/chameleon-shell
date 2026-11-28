@@ -76,7 +76,7 @@ Scope {
         Layout.fillWidth: true; implicitHeight: 18
         color: active ? Theme.signal : (cm.containsMouse ? Theme.elevated : Theme.base)
         border.width: active ? 0 : 1; border.color: Theme.hairline
-        Label { anchors.centerIn: parent; text: ch.text; color: ch.active ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
+        Label { anchors.centerIn: parent; text: ch.text; color: ch.active ? Theme.base : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.picked() }
     }
 
@@ -109,7 +109,7 @@ Scope {
                     readonly property bool on: opt.modelData.t === row.value
                     color: on ? Theme.signal : (om.containsMouse ? Theme.elevated : Theme.base)
                     border.width: on ? 0 : 1; border.color: Theme.hairline
-                    Label { anchors.centerIn: parent; text: opt.modelData.t.toUpperCase(); color: opt.on ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
+                    Label { anchors.centerIn: parent; text: opt.modelData.t.toUpperCase(); color: opt.on ? Theme.base : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: opt.modelData.apply() }
                 }
             }
@@ -261,7 +261,7 @@ Scope {
                             text: "↺ RESET ALL"; Layout.fillWidth: false; implicitWidth: 74
                             onPicked: ShellState.clearModule(insp.mk)
                         }
-                        Label { text: "✕"; color: Theme.muted; font.pixelSize: Theme.sizeMd
+                        Label { text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeMd
                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Ui.selected = null } }
                     }
 
@@ -523,7 +523,7 @@ Scope {
                             }
                         }
                         Item { Layout.fillWidth: true }
-                        Label { text: "STASH"; color: Theme.muted; font.pixelSize: Theme.sizeXs
+                        Label { text: "STASH"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: root.stash(insp.sel) } }
                         Item { Layout.preferredWidth: 10 }
                         Label { text: "CLOSE"; color: Theme.signal; font.pixelSize: Theme.sizeXs

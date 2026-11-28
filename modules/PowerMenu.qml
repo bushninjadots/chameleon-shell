@@ -203,7 +203,7 @@ Scope {
                                         text: tile.confirming ? "[!]" : ("[" + tile.modelData.glyph + "]")
                                         color: tile.confirming ? Theme.warning
                                              : tile.selected ? Theme.signal
-                                             : Theme.muted
+                                             : Theme.textSecondary
                                         font.pixelSize: Theme.sizeMd
                                     }
 

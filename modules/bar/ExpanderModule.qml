@@ -51,7 +51,7 @@ Module {
     readonly property bool isOpen: (childModules.length > 0) && (pinned || hoverOpen || eventPeek || previewOn)
 
     property real slideFrac: isOpen && !isShelf ? 1.0 : 0.0
-    Behavior on slideFrac { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on slideFrac { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
 
     onPointerInsideChanged: {
         if (Ui.editMode) return
