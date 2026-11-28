@@ -58,7 +58,7 @@ Module {
         const b = root.bar
         if (!b || !b.contentItem) return null
         const p = root.mapToItem(b.contentItem, 0, 0)
-        const kind = b.isRuler ? "ruler" : b.bezelMerged ? "bezel"
+        const kind = b.isRuler ? "ruler" : b.frameMode === "tabs" ? "island" : b.bezelMerged ? "bezel"
                    : b.shape === "notch" && root.section.indexOf("notch") === 0 ? "notch"
                    : b.shape === "pill" ? "pill" : b.shape === "full" ? "square"
                    : b.shape === "frameless" ? "frameless" : "island"
@@ -83,6 +83,14 @@ Module {
                     x1 = q.x; x2 = q.x + a.width
                     break
                 }
+            }
+            if (b.frameMode === "tabs") {
+                // CHAM-27: the island is a tab the bezel draws from the rim (6px wider than the island), or a float
+                // island hanging one gap below the rim; join the drawer to that bottom edge, not the rim
+                const floats = ((ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}).frameAttach === "float"
+                const d = floats ? b.frameRim + b.rawInset + b.barH : b.frameRim + Math.max(b.tabBase, b.barH)
+                T = b.isBottom ? b.height - d : d
+                if (!floats) { x1 -= 6; x2 += 6 }
             }
         }
         return { kind: kind, x1: x1, x2: x2, T: T, mid: p.x + root.width / 2, bottom: b.isBottom, winW: b.width,
