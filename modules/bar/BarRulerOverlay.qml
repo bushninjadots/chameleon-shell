@@ -7,7 +7,7 @@ import qs.components
 import "../../components/Geometry.js" as G
 
 // Bottom vernier ruler. Floating: its own scrim + baseline + L-brackets.
-// Fused (bezelMerged): the strip lies inside the bezel's bottom span, whose rim stroke is the baseline,
+// Fused (bottom frame mode "fused"): the strip lies inside the bezel's bottom span, whose rim stroke is the baseline,
 // so it draws no fill, no baseline and no brackets — only ticks hanging from the rim, kept clear of the
 // rails, the corner reach and every text/pill footprint.
 Item {
@@ -17,7 +17,7 @@ Item {
     anchors.fill: parent
     readonly property var mon: rulerBar.barWin.screen ? Hyprland.monitorFor(rulerBar.barWin.screen) : null
 
-    readonly property bool fused: ShellState.bezelMerged
+    readonly property bool fused: ShellState.frameModeOf("bottom") === "fused"
     readonly property real bw: fused ? ShellState.bezelWidth : 0
     readonly property real screenH: rulerBar.barWin.screen ? rulerBar.barWin.screen.height : 1080
     readonly property real reach: !fused ? 0

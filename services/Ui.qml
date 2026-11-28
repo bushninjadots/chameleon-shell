@@ -26,6 +26,20 @@ Singleton {
     property bool previewBarReveal: false
     property string previewExpanderKey: ""
     property bool previewNotch: false
+    // Live TAB islands per screen/bar ("<output>:<barId>" → [{ x0, x1, depth, shape }]), reported by DynamicBar,
+    // drawn by that screen's ScreenBezelLayer as extrusions of its cutout. Runtime only, never persisted.
+    property var frameTabs: ({})
+    property var _tabParts: ({})            // "<output>:<barId>" → { partId: bay }
+    function setFrameTab(barKey, partId, bay) {
+        const parts = Object.assign({}, _tabParts[barKey] || {})
+        if (bay) parts[partId] = bay; else delete parts[partId]
+        _tabParts = Object.assign({}, _tabParts, { [barKey]: parts })
+        const list = Object.keys(parts).map(k => parts[k])
+        if (JSON.stringify(list) === JSON.stringify(frameTabs[barKey] || [])) return
+        const next = Object.assign({}, frameTabs)
+        if (list.length) next[barKey] = list; else delete next[barKey]
+        frameTabs = next
+    }
 
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }

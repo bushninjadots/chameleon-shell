@@ -21,6 +21,64 @@ function metrics(cfg, bottom, profile, merged) {
     return { mode, ruler, shape, attach, single, active, height, inset: Math.max(0, numberOr(cfg.gapsOut, 6)) }
 }
 
+// ── frame modes (CHAM-27): how a bar sits in the bezel ──
+//   fused     the frame's band is the bar (one unibody plate; today's merged look)
+//   tabs      thin rim; each island grows out of the rim's inner edge as a tab the bezel draws
+//   floating  thin rim; the bar keeps its own islands, chassis and exclusive zone inside the frame
+// Per-island override (moduleOverrides[key].frameAttach): inherit | tab | float | fused.
+function frameMode(bezelCfg, bezelWidth, id) {
+    if (!(bezelWidth > 0)) return "none"
+    const m = (bezelCfg.frameModes || {})[id]
+    if (m === "fused" || m === "tabs" || m === "floating") return m
+    return bezelCfg.mergeBarsWithBezel === false ? "floating" : "fused"
+}
+
+// How one island sits: resolves its override against the bar's mode.
+function islandAttach(mode, override) {
+    const a = (override || {}).frameAttach
+    if (mode === "none") return "none"
+    if (a === "float") return "float"
+    if (a === "tab") return "tab"
+    if (a === "fused" && mode === "fused") return "fused"
+    return mode === "tabs" ? "tab" : mode === "fused" ? "fused" : "float"
+}
+
+function tabBaseDepth(cfg, bottom, bezelCfg) {
+    const v = numberOr(bezelCfg.tabDepth, 0)
+    return v > 0 ? Math.min(96, v) : metrics(cfg, bottom, {}, true).height
+}
+
+// Resting depth of the deepest tab on a bar edge. Hover-extend never counts, so window gaps never reflow.
+function tabRestDepth(cfg, id, mode, bezelCfg, overrides) {
+    if (cfg.enabled === false || mode === "none") return 0
+    const base = tabBaseDepth(cfg, id === "bottom", bezelCfg)
+    let d = mode === "tabs" ? base : 0
+    for (const k in overrides) if (k.indexOf(id + ".") === 0 && overrides[k].frameAttach === "tab")
+        d = Math.max(d, numberOr(overrides[k].tabDepth, base))
+    return d
+}
+
+// Deepest a tab on this edge can grow (resting or extended): sizes the bar window, never the window gaps.
+function tabReach(cfg, id, mode, bezelCfg, overrides) {
+    const base = tabBaseDepth(cfg, id === "bottom", bezelCfg)
+    const ext = d => Math.max(d, numberOr(bezelCfg.tabExtendTo, 0) || d + 22)
+    let r = mode === "tabs" && cfg.enabled !== false ? base : 0   // islands extend only by their own override
+    for (const k in overrides) {
+        const o = overrides[k]
+        if (k.indexOf(id + ".") !== 0 || o.frameAttach !== "tab") continue
+        const d = numberOr(o.tabDepth, base)
+        r = Math.max(r, d, o.tabExtend && o.tabExtend !== "off" ? numberOr(o.tabExtendTo, ext(d)) : d)
+    }
+    return r
+}
+
+// Tab shape → bay geometry the bezel cutout understands (slope = shoulder run, radius = fillet).
+function tabBay(x0, x1, depth, shape) {
+    const s = shape === "round" ? { slope: 0, radius: 8 } : shape === "square" ? { slope: 0, radius: 0 }
+            : { slope: Math.min(8, depth * 0.4), radius: 0 }
+    return { x0: x0, x1: x1, depth: depth, slope: s.slope, radius: s.radius }
+}
+
 function notches(cfg, bottom, bar) {
     if (!bar.active || !bar.single || bar.shape !== "notch") return []
     const configured = Array.isArray(cfg.notches) && cfg.notches.length ? cfg.notches : [{}]

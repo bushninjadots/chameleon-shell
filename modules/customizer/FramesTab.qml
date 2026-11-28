@@ -129,12 +129,7 @@ ColumnLayout {
             checked: bezelCard.bz.vernierTicks !== false
             onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
         }
-        TacticalToggle {
-            visible: bezelCard.housed
-            label: "MERGE BARS INTO BEZEL"
-            checked: bezelCard.bz.mergeBarsWithBezel !== false
-            onToggled: on => ShellState.set("geometry", "bezel.mergeBarsWithBezel", on)
-        }
+        FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }   // CHAM-27: replaces MERGE BARS INTO BEZEL
         TacticalToggle {
             label: "KEEP BEZEL ON PRESET LOAD"
             checked: bezelCard.bz.lockAcrossPresets === true

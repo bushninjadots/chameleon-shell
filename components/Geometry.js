@@ -227,8 +227,11 @@ function cutoutBase(x0, y0, x1, y1, opts) {
     const bx = opts.barX || 0, bw = opts.barW || 0
     const safeL = x0 + c.reach + 2, safeR = x1 - c.reach - 2
     const shift = b => ({ x0: bx + b.x0, x1: bx + b.x1, depth: b.depth, slope: b.slope, radius: b.radius })
-    const top = bw > 0 ? sanitizeBays(bayList(bw, opts.topNotches).map(shift), safeL, safeR) : []
-    const bot = bw > 0 ? sanitizeBays(bayList(bw, opts.bottomNotches).map(shift), safeL, safeR) : []
+    // TAB islands (CHAM-27) arrive as absolute bays and are never merged with neighbours, unlike notches
+    const withTabs = (bays, tabs) => bays.concat(sanitizeBays((tabs || []).slice().sort((a, b) => a.x0 - b.x0)
+        .filter(t => !bays.some(b => t.x0 < b.x1 && t.x1 > b.x0)), safeL, safeR)).sort((a, b) => a.x0 - b.x0)
+    const top = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.topNotches).map(shift), safeL, safeR) : [], opts.topTabs)
+    const bot = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.bottomNotches).map(shift), safeL, safeR) : [], opts.bottomTabs)
     // depth budget: each side ≤ 35% of the height, and the two sides never meet (≥ 20px between them)
     const cap = ih * 0.35
     for (const b of top.concat(bot)) b.depth = Math.min(b.depth, cap)
