@@ -35,6 +35,7 @@ ShellRoot {
                 const j = JSON.parse(text())
                 if (j.tokens) root.tok = Object.assign({}, root.tok, j.tokens)
                 root.reducedMotion = Boolean(j.reducedMotion)
+                root.hsl = j.hsl || {}
                 root.matugenPath = j.source === "matugen" ? String(j.matugenPath || "").replace(/^~/, Quickshell.env("HOME")) : ""
             } catch (e) {}
         }
@@ -51,16 +52,21 @@ ShellRoot {
             } catch (e) {}
         }
     }
-    readonly property color cBase: tok.chassisBase
-    readonly property color cSurface: tok.chassisSurface
-    readonly property color cElev: tok.chassisElevated
-    readonly property color cLine: tok.strokeHairline
-    readonly property color cText: tok.textPrimary
+    // same HSL shift as services/Theme.qml shift(): hue/sat on signal+nominal only, contrast on all
+    property var hsl: ({})
+    function sh(v, acc) { const c = Qt.color(v), h = hsl.hue || 0, s = hsl.saturation || 0, k = hsl.contrast || 0; if (!h && !s && !k) return c
+        let hu = c.hslHue < 0 ? 0 : c.hslHue, sa = c.hslSaturation; if (acc) { hu = ((hu * 360 + h) % 360 + 360) % 360 / 360; sa = Math.max(0, Math.min(1, sa * (1 + s))) }
+        return Qt.hsla(hu, sa, Math.max(0, Math.min(1, 0.5 + (c.hslLightness - 0.5) * (1 + k))), c.a) }
+    readonly property color cBase: sh(tok.chassisBase)
+    readonly property color cSurface: sh(tok.chassisSurface)
+    readonly property color cElev: sh(tok.chassisElevated)
+    readonly property color cLine: sh(tok.strokeHairline)
+    readonly property color cText: sh(tok.textPrimary)
     readonly property color cTextSecondary: Qt.rgba(cText.r, cText.g, cText.b, 0.65)
-    readonly property color cMuted: tok.textMuted
-    readonly property color cSignal: tok.accentSignal
-    readonly property color cNominal: tok.accentNominal
-    readonly property color cWarn: tok.accentWarning
+    readonly property color cMuted: sh(tok.textMuted)
+    readonly property color cSignal: sh(tok.accentSignal, true)
+    readonly property color cNominal: sh(tok.accentNominal, true)
+    readonly property color cWarn: sh(tok.accentWarning)   // contrast only, hue never shifted (semantic rule)
     readonly property string font: "JetBrains Mono"
 
     // ── auth ──

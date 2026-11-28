@@ -71,8 +71,17 @@ PanelWindow {
         function onWindowsUpdated() { win.syncFromHypr() }
     }
     Timer { interval: 500; repeat: true; running: win.wins.length > 0 && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }
+    // hold a Hypr window-feed ref only while a frame mode is on
+    readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
+    property bool _held: false
+    function holdFeed(on) {
+        if (on && !_held) { Hypr.windowUsers++; _held = true }
+        else if (!on && _held) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); _held = false; wins = [] }
+    }
+    onWantsWindowsChanged: holdFeed(wantsWindows)
     onShowUnfocusedChanged: Hypr.refreshWindows()
-    Component.onCompleted: { syncFromHypr(); Hypr.refreshWindows() }
+    Component.onCompleted: { holdFeed(wantsWindows); syncFromHypr(); Hypr.refreshWindows() }
+    Component.onDestruction: holdFeed(false)
 
     component Mono: Text {
         font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm

@@ -84,8 +84,14 @@ Item {
         function onWindowsUpdated() { root.syncFromHypr() }
     }
 
-    onActiveChanged: if (active) { syncFromHypr(); Hypr.refreshWindows() }
-    Component.onCompleted: { syncFromHypr(); if (active) Hypr.refreshWindows() }
+    property bool _held: false
+    function holdFeed(on) {
+        if (on && !_held) { Hypr.windowUsers++; _held = true }
+        else if (!on && _held) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); _held = false }
+    }
+    onActiveChanged: { holdFeed(active); if (active) { syncFromHypr(); Hypr.refreshWindows() } }
+    Component.onCompleted: { holdFeed(active); syncFromHypr(); if (active) Hypr.refreshWindows() }
+    Component.onDestruction: holdFeed(false)
 
     component Mono: Text {
         color: Theme.text

@@ -88,3 +88,9 @@
 - **Failed bar modules stay visible** as an amber `[!] KEY` tag instead of vanishing; the warning log now names the source file.
 - Parse-checked every QML file (`qmlformat`), every shell script (`bash -n`) and every Python tool (`py_compile`).
 
+
+### Wave 6 — Remaining Contract Gaps
+- **Refcounted Hyprland window feed:** `Hypr.windowUsers` / `Hypr.windowsWanted`. `hyprctl` window queries run only while `WindowFocusOverlay` has a frame mode on or the HUD.05 `WorkspaceMatrixWidget` is shown; with both off, window events spawn nothing.
+- **Lock applies the theme's HSL shift** (hue/saturation on signal + nominal, contrast on all tokens), so the lock matches the shell exactly in static, Matugen and shifted modes.
+- **`tools/edit-capture.sh`** sends a notification and exits 1 when satty is missing instead of silently doing nothing.
+- **Still open — File Size Ceilings:** 13 files exceed `ARCHITECTURE.md` §2 (largest: `modules/RadialHub.qml` 742 > 720, `ConnectionsDrawer.qml` 585, `Launcher.qml` 551, `NotificationsDrawer.qml` 538, `LiveBarEditor.qml` 536, `NetworkService.qml` 497 > 350). Split them one file per wave with a live `qs -p` check after each, per `AGENTS.md`; the unverified bulk split is what broke Waves 3's extractions.

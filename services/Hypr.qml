@@ -360,8 +360,12 @@ Singleton {
     }
 
     // ── Centralized Hyprland window & workspace snapshot (shared by WindowFocusOverlay & WorkspaceMatrixWidget) ──
+    // refcounted like SystemStats.users: overlays/widgets hold a ref while they render window data
+    property int windowUsers: 0
+    readonly property bool windowsWanted: windowUsers > 0
+    onWindowsWantedChanged: if (windowsWanted) refreshWindows()
     function refreshWindows() {
-        if (!winQueryProc.running) winQueryProc.running = true
+        if (windowsWanted && !winQueryProc.running) winQueryProc.running = true
     }
 
     Process {
@@ -397,11 +401,11 @@ Singleton {
         target: Hyprland
         function onRawEvent(e) {
             if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
-                 "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1) {
+                 "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
+                && root.windowsWanted) {
                 winDebounce.restart()
             }
         }
     }
 
-    Component.onCompleted: refreshWindows()
 }
