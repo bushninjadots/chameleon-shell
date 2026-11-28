@@ -35,6 +35,7 @@ Clone or place this directory at `~/.config/quickshell/chameleon`, then run:
 ```bash
 qs -p ~/.config/quickshell/chameleon
 CHAMELEON_DEV=1 qs -p ~/.config/quickshell/chameleon   # auto-reload on file save while developing
+~/.config/quickshell/chameleon/tools/smoke.sh [--lock]  # open every surface over IPC, report QML warnings
 ```
 
 Or as a systemd user service (`chameleon.service`, `ExecStart=/usr/bin/quickshell -n -p %h/.config/quickshell/chameleon`).
@@ -68,8 +69,11 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe
 
 - `shell.qml` — Entry point and IPC handlers
 - `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`)
-- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, `HudOverlay`, `HudFramesLayer`, `modules/bar/*`, `modules/hud/*`
-- `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance), `Theme`, `Hypr`, `SystemStats`, `NetworkService`, `AudioService`, `BrightnessService`, `Ui`
+- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, `HudFramesLayer` (incl. the MAX HUD rails), `RadialHub`, `CornerArcWidget`, `Launcher`, `NotificationsDrawer`
+  - sub-folders hold each host's parts: `bar/`, `hud/`, `arc/`, `radial/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`, `decals/`
+- `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
+- `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
+- `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts
 - `presets/` — 9 turnkey presets (see Features)
 - `AGENTS.md` — design spec + decisions shared by the agents that built this
 - `design/` — Figma source (`chameleon.fig`), rendered screens, and concept art

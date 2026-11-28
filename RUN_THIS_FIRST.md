@@ -98,8 +98,8 @@
 ### Wave 7 — File Size Ceilings Closed (every file now within `ARCHITECTURE.md` §2)
 | File | Before → After | Moved to |
 | :--- | :--- | :--- |
-| `services/NetworkService.qml` | 497 → 336 | `services/net/NetParse.js` (pure nmcli / bluetoothctl / `/proc/net/dev` parsers, unit-tested) |
-| `modules/RadialHub.qml` | 740 → 627 | `modules/radial/RadialItems.js` (search + per-quadrant item builders, unit-tested; services passed in so bindings stay live) |
+| `services/NetworkService.qml` | 497 → 338 | `services/net/NetParse.js` (pure nmcli / bluetoothctl / `/proc/net/dev` parsers, unit-tested) |
+| `modules/RadialHub.qml` | 740 → 626 | `modules/radial/RadialItems.js` (search + per-quadrant item builders, unit-tested; services passed in so bindings stay live) |
 | `modules/ConnectionsDrawer.qml` | 585 → 243 | `modules/connections/{ConnWifiList,ConnBtList,ConnLabel,ConnSectionHeader,ConnSignalBars}.qml` |
 | `modules/Launcher.qml` | 551 → 234 | `modules/launcher/{LauncherWindow,LauncherLabel}.qml` (window exposes `searchField` / `resultList`) |
 | `modules/NotificationsDrawer.qml` | 538 → 45 | `modules/notif/{NotifToasts,NotifHistory,NotifLabel}.qml` |
@@ -110,4 +110,9 @@
 | `modules/hud/OpticalGaugeWidget.qml` | 358 → 349 | `modules/hud/GaugeMono.qml` |
 
 Extraction contract used for every split: the moved subtree becomes the new file's root with one `required property var <host>`; `root.`/`pop.`/`win.` references become `<host>.`; the instance in the parent keeps the subtree's original `id`. Checked per split: brace balance, `qmlformat` parse, no parent-only ids used in the child, no child ids used by the parent, `qmllint` unqualified-name scan.
+
+### Wave 8 — Review Fixes & Smoke Test
+- **Review fixes:** an unreadable `nmcli general status` keeps the last Wi-Fi state and SSID (live behavior); a second screen's `WindowFocusOverlay` syncs from the shared Hyprland feed as soon as it takes a ref; `WallpaperService` header docs restored.
+- **Verified unchanged:** every `ShellState` default (theme, geometry, layout, hud, decals, radial, hypr) is value-identical to live `def7172`; the GitHub poller in `tools/poll-github.py` matches the old inline Python line for line; no file outside the edited ones used a removed root member.
+- **`tools/smoke.sh [--lock]`:** stops `chameleon.service`, starts the shell, opens and closes every IPC surface (launcher, clipboard, notifications, edit mode, tactical island, radial hub, wallpapers, keys, privacy, setups, power, all six SYS.CFG tabs), optionally previews the lock, greps the log for QML errors grouped by step, then restores the service. Never writes state.
 
