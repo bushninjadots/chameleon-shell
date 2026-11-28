@@ -19,18 +19,18 @@ function netDev(text) {
     return { rx: rx, tx: tx }
 }
 
-// nmcli -t -f STATE,CONNECTIVITY,WIFI general status → { connected, state, wifiOn | undefined }
+// nmcli -t -f STATE,CONNECTIVITY,WIFI general status → { parsed, connected, state, wifiOn | undefined }
 function nmStatus(text) {
     const parts = (String(text || "").trim().split("\n")[0] || "").split(":")
-    if (parts.length < 2) return { connected: false, state: "offline", wifiOn: undefined }
+    if (parts.length < 2) return { parsed: false, connected: false, state: "offline", wifiOn: undefined }
     const st = (parts[0] || "").trim().toLowerCase()
     const conn = (parts[1] || "").trim().toLowerCase()
     const wifiOn = (parts[2] || "").trim().toLowerCase() === "enabled"
     if (st.indexOf("connected") === 0) {
         const limited = conn === "limited" || conn === "portal" || st.indexOf("local") >= 0 || st.indexOf("site") >= 0
-        return { connected: true, state: limited ? "limited" : "ok", wifiOn: wifiOn }
+        return { parsed: true, connected: true, state: limited ? "limited" : "ok", wifiOn: wifiOn }
     }
-    return { connected: false, state: "offline", wifiOn: wifiOn }
+    return { parsed: true, connected: false, state: "offline", wifiOn: wifiOn }
 }
 
 // tools/net-probe.sh ssid → active Wi-Fi SSID, else first non-virtual active connection name

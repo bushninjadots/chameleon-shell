@@ -75,7 +75,7 @@ PanelWindow {
     readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
     property bool _held: false
     function holdFeed(on) {
-        if (on && !_held) { Hypr.windowUsers++; _held = true }
+        if (on && !_held) { Hypr.windowUsers++; _held = true; syncFromHypr(); Hypr.refreshWindows() }   // another screen may already hold the feed
         else if (!on && _held) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); _held = false; wins = [] }
     }
     onWantsWindowsChanged: holdFeed(wantsWindows)

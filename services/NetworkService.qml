@@ -194,7 +194,8 @@ Singleton {
                 const r = NP.nmStatus(text)
                 root.connected = r.connected
                 root.state = r.state
-                if (r.wifiOn !== undefined) root.wifiOn = r.wifiOn
+                if (!r.parsed) return            // unreadable status: keep wifiOn / ssid as they were
+                root.wifiOn = r.wifiOn
                 if (!r.connected) root.ssid = ""
             }
         }

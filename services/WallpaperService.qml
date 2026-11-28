@@ -4,6 +4,13 @@ import Quickshell
 import Quickshell.Io
 
 // WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
+//   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp) — tools/wall-probe.sh scan
+//   apply():  tools/apply-wallpaper.sh: awww img (wipe transition), remembered in ~/.local/state/chameleon/wallpaper,
+//             + preset-aware `matugen image --source-color-index 0 -m dark -t <scheme>` when installed.
+//   swatch:   ImageMagick, 5 dominant colours of the selected file (debounced; one process at a time)
+//   sortMode: "name" | "newest" | "color" (persisted in ~/.local/state/chameleon/wallpaper-sort)
+//   colour:   tools/wall-index.sh fills ~/.cache/chameleon/wallpapers.tsv in the background (incremental, 4
+//             parallel decodes); COLOR = hue order for coloured images, then greys dark → light, unindexed last
 Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
