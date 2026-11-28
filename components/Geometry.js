@@ -143,39 +143,188 @@ function filleted(pts) {
     return d + " Z"
 }
 
-// Inner window cutout of the unibody bezel (CHAM-24): rectangle x0,y0 → x1,y1 whose corners take
-// opts.radius or opts.chamfer, with bar notches extruded INTO the cutout from the top / bottom rim.
-//   opts.barX / opts.barW: the bar box the notch `pos` values are relative to (same as DynamicBar's)
-//   opts.topNotches: the top bar's notches (edge "bottom"); opts.bottomNotches: the bottom bar's (mirrored)
-//   opts.grow: push every edge out into the frame by this many px (second bevel line)
-function cutoutPath(x0, y0, x1, y1, opts) {
+// ── Unibody bezel engine (CHAM-24/25) ────────────────────────────────────────────────────────────
+// Corner precedence: chamfer > 0 → "cut" (radius ignored); else radius > 0 → "round"; else "square".
+// lim = min(iw, ih) * 0.2, and both sizes are capped at 28px. reach = how far the corner eats into each edge.
+function bezelCorner(cfg, iw, ih) {
+    cfg = cfg || {}
+    const lim = Math.max(0, Math.min(28, Math.min(iw, ih) * 0.2))
+    const ch = clamp(Number(cfg.innerChamfer) || 0, 0, lim)
+    const r = ch > 0 ? 0 : clamp(Number(cfg.innerRadius) || 0, 0, lim)
+    return { style: ch > 0 ? "cut" : r > 0 ? "round" : "square", chamfer: ch, radius: r, reach: ch > 0 ? ch : r }
+}
+
+// Edge-agnostic notch list → px spans relative to the bar box. The list is per bar, so a bottom bar's
+// notches are accepted whether they are authored edge "top" (layout.json) or canonical "bottom" (ShellState).
+function bayList(w, list) {
+    return normalizeNotches(w, (list || []).map(n => Object.assign({}, n, { edge: "bottom" })), "bottom", false)
+}
+
+// Clip bays clear of the corner reach, drop ones too narrow to draw, keep a ≥ 12px flat floor.
+function sanitizeBays(bays, safeL, safeR) {
+    const out = []
+    for (const b of bays) {
+        const x0 = Math.max(b.x0, safeL), x1 = Math.min(b.x1, safeR), w = x1 - x0
+        if (w < 16) continue
+        out.push({ x0: x0, x1: x1, depth: b.depth, radius: b.radius,
+                   slope: clamp(b.slope, 0, Math.min(w * 0.45, (w - 12) / 2)) })
+    }
+    return out
+}
+
+// Miter-offset a clockwise (screen coords) polygon outward by g. Fillet radii grow on convex vertices
+// and shrink on concave ones. Very sharp turns (> ~138°) are beveled instead of mitred.
+function offsetPolygon(pts, g) {
+    const n = pts.length
+    if (!g || n < 3) return pts.map(p => Object.assign({}, p))
+    const out = []
+    for (let i = 0; i < n; i++) {
+        const a = pts[(i + n - 1) % n], p = pts[i], b = pts[(i + 1) % n]
+        const l1 = Math.hypot(p.x - a.x, p.y - a.y) || 1, l2 = Math.hypot(b.x - p.x, b.y - p.y) || 1
+        const d1x = (p.x - a.x) / l1, d1y = (p.y - a.y) / l1, d2x = (b.x - p.x) / l2, d2y = (b.y - p.y) / l2
+        const n1x = d1y, n1y = -d1x, n2x = d2y, n2y = -d2x          // outward normals (clockwise, y down)
+        const cross = d1x * d2y - d1y * d2x
+        const r0 = p.r || 0
+        const r = r0 > 0 ? Math.max(0, cross >= 0 ? r0 + g : r0 - g) : 0
+        const k = 1 + n1x * n2x + n1y * n2y
+        if (k < 0.25) {
+            out.push({ x: p.x + g * n1x, y: p.y + g * n1y, r: 0 }, { x: p.x + g * n2x, y: p.y + g * n2y, r: 0 })
+        } else {
+            out.push({ x: p.x + g * (n1x + n2x) / k, y: p.y + g * (n1y + n2y) / k, r: r })
+        }
+    }
+    return out
+}
+
+// Drop repeated and collinear vertices (keeps fillet-bearing vertices).
+function simplify(pts) {
+    let P = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return Math.hypot(p.x - q.x, p.y - q.y) > 0.01 })
+    let changed = true
+    while (changed && P.length > 3) {
+        changed = false
+        for (let i = 0; i < P.length; i++) {
+            const a = P[(i + P.length - 1) % P.length], p = P[i], b = P[(i + 1) % P.length]
+            if ((p.r || 0) === 0 && Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) < 1e-6) {
+                P.splice(i, 1); changed = true; break
+            }
+        }
+    }
+    return P
+}
+
+// Inner window cutout of the unibody bezel: rectangle x0,y0 → x1,y1 with bezelCorner-style corners and
+// bar bays extruded INTO the cutout from the top / bottom rim.
+//   opts.radius / opts.chamfer   corner size (chamfer wins, see bezelCorner)
+//   opts.grow                    offset outward into the frame (fractional ok: 0.5 crisp rim, 2.5 lip, 3.5 bevel)
+//   opts.barX / opts.barW        bar box that notch `pos` is relative to
+//   opts.topNotches / opts.bottomNotches   per-bar notch lists (edge field ignored)
+//   opts.shoulder                fillet for bay shoulders whose own radius is 0 (default 0)
+function cutoutBase(x0, y0, x1, y1, opts) {
     opts = opts || {}
-    const g = opts.grow || 0
-    x0 -= g; y0 -= g; x1 += g; y1 += g
-    if (x1 - x0 <= 20 || y1 - y0 <= 20) return ""
-    const lim = Math.min(x1 - x0, y1 - y0) * 0.2
-    const ch = clamp(opts.chamfer || 0, 0, lim) > 0 ? clamp(opts.chamfer, 0, lim) + g * 0.414 : 0
-    const r = ch > 0 ? 0 : (clamp(opts.radius || 0, 0, lim) > 0 ? clamp(opts.radius, 0, lim) + g : 0)
+    const iw = x1 - x0, ih = y1 - y0
+    if (iw <= 20 || ih <= 20) return []
+    const c = bezelCorner({ innerChamfer: opts.chamfer, innerRadius: opts.radius }, iw, ih)
     const bx = opts.barX || 0, bw = opts.barW || 0
-    const shift = n => ({ x0: bx + n.x0 + g * 0.5, x1: bx + n.x1 - g * 0.5, depth: n.depth, slope: n.slope, radius: n.radius })
-    const top = bw > 0 ? normalizeNotches(bw, opts.topNotches, "bottom", false).map(shift) : []
-    const bot = bw > 0 ? normalizeNotches(bw, opts.bottomNotches, "top", true).map(shift) : []
+    const safeL = x0 + c.reach + 2, safeR = x1 - c.reach - 2
+    const shift = b => ({ x0: bx + b.x0, x1: bx + b.x1, depth: b.depth, slope: b.slope, radius: b.radius })
+    const top = bw > 0 ? sanitizeBays(bayList(bw, opts.topNotches).map(shift), safeL, safeR) : []
+    const bot = bw > 0 ? sanitizeBays(bayList(bw, opts.bottomNotches).map(shift), safeL, safeR) : []
+    // depth budget: each side ≤ 35% of the height, and the two sides never meet (≥ 20px between them)
+    const cap = ih * 0.35
+    for (const b of top.concat(bot)) b.depth = Math.min(b.depth, cap)
+    const dT = top.reduce((m, b) => Math.max(m, b.depth), 0), dB = bot.reduce((m, b) => Math.max(m, b.depth), 0)
+    if (dT + dB > ih - 20) { const f = (ih - 20) / (dT + dB); for (const b of top.concat(bot)) b.depth *= f }
+    const sh = Math.max(0, opts.shoulder || 0)
+    const br = b => b.radius > 0 ? b.radius : sh
+    const ch = c.chamfer, r = c.radius
     const pts = []
-    if (ch > 0) pts.push({ x: x0, y: y0 + ch }, { x: x0 + ch, y: y0 })
+    if (ch > 0) pts.push({ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 })
     else pts.push({ x: x0, y: y0, r: r })
-    for (const n of top)
-        pts.push({ x: n.x0, y: y0, r: n.radius }, { x: n.x0 + n.slope, y: y0 + n.depth, r: n.radius },
-                 { x: n.x1 - n.slope, y: y0 + n.depth, r: n.radius }, { x: n.x1, y: y0, r: n.radius })
-    if (ch > 0) pts.push({ x: x1 - ch, y: y0 }, { x: x1, y: y0 + ch }, { x: x1, y: y1 - ch }, { x: x1 - ch, y: y1 })
+    for (const b of top)
+        pts.push({ x: b.x0, y: y0, r: br(b) }, { x: b.x0 + b.slope, y: y0 + b.depth, r: br(b) },
+                 { x: b.x1 - b.slope, y: y0 + b.depth, r: br(b) }, { x: b.x1, y: y0, r: br(b) })
+    if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 }, { x: x1, y: y1 - ch, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
     else pts.push({ x: x1, y: y0, r: r }, { x: x1, y: y1, r: r })
     for (let i = bot.length - 1; i >= 0; i--) {
-        const n = bot[i]
-        pts.push({ x: n.x1, y: y1, r: n.radius }, { x: n.x1 - n.slope, y: y1 - n.depth, r: n.radius },
-                 { x: n.x0 + n.slope, y: y1 - n.depth, r: n.radius }, { x: n.x0, y: y1, r: n.radius })
+        const b = bot[i]
+        pts.push({ x: b.x1, y: y1, r: br(b) }, { x: b.x1 - b.slope, y: y1 - b.depth, r: br(b) },
+                 { x: b.x0 + b.slope, y: y1 - b.depth, r: br(b) }, { x: b.x0, y: y1, r: br(b) })
     }
-    if (ch > 0) pts.push({ x: x0 + ch, y: y1 }, { x: x0, y: y1 - ch })
+    if (ch > 0) pts.push({ x: x0 + ch, y: y1, r: 0 }, { x: x0, y: y1 - ch, r: 0 })
     else pts.push({ x: x0, y: y1, r: r })
-    return filleted(pts)
+    return simplify(pts)
+}
+
+function cutoutPath(x0, y0, x1, y1, opts) {
+    const base = cutoutBase(x0, y0, x1, y1, opts)
+    if (base.length < 3) return ""
+    return filleted(simplify(offsetPolygon(base, (opts && opts.grow) || 0)))
+}
+
+// Centered tick grid over [a, b]: even count so the span center is always a tick (and always major).
+function tickGrid(a, b, pitch, majorEvery) {
+    if (!(b > a) || pitch <= 0) return []
+    const n = 2 * Math.floor((b - a) / pitch / 2), start = (a + b) / 2 - n * pitch / 2, out = []
+    for (let k = 0; k <= n; k++)
+        out.push({ pos: Math.round(start + k * pitch), major: majorEvery > 0 && (k - n / 2) % majorEvery === 0 })
+    return out
+}
+
+// Side-rail vernier ticks, 1px, pixel-snapped. They grow outward from the rim pixel (xl-1 / xr) into the
+// rail. major = 0 → every tick is minor.
+function railTicks(xl, xr, a, b, pitch, majorEvery, minor, major) {
+    const f = v => Math.round(v * 100) / 100
+    let d = ""
+    for (const t of tickGrid(a, b, pitch, majorEvery)) {
+        const len = t.major && major > 0 ? major : minor
+        if (len < 1) continue
+        const y = f(t.pos + 0.5)
+        d += "M " + f(xl - 1 - len) + " " + y + " H " + f(xl - 1) + " M " + f(xr + 1) + " " + y + " H " + f(xr + 1 + len) + " "
+    }
+    return d.trim()
+}
+
+// Horizontal strip ticks hanging down from y (the rim row above it). skip: [[x0, x1], …] intervals to avoid.
+function stripTicks(a, b, y, pitch, majorEvery, minor, major, skip) {
+    const f = v => Math.round(v * 100) / 100
+    let d = ""
+    for (const t of tickGrid(a, b, pitch, majorEvery)) {
+        if ((skip || []).some(s => t.pos >= s[0] && t.pos <= s[1])) continue
+        const len = t.major && major > 0 ? major : minor
+        d += "M " + f(t.pos + 0.5) + " " + f(y) + " V " + f(y + len) + " "
+    }
+    return d.trim()
+}
+
+// Corner unit outward normal and the point on the grow-0 corner where it leaves the cutout.
+function cornerAnchors(x0, y0, x1, y1, c) {
+    const k = c.style === "cut" ? c.chamfer / 2 : c.style === "round" ? c.radius * (1 - Math.SQRT1_2) : 0
+    const s = c.style === "square" ? Math.SQRT2 : 1            // square corner: miter distance
+    return [[x0 + k, y0 + k, -1, -1], [x1 - k, y0 + k, 1, -1], [x1 - k, y1 - k, 1, 1], [x0 + k, y1 - k, -1, 1]]
+        .map(a => ({ x: a[0], y: a[1], nx: a[2] * Math.SQRT1_2, ny: a[3] * Math.SQRT1_2, s: s }))
+}
+
+// 45° bridges from the rim line (grow gIn) to the bevel line (grow gOut) at each corner's midpoint.
+function cutoutBridges(x0, y0, x1, y1, c, gIn, gOut) {
+    const f = v => Math.round(v * 100) / 100
+    return cornerAnchors(x0, y0, x1, y1, c).map(a =>
+        "M " + f(a.x + a.nx * gIn * a.s) + " " + f(a.y + a.ny * gIn * a.s) +
+        " L " + f(a.x + a.nx * gOut * a.s) + " " + f(a.y + a.ny * gOut * a.s)).join(" ")
+}
+
+// Corner caps that hug the real (offset) corner: arm px along the rail → chamfer / arc / square → arm px along the edge.
+function cornerCaps(x0, y0, x1, y1, c, arm, grow) {
+    const f = v => Math.round(v * 100) / 100
+    const g = grow || 0
+    const X0 = x0 - g, Y0 = y0 - g, X1 = x1 + g, Y1 = y1 + g
+    const k = c.style === "cut" ? c.chamfer + g * (2 - Math.SQRT2) : c.style === "round" ? c.radius + g : 0
+    return [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X1, Y1, -1, -1], [X0, Y1, 1, -1]].map(q => {
+        const cx = q[0], cy = q[1], dx = q[2], dy = q[3]
+        let d = "M " + f(cx) + " " + f(cy + dy * (k + arm)) + " L " + f(cx) + " " + f(cy + dy * k)
+        if (c.style === "round" && k > 0) d += " A " + f(k) + " " + f(k) + " 0 0 " + (dx * dy > 0 ? 1 : 0) + " " + f(cx + dx * k) + " " + f(cy)
+        else if (k > 0) d += " L " + f(cx + dx * k) + " " + f(cy)
+        return d + " L " + f(cx + dx * (k + arm)) + " " + f(cy)
+    }).join(" ")
 }
 
 // 45° diagonal corner bridge ticks connecting outer double-bevel stroke to the inner bevel

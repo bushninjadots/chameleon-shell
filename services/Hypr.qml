@@ -5,8 +5,6 @@ import Quickshell.Io
 import Quickshell.Hyprland
 
 // Hypr — full Hyprland .lua (0.55+/0.57+) & classic hyprlang configuration engine.
-// Manages layout (scrolling / dwindle / master), scrolling options, decoration/blur/animations,
-// per-workspace layout rules, and atomic persistence to ~/.config/hypr/chameleon-runtime.lua.
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -15,6 +13,7 @@ Singleton {
     property var clients: []
     signal windowsUpdated()
     property bool lua: false
+    property bool _backendReady: false
     property bool blurEnabled: true
 
     readonly property var cfg: ShellState.hypr || ShellState.defaultHypr
@@ -25,10 +24,9 @@ Singleton {
     FileView {
         path: Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"
         printErrors: false
-        onLoaded: { root.lua = true; root.ensureLayerRules(); root.readLiveState() }
-        onLoadFailed: { root.lua = false; root.ensureLayerRules(); root.readLiveState() }
+        onLoaded: { root.lua = true; root._backendReady = true; root.ensureLayerRules(); root.readLiveState() }
+        onLoadFailed: { root.lua = false; root._backendReady = true; root.ensureLayerRules(); root.readLiveState() }
     }
-
     function _toLua(v) {
         if (v === null || v === undefined) return "nil"
         if (typeof v === "boolean") return v ? "true" : "false"
@@ -39,7 +37,6 @@ Singleton {
             const parts = []
             for (const k in v) {
                 if (v[k] === undefined || v[k] === null) continue
-                // keys go into Lua source unquoted: only plain identifiers, so a bad key can't break or extend the file
                 if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { console.warn("chameleon: skipped Hyprland option key", k); continue }
                 parts.push(k + " = " + _toLua(v[k]))
             }
@@ -48,9 +45,17 @@ Singleton {
         return "nil"
     }
 
-    // Set config options live. opts = { "general:gaps_out": 12, "scrolling:column_width": 0.65 }.
+    // Perimeter gap writes use gapSync. Keep the normal IPC path for other options.
     function setOptions(opts) {
-        if (!opts || Object.keys(opts).length === 0) return
+        if (!opts) return
+        if (perimeterManaged && opts["general:gaps_out"] !== undefined) {
+            opts = Object.assign({}, opts)
+            delete opts["general:gaps_out"]
+        }
+        const command = optionsCommand(opts)
+        if (command.length) Quickshell.execDetached(command)
+    }
+    function optionsCommand(opts) {
         if (lua) {
             const tree = {}
             for (const k in opts) {
@@ -59,17 +64,14 @@ Singleton {
                 for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}
                 o[parts[parts.length - 1]] = opts[k]
             }
-            if (Object.keys(tree).length === 0) return
-            Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.config, " + _toLua(tree) + ")"])
+            return Object.keys(tree).length ? ["hyprctl", "eval", "pcall(hl.config, " + _toLua(tree) + ")"] : []
         } else {
             const batch = Object.keys(opts)
                 .filter(k => opts[k] !== undefined && opts[k] !== null)
-                .map(k => "keyword " + k + " " + opts[k]).join(" ; ")
-            if (batch) Quickshell.execDetached(["hyprctl", "--batch", batch])
+                .map(k => "keyword " + k + " " + cssValue(opts[k])).join(" ; ")
+            return batch ? ["hyprctl", "--batch", batch] : []
         }
     }
-
-    // Blur behind Chameleon's own surfaces (bar, panels, drawers, radial).
     function ensureLayerRules() {
         if (lua) {
             rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toast|radial)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
@@ -79,7 +81,6 @@ Singleton {
         rules.running = true
     }
     Process { id: rules }
-
     function readBlur() { readLiveState() }
     function readLiveState() { liveQuery.running = true }
 
@@ -97,7 +98,6 @@ Singleton {
                 const dr = parse(segs[3] || "")
                 const di = parse(segs[4] || "")
                 const an = parse(segs[5] || "")
-                // Sync observed live compositor state into ShellState.hypr if state/hypr.json hasn't overridden yet
                 const h = ShellState.clone(ShellState.hypr || ShellState.defaultHypr)
                 let changed = false
                 if (l && l.str && h.layout !== l.str) { h.layout = l.str; changed = true }
@@ -115,13 +115,10 @@ Singleton {
             }
         }
     }
-
     function setBlur(on) {
         blurEnabled = !!on
         setHyprOption("decoration.blur_enabled", blurEnabled)
     }
-
-    // Map ShellState.hypr dotted paths → live Hyprland option pairs and persist atomically to chameleon-runtime.lua.
     function setHyprOption(path, value) {
         ShellState.set("hypr", path, value)
         const live = {}
@@ -137,7 +134,7 @@ Singleton {
         else if (path === "master.mfact") live["master:mfact"] = Number(value)
         else if (path === "master.orientation") live["master:orientation"] = String(value)
         else if (path === "decoration.gaps_in") live["general:gaps_in"] = Math.round(Number(value))
-        else if (path === "decoration.gaps_out") live["general:gaps_out"] = Math.round(Number(value))
+        else if (path === "decoration.gaps_out") syncBezelGaps()
         else if (path === "decoration.border_size") live["general:border_size"] = Math.round(Number(value))
         else if (path === "decoration.rounding") live["decoration:rounding"] = Math.round(Number(value))
         else if (path === "decoration.active_opacity") live["decoration:active_opacity"] = Number(value)
@@ -180,7 +177,6 @@ Singleton {
         }
         runtimeWriteTimer.restart()
     }
-
     function cycleLayout() {
         const order = ["scrolling", "dwindle", "master"]
         const idx = order.indexOf(currentLayout)
@@ -188,67 +184,84 @@ Singleton {
         setHyprOption("layout", next)
     }
 
-    // Dispatch a Hyprland layoutmsg ("colresize +conf", "colresize -conf", "promote", "fit active", "fit visible", "center", "swapcol l", "swapcol r", "togglesplit")
     function layoutMsg(msg) {
         if (!msg) return
         Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
 
-    // CHAM-23: per-edge gaps_out matching the bezel's inner cutout (top right bottom left). Merged bars reserve no
-    // exclusive zone, so the cutout alone sets the gap; unmerged bars keep theirs and only the rails are added.
-    function bezelGaps() {
-        const bw = ShellState.bezelWidth
-        if (bw <= 0) return null
-        const ig = ShellState.bezelInnerGap, m = ShellState.bezelMerged
-        const t = m ? ShellState.bezelCutTop : (ShellState.topBarReservedHeight > 0 ? 0 : ShellState.bezelCutTop)
-        const b = m ? ShellState.bezelCutBottom : (ShellState.bottomBarReservedHeight > 0 ? 0 : ShellState.bezelCutBottom)
-        return { top: Math.round(t + ig), right: Math.round(bw + ig), bottom: Math.round(b + ig), left: Math.round(bw + ig) }
+    readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
+    readonly property var decoration: cfg.decoration || {}
+    readonly property bool perimeterManaged: ShellState.bezelWidth > 0 || hudPerimeter
+    property bool hudPerimeter: false
+    property string _appliedGapsKey: ""
+    // Earlier versions persisted the computed edge tuple. Scalar overrides are user baselines.
+    readonly property int baselineGaps: Math.max(0, Math.round(Number(typeof perimeterOverrides["general:gaps_out"] === "object"
+        ? decoration.gaps_out ?? 12 : perimeterOverrides["general:gaps_out"] ?? decoration.gaps_out ?? 12) || 0))
+    readonly property var effectiveGaps: perimeterGaps()
+    readonly property string gapKey: ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
+    onGapKeyChanged: syncBezelGaps()
+
+    function cssValue(value) {
+        return typeof value === "object" ? [value.top, value.right, value.bottom, value.left].join(" ") : value
     }
-    function syncBezelGaps() {
-        const g = bezelGaps()
-        setOptions({ "general:gaps_out": g || Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12) })
-        persist({ "general:gaps_out": g || undefined })
+    function edgeValue(value, edge) {
+        if (value && typeof value === "object") return Math.max(0, Number(value[edge]) || 0)
+        const parts = String(value ?? 0).trim().split(/\s+/).map(Number)
+        const index = { top: 0, right: 1, bottom: 2, left: 3 }[edge]
+        return Math.max(0, parts[index] ?? parts[index % 2] ?? parts[0] ?? 0) || 0
     }
 
-    // MAX HUD / docked-perimeter: windows stop short of the side rails / bottom strip.
-    property var savedGaps: null
-    function hudGaps(on) {
-        if (on) { gapsQuery.running = true }
-        else if (savedGaps) {
-            setOptions({ "general:gaps_out": savedGaps })
-            persist({ "general:gaps_out": savedGaps })
-            savedGaps = null
+    // Global gaps_out must clear the least-protected screen and workspace.
+    function bezelGaps() {
+        const sw = ShellState
+        if (sw.bezelWidth <= 0) return null
+        const safe = sw.bezelFocusInsets(Infinity, Infinity)
+        const pad = Math.max(sw.windowFocusPadding, 2) + sw.windowFocusStroke / 2
+            + Math.max(0, Number(perimeterOverrides["general:border_size"] ?? decoration.border_size ?? 1) || 0)
+        const gi = perimeterOverrides["general:gaps_in"] ?? decoration.gaps_in ?? 6
+        const direction = perimeterOverrides["scrolling:direction"] ?? (cfg.scrolling || {}).direction ?? "right"
+        const horizontal = (perimeterOverrides["general:layout"] ?? currentLayout) === "scrolling"
+            && ["left", "right", "horizontal"].includes(direction)
+            && Object.values(cfg.workspaceLayouts || {}).every(layout => !layout || layout === "scrolling")
+        const reserve = id => Quickshell.screens.length ? Math.min(...Quickshell.screens.map(screen => sw.barExclusiveExtent(id, screen.name))) : 0
+        const gap = (edge, cut, occupied) => Math.max(0, Math.ceil(Math.max(cut + sw.bezelInnerGap, safe[edge] + pad) - occupied))
+        return { top: gap("top", sw.bezelCutTop, reserve("top")),
+                 right: gap("right", sw.bezelWidth, horizontal ? edgeValue(gi, "right") : 0),
+                 bottom: gap("bottom", sw.bezelCutBottom, reserve("bottom")),
+                 left: gap("left", sw.bezelWidth, horizontal ? edgeValue(gi, "left") : 0) }
+    }
+    function perimeterGaps() {
+        const bezel = bezelGaps()
+        if (!hudPerimeter) return bezel || baselineGaps
+        const base = bezel || { top: 0, right: 0, bottom: 0, left: 0 }
+        return { top: Math.max(base.top, edgeValue(baselineGaps, "top")),
+                 right: Math.max(base.right, edgeValue(baselineGaps, "right"), 28),
+                 bottom: Math.max(base.bottom, edgeValue(baselineGaps, "bottom"), ShellState.bottomBarReservedHeight > 0 ? 14 : 22),
+                 left: Math.max(base.left, edgeValue(baselineGaps, "left"), 28) }
+    }
+    function syncBezelGaps() { if (gapKey) gapSync.restart() }
+    function hudGaps(on) { hudPerimeter = on; syncBezelGaps() }
+    Timer {
+        id: gapSync
+        interval: ShellState.saveDebounceMs
+        onTriggered: {
+            if (!root.gapKey || root.gapKey === root._appliedGapsKey || gapApply.running) return
+            root._appliedGapsKey = root.gapKey
+            gapApply.command = root.optionsCommand({ "general:gaps_out": root.effectiveGaps })
+            gapApply.running = true
+            runtimeWriteTimer.restart()
         }
     }
     Process {
-        id: gapsQuery
-        command: ["hyprctl", "getoption", "general:gaps_out", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let g = [12, 12, 12, 12]
-                try { const j = JSON.parse(text); g = String(j.css || j.custom || j.int).trim().split(/\s+/).map(Number) } catch (e) {}
-                if (g.length === 1) g = [g[0], g[0], g[0], g[0]]
-                if (!root.savedGaps) root.savedGaps = { top: g[0], right: g[1], bottom: g[2], left: g[3] }
-                const s = root.savedGaps   // re-runs start from the pre-HUD gaps, so repeated syncs never ratchet up
-                const botMin = ShellState.bottomBarReservedHeight > 0 ? Math.max(s.bottom, 14) : Math.max(s.bottom, 22)
-                const reserved = { top: s.top, right: Math.max(s.right, 28), bottom: botMin, left: Math.max(s.left, 28) }
-                const bz = root.bezelGaps()   // CHAM-24: a bezel with merged bars still needs its cutout cleared
-                if (bz) for (const k in reserved) reserved[k] = Math.max(reserved[k], bz[k])
-                root.setOptions({ "general:gaps_out": reserved })
-                root.persist({ "general:gaps_out": reserved })
-            }
-        }
+        id: gapApply
+        onExited: if (root.gapKey !== root._appliedGapsKey) root.syncBezelGaps()
     }
-
-    // Convert a Qt.color to Hyprland "rgba(rrggbbaa)" string.
     function colorRgba(c, alphaOverride) {
         const hex2 = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0")
         const a = alphaOverride !== undefined ? alphaOverride : c.a
         return "rgba(" + hex2(c.r) + hex2(c.g) + hex2(c.b) + hex2(a) + ")"
     }
 
-    // Legacy persist() hook (used by GeometryTab / RuntimeCustomizer border & gap controls).
-    // Merges into geometry.hyprPersist and rewrites chameleon-runtime.lua atomically.
     function persist(opts) {
         const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
         for (const k in opts) {
@@ -266,7 +279,7 @@ Singleton {
     }
 
     function writeRuntimeLua() {
-        if (!lua) return
+        if (!lua || !ShellState.bezelGapsReady) return
         const h = ShellState.hypr || ShellState.defaultHypr
         const sc = h.scrolling || {}
         const dw = h.dwindle || {}
@@ -277,8 +290,7 @@ Singleton {
         const tree = {
             general: {
                 layout: h.layout || "dwindle",
-                gaps_in: de.gaps_in !== undefined ? Math.round(Number(de.gaps_in)) : 6,
-                gaps_out: de.gaps_out !== undefined ? Math.round(Number(de.gaps_out)) : 12,
+                gaps_in: de.gaps_in ?? 6,
                 border_size: de.border_size !== undefined ? Math.round(Number(de.border_size)) : 1
             },
             scrolling: {
@@ -320,7 +332,6 @@ Singleton {
             }
         }
 
-        // Overlay explicit geometry.hyprPersist overrides (e.g. HUD perimeter gaps_out, border colors, rounding_power)
         const extra = (ShellState.geometry || {}).hyprPersist || {}
         for (const k in extra) {
             const parts = k.split(":"); let o = tree
@@ -328,6 +339,7 @@ Singleton {
             o[parts[parts.length - 1]] = extra[k]
         }
 
+        tree.general.gaps_out = effectiveGaps
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
             "-- Loaded last by hyprland.lua; delete this file to drop all Chameleon overrides.",
@@ -351,15 +363,11 @@ Singleton {
     }
 
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false }
-
-    // w: number, or a relative string like "e+1" / "e-1"
     function focusWorkspace(w) {
         if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")
         else Hyprland.dispatch("workspace " + w)
     }
 
-    // ── Centralized Hyprland window & workspace snapshot (shared by WindowFocusOverlay & WorkspaceMatrixWidget) ──
-    // refcounted like SystemStats.users: overlays/widgets hold a ref while they render window data
     property int windowUsers: 0
     readonly property bool windowsWanted: windowUsers > 0
     onWindowsWantedChanged: if (windowsWanted) refreshWindows()
@@ -399,6 +407,7 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
+            if (e.name === "configreloaded") { root._appliedGapsKey = ""; root.syncBezelGaps() }
             if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
                  "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
                 && root.windowsWanted) {

@@ -3,21 +3,29 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.services
-import qs.components
 import "../components/Geometry.js" as G
 
-// ScreenBezelLayer (CHAM-21/23) — GPU unibody perimeter chassis via QtQuick.Shapes.
-// With mergeBarsWithBezel the top/bottom bars live inside this one frame (DynamicBar drops its own chassis).
+// ScreenBezelLayer (CHAM-21/23/25) — GPU unibody perimeter chassis via QtQuick.Shapes.
+// One milled plate with the window cut out of it; with mergeBarsWithBezel the bars are features of the
+// same plate (DynamicBar drops its own chassis). Every stroke is a cut edge or a measurement:
+//   rim    1px Theme.hairline at grow 0.5 (one device pixel on the frame side)     — all modes
+//   lip    1px Theme.elevated at grow 2.5                                           — solid, bw ≥ 10
+//   bevel  1px Theme.hairline @ .5 at grow 3.5 + 45° corner bridges                — cockpit, bw ≥ 10
+//   ticks  centered vernier grid on the side rails, clear of corner reach          — bw ≥ 8
+//   caps   Theme.signal witness marks hugging the real corner                      — cockpit
 PanelWindow {
     id: bezelWin
 
     readonly property var bcfg: ShellState.bezelCfg
     readonly property string mode: bcfg.mode || "off"
+    readonly property bool cockpit: mode === "cockpit"
     readonly property real bw: ShellState.bezelWidth
     readonly property bool active: bw > 0
     readonly property bool merged: ShellState.bezelMerged
-    readonly property real innerR: bcfg.innerRadius !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerRadius))) : (ShellState.barValue("top", "cornerRadius") || 6)
-    readonly property real innerCh: bcfg.innerChamfer !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerChamfer))) : (ShellState.barValue("top", "chamferSize") || 0)
+    readonly property real innerR: ShellState.bezelInnerRadius !== undefined ? Number(ShellState.bezelInnerRadius)
+        : bcfg.innerRadius !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerRadius))) : (ShellState.barValue("top", "cornerRadius") || 6)
+    readonly property real innerCh: ShellState.bezelInnerChamfer !== undefined ? Number(ShellState.bezelInnerChamfer)
+        : bcfg.innerChamfer !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerChamfer))) : (ShellState.barValue("top", "chamferSize") || 0)
     readonly property bool vernier: bcfg.vernierTicks !== false && bw >= 8
 
     // Inner window cutout. Merged: top/bottom spans grow to hold the bars, so bars, rails and corners are one piece.
@@ -25,28 +33,33 @@ PanelWindow {
     readonly property real y0: ShellState.bezelRimTop
     readonly property real x1: Math.max(x0 + 20, width - bw)
     readonly property real y1: Math.max(y0 + 20, height - ShellState.bezelRimBottom)
-    // merged notched bars: notch pos/width are relative to DynamicBar's bar box (x = stripInset = bezelWidth + 2)
-    readonly property real barX: bw + 2
     readonly property real iw: x1 - x0
     readonly property real ih: y1 - y0
-    readonly property real effCh: Math.min(innerCh, Math.min(iw, ih) * 0.2)
-    readonly property real effR: effCh > 0 ? 0 : Math.min(innerR, Math.min(iw, ih) * 0.2)
+    // merged notched bars: notch pos/width are relative to DynamicBar's bar box
+    readonly property real barX: ShellState.bezelBarX !== undefined ? Number(ShellState.bezelBarX) : (bw + 2)
+    readonly property var corner: G.bezelCorner({ innerChamfer: innerCh, innerRadius: innerR }, iw, ih)
 
-    function innerCutoutSvg(grow) {
+    function cut(grow) {
         return G.cutoutPath(x0, y0, x1, y1, {
-            radius: effR, chamfer: effCh, grow: grow || 0,
+            radius: corner.radius, chamfer: corner.chamfer, grow: grow,
+            shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
             barX: barX, barW: width - barX * 2,
             topNotches: ShellState.bezelTopNotches, bottomNotches: ShellState.bezelBottomNotches
         })
     }
 
-    function outerRingSvg() {
-        if (width <= 0 || height <= 0 || bw <= 0) return ""
-        return "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + innerCutoutSvg(0)
-    }
+    readonly property string plateSvg: (width > 0 && height > 0 && active)
+        ? "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + cut(0) : ""
+    readonly property bool showLip: mode === "solid" && bw >= 10
+    readonly property bool showBevel: cockpit && bw >= 10
+    readonly property real tickMajor: mode === "hairline" ? 0 : Math.min(bw - 3, Math.round(bw * 0.5))
+    readonly property real tickMinor: Math.min(bw - 3, Math.max(2, Math.round(bw * 0.25)))
+    readonly property string tickSvg: vernier
+        ? G.railTicks(x0, x1, y0 + corner.reach + 12, y1 - corner.reach - 12, 24, 4, tickMinor, tickMajor) : ""
 
-    visible: active
+    visible: active && ShellState.barGeometryReady !== false
     anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore     // always cover the whole output, whatever other layers reserve
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bezel"
@@ -59,63 +72,44 @@ PanelWindow {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
-        ShapePath {
+        ShapePath {                                     // plate
             fillRule: ShapePath.OddEvenFill
             fillColor: Theme.base
             strokeColor: "transparent"
-            PathSvg { path: bezelWin.outerRingSvg() }
+            PathSvg { path: bezelWin.plateSvg }
         }
-
-        ShapePath {
+        ShapePath {                                     // rim
             fillColor: "transparent"
             strokeColor: Theme.hairline
             strokeWidth: 1
-            PathSvg { path: bezelWin.innerCutoutSvg(0) }
+            PathSvg { path: bezelWin.active ? bezelWin.cut(0.5) : "" }
         }
-
-        ShapePath {
+        ShapePath {                                     // machined lip (solid)
             fillColor: "transparent"
-            strokeColor: bezelWin.mode === "cockpit" && bezelWin.bw >= 10 ? Theme.hairline : "transparent"
+            strokeColor: bezelWin.showLip ? Theme.elevated : "transparent"
             strokeWidth: 1
-            PathSvg { path: bezelWin.mode === "cockpit" && bezelWin.bw >= 10 ? bezelWin.innerCutoutSvg(3) : "" }
+            PathSvg { path: bezelWin.showLip ? bezelWin.cut(2.5) : "" }
         }
-    }
-
-    Repeater {
-        model: bezelWin.vernier ? Math.max(0, Math.floor((bezelWin.ih - 96) / 24)) : 0
-        Item {
-            required property int index
-            readonly property real tickY: bezelWin.y0 + 48 + index * 24
-            readonly property bool major: (Math.round(tickY - bezelWin.y0) % 96) === 0
-            readonly property real tickLen: major ? Math.min(bezelWin.bw - 3, 6) : Math.min(bezelWin.bw - 5, 3)
-
-            Rectangle {
-                visible: parent.tickLen > 1
-                x: bezelWin.x0 - 1 - parent.tickLen
-                y: parent.tickY
-                width: parent.tickLen; height: 1
-                color: Theme.muted; opacity: 0.45
-            }
-            Rectangle {
-                visible: parent.tickLen > 1
-                x: bezelWin.x1 + 1
-                y: parent.tickY
-                width: parent.tickLen; height: 1
-                color: Theme.muted; opacity: 0.45
-            }
+        ShapePath {                                     // bevel + corner bridges (cockpit)
+            fillColor: "transparent"
+            strokeColor: bezelWin.showBevel ? Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, Theme.hairline.a * 0.5) : "transparent"
+            strokeWidth: 1
+            PathSvg { path: bezelWin.showBevel ? bezelWin.cut(3.5) + " " + G.cutoutBridges(bezelWin.x0, bezelWin.y0, bezelWin.x1, bezelWin.y1, bezelWin.corner, 0.5, 3.5) : "" }
         }
-    }
-
-    CornerBrackets {
-        visible: bezelWin.vernier && bezelWin.mode === "cockpit"
-        x: bezelWin.x0 - 2
-        y: bezelWin.y0 - 2
-        width: bezelWin.iw + 4
-        height: bezelWin.ih + 4
-        bracketSize: 14
-        strokeWidth: 1.5
-        chamfer: 0
-        color: Theme.signal
-        opacity: 0.85
+        ShapePath {                                     // vernier side ticks
+            fillColor: "transparent"
+            strokeColor: bezelWin.tickSvg ? Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.4) : "transparent"
+            strokeWidth: 1
+            capStyle: ShapePath.FlatCap
+            PathSvg { path: bezelWin.tickSvg }
+        }
+        ShapePath {                                     // corner caps (cockpit)
+            fillColor: "transparent"
+            strokeColor: bezelWin.cockpit ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.85) : "transparent"
+            strokeWidth: 1.5
+            capStyle: ShapePath.FlatCap
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: bezelWin.cockpit ? G.cornerCaps(bezelWin.x0, bezelWin.y0, bezelWin.x1, bezelWin.y1, bezelWin.corner, 10, 2) : "" }
+        }
     }
 }

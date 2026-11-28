@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
@@ -25,16 +24,18 @@ PanelWindow {
     readonly property bool showUnfocused: unfocusedMode !== "none" && ((ShellState.hud || {}).multiWindow === true || fc.unfocusedFrameMode !== undefined)
     readonly property bool linkGeo: fc.linkFrameGeometry !== false
 
-    readonly property real pad: wf.padding !== undefined ? Number(wf.padding) : 6
-    readonly property real thickness: wf.thickness !== undefined ? Number(wf.thickness)
-                                    : (!linkGeo && fc.frameStrokeWidth !== undefined ? Number(fc.frameStrokeWidth)
-                                       : (activeMode === "brackets" ? 2 : (ShellState.barValue("top", "borderSize") || 1)))
+    readonly property real pad: ShellState.windowFocusPadding
+    readonly property real thickness: ShellState.windowFocusStroke
+    readonly property bool bezelActive: ShellState.bezelWidth > 0
+    readonly property real innerWidth: width - 2 * ShellState.bezelWidth
+    readonly property real innerHeight: height - ShellState.bezelRimTop - ShellState.bezelRimBottom
+    readonly property var cutoutInsets: ShellState.bezelFocusInsets(innerWidth, innerHeight)
     readonly property real bracketLen: fc.bracketLength !== undefined ? Number(fc.bracketLength) : 16
     readonly property string focusColorName: wf.color || ""
     readonly property color focusColor: Theme.namedColor(focusColorName, activeMode === "hairline" ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.5) : Theme.signal)
-    readonly property real focusRadius: linkGeo ? (ShellState.barValue("top", "cornerRadius") || 0) : (fc.frameRadius !== undefined ? Number(fc.frameRadius) : 0)
-    readonly property real focusChamfer: linkGeo ? Math.min(ShellState.barValue("top", "chamferSize") || 0, 14) : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)
-    readonly property real focusAngle: ShellState.barValue("top", "chamferAngle") || 45
+    readonly property real focusRadius: linkGeo ? (bezelActive ? ShellState.bezelEffectiveRadius(innerWidth, innerHeight) : ShellState.barValue("top", "cornerRadius") || 0) : (fc.frameRadius !== undefined ? Number(fc.frameRadius) : 0)
+    readonly property real focusChamfer: linkGeo ? (bezelActive ? ShellState.bezelEffectiveChamfer(innerWidth, innerHeight) : Math.min(ShellState.barValue("top", "chamferSize") || 0, 14)) : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)
+    readonly property real focusAngle: (bezelActive && linkGeo) ? 45 : ShellState.barValue("top", "chamferAngle") || 45
     readonly property bool showTab: fc.showFrameTab !== false
     readonly property string tabStyle: fc.frameTabStyle || "clipped"
     readonly property bool showCoords: fc.showFrameCoords !== false
@@ -45,7 +46,7 @@ PanelWindow {
     // [{ addr, x, y, w, h, cls, focused }] in this screen's coordinates
     property var wins: []
 
-    visible: (win.activeMode !== "none" || win.showUnfocused) && win.wins.length > 0
+    visible: ShellState.barGeometryReady && (win.activeMode !== "none" || win.showUnfocused) && win.wins.length > 0
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -88,7 +89,17 @@ PanelWindow {
         font.weight: Font.Bold; font.letterSpacing: 0.8
     }
 
+    Item {
+        id: cutout
+        x: win.cutoutInsets.left
+        y: win.cutoutInsets.top
+        width: Math.max(0, win.width - x - win.cutoutInsets.right)
+        height: Math.max(0, win.height - y - win.cutoutInsets.bottom)
+        clip: win.bezelActive
+    }
+
     Repeater {
+        parent: cutout
         model: win.wins.length
         Item {
             id: frame
@@ -98,17 +109,22 @@ PanelWindow {
             readonly property bool show: focused ? win.activeMode !== "none" : win.showUnfocused
             readonly property bool heavy: focused && (win.activeMode === "brackets" || win.activeMode === "double-bevel" || win.activeMode === "stepped")
             readonly property real p: focused ? win.pad : 2
-            visible: show
-
-            readonly property real x0: Math.max(2, modelData.x - p)
-            readonly property real y0: Math.max(2, modelData.y - p)
+            readonly property real strokeInset: win.bezelActive ? (focused ? win.thickness : 1) / 2 : 0
+            readonly property real x0: Math.max(strokeInset, modelData.x - p - cutout.x)
+            readonly property real y0: Math.max(strokeInset, modelData.y - p - cutout.y)
+            readonly property real x1: Math.min(cutout.width - strokeInset, modelData.x + modelData.w + p - cutout.x)
+            readonly property real y1: Math.min(cutout.height - strokeInset, modelData.y + modelData.h + p - cutout.y)
+            readonly property real cornerLimit: Math.min(width, height) * 0.45
+            readonly property real chamfer: Math.max(0, Math.min(win.focusChamfer, cornerLimit))
+            readonly property real radius: Math.max(0, Math.min(win.focusRadius, cornerLimit))
+            visible: show && x1 > x0 && y1 > y0
             x: x0; y: y0
-            width: Math.min(win.width - 2, modelData.x + modelData.w + p) - x0
-            height: Math.min(win.height - 2, modelData.y + modelData.h + p) - y0
-            Behavior on x { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            width: Math.max(0, x1 - x0)
+            height: Math.max(0, y1 - y0)
+            Behavior on x { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
 
             // Perimeter frame: hairline / double-bevel / stepped for focused, hairline for unfocused
             AdaptiveContainer {
@@ -118,8 +134,8 @@ PanelWindow {
                 fillMode: "none"
                 borderMode: frame.focused ? win.activeMode : "hairline"
                 borderSize: frame.focused ? win.thickness : 1
-                radius: win.focusRadius
-                chamfer: win.focusChamfer
+                radius: frame.radius
+                chamfer: frame.chamfer
                 chamferAngle: win.focusAngle
                 borderColorName: frame.focused ? win.focusColorName : ""
                 strokeColor: frame.focused ? win.focusColor : Theme.hairline
@@ -130,12 +146,12 @@ PanelWindow {
                 anchors.fill: parent
                 visible: !frame.focused && win.unfocusedMode === "ticks"
                 bracketSize: 6; strokeWidth: 1
-                chamfer: Math.min(win.focusChamfer, 3)
+                chamfer: Math.min(frame.chamfer, 3)
                 chamferAngle: win.focusAngle
                 color: Theme.muted
             }
             Rectangle {
-                visible: !frame.focused && win.showTab && frame.height > 60
+                visible: !frame.focused && win.showTab && frame.height > 60 && frame.width >= wtab.implicitWidth + 14
                 x: 6; y: 4; height: 12; width: wtab.implicitWidth + 8
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
@@ -149,15 +165,15 @@ PanelWindow {
                 visible: frame.focused && win.activeMode === "brackets"
                 bracketSize: win.bracketLen
                 strokeWidth: Math.max(1, win.thickness)
-                chamfer: win.focusChamfer > 0 ? Math.min(win.focusChamfer, 6) : 3
+                chamfer: Math.min(frame.cornerLimit, frame.chamfer > 0 ? Math.min(frame.chamfer, 6) : 3)
                 chamferAngle: win.focusAngle
                 color: win.focusColor
             }
 
             // Active window nameplate tab (respects showFrameTab & frameTabStyle)
             Rectangle {
-                visible: frame.heavy && win.showTab
-                x: 10; y: frame.y < Math.max(54, ShellState.topBarReservedHeight + 22) ? 4 : -17
+                visible: frame.heavy && win.showTab && frame.width >= width + 10 && frame.height >= height + 5
+                x: 10; y: (win.bezelActive ? frame.y < 18 : frame.y + cutout.y < Math.max(54, ShellState.topBarReservedHeight + 22)) ? 4 : -17
                 height: 14; width: tab.implicitWidth + 12
                 radius: win.tabStyle === "pill" ? 7 : 0
                 color: win.tabStyle === "pill" ? win.focusColor : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
@@ -171,16 +187,16 @@ PanelWindow {
                 }
             }
             Rectangle {
-                visible: frame.heavy && win.showTab && win.tabStyle !== "minimal"
+                visible: frame.heavy && win.showTab && win.tabStyle !== "minimal" && frame.width >= width + 24 && frame.height >= height + 6
                 anchors.right: parent.right; anchors.rightMargin: 24
-                y: frame.y < Math.max(54, ShellState.topBarReservedHeight + 22) ? 5 : -15
+                y: (win.bezelActive ? frame.y < 18 : frame.y + cutout.y < Math.max(54, ShellState.topBarReservedHeight + 22)) ? 5 : -15
                 height: 12; width: tag.implicitWidth + 10
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary
                 Mono { id: tag; anchors.centerIn: parent; text: frame.modelData.cls; color: Theme.base; font.pixelSize: Theme.sizeXs }
             }
             Mono {
-                visible: frame.heavy && win.showCoords
+                visible: frame.heavy && win.showCoords && frame.width >= implicitWidth + 10 && frame.height >= implicitHeight + 5
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
                 text: frame.modelData.w + "×" + frame.modelData.h + "   XP " + Math.round(frame.modelData.x) + " / Y " + Math.round(frame.modelData.y)
                 color: Theme.hudMuted; font.pixelSize: Theme.sizeXs

@@ -5,51 +5,132 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-    id: tab
+    id: framesTab
     required property var ctx
     Layout.fillWidth: true
     spacing: 7
 
-    // ── 0. INIR-STYLE FULL-SCREEN VIEWPORT BEZEL (CHAM-21) ──
+    // ── 0. VIEWPORT BEZEL (CHAM-21/25) ──
     CustomizerCard {
         id: bezelCard
-        title: "INIR VIEWPORT BEZEL"
-        badge: (((ShellState.geometry || {}).bezel || {}).mode || "off").toUpperCase()
+        title: "VIEWPORT BEZEL"
+        badge: (bezelCard.bz.mode || "off").toUpperCase()
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
+        readonly property bool housed: (bz.mode || "off") !== "off"
+        // corner style is derived from which size is non-zero; setCorner always zeroes the other one
+        // resolved sizes (bar fallback included), same precedence as Geometry.bezelCorner: chamfer wins
+        readonly property real effCh: ShellState.bezelInnerChamfer !== undefined ? Number(ShellState.bezelInnerChamfer) : (Number(bz.innerChamfer) || 0)
+        readonly property real effR: ShellState.bezelInnerRadius !== undefined ? Number(ShellState.bezelInnerRadius) : (Number(bz.innerRadius) || 0)
+        readonly property string cornerStyle: effCh > 0 ? "cut" : effR > 0 ? "round" : "square"
+        readonly property real cornerSize: cornerStyle === "cut" ? effCh : cornerStyle === "round" ? effR : 0
+        // gap vs focus frame: the focus line must clear the rim by at least 1px
+        readonly property var wf: (ShellState.geometry && ShellState.geometry.windowFocus) || ({})
+        readonly property bool focusDrawn: (wf.mode || "hairline") !== "none" && ((ShellState.geometry.frame || {}).activeFrameMode || "brackets") !== "none"
+        readonly property real focusPad: ShellState.windowFocusPadding !== undefined ? ShellState.windowFocusPadding : (wf.padding !== undefined ? Number(wf.padding) : 6)
+        readonly property real focusStroke: ShellState.windowFocusStroke !== undefined ? ShellState.windowFocusStroke : Math.max(1, Number(wf.thickness) || 1)
+        readonly property real clearance: ShellState.bezelHairlineClearance !== undefined ? ShellState.bezelHairlineClearance : 1
+        readonly property real gap: ShellState.bezelInnerGap
+        readonly property real minGap: Math.ceil(focusPad + focusStroke + clearance)
+        readonly property bool gapConflict: housed && focusDrawn && gap < minGap
 
-        CustomizerLabel { text: "BEZEL HOUSING MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        function setCorner(style, size) {
+            const s = style === "square" ? 0 : Math.max(1, Math.round(size || bezelCard.cornerSize || 8))
+            ShellState.set("geometry", "bezel.innerChamfer", style === "cut" ? s : 0)
+            ShellState.set("geometry", "bezel.innerRadius", style === "round" ? s : 0)
+        }
+
+        CustomizerLabel { text: "HOUSING"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "HAIRLINE" }, { v: "solid", t: "SOLID" }, { v: "cockpit", t: "COCKPIT" } ]
             current: bezelCard.bz.mode || "off"
             onChose: v => {
+                const seed = !bezelCard.housed || bezelCard.bz.width === undefined   // keep a tuned width across modes
                 ShellState.set("geometry", "bezel.mode", v)
                 ShellState.set("geometry", "bezel.enabled", v !== "off")
-                if (v === "hairline") ShellState.set("geometry", "bezel.width", 6)
-                else if (v === "solid") ShellState.set("geometry", "bezel.width", 12)
-                else if (v === "cockpit") ShellState.set("geometry", "bezel.width", 18)
+                if (seed && v !== "off") ShellState.set("geometry", "bezel.width", v === "hairline" ? 8 : v === "solid" ? 12 : 18)
+            }
+        }
+        ParametricSlider {
+            visible: bezelCard.housed
+            Layout.fillWidth: true; label: "WIDTH"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
+            value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
+            onMoved: v => ShellState.set("geometry", "bezel.width", v)
+        }
+        CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerPicker {
+            visible: bezelCard.housed
+            options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
+            current: bezelCard.cornerStyle
+            onChose: v => bezelCard.setCorner(v, bezelCard.cornerSize)
+        }
+        ParametricSlider {
+            visible: bezelCard.housed && bezelCard.cornerStyle !== "square"
+            Layout.fillWidth: true; label: "CORNER SIZE"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
+            value: bezelCard.cornerSize
+            onMoved: v => bezelCard.setCorner(bezelCard.cornerStyle, v)
+        }
+        ParametricSlider {
+            visible: bezelCard.housed
+            Layout.fillWidth: true; label: "GAP TO WINDOWS"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            value: bezelCard.gap
+            onMoved: v => ShellState.set("geometry", "bezel.innerGap", v)
+        }
+
+        // Section gauge at 2×: plate | rim | gap (focus line inside it) | window
+        RowLayout {
+            visible: bezelCard.housed
+            Layout.fillWidth: true; spacing: 8
+            Item {
+                id: gauge
+                Layout.preferredWidth: 132; Layout.preferredHeight: 12
+                readonly property real s: 2
+                readonly property real plateW: Math.min(ShellState.bezelWidth, 16) * s
+                readonly property real winX: plateW + bezelCard.gap * s
+                readonly property real focusX: winX - (bezelCard.focusPad + bezelCard.focusStroke) * s
+                Rectangle { x: 0; width: gauge.plateW; height: parent.height; color: Theme.base }
+                Rectangle { x: gauge.plateW - 1; width: 1; height: parent.height; color: Theme.hairline }
+                Rectangle { x: gauge.winX; width: Math.max(0, gauge.width - gauge.winX); height: parent.height; color: Theme.surface }
+                Rectangle {                                       // overlap of the focus line with the plate
+                    visible: bezelCard.gapConflict && gauge.focusX < gauge.plateW
+                    x: Math.max(0, gauge.focusX); width: Math.max(0, gauge.plateW - x); height: parent.height
+                    color: Theme.warning; opacity: 0.35
+                }
+                Rectangle {
+                    visible: bezelCard.focusDrawn
+                    x: Math.max(0, gauge.focusX); width: bezelCard.focusStroke * gauge.s; height: parent.height
+                    color: bezelCard.gapConflict ? Theme.warning : Theme.signal
+                }
+            }
+            CustomizerLabel {
+                Layout.fillWidth: true
+                text: bezelCard.focusDrawn ? "FRAME CLEARS RIM BY " + (bezelCard.gap - bezelCard.focusPad - bezelCard.focusStroke) + "PX" : "NO FOCUS FRAME"
+                color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeXs
             }
         }
         RowLayout {
-            visible: (bezelCard.bz.mode || "off") !== "off"
-            Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "WIDTH"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
-                               value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
-                               onMoved: v => ShellState.set("geometry", "bezel.width", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "INNER RAD"; from: 0; to: 28; step: 1; unit: "px"; displayScale: 1
-                               value: bezelCard.bz.innerRadius !== undefined ? Number(bezelCard.bz.innerRadius) : 10
-                               onMoved: v => ShellState.set("geometry", "bezel.innerRadius", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 28; step: 1; unit: "px"; displayScale: 1
-                               value: bezelCard.bz.innerChamfer !== undefined ? Number(bezelCard.bz.innerChamfer) : 0
-                               onMoved: v => ShellState.set("geometry", "bezel.innerChamfer", v) }
+            visible: bezelCard.gapConflict
+            Layout.fillWidth: true; spacing: 6
+            HazardBar { variant: "warning"; Layout.preferredWidth: 28; Layout.preferredHeight: 8 }
+            CustomizerLabel {
+                Layout.fillWidth: true; elide: Text.ElideRight
+                text: "[!] FOCUS FRAME TOUCHES BEZEL // GAP " + bezelCard.gap + " < PAD " + bezelCard.focusPad + " + " + bezelCard.focusStroke
+                color: Theme.warning; font.pixelSize: Theme.sizeXs
+            }
+            CustomizerChoice {
+                Layout.fillWidth: false; implicitWidth: 66
+                text: "SET GAP " + bezelCard.minGap
+                onPicked: ShellState.set("geometry", "bezel.innerGap", bezelCard.minGap)
+            }
         }
+
         TacticalToggle {
-            visible: (bezelCard.bz.mode || "off") !== "off"
-            label: "VERNIER SIDE TICKS"
+            visible: bezelCard.housed
+            label: "VERNIER TICKS"
             checked: bezelCard.bz.vernierTicks !== false
             onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
         }
         TacticalToggle {
-            visible: (bezelCard.bz.mode || "off") !== "off"
+            visible: bezelCard.housed
             label: "MERGE BARS INTO BEZEL"
             checked: bezelCard.bz.mergeBarsWithBezel !== false
             onToggled: on => ShellState.set("geometry", "bezel.mergeBarsWithBezel", on)
@@ -59,51 +140,46 @@ ColumnLayout {
             checked: bezelCard.bz.lockAcrossPresets === true
             onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)
         }
-        ParametricSlider {
-            visible: (bezelCard.bz.mode || "off") !== "off"
-            Layout.fillWidth: true; label: "WINDOW GAP"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
-            value: ShellState.bezelInnerGap
-            onMoved: v => ShellState.set("geometry", "bezel.innerGap", v)
-        }
     }
+
 
     // ── 1. HYPRLAND WINDOW CORNERS & BORDERS ──
     CustomizerCard {
         title: "HYPRLAND WINDOW CORNERS & BORDERS"
-        badge: "R" + tab.ctx.rounding + " · " + tab.ctx.borderSize + "PX"
+        badge: "R" + framesTab.ctx.rounding + " · " + framesTab.ctx.borderSize + "PX"
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "ROUNDING"; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.rounding
-                               onMoved: v => { tab.ctx.rounding = v; tab.ctx.hypr("decoration:rounding", v) } }
-            ParametricSlider { Layout.fillWidth: true; label: "CORNER POWER"; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: tab.ctx.roundingPower
-                               onMoved: v => { tab.ctx.roundingPower = v; tab.ctx.hypr("decoration:rounding_power", v) } }
+            ParametricSlider { Layout.fillWidth: true; label: "ROUNDING"; to: 24; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.rounding
+                               onMoved: v => { framesTab.ctx.rounding = v; framesTab.ctx.hypr("decoration:rounding", v) } }
+            ParametricSlider { Layout.fillWidth: true; label: "CORNER POWER"; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: framesTab.ctx.roundingPower
+                               onMoved: v => { framesTab.ctx.roundingPower = v; framesTab.ctx.hypr("decoration:rounding_power", v) } }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "WINDOW BORDER"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.borderSize
-                               onMoved: v => { tab.ctx.borderSize = v; tab.ctx.hypr("general:border_size", v) } }
-            ParametricSlider { Layout.fillWidth: true; label: "BORDER ANGLE"; from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
-                               onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
+            ParametricSlider { Layout.fillWidth: true; label: "WINDOW BORDER"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.borderSize
+                               onMoved: v => { framesTab.ctx.borderSize = v; framesTab.ctx.hypr("general:border_size", v) } }
+            ParametricSlider { Layout.fillWidth: true; label: "BORDER ANGLE"; from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: framesTab.ctx.borderAngle
+                               onMoved: v => framesTab.ctx.applyHyprBorder("angle", framesTab.ctx.activeBorderRole, v) }
         }
         CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
                        { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
-            current: tab.ctx.activeBorderRole
-            onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
+            current: framesTab.ctx.activeBorderRole
+            onChose: v => framesTab.ctx.applyHyprBorder("active", v, framesTab.ctx.borderAngle)
         }
         CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" }, { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
-            current: tab.ctx.inactiveBorderRole
-            onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)
+            current: framesTab.ctx.inactiveBorderRole
+            onChose: v => framesTab.ctx.applyHyprBorder("inactive", v, framesTab.ctx.borderAngle)
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "OUTER GAPS"; to: 48; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.gapsOut
-                               onMoved: v => { tab.ctx.gapsOut = v; tab.ctx.hypr("general:gaps_out", v) } }
-            ParametricSlider { Layout.fillWidth: true; label: "INNER GAPS"; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.gapsIn
-                               onMoved: v => { tab.ctx.gapsIn = v; tab.ctx.hypr("general:gaps_in", v) } }
+            ParametricSlider { Layout.fillWidth: true; label: "OUTER GAPS"; to: 48; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.gapsOut
+                               onMoved: v => { framesTab.ctx.gapsOut = v; framesTab.ctx.hypr("general:gaps_out", v) } }
+            ParametricSlider { Layout.fillWidth: true; label: "INNER GAPS"; to: 24; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.gapsIn
+                               onMoved: v => { framesTab.ctx.gapsIn = v; framesTab.ctx.hypr("general:gaps_in", v) } }
         }
     }
 
@@ -211,7 +287,9 @@ ColumnLayout {
                     implicitHeight: hStyleCol.implicitHeight + 10
                     color: Theme.base; border.width: 1; border.color: Theme.signal
                     ColumnLayout {
-                        id: hStyleCol; x: 6; y: 5; width: parent.width - 12; spacing: 5
+                        id: hStyleCol
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; topMargin: 5 }
+                        spacing: 5
                         CustomizerPicker { options: [ { v: "", t: "A:AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" } ]
                                            current: hrow.fr.accent || ""; onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".accent", v) }
                         CustomizerPicker { options: [ { v: "", t: "B:AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" } ]
@@ -221,23 +299,23 @@ ColumnLayout {
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             ParametricSlider { Layout.fillWidth: true; label: "RADIUS"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                                               value: hrow.fr.cornerRadius !== undefined ? Number(hrow.fr.cornerRadius) : (tab.ctx.g("cornerRadius") || 0)
+                                               value: hrow.fr.cornerRadius !== undefined ? Number(hrow.fr.cornerRadius) : (framesTab.ctx.g("cornerRadius") || 0)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".cornerRadius", v) }
                             ParametricSlider { Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                                               value: hrow.fr.chamferSize !== undefined ? Number(hrow.fr.chamferSize) : (tab.ctx.g("chamferSize") || 0)
+                                               value: hrow.fr.chamferSize !== undefined ? Number(hrow.fr.chamferSize) : (framesTab.ctx.g("chamferSize") || 0)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".chamferSize", v) }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
                             ParametricSlider { Layout.fillWidth: true; label: "ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
-                                               value: hrow.fr.chamferAngle !== undefined ? Number(hrow.fr.chamferAngle) : (tab.ctx.g("chamferAngle") || 45)
+                                               value: hrow.fr.chamferAngle !== undefined ? Number(hrow.fr.chamferAngle) : (framesTab.ctx.g("chamferAngle") || 45)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".chamferAngle", v) }
                             ParametricSlider { Layout.fillWidth: true; label: "BORDER"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
-                                               value: hrow.fr.borderSize !== undefined ? Number(hrow.fr.borderSize) : (tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1)
+                                               value: hrow.fr.borderSize !== undefined ? Number(hrow.fr.borderSize) : (framesTab.ctx.g("borderSize") !== undefined ? framesTab.ctx.g("borderSize") : 1)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".borderSize", v) }
                         }
                         ParametricSlider { Layout.fillWidth: true; label: "OPACITY"; from: 0; to: 1
-                                           value: hrow.fr.opacity !== undefined ? Number(hrow.fr.opacity) : (tab.ctx.g("opacity") || 0.92)
+                                           value: hrow.fr.opacity !== undefined ? Number(hrow.fr.opacity) : (framesTab.ctx.g("opacity") || 0.92)
                                            onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".opacity", v) }
                         CustomizerChoice {
                             visible: hrow.hasCustom; text: "↺ RESET WIDGET STYLE"
@@ -253,7 +331,7 @@ ColumnLayout {
                         }
                     }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline; opacity: 0.45 }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; opacity: 0.45 }
             }
         }
     }

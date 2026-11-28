@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs.services
 import qs.components
+import "./bar/BarGeometry.js" as BarGeometry
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 
 // DynamicBar — dual-edge parametric bar ("top" or "bottom") in any topology:
@@ -19,38 +20,23 @@ PanelWindow {
     property string edge: barId === "bottom" ? "bottom" : "top"
     readonly property bool isBottom: edge === "bottom"
     readonly property var cfg: ShellState.bar(barId)
-    readonly property string barMode: cfg.mode || (isBottom ? "off" : "normal")
-    readonly property bool isRuler: isBottom && barMode === "ruler"
-    readonly property bool activeBar: cfg.enabled !== false && (!isBottom || barMode !== "off")
-
     readonly property string outputName: screen ? screen.name : ""
-    readonly property var sp: ShellState.screenProfile(outputName)
-    readonly property string shape: {
-        if (isBottom) {
-            if (barMode === "dock") return "full"
-            if (barMode === "notched") return "notch"
-            if (barMode === "islands") return "islands"
-            return cfg.shape || "islands"
-        }
-        return sp.barShape || cfg.shape || "islands"
-    }
-    // CHAM-23: merged into the bezel → the bezel is the chassis; this bar only lays modules into its span
     readonly property bool bezelMerged: ShellState.bezelMerged
-    readonly property string attach: bezelMerged ? "flush" : (cfg.attach || (shape === "full" ? "flush" : "floating"))
+    readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, ShellState.screenProfile(outputName), bezelMerged)
+    readonly property bool isRuler: barMetrics.ruler
+    readonly property bool activeBar: barMetrics.active
+    readonly property string shape: barMetrics.shape
+    readonly property string barMode: barMetrics.mode
+    readonly property string attach: barMetrics.attach
     readonly property bool centerFlush: attach === "center-flush"
-    readonly property bool single: !isRuler && !centerFlush && (shape === "pill" || shape === "notch" || shape === "full")
-    readonly property real rawInset: cfg.gapsOut !== undefined ? Number(cfg.gapsOut) : 6
+    readonly property bool single: barMetrics.single
+    readonly property real rawInset: barMetrics.inset
     readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
-    readonly property real islandGap: cfg.islandGap !== undefined ? Number(cfg.islandGap) : 8
-    readonly property real edgeGap: (isRuler || attach === "flush") ? 0 : inset
-    readonly property real barH: isRuler ? Math.min(28, Number(cfg.height) > 0 ? Number(cfg.height) : 22)
-                               : (isBottom && barMode === "dock" ? (Number(cfg.height) >= 26 ? Number(cfg.height) : 36) : (Number(cfg.height) || 30))
-    readonly property var baseNotches: {
-        if (!single || shape !== "notch") return []
-        const list = cfg.notches || []
-        if (list.length > 0) return list
-        return [{ edge: isBottom ? "top" : "bottom", pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }]
-    }
+    readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
+    readonly property real barH: barMetrics.height
+    readonly property var baseNotches: BarGeometry.notches(cfg, isBottom, barMetrics)
+    readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
+    readonly property real barExtent: BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {})
     // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
     readonly property var revealCfg: cfg.reveal || ({})
     readonly property string revealMode: revealCfg.mode || "all"          // all | center | left | right | center-left | center-right | edges
@@ -125,7 +111,7 @@ PanelWindow {
     readonly property string nmTrigger: nmCfg.trigger || "hover+click"
     readonly property int nmOpenMs: nmCfg.openDelayMs !== undefined ? Math.max(0, Number(nmCfg.openDelayMs)) : 60
     readonly property int nmCloseMs: nmCfg.closeDelayMs !== undefined ? Math.max(100, Number(nmCfg.closeDelayMs)) : 650
-    readonly property real nmExtDepth: nmCfg.extendDepth !== undefined ? Math.max(8, Number(nmCfg.extendDepth)) : 22
+    readonly property real nmExtDepth: nmCfg.extendDepth !== undefined ? Math.max(8, BarGeometry.numberOr(nmCfg.extendDepth, 22)) : 22
     readonly property real nmExtWidth: nmCfg.extendWidth !== undefined ? Math.max(0, Number(nmCfg.extendWidth)) : 140
     readonly property var nmModules: Array.isArray(nmCfg.modules) ? nmCfg.modules.filter(k => k && !ShellState.isExpanderKey(k)) : []
     readonly property var nmEvents: Array.isArray(nmCfg.peekOnEvents) ? nmCfg.peekOnEvents : []
@@ -193,9 +179,9 @@ PanelWindow {
         const p = notchProgress
         const beh = nmBehavior
         return baseNotches.map(n => {
-            const baseD = Number(n.depth) || 24
-            const baseW = Number(n.width) || 260
-            const baseS = n.slope !== undefined ? Number(n.slope) : baseD
+            const baseD = n.depth
+            const baseW = n.width
+            const baseS = n.slope
             let d = baseD, w = baseW, s = baseS
             if (beh === "fold-in") {
                 d = baseD * p
@@ -214,15 +200,6 @@ PanelWindow {
         })
     }
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-    readonly property real maxNotchHeadroom: {
-        if (baseNotches.length > 0) {
-            const baseMax = baseNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 24), 0)
-            return nmBehavior === "extend" ? (baseMax + nmExtDepth) : baseMax
-        }
-        if ((centerFlush || hasExtendedChild) && nmBehavior !== "static")
-            return nmExtDepth
-        return 0
-    }
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
@@ -235,12 +212,6 @@ PanelWindow {
         const ov = modOv(section, key)
         return ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
     }
-    readonly property bool hasExtendedChild: !isRuler && (centerFlush || ["left", "center", "right"].some(s => (cfg[s] || []).some(k => {
-        const ov = modOv(s, k)
-        return ov.attach === "floating" || ov.attach === "notch"
-    })))
-    readonly property real effectiveExtraH: (edgeGap === 0 && hasExtendedChild) ? rawInset : 0
-
     property bool drawerOpen: false
     Loader {
         id: drawer
@@ -258,15 +229,16 @@ PanelWindow {
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
 
-    visible: activeBar
+    visible: ShellState.barGeometryReady && activeBar
     anchors {
         top: !isBottom
         bottom: isBottom
         left: true
         right: true
     }
-    implicitHeight: isRuler ? barH : (edgeGap + barH + effectiveExtraH + maxNotchHeadroom + 4 + (!isBottom && Ui.editMode ? 30 : 0))
-    exclusiveZone: (!activeBar || cfg.exclusiveZone === false || bezelMerged) ? 0 : (isRuler ? barH : edgeGap + barH + effectiveExtraH)
+    implicitHeight: isRuler ? barH : barExtent + 4 + (!isBottom && Ui.editMode ? 30 : 0)
+    exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -549,7 +521,7 @@ PanelWindow {
             }
         }
     }
-    readonly property real stripInset: bezelMerged ? inset - pad : inset   // merged: modules start at bezelWidth + 12
+    readonly property real stripInset: bezelMerged ? ShellState.bezelBarX : inset
     SectionStrip { id: leftBox; name: "left"; x: win.stripInset }
     SectionStrip { id: centerBox; name: "center"; x: Math.round((win.width - width) / 2) }
     SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.stripInset - width) }
@@ -582,7 +554,9 @@ PanelWindow {
             onHoveredChanged: win.notchHovered = hovered
         }
 
+        Item { id: singleBody; y: singleBox.topDepth; width: singleBox.width; height: win.barH }
         Section {
+            parent: singleBody
             id: secL; name: "left"; inSingleBar: true; x: win.pad; height: win.barH
             readonly property bool pinned: win.isSectionPinned("left")
             visible: pinned || win.revealFrac > 0.01
@@ -593,12 +567,16 @@ PanelWindow {
             }
         }
         Section {
+            parent: singleBody
             id: secC; name: "center"; inSingleBar: true; x: (singleBox.width - width) / 2; height: win.barH
+            y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
+                                                win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")
             visible: pinned || win.revealFrac > 0.01
             opacity: pinned ? 1.0 : win.revealFrac
         }
         Section {
+            parent: singleBody
             id: secR; name: "right"; inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH
             readonly property bool pinned: win.isSectionPinned("right")
             visible: pinned || win.revealFrac > 0.01
@@ -613,7 +591,7 @@ PanelWindow {
         Rectangle {
             visible: win.shape === "notch" && win.nmBehavior !== "static" && !Ui.editMode
             anchors.horizontalCenter: parent.horizontalCenter
-            y: win.isBottom ? (1 - singleBox.topDepth) : (win.barH + win.notchDepth - 4)
+            y: win.isBottom ? 1 : (win.barH + win.notchDepth - 4)
             width: 34; height: 3; radius: 1.5
             color: win.notchPinned ? Theme.signal : (notchHandleMa.containsMouse ? Theme.text : Theme.hairline)
             opacity: win.notchPinned || notchHandleMa.containsMouse ? 0.95 : 0.65
@@ -630,6 +608,7 @@ PanelWindow {
 
         // Optional tactical HazardBar divider accents in bottom dock mode
         HazardBar {
+            parent: singleBody
             visible: win.isBottom && win.barMode === "dock" && singleBox.width > 420
             x: secL.x + secL.width + 10
             anchors.verticalCenter: secL.verticalCenter
@@ -658,7 +637,7 @@ PanelWindow {
                 clip: true
                 x: Math.round(cx - tabRow.implicitWidth / 2)
                 y: win.isBottom
-                    ? Math.max(0, (liveD - height) / 2) + 1 - singleBox.topDepth
+                    ? Math.max(0, (liveD - height) / 2) + 1
                     : win.barH + Math.max(0, (liveD - height) / 2) - 1
                 width: tabRow.implicitWidth
                 height: Math.min(22, Math.max(0, liveD - 2))
@@ -682,7 +661,9 @@ PanelWindow {
         id: dz
         required property Item target
         required property string label
-        readonly property point p: { target.x; target.y; target.width; win.width; win.shape; win.attach; return target.mapToItem(win.contentItem, 0, 0) }
+        readonly property point p: target.parent === singleBody
+            ? Qt.point(singleBox.x + target.x, singleBox.y + singleBody.y + target.y)
+            : Qt.point(target.x, target.y)
         visible: !win.isBottom && Ui.editMode && target.visible
         x: p.x - 4; y: p.y - 4; width: target.width + 8; height: target.height + 8
         readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()

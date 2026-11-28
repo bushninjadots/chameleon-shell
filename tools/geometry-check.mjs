@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+// geometry-check — sanity cases for components/Geometry.js cutoutPath (CHAM-25).
+// Run: node tools/geometry-check.mjs   (exit 1 on any failure)
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import vm from "node:vm"
+
+const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
+const G = {}
+vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
+    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, railTicks, stripTicks, cornerCaps, cutoutBridges })", { G, Math, Object, Number })
+
+// Parse M/L/Q/Z into a polygon; each Q is flattened to 4 segments.
+function poly(d) {
+    const t = d.trim().split(/\s+/), pts = []
+    let i = 0, cur = null
+    const num = () => Number(t[i++])
+    while (i < t.length) {
+        const c = t[i++]
+        if (c === "M" || c === "L") { cur = { x: num(), y: num() }; pts.push(cur) }
+        else if (c === "Q") {
+            const cx = num(), cy = num(), x = num(), y = num(), p0 = cur
+            for (let k = 1; k <= 4; k++) {
+                const s = k / 4, u = 1 - s
+                pts.push({ x: u * u * p0.x + 2 * u * s * cx + s * s * x, y: u * u * p0.y + 2 * u * s * cy + s * s * y })
+            }
+            cur = { x, y }
+        } else if (c === "Z") break
+        else throw new Error("bad token " + c)
+    }
+    return pts.filter((p, j) => { const q = pts[(j + pts.length - 1) % pts.length]; return Math.hypot(p.x - q.x, p.y - q.y) > 1e-6 })
+}
+const area = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + (p.x * q.y - q.x * p.y) }, 0) / 2
+function segX(a, b, c, d) {
+    const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    const o1 = o(a, b, c), o2 = o(a, b, d), o3 = o(c, d, a), o4 = o(c, d, b)
+    return ((o1 > 1e-9 && o2 < -1e-9) || (o1 < -1e-9 && o2 > 1e-9)) && ((o3 > 1e-9 && o4 < -1e-9) || (o3 < -1e-9 && o4 > 1e-9))
+}
+function simple(P) {
+    const n = P.length
+    for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue
+        if (segX(P[i], P[(i + 1) % n], P[j], P[(j + 1) % n])) return false
+    }
+    return true
+}
+function inside(P, p) {
+    let c = false
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+        if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < (P[j].x - P[i].x) * (p.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c
+    return c
+}
+
+const W = [8, 30, 1912, 1058], bar = { barX: 10, barW: 1900 }
+const topN = [{ edge: "bottom", pos: 0.5, width: 200, depth: 12, slope: 12, radius: 0 }]
+let fails = 0
+function check(name, box, opts, extra) {
+    const errs = []
+    const [x0, y0, x1, y1] = box
+    const grows = (opts.grows || [0, 0.5, 2.5, 3.5])
+    const polys = {}
+    for (const g of grows) {
+        const d = G.cutoutPath(x0, y0, x1, y1, Object.assign({}, opts, { grow: g }))
+        if (opts.expectEmpty) { if (d !== "") errs.push("expected empty path"); continue }
+        if (!/^M /.test(d) || !/ Z$/.test(d)) { errs.push(`g${g}: not a closed path`); continue }
+        if (/NaN|Infinity/.test(d)) { errs.push(`g${g}: NaN/Infinity`); continue }
+        const P = poly(d)
+        polys[g] = P
+        if (P.length < 4) errs.push(`g${g}: < 4 vertices`)
+        if (!simple(P)) errs.push(`g${g}: self-intersects`)
+        const A = area(P)
+        if (!(A > 0)) errs.push(`g${g}: area ${A.toFixed(1)} not clockwise/positive`)
+        if (A > (x1 - x0 + 2 * g) * (y1 - y0 + 2 * g) + 0.01) errs.push(`g${g}: area exceeds box`)
+        if (P.some(p => p.x < x0 - g - 0.01 || p.x > x1 + g + 0.01 || p.y < y0 - g - 0.01 || p.y > y1 + g + 0.01)) errs.push(`g${g}: vertex outside box`)
+    }
+    if (polys[0] && polys[3.5]) {
+        const out = polys[0].filter(p => !inside(polys[3.5], p))
+        if (out.length) errs.push(`grow 0 not contained in grow 3.5 (${out.length} pts)`)
+    }
+    if (extra && polys[0]) { const e = extra(polys[0], G.cutoutBase(x0, y0, x1, y1, opts)); if (e) errs.push(e) }
+    fails += errs.length ? 1 : 0
+    console.log((errs.length ? "FAIL " : "ok   ") + name + (errs.length ? "\n       " + errs.join("\n       ") : ""))
+}
+// every bay vertex (off the straight rim lines) stays clear of the corner reach
+const reachOk = reach => (P, base) => {
+    const [x0, , x1] = W
+    const bad = base.filter(p => (p.x > x0 + 0.01 && p.x < x0 + reach - 0.01) || (p.x < x1 - 0.01 && p.x > x1 - reach + 0.01))
+        .filter(p => p.y > W[1] + reach + 0.01 && p.y < W[3] - reach - 0.01)
+    return bad.length ? `bay vertices inside corner reach: ${bad.length}` : null
+}
+const bays = base => base.filter(p => p.y > W[1] + 0.01 && p.y < W[3] - 0.01 && p.x > W[0] + 30 && p.x < W[2] - 30).length / 2
+
+check("01 live: cut 17 + radius 25 + top bay", W, Object.assign({ chamfer: 17, radius: 25, topNotches: topN }, bar),
+      (P, b) => (G.bezelCorner({ innerChamfer: 17, innerRadius: 25 }, 1904, 1028).style !== "cut" ? "precedence: chamfer must win" : null) || (bays(b) !== 1 ? `expected 1 bay, got ${bays(b)}` : null))
+check("02 round 25, sharp shoulders", W, Object.assign({ radius: 25, topNotches: topN }, bar),
+      (P, b) => b.filter(p => p.r > 0).length !== 4 ? "expected exactly 4 filleted corners" : null)
+check("03 cut 8, nested grows 0.5/2.5/3.5", W, Object.assign({ chamfer: 8, topNotches: topN, bottomNotches: [{ edge: "top", pos: 0.5, width: 260, depth: 12, slope: 12 }] }, bar),
+      (P, b) => bays(b) !== 2 ? "authored edge 'top' bottom bay dropped" : null)
+check("04 tiny box 60, cut 28 → clamped", [0, 0, 60, 60], { chamfer: 28 },
+      () => G.bezelCorner({ innerChamfer: 28 }, 60, 60).chamfer !== 12 ? "chamfer not clamped to 12" : null)
+check("05 box 21, radius 28", [0, 0, 21, 21], { radius: 28, grows: [0, 0.5] })
+check("06 box 20 → empty", [0, 0, 20, 20], { chamfer: 8, expectEmpty: true })
+check("07 bay at pos 0.01 vs cut 17", W, Object.assign({ chamfer: 17, topNotches: [{ pos: 0.01, width: 200, depth: 12, slope: 12 }] }, bar), reachOk(17))
+check("08 bay width 4000", W, Object.assign({ chamfer: 17, topNotches: [{ pos: 0.5, width: 4000, depth: 12, slope: 12 }] }, bar), reachOk(17))
+check("09 two bays 10px apart → merged", W, Object.assign({ chamfer: 8, topNotches: [{ pos: 800, width: 100, depth: 12, slope: 12 }, { pos: 910, width: 100, depth: 12, slope: 12 }] }, bar),
+      (P, b) => bays(b) !== 1 ? `expected 1 merged bay, got ${bays(b)}` : null)
+check("10 slope 0 rectangular bay, grow 3.5", W, Object.assign({ chamfer: 8, topNotches: [{ pos: 0.5, width: 200, depth: 12, slope: 0 }] }, bar))
+check("11 deep bays top+bottom in short box", [0, 0, 400, 80], { chamfer: 4, barX: 0, barW: 400,
+      topNotches: [{ pos: 0.5, width: 200, depth: 60, slope: 10 }], bottomNotches: [{ edge: "bottom", pos: 0.5, width: 200, depth: 60, slope: 10 }] },
+      (P, b) => { const ys = b.map(p => p.y); const top = Math.max(...ys.filter(y => y < 40)), bot = Math.min(...ys.filter(y => y > 40)); return bot - top < 20 ? "bays meet" : null })
+check("12 shallow wide slope (40 over 8)", W, Object.assign({ chamfer: 8, topNotches: [{ pos: 0.5, width: 240, depth: 8, slope: 40 }] }, bar),
+      () => {
+          // the 3.5 bevel's slope must stay parallel to the grow-0 slope
+          const p0 = poly(G.cutoutPath(...W, Object.assign({ chamfer: 8, topNotches: [{ pos: 0.5, width: 240, depth: 8, slope: 40 }] }, bar)))
+          const p1 = poly(G.cutoutPath(...W, Object.assign({ chamfer: 8, grow: 3.5, topNotches: [{ pos: 0.5, width: 240, depth: 8, slope: 40 }] }, bar)))
+          const sl = P => { const i = P.findIndex((p, k) => k > 0 && p.y > P[k - 1].y + 1 && p.x > 500); const a = P[i - 1], b = P[i]; return (b.y - a.y) / (b.x - a.x) }
+          return Math.abs(sl(p0) - sl(p1)) > 1e-6 ? `bevel slope ${sl(p1).toFixed(4)} ≠ rim slope ${sl(p0).toFixed(4)}` : null
+      })
+
+// helpers produce well-formed paths
+const helpers = [G.railTicks(8, 1912, 60, 1020, 24, 4, 2, 4), G.stripTicks(40, 1880, 1, 24, 4, 2, 4, [[100, 300]]),
+                 G.cornerCaps(...W, G.bezelCorner({ innerChamfer: 8 }, 1904, 1028), 10, 2),
+                 G.cornerCaps(...W, G.bezelCorner({ innerRadius: 12 }, 1904, 1028), 10, 2),
+                 G.cutoutBridges(...W, G.bezelCorner({ innerChamfer: 8 }, 1904, 1028), 0.5, 3.5)]
+if (helpers.some(d => !d || /NaN|undefined|Infinity/.test(d))) { fails++; console.log("FAIL helper paths malformed") }
+else console.log("ok   helpers (railTicks, stripTicks, cornerCaps ×2, cutoutBridges)")
+
+console.log(fails ? `\n${fails} failing` : "\nall cases pass")
+process.exit(fails ? 1 : 0)

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "./state"
 import "./state/StateHelpers.js" as H
+import "../modules/bar/BarGeometry.js" as BarGeometry
 
 // ShellState — the single source of truth for every setting.
 // Composes focused state slices (ThemeState, GeometryState, LayoutState, HudState)
@@ -38,6 +39,10 @@ Singleton {
     property alias hypr:     hudSlice.hypr
 
     property bool loaded: false
+    property bool _geometryReady: false
+    property bool _hyprReady: false
+    readonly property bool barGeometryReady: loaded && _geometryReady
+    readonly property bool bezelGapsReady: barGeometryReady && _hyprReady
 
     // ── unified bezel geometry (CHAM-23): one perimeter chassis shared by bezel, bars, arc and gaps ──
     readonly property var bezelCfg: (geometry && geometry.bezel) || ({})
@@ -48,31 +53,60 @@ Singleton {
         return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
     }
     readonly property bool bezelMerged: bezelWidth > 0 && bezelCfg.mergeBarsWithBezel !== false
-    readonly property real bezelInnerGap: bezelCfg.innerGap !== undefined ? Math.max(0, Math.min(32, Number(bezelCfg.innerGap))) : 6
+    readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0
+    readonly property real bezelInnerGap: Math.max(0, Math.min(32, BarGeometry.numberOr(bezelCfg.innerGap, 6)))
+    readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
+    readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
+    readonly property real bezelHairlineClearance: 1
+    readonly property real windowFocusPadding: Math.max(0, BarGeometry.numberOr((geometry.windowFocus || {}).padding, 6))
+    readonly property real windowFocusStroke: {
+        const wf = geometry.windowFocus || {}, fc = geometry.frame || {}
+        const mode = fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : wf.mode)
+        const inherited = fc.linkFrameGeometry === false ? BarGeometry.numberOr(fc.frameStrokeWidth, NaN) : NaN
+        const fallback = Number.isFinite(inherited) ? inherited : mode === "brackets" ? 2 : barValue("top", "borderSize") || 1
+        return Math.max(mode === "double-bevel" ? 1.5 : 1, BarGeometry.numberOr(wf.thickness, fallback))
+    }
+    function innerCorner(key, inheritedKey, fallback) {
+        const value = bezelCfg[key], inherited = BarGeometry.numberOr(barValue("top", inheritedKey), fallback)
+        return Math.max(0, value === undefined ? inherited : Math.min(28, BarGeometry.numberOr(value, inherited)))
+    }
+    function bezelEffectiveChamfer(iw, ih) { return Math.min(28, bezelInnerChamfer, Math.max(0, Math.min(iw, ih)) * 0.2) }
+    function bezelEffectiveRadius(iw, ih) { return bezelEffectiveChamfer(iw, ih) > 0 ? 0 : Math.min(28, bezelInnerRadius, Math.max(0, Math.min(iw, ih)) * 0.2) }
+    function bezelCornerInset(iw, ih) { return Math.max(bezelEffectiveChamfer(iw, ih) / 2, bezelEffectiveRadius(iw, ih) * (1 - Math.SQRT1_2)) }
+    function bezelFocusInsets(iw, ih) {
+        if (bezelWidth <= 0) return { top: 2, right: 2, bottom: 2, left: 2 }
+        const c = bezelCornerInset(iw, ih), s = bezelHairlineClearance, side = bezelWidth + c + s
+        return { top: Math.max(bezelCutTop, bezelRimTop + c) + s, right: side,
+                 bottom: Math.max(bezelCutBottom, bezelRimBottom + c) + s, left: side }
+    }
     // notches the merged bars draw (DynamicBar.baseNotches); the bezel extrudes them out of its cutout rim
-    readonly property var bezelTopNotches: bezelMerged ? barNotches("top") : []
+    readonly property var bezelTopNotches: bezelMerged ? barNotches("top").filter(n => n.edge === "bottom") : []
     readonly property var bezelBottomNotches: bezelMerged ? barNotches("bottom") : []
-    readonly property real bezelTopNotchDepth: bezelTopNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-    readonly property real bezelBottomNotchDepth: bezelBottomNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-    // rim = straight inner edge of the top/bottom span; cut = rim + deepest notch (what windows must clear)
-    readonly property real bezelRimTop: bezelWidth <= 0 ? 0
-        : topBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, topBarReservedHeight - reservedNotchDepth("top")) : Math.min(bezelWidth, 4)) : bezelWidth
-    readonly property real bezelRimBottom: bezelWidth <= 0 ? 0
-        : bottomBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, bottomBarReservedHeight - reservedNotchDepth("bottom")) : Math.min(bezelWidth, 4)) : bezelWidth
+    readonly property real bezelTopNotchDepth: bezelTopNotches.reduce((m, n) => n.width > 0 ? Math.max(m, n.depth) : m, 0)
+    readonly property real bezelBottomNotchDepth: bezelBottomNotches.reduce((m, n) => n.width > 0 ? Math.max(m, n.depth) : m, 0)
+    // The merged rim follows the painted body. Its cut additionally clears the base bays.
+    readonly property real bezelRimTop: bezelRim("top")
+    readonly property real bezelRimBottom: bezelRim("bottom")
     readonly property real bezelCutTop: bezelRimTop + bezelTopNotchDepth
     readonly property real bezelCutBottom: bezelRimBottom + bezelBottomNotchDepth
-    function barNotches(id) {
-        const b = bar(id), isB = id === "bottom"
-        const notched = isB ? (b.mode === "notched" || (b.mode === "normal" && b.shape === "notch")) : (b.shape === "notch")
-        if (b.enabled === false || !notched) return []
-        const l = b.notches || []
-        return l.length > 0 ? l : [{ edge: isB ? "top" : "bottom", pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }]
+    function bezelRim(id) {
+        const metrics = BarGeometry.metrics(bar(id), id === "bottom", {}, bezelMerged)
+        return !metrics.active ? bezelWidth : bezelMerged ? Math.max(bezelWidth, metrics.height) : Math.min(bezelWidth, 4)
     }
-    // the notch depth already counted inside *BarReservedHeight (from the configured list only)
+    function barNotches(id) {
+        const cfg = bar(id), bottom = id === "bottom"
+        return BarGeometry.notches(cfg, bottom, BarGeometry.metrics(cfg, bottom, {}, bezelMerged))
+    }
+    // Retain the legacy configured-list depth for callers.
     function reservedNotchDepth(id) {
         const b = bar(id)
         const notched = id === "bottom" ? (b.mode === "notched" ? "notch" : (b.shape || "islands")) : (b.shape || "islands")
         return (notched === "notch" && b.notches) ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
+    }
+    function barExclusiveExtent(id, outputName) {
+        const cfg = bar(id)
+        if (bezelMerged || cfg.exclusiveZone === false) return 0
+        return BarGeometry.extent(cfg, id, BarGeometry.metrics(cfg, id === "bottom", screenProfile(outputName), false), layout.moduleOverrides || {})
     }
 
     // ── computed reserved bar heights ───────────────────────────────────────────────────────────────
@@ -276,11 +310,11 @@ Singleton {
         onFileChanged: if (!root.writing) reload()
     }
     StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
-    StateFile { id: geometryFile; name: "geometry"; onLoaded: root.geometry = root.parse(this, root.defaultGeometry); onLoadFailed: root.geometry = root.defaultGeometry }
+    StateFile { id: geometryFile; name: "geometry"; onLoaded: { root.geometry = root.parse(this, root.defaultGeometry); root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
     StateFile { id: radialFile;   name: "radial";   onLoaded: root.radial = root.parse(this, root.defaultRadial);     onLoadFailed: root.radial = root.defaultRadial }
-    StateFile { id: hyprFile;     name: "hypr";     onLoaded: root.hypr = root.parse(this, root.defaultHypr);         onLoadFailed: root.hypr = root.defaultHypr }
+    StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {
