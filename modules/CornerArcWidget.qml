@@ -25,7 +25,9 @@ PanelWindow {
 
     readonly property var faces: ["composite", "chrono", "vinyl", "calendar", "notifications"]
     readonly property var faceLabels: ({ composite: "COMP", chrono: "CHRONO", vinyl: "VINYL", calendar: "CAL", notifications: "NOTIF" })
-    property int faceIndex: Math.max(0, faces.indexOf(acfg.defaultFace || "composite"))
+    readonly property string cfgDefaultFace: acfg.defaultFace || "composite"
+    property int faceIndex: Math.max(0, faces.indexOf(cfgDefaultFace))
+    onCfgDefaultFaceChanged: { const i = faces.indexOf(cfgDefaultFace); if (i >= 0) faceIndex = i }
     readonly property string activeFace: faces[faceIndex] || "composite"
 
     property string chronoSub: "clock"        // clock | stopwatch | timer
