@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs.services
 import qs.components
 
@@ -169,9 +168,9 @@ PanelWindow {
                                 font.pixelSize: Theme.sizeXs
                                 clip: true
                                 Keys.onReturnPressed: {
-                                    if (text.trim().length > 0) {
-                                        NotificationService.sendInlineReply(toastCard.modelData.id, text)
-                                        text = ""
+                                    if (replyInput.text.trim().length > 0) {
+                                        NotificationService.sendInlineReply(toastCard.modelData.id, replyInput.text)
+                                        replyInput.clear()
                                     }
                                 }
 

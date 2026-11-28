@@ -33,7 +33,7 @@ CustomizerCard {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
                     Rectangle {
-                        width: 15; height: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
+                        Layout.preferredWidth: 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
                         CustomizerLabel { anchors.centerIn: parent; text: mrow.modelData.section.charAt(0).toUpperCase(); color: Theme.signal; font.pixelSize: Theme.sizeXs }
                     }
                     CustomizerLabel {
@@ -132,7 +132,7 @@ CustomizerCard {
                                     }
                                 }
                             }
-                            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 3

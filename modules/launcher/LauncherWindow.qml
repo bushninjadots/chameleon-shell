@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
@@ -226,13 +225,13 @@ PanelWindow {
                                 visible: rowItem.iconUrl.length > 0 && status === Image.Ready
                                 source: rowItem.iconUrl
                                 sourceSize: Qt.size(16, 16)
-                                width: 16; height: 16
+                                Layout.preferredWidth: 16; Layout.preferredHeight: 16
                                 smooth: true
                             }
 
                             Rectangle {
                                 visible: !appImg.visible
-                                width: 14; height: 14
+                                Layout.preferredWidth: 14; Layout.preferredHeight: 14
                                 color: Theme.elevated
                                 border.width: 1; border.color: Theme.hairline
                                 LauncherLabel {

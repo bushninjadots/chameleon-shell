@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Services.UPower
 import qs.services
 
 // lifted from OpticalGaugeWidget.qml (was inline component Mono)

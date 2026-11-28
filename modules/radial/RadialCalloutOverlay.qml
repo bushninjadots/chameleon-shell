@@ -225,6 +225,7 @@ Item {
                     Image {
                         anchors.fill: parent
                         source: (overlay.root.player && overlay.root.player.trackArtUrl) ? overlay.root.player.trackArtUrl : ""
+                        sourceSize: Qt.size(160, 160)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }

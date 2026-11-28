@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs.services
 import qs.components
 
@@ -320,7 +319,7 @@ PanelWindow {
                     }
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
                 // Footer: quick section move + STASH + CLOSE
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4

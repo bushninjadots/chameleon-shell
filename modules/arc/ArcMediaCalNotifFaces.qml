@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.services
 import qs.components
 
@@ -33,7 +32,7 @@ Item {
 
             Item {
                 Layout.alignment: Qt.AlignHCenter
-                width: 136; height: 136
+                Layout.preferredWidth: 136; Layout.preferredHeight: 136
                 Rectangle {
                     anchors.fill: parent; radius: 68
                     color: Theme.surface; border.width: 1.5; border.color: root.arcWin.mediaPlaying ? Theme.signal : Theme.hairline
@@ -53,6 +52,7 @@ Item {
                                 visible: root.arcWin.player !== null && Boolean(root.arcWin.player.trackArtUrl)
                                 anchors.fill: parent
                                 source: (root.arcWin.player && root.arcWin.player.trackArtUrl) ? root.arcWin.player.trackArtUrl : ""
+                                sourceSize: Qt.size(120, 120)
                                 fillMode: Image.PreserveAspectCrop; asynchronous: true
                             }
                         }

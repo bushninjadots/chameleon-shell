@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import qs.services
 import qs.components
 
@@ -87,7 +86,7 @@ Item {
                                 visible: streamCard.iconPath.length > 0 && status === Image.Ready
                                 source: streamCard.iconPath
                                 sourceSize: Qt.size(14, 14)
-                                width: 14; height: 14
+                                Layout.preferredWidth: 14; Layout.preferredHeight: 14
                                 smooth: true
                             }
 

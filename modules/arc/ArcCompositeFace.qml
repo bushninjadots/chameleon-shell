@@ -50,6 +50,7 @@ Item {
                             visible: root.arcWin.player !== null && Boolean(root.arcWin.player.trackArtUrl)
                             anchors.fill: parent
                             source: (root.arcWin.player && root.arcWin.player.trackArtUrl) ? root.arcWin.player.trackArtUrl : ""
+                            sourceSize: Qt.size(60, 60)
                             fillMode: Image.PreserveAspectCrop; asynchronous: true
                         }
                     }

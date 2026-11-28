@@ -1,8 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Hyprland
 import qs.services
 import qs.components
 
@@ -64,7 +62,7 @@ Item {
                         spacing: 6
 
                         Rectangle {
-                            width: 5; height: 5; radius: 2
+                            Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 2
                             color: btRow.modelData.connected ? Theme.nominal : Theme.elevated
                         }
 

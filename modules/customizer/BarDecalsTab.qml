@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 
 ColumnLayout {
-    id: tab
+    id: barTab
     required property var ctx
     Layout.fillWidth: true
     spacing: 7
@@ -41,15 +41,15 @@ ColumnLayout {
         ShellState.setModule(mk, "peekOnEvents", cur)
     }
     readonly property var activeMods: {
-        const b = tab.ctx.bar()
+        const b = barTab.ctx.bar()
         const out = []
         for (const sec of ["left", "center", "right"]) {
-            for (const k of (b[sec] || [])) out.push({ key: k, section: sec, mk: tab.ctx.barId + "." + sec + "." + k })
+            for (const k of (b[sec] || [])) out.push({ key: k, section: sec, mk: barTab.ctx.barId + "." + sec + "." + k })
         }
         return out
     }
     readonly property var unusedMods: {
-        const b = tab.ctx.bar()
+        const b = barTab.ctx.bar()
         return allModKeys.filter(k => ["left", "center", "right"].every(s => (b[s] || []).indexOf(k) < 0))
     }
     readonly property var visSample: {
@@ -64,20 +64,20 @@ ColumnLayout {
 
     function addMod(k, sec) {
         const target = sec || "right"
-        const arr = (tab.ctx.bar()[target] || []).slice()
-        if (arr.indexOf(k) < 0) { arr.push(k); tab.ctx.setBar(target, arr) }
+        const arr = (barTab.ctx.bar()[target] || []).slice()
+        if (arr.indexOf(k) < 0) { arr.push(k); barTab.ctx.setBar(target, arr) }
     }
     function removeMod(k, sec) {
-        const arr = (tab.ctx.bar()[sec] || []).filter(x => x !== k)
-        tab.ctx.setBar(sec, arr)
+        const arr = (barTab.ctx.bar()[sec] || []).filter(x => x !== k)
+        barTab.ctx.setBar(sec, arr)
     }
     function moveModSection(k, fromSec, toSec) {
         if (fromSec === toSec) return
         const L = ShellState.clone(ShellState.layout)
-        const b = L.bars[tab.ctx.barId]
+        const b = L.bars[barTab.ctx.barId]
         b[fromSec] = (b[fromSec] || []).filter(x => x !== k)
         const dst = (b[toSec] || []).slice(); dst.push(k); b[toSec] = dst
-        const oldK = tab.ctx.barId + "." + fromSec + "." + k, newK = tab.ctx.barId + "." + toSec + "." + k
+        const oldK = barTab.ctx.barId + "." + fromSec + "." + k, newK = barTab.ctx.barId + "." + toSec + "." + k
         if (L.moduleOverrides && L.moduleOverrides[oldK]) {
             L.moduleOverrides[newK] = L.moduleOverrides[oldK]
             delete L.moduleOverrides[oldK]
@@ -89,42 +89,42 @@ ColumnLayout {
     // ── 1. TOP BAR TOPOLOGY & EDGE ──
     CustomizerCard {
         title: "TOP BAR TOPOLOGY & EDGE"
-        badge: (tab.ctx.bar().shape || "islands").toUpperCase()
+        badge: (barTab.ctx.bar().shape || "islands").toUpperCase()
         CustomizerLabel { text: "FRAME MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "frameless", t: "RAW" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
-            current: tab.ctx.bar().shape
+            current: barTab.ctx.bar().shape
             onChose: v => {
-                if (v === "notch" && !(tab.ctx.bar().notches || []).length)
-                    tab.ctx.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
-                tab.ctx.setBar("shape", v)
+                if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
+                    barTab.ctx.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
+                barTab.ctx.setBar("shape", v)
             }
         }
         CustomizerLabel { text: "EDGE ATTACHMENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-            current: tab.ctx.bar().attach || (tab.ctx.bar().shape === "full" ? "flush" : "floating")
-            onChose: v => tab.ctx.setBar("attach", v)
+            current: barTab.ctx.bar().attach || (barTab.ctx.bar().shape === "full" ? "flush" : "floating")
+            onChose: v => barTab.ctx.setBar("attach", v)
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "HEIGHT"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.bar().height || 30; onMoved: v => tab.ctx.setBar("height", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "OUTER GAP"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.bar().gapsOut !== undefined ? tab.ctx.bar().gapsOut : 6; onMoved: v => tab.ctx.setBar("gapsOut", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "SPLIT GAP"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.bar().islandGap !== undefined ? tab.ctx.bar().islandGap : 8; onMoved: v => tab.ctx.setBar("islandGap", v) }
+            ParametricSlider { Layout.fillWidth: true; label: "HEIGHT"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().height || 30; onMoved: v => barTab.ctx.setBar("height", v) }
+            ParametricSlider { Layout.fillWidth: true; label: "OUTER GAP"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
+            ParametricSlider { Layout.fillWidth: true; label: "SPLIT GAP"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 10
             TacticalToggle {
-                label: "TOP VISIBLE"; checked: tab.ctx.bar().enabled !== false
+                label: "TOP VISIBLE"; checked: barTab.ctx.bar().enabled !== false
                 onToggled: on => {
                     const botOff = (ShellState.bar("bottom").mode || "off") === "off"
-                    if (!on && botOff) tab.ctx.risky("Both top & bottom bars disabled", () => tab.ctx.setBar("enabled", false))
-                    else tab.ctx.setBar("enabled", on)
+                    if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))
+                    else barTab.ctx.setBar("enabled", on)
                 }
             }
             TacticalToggle {
-                label: "EXCLUSIVE"; checked: tab.ctx.bar().exclusiveZone !== false
-                onToggled: on => on ? tab.ctx.setBar("exclusiveZone", true) : tab.ctx.risky("Exclusive zone disabled", () => tab.ctx.setBar("exclusiveZone", false))
+                label: "EXCLUSIVE"; checked: barTab.ctx.bar().exclusiveZone !== false
+                onToggled: on => on ? barTab.ctx.setBar("exclusiveZone", true) : barTab.ctx.risky("Exclusive zone disabled", () => barTab.ctx.setBar("exclusiveZone", false))
             }
         }
     }
@@ -137,8 +137,8 @@ ColumnLayout {
             options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
             current: ShellState.bar("bottom").mode || "off"
             onChose: v => {
-                if (v === "off" && tab.ctx.bar().enabled === false)
-                    tab.ctx.risky("Both top & bottom bars disabled", () => ShellState.set("layout", "bars.bottom.mode", "off"))
+                if (v === "off" && barTab.ctx.bar().enabled === false)
+                    barTab.ctx.risky("Both top & bottom bars disabled", () => ShellState.set("layout", "bars.bottom.mode", "off"))
                 else ShellState.set("layout", "bars.bottom.mode", v)
             }
         }
@@ -158,7 +158,7 @@ ColumnLayout {
         }
     }
 
-    BarMotionCard  { tab: tab }
-    ModuleListCard { tab: tab }
-    DecalsFxCard   { tab: tab }
+    BarMotionCard  { tab: barTab }
+    ModuleListCard { tab: barTab }
+    DecalsFxCard   { tab: barTab }
 }
