@@ -22,8 +22,8 @@ PopupWindow {
     readonly property bool flip: host.bottom
     readonly property bool frameless: kind === "frameless"
     readonly property string layoutName: module.drawerLayout
-    readonly property real dw: 420
-    readonly property real dd: layoutName === "compact" ? 150 : (tab === 1 ? 220 : 240)
+    readonly property real dw: 380
+    readonly property real dd: layoutName === "compact" ? 150 : 210
     readonly property var st: Geom.style(kind, host.radius || 8, host.chamfer, host.bezelChamfer)
 
     // drawer span in bar-window coords: centred on the module, kept on screen, snapped flush to a near host edge
@@ -116,7 +116,7 @@ PopupWindow {
             HerdrHeader {
                 Layout.row: pop.flip ? 2 : 0
                 Layout.fillWidth: true
-                Layout.preferredHeight: 22
+                Layout.preferredHeight: 24
                 tab: pop.tab
                 machine: pop.machine
                 zoom: pop.zoom
@@ -148,6 +148,8 @@ PopupWindow {
         }
 
         HoverHandler { onHoveredChanged: pop.module.hoverDrawer = hovered }
+        // a click anywhere inside pins the drawer open until Esc or a click outside
+        TapHandler { onTapped: if (!pop.module.pinned) pop.module.pinned = true }
         focus: true
         Keys.onPressed: event => {
             const k = event.key

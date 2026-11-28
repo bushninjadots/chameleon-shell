@@ -3,11 +3,11 @@ import QtQuick.Shapes
 import qs.services
 
 // Concentric orbital reticle (Figma Herdr/Reticle): segmented tick ring, 3 index pips, crosshair.
-// mode: "idle" (muted) | "working" (nominal, ring turns) | "needs" (signal). The ring only turns while visible.
+// mode: "idle" (muted) | "working" (nominal, ring breathes slowly) | "needs" (signal). Animates only while visible.
 Item {
     id: root
     property string mode: "idle"
-    property real size: 20
+    property real size: 16
     readonly property color ink: mode === "needs" ? Theme.signal : mode === "working" ? Theme.nominal : Theme.muted
     readonly property color pipInk: mode === "working" ? Theme.text : ink
     readonly property bool spinning: mode === "working" && root.visible && !Theme.reducedMotion
@@ -24,7 +24,8 @@ Item {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: root.ink
+                strokeColor: root.ink   // hairline ring at every size
+
                 strokeWidth: 1
                 fillColor: "transparent"
                 strokeStyle: ShapePath.DashLine
@@ -36,11 +37,13 @@ Item {
                 }
             }
         }
-        RotationAnimator on rotation {
-            from: 0; to: 360
-            duration: 6000
-            loops: Animation.Infinite
+        // working: a slow breath, not a spin (quiet in the bar); render thread, only while visible
+        SequentialAnimation on opacity {
             running: root.spinning
+            loops: Animation.Infinite
+            alwaysRunToEnd: true
+            OpacityAnimator { from: 1; to: 0.45; duration: 1600; easing.type: Easing.InOutSine }
+            OpacityAnimator { from: 0.45; to: 1; duration: 1600; easing.type: Easing.InOutSine }
         }
     }
 

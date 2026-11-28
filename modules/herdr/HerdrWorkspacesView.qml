@@ -39,7 +39,7 @@ Item {
         anchors.fill: parent
         spacing: 6
         Column {
-            Layout.preferredWidth: view.showDetail ? 195 : parent.width
+            Layout.preferredWidth: view.showDetail ? 165 : parent.width
             Layout.fillHeight: true
             spacing: 3
             HerdrLabel {
@@ -82,17 +82,6 @@ Item {
             Layout.fillHeight: true
             spacing: 5
             HerdrLabel { Layout.fillWidth: true; text: view.current ? view.current.top.address + " // " + view.current.name : "" }
-            HerdrLabel {
-                Layout.fillWidth: true
-                size: "xs"
-                readonly property var a: view.current ? view.current.top : null
-                text: !a ? "" : a.state === "needs" ? "[!] " + qsTr("NEEDS YOU") + " · " + HerdrService.fmtWait(a.waitS)
-                     : a.state === "fault" ? "[!] " + qsTr("ERROR") + " · " + HerdrService.fmtWait(a.waitS)
-                     : a.state.toUpperCase() + " · " + HerdrService.fmtWait(a.waitS)
-                color: !a ? Theme.muted : a.state === "needs" ? Theme.signal : a.state === "fault" ? Theme.warning
-                     : a.state === "working" ? Theme.nominal : Theme.muted
-            }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -110,13 +99,25 @@ Item {
                             text: modelData
                             wrapMode: Text.Wrap
                             elide: Text.ElideNone
+                            textFormat: Text.PlainText
+                            lineHeight: 1.35
                             strong: false
                             color: index === view.paragraphs.length - 1 ? Theme.text : Theme.textSecondary
                         }
                     }
                 }
             }
-            HerdrLabel { text: qsTr("↵ JUMP · J/K MOVE · ESC"); size: "xs"; color: Theme.muted }
+            Rectangle {
+                Layout.preferredWidth: jumpLabel.implicitWidth + 16
+                Layout.preferredHeight: 18
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.signal
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Jump to this agent in Herdr")
+                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
+                TapHandler { onTapped: view.activate() }
+            }
         }
     }
 }

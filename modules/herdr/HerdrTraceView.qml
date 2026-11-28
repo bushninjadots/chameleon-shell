@@ -51,7 +51,7 @@ Item {
                 id: lane
                 required property var modelData
                 readonly property bool helper: modelData.depth > 0
-                width: parent.width; height: helper ? 10 : 13
+                width: parent.width; height: helper ? 12 : 16
                 HerdrLabel {
                     x: lane.helper ? 5 : 0
                     width: trace.labelW - x - 2
@@ -67,7 +67,7 @@ Item {
                         readonly property bool fin: modelData.state === "done" || modelData.state === "idle"
                         x: trace.labelW + modelData.x0 * trace.trackW + (lane.helper ? 5 : 0)
                         width: Math.max(1, (modelData.x1 - modelData.x0) * trace.trackW - (lane.helper ? 5 : 0))
-                        height: fin ? 2 : (lane.helper ? 4 : 6)
+                        height: fin ? 2 : (lane.helper ? 4 : 7)
                         y: (lane.height - height) / 2
                         color: trace.colorOf(modelData.state)
                     }

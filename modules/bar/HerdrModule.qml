@@ -2,34 +2,29 @@ import QtQuick
 import qs.services
 import qs.components
 
-// Herdr agent monitor (Figma 08_Herdr_Monitor §01). icon: reticle + [NN] · compact: + RUN / +FIN / 1h mini-trace ·
-// full: + machine tag + wait-ratio hairline. For 4s after an agent needs you or finishes, a ≤18-char event pill
-// replaces +FIN and the trace, so the module never changes width. Opens HerdrDrawer (hover + pin by default).
+// Herdr agent monitor, distilled v2 (Figma 08_Herdr_Monitor §06): as quiet as the clock until someone needs you.
+// idle: reticle + AGT 0 (muted) · working: AGT + count · needs you: [!] NN · wait + running + +N unseen.
+// For 4s after an event a ≤18-char tag replaces +N (width never changes). icon: reticle + [NN].
+// full: + 1h mini-trace + machine pill. Opens HerdrDrawer: click, or a 180ms hover; 300ms close grace.
 Module {
     id: root
 
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
     readonly property string trigger: ov.herdrTrigger || "hover-pin"        // hover-pin | hover | click
-    readonly property string drawerLayout: ov.herdrDrawerLayout || "split"  // split | trace | compact
+    readonly property string drawerLayout: ov.herdrDrawerLayout || "split"  // split (agents + output) | trace | compact (list only)
     readonly property string section: moduleKey.split(".")[1] || ""
     readonly property int needs: HerdrService.needsYouCount
     readonly property int working: HerdrService.workingCount
     readonly property string mode: needs > 0 ? "needs" : working > 0 ? "working" : "idle"
     readonly property bool banner: HerdrService.recentEventBanner !== "" && density !== "icon"
-    readonly property real waitRatio: HerdrService.miniTraceBuckets.filter(b => b === "needs").length / 12
+    readonly property int unseen: HerdrService.unseenFinishedCount
 
     property bool pinned: false
     property bool hoverDrawer: false
     property bool isOpen: false
-    readonly property bool wantOpen: pinned || (trigger !== "click" && (modHover.hovered || hoverDrawer))
+    readonly property bool wantOpen: pinned || (trigger !== "click" && (modHover.hovered || bridgeHover.hovered || hoverDrawer))
 
     function pad2(n) { return String(n).padStart(2, "0") }
-    readonly property string counter: {
-        if (!HerdrService.available) return "[--]"
-        if (density === "icon") return "[" + pad2(needs > 0 ? needs : working) + "]"
-        if (needs > 0) return "[!" + pad2(needs) + "·" + HerdrService.fmtWait(HerdrService.oldestWaitSeconds) + "]"
-        return "[--]"
-    }
 
     implicitWidth: row.implicitWidth
     implicitHeight: 20
@@ -51,8 +46,8 @@ Module {
         if (wantOpen) { closeTimer.stop(); openTimer.restart() }
         else { openTimer.stop(); closeTimer.restart() }
     }
-    Timer { id: openTimer; interval: 60; onTriggered: root.isOpen = root.wantOpen }
-    Timer { id: closeTimer; interval: 250; onTriggered: if (!root.wantOpen) root.isOpen = false }
+    Timer { id: openTimer; interval: 180; onTriggered: root.isOpen = root.wantOpen }
+    Timer { id: closeTimer; interval: 300; onTriggered: if (!root.wantOpen) root.isOpen = false }
 
     // Host geometry in bar-window coordinates (top orientation: T = host bottom edge; bottom bars: host top edge).
     function hostInfo() {
@@ -98,29 +93,42 @@ Module {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
         HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
+        // icon density: one bracketed count
         BarLabel {
-            text: root.counter
+            visible: root.density === "icon"
+            text: HerdrService.available ? "[" + root.pad2(root.needs > 0 ? root.needs : root.working) + "]" : "[--]"
+            font.pixelSize: Theme.sizeSm
+            baseColor: root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.muted
+            ignoreTextOverride: root.needs > 0
+            strong: true
+        }
+        // compact / full: AGT n, or [!] n · wait when someone needs you
+        BarLabel {
+            visible: root.density !== "icon"
+            text: !HerdrService.available ? "AGT --"
+                : root.needs > 0 ? "[!] " + root.pad2(root.needs) + " · " + HerdrService.fmtWait(HerdrService.oldestWaitSeconds)
+                : root.working > 0 ? "AGT" : "AGT 0"
             font.pixelSize: Theme.sizeSm
             baseColor: root.needs > 0 ? Theme.signal : Theme.muted
             ignoreTextOverride: root.needs > 0
             strong: true
         }
         BarLabel {
-            visible: root.density !== "icon" && HerdrService.available
-            text: root.pad2(root.working) + " RUN"
-            font.pixelSize: Theme.sizeXs
-            baseColor: root.working > 0 ? Theme.nominal : Theme.muted
+            visible: root.density !== "icon" && HerdrService.available && root.working > 0
+            text: root.pad2(root.working)
+            font.pixelSize: Theme.sizeSm
+            baseColor: Theme.nominal
             strong: true
         }
         BarLabel {
-            visible: root.density !== "icon" && HerdrService.available && !root.banner
-            text: "+" + HerdrService.unseenFinishedCount + " FIN"
-            font.pixelSize: Theme.sizeXs
-            baseColor: HerdrService.unseenFinishedCount > 0 ? Theme.textSecondary : Theme.muted
+            visible: root.density !== "icon" && root.needs > 0 && root.unseen > 0 && !root.banner
+            text: "+" + root.unseen
+            font.pixelSize: Theme.sizeSm
+            baseColor: Theme.textSecondary
             strong: true
         }
         HerdrMiniTrace {
-            visible: root.density !== "icon" && !root.banner
+            visible: root.density === "full" && !root.banner
             buckets: HerdrService.miniTraceBuckets
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -147,16 +155,15 @@ Module {
             }
         }
     }
-    // full density: share of the last hour that someone was waiting on you
-    Rectangle {
-        visible: root.density === "full"
-        anchors.left: row.left; anchors.right: row.right; anchors.top: row.bottom; anchors.topMargin: 1
-        height: 2
-        color: Theme.elevated
-        Rectangle { width: parent.width * root.waitRatio; height: 2; color: Theme.signal }
-    }
-
     HoverHandler { id: modHover; enabled: !Ui.editMode }
+    // invisible 12px bridge toward the drawer so a downward move never drops the hover
+    Item {
+        anchors.left: parent.left; anchors.right: parent.right
+        anchors.top: root.bar && root.bar.isBottom ? undefined : parent.bottom
+        anchors.bottom: root.bar && root.bar.isBottom ? parent.top : undefined
+        height: 12
+        HoverHandler { id: bridgeHover; enabled: !Ui.editMode && root.isOpen }
+    }
     TapHandler {
         enabled: !Ui.editMode
         onTapped: {

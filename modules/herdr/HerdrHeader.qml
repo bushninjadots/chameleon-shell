@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// Drawer header (22px): view tabs · machine pills (workspaces) or zoom pills (trace) · pin · ESC.
+// Drawer header (24px): view tabs · machine pills (agents, only with 2+ machines) or zoom pills (trace) · × close.
 Item {
     id: hdr
     property int tab: 0
@@ -18,18 +18,18 @@ Item {
     readonly property var pills: tab === 0
         ? (HerdrService.machines.length > 1 ? ["ALL"].concat(HerdrService.machines.map(m => m.toUpperCase())) : [])
         : ["1H", "6H", "24H"]
-    implicitHeight: 22
+    implicitHeight: 24
 
     RowLayout {
         anchors.fill: parent
         spacing: 12
         Repeater {
-            model: [qsTr("01 // WORKSPACES"), qsTr("02 // TRACE")]
+            model: [qsTr("01 AGENTS"), qsTr("02 TRACE")]
             delegate: Item {
                 id: tabItem
                 required property string modelData
                 required property int index
-                Layout.preferredHeight: 22
+                Layout.preferredHeight: 24
                 Layout.preferredWidth: tabLabel.implicitWidth
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData
@@ -59,14 +59,7 @@ Item {
             }
         }
         HerdrLabel {
-            text: "◆ PIN"; size: "xs"
-            color: hdr.pinned ? Theme.signal : Theme.muted
-            Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("Pin drawer open")
-            TapHandler { onTapped: hdr.pinToggled() }
-        }
-        HerdrLabel {
-            text: "ESC"; size: "xs"; color: Theme.muted
+            text: "×"; size: "md"; color: Theme.muted
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Close")
             TapHandler { onTapped: hdr.closeRequested() }
