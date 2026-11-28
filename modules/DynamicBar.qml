@@ -360,7 +360,7 @@ PanelWindow {
         return ""
     }
 
-    component ModuleSlot: BarModuleSlot { win: win }
+    component ModuleSlot: BarModuleSlot { barWin: win }
 
     // ── a section = a row of modules ──
     component Section: Row {
@@ -391,7 +391,7 @@ PanelWindow {
         }
     }
 
-    BarRulerOverlay { win: win }
+    BarRulerOverlay { barWin: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     readonly property real pad: 10

@@ -87,7 +87,7 @@ Scope {
         command: [Quickshell.shellDir + "/tools/hypr-query.sh", "geometry"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const parts = text.split("\n---\n")
+                const parts = text.split(/^---$/m)
                 const num = o => { try { const j = JSON.parse(o.trim()); if (j.int !== undefined) return j.int; if (j.float !== undefined) return j.float; const c = String(j.css || j.custom || "").trim().split(/\s+/)[0]; return parseFloat(c) || 0 } catch (e) { return 0 } }
                 if (parts.length >= 3) { root.gapsOut = Math.round(num(parts[0])); root.gapsIn = Math.round(num(parts[1])); root.rounding = Math.round(num(parts[2])) }
                 if (parts.length >= 4) root.borderSize = Math.round(num(parts[3]))

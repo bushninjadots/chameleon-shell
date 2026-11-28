@@ -35,7 +35,7 @@ function nmStatus(text) {
 
 // tools/net-probe.sh ssid → active Wi-Fi SSID, else first non-virtual active connection name
 function ssid(text) {
-    const sections = String(text || "").split("\n---\n")
+    const sections = String(text || "").split(/^---$/m)
     const wifiSsid = (sections[0] || "").trim()
     if (wifiSsid.length > 0) return wifiSsid
     const activeLines = (sections[1] || "").trim().split("\n")
@@ -115,7 +115,7 @@ function savedConns(text) {
 
 // tools/net-probe.sh bt → { btOn, btConnected, devices: [{ mac, name, connected }] }
 function bluetooth(text) {
-    const sections = String(text || "").split("\n---\n")
+    const sections = String(text || "").split(/^---$/m)
     const btOn = (sections[0] || "").trim().indexOf("yes") >= 0
     const re = /^Device\s+([0-9A-Fa-f:]{17})\s+(.*)$/
     const connMap = {}

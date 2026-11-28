@@ -8,9 +8,10 @@ case "${1:-}" in
     ;;
   init)
     command -v matugen >/dev/null 2>&1 && echo yes || echo no
-    cat "$STATE_DIR/wallpaper" 2>/dev/null || true
+    tr -d '\r\n' < "$STATE_DIR/wallpaper" 2>/dev/null || true
     echo
-    cat "$STATE_DIR/wallpaper-sort" 2>/dev/null || true
+    tr -d '\r\n' < "$STATE_DIR/wallpaper-sort" 2>/dev/null || true
+    echo
     ;;
   sort)
     mkdir -p "$STATE_DIR"

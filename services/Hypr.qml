@@ -88,7 +88,7 @@ Singleton {
         command: [root.toolDir + "/hypr-query.sh", "state"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const segs = text.split("---")
+                const segs = text.split(/^---$/m)
                 const parse = s => { try { return JSON.parse(s.trim()) } catch (e) { return null } }
                 const b = parse(segs[0] || "")
                 if (b) root.blurEnabled = (b.int !== undefined ? b.int : b.bool) ? true : false
@@ -373,7 +373,7 @@ Singleton {
         command: [root.toolDir + "/hypr-query.sh", "windows"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const parts = text.split("\n---\n")
+                const parts = text.split(/^---$/m)
                 try {
                     const ws = JSON.parse(parts[0] || "{}")
                     if (ws && ws.id !== undefined) root.activeWorkspace = ws

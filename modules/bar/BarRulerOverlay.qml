@@ -7,10 +7,10 @@ import qs.components
 
 Item {
     id: rulerBar
-    required property var win
-    visible: win.isRuler
+    required property var barWin
+    visible: rulerBar.barWin.isRuler
     anchors.fill: parent
-    readonly property var mon: win.screen ? Hyprland.monitorFor(win.screen) : null
+    readonly property var mon: rulerBar.barWin.screen ? Hyprland.monitorFor(rulerBar.barWin.screen) : null
         Rectangle { anchors.fill: parent; color: Theme.hudScrim }
 
         // Continuous 1px top hairline + vernier calibration ticks + corner L-brackets
@@ -46,7 +46,7 @@ Item {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 3
             spacing: 10
             Text { text: "HORIZON // 1PX"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7 }
-            Text { text: (win.screen ? win.screen.name : "OUT") + "  ·  " + Math.round(win.width) + "×" + Math.round(win.height); color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs }
+            Text { text: (rulerBar.barWin.screen ? rulerBar.barWin.screen.name : "OUT") + "  ·  " + Math.round(rulerBar.barWin.width) + "×" + Math.round(rulerBar.barWin.height); color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs }
         }
 
         // Center: compact pill inheriting top bar's chamfer / radius
@@ -82,7 +82,7 @@ Item {
                 font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7
             }
             Text {
-                text: "XP " + (rulerBar.mon ? Math.round(rulerBar.mon.x) : 0) + " / Y " + Math.round(win.height)
+                text: "XP " + (rulerBar.mon ? Math.round(rulerBar.mon.x) : 0) + " / Y " + Math.round(rulerBar.barWin.height)
                 color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             }
         }

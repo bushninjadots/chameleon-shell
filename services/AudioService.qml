@@ -115,7 +115,7 @@ Singleton {
 
     onSpectrumActiveChanged: {
         if (!spectrumActive) {
-            root.spectrum = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            root.spectrum = new Array(root.spectrumBins).fill(0)
         }
     }
 

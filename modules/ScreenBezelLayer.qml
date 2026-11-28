@@ -3,6 +3,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.components
 
 // ScreenBezelLayer (CHAM-21) — GPU-accelerated 4-edge architectural viewport bezel via QtQuick.Shapes.
 PanelWindow {
