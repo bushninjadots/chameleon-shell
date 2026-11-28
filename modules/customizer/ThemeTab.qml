@@ -12,6 +12,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "MATUGEN PALETTE PIPELINE"
+        description: "Generate colours from the current wallpaper. Scheme changes apply while Autogen Palette is on."
         badge: WallpaperService.activeScheme.replace("scheme-", "").toUpperCase()
         TacticalToggle {
             label: "AUTOGEN PALETTE"
@@ -47,6 +48,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "HUD BACKGROUND READABILITY"
+        description: "Auto adapts ink to the wallpaper. Scrim adds a contrast layer; Dark Ink and Light Ink force the text tone."
         badge: "BG LUMA " + Math.round(WallpaperService.bgLuminance * 100) + "%"
         CustomizerPicker {
             options: [ { v: "auto", t: "AUTO" }, { v: "scrim", t: "SCRIM" }, { v: "dark", t: "DARK INK" }, { v: "light", t: "LIGHT INK" } ]
@@ -57,18 +59,20 @@ ColumnLayout {
 
     CustomizerCard {
         title: "HSL COLOR SHIFTS"
+        description: "Shift the resulting palette without changing the wallpaper or the selected scheme."
         open: false
-        ParametricSlider { Layout.fillWidth: true; label: "SATURATION"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).saturation || 0
+        CustomizerSlider { Layout.fillWidth: true; label: "SATURATION"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).saturation || 0
                            onMoved: v => ShellState.set("theme", "hsl.saturation", v) }
-        ParametricSlider { Layout.fillWidth: true; label: "CONTRAST"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).contrast || 0
+        CustomizerSlider { Layout.fillWidth: true; label: "CONTRAST"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).contrast || 0
                            onMoved: v => ShellState.set("theme", "hsl.contrast", v) }
-        ParametricSlider { Layout.fillWidth: true; label: "BASE HUE SHIFT"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
+        CustomizerSlider { Layout.fillWidth: true; label: "BASE HUE SHIFT"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: (ShellState.theme.hsl || {}).hue || 0; onMoved: v => ShellState.set("theme", "hsl.hue", v) }
         CustomizerChoice { text: "↺ RESET COLOR SHIFTS"; onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
     }
 
     CustomizerCard {
         title: "MOTION & ACCESSIBILITY"
+        description: "Reduced motion shortens Chameleon transitions. Hyprland window animations are controlled in Hypr."
         badge: Theme.reducedMotion ? "REDUCED" : "NORMAL"
         TacticalToggle {
             label: "REDUCED MOTION"

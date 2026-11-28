@@ -48,28 +48,63 @@ function tabBaseDepth(cfg, bottom, bezelCfg) {
     return v > 0 ? Math.min(96, v) : metrics(cfg, bottom, {}, true).height
 }
 
-// Resting depth of the deepest tab on a bar edge. Hover-extend never counts, so window gaps never reflow.
-function tabRestDepth(cfg, id, mode, bezelCfg, overrides) {
-    if (cfg.enabled === false || mode === "none") return 0
-    const base = tabBaseDepth(cfg, id === "bottom", bezelCfg)
-    let d = mode === "tabs" ? base : 0
-    for (const k in overrides) if (k.indexOf(id + ".") === 0 && overrides[k].frameAttach === "tab")
-        d = Math.max(d, numberOr(overrides[k].tabDepth, base))
-    return d
+function ownsIsland(override) {
+    const o = override || {}
+    return o.split === true || Boolean(o.attach && o.attach !== "inherit")
 }
 
-// Deepest a tab on this edge can grow (resting or extended): sizes the bar window, never the window gaps.
-function tabReach(cfg, id, mode, bezelCfg, overrides) {
+function resolveAttach(cfg, id, mode, override, bezelCfg, profile) {
+    const o = override || {}
+    const bar = metrics(cfg, id === "bottom", profile || {}, mode === "fused" || mode === "tabs")
+    const requested = o.frameAttach || "inherit"
+    const own = !bar.single && ownsIsland(o)
+    let reason = ""
+    if (!bar.active) reason = "This bar is hidden."
+    else if (bar.ruler) reason = "The ruler does not draw module islands."
+    else if (mode === "none") reason = "Turn on the viewport bezel to use bezel placement."
+    else if (requested !== "inherit" && bar.single) reason = "This bar is one piece. Use Islands for per-module bezel placement."
+    else if (requested !== "inherit" && !own) reason = "This module is grouped. Split it to apply its own bezel placement."
+    else if (requested === "fused" && mode !== "fused") reason = "Fused placement requires a fused bar."
+
+    const effective = !bar.active || bar.ruler || (bar.single && mode !== "tabs")
+        ? "none" : islandAttach(mode, own ? o : {})
     const base = tabBaseDepth(cfg, id === "bottom", bezelCfg)
-    const ext = d => Math.max(d, numberOr(bezelCfg.tabExtendTo, 0) || d + 22)
-    let r = mode === "tabs" && cfg.enabled !== false ? base : 0   // islands extend only by their own override
-    for (const k in overrides) {
-        const o = overrides[k]
-        if (k.indexOf(id + ".") !== 0 || o.frameAttach !== "tab") continue
-        const d = numberOr(o.tabDepth, base)
-        r = Math.max(r, d, o.tabExtend && o.tabExtend !== "off" ? numberOr(o.tabExtendTo, ext(d)) : d)
+    const depth = effective === "tab" ? Math.max(bar.height, numberOr(own ? o.tabDepth : undefined, base)) : 0
+    const extendTo = own && o.tabExtend && o.tabExtend !== "off"
+        ? Math.max(depth, numberOr(o.tabExtendTo, numberOr(bezelCfg.tabExtendTo, 0) || depth + 22)) : depth
+    return { bar, requested, effective, own, reason, depth, extendTo }
+}
+
+function frameIslands(cfg, id, mode, bezelCfg, overrides, profile) {
+    const base = resolveAttach(cfg, id, mode, {}, bezelCfg, profile)
+    if (!base.bar.active || base.bar.ruler || mode === "none") return []
+    const groups = ["left", "center", "right"]
+    if (base.bar.single) return mode === "tabs" ? [base] : []
+    const islands = []
+    for (const section of groups) {
+        let grouped = false
+        for (const key of cfg[section] || []) {
+            const o = overrides[id + "." + section + "." + key] || {}
+            if (ownsIsland(o)) {
+                islands.push(resolveAttach(cfg, id, mode, o, bezelCfg, profile))
+                grouped = false
+            } else if (!grouped) {
+                islands.push(base)
+                grouped = true
+            }
+        }
     }
-    return r
+    return islands
+}
+
+function tabRestDepth(cfg, id, mode, bezelCfg, overrides, profile) {
+    return frameIslands(cfg, id, mode, bezelCfg, overrides, profile).reduce((max, island) => Math.max(max, island.depth), 0)
+}
+
+function tabReach(cfg, id, mode, bezelCfg, overrides, profile) {
+    return frameIslands(cfg, id, mode, bezelCfg, overrides, profile)
+        .filter(island => island.effective === "tab")
+        .reduce((max, island) => Math.max(max, island.extendTo), 0)
 }
 
 // Tab shape → bay geometry the bezel cutout understands (slope = shoulder run, radius = fillet).
@@ -81,7 +116,7 @@ function tabBay(x0, x1, depth, shape) {
 
 function notches(cfg, bottom, bar) {
     if (!bar.active || !bar.single || bar.shape !== "notch") return []
-    const configured = Array.isArray(cfg.notches) && cfg.notches.length ? cfg.notches : [{}]
+    const configured = Array.isArray(cfg.notches) ? cfg.notches : [{}]
     return configured.map(n => {
         const depth = Math.max(0, numberOr(n.depth, 24))
         return Object.assign({}, n, {
@@ -136,4 +171,12 @@ function centerSeat(live, base, motionModules, boxWidth, rowWidth, bottom) {
         return best ? best.depth : 0
     }
     return (bottom ? -1 : 1) * Math.floor(Math.min(depth(liveBays), depth(baseBays))) / 2
+}
+
+// Keep the center fixed until a side group reaches it. Only shift when the
+// three measured groups can still fit between the available boundaries.
+function centerX(width, centerWidth, leftEnd, rightStart, gap) {
+    const ideal = Math.round((width - centerWidth) / 2)
+    const min = leftEnd + gap, max = rightStart - centerWidth - gap
+    return min <= max ? Math.round(Math.max(min, Math.min(max, ideal))) : ideal
 }

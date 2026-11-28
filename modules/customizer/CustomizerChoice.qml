@@ -1,21 +1,41 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import qs.services
 
 Rectangle {
     id: ch
     property string text: ""
     property bool active: false
+    property string hint: ""
     signal picked()
+
+    activeFocusOnTab: enabled
+    Accessible.role: Accessible.Button
+    Accessible.name: hint || text
+    Accessible.onPressAction: if (enabled) picked()
+    Keys.onSpacePressed: picked()
+    Keys.onReturnPressed: picked()
+    Keys.onEnterPressed: picked()
+    opacity: enabled ? 1 : 0.5
+    Controls.ToolTip.visible: m.containsMouse && (hint.length > 0 || caption.truncated)
+    Controls.ToolTip.delay: 500
+    Controls.ToolTip.text: hint || text
 
     Layout.fillWidth: true
     implicitHeight: 19
     color: active ? Theme.signal : (m.containsMouse ? Theme.elevated : Theme.base)
-    border.width: active ? 0 : 1
-    border.color: Theme.hairline
+    border.width: activeFocus || !active ? 1 : 0
+    border.color: activeFocus ? Theme.text : Theme.hairline
 
     CustomizerLabel {
-        anchors.centerIn: parent
+        id: caption
+        anchors.fill: parent
+        anchors.leftMargin: 4
+        anchors.rightMargin: 4
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
         text: ch.text
         color: ch.active ? Theme.base : Theme.muted
         font.pixelSize: Theme.sizeXs
@@ -25,6 +45,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: ch.picked()
+        onClicked: { ch.forceActiveFocus(Qt.MouseFocusReason); ch.picked() }
     }
 }

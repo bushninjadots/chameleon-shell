@@ -17,11 +17,10 @@ ColumnLayout {
     visible: ShellState.bezelWidth > 0
 
     readonly property string barMode: ShellState.frameModeOf(bid)
-    readonly property string attach: ov.frameAttach || "inherit"
-    readonly property string effective: BarGeometry.islandAttach(barMode, ov.split ? ov : {})
-    readonly property bool isTab: effective === "tab"
-    readonly property real baseDepth: BarGeometry.tabBaseDepth(ShellState.bar(bid), bid === "bottom", ShellState.bezelCfg)
-    readonly property real depth: BarGeometry.numberOr(ov.tabDepth, baseDepth)
+    readonly property var placement: BarGeometry.resolveAttach(ShellState.bar(bid), bid, barMode, ov,
+        ShellState.bezelCfg, ShellState.screenProfile(Ui.selected?.screen?.name || ""))
+    readonly property bool isTab: placement.own && placement.effective === "tab"
+    readonly property real depth: placement.depth
 
     component ChipRow: RowLayout {
         id: row
@@ -43,13 +42,34 @@ ColumnLayout {
         }
     }
 
-    EditorLabel { text: "IN THE FRAME // BAR " + sec.barMode.toUpperCase(); color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    EditorLabel {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: "Bezel placement: " + ({ tab: "tab", float: "floating island", fused: "fused", none: "no separate island" })[sec.placement.effective]
+            + (sec.isTab ? " · " + sec.depth + " px" : "")
+        color: Theme.textSecondary
+    }
+    EditorLabel {
+        visible: sec.placement.reason.length > 0
+        Layout.fillWidth: true; wrapMode: Text.Wrap
+        text: sec.placement.reason
+        color: Theme.textSecondary
+    }
+    EditorChip {
+        visible: sec.placement.bar.single
+        text: "USE ISLANDS"
+        onPicked: {
+            const path = "bars." + sec.bid + (sec.bid === "bottom" ? ".mode" : ".shape")
+            ShellState.set("layout", path, "islands")
+        }
+    }
     ChipRow {
-        label: "ATTACH"
-        current: sec.attach
+        visible: !sec.placement.bar.single && sec.placement.bar.active && !sec.placement.bar.ruler
+        label: "BEZEL"
+        current: sec.placement.requested
         choices: [{ v: "inherit", t: "INHERIT" }, { v: "tab", t: "TAB" }, { v: "float", t: "FLOAT" }]
                  .concat(sec.barMode === "fused" ? [{ v: "fused", t: "FUSED" }] : [])
-        onPicked: v => ShellState.setModuleMany(sec.mk, { split: true, frameAttach: v === "inherit" ? undefined : v })
+        onPicked: v => v === "inherit" ? ShellState.setModule(sec.mk, "frameAttach", undefined) : ShellState.setModuleMany(sec.mk, { split: true, frameAttach: v })
     }
 
     // ── TAB EXTRUSION ──
@@ -76,7 +96,7 @@ ColumnLayout {
     ParametricSlider {
         visible: sec.isTab && (sec.ov.tabExtend || "off") !== "off"
         Layout.fillWidth: true; label: "EXTEND TO"; from: sec.depth + 4; to: 120; step: 2; unit: "px"; displayScale: 1
-        value: BarGeometry.numberOr(sec.ov.tabExtendTo, sec.depth + 22)
+        value: sec.placement.extendTo
         onMoved: v => ShellState.setModule(sec.mk, "tabExtendTo", v)
     }
 }

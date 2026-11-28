@@ -16,6 +16,7 @@ RowLayout {
         CustomizerChoice {
             required property var modelData
             text: modelData.t
+            hint: modelData.hint || ""
             active: pk.current === modelData.v
             onPicked: pk.chose(modelData.v)
         }

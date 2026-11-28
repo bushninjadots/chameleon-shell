@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import qs.services
 
 // LayoutModule — shows active Hyprland layout ("[SCR // 0.65]", "[DWN]", "[MST // 55%]").
@@ -7,8 +8,10 @@ import qs.services
 Module {
     id: mod
 
-    readonly property string lay: Hypr.currentLayout || "dwindle"
-    readonly property string tag: lay === "scrolling" ? "SCR" : lay === "master" ? "MST" : "DWN"
+    readonly property string lay: Hypr.focusedLayout
+    readonly property bool workspaceOverride: lay !== Hypr.currentLayout
+    readonly property string tag: (lay === "scrolling" ? "SCR" : lay === "master" ? "MST" : lay === "dwindle" ? "DWN" : lay.toUpperCase())
+        + (workspaceOverride ? "*" : "")
     readonly property string readout: {
         if (density === "icon") return tag
         if (lay === "scrolling") return "[" + tag + " // " + Hypr.columnWidth.toFixed(2) + "]"
@@ -16,6 +19,19 @@ Module {
         return "[" + tag + "]"
     }
 
+    activeFocusOnTab: !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: "Tiling layout: " + lay
+    Accessible.description: Hypr.layoutFeedback || "Activate to cycle the default layout"
+    Accessible.onPressAction: if (!Ui.editMode) Hypr.cycleLayout()
+    Controls.ToolTip.visible: pointer.hovered
+    Controls.ToolTip.delay: 450
+    Controls.ToolTip.text: Hypr.layoutFeedback || (workspaceOverride
+        ? "Workspace override: " + lay + ". Right-click to edit."
+        : "Click to cycle the default layout. Right-click for settings.")
+    HoverHandler { id: pointer }
+    Keys.onSpacePressed: if (!Ui.editMode) Hypr.cycleLayout()
+    Keys.onReturnPressed: if (!Ui.editMode) Hypr.cycleLayout()
     implicitWidth: row.implicitWidth + 4
     implicitHeight: 20
 
@@ -25,9 +41,8 @@ Module {
         spacing: 5
         BarLabel {
             text: mod.readout
-            role: mod.lay === "scrolling" ? "accent" : "primary"
-            textRole: mod.textRole
-            accentColor: mod.accentColor
+            baseColor: mod.lay === "scrolling" ? mod.accentColor : Theme.text
+            strong: Hypr.layoutApplying
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -42,17 +57,19 @@ Module {
                 Ui.settingsTab = "hypr"
                 Ui.settingsOpen = true
             } else {
+                mod.forceActiveFocus(Qt.MouseFocusReason)
                 Hypr.cycleLayout()
             }
         }
         onWheel: e => {
+            if (!e.angleDelta.y) return
             const up = e.angleDelta.y > 0
             if (mod.lay === "scrolling") {
                 Hypr.layoutMsg(up ? "colresize +conf" : "colresize -conf")
             } else if (mod.lay === "master") {
                 const next = Math.max(0.30, Math.min(0.70, Math.round((Hypr.masterMfact + (up ? 0.05 : -0.05)) * 100) / 100))
                 Hypr.setHyprOption("master.mfact", next)
-            } else {
+            } else if (mod.lay === "dwindle") {
                 Hypr.layoutMsg("togglesplit")
             }
         }
