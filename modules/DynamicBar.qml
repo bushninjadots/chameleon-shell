@@ -327,7 +327,7 @@ PanelWindow {
         settings: "bar/SettingsModule.qml",
         cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
-        visualizer: "bar/VisualizerModule.qml",
+        visualizer: "bar/VisualizerModule.qml", media: "bar/MediaModule.qml",
         notifications: "bar/NotificationsModule.qml",
         tray: "bar/TrayModule.qml",
         layout: "bar/LayoutModule.qml",
@@ -547,7 +547,7 @@ PanelWindow {
     SectionStrip { id: centerBox; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
     SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.stripInset - width) }
 
-    // ── pill / notch / full / bottom dock ───────────────────────────────────────────────────────
+    ConceptTopDetails { anchors.fill: parent; bar: win; z: 1 }
     AdaptiveContainer {
         id: singleBox
         readonly property bool dockedEdge: win.attach === "flush"

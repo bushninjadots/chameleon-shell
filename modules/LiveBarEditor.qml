@@ -24,7 +24,7 @@ Scope {
     }
     readonly property var names: ({ workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", sysstatus: "SYS.STATUS",
                                     cpumem: "CPU / MEM", settings: "SETTINGS", cpumeter: "CPU METER", memmeter: "MEM METER",
-                                    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
+                                    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", media: "MEDIA", notifications: "NOTIFICATIONS",
                                     tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", expander: "EXPANDER" })
     readonly property var allKeys: Object.keys(names).filter(k => k !== "expander")
     function labelOf(k) {

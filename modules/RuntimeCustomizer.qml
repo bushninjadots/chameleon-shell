@@ -243,7 +243,8 @@ Scope {
                             Repeater {
                                 model: [ { v: "minimal-islands", t: "MINIMAL" }, { v: "cyber-cockpit", t: "COCKPIT" }, { v: "glass-pills", t: "GLASS PILLS" },
                                          { v: "brutalist", t: "BRUTALIST" }, { v: "hud-max", t: "HUD MAX" }, { v: "whisper-minimal", t: "WHISPER" },
-                                         { v: "rounded-islands", t: "ROUNDED" }, { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" } ]
+                                         { v: "rounded-islands", t: "ROUNDED" }, { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" },
+                                         { v: "concept-clean", t: "CLOCK RAIL" }, { v: "concept-telemetry", t: "STATUS RAIL" } ]
                                 CustomizerChoice { required property var modelData; text: modelData.t; onPicked: root.previewPreset(modelData.v, modelData.t) }
                             }
                         }

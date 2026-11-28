@@ -1,0 +1,66 @@
+{
+  "name": "Concept B · Status Rail",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "density": "compact",
+      "cornerRadius": 0,
+      "chamferSize": 0,
+      "opacity": 0.96
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "shape": "notch",
+        "height": 24,
+        "gapsOut": 0,
+        "attach": "flush",
+        "exclusiveZone": true,
+        "conceptStyle": "telemetry",
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 150,
+            "depth": 10,
+            "slope": 10,
+            "radius": 0
+          }
+        ],
+        "left": [
+          "workspaces"
+        ],
+        "center": [
+          "clock"
+        ],
+        "right": [
+          "tray",
+          "media",
+          "cpumeter",
+          "memmeter",
+          "volume",
+          "settings"
+        ]
+      },
+      "bottom": {
+        "enabled": true,
+        "mode": "ruler",
+        "height": 26,
+        "exclusiveZone": true,
+        "conceptStyle": "instrument-ruler"
+      }
+    },
+    "moduleOverrides": {
+      "top.right.media": {
+        "mediaLayout": "ring"
+      }
+    }
+  }
+}

@@ -200,6 +200,7 @@ PanelWindow {
                 ColumnLayout {
                     visible: insp.inspTab === "surface"
                     Layout.fillWidth: true; spacing: 6
+                    MediaLayoutSection { visible: insp.sel?.key === "media"; mk: insp.mk; mode: insp.ov.mediaLayout || "rotor" }
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     EditorRow {
                         title: "FILL"; value: insp.title(insp.cur("fill") || "solid"); overridden: insp.isOv("fill")

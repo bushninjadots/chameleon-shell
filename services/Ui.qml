@@ -10,6 +10,8 @@ Singleton {
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
+    property bool mediaIslandOpen: false
+    property var mediaAnchor: null
     property bool wallpaperOpen: false
     property bool keysOpen: false
     property bool notificationsOpen: false
