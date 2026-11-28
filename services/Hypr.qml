@@ -196,19 +196,18 @@ Singleton {
 
     // CHAM-23: per-edge gaps_out matching the bezel's inner cutout (top right bottom left). Merged bars reserve no
     // exclusive zone, so the cutout alone sets the gap; unmerged bars keep theirs and only the rails are added.
-    function syncBezelGaps() {
+    function bezelGaps() {
         const bw = ShellState.bezelWidth
-        if (bw <= 0) {
-            setOptions({ "general:gaps_out": Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12) })
-            persist({ "general:gaps_out": undefined })
-            return
-        }
+        if (bw <= 0) return null
         const ig = ShellState.bezelInnerGap, m = ShellState.bezelMerged
         const t = m ? ShellState.bezelCutTop : (ShellState.topBarReservedHeight > 0 ? 0 : ShellState.bezelCutTop)
         const b = m ? ShellState.bezelCutBottom : (ShellState.bottomBarReservedHeight > 0 ? 0 : ShellState.bezelCutBottom)
-        const g = { top: Math.round(t + ig), right: Math.round(bw + ig), bottom: Math.round(b + ig), left: Math.round(bw + ig) }
-        setOptions({ "general:gaps_out": g })
-        persist({ "general:gaps_out": g })
+        return { top: Math.round(t + ig), right: Math.round(bw + ig), bottom: Math.round(b + ig), left: Math.round(bw + ig) }
+    }
+    function syncBezelGaps() {
+        const g = bezelGaps()
+        setOptions({ "general:gaps_out": g || Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12) })
+        persist({ "general:gaps_out": g || undefined })
     }
 
     // MAX HUD / docked-perimeter: windows stop short of the side rails / bottom strip.
@@ -230,8 +229,11 @@ Singleton {
                 try { const j = JSON.parse(text); g = String(j.css || j.custom || j.int).trim().split(/\s+/).map(Number) } catch (e) {}
                 if (g.length === 1) g = [g[0], g[0], g[0], g[0]]
                 if (!root.savedGaps) root.savedGaps = { top: g[0], right: g[1], bottom: g[2], left: g[3] }
-                const botMin = ShellState.bottomBarReservedHeight > 0 ? Math.max(g[2], 14) : Math.max(g[2], 22)
-                const reserved = { top: g[0], right: Math.max(g[1], 28), bottom: botMin, left: Math.max(g[3], 28) }
+                const s = root.savedGaps   // re-runs start from the pre-HUD gaps, so repeated syncs never ratchet up
+                const botMin = ShellState.bottomBarReservedHeight > 0 ? Math.max(s.bottom, 14) : Math.max(s.bottom, 22)
+                const reserved = { top: s.top, right: Math.max(s.right, 28), bottom: botMin, left: Math.max(s.left, 28) }
+                const bz = root.bezelGaps()   // CHAM-24: a bezel with merged bars still needs its cutout cleared
+                if (bz) for (const k in reserved) reserved[k] = Math.max(reserved[k], bz[k])
                 root.setOptions({ "general:gaps_out": reserved })
                 root.persist({ "general:gaps_out": reserved })
             }

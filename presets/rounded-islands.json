@@ -21,6 +21,10 @@
     "bars": {
       "top": {}
     },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
     "windowFocus": {
       "mode": "hairline",
       "padding": 6

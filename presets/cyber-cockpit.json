@@ -20,6 +20,14 @@
     "bars": {
       "top": {}
     },
+    "bezel": {
+      "enabled": true,
+      "mode": "cockpit",
+      "width": 14,
+      "innerChamfer": 14,
+      "vernierTicks": true,
+      "mergeBarsWithBezel": true
+    },
     "windowFocus": {
       "mode": "clamps",
       "padding": 6

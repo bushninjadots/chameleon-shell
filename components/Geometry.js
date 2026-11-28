@@ -121,9 +121,14 @@ function path(w, h, opts) {
     }
     pts.push(...cw(corner("bl", blX, y1, 1, -1), true))
 
-    // drop duplicate consecutive points
+    return filleted(pts)
+}
+
+// Emit a closed path through vertices { x, y, r } with a quadratic fillet of radius r at each vertex.
+function filleted(pts) {
     const P = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return Math.abs(p.x - q.x) > 0.01 || Math.abs(p.y - q.y) > 0.01 })
     const n = P.length
+    if (n < 3) return ""
     const f = v => Math.round(v * 100) / 100
     let d = ""
     for (let i = 0; i < n; i++) {
@@ -136,6 +141,41 @@ function path(w, h, opts) {
         d += (i === 0 ? "M " : " L ") + f(ax) + " " + f(ay) + " Q " + f(p.x) + " " + f(p.y) + " " + f(bx) + " " + f(by)
     }
     return d + " Z"
+}
+
+// Inner window cutout of the unibody bezel (CHAM-24): rectangle x0,y0 → x1,y1 whose corners take
+// opts.radius or opts.chamfer, with bar notches extruded INTO the cutout from the top / bottom rim.
+//   opts.barX / opts.barW: the bar box the notch `pos` values are relative to (same as DynamicBar's)
+//   opts.topNotches: the top bar's notches (edge "bottom"); opts.bottomNotches: the bottom bar's (mirrored)
+//   opts.grow: push every edge out into the frame by this many px (second bevel line)
+function cutoutPath(x0, y0, x1, y1, opts) {
+    opts = opts || {}
+    const g = opts.grow || 0
+    x0 -= g; y0 -= g; x1 += g; y1 += g
+    if (x1 - x0 <= 20 || y1 - y0 <= 20) return ""
+    const lim = Math.min(x1 - x0, y1 - y0) * 0.2
+    const ch = clamp(opts.chamfer || 0, 0, lim) > 0 ? clamp(opts.chamfer, 0, lim) + g * 0.414 : 0
+    const r = ch > 0 ? 0 : (clamp(opts.radius || 0, 0, lim) > 0 ? clamp(opts.radius, 0, lim) + g : 0)
+    const bx = opts.barX || 0, bw = opts.barW || 0
+    const shift = n => ({ x0: bx + n.x0 + g * 0.5, x1: bx + n.x1 - g * 0.5, depth: n.depth, slope: n.slope, radius: n.radius })
+    const top = bw > 0 ? normalizeNotches(bw, opts.topNotches, "bottom", false).map(shift) : []
+    const bot = bw > 0 ? normalizeNotches(bw, opts.bottomNotches, "top", true).map(shift) : []
+    const pts = []
+    if (ch > 0) pts.push({ x: x0, y: y0 + ch }, { x: x0 + ch, y: y0 })
+    else pts.push({ x: x0, y: y0, r: r })
+    for (const n of top)
+        pts.push({ x: n.x0, y: y0, r: n.radius }, { x: n.x0 + n.slope, y: y0 + n.depth, r: n.radius },
+                 { x: n.x1 - n.slope, y: y0 + n.depth, r: n.radius }, { x: n.x1, y: y0, r: n.radius })
+    if (ch > 0) pts.push({ x: x1 - ch, y: y0 }, { x: x1, y: y0 + ch }, { x: x1, y: y1 - ch }, { x: x1 - ch, y: y1 })
+    else pts.push({ x: x1, y: y0, r: r }, { x: x1, y: y1, r: r })
+    for (let i = bot.length - 1; i >= 0; i--) {
+        const n = bot[i]
+        pts.push({ x: n.x1, y: y1, r: n.radius }, { x: n.x1 - n.slope, y: y1 - n.depth, r: n.radius },
+                 { x: n.x0 + n.slope, y: y1 - n.depth, r: n.radius }, { x: n.x0, y: y1, r: n.radius })
+    }
+    if (ch > 0) pts.push({ x: x0 + ch, y: y1 }, { x: x0, y: y1 - ch })
+    else pts.push({ x: x0, y: y1, r: r })
+    return filleted(pts)
 }
 
 // 45° diagonal corner bridge ticks connecting outer double-bevel stroke to the inner bevel

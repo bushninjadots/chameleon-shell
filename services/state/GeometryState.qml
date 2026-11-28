@@ -40,7 +40,8 @@ QtObject {
             innerChamfer: 0,                // 0..28 px
             vernierTicks: true,
             mergeBarsWithBezel: true,       // bars render inside the bezel's top/bottom span (one unibody frame)
-            innerGap: 6                     // 0..32 px between the inner cutout and tiled windows
+            innerGap: 6,                    // 0..32 px between the inner cutout and tiled windows
+            lockAcrossPresets: false        // true: loading a preset keeps this whole bezel block
         },
         cornerArc: {
             enabled: true,

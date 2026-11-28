@@ -49,11 +49,31 @@ Singleton {
     }
     readonly property bool bezelMerged: bezelWidth > 0 && bezelCfg.mergeBarsWithBezel !== false
     readonly property real bezelInnerGap: bezelCfg.innerGap !== undefined ? Math.max(0, Math.min(32, Number(bezelCfg.innerGap))) : 6
-    // inner cutout edges, measured from the screen edge
-    readonly property real bezelCutTop: bezelWidth <= 0 ? 0
-        : topBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, topBarReservedHeight) : Math.min(bezelWidth, 4)) : bezelWidth
-    readonly property real bezelCutBottom: bezelWidth <= 0 ? 0
-        : bottomBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, bottomBarReservedHeight) : Math.min(bezelWidth, 4)) : bezelWidth
+    // notches the merged bars draw (DynamicBar.baseNotches); the bezel extrudes them out of its cutout rim
+    readonly property var bezelTopNotches: bezelMerged ? barNotches("top") : []
+    readonly property var bezelBottomNotches: bezelMerged ? barNotches("bottom") : []
+    readonly property real bezelTopNotchDepth: bezelTopNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+    readonly property real bezelBottomNotchDepth: bezelBottomNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+    // rim = straight inner edge of the top/bottom span; cut = rim + deepest notch (what windows must clear)
+    readonly property real bezelRimTop: bezelWidth <= 0 ? 0
+        : topBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, topBarReservedHeight - reservedNotchDepth("top")) : Math.min(bezelWidth, 4)) : bezelWidth
+    readonly property real bezelRimBottom: bezelWidth <= 0 ? 0
+        : bottomBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, bottomBarReservedHeight - reservedNotchDepth("bottom")) : Math.min(bezelWidth, 4)) : bezelWidth
+    readonly property real bezelCutTop: bezelRimTop + bezelTopNotchDepth
+    readonly property real bezelCutBottom: bezelRimBottom + bezelBottomNotchDepth
+    function barNotches(id) {
+        const b = bar(id), isB = id === "bottom"
+        const notched = isB ? (b.mode === "notched" || (b.mode === "normal" && b.shape === "notch")) : (b.shape === "notch")
+        if (b.enabled === false || !notched) return []
+        const l = b.notches || []
+        return l.length > 0 ? l : [{ edge: isB ? "top" : "bottom", pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }]
+    }
+    // the notch depth already counted inside *BarReservedHeight (from the configured list only)
+    function reservedNotchDepth(id) {
+        const b = bar(id)
+        const notched = id === "bottom" ? (b.mode === "notched" ? "notch" : (b.shape || "islands")) : (b.shape || "islands")
+        return (notched === "notch" && b.notches) ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
+    }
 
     // ── computed reserved bar heights ───────────────────────────────────────────────────────────────
     readonly property real topBarReservedHeight: {
@@ -271,7 +291,12 @@ Singleton {
             if (!pending) return
             try {
                 const p = JSON.parse(text())
-                if (p.geometry) { root.geometry = root.merge(root.defaultGeometry, p.geometry); root.scheduleSave("geometry") }
+                if (p.geometry) {
+                    const keep = (root.geometry.bezel || {}).lockAcrossPresets === true ? root.clone(root.geometry.bezel) : null
+                    const g = root.merge(root.defaultGeometry, p.geometry)
+                    if (keep) g.bezel = keep   // KEEP BEZEL ON PRESET LOAD
+                    root.geometry = g; root.scheduleSave("geometry")
+                }
                 if (p.layout)   { root.layout = root.merge(root.defaultLayout, p.layout);       root.scheduleSave("layout") }
                 if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
                 if (p.hud)      { root.hud = root.merge(root.defaultHud, p.hud);                root.scheduleSave("hud") }

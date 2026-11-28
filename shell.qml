@@ -83,9 +83,9 @@ ShellRoot {
     // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)
     readonly property string bezelGapKey: [ShellState.bezelWidth, ShellState.bezelCutTop, ShellState.bezelCutBottom,
                                            ShellState.bezelInnerGap, ShellState.bezelMerged].join(",")
-    onBezelGapKeyChanged: if (!hudPerimeter) bezelGapTimer.restart()
-    Timer { id: bezelGapTimer; interval: 200; onTriggered: Hypr.syncBezelGaps() }
-    onHudPerimeterChanged: Qt.callLater(() => Hypr.hudGaps(shell.hudPerimeter))
+    onBezelGapKeyChanged: bezelGapTimer.restart()
+    Timer { id: bezelGapTimer; interval: 200; onTriggered: shell.hudPerimeter ? Hypr.hudGaps(true) : Hypr.syncBezelGaps() }
+    onHudPerimeterChanged: Qt.callLater(() => { Hypr.hudGaps(shell.hudPerimeter); if (!shell.hudPerimeter) bezelGapTimer.restart() })
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}

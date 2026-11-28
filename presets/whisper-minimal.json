@@ -21,6 +21,14 @@
     "bars": {
       "top": {}
     },
+    "bezel": {
+      "enabled": true,
+      "mode": "hairline",
+      "width": 8,
+      "innerChamfer": 10,
+      "vernierTicks": true,
+      "mergeBarsWithBezel": true
+    },
     "windowFocus": {
       "mode": "hairline",
       "padding": 6

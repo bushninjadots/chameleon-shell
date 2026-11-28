@@ -20,6 +20,12 @@
     "bars": {
       "top": {}
     },
+    "bezel": {
+      "enabled": true,
+      "mode": "solid",
+      "width": 12,
+      "mergeBarsWithBezel": true
+    },
     "windowFocus": {
       "mode": "clamps",
       "padding": 6

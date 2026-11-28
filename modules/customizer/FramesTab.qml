@@ -54,6 +54,11 @@ ColumnLayout {
             checked: bezelCard.bz.mergeBarsWithBezel !== false
             onToggled: on => ShellState.set("geometry", "bezel.mergeBarsWithBezel", on)
         }
+        TacticalToggle {
+            label: "KEEP BEZEL ON PRESET LOAD"
+            checked: bezelCard.bz.lockAcrossPresets === true
+            onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)
+        }
         ParametricSlider {
             visible: (bezelCard.bz.mode || "off") !== "off"
             Layout.fillWidth: true; label: "WINDOW GAP"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
