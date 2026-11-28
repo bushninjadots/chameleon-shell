@@ -39,12 +39,28 @@ Singleton {
 
     property bool loaded: false
 
+    // ── unified bezel geometry (CHAM-23): one perimeter chassis shared by bezel, bars, arc and gaps ──
+    readonly property var bezelCfg: (geometry && geometry.bezel) || ({})
+    readonly property real bezelWidth: {
+        const b = bezelCfg
+        if (b.enabled !== true || !b.mode || b.mode === "off") return 0
+        if (b.width !== undefined && Number(b.width) > 0) return Math.max(2, Math.min(24, Number(b.width)))
+        return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
+    }
+    readonly property bool bezelMerged: bezelWidth > 0 && bezelCfg.mergeBarsWithBezel !== false
+    readonly property real bezelInnerGap: bezelCfg.innerGap !== undefined ? Math.max(0, Math.min(32, Number(bezelCfg.innerGap))) : 6
+    // inner cutout edges, measured from the screen edge
+    readonly property real bezelCutTop: bezelWidth <= 0 ? 0
+        : topBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, topBarReservedHeight) : Math.min(bezelWidth, 4)) : bezelWidth
+    readonly property real bezelCutBottom: bezelWidth <= 0 ? 0
+        : bottomBarReservedHeight > 0 ? (bezelMerged ? Math.max(bezelWidth, bottomBarReservedHeight) : Math.min(bezelWidth, 4)) : bezelWidth
+
     // ── computed reserved bar heights ───────────────────────────────────────────────────────────────
     readonly property real topBarReservedHeight: {
         const b = bar("top")
         if (b.enabled === false) return 0
         const sh = b.shape || "islands"
-        const att = b.attach || (sh === "full" ? "flush" : "floating")
+        const att = bezelMerged ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
         const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
         const topG = att === "flush" ? 0 : gap
         const h = Number(b.height) || 30
@@ -58,7 +74,7 @@ Singleton {
         if (b.enabled === false || mode === "off") return 0
         if (mode === "ruler") return Math.round(Number(b.height) > 0 ? Math.min(28, Number(b.height)) : 22)
         const sh = mode === "dock" ? "full" : mode === "notched" ? "notch" : (b.shape || "islands")
-        const att = b.attach || (sh === "full" ? "flush" : "floating")
+        const att = bezelMerged ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
         const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
         const botG = att === "flush" ? 0 : gap
         const defH = mode === "dock" ? 36 : 32

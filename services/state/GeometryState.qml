@@ -38,7 +38,9 @@ QtObject {
             width: 10,                      // 0..24 px
             innerRadius: 10,                // 0..28 px
             innerChamfer: 0,                // 0..28 px
-            vernierTicks: true
+            vernierTicks: true,
+            mergeBarsWithBezel: true,       // bars render inside the bezel's top/bottom span (one unibody frame)
+            innerGap: 6                     // 0..32 px between the inner cutout and tiled windows
         },
         cornerArc: {
             enabled: true,

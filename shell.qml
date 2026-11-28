@@ -77,17 +77,15 @@ ShellRoot {
     Component.onCompleted: {
         Hypr.lua
         if (hudPerimeter) Qt.callLater(() => Hypr.hudGaps(true))
-        else if (activeBezelW > 0) Qt.callLater(() => Hypr.syncBezelGaps(activeBezelW))
+        else if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
     }
     readonly property bool hudPerimeter: ShellState.barValue("top", "hud") === "max" || (ShellState.geometry && ShellState.geometry.hudLayout === "docked-perimeter")
-    readonly property real activeBezelW: {
-        const b = (ShellState.geometry && ShellState.geometry.bezel) || ({})
-        if (b.enabled !== true || !b.mode || b.mode === "off") return 0
-        if (b.width !== undefined && Number(b.width) > 0) return Number(b.width)
-        return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
-    }
+    // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)
+    readonly property string bezelGapKey: [ShellState.bezelWidth, ShellState.bezelCutTop, ShellState.bezelCutBottom,
+                                           ShellState.bezelInnerGap, ShellState.bezelMerged].join(",")
+    onBezelGapKeyChanged: if (!hudPerimeter) bezelGapTimer.restart()
+    Timer { id: bezelGapTimer; interval: 200; onTriggered: Hypr.syncBezelGaps() }
     onHudPerimeterChanged: Qt.callLater(() => Hypr.hudGaps(shell.hudPerimeter))
-    onActiveBezelWChanged: if (!hudPerimeter) Qt.callLater(() => Hypr.syncBezelGaps(shell.activeBezelW))
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}

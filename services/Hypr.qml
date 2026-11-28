@@ -194,24 +194,21 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
 
-    // Sync INIR ScreenBezelLayer thickness with Hyprland gaps_out so tiled windows never hide behind the outer frame.
-    function syncBezelGaps(bezelPx) {
-        const bw = Math.max(0, Math.round(Number(bezelPx) || 0))
-        if (bw > 0) {
-            const baseG = Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12)
-            const g = {
-                top: Math.max(baseG, bw + 4),
-                right: Math.max(baseG, bw + 6),
-                bottom: Math.max(baseG, bw + 6),
-                left: Math.max(baseG, bw + 6)
-            }
-            setOptions({ "general:gaps_out": g })
-            persist({ "general:gaps_out": g })
-        } else {
-            const baseG = Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12)
-            setOptions({ "general:gaps_out": baseG })
+    // CHAM-23: per-edge gaps_out matching the bezel's inner cutout (top right bottom left). Merged bars reserve no
+    // exclusive zone, so the cutout alone sets the gap; unmerged bars keep theirs and only the rails are added.
+    function syncBezelGaps() {
+        const bw = ShellState.bezelWidth
+        if (bw <= 0) {
+            setOptions({ "general:gaps_out": Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12) })
             persist({ "general:gaps_out": undefined })
+            return
         }
+        const ig = ShellState.bezelInnerGap, m = ShellState.bezelMerged
+        const t = m ? ShellState.bezelCutTop : (ShellState.topBarReservedHeight > 0 ? 0 : ShellState.bezelCutTop)
+        const b = m ? ShellState.bezelCutBottom : (ShellState.bottomBarReservedHeight > 0 ? 0 : ShellState.bezelCutBottom)
+        const g = { top: Math.round(t + ig), right: Math.round(bw + ig), bottom: Math.round(b + ig), left: Math.round(bw + ig) }
+        setOptions({ "general:gaps_out": g })
+        persist({ "general:gaps_out": g })
     }
 
     // MAX HUD / docked-perimeter: windows stop short of the side rails / bottom strip.

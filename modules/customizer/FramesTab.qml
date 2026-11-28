@@ -48,6 +48,18 @@ ColumnLayout {
             checked: bezelCard.bz.vernierTicks !== false
             onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
         }
+        TacticalToggle {
+            visible: (bezelCard.bz.mode || "off") !== "off"
+            label: "MERGE BARS INTO BEZEL"
+            checked: bezelCard.bz.mergeBarsWithBezel !== false
+            onToggled: on => ShellState.set("geometry", "bezel.mergeBarsWithBezel", on)
+        }
+        ParametricSlider {
+            visible: (bezelCard.bz.mode || "off") !== "off"
+            Layout.fillWidth: true; label: "WINDOW GAP"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            value: ShellState.bezelInnerGap
+            onMoved: v => ShellState.set("geometry", "bezel.innerGap", v)
+        }
     }
 
     // ── 1. HYPRLAND WINDOW CORNERS & BORDERS ──

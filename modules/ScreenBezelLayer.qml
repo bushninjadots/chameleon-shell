@@ -5,38 +5,36 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 
-// ScreenBezelLayer (CHAM-21) — GPU-accelerated 4-edge architectural viewport bezel via QtQuick.Shapes.
+// ScreenBezelLayer (CHAM-21/23) — GPU unibody perimeter chassis via QtQuick.Shapes.
+// With mergeBarsWithBezel the top/bottom bars live inside this one frame (DynamicBar drops its own chassis).
 PanelWindow {
     id: bezelWin
 
-    readonly property var bcfg: (ShellState.geometry && ShellState.geometry.bezel) || ({})
+    readonly property var bcfg: ShellState.bezelCfg
     readonly property string mode: bcfg.mode || "off"
-    readonly property bool active: bcfg.enabled === true && mode !== "off"
-    readonly property real bw: {
-        if (!active) return 0
-        if (bcfg.width !== undefined && Number(bcfg.width) > 0) return Math.max(2, Math.min(24, Number(bcfg.width)))
-        if (mode === "hairline") return 6
-        if (mode === "cockpit") return 18
-        return 12
-    }
+    readonly property real bw: ShellState.bezelWidth
+    readonly property bool active: bw > 0
+    readonly property bool merged: ShellState.bezelMerged
     readonly property real innerR: bcfg.innerRadius !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerRadius))) : (ShellState.barValue("top", "cornerRadius") || 6)
     readonly property real innerCh: bcfg.innerChamfer !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerChamfer))) : (ShellState.barValue("top", "chamferSize") || 0)
     readonly property bool vernier: bcfg.vernierTicks !== false && bw >= 8
 
-    readonly property real topInset: ShellState.topBarReservedHeight > 0 ? Math.min(bw, 4) : bw
-    readonly property real botInset: ShellState.bottomBarReservedHeight > 0 ? Math.min(bw, 4) : bw
-
+    // Inner window cutout. Merged: top/bottom spans grow to hold the bars, so bars, rails and corners are one piece.
     readonly property real x0: bw
-    readonly property real y0: topInset
+    readonly property real y0: ShellState.bezelCutTop
     readonly property real x1: Math.max(x0 + 20, width - bw)
-    readonly property real y1: Math.max(y0 + 20, height - botInset)
+    readonly property real y1: Math.max(y0 + 20, height - ShellState.bezelCutBottom)
     readonly property real iw: x1 - x0
     readonly property real ih: y1 - y0
     readonly property real effCh: Math.min(innerCh, Math.min(iw, ih) * 0.2)
     readonly property real effR: effCh > 0 ? 0 : Math.min(innerR, Math.min(iw, ih) * 0.2)
 
-    function innerCutoutSvg() {
+    function innerCutoutSvg(grow) {
         if (iw <= 20 || ih <= 20) return ""
+        const g = grow || 0
+        const x0 = bezelWin.x0 - g, y0 = bezelWin.y0 - g, x1 = bezelWin.x1 + g, y1 = bezelWin.y1 + g
+        const effCh = bezelWin.effCh > 0 ? bezelWin.effCh + g * 0.414 : 0
+        const effR = bezelWin.effR > 0 ? bezelWin.effR + g : 0
         const f = v => Math.round(v * 100) / 100
         if (effCh > 0) {
             return "M " + f(x0 + effCh) + " " + f(y0) +
@@ -65,7 +63,7 @@ PanelWindow {
 
     function outerRingSvg() {
         if (width <= 0 || height <= 0 || bw <= 0) return ""
-        return "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + innerCutoutSvg()
+        return "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + innerCutoutSvg(0)
     }
 
     visible: active
@@ -73,7 +71,8 @@ PanelWindow {
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bezel"
-    WlrLayershell.layer: WlrLayer.Top
+    // merged: sit under the bars (Top) so their modules draw on the frame; windows stay inside via gaps_out
+    WlrLayershell.layer: merged ? WlrLayer.Bottom : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
 
@@ -92,7 +91,14 @@ PanelWindow {
             fillColor: "transparent"
             strokeColor: Theme.hairline
             strokeWidth: 1
-            PathSvg { path: bezelWin.innerCutoutSvg() }
+            PathSvg { path: bezelWin.innerCutoutSvg(0) }
+        }
+
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: bezelWin.mode === "cockpit" && bezelWin.bw >= 10 ? Theme.hairline : "transparent"
+            strokeWidth: 1
+            PathSvg { path: bezelWin.mode === "cockpit" && bezelWin.bw >= 10 ? bezelWin.innerCutoutSvg(3) : "" }
         }
     }
 

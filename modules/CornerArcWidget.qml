@@ -124,9 +124,12 @@ PanelWindow {
         right: isRight
         left: !isRight
     }
+    // CHAM-23: with a bezel the arc springs from the inner cutout vertex instead of floating over a rail or bar
     margins {
-        top: !isBottom ? ShellState.topBarReservedHeight : 0
-        bottom: isBottom ? ShellState.bottomBarReservedHeight : 0
+        top: !isBottom ? Math.max(ShellState.topBarReservedHeight, ShellState.bezelCutTop) : 0
+        bottom: isBottom ? Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelCutBottom) : 0
+        left: !isRight ? ShellState.bezelWidth : 0
+        right: isRight ? ShellState.bezelWidth : 0
     }
     implicitWidth: 374
     implicitHeight: 374

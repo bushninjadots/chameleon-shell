@@ -34,11 +34,13 @@ PanelWindow {
         }
         return sp.barShape || cfg.shape || "islands"
     }
-    readonly property string attach: cfg.attach || (shape === "full" ? "flush" : "floating")
+    // CHAM-23: merged into the bezel → the bezel is the chassis; this bar only lays modules into its span
+    readonly property bool bezelMerged: ShellState.bezelMerged
+    readonly property string attach: bezelMerged ? "flush" : (cfg.attach || (shape === "full" ? "flush" : "floating"))
     readonly property bool centerFlush: attach === "center-flush"
     readonly property bool single: !isRuler && !centerFlush && (shape === "pill" || shape === "notch" || shape === "full")
     readonly property real rawInset: cfg.gapsOut !== undefined ? Number(cfg.gapsOut) : 6
-    readonly property real inset: (shape === "full" && attach === "flush") ? 0 : rawInset
+    readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
     readonly property real islandGap: cfg.islandGap !== undefined ? Number(cfg.islandGap) : 8
     readonly property real edgeGap: (isRuler || attach === "flush") ? 0 : inset
     readonly property real barH: isRuler ? Math.min(28, Number(cfg.height) > 0 ? Number(cfg.height) : 22)
@@ -264,7 +266,7 @@ PanelWindow {
         right: true
     }
     implicitHeight: isRuler ? barH : (edgeGap + barH + effectiveExtraH + maxNotchHeadroom + 4 + (!isBottom && Ui.editMode ? 30 : 0))
-    exclusiveZone: (!activeBar || cfg.exclusiveZone === false) ? 0 : (isRuler ? barH : edgeGap + barH + effectiveExtraH)
+    exclusiveZone: (!activeBar || cfg.exclusiveZone === false || bezelMerged) ? 0 : (isRuler ? barH : edgeGap + barH + effectiveExtraH)
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -391,7 +393,7 @@ PanelWindow {
         }
     }
 
-    BarRulerOverlay { barWin: win }
+    BarRulerOverlay { id: rulerBar; barWin: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     readonly property real pad: 10
@@ -500,9 +502,9 @@ PanelWindow {
                     chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                            ? Math.max(10, inh("chamferSize", 0))
                            : inh("chamferSize", 0)
-                    fillMode: (!isSplit && win.shape === "frameless") ? "none"
+                    fillMode: (win.bezelMerged || (!isSplit && win.shape === "frameless")) ? "none"
                             : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
-                    borderMode: (!isSplit && win.shape === "frameless") ? "none"
+                    borderMode: (win.bezelMerged || (!isSplit && win.shape === "frameless")) ? "none"
                               : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
 
                     HoverHandler {
@@ -547,9 +549,10 @@ PanelWindow {
             }
         }
     }
-    SectionStrip { id: leftBox; name: "left"; x: win.inset }
+    readonly property real stripInset: bezelMerged ? inset - pad : inset   // merged: modules start at bezelWidth + 12
+    SectionStrip { id: leftBox; name: "left"; x: win.stripInset }
     SectionStrip { id: centerBox; name: "center"; x: Math.round((win.width - width) / 2) }
-    SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.inset - width) }
+    SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.stripInset - width) }
 
     // ── pill / notch / full / bottom dock ───────────────────────────────────────────────────────
     AdaptiveContainer {
@@ -558,7 +561,7 @@ PanelWindow {
         visible: win.single
         edge: win.edge
         barId: win.barId
-        x: (win.shape === "full" && dockedEdge) ? 0 : win.inset
+        x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset)
         height: win.barH + win.notchDepth
         y: win.isBottom
             ? (dockedEdge ? (win.height - height) : (win.height - height - win.inset))
@@ -567,7 +570,8 @@ PanelWindow {
         notches: win.notchList
         corners: dockedEdge ? win.flatEdgeCorners : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
-        borderMode: (win.isBottom && win.barMode === "dock") ? (inh("border", "double-bevel")) : inh("border", "hairline")
+        fillMode: win.bezelMerged ? "none" : inh("fill", "solid")
+        borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")
 
         HoverHandler {
             enabled: win.revealMode !== "all" && win.revealTrigger === "pinned"
