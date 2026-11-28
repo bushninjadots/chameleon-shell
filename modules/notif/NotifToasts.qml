@@ -11,9 +11,9 @@ PanelWindow {
     required property var drawer
     id: toastWin
     visible: !NotificationService.dnd && !Ui.notificationsOpen && NotificationService.activeToasts.length > 0
-    screen: drawer.screenNow
+    screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
-    margins { top: drawer.topClearance; right: 14 }
+    margins { top: toastWin.drawer.topClearance; right: 14 }
     implicitWidth: 320
     implicitHeight: Math.max(1, toastCol.implicitHeight + 8)
     exclusiveZone: 0
@@ -40,7 +40,7 @@ PanelWindow {
 
                 width: toastCol.width
                 tagText: "SYS.ALERT // " + modelData.appName.toUpperCase()
-                frameStyle: isCritical ? "cockpit" : (drawer.cockpit ? "cockpit" : "hairline")
+                frameStyle: isCritical ? "cockpit" : (toastWin.drawer.cockpit ? "cockpit" : "hairline")
                 isAlert: isCritical
                 showFooter: false
 

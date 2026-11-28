@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 
 Item {
+    id: wifiList
     required property var drawer
     Layout.fillWidth: true
     implicitHeight: NetworkService.wifiOn
@@ -21,7 +22,7 @@ Item {
     }
 
     CornerBrackets {
-        visible: drawer.cockpit
+        visible: wifiList.drawer.cockpit
         anchors.fill: parent
         bracketSize: 5
         strokeWidth: 1
@@ -59,7 +60,7 @@ Item {
                     id: netEntry
                     required property var modelData
                     required property int index
-                    readonly property bool isPromptOpen: drawer.pwTargetSsid === modelData.ssid
+                    readonly property bool isPromptOpen: wifiList.drawer.pwTargetSsid === modelData.ssid
                     readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
                     width: wifiListCol.width
                     spacing: 2
@@ -121,12 +122,12 @@ Item {
                             onClicked: {
                                 const n = netEntry.modelData
                                 if (n.active) {
-                                    drawer.pwTargetSsid = ""
+                                    wifiList.drawer.pwTargetSsid = ""
                                     NetworkService.disconnectWifi()
                                 } else if (n.secured && !n.saved) {
-                                    drawer.pwTargetSsid = (drawer.pwTargetSsid === n.ssid) ? "" : n.ssid
+                                    wifiList.drawer.pwTargetSsid = (wifiList.drawer.pwTargetSsid === n.ssid) ? "" : n.ssid
                                 } else {
-                                    drawer.pwTargetSsid = ""
+                                    wifiList.drawer.pwTargetSsid = ""
                                     NetworkService.connect(n.ssid, "")
                                 }
                             }
@@ -165,11 +166,11 @@ Item {
                                 Keys.onReturnPressed: {
                                     if (text.length > 0) {
                                         const pw = text
-                                        drawer.pwTargetSsid = ""
+                                        wifiList.drawer.pwTargetSsid = ""
                                         NetworkService.connect(netEntry.modelData.ssid, pw)
                                     }
                                 }
-                                Keys.onEscapePressed: drawer.pwTargetSsid = ""
+                                Keys.onEscapePressed: wifiList.drawer.pwTargetSsid = ""
 
                                 Text {
                                     visible: pwInput.text.length === 0
@@ -192,7 +193,7 @@ Item {
                                     onClicked: {
                                         if (pwInput.text.length > 0) {
                                             const pw = pwInput.text
-                                            drawer.pwTargetSsid = ""
+                                            wifiList.drawer.pwTargetSsid = ""
                                             NetworkService.connect(netEntry.modelData.ssid, pw)
                                         }
                                     }
@@ -209,7 +210,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: drawer.pwTargetSsid = ""
+                                    onClicked: wifiList.drawer.pwTargetSsid = ""
                                 }
                             }
                         }

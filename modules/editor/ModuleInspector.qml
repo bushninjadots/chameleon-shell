@@ -15,7 +15,7 @@ PanelWindow {
     property string inspTab: "surface"   // expander | surface | shape | colors
     onSelChanged: if (sel !== null) inspTab = ShellState.isExpanderKey(sel.key) ? "expander" : "surface"
     visible: Ui.editMode && sel !== null
-    screen: editor.screenNow
+    screen: insp.editor.screenNow
     anchors { top: true; left: true }
     margins.top: sel ? sel.y + 10 : 0
     margins.left: sel ? Math.max(16, Math.min((screen ? screen.width : 1920) - implicitWidth - 16, sel.x + sel.w / 2 - implicitWidth / 2)) : 0
@@ -65,7 +65,7 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 6
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
-                        EditorLabel { text: (insp.sel ? editor.labelOf(insp.sel.key) : "") + " // MODULE"; font.pixelSize: Theme.sizeLg }
+                        EditorLabel { text: (insp.sel ? insp.editor.labelOf(insp.sel.key) : "") + " // MODULE"; font.pixelSize: Theme.sizeLg }
                         EditorLabel { text: insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.muted; font.pixelSize: Theme.sizeXs }
                     }
                     EditorChip {
@@ -180,14 +180,14 @@ PanelWindow {
                     Flow {
                         Layout.fillWidth: true; spacing: 3
                         Repeater {
-                            model: editor.allKeys
+                            model: insp.editor.allKeys
                             Rectangle {
                                 id: emChip; required property string modelData
                                 readonly property bool on: expTabCol.expMods.indexOf(modelData) >= 0
                                 width: emLbl.implicitWidth + 10; height: 18
                                 color: on ? Theme.signal : (emMa.containsMouse ? Theme.elevated : Theme.base)
                                 border.width: on ? 0 : 1; border.color: Theme.hairline
-                                EditorLabel { id: emLbl; anchors.centerIn: parent; text: editor.labelOf(emChip.modelData); color: emChip.on ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
+                                EditorLabel { id: emLbl; anchors.centerIn: parent; text: insp.editor.labelOf(emChip.modelData); color: emChip.on ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
                                 MouseArea { id: emMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.toggleExpanderModule(insp.bid, insp.mk, emChip.modelData, true) }
                             }
                         }
@@ -331,12 +331,12 @@ PanelWindow {
                             required property var modelData
                             text: modelData.t; Layout.fillWidth: false; implicitWidth: 24
                             active: insp.sel !== null && insp.sel.section === modelData.v
-                            onPicked: editor.moveToSection(insp.sel, modelData.v)
+                            onPicked: insp.editor.moveToSection(insp.sel, modelData.v)
                         }
                     }
                     Item { Layout.fillWidth: true }
                     EditorLabel { text: "STASH"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: editor.stash(insp.sel) } }
+                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: insp.editor.stash(insp.sel) } }
                     Item { Layout.preferredWidth: 10 }
                     EditorLabel { text: "CLOSE"; color: Theme.signal; font.pixelSize: Theme.sizeXs
                             MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Ui.selected = null } }

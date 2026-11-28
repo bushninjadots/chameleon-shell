@@ -11,9 +11,9 @@ PanelWindow {
     required property var drawer
     id: drawerWin
     visible: Ui.notificationsOpen
-    screen: drawer.screenNow
+    screen: drawerWin.drawer.screenNow
     anchors { top: true; right: true; bottom: true }
-    margins { top: drawer.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 }
+    margins { top: drawerWin.drawer.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 }
     implicitWidth: 360
     exclusiveZone: 0
     color: "transparent"
@@ -32,7 +32,7 @@ PanelWindow {
         width: parent.width
         height: Math.min(parent.height, Math.max(150, drawerCol.implicitHeight + padding * 2 + headerH + 8))
         tagText: "NTF.LOG // NOTIFICATIONS"
-        frameStyle: drawer.cockpit ? "cockpit" : "hairline"
+        frameStyle: drawerWin.drawer.cockpit ? "cockpit" : "hairline"
         showFooter: false
         focus: true
         Keys.onEscapePressed: Ui.notificationsOpen = false
@@ -132,7 +132,7 @@ PanelWindow {
 
                 // Empty state
                 Item {
-                    visible: drawer.appGroups.length === 0
+                    visible: drawerWin.drawer.appGroups.length === 0
                     Layout.fillWidth: true
                     implicitHeight: 72
 
@@ -147,7 +147,7 @@ PanelWindow {
 
                 // App-grouped notification cards
                 Flickable {
-                    visible: drawer.appGroups.length > 0
+                    visible: drawerWin.drawer.appGroups.length > 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.maximumHeight: Math.max(120, drawerWin.height - 100)
@@ -162,7 +162,7 @@ PanelWindow {
                         spacing: 8
 
                         Repeater {
-                            model: drawer.appGroups
+                            model: drawerWin.drawer.appGroups
 
                             Column {
                                 id: appGroup

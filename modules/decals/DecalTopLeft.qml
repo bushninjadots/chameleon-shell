@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -8,12 +7,12 @@ import qs.services
 import qs.components
 
 Item {
-    required property var layer
+    required property var decals
     id: topLeftCluster
-    visible: layer.dcfg.showTopLeft !== false && !layer.collidesHudFrame(x, y, width, height)
-    x: Math.round(layer.sideInset + (((layer.dcfg.offsets || {}).topLeft || {}).dx || 0))
-    y: Math.round(layer.topClearance + (((layer.dcfg.offsets || {}).topLeft || {}).dy || 0))
-    scale: layer.dScale
+    visible: topLeftCluster.decals.dcfg.showTopLeft !== false && !topLeftCluster.decals.collidesHudFrame(x, y, width, height)
+    x: Math.round(topLeftCluster.decals.sideInset + (((topLeftCluster.decals.dcfg.offsets || {}).topLeft || {}).dx || 0))
+    y: Math.round(topLeftCluster.decals.topClearance + (((topLeftCluster.decals.dcfg.offsets || {}).topLeft || {}).dy || 0))
+    scale: topLeftCluster.decals.dScale
     transformOrigin: Item.TopLeft
     width: 144
     height: tlCol.implicitHeight + 12
@@ -83,7 +82,7 @@ Item {
         }
 
         DecalText {
-            text: "XP " + (layer.mon ? Math.round(layer.mon.x) : 0) + " / Y " + (layer.mon ? Math.round(layer.mon.y) : 0)
+            text: "XP " + (topLeftCluster.decals.mon ? Math.round(topLeftCluster.decals.mon.x) : 0) + " / Y " + (topLeftCluster.decals.mon ? Math.round(topLeftCluster.decals.mon.y) : 0)
             opacity: 0.7
         }
     }

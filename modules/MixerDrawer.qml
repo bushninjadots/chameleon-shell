@@ -91,7 +91,6 @@ PopupWindow {
                 TacticalToggle {
                     Layout.alignment: Qt.AlignBottom
                     label: "OUT"
-                    onText: "ON"
                     offText: "MUT"
                     checked: !AudioService.muted
                     onToggled: () => AudioService.toggleMute()

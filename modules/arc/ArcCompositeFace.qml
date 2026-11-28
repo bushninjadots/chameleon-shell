@@ -9,7 +9,7 @@ Item {
     id: root
     required property var arcWin
     anchors.fill: parent
-    visible: arcWin.activeFace === "composite"
+    visible: root.arcWin.activeFace === "composite"
 
     component Mono: Text {
         color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures
@@ -29,27 +29,27 @@ Item {
             Rectangle {
                 id: compVinyl
                 width: 68; height: 68; radius: 34
-                x: arcWin.isRight ? (parent.width - width - 4) : 4
-                y: arcWin.isBottom ? 24 : (parent.height - height - 24)
+                x: root.arcWin.isRight ? (parent.width - width - 4) : 4
+                y: root.arcWin.isBottom ? 24 : (parent.height - height - 24)
                 color: Theme.surface
                 border.width: 1.5
-                border.color: arcWin.mediaPlaying ? Theme.signal : Theme.hairline
+                border.color: root.arcWin.mediaPlaying ? Theme.signal : Theme.hairline
                 clip: true
 
                 Item {
                     anchors.fill: parent
                     RotationAnimator on rotation {
                         from: 0; to: 360; duration: 4600; loops: Animation.Infinite
-                        running: !Theme.reducedMotion && arcWin.visible && arcWin.activeFace === "composite" && arcWin.expandFrac > 0.5 && arcWin.mediaPlaying
+                        running: !Theme.reducedMotion && root.arcWin.visible && root.arcWin.activeFace === "composite" && root.arcWin.expandFrac > 0.5 && root.arcWin.mediaPlaying
                     }
                     Rectangle { anchors.centerIn: parent; width: 56; height: 56; radius: 28; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.42) }
                     Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.35) }
                     Rectangle {
                         anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: Theme.signal; clip: true
                         Image {
-                            visible: arcWin.player !== null && Boolean(arcWin.player.trackArtUrl)
+                            visible: root.arcWin.player !== null && Boolean(root.arcWin.player.trackArtUrl)
                             anchors.fill: parent
-                            source: (arcWin.player && arcWin.player.trackArtUrl) ? arcWin.player.trackArtUrl : ""
+                            source: (root.arcWin.player && root.arcWin.player.trackArtUrl) ? root.arcWin.player.trackArtUrl : ""
                             fillMode: Image.PreserveAspectCrop; asynchronous: true
                         }
                     }
@@ -58,19 +58,19 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: { arcWin.markInteracted(); if (arcWin.player) arcWin.player.togglePlaying(); else arcWin.faceIndex = 2 }
+                    onClicked: { root.arcWin.markInteracted(); if (root.arcWin.player) root.arcWin.player.togglePlaying(); else root.arcWin.faceIndex = 2 }
                 }
             }
 
             // Side Status Block: Vermilion [DOY | WK] + Live Weather + Dot-Matrix Signal Bar
             Column {
-                x: arcWin.isRight ? 0 : 78
-                y: arcWin.isBottom ? 24 : (parent.height - 86)
+                x: root.arcWin.isRight ? 0 : 78
+                y: root.arcWin.isBottom ? 24 : (parent.height - 86)
                 width: 142
                 spacing: 4
                 Rectangle {
                     width: doyLbl.implicitWidth + 12; height: 18; color: Theme.signal
-                    Mono { id: doyLbl; anchors.centerIn: parent; text: "[" + arcWin.dayOfYear + " | " + String(arcWin.weekNum).padStart(2, "0") + "]"; color: Theme.base; font.pixelSize: Theme.sizeSm }
+                    Mono { id: doyLbl; anchors.centerIn: parent; text: "[" + root.arcWin.dayOfYear + " | " + String(root.arcWin.weekNum).padStart(2, "0") + "]"; color: Theme.base; font.pixelSize: Theme.sizeSm }
                 }
                 Mono {
                     text: WeatherService.conditionGlyph + " " + Math.round(WeatherService.temperature) + "°C // " + WeatherService.conditionText
@@ -88,7 +88,7 @@ Item {
                         Rectangle {
                             required property int index
                             width: 5; height: 5; radius: 2.5
-                            color: index < (arcWin.mediaPlaying ? 7 : 4) ? (index >= 5 ? Theme.signal : Theme.nominal) : Theme.elevated
+                            color: index < (root.arcWin.mediaPlaying ? 7 : 4) ? (index >= 5 ? Theme.signal : Theme.nominal) : Theme.elevated
                         }
                     }
                 }
@@ -97,7 +97,7 @@ Item {
             // Center Focal Readout: Huge CMF Dot-Matrix Clock / Active Timer
             Column {
                 anchors.left: parent.left; anchors.right: parent.right
-                y: arcWin.isBottom ? 104 : 36
+                y: root.arcWin.isBottom ? 104 : 36
                 spacing: 4
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -105,21 +105,21 @@ Item {
                     DotMatrixText {
                         text: ChronoService.tmRunning ? ChronoService.formatCountdown(ChronoService.tmRemainingMs)
                             : ChronoService.swRunning ? ChronoService.formatMs(ChronoService.swElapsedMs, false)
-                            : arcWin.hhmm
+                            : root.arcWin.hhmm
                         dotSize: 4.4; dotGap: 1.8; charGap: 4.5
                         color: ChronoService.tmFinished ? Theme.signal : Theme.text
                         showOffDots: true
                     }
                     Column {
                         anchors.bottom: parent.bottom; spacing: 3
-                        Mono { text: ChronoService.tmRunning ? "TMR" : ChronoService.swRunning ? "SW" : (":" + arcWin.secStr); color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                        Mono { text: ChronoService.tmRunning ? "TMR" : ChronoService.swRunning ? "SW" : (":" + root.arcWin.secStr); color: Theme.signal; font.pixelSize: Theme.sizeMd }
                         Mono { text: NotificationService.unreadCount > 0 ? ("N:" + NotificationService.unreadCount) : "NOM"; color: NotificationService.unreadCount > 0 ? Theme.warning : Theme.nominal; font.pixelSize: Theme.sizeXs - 1 }
                     }
                 }
                 Mono {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                    text: arcWin.player ? ((arcWin.player.trackTitle || "MEDIA").toUpperCase() + (arcWin.player.trackArtist ? " — " + arcWin.player.trackArtist.toUpperCase() : ""))
-                        : Qt.formatDate(arcWin.nowDate, "dddd · dd MMM yyyy").toUpperCase()
+                    text: root.arcWin.player ? ((root.arcWin.player.trackTitle || "MEDIA").toUpperCase() + (root.arcWin.player.trackArtist ? " — " + root.arcWin.player.trackArtist.toUpperCase() : ""))
+                        : Qt.formatDate(root.arcWin.nowDate, "dddd · dd MMM yyyy").toUpperCase()
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
                 }
             }
@@ -127,11 +127,11 @@ Item {
             // Bottom Hardware Transport + Pomodoro + Scratchpad Rail
             RowLayout {
                 anchors.left: parent.left; anchors.right: parent.right
-                y: arcWin.isBottom ? (parent.height - height) : 0
+                y: root.arcWin.isBottom ? (parent.height - height) : 0
                 spacing: 3
-                PillBtn { label: "⏮"; onTapped: if (arcWin.player) arcWin.player.previous() }
-                PillBtn { label: arcWin.mediaPlaying ? "⏸" : "▶"; active: arcWin.mediaPlaying; onTapped: if (arcWin.player) arcWin.player.togglePlaying() }
-                PillBtn { label: "⏭"; onTapped: if (arcWin.player) arcWin.player.next() }
+                PillBtn { label: "⏮"; onTapped: if (root.arcWin.player) root.arcWin.player.previous() }
+                PillBtn { label: root.arcWin.mediaPlaying ? "⏸" : "▶"; active: root.arcWin.mediaPlaying; onTapped: if (root.arcWin.player) root.arcWin.player.togglePlaying() }
+                PillBtn { label: "⏭"; onTapped: if (root.arcWin.player) root.arcWin.player.next() }
                 PillBtn {
                     label: ChronoService.tmRunning ? "■ TMR" : "⏱ 25M"
                     active: ChronoService.tmRunning; Layout.fillWidth: true

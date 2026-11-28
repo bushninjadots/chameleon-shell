@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 
 Item {
+    id: streamList
     required property var drawer
     Layout.fillWidth: true
     implicitHeight: AudioService.streams.length > 0
@@ -21,7 +22,7 @@ Item {
     }
 
     CornerBrackets {
-        visible: drawer.cockpit
+        visible: streamList.drawer.cockpit
         anchors.fill: parent
         bracketSize: 5
         strokeWidth: 1
@@ -115,7 +116,6 @@ Item {
 
                             TacticalToggle {
                                 label: ""
-                                onText: "ON"
                                 offText: "MUT"
                                 checked: !streamCard.isMuted
                                 onToggled: () => AudioService.toggleNodeMute(streamCard.modelData)
@@ -132,7 +132,7 @@ Item {
                             step: 0.01
                             unit: "%"
                             displayScale: 100
-                            striped: drawer.cockpit
+                            striped: streamList.drawer.cockpit
                             opacity: streamCard.isMuted ? 0.45 : 1.0
                             onMoved: (v) => AudioService.setNodeVolume(streamCard.modelData, v)
                         }

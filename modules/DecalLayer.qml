@@ -150,10 +150,10 @@ PanelWindow {
         }
 
         // ── 2. Compact top-left cluster (~40% smaller) ──────────────────────────────────────────────
-        DecalTopLeft { id: topLeftCluster; layer: win }
+        DecalTopLeft { id: topLeftCluster; decals: win }
 
         // ── 3. Compact top-right cluster (~40% smaller) ─────────────────────────────────────────────
-        DecalTopRight { id: topRightCluster; layer: win }
+        DecalTopRight { id: topRightCluster; decals: win }
 
         // ── 4. Compact bottom-left chassis card ─────────────────────────────────────────────────────
         Rectangle {

@@ -8,10 +8,10 @@ import qs.components
 ColumnLayout {
     id: root
     required property var arcWin
-    visible: arcWin.activeFace === "chrono"
+    visible: root.arcWin.activeFace === "chrono"
     anchors.fill: parent
-    anchors.topMargin: arcWin.isBottom ? 24 : 2
-    anchors.bottomMargin: arcWin.isBottom ? 2 : 24
+    anchors.topMargin: root.arcWin.isBottom ? 24 : 2
+    anchors.bottomMargin: root.arcWin.isBottom ? 2 : 24
     spacing: 7
 
     component Mono: Text {
@@ -30,22 +30,22 @@ ColumnLayout {
     }
             RowLayout {
                 Layout.fillWidth: true; spacing: 3
-                PillBtn { label: "CLOCK"; active: arcWin.chronoSub === "clock"; Layout.fillWidth: true; onTapped: arcWin.chronoSub = "clock" }
-                PillBtn { label: "STOPW"; active: arcWin.chronoSub === "stopwatch"; Layout.fillWidth: true; onTapped: arcWin.chronoSub = "stopwatch" }
-                PillBtn { label: "TIMER"; active: arcWin.chronoSub === "timer"; Layout.fillWidth: true; onTapped: arcWin.chronoSub = "timer" }
+                PillBtn { label: "CLOCK"; active: root.arcWin.chronoSub === "clock"; Layout.fillWidth: true; onTapped: root.arcWin.chronoSub = "clock" }
+                PillBtn { label: "STOPW"; active: root.arcWin.chronoSub === "stopwatch"; Layout.fillWidth: true; onTapped: root.arcWin.chronoSub = "stopwatch" }
+                PillBtn { label: "TIMER"; active: root.arcWin.chronoSub === "timer"; Layout.fillWidth: true; onTapped: root.arcWin.chronoSub = "timer" }
             }
 
             ColumnLayout {
-                visible: arcWin.chronoSub === "clock"
+                visible: root.arcWin.chronoSub === "clock"
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
                 Item { Layout.fillHeight: true }
                 DotMatrixText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: arcWin.hhmm; dotSize: 4.5; dotGap: 1.8; charGap: 4.5; showOffDots: true
+                    text: root.arcWin.hhmm; dotSize: 4.5; dotGap: 1.8; charGap: 4.5; showOffDots: true
                 }
                 Mono {
                     Layout.alignment: Qt.AlignHCenter
-                    text: Qt.formatDate(arcWin.nowDate, "ddd dd MMM yyyy").toUpperCase() + "  :" + arcWin.secStr
+                    text: Qt.formatDate(root.arcWin.nowDate, "ddd dd MMM yyyy").toUpperCase() + "  :" + root.arcWin.secStr
                     color: Theme.signal; font.pixelSize: Theme.sizeXs
                 }
                 Rectangle {
@@ -67,7 +67,7 @@ ColumnLayout {
             }
 
             ColumnLayout {
-                visible: arcWin.chronoSub === "stopwatch"
+                visible: root.arcWin.chronoSub === "stopwatch"
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
                 DotMatrixText {
                     Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 4
@@ -92,7 +92,7 @@ ColumnLayout {
             }
 
             ColumnLayout {
-                visible: arcWin.chronoSub === "timer"
+                visible: root.arcWin.chronoSub === "timer"
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
                 DotMatrixText {
                     Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 2

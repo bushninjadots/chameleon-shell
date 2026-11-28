@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -8,13 +7,13 @@ import qs.services
 import qs.components
 
 Item {
-    required property var layer
+    required property var decals
     id: topRightCluster
-    visible: layer.dcfg.showTopRight !== false && !layer.collidesHudFrame(x, y, width, height)
+    visible: topRightCluster.decals.dcfg.showTopRight !== false && !topRightCluster.decals.collidesHudFrame(x, y, width, height)
     anchors.right: parent.right
-    anchors.rightMargin: Math.round(layer.sideInset - (((layer.dcfg.offsets || {}).topRight || {}).dx || 0))
-    y: Math.round(layer.topClearance + (((layer.dcfg.offsets || {}).topRight || {}).dy || 0))
-    scale: layer.dScale
+    anchors.rightMargin: Math.round(topRightCluster.decals.sideInset - (((topRightCluster.decals.dcfg.offsets || {}).topRight || {}).dx || 0))
+    y: Math.round(topRightCluster.decals.topClearance + (((topRightCluster.decals.dcfg.offsets || {}).topRight || {}).dy || 0))
+    scale: topRightCluster.decals.dScale
     transformOrigin: Item.TopRight
     width: 144
     height: trCol.implicitHeight + 12
@@ -62,17 +61,17 @@ Item {
         Row {
             width: parent.width
             DecalText { text: "TX"; width: 24 }
-            DecalText { text: layer.fmtRate(NetworkService.txRate); color: Theme.textSecondary }
+            DecalText { text: topRightCluster.decals.fmtRate(NetworkService.txRate); color: Theme.textSecondary }
         }
 
         Row {
             width: parent.width
             DecalText { text: "RX"; width: 24 }
-            DecalText { text: layer.fmtRate(NetworkService.rxRate); color: Theme.textSecondary }
+            DecalText { text: topRightCluster.decals.fmtRate(NetworkService.rxRate); color: Theme.textSecondary }
         }
 
         DecalText {
-            text: (layer.screen ? layer.screen.name : "OUT") + " · BT " + (NetworkService.btOn ? "ON" : "OFF")
+            text: (topRightCluster.decals.screen ? topRightCluster.decals.screen.name : "OUT") + " · BT " + (NetworkService.btOn ? "ON" : "OFF")
             opacity: 0.7
         }
     }

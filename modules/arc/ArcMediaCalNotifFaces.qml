@@ -25,10 +25,10 @@ Item {
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.arcWin.markInteracted(); pb.tapped() } }
     }
         ColumnLayout {
-            visible: arcWin.activeFace === "vinyl"
+            visible: root.arcWin.activeFace === "vinyl"
             anchors.fill: parent
-            anchors.topMargin: arcWin.isBottom ? 20 : 2
-            anchors.bottomMargin: arcWin.isBottom ? 2 : 20
+            anchors.topMargin: root.arcWin.isBottom ? 20 : 2
+            anchors.bottomMargin: root.arcWin.isBottom ? 2 : 20
             spacing: 4
 
             Item {
@@ -36,13 +36,13 @@ Item {
                 width: 136; height: 136
                 Rectangle {
                     anchors.fill: parent; radius: 68
-                    color: Theme.surface; border.width: 1.5; border.color: arcWin.mediaPlaying ? Theme.signal : Theme.hairline
+                    color: Theme.surface; border.width: 1.5; border.color: root.arcWin.mediaPlaying ? Theme.signal : Theme.hairline
                     clip: true
                     Item {
                         anchors.fill: parent
                         RotationAnimator on rotation {
                             from: 0; to: 360; duration: 4200; loops: Animation.Infinite
-                            running: arcWin.visible && arcWin.activeFace === "vinyl" && arcWin.expandFrac > 0.5 && arcWin.mediaPlaying
+                            running: root.arcWin.visible && root.arcWin.activeFace === "vinyl" && root.arcWin.expandFrac > 0.5 && root.arcWin.mediaPlaying
                         }
                         Rectangle { anchors.centerIn: parent; width: 120; height: 120; radius: 60; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.35) }
                         Rectangle { anchors.centerIn: parent; width: 102; height: 102; radius: 51; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.30) }
@@ -50,9 +50,9 @@ Item {
                         Rectangle {
                             anchors.centerIn: parent; width: 60; height: 60; radius: 30; color: Theme.signal; clip: true
                             Image {
-                                visible: arcWin.player !== null && Boolean(arcWin.player.trackArtUrl)
+                                visible: root.arcWin.player !== null && Boolean(root.arcWin.player.trackArtUrl)
                                 anchors.fill: parent
-                                source: (arcWin.player && arcWin.player.trackArtUrl) ? arcWin.player.trackArtUrl : ""
+                                source: (root.arcWin.player && root.arcWin.player.trackArtUrl) ? root.arcWin.player.trackArtUrl : ""
                                 fillMode: Image.PreserveAspectCrop; asynchronous: true
                             }
                         }
@@ -64,18 +64,18 @@ Item {
             Mono {
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 font.pixelSize: Theme.sizeSm
-                text: arcWin.player ? (arcWin.player.trackTitle || "NO TRACK").toUpperCase() : "NO ACTIVE PLAYER"
+                text: root.arcWin.player ? (root.arcWin.player.trackTitle || "NO TRACK").toUpperCase() : "NO ACTIVE PLAYER"
             }
             Mono {
                 Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: arcWin.player ? (arcWin.player.trackArtist || "MPRIS").toUpperCase() : "START MPD / MEDIA TO SPIN"
+                text: root.arcWin.player ? (root.arcWin.player.trackArtist || "MPRIS").toUpperCase() : "START MPD / MEDIA TO SPIN"
                 color: Theme.muted; font.weight: Font.Medium
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
-                PillBtn { label: "⏮"; Layout.fillWidth: true; onTapped: if (arcWin.player) arcWin.player.previous() }
-                PillBtn { label: arcWin.mediaPlaying ? "PAUSE" : "PLAY"; active: arcWin.mediaPlaying; Layout.fillWidth: true; onTapped: if (arcWin.player) arcWin.player.togglePlaying() }
-                PillBtn { label: "⏭"; Layout.fillWidth: true; onTapped: if (arcWin.player) arcWin.player.next() }
+                PillBtn { label: "⏮"; Layout.fillWidth: true; onTapped: if (root.arcWin.player) root.arcWin.player.previous() }
+                PillBtn { label: root.arcWin.mediaPlaying ? "PAUSE" : "PLAY"; active: root.arcWin.mediaPlaying; Layout.fillWidth: true; onTapped: if (root.arcWin.player) root.arcWin.player.togglePlaying() }
+                PillBtn { label: "⏭"; Layout.fillWidth: true; onTapped: if (root.arcWin.player) root.arcWin.player.next() }
                 PillBtn { label: "−"; onTapped: AudioService.setVolume(Math.max(0, AudioService.volume - 0.05)) }
                 PillBtn { label: "+"; onTapped: AudioService.setVolume(Math.min(1, AudioService.volume + 0.05)) }
             }
@@ -84,12 +84,12 @@ Item {
         // ── FACE 3: CALENDAR (Spacious 24×20px Day Cells) ──
         ColumnLayout {
             id: calFace
-            visible: arcWin.activeFace === "calendar"
+            visible: root.arcWin.activeFace === "calendar"
             anchors.fill: parent
-            anchors.topMargin: arcWin.isBottom ? 22 : 2
-            anchors.bottomMargin: arcWin.isBottom ? 2 : 22
+            anchors.topMargin: root.arcWin.isBottom ? 22 : 2
+            anchors.bottomMargin: root.arcWin.isBottom ? 2 : 22
             spacing: 5
-            readonly property date viewDate: new Date(arcWin.nowDate.getFullYear(), arcWin.nowDate.getMonth() + arcWin.calMonthOffset, 1)
+            readonly property date viewDate: new Date(root.arcWin.nowDate.getFullYear(), root.arcWin.nowDate.getMonth() + root.arcWin.calMonthOffset, 1)
             readonly property var calCells: {
                 const y = viewDate.getFullYear(), m = viewDate.getMonth()
                 const firstDow = (new Date(y, m, 1).getDay() + 6) % 7
@@ -102,14 +102,14 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
-                PillBtn { label: "◀"; implicitWidth: 24; onTapped: arcWin.calMonthOffset-- }
+                PillBtn { label: "◀"; implicitWidth: 24; onTapped: root.arcWin.calMonthOffset-- }
                 Mono {
                     Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Theme.sizeSm
                     text: Qt.formatDate(calFace.viewDate, "MMMM yyyy").toUpperCase()
                     color: Theme.signal
                 }
-                PillBtn { visible: arcWin.calMonthOffset !== 0; label: "•"; implicitWidth: 20; onTapped: arcWin.calMonthOffset = 0 }
-                PillBtn { label: "▶"; implicitWidth: 24; onTapped: arcWin.calMonthOffset++ }
+                PillBtn { visible: root.arcWin.calMonthOffset !== 0; label: "•"; implicitWidth: 20; onTapped: root.arcWin.calMonthOffset = 0 }
+                PillBtn { label: "▶"; implicitWidth: 24; onTapped: root.arcWin.calMonthOffset++ }
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 7; rowSpacing: 3; columnSpacing: 3
@@ -122,7 +122,7 @@ Item {
                     Rectangle {
                         id: dayCell
                         required property int modelData
-                        readonly property bool isToday: modelData > 0 && arcWin.calMonthOffset === 0 && modelData === arcWin.nowDate.getDate()
+                        readonly property bool isToday: modelData > 0 && root.arcWin.calMonthOffset === 0 && modelData === root.arcWin.nowDate.getDate()
                         Layout.fillWidth: true; implicitWidth: 24; implicitHeight: 20
                         color: isToday ? Theme.signal : (modelData > 0 ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.55) : "transparent")
                         border.width: isToday ? 0 : (modelData > 0 ? 1 : 0)
@@ -140,10 +140,10 @@ Item {
 
         // ── FACE 4: NOTIFICATIONS (Live NotificationService Feed) ──
         ColumnLayout {
-            visible: arcWin.activeFace === "notifications"
+            visible: root.arcWin.activeFace === "notifications"
             anchors.fill: parent
-            anchors.topMargin: arcWin.isBottom ? 24 : 2
-            anchors.bottomMargin: arcWin.isBottom ? 2 : 24
+            anchors.topMargin: root.arcWin.isBottom ? 24 : 2
+            anchors.bottomMargin: root.arcWin.isBottom ? 2 : 24
             spacing: 6
 
             RowLayout {

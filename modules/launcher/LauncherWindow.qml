@@ -15,7 +15,7 @@ PanelWindow {
     property alias resultList: listView
     id: win
     visible: Ui.launcherOpen
-    screen: launcher.screenNow
+    screen: win.launcher.screenNow
     anchors { top: true }
     margins.top: Math.round((screen ? screen.height : 1080) * 0.16)
     implicitWidth: 460
@@ -35,12 +35,12 @@ PanelWindow {
     HudFrame {
         id: frame
         width: win.implicitWidth
-        tagText: launcher.clipMode ? "CLIP.HIST // BUFFER" : "APP.LAUNCH // EXEC"
-        frameStyle: launcher.cockpit ? "cockpit" : "hairline"
+        tagText: win.launcher.clipMode ? "CLIP.HIST // BUFFER" : "APP.LAUNCH // EXEC"
+        frameStyle: win.launcher.cockpit ? "cockpit" : "hairline"
         showFooter: true
-        footerText: launcher.clipMode
-                  ? (launcher.results.length + " ITEMS  ·  ⏎ COPY  ·  DEL REMOVE  ·  ESC")
-                  : (launcher.results.length + " APPS  ·  ↑↓ NAV  ·  ⏎ RUN  ·  ESC")
+        footerText: win.launcher.clipMode
+                  ? (win.launcher.results.length + " ITEMS  ·  ⏎ COPY  ·  DEL REMOVE  ·  ESC")
+                  : (win.launcher.results.length + " APPS  ·  ↑↓ NAV  ·  ⏎ RUN  ·  ESC")
 
         ColumnLayout {
             width: frame.width - frame.padding * 2
@@ -64,7 +64,7 @@ PanelWindow {
                         anchors.rightMargin: 8
                         spacing: 6
 
-                        LauncherLabel { text: launcher.clipMode ? "#" : ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                        LauncherLabel { text: win.launcher.clipMode ? "#" : ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
 
                         TextInput {
                             id: searchInput
@@ -76,35 +76,35 @@ PanelWindow {
                             font.features: Theme.fontFeatures
                             font.pixelSize: Theme.sizeMd
                             clip: true
-                            text: launcher.query
-                            onTextChanged: launcher.query = text
+                            text: win.launcher.query
+                            onTextChanged: win.launcher.query = text
 
-                            Keys.onUpPressed: launcher.moveSelection(-1)
-                            Keys.onDownPressed: launcher.moveSelection(1)
+                            Keys.onUpPressed: win.launcher.moveSelection(-1)
+                            Keys.onDownPressed: win.launcher.moveSelection(1)
                             Keys.onTabPressed: (e) => {
-                                if (e.modifiers & Qt.ControlModifier) launcher.switchMode(launcher.clipMode ? "apps" : "clip")
-                                else launcher.moveSelection(1)
+                                if (e.modifiers & Qt.ControlModifier) win.launcher.switchMode(win.launcher.clipMode ? "apps" : "clip")
+                                else win.launcher.moveSelection(1)
                             }
-                            Keys.onBacktabPressed: launcher.moveSelection(-1)
-                            Keys.onReturnPressed: launcher.launchIndex(launcher.currentIndex)
-                            Keys.onEnterPressed: launcher.launchIndex(launcher.currentIndex)
+                            Keys.onBacktabPressed: win.launcher.moveSelection(-1)
+                            Keys.onReturnPressed: win.launcher.launchIndex(win.launcher.currentIndex)
+                            Keys.onEnterPressed: win.launcher.launchIndex(win.launcher.currentIndex)
                             Keys.onDeletePressed: {
-                                if (launcher.clipMode && searchInput.text.length === 0) launcher.deleteClipAt(launcher.currentIndex)
-                                else if (launcher.clipMode && (searchInput.cursorPosition === searchInput.text.length)) launcher.deleteClipAt(launcher.currentIndex)
+                                if (win.launcher.clipMode && searchInput.text.length === 0) win.launcher.deleteClipAt(win.launcher.currentIndex)
+                                else if (win.launcher.clipMode && (searchInput.cursorPosition === searchInput.text.length)) win.launcher.deleteClipAt(win.launcher.currentIndex)
                             }
                             Keys.onEscapePressed: {
-                                if (launcher.query.length > 0) launcher.query = ""
+                                if (win.launcher.query.length > 0) win.launcher.query = ""
                                 else Ui.launcherOpen = false
                             }
                             Keys.onPressed: (e) => {
-                                if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { launcher.moveSelection(1); e.accepted = true }
-                                else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { launcher.moveSelection(-1); e.accepted = true }
-                                else if (launcher.clipMode && (e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Delete) { launcher.deleteClipAt(launcher.currentIndex); e.accepted = true }
+                                if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { win.launcher.moveSelection(1); e.accepted = true }
+                                else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { win.launcher.moveSelection(-1); e.accepted = true }
+                                else if (win.launcher.clipMode && (e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Delete) { win.launcher.deleteClipAt(win.launcher.currentIndex); e.accepted = true }
                             }
 
                             Text {
                                 visible: searchInput.text.length === 0
-                                text: launcher.clipMode ? "FILTER CLIPBOARD..." : "SEARCH APPLICATIONS..."
+                                text: win.launcher.clipMode ? "FILTER CLIPBOARD..." : "SEARCH APPLICATIONS..."
                                 color: Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: Theme.sizeSm
@@ -113,7 +113,7 @@ PanelWindow {
                         }
 
                         LauncherLabel {
-                            visible: launcher.query.length > 0
+                            visible: win.launcher.query.length > 0
                             text: "✕"
                             color: Theme.muted
                             font.pixelSize: Theme.sizeXs
@@ -121,7 +121,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 anchors.margins: -4
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { launcher.query = ""; searchInput.forceActiveFocus() }
+                                onClicked: { win.launcher.query = ""; searchInput.forceActiveFocus() }
                             }
                         }
                     }
@@ -152,7 +152,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: launcher.switchMode(mChip.modelData.m)
+                            onClicked: win.launcher.switchMode(mChip.modelData.m)
                         }
                     }
                 }
@@ -161,14 +161,14 @@ PanelWindow {
             // Results list (max 8 visible rows = 208px)
             Item {
                 Layout.fillWidth: true
-                implicitHeight: launcher.results.length > 0
-                              ? Math.min(208, launcher.results.length * 26)
+                implicitHeight: win.launcher.results.length > 0
+                              ? Math.min(208, win.launcher.results.length * 26)
                               : 36
 
                 LauncherLabel {
-                    visible: launcher.results.length === 0
+                    visible: win.launcher.results.length === 0
                     anchors.centerIn: parent
-                    text: launcher.clipMode ? "CLIPBOARD HISTORY EMPTY" : "NO MATCHING APPLICATIONS"
+                    text: win.launcher.clipMode ? "CLIPBOARD HISTORY EMPTY" : "NO MATCHING APPLICATIONS"
                     color: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Medium
@@ -176,19 +176,19 @@ PanelWindow {
 
                 ListView {
                     id: listView
-                    visible: launcher.results.length > 0
+                    visible: win.launcher.results.length > 0
                     anchors.fill: parent
                     clip: true
                     spacing: 2
                     boundsBehavior: Flickable.StopAtBounds
-                    model: launcher.results
+                    model: win.launcher.results
 
                     delegate: Rectangle {
                         id: rowItem
                         required property var modelData
                         required property int index
-                        readonly property bool selected: index === launcher.currentIndex
-                        readonly property string iconUrl: (!launcher.clipMode && modelData.icon) ? Quickshell.iconPath(modelData.icon, true) : ""
+                        readonly property bool selected: index === win.launcher.currentIndex
+                        readonly property string iconUrl: (!win.launcher.clipMode && modelData.icon) ? Quickshell.iconPath(modelData.icon, true) : ""
 
                         width: listView.width
                         height: 24
@@ -209,13 +209,13 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: launcher.currentIndex = rowItem.index
-                            onClicked: launcher.launchIndex(rowItem.index)
+                            onEntered: win.launcher.currentIndex = rowItem.index
+                            onClicked: win.launcher.launchIndex(rowItem.index)
                         }
 
                         // ── App row layout ──
                         RowLayout {
-                            visible: !launcher.clipMode
+                            visible: !win.launcher.clipMode
                             anchors.fill: parent
                             anchors.leftMargin: 7
                             anchors.rightMargin: 7
@@ -271,7 +271,7 @@ PanelWindow {
 
                         // ── Clipboard row layout ──
                         RowLayout {
-                            visible: launcher.clipMode
+                            visible: win.launcher.clipMode
                             anchors.fill: parent
                             anchors.leftMargin: 7
                             anchors.rightMargin: 6
@@ -312,7 +312,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     anchors.margins: -4
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: launcher.deleteClipAt(rowItem.index)
+                                    onClicked: win.launcher.deleteClipAt(rowItem.index)
                                 }
                             }
                         }
