@@ -8,6 +8,7 @@ CustomizerCard {
     id: card
     required property var tab
     title: "MODULES & SPLIT ISLANDS"
+    description: "Split gives a module its own island and switches a continuous bar to Islands. Stash removes it from the bar. Click a stashed module to add it on the right."
     badge: card.tab.activeMods.length + " ACTIVE"
         RowLayout {
             Layout.fillWidth: true; spacing: 4
@@ -43,12 +44,12 @@ CustomizerCard {
                     }
                     CustomizerChoice {
                         text: "SPLIT"; active: mrow.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 17
-                        onPicked: mrow.isSplit ? ShellState.setModuleMany(mrow.mk, { split: undefined, attach: undefined }) : ShellState.setModuleMany(mrow.mk, { split: true })
+                        onPicked: mrow.isSplit ? ShellState.setModuleMany(mrow.mk, { split: undefined, attach: undefined }) : card.tab.splitModule(mrow.mk, { split: true })
                     }
-                    CustomizerChoice { text: "FLT"; active: mrow.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating" }) }
-                    CustomizerChoice { text: "FLS"; active: mrow.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "flush" }) }
-                    CustomizerChoice { text: "NTC"; active: mrow.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "notch" }) }
-                    CustomizerChoice { text: mrow.expanded ? "▴" : "✎"; active: mrow.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 17; onPicked: card.tab.expandedModKey = mrow.expanded ? "" : mrow.mk }
+                    CustomizerChoice { text: "FLT"; hint: "Float this island inside the edge"; active: mrow.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating" }) }
+                    CustomizerChoice { text: "FLS"; hint: "Seat this island flush with the edge"; active: mrow.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "flush" }) }
+                    CustomizerChoice { text: "NTC"; hint: "Attach this island to the edge as a notch"; active: mrow.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch" }) }
+                    CustomizerChoice { text: mrow.expanded ? "▴" : "✎"; hint: "Show module settings"; active: mrow.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 17; onPicked: card.tab.expandedModKey = mrow.expanded ? "" : mrow.mk }
                 }
 
                 Rectangle {
@@ -98,10 +99,10 @@ CustomizerCard {
                             }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
-                                ParametricSlider { Layout.fillWidth: true; label: "OPEN"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
+                                CustomizerSlider { Layout.fillWidth: true; label: "OPEN"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
                                                    value: mrow.ov.openDelayMs !== undefined ? Number(mrow.ov.openDelayMs) : 80
                                                    onMoved: v => ShellState.setModule(mrow.mk, "openDelayMs", v) }
-                                ParametricSlider { Layout.fillWidth: true; label: "LINGER"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
+                                CustomizerSlider { Layout.fillWidth: true; label: "LINGER"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
                                                    value: mrow.ov.closeDelayMs !== undefined ? Number(mrow.ov.closeDelayMs) : 550
                                                    onMoved: v => ShellState.setModule(mrow.mk, "closeDelayMs", v) }
                             }
@@ -136,11 +137,11 @@ CustomizerCard {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 3
-                            CustomizerChoice { text: "GLASS"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
-                            CustomizerChoice { text: "NOTCH"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
-                            CustomizerChoice { text: "COCKPIT"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
-                            CustomizerChoice { text: "BRACK"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
-                            CustomizerChoice { text: "RAW"; onPicked: ShellState.setModuleMany(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
+                            CustomizerChoice { text: "GLASS"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
+                            CustomizerChoice { text: "NOTCH"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
+                            CustomizerChoice { text: "COCKPIT"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
+                            CustomizerChoice { text: "BRACK"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
+                            CustomizerChoice { text: "RAW"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                         }
                         CustomizerPicker {
                             options: [ { v: "", t: "AUTO" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMF" }, { v: "square", t: "SQR" }, { v: "parallelogram", t: "SLANT" } ]
@@ -168,19 +169,19 @@ CustomizerCard {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            ParametricSlider { Layout.fillWidth: true; label: "RADIUS"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "RADIUS"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
                                                value: mrow.ov.cornerRadius !== undefined ? Number(mrow.ov.cornerRadius) : (card.tab.ctx.g("cornerRadius") || 0)
                                                onMoved: v => ShellState.setModule(mrow.mk, "cornerRadius", v) }
-                            ParametricSlider { Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                                value: mrow.ov.chamferSize !== undefined ? Number(mrow.ov.chamferSize) : (card.tab.ctx.g("chamferSize") || 0)
                                                onMoved: v => ShellState.setModule(mrow.mk, "chamferSize", v) }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            ParametricSlider { Layout.fillWidth: true; label: "OPACITY"; from: 0; to: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "OPACITY"; from: 0; to: 1
                                                value: mrow.ov.opacity !== undefined ? Number(mrow.ov.opacity) : (card.tab.ctx.g("opacity") || 0.92)
                                                onMoved: v => ShellState.setModule(mrow.mk, "opacity", v) }
-                            ParametricSlider { Layout.fillWidth: true; label: "BORDER"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "BORDER"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
                                                value: mrow.ov.borderSize !== undefined ? Number(mrow.ov.borderSize) : (card.tab.ctx.g("borderSize") !== undefined ? card.tab.ctx.g("borderSize") : 1)
                                                onMoved: v => ShellState.setModule(mrow.mk, "borderSize", v) }
                         }
@@ -202,12 +203,14 @@ CustomizerCard {
             visible: card.tab.unusedMods.length > 0; Layout.fillWidth: true; spacing: 4
             Repeater {
                 model: card.tab.unusedMods
-                Rectangle {
-                    id: uChip; required property string modelData
-                    width: uTxt.implicitWidth + 12; height: 18
-                    color: um.containsMouse ? Theme.signal : Theme.base; border.width: 1; border.color: Theme.hairline
-                    CustomizerLabel { id: uTxt; anchors.centerIn: parent; text: "+ " + (card.tab.modNames[uChip.modelData] || uChip.modelData.toUpperCase()); color: um.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
-                    MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.tab.addMod(uChip.modelData, "right") }
+                CustomizerChoice {
+                    id: uChip
+                    required property string modelData
+                    text: "+ " + card.tab.modLabel(modelData)
+                    width: Math.max(55, text.length * 6 + 10)
+                    height: implicitHeight
+                    hint: "Add " + card.tab.modLabel(modelData).toLowerCase() + " to the right section"
+                    onPicked: card.tab.addMod(uChip.modelData, "right")
                 }
             }
         }

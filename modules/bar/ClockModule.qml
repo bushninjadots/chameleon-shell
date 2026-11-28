@@ -7,22 +7,30 @@ Module {
     id: root
     implicitWidth: row.implicitWidth
     readonly property bool open: bar ? bar.drawerOpen : false
+    readonly property string timeText: Qt.formatDateTime(clock.date, "hh:mm AP")
+    activeFocusOnTab: bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: timeText + (open ? ", close media panel" : ", open media panel")
+    Accessible.onPressAction: toggleDrawer()
+    Keys.onSpacePressed: toggleDrawer()
+    Keys.onReturnPressed: toggleDrawer()
+    function toggleDrawer() { if (bar && !Ui.editMode) bar.drawerOpen = !bar.drawerOpen }
     SystemClock { id: clock; precision: SystemClock.Minutes }
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
         BarLabel {
-            text: Qt.formatDateTime(clock.date, "hh:mm AP")
+            text: root.timeText
             strong: true
             font.pixelSize: Theme.sizeLg
         }
         BarLabel {
             visible: root.density !== "icon"
             text: root.open ? "-" : "⌄"
-            baseColor: root.open ? root.accentColor : Theme.muted
+            baseColor: root.open || root.activeFocus ? root.accentColor : Theme.muted
             font.pixelSize: Theme.sizeSm
         }
     }
-    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (root.bar) root.bar.drawerOpen = !root.bar.drawerOpen }
+    MouseArea { anchors.fill: parent; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleDrawer() }
 }

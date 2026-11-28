@@ -121,7 +121,7 @@ check("12 shallow wide slope (40 over 8)", W, Object.assign({ chamfer: 8, topNot
 const B = { Geometry: G }
 vm.runInNewContext(readFileSync(fileURLToPath(new URL("../modules/bar/BarGeometry.js", import.meta.url)), "utf8")
     .replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/m, "") +
-    "\n;Object.assign(B, { frameMode, islandAttach, tabRestDepth, tabBay, metrics })", { B, Geometry: G, Math, Object, Number })
+    "\n;Object.assign(B, { frameMode, islandAttach, tabRestDepth, tabReach, tabBay, metrics, resolveAttach, centerX })", { B, Geometry: G, Math, Object, Number })
 const tabs3 = [B.tabBay(40, 200, 30, "chamfer"), B.tabBay(208, 400, 30, "round"), B.tabBay(408, 600, 30, "square")]
 check("13 three tabs 8px apart stay three bays", W, Object.assign({ chamfer: 17, topTabs: tabs3 }, bar),
       (P, b) => bays(b) !== 3 ? `expected 3 separate tab bays, got ${bays(b)}` : null)
@@ -145,11 +145,22 @@ check("16 deep tabs top + bottom in a short box never meet", [0, 0, 400, 80], { 
     eq(B.islandAttach("floating", { frameAttach: "tab" }), "tab", "floating → tab")
     eq(B.islandAttach("fused", {}), "fused", "fused inherit")
     eq(B.islandAttach("fused", { frameAttach: "float" }), "float", "fused → float keeps a chassis")
-    const top = { height: 30 }
+    const top = { height: 30, right: ["net"] }
     eq(B.tabRestDepth(top, "top", "tabs", {}, {}), 30, "tab depth defaults to bar height")
     eq(B.tabRestDepth(top, "top", "tabs", { tabDepth: 40 }, {}), 40, "global tab depth")
-    eq(B.tabRestDepth(top, "top", "floating", {}, { "top.right.net": { frameAttach: "tab", tabDepth: 46 } }), 46, "floating bar with one deep tab")
+    eq(B.tabRestDepth(top, "top", "floating", {}, { "top.right.net": { split: true, frameAttach: "tab", tabDepth: 46 } }), 46, "floating bar with one deep tab")
     eq(B.tabRestDepth(top, "top", "fused", {}, { "bottom.left.x": { frameAttach: "tab" } }), 0, "other bar's override ignored")
+    const tab = { split: true, frameAttach: "tab", tabDepth: 40, tabExtend: "hover", tabExtendTo: 62 }
+    eq(B.tabReach(top, "top", "floating", {}, { "top.right.net": tab }), 62, "visible tab extends")
+    eq(B.tabRestDepth(top, "top", "floating", {}, { "top.right.net": { ...tab, split: false } }), 0, "grouped override reserves nothing")
+    eq(B.tabRestDepth(top, "top", "floating", {}, { "top.right.stashed": tab }), 0, "stashed override reserves nothing")
+    eq(B.tabRestDepth({ ...top, shape: "notch" }, "top", "floating", {}, { "top.right.net": tab }), 0, "one-piece bar has no island tabs")
+    eq(B.tabRestDepth({ ...top, mode: "ruler" }, "bottom", "tabs", {}, {}), 0, "ruler reserves no tabs")
+    eq(B.tabRestDepth({ ...top, enabled: false }, "top", "tabs", {}, {}), 0, "hidden bar reserves no tabs")
+    eq(B.resolveAttach(top, "top", "tabs", { attach: "floating", frameAttach: "float" }, {}).effective, "float", "old split override still works")
+    eq(B.resolveAttach(top, "top", "tabs", { split: true, frameAttach: "fused" }, {}).reason, "Fused placement requires a fused bar.", "fallback explained")
+    eq(B.centerX(1000, 100, 200, 800, 8), 450, "center stays fixed when clear")
+    eq(B.centerX(1000, 100, 480, 800, 8), 488, "center clears a crowded left group")
     fails += errs.length ? 1 : 0
     console.log((errs.length ? "FAIL " : "ok   ") + "17 frame modes: legacy migration, island attach, resting depth" + (errs.length ? "\n       " + errs.join("\n       ") : ""))
 }

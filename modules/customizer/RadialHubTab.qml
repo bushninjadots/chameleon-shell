@@ -24,6 +24,7 @@ ColumnLayout {
     // ── 1. CHAM-20 MECHANICAL DIAL OPTIONS ──
     CustomizerCard {
         title: "MECHANICAL DIAL OPTIONS (CHAM-20)"
+        description: "Preview the radial hub and tune its size, background, spectrum and focus displacement."
         badge: Ui.radialOpen ? "LIVE" : "READY"
 
         RowLayout {
@@ -31,7 +32,7 @@ ColumnLayout {
             CustomizerChoice {
                 text: Ui.radialOpen ? "◎ CLOSE ORBITAL DIAL" : "◎ OPEN ORBITAL DIAL"
                 active: Ui.radialOpen
-                onPicked: Ui.radialOpen = !Ui.radialOpen
+                onPicked: tab.ctx.toggleHub()
             }
             CustomizerChoice {
                 text: "↺ REFRESH"
@@ -56,12 +57,12 @@ ColumnLayout {
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider {
+            CustomizerSlider {
                 Layout.fillWidth: true; label: "DIAL SCALE"; from: 0.72; to: 1.25; step: 0.02
                 value: Number(tab.rcfg.scale) || 1.0
                 onMoved: v => ShellState.set("radial", "scale", Math.round(v * 100) / 100)
             }
-            ParametricSlider {
+            CustomizerSlider {
                 Layout.fillWidth: true; label: "THICKNESS"; from: 0.8; to: 3.0; step: 0.1; unit: "px"; displayScale: 1
                 value: Number(tab.rcfg.thickness) || 1.5
                 onMoved: v => ShellState.set("radial", "thickness", Math.round(v * 10) / 10)
@@ -69,12 +70,12 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider {
+            CustomizerSlider {
                 Layout.fillWidth: true; label: "OPACITY"; from: 0.40; to: 0.98; step: 0.02
                 value: tab.rcfg.backdropOpacity !== undefined ? Number(tab.rcfg.backdropOpacity) : 0.88
                 onMoved: v => ShellState.set("radial", "backdropOpacity", Math.round(v * 100) / 100)
             }
-            ParametricSlider {
+            CustomizerSlider {
                 Layout.fillWidth: true; label: "DISLOCATION"; from: 0; to: 44; step: 2; unit: "px"; displayScale: 1
                 value: tab.rcfg.dislocationPx !== undefined ? Number(tab.rcfg.dislocationPx) : 32
                 onMoved: v => ShellState.set("radial", "dislocationPx", v)
@@ -82,12 +83,12 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider {
+            CustomizerSlider {
                 Layout.fillWidth: true; label: "BLUR SIZE"; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
                 value: tab.hde.blur_size !== undefined ? Number(tab.hde.blur_size) : 6
                 onMoved: v => Hypr.setHyprOption("decoration.blur_size", v)
             }
-            ParametricSlider {
+            CustomizerSlider {
                 Layout.fillWidth: true; label: "BLUR PASSES"; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
                 value: tab.hde.blur_passes !== undefined ? Number(tab.hde.blur_passes) : 2
                 onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v)
@@ -97,11 +98,11 @@ ColumnLayout {
         CustomizerLabel { text: "QUICK VISUAL PRESETS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         RowLayout {
             Layout.fillWidth: true; spacing: 3
-            CustomizerChoice { text: "COCKPIT"; onPicked: ShellState.applyPreset("cyber-cockpit") }
-            CustomizerChoice { text: "TACTICAL"; onPicked: ShellState.applyPreset("tactical-cockpit") }
-            CustomizerChoice { text: "HUD MAX"; onPicked: ShellState.applyPreset("hud-max") }
-            CustomizerChoice { text: "WHISPER"; onPicked: ShellState.applyPreset("whisper-minimal") }
-            CustomizerChoice { text: "MONO"; onPicked: ShellState.applyPreset("monochrome-wireframe") }
+            CustomizerChoice { text: "COCKPIT"; onPicked: tab.ctx.previewPreset("cyber-cockpit", "COCKPIT") }
+            CustomizerChoice { text: "TACTICAL"; onPicked: tab.ctx.previewPreset("tactical-cockpit", "TACTICAL") }
+            CustomizerChoice { text: "HUD MAX"; onPicked: tab.ctx.previewPreset("hud-max", "HUD MAX") }
+            CustomizerChoice { text: "WHISPER"; onPicked: tab.ctx.previewPreset("whisper-minimal", "WHISPER") }
+            CustomizerChoice { text: "MONO"; onPicked: tab.ctx.previewPreset("monochrome-wireframe", "MONO") }
         }
     }
 
@@ -109,6 +110,7 @@ ColumnLayout {
     CustomizerCard {
         id: arcCard
         title: "KINETIC CORNER ARC (CHAM-21)"
+        description: "Pick a screen corner, how the arc opens, and the face it shows first."
         badge: ((arcCard.ac.enabled === true) ? (arcCard.ac.mode || "hover-peek") : "off").toUpperCase()
         readonly property var ac: (ShellState.geometry && ShellState.geometry.cornerArc) || ({})
 
@@ -151,6 +153,7 @@ ColumnLayout {
     // ── 2. INTERCHANGEABLE DIAGONAL SECTORS ──
     CustomizerCard {
         title: "SECTOR ASSIGNMENTS"
+        description: "Choose the tool or information shown in each quadrant of the radial hub."
         badge: "4 QUADRANTS"
         open: false
 
@@ -175,9 +178,47 @@ ColumnLayout {
         }
     }
 
+    property string repoError: ""
+    property string folderError: ""
+    function addRepo() {
+        const parts = repoIn.text.trim().split("|").map(part => part.trim())
+        const slug = parts[0], path = parts[1] || ""
+        if (!/^[\w.-]+\/[\w.-]+$/.test(slug) || parts.length > 2) {
+            repoError = "Enter a GitHub repository as owner/repo."
+            return
+        }
+        const list = (rcfg.repos || []).slice()
+        if (list.some(repo => repo.slug === slug && (repo.path || "") === path)) {
+            repoError = "That repository is already listed."
+            return
+        }
+        list.push({ slug, path })
+        ShellState.set("radial", "repos", list)
+        repoIn.clear()
+        repoError = ""
+    }
+
+    function addFolder() {
+        const path = dirIn.text.trim().replace(/\/+$/, "") || (dirIn.text.trim() === "/" ? "/" : "")
+        if (!path.startsWith("/") && !path.startsWith("~/")) {
+            folderError = "Enter an absolute folder path or one starting with ~/."
+            return
+        }
+        const list = (rcfg.folders || []).slice()
+        if (list.some(folder => folder.path === path)) {
+            folderError = "That folder is already pinned."
+            return
+        }
+        list.push({ name: path.split("/").pop() || path, path })
+        ShellState.set("radial", "folders", list)
+        dirIn.clear()
+        folderError = ""
+    }
+
     // ── 3. GITHUB & LOCAL REPOS ──
     CustomizerCard {
         title: "GITHUB & LOCAL REPOS"
+        description: "Enter owner/repo, optionally followed by a vertical bar and a local path. Press Enter to add it."
         badge: ((tab.rcfg && tab.rcfg.repos) || []).length + " REPOS"
         open: false
 
@@ -205,7 +246,7 @@ ColumnLayout {
                 Layout.fillWidth: true; implicitHeight: 20
                 color: Theme.base; border.width: 1; border.color: repoIn.activeFocus ? Theme.signal : Theme.hairline
                 TextInput {
-                    id: repoIn; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
+                    id: repoIn; Accessible.name: "Repository and optional local path"; onAccepted: tab.addRepo(); onTextEdited: tab.repoError = ""; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
                     color: Theme.text; selectionColor: Theme.signal; clip: true
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs
                 }
@@ -213,21 +254,17 @@ ColumnLayout {
             }
             CustomizerChoice {
                 text: "+ ADD"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 20
-                onPicked: {
-                    const raw = repoIn.text.trim(); if (!raw) return
-                    const parts = raw.split("|")
-                    const arr = ShellState.clone((tab.rcfg && tab.rcfg.repos) || [])
-                    arr.push({ slug: parts[0].trim(), path: parts[1] ? parts[1].trim() : "" })
-                    ShellState.set("radial", "repos", arr)
-                    repoIn.text = ""
-                }
+                enabled: repoIn.text.trim().length > 0
+                onPicked: tab.addRepo()
             }
         }
+        CustomizerLabel { visible: tab.repoError.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; text: tab.repoError }
     }
 
     // ── 4. PINNED FOLDERS ──
     CustomizerCard {
         title: "PINNED FOLDERS"
+        description: "Enter a folder path and press Enter. The arrow moves a folder up the list."
         badge: ((tab.rcfg && tab.rcfg.folders) || []).length + " DIRS"
         open: false
 
@@ -240,7 +277,7 @@ ColumnLayout {
                 Layout.fillWidth: true; spacing: 3
                 CustomizerLabel { text: (frow.modelData.name || "") + "  ·  " + (frow.modelData.path || ""); font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
                 CustomizerChoice {
-                    text: "↑"; Layout.fillWidth: false; implicitWidth: 20; implicitHeight: 17
+                    text: "↑"; enabled: frow.index > 0; hint: "Move folder up"; Layout.fillWidth: false; implicitWidth: 20; implicitHeight: 17
                     onPicked: {
                         if (frow.index <= 0) return
                         const arr = ShellState.clone((tab.rcfg && tab.rcfg.folders) || [])
@@ -264,7 +301,7 @@ ColumnLayout {
                 Layout.fillWidth: true; implicitHeight: 20
                 color: Theme.base; border.width: 1; border.color: dirIn.activeFocus ? Theme.signal : Theme.hairline
                 TextInput {
-                    id: dirIn; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
+                    id: dirIn; Accessible.name: "Folder path"; onAccepted: tab.addFolder(); onTextEdited: tab.folderError = ""; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
                     color: Theme.text; selectionColor: Theme.signal; clip: true
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs
                 }
@@ -272,15 +309,10 @@ ColumnLayout {
             }
             CustomizerChoice {
                 text: "+ ADD"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 20
-                onPicked: {
-                    const p = dirIn.text.trim(); if (!p) return
-                    const nm = p.replace(/\/+$/, "").split("/").pop() || p
-                    const arr = ShellState.clone((tab.rcfg && tab.rcfg.folders) || [])
-                    arr.push({ name: nm, path: p })
-                    ShellState.set("radial", "folders", arr)
-                    dirIn.text = ""
-                }
+                enabled: dirIn.text.trim().length > 0
+                onPicked: tab.addFolder()
             }
         }
+        CustomizerLabel { visible: tab.folderError.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; text: tab.folderError }
     }
 }

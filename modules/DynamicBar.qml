@@ -26,7 +26,7 @@ PanelWindow {
     readonly property bool bezelMerged: frameMode === "fused" || frameMode === "tabs"
     readonly property real frameRim: isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop
     readonly property real tabBase: BarGeometry.tabBaseDepth(cfg, isBottom, ShellState.bezelCfg)
-    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {})
+    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, ShellState.screenProfile(outputName))
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, ShellState.screenProfile(outputName), bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
     readonly property bool activeBar: barMetrics.active
@@ -39,7 +39,7 @@ PanelWindow {
     readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
     readonly property real barH: barMetrics.height
-    readonly property var baseNotches: BarGeometry.notches(cfg, isBottom, barMetrics)
+    readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
     readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}),
                                                frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
@@ -83,7 +83,7 @@ PanelWindow {
     property bool revealPinned: false
     property bool revealEventPeek: false
     readonly property bool revealActive: revealMode === "all" || revealHoverOpen || revealPinned || revealEventPeek
-                                      || anyExpanderOpen || Ui.previewBarReveal || (!isBottom && Ui.editMode)
+                                      || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || (!isBottom && Ui.editMode)
                                       || drawerOpen || connOpen || mixerOpen
     property real revealFrac: revealActive ? 1.0 : 0.0
     Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
@@ -128,7 +128,7 @@ PanelWindow {
     property bool notchPinned: false
     property bool notchEventPeek: false
     readonly property bool notchTriggered: notchHoverOpen || notchPinned || notchEventPeek || anyExpanderOpen
-                                        || Ui.previewNotch || (!isBottom && Ui.editMode)
+                                        || (Ui.previewNotch && (!Ui.previewNotchBarId || Ui.previewNotchBarId === barId)) || (!isBottom && Ui.editMode)
     property real notchProgress: notchTriggered ? 1.0 : 0.0
     Behavior on notchProgress { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
 
@@ -209,14 +209,14 @@ PanelWindow {
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
-    readonly property string density: ShellState.barValue(barId, "density") || "compact"
+    readonly property string density: width < 640 ? "icon" : width < 900 && ShellState.barValue(barId, "density") === "full" ? "compact" : ShellState.barValue(barId, "density") || "compact"
 
     function modOv(section, key) {
         return (ShellState.layout.moduleOverrides || {})[win.barId + "." + section + "." + key] || {}
     }
     function isModSplit(section, key) {
         const ov = modOv(section, key)
-        return ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
+        return BarGeometry.ownsIsland(ov)
     }
     property bool drawerOpen: false
     Loader {
@@ -452,10 +452,10 @@ PanelWindow {
                         return "floating"
                     }
                     // CHAM-27: tab = drawn by the bezel from the rim; float = own chassis (one gap below the rim in TABS)
-                    readonly property string frameAttach: BarGeometry.islandAttach(win.frameMode, ov)
-                    readonly property bool isTab: frameAttach === "tab"
-                    readonly property bool hangsBelowRim: frameAttach === "float" && win.frameMode === "tabs"
-                    readonly property real tabRest: isTab ? BarGeometry.numberOr(ov.tabDepth, win.tabBase) : 0
+                    readonly property var placement: BarGeometry.resolveAttach(win.cfg, win.barId, win.frameMode, ov, ShellState.bezelCfg, ShellState.screenProfile(win.outputName))
+                    readonly property bool isTab: placement.effective === "tab"
+                    readonly property bool hangsBelowRim: placement.effective === "float" && win.frameMode === "tabs"
+                    readonly property real tabRest: placement.depth
                     readonly property real frameY: isTab ? win.frameRim + Math.max(0, (tabRest - win.barH) / 2)
                                                   : hangsBelowRim ? win.frameRim + win.rawInset : -1
                     readonly property bool dockedEdge: (effAttach === "flush" || effAttach === "notch") && !hangsBelowRim
@@ -489,7 +489,7 @@ PanelWindow {
                     chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                            ? Math.max(10, inh("chamferSize", 0))
                            : inh("chamferSize", 0)
-                    readonly property bool chassisless: isTab || (win.bezelMerged && frameAttach !== "float") || (!isSplit && win.shape === "frameless")
+                    readonly property bool chassisless: isTab || (win.bezelMerged && placement.effective !== "float") || (!isSplit && win.shape === "frameless")
                     fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
                     borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
 
@@ -544,7 +544,7 @@ PanelWindow {
     }
     readonly property real stripInset: frameMode === "tabs" ? ShellState.bezelBarX + 24 : bezelMerged ? ShellState.bezelBarX : inset  // tabs clear the corner reach
     SectionStrip { id: leftBox; name: "left"; x: win.stripInset }
-    SectionStrip { id: centerBox; name: "center"; x: Math.round((win.width - width) / 2) }
+    SectionStrip { id: centerBox; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
     SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.stripInset - width) }
 
     // ── pill / notch / full / bottom dock ───────────────────────────────────────────────────────
@@ -562,7 +562,7 @@ PanelWindow {
         width: win.width - x * 2
         notches: win.notchList
         FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
-            barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: win.tabBase
+            barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: Math.max(win.tabBase, win.barH)
             active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width
         }
         corners: dockedEdge ? win.flatEdgeCorners : null
@@ -593,7 +593,7 @@ PanelWindow {
         }
         Section {
             parent: singleBody
-            id: secC; name: "center"; inSingleBar: true; x: (singleBox.width - width) / 2; height: win.barH
+            id: secC; name: "center"; inSingleBar: true; x: win.notchDepth > 0 ? (singleBox.width - width) / 2 : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
             y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")
@@ -614,7 +614,7 @@ PanelWindow {
 
         // Subtle clickable notch morph handle along the center edge when notchMotion is active
         Rectangle {
-            visible: win.shape === "notch" && win.nmBehavior !== "static" && !Ui.editMode
+            visible: win.baseNotches.length > 0 && win.nmBehavior !== "static" && !Ui.editMode
             anchors.horizontalCenter: parent.horizontalCenter
             y: win.isBottom ? 1 : (win.barH + win.notchDepth - 4)
             width: 34; height: 3; radius: 1.5

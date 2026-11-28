@@ -24,8 +24,10 @@ Singleton {
 
     // Live preview flags (transient, never persisted)
     property bool previewBarReveal: false
+    property string previewRevealBarId: ""
     property string previewExpanderKey: ""
     property bool previewNotch: false
+    property string previewNotchBarId: ""
     // Live TAB islands per screen/bar ("<output>:<barId>" → [{ x0, x1, depth, shape }]), reported by DynamicBar,
     // drawn by that screen's ScreenBezelLayer as extrusions of its cutout. Runtime only, never persisted.
     property var frameTabs: ({})

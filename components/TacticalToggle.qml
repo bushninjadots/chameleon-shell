@@ -19,12 +19,29 @@ Rectangle {
     signal toggled(bool nextChecked)
     signal clicked()
 
+    activeFocusOnTab: enabled && interactive
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: label
+    Accessible.checked: checked
+    Accessible.checkable: true
+    Accessible.onPressAction: if (enabled && interactive) activate()
+    Keys.onSpacePressed: activate()
+    Keys.onReturnPressed: activate()
+    opacity: enabled && interactive ? 1 : 0.55
+    function activate() {
+        if (!enabled || !interactive) return
+        const next = !checked
+        if (autoToggle) checked = next
+        clicked()
+        toggled(next)
+    }
+
     implicitWidth: Math.max(76, Math.ceil(contentRow.implicitWidth) + paddingX * 2)
     implicitHeight: 22
     radius: 0
     color: mouseArea.containsMouse && interactive ? Theme.surface : Theme.base
     border.width: 1
-    border.color: checked ? Theme.textSecondary : Theme.hairline
+    border.color: activeFocus ? Theme.text : checked ? Theme.textSecondary : Theme.hairline
 
     Behavior on color { ColorAnimation { duration: Theme.animMs(100) } }
     Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
@@ -134,11 +151,6 @@ Rectangle {
         enabled: root.interactive
         hoverEnabled: true
         cursorShape: root.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: {
-            const next = !root.checked
-            if (root.autoToggle) root.checked = next
-            root.clicked()
-            root.toggled(next)
-        }
+        onClicked: { root.forceActiveFocus(Qt.MouseFocusReason); root.activate() }
     }
 }

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../bar/BarGeometry.js" as BarGeometry
 
 ColumnLayout {
     id: barTab
@@ -40,6 +41,15 @@ ColumnLayout {
         if (i >= 0) cur.splice(i, 1); else cur.push(ev)
         ShellState.setModule(mk, "peekOnEvents", cur)
     }
+    readonly property var topMetrics: BarGeometry.metrics(ctx.bar(), false, ShellState.screenProfile(ctx.screenNow?.name || ""), ShellState.barInFrame("top"))
+    readonly property var bottomMetrics: BarGeometry.metrics(bottomConfig, true, {}, ShellState.barInFrame("bottom"))
+    readonly property var bottomConfig: ShellState.bar("bottom")
+    readonly property bool bottomVisible: bottomConfig.enabled !== false && (bottomConfig.mode || "off") !== "off"
+    function setBottomMode(mode) {
+        const apply = () => ShellState.set("layout", "bars.bottom", Object.assign({}, bottomConfig, { mode, enabled: mode !== "off" }))
+        if (mode === "off" && ctx.bar().enabled === false) ctx.risky("Both bars will be hidden", apply)
+        else apply()
+    }
     readonly property var activeMods: {
         const b = barTab.ctx.bar()
         const out = []
@@ -71,6 +81,11 @@ ColumnLayout {
         const arr = (barTab.ctx.bar()[sec] || []).filter(x => x !== k)
         barTab.ctx.setBar(sec, arr)
     }
+    function splitModule(key, patch) {
+        if (patch.split && ["pill", "notch", "full"].includes(ctx.bar().shape))
+            ctx.setBar("shape", "islands")
+        ShellState.setModuleMany(key, patch)
+    }
     function moveModSection(k, fromSec, toSec) {
         if (fromSec === toSec) return
         const L = ShellState.clone(ShellState.layout)
@@ -89,41 +104,43 @@ ColumnLayout {
     // ── 1. TOP BAR TOPOLOGY & EDGE ──
     CustomizerCard {
         title: "TOP BAR TOPOLOGY & EDGE"
-        badge: (barTab.ctx.bar().shape || "islands").toUpperCase()
-        CustomizerLabel { text: "FRAME MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        description: "Choose one continuous bar or separate islands. Use Frames → Viewport Bezel to change how the bar joins the bezel."
+        badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
+        CustomizerLabel { text: "BAR SHAPE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "frameless", t: "RAW" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
-            current: barTab.ctx.bar().shape
+            current: barTab.topMetrics.shape
             onChose: v => {
                 if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
                     barTab.ctx.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
                 barTab.ctx.setBar("shape", v)
             }
         }
-        CustomizerLabel { text: "EDGE ATTACHMENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
+            enabled: !ShellState.barInFrame("top")
             options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-            current: barTab.ctx.bar().attach || (barTab.ctx.bar().shape === "full" ? "flush" : "floating")
+            current: barTab.topMetrics.attach
             onChose: v => barTab.ctx.setBar("attach", v)
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "HEIGHT"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().height || 30; onMoved: v => barTab.ctx.setBar("height", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "OUTER GAP"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "SPLIT GAP"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "HEIGHT"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "OUTER GAP"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "SPLIT GAP"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 10
             TacticalToggle {
                 label: "TOP VISIBLE"; checked: barTab.ctx.bar().enabled !== false
                 onToggled: on => {
-                    const botOff = (ShellState.bar("bottom").mode || "off") === "off"
+                    const botOff = !barTab.bottomVisible
                     if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))
                     else barTab.ctx.setBar("enabled", on)
                 }
             }
             TacticalToggle {
-                label: "EXCLUSIVE"; checked: barTab.ctx.bar().exclusiveZone !== false
+                label: "RESERVE EDGE"; enabled: !ShellState.barInFrame("top"); checked: barTab.ctx.bar().exclusiveZone !== false
                 onToggled: on => on ? barTab.ctx.setBar("exclusiveZone", true) : barTab.ctx.risky("Exclusive zone disabled", () => barTab.ctx.setBar("exclusiveZone", false))
             }
         }
@@ -132,28 +149,26 @@ ColumnLayout {
     // ── 2. BOTTOM BAR (DUAL-EDGE) ──
     CustomizerCard {
         title: "BOTTOM BAR (DUAL-EDGE)"
-        badge: (ShellState.bar("bottom").mode || "off").toUpperCase()
+        description: "Ruler shows a thin calibration strip. Islands separate groups, Dock fills the edge, and Notch adds a bay."
+        badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
         CustomizerPicker {
             options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
-            current: ShellState.bar("bottom").mode || "off"
-            onChose: v => {
-                if (v === "off" && barTab.ctx.bar().enabled === false)
-                    barTab.ctx.risky("Both top & bottom bars disabled", () => ShellState.set("layout", "bars.bottom.mode", "off"))
-                else ShellState.set("layout", "bars.bottom.mode", v)
-            }
+            current: barTab.bottomVisible ? barTab.bottomConfig.mode : "off"
+            onChose: v => barTab.setBottomMode(v)
         }
         CustomizerPicker {
-            visible: (ShellState.bar("bottom").mode || "off") !== "off" && (ShellState.bar("bottom").mode || "off") !== "ruler"
+            visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
+            enabled: !ShellState.barInFrame("bottom")
             options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-            current: ShellState.bar("bottom").attach || "flush"
+            current: barTab.bottomMetrics.attach
             onChose: v => ShellState.set("layout", "bars.bottom.attach", v)
         }
         RowLayout {
-            visible: (ShellState.bar("bottom").mode || "off") !== "off"
+            visible: barTab.bottomVisible
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "HEIGHT"; from: 18; to: 46; step: 1; unit: "px"; displayScale: 1
-                               value: Number(ShellState.bar("bottom").height) || 22; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "OUTER GAP"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "HEIGHT"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
+                               value: barTab.bottomMetrics.height; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "OUTER GAP"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6; onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v) }
         }
     }

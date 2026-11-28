@@ -53,6 +53,17 @@ Module {
     property real slideFrac: isOpen && !isShelf ? 1.0 : 0.0
     Behavior on slideFrac { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
 
+    function togglePin() {
+        if (Ui.editMode || childModules.length === 0) return
+        if (pinned) {
+            pinned = false
+            hoverOpen = false
+            closeTimer.stop()
+        } else {
+            pinned = true
+        }
+    }
+
     onPointerInsideChanged: {
         if (Ui.editMode) return
         if (trigger === "hover" || trigger === "hover+click") {
@@ -203,14 +214,21 @@ Module {
             implicitWidth: chipRow.implicitWidth + 8
             width: implicitWidth
             height: 20
+            activeFocusOnTab: !Ui.editMode && exp.childModules.length > 0
+            Accessible.role: Accessible.Button
+            Accessible.name: exp.isOpen ? "Collapse expander" : "Open expander"
+            Accessible.description: exp.childModules.length + " modules"
+            Accessible.onPressAction: exp.togglePin()
+            Keys.onSpacePressed: exp.togglePin()
+            Keys.onReturnPressed: exp.togglePin()
 
             Rectangle {
                 anchors.fill: parent
                 color: exp.pinned
                     ? Qt.rgba(exp.accentColor.r, exp.accentColor.g, exp.accentColor.b, 0.16)
                     : (toggleHover.hovered || exp.isOpen ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.7) : "transparent")
-                border.width: (exp.pinned || toggleHover.hovered) ? 1 : 0
-                border.color: exp.pinned ? exp.accentColor : Theme.hairline
+                border.width: (toggleChip.activeFocus || exp.pinned || toggleHover.hovered) ? 1 : 0
+                border.color: toggleChip.activeFocus ? Theme.text : exp.pinned ? exp.accentColor : Theme.hairline
             }
 
             Row {
@@ -225,24 +243,22 @@ Module {
                 }
                 BarLabel {
                     text: exp.glyphText()
-                    textRole: exp.textRole
-                    role: exp.isOpen ? "accent" : "primary"
-                    accentColor: exp.accentColor
+                    baseColor: exp.isOpen ? exp.accentColor : Theme.text
+                    strong: exp.isOpen
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 BarLabel {
                     visible: exp.showCount && !exp.isOpen && exp.glyphMode !== "count" && exp.childModules.length > 0
                     text: "+" + exp.childModules.length
-                    textRole: exp.textRole
-                    role: "muted"
-                    accentColor: exp.accentColor
+                    baseColor: Theme.muted
+                    ignoreTextOverride: true
                     font.pixelSize: Theme.sizeXs
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 BarLabel {
                     visible: exp.childModules.length === 0
                     text: "0"
-                    role: "muted"
+                    baseColor: Theme.muted
                     font.pixelSize: Theme.sizeXs
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -255,16 +271,7 @@ Module {
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: mouse => {
-                    if (exp.childModules.length === 0) return
-                    if (mouse.button === Qt.MiddleButton || exp.trigger === "click" || exp.trigger === "hover+click" || exp.trigger === "hover") {
-                        if (exp.pinned) {
-                            exp.pinned = false
-                            exp.hoverOpen = false
-                            closeTimer.stop()
-                        } else {
-                            exp.pinned = true
-                        }
-                    }
+                    if (mouse.button === Qt.MiddleButton || exp.trigger !== "event") exp.togglePin()
                 }
             }
         }

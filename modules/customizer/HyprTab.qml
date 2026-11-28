@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Hyprland
 import qs.services
 import qs.components
 
@@ -20,25 +21,42 @@ ColumnLayout {
     readonly property var de: h.decoration || ({})
     readonly property var an: h.animations || ({})
     readonly property var wl: h.workspaceLayouts || ({})
+    readonly property var workspaceIds: {
+        const ids = [1, 2, 3, 4, 5, 6]
+        for (const ws of Hyprland.workspaces.values) if (ws.id > 0) ids.push(ws.id)
+        for (const key of Object.keys(wl)) if (Number(key) > 0) ids.push(Number(key))
+        return Array.from(new Set(ids)).sort((a, b) => a - b)
+    }
+    readonly property string liveLayout: Hypr.focusedLayout
 
     // ── 1. LAYOUT ENGINE & SCROLLING DISPATCHERS ──
     CustomizerCard {
         title: "LAYOUT ENGINE"
+        description: "Choose the default tiling layout. The scrolling buttons act on the current workspace and focused column."
         badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" // " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
 
         CustomizerPicker {
             options: [ { v: "scrolling", t: "SCROLLING" }, { v: "dwindle", t: "DWINDLE" }, { v: "master", t: "MASTER" } ]
+            enabled: !Hypr.layoutApplying
             current: tab.h.layout || "dwindle"
             onChose: v => Hypr.setHyprOption("layout", v)
         }
 
         CustomizerLabel {
-            visible: (tab.h.layout || "dwindle") === "scrolling"
-            text: "LIVE SCROLLING ACTIONS (LAYOUTMSG)"
+            visible: Hypr.layoutFeedback.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: Hypr.layoutFeedback + (tab.liveLayout !== tab.h.layout ? " · Focused workspace uses " + tab.liveLayout : "")
+            color: Theme.textSecondary
+        }
+
+        CustomizerLabel {
+            visible: tab.liveLayout === "scrolling"
+            text: "ACTIONS FOR THE FOCUSED SCROLLING WORKSPACE"
             color: Theme.muted; font.pixelSize: Theme.sizeXs
         }
         GridLayout {
-            visible: (tab.h.layout || "dwindle") === "scrolling"
+            visible: tab.liveLayout === "scrolling"
             Layout.fillWidth: true; columns: 4; rowSpacing: 3; columnSpacing: 3
             CustomizerChoice { text: "COL +"; onPicked: Hypr.layoutMsg("colresize +conf") }
             CustomizerChoice { text: "COL −"; onPicked: Hypr.layoutMsg("colresize -conf") }
@@ -54,6 +72,7 @@ ColumnLayout {
     // ── 2. SCROLLING TAPE CONTROLS ──
     CustomizerCard {
         title: "SCROLLING TAPE"
+        description: "Column width sets the starting size. Focus fit controls how the next column comes into view; the step widths are used by COL + and COL −."
         badge: (tab.sc.direction || "right").toUpperCase() + " · " + Math.round((Number(tab.sc.column_width) || 0.65) * 100) + "%"
         open: (tab.h.layout || "dwindle") === "scrolling"
 
@@ -63,7 +82,7 @@ ColumnLayout {
             current: tab.sc.direction || "right"
             onChose: v => Hypr.setHyprOption("scrolling.direction", v)
         }
-        ParametricSlider {
+        CustomizerSlider {
             Layout.fillWidth: true; label: "COLUMN WIDTH"; from: 0.25; to: 1.0; step: 0.05
             value: tab.sc.column_width !== undefined ? Number(tab.sc.column_width) : 0.65
             onMoved: v => Hypr.setHyprOption("scrolling.column_width", Math.round(v * 100) / 100)
@@ -94,15 +113,16 @@ ColumnLayout {
     // ── 3. DWINDLE & MASTER ──
     CustomizerCard {
         title: "DWINDLE & MASTER"
+        description: "Preserve Split keeps Dwindle’s split direction. The master share and position apply to Master workspaces."
         badge: "MFACT " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
         open: false
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { label: "PRESERVE SPLIT"; checked: tab.dw.preserve_split !== false; onToggled: on => Hypr.setHyprOption("dwindle.preserve_split", on) }
-            CustomizerChoice { text: "ROTATE SPLIT"; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
+            CustomizerChoice { text: "ROTATE SPLIT"; hint: "Toggle the current Dwindle split between horizontal and vertical"; enabled: tab.liveLayout === "dwindle" && tab.dw.preserve_split !== false; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
         }
-        ParametricSlider {
+        CustomizerSlider {
             Layout.fillWidth: true; label: "MASTER MFACT"; from: 0.30; to: 0.70; step: 0.01
             value: tab.ma.mfact !== undefined ? Number(tab.ma.mfact) : 0.55
             onMoved: v => Hypr.setHyprOption("master.mfact", Math.round(v * 100) / 100)
@@ -117,50 +137,51 @@ ColumnLayout {
     // ── 4. COMPOSITOR FX, BLUR & ANIMATIONS ──
     CustomizerCard {
         title: "COMPOSITOR FX & ANIMATIONS"
+        description: "Inner gaps separate tiled windows. The bezel or docked HUD manages outer gaps when active. Blur, dimming, and speed controls follow their corresponding toggles."
         badge: (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "GAPS IN"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
-                               value: tab.de.gaps_in !== undefined ? Number(tab.de.gaps_in) : 6
+            CustomizerSlider { Layout.fillWidth: true; label: "GAPS IN"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+                               value: Hypr.edgeValue(Hypr.decorationValue("gaps_in", 6), "top")
                                onMoved: v => Hypr.setHyprOption("decoration.gaps_in", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "GAPS OUT"; from: 0; to: 48; step: 1; unit: "px"; displayScale: 1
-                               value: tab.de.gaps_out !== undefined ? Number(tab.de.gaps_out) : 12
+            CustomizerSlider { Layout.fillWidth: true; label: "GAPS OUT"; enabled: !Hypr.perimeterManaged; from: 0; to: 48; step: 1; unit: "px"; displayScale: 1
+                               value: Hypr.baselineGaps
                                onMoved: v => Hypr.setHyprOption("decoration.gaps_out", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "ROUNDING"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                               value: tab.de.rounding !== undefined ? Number(tab.de.rounding) : 4
+            CustomizerSlider { Layout.fillWidth: true; label: "ROUNDING"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                               value: Number(Hypr.decorationValue("rounding", 4))
                                onMoved: v => Hypr.setHyprOption("decoration.rounding", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "BORDER"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
-                               value: tab.de.border_size !== undefined ? Number(tab.de.border_size) : 1
+            CustomizerSlider { Layout.fillWidth: true; label: "BORDER"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
+                               value: Number(Hypr.decorationValue("border_size", 1))
                                onMoved: v => Hypr.setHyprOption("decoration.border_size", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "BLUR SIZE"; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "BLUR SIZE"; enabled: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
                                value: tab.de.blur_size !== undefined ? Number(tab.de.blur_size) : 6
                                onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "BLUR PASSES"; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "BLUR PASSES"; enabled: Hypr.blurEnabled; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
                                value: tab.de.blur_passes !== undefined ? Number(tab.de.blur_passes) : 2
                                onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "ACTIVE OPAC"; from: 0.6; to: 1.0; step: 0.02
+            CustomizerSlider { Layout.fillWidth: true; label: "ACTIVE OPAC"; from: 0.6; to: 1.0; step: 0.02
                                value: tab.de.active_opacity !== undefined ? Number(tab.de.active_opacity) : 1.0
                                onMoved: v => Hypr.setHyprOption("decoration.active_opacity", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "INACT OPAC"; from: 0.5; to: 1.0; step: 0.02
+            CustomizerSlider { Layout.fillWidth: true; label: "INACT OPAC"; from: 0.5; to: 1.0; step: 0.02
                                value: tab.de.inactive_opacity !== undefined ? Number(tab.de.inactive_opacity) : 0.94
                                onMoved: v => Hypr.setHyprOption("decoration.inactive_opacity", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            ParametricSlider { Layout.fillWidth: true; label: "DIM STRENGTH"; from: 0; to: 0.5; step: 0.02
+            CustomizerSlider { Layout.fillWidth: true; label: "DIM STRENGTH"; enabled: tab.de.dim_inactive === true; from: 0; to: 0.5; step: 0.02
                                value: tab.de.dim_strength !== undefined ? Number(tab.de.dim_strength) : 0.12
                                onMoved: v => Hypr.setHyprOption("decoration.dim_strength", v) }
-            ParametricSlider { Layout.fillWidth: true; label: "ANIM SPEED"; from: 0.3; to: 2.0; step: 0.1; unit: "x"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "ANIM SPEED"; enabled: tab.an.enabled !== false; from: 0.3; to: 2.0; step: 0.1; unit: "x"; displayScale: 1
                                value: tab.an.speed !== undefined ? Number(tab.an.speed) : 1.0
                                onMoved: v => Hypr.setHyprOption("animations.speed", v) }
         }
@@ -183,21 +204,22 @@ ColumnLayout {
     // ── 5. PER-WORKSPACE LAYOUT RULES ──
     CustomizerCard {
         title: "PER-WORKSPACE LAYOUTS"
+        description: "Override the default tiling layout for a workspace. Default removes the override."
         badge: Object.keys(tab.wl).length + " RULES"
         open: false
 
         Repeater {
-            model: [1, 2, 3, 4, 5, 6]
+            model: tab.workspaceIds
             RowLayout {
                 id: wsRow
                 required property int modelData
                 readonly property string cur: tab.wl[String(modelData)] || "default"
                 Layout.fillWidth: true; spacing: 4
-                CustomizerLabel { text: "WS 0" + wsRow.modelData; color: wsRow.cur === "default" ? Theme.muted : Theme.signal; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 44 }
-                CustomizerChoice { text: "DEF"; active: wsRow.cur === "default"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
-                CustomizerChoice { text: "SCR"; active: wsRow.cur === "scrolling"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
-                CustomizerChoice { text: "DWN"; active: wsRow.cur === "dwindle"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }
-                CustomizerChoice { text: "MST"; active: wsRow.cur === "master"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "master") }
+                CustomizerLabel { text: "WS " + String(wsRow.modelData).padStart(2, "0"); color: wsRow.cur === "default" ? Theme.muted : Theme.signal; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 44 }
+                CustomizerChoice { text: "DEFAULT"; active: wsRow.cur === "default"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
+                CustomizerChoice { text: "SCROLL"; active: wsRow.cur === "scrolling"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
+                CustomizerChoice { text: "DWINDLE"; active: wsRow.cur === "dwindle"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }
+                CustomizerChoice { text: "MASTER"; active: wsRow.cur === "master"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "master") }
             }
         }
     }

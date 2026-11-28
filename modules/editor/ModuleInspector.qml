@@ -100,7 +100,7 @@ PanelWindow {
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 3
-                            EditorLabel { text: "ATTACH"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
+                            EditorLabel { text: "EDGE"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
                             Repeater {
                                 model: [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
                                 EditorChip {

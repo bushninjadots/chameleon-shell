@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-
+import "./hypr"
 // Hypr — full Hyprland .lua (0.55+/0.57+) & classic hyprlang configuration engine.
 Singleton {
     id: root
@@ -15,12 +15,10 @@ Singleton {
     property bool lua: false
     property bool _backendReady: false
     property bool blurEnabled: true
-
     readonly property var cfg: ShellState.hypr || ShellState.defaultHypr
     readonly property string currentLayout: (cfg && cfg.layout) || "dwindle"
     readonly property real columnWidth: Number((cfg && cfg.scrolling && cfg.scrolling.column_width) || 0.65)
     readonly property real masterMfact: Number((cfg && cfg.master && cfg.master.mfact) || 0.55)
-
     FileView {
         path: Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"
         printErrors: false
@@ -44,7 +42,6 @@ Singleton {
         }
         return "nil"
     }
-
     // Perimeter gap writes use gapSync. Keep the normal IPC path for other options.
     function setOptions(opts) {
         if (!opts) return
@@ -83,7 +80,6 @@ Singleton {
     Process { id: rules }
     function readBlur() { readLiveState() }
     function readLiveState() { liveQuery.running = true }
-
     Process {
         id: liveQuery
         command: [root.toolDir + "/hypr-query.sh", "state"]
@@ -119,15 +115,23 @@ Singleton {
         blurEnabled = !!on
         setHyprOption("decoration.blur_enabled", blurEnabled)
     }
+    readonly property string focusedLayout: (cfg.workspaceLayouts || {})[String(Hyprland.focusedWorkspace?.id ?? "")] || currentLayout
+    readonly property alias layoutApplying: layoutRequest.applying
+    readonly property alias layoutFeedback: layoutRequest.feedback
+    LayoutRequest {
+        id: layoutRequest
+        lua: root.lua
+        onAccepted: layout => { ShellState.set("hypr", "layout", layout); if (root.perimeterOverrides["general:layout"] !== undefined) root.persist({ "general:layout": undefined }); else runtimeWriteTimer.restart() }
+    }
     function setHyprOption(path, value) {
+        if (path === "layout") { layoutRequest.apply(String(value)); return }
         ShellState.set("hypr", path, value)
         const live = {}
-        if (path === "layout") live["general:layout"] = value
-        else if (path === "scrolling.direction") live["scrolling:direction"] = value
+        if (path === "scrolling.direction") live["scrolling:direction"] = value
         else if (path === "scrolling.column_width") live["scrolling:column_width"] = Number(value)
         else if (path === "scrolling.fullscreen_on_one_column") live["scrolling:fullscreen_on_one_column"] = !!value
         else if (path === "scrolling.focus_fit_method") live["scrolling:focus_fit_method"] = Number(value)
-        else if (path === "scrolling.follow_focus") live["scrolling:follow_focus"] = value ? 1 : 0
+        else if (path === "scrolling.follow_focus") live["scrolling:follow_focus"] = !!value
         else if (path === "scrolling.wrap_focus") live["scrolling:wrap_focus"] = !!value
         else if (path === "scrolling.explicit_column_widths") live["scrolling:explicit_column_widths"] = String(value)
         else if (path === "dwindle.preserve_split") live["dwindle:preserve_split"] = !!value
@@ -137,6 +141,7 @@ Singleton {
         else if (path === "decoration.gaps_out") syncBezelGaps()
         else if (path === "decoration.border_size") live["general:border_size"] = Math.round(Number(value))
         else if (path === "decoration.rounding") live["decoration:rounding"] = Math.round(Number(value))
+        else if (path === "decoration.rounding_power") live["decoration:rounding_power"] = Number(value)
         else if (path === "decoration.active_opacity") live["decoration:active_opacity"] = Number(value)
         else if (path === "decoration.inactive_opacity") live["decoration:inactive_opacity"] = Number(value)
         else if (path === "decoration.dim_inactive") live["decoration:dim_inactive"] = !!value
@@ -147,9 +152,12 @@ Singleton {
         else if (path === "decoration.shadow_enabled") live["decoration:shadow:enabled"] = !!value
         else if (path === "animations.enabled") live["animations:enabled"] = !!value
         else if (path === "vrr") live["misc:vrr"] = Math.round(Number(value))
-
+        if (path === "decoration.gaps_out") live["general:gaps_out"] = undefined
+        const cleared = {}
+        for (const key of Object.keys(live)) if (Object.prototype.hasOwnProperty.call(perimeterOverrides, key)) cleared[key] = undefined
+        if (Object.keys(cleared).length) persist(cleared)
         if (Object.keys(live).length > 0) setOptions(live)
-        if (path === "animations.speed") {
+        if (path === "animations.speed" && (cfg.animations || {}).enabled !== false) {
             const sp = Math.max(0.3, Math.min(2.0, Number(value) || 1.0))
             const dur = Math.max(1, Math.round(5 / sp))
             if (lua) Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.animation, \"global\", true, " + dur + ", \"default\")"])
@@ -157,7 +165,6 @@ Singleton {
         }
         runtimeWriteTimer.restart()
     }
-
     function setWorkspaceLayout(wsNum, mode) {
         const ws = String(wsNum)
         const h = ShellState.clone(ShellState.hypr || ShellState.defaultHypr)
@@ -167,7 +174,6 @@ Singleton {
         h.workspaceLayouts = wl
         ShellState.hypr = h
         ShellState.scheduleSave("hypr")
-
         if (mode && mode !== "default") {
             if (lua) {
                 Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.workspace_rule, { workspace = " + JSON.stringify(ws) + ", layout = " + JSON.stringify(mode) + " })"])
@@ -175,7 +181,8 @@ Singleton {
                 Quickshell.execDetached(["hyprctl", "keyword", "workspace", ws + ", layout:" + mode])
             }
         }
-        runtimeWriteTimer.restart()
+        if (!mode || mode === "default") refreshRuntime()
+        else runtimeWriteTimer.restart()
     }
     function cycleLayout() {
         const order = ["scrolling", "dwindle", "master"]
@@ -183,14 +190,22 @@ Singleton {
         const next = order[(idx + 1) % order.length]
         setHyprOption("layout", next)
     }
-
     function layoutMsg(msg) {
         if (!msg) return
-        Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
+        Quickshell.execDetached(lua ? ["hyprctl", "eval", "hl.dispatch(hl.dsp.layout(" + JSON.stringify(String(msg)) + "))"]
+            : ["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
-
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
     readonly property var decoration: cfg.decoration || {}
+    function decorationValue(name, fallback) {
+        const path = (["gaps_in", "gaps_out", "border_size"].includes(name) ? "general:" : "decoration:") + name
+        return perimeterOverrides[path] ?? decoration[name] ?? fallback
+    }
+    property bool _reloadAfterSave: false
+    function refreshRuntime() {
+        if (lua) { _reloadAfterSave = true; runtimeWriteTimer.restart() }
+        else Quickshell.execDetached(["hyprctl", "reload"])
+    }
     readonly property bool perimeterManaged: ShellState.bezelWidth > 0 || hudPerimeter
     property bool hudPerimeter: false
     property string _appliedGapsKey: ""
@@ -200,7 +215,6 @@ Singleton {
     readonly property var effectiveGaps: perimeterGaps()
     readonly property string gapKey: ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
     onGapKeyChanged: syncBezelGaps()
-
     function cssValue(value) {
         return typeof value === "object" ? [value.top, value.right, value.bottom, value.left].join(" ") : value
     }
@@ -210,7 +224,6 @@ Singleton {
         const index = { top: 0, right: 1, bottom: 2, left: 3 }[edge]
         return Math.max(0, parts[index] ?? parts[index % 2] ?? parts[0] ?? 0) || 0
     }
-
     // Global gaps_out must clear the least-protected screen and workspace.
     function bezelGaps() {
         const sw = ShellState
@@ -261,7 +274,6 @@ Singleton {
         const a = alphaOverride !== undefined ? alphaOverride : c.a
         return "rgba(" + hex2(c.r) + hex2(c.g) + hex2(c.b) + hex2(a) + ")"
     }
-
     function persist(opts) {
         const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
         for (const k in opts) {
@@ -271,13 +283,11 @@ Singleton {
         ShellState.set("geometry", "hyprPersist", cur)
         runtimeWriteTimer.restart()
     }
-
     Timer {
         id: runtimeWriteTimer
-        interval: 180
+        interval: ShellState.saveDebounceMs
         onTriggered: root.writeRuntimeLua()
     }
-
     function writeRuntimeLua() {
         if (!lua || !ShellState.bezelGapsReady) return
         const h = ShellState.hypr || ShellState.defaultHypr
@@ -286,7 +296,6 @@ Singleton {
         const ma = h.master || {}
         const de = h.decoration || {}
         const an = h.animations || {}
-
         const tree = {
             general: {
                 layout: h.layout || "dwindle",
@@ -298,7 +307,7 @@ Singleton {
                 column_width: Number(sc.column_width) || 0.65,
                 fullscreen_on_one_column: sc.fullscreen_on_one_column !== false,
                 focus_fit_method: sc.focus_fit_method !== undefined ? Number(sc.focus_fit_method) : 0,
-                follow_focus: sc.follow_focus !== false ? 1 : 0,
+                follow_focus: sc.follow_focus !== false,
                 wrap_focus: sc.wrap_focus !== false,
                 explicit_column_widths: sc.explicit_column_widths || "0.333, 0.5, 0.667, 1.0"
             },
@@ -311,6 +320,7 @@ Singleton {
             },
             decoration: {
                 rounding: de.rounding !== undefined ? Math.round(Number(de.rounding)) : 4,
+                rounding_power: de.rounding_power ?? 2,
                 active_opacity: de.active_opacity !== undefined ? Number(de.active_opacity) : 1.0,
                 inactive_opacity: de.inactive_opacity !== undefined ? Number(de.inactive_opacity) : 0.94,
                 dim_inactive: Boolean(de.dim_inactive),
@@ -331,50 +341,44 @@ Singleton {
                 vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0
             }
         }
-
         const extra = (ShellState.geometry || {}).hyprPersist || {}
         for (const k in extra) {
             const parts = k.split(":"); let o = tree
             for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
             o[parts[parts.length - 1]] = extra[k]
         }
-
         tree.general.gaps_out = effectiveGaps
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
             "-- Loaded last by hyprland.lua; delete this file to drop all Chameleon overrides.",
             "pcall(hl.config, " + _toLua(tree) + ")"
         ]
-
         const sp = Number(an.speed) || 1.0
-        if (Math.abs(sp - 1.0) > 0.04) {
+        if (Math.abs(sp - 1.0) > 0.04 && an.enabled !== false) {
             const dur = Math.max(1, Math.round(5 / Math.max(0.3, Math.min(2.0, sp))))
             lines.push('pcall(hl.animation, "global", true, ' + dur + ', "default")')
         }
-
         const wl = h.workspaceLayouts || {}
         for (const ws in wl) {
             if (wl[ws] && wl[ws] !== "default") {
                 lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
             }
         }
-
         runtimeFile.setText(lines.join("\n") + "\n")
     }
-
-    FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false }
+    FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false
+        onSaved: if (root._reloadAfterSave) { root._reloadAfterSave = false; Quickshell.execDetached(["hyprctl", "reload"]) }
+    }
     function focusWorkspace(w) {
         if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")
         else Hyprland.dispatch("workspace " + w)
     }
-
     property int windowUsers: 0
     readonly property bool windowsWanted: windowUsers > 0
     onWindowsWantedChanged: if (windowsWanted) refreshWindows()
     function refreshWindows() {
         if (windowsWanted && !winQueryProc.running) winQueryProc.running = true
     }
-
     Process {
         id: winQueryProc
         command: [root.toolDir + "/hypr-query.sh", "windows"]
@@ -397,13 +401,11 @@ Singleton {
             }
         }
     }
-
     Timer {
         id: winDebounce
         interval: 40
         onTriggered: root.refreshWindows()
     }
-
     Connections {
         target: Hyprland
         function onRawEvent(e) {
@@ -415,5 +417,4 @@ Singleton {
             }
         }
     }
-
 }

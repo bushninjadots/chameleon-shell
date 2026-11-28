@@ -17,17 +17,43 @@ Item {
     property int segments: 40
     property bool rainbow: false                  // hue track (concept 03)
     property bool showHeader: label.length > 0
+    property bool wheelRequiresControl: false
     signal moved(real value)
+
+    activeFocusOnTab: enabled
+    Accessible.role: Accessible.Slider
+    Accessible.name: label
+    Accessible.description: displayValue
+    Accessible.onIncreaseAction: adjust(1)
+    Accessible.onDecreaseAction: adjust(-1)
+    Keys.onLeftPressed: adjust(-1)
+    Keys.onRightPressed: adjust(1)
+    Keys.onDownPressed: adjust(-1)
+    Keys.onUpPressed: adjust(1)
+    Keys.onPressed: e => {
+        if (e.key !== Qt.Key_Home && e.key !== Qt.Key_End) return
+        moved(e.key === Qt.Key_Home ? from : to)
+        e.accepted = true
+    }
+    opacity: enabled ? 1 : 0.5
+    readonly property string displayValue: {
+        const scaledStep = Math.abs(step * displayScale)
+        const precision = scaledStep > 0 && scaledStep < 1 ? Math.min(3, Math.ceil(-Math.log10(scaledStep))) : 0
+        return (value * displayScale).toFixed(precision) + unit
+    }
 
     readonly property real frac: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
     implicitWidth: 120                            // a floor, not a size: rows stretch it (Layout.fillWidth)
     implicitHeight: (showHeader ? 15 : 0) + 10
 
+    function commit(next) {
+        const rounded = step > 0 ? from + Math.round((next - from) / step) * step : next
+        moved(Math.max(from, Math.min(to, Number(rounded.toFixed(8)))))
+    }
+    function adjust(dir) { commit(value + dir * (step > 0 ? step : (to - from) / 50)) }
     function setFromX(x) {
-        const f = Math.max(0, Math.min(1, (x - track.x) / track.width))
-        let v = from + f * (to - from)
-        if (step > 0) v = Math.round(v / step) * step
-        root.moved(Math.max(from, Math.min(to, v)))
+        if (track.width <= 0) return
+        commit(from + Math.max(0, Math.min(1, x / track.width)) * (to - from))
     }
 
     Item {
@@ -35,16 +61,19 @@ Item {
         visible: root.showHeader
         width: parent.width; height: 13
         Text {
+            width: Math.max(0, header.width - readout.width - 4)
+            elide: Text.ElideRight
             text: root.label.toUpperCase()
             color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter
         }
         Rectangle {
+            id: readout
             anchors.right: parent.right; height: 13; width: badge.implicitWidth + 8
             color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.6)
             Text {
                 id: badge; anchors.centerIn: parent
-                text: Math.round(root.value * root.displayScale) + root.unit
+                text: root.displayValue
                 color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
@@ -55,7 +84,7 @@ Item {
         id: track
         y: root.showHeader ? 17 : 2
         width: parent.width; height: 6
-        Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
+        Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: root.activeFocus ? Theme.text : Theme.hairline }
         // segments
         Rectangle {
             visible: root.rainbow
@@ -71,7 +100,7 @@ Item {
             visible: !root.striped && !root.rainbow
             x: 1; y: 1; width: parent.width - 2; height: parent.height - 2
             spacing: 1
-            readonly property real segW: root.segments > 0 ? (width - (root.segments - 1) * spacing) / root.segments : 0
+            readonly property real segW: root.segments > 0 ? Math.max(0, (width - (root.segments - 1) * spacing) / root.segments) : 0
             Repeater {
                 model: root.segments
                 Rectangle {
@@ -102,10 +131,11 @@ Item {
     MouseArea {
         anchors.fill: track; anchors.margins: -6
         cursorShape: Qt.PointingHandCursor
-        onPressed: e => root.setFromX(e.x + track.x - 6)
-        onPositionChanged: e => { if (pressed) root.setFromX(e.x + track.x - 6) }
+        onPressed: e => { root.forceActiveFocus(Qt.MouseFocusReason); root.setFromX(e.x - 6) }
+        onPositionChanged: e => { if (pressed) root.setFromX(e.x - 6) }
     }
     WheelHandler {
-        onWheel: e => root.moved(Math.max(root.from, Math.min(root.to, root.value + (e.angleDelta.y > 0 ? 1 : -1) * Math.max(root.step, (root.to - root.from) / 50))))
+        acceptedModifiers: root.wheelRequiresControl ? Qt.ControlModifier : Qt.KeyboardModifierMask
+        onWheel: e => { if (e.angleDelta.y) root.adjust(e.angleDelta.y > 0 ? 1 : -1) }
     }
 }
