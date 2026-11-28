@@ -197,6 +197,26 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
 
+    // Sync INIR ScreenBezelLayer thickness with Hyprland gaps_out so tiled windows never hide behind the outer frame.
+    function syncBezelGaps(bezelPx) {
+        const bw = Math.max(0, Math.round(Number(bezelPx) || 0))
+        if (bw > 0) {
+            const baseG = Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12)
+            const g = {
+                top: Math.max(baseG, bw + 4),
+                right: Math.max(baseG, bw + 6),
+                bottom: Math.max(baseG, bw + 6),
+                left: Math.max(baseG, bw + 6)
+            }
+            setOptions({ "general:gaps_out": g })
+            persist({ "general:gaps_out": g })
+        } else {
+            const baseG = Number((cfg && cfg.decoration && cfg.decoration.gaps_out) || 12)
+            setOptions({ "general:gaps_out": baseG })
+            persist({ "general:gaps_out": undefined })
+        }
+    }
+
     // MAX HUD / docked-perimeter: windows stop short of the side rails / bottom strip.
     property var savedGaps: null
     function hudGaps(on) {

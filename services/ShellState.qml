@@ -59,7 +59,21 @@ Singleton {
             frameTabStyle: "clipped",       // clipped | minimal | pill
             showFrameCoords: true
         },
-        hudLayout: "overlay"                // overlay | docked-perimeter
+        hudLayout: "overlay",               // overlay | docked-perimeter
+        bezel: {
+            enabled: false,
+            mode: "off",                    // off | hairline | solid | cockpit
+            width: 10,                      // 0..24 px
+            innerRadius: 10,                // 0..28 px
+            innerChamfer: 0,                // 0..28 px
+            vernierTicks: true
+        },
+        cornerArc: {
+            enabled: true,
+            corner: "bottom-right",         // bottom-right | bottom-left | top-right | top-left
+            mode: "hover-peek",             // docked | hover-peek | pinned
+            defaultFace: "composite"        // composite | chrono | vinyl | calendar | notifications
+        }
     })
     readonly property var defaultLayout: ({
         bars: {
@@ -139,7 +153,8 @@ Singleton {
             }
         },
         moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
-        screenProfiles: {}             // { "DP-1": { barShape: "islands", decals: false, hudEnabled: false } }
+        screenProfiles: {},            // { "DP-1": { barShape: "islands", decals: false, hudEnabled: false } }
+        weather: { city: "TARRAGONA", lat: 41.1189, lon: 1.2445 }
     })
     readonly property var defaultDecals: ({
         showGrid: true,

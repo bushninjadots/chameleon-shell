@@ -105,6 +105,49 @@ ColumnLayout {
         }
     }
 
+    // ── 1b. KINETIC CORNER QUARTER-ARC INSTRUMENT (CHAM-21) ──
+    CustomizerCard {
+        id: arcCard
+        title: "KINETIC CORNER ARC (CHAM-21)"
+        badge: ((arcCard.ac.enabled === true) ? (arcCard.ac.mode || "hover-peek") : "off").toUpperCase()
+        readonly property var ac: (ShellState.geometry && ShellState.geometry.cornerArc) || ({})
+
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            TacticalToggle {
+                label: "CORNER ARC ACTIVE"
+                checked: arcCard.ac.enabled === true
+                onToggled: on => ShellState.set("geometry", "cornerArc.enabled", on)
+            }
+            CustomizerChoice {
+                text: "↺ WEATHER"
+                Layout.fillWidth: false; implicitWidth: 84
+                onPicked: WeatherService.refresh(true)
+            }
+        }
+        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "CORNER ANCHOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerPicker {
+            visible: arcCard.ac.enabled === true
+            options: [ { v: "bottom-right", t: "BOT-RIGHT" }, { v: "bottom-left", t: "BOT-LEFT" }, { v: "top-right", t: "TOP-RIGHT" }, { v: "top-left", t: "TOP-LEFT" } ]
+            current: arcCard.ac.corner || "bottom-right"
+            onChose: v => ShellState.set("geometry", "cornerArc.corner", v)
+        }
+        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "PERSISTENCE MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerPicker {
+            visible: arcCard.ac.enabled === true
+            options: [ { v: "docked", t: "DOCKED" }, { v: "hover-peek", t: "HOVER-PEEK" }, { v: "pinned", t: "PINNED" } ]
+            current: arcCard.ac.mode || "hover-peek"
+            onChose: v => ShellState.set("geometry", "cornerArc.mode", v)
+        }
+        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "DEFAULT FACE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerPicker {
+            visible: arcCard.ac.enabled === true
+            options: [ { v: "composite", t: "COMP" }, { v: "chrono", t: "CHRONO" }, { v: "vinyl", t: "VINYL" }, { v: "calendar", t: "CAL" }, { v: "notifications", t: "NOTIF" } ]
+            current: arcCard.ac.defaultFace || "composite"
+            onChose: v => ShellState.set("geometry", "cornerArc.defaultFace", v)
+        }
+    }
+
     // ── 2. INTERCHANGEABLE DIAGONAL SECTORS ──
     CustomizerCard {
         title: "SECTOR ASSIGNMENTS"

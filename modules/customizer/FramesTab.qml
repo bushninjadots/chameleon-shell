@@ -10,6 +10,46 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 7
 
+    // ── 0. INIR-STYLE FULL-SCREEN VIEWPORT BEZEL (CHAM-21) ──
+    CustomizerCard {
+        id: bezelCard
+        title: "INIR VIEWPORT BEZEL"
+        badge: (((ShellState.geometry || {}).bezel || {}).mode || "off").toUpperCase()
+        readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
+
+        CustomizerLabel { text: "BEZEL HOUSING MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerPicker {
+            options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "HAIRLINE" }, { v: "solid", t: "SOLID" }, { v: "cockpit", t: "COCKPIT" } ]
+            current: bezelCard.bz.mode || "off"
+            onChose: v => {
+                ShellState.set("geometry", "bezel.mode", v)
+                ShellState.set("geometry", "bezel.enabled", v !== "off")
+                if (v === "hairline") ShellState.set("geometry", "bezel.width", 6)
+                else if (v === "solid") ShellState.set("geometry", "bezel.width", 12)
+                else if (v === "cockpit") ShellState.set("geometry", "bezel.width", 18)
+            }
+        }
+        RowLayout {
+            visible: (bezelCard.bz.mode || "off") !== "off"
+            Layout.fillWidth: true; spacing: 8
+            ParametricSlider { Layout.fillWidth: true; label: "WIDTH"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
+                               value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
+                               onMoved: v => ShellState.set("geometry", "bezel.width", v) }
+            ParametricSlider { Layout.fillWidth: true; label: "INNER RAD"; from: 0; to: 28; step: 1; unit: "px"; displayScale: 1
+                               value: bezelCard.bz.innerRadius !== undefined ? Number(bezelCard.bz.innerRadius) : 10
+                               onMoved: v => ShellState.set("geometry", "bezel.innerRadius", v) }
+            ParametricSlider { Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 28; step: 1; unit: "px"; displayScale: 1
+                               value: bezelCard.bz.innerChamfer !== undefined ? Number(bezelCard.bz.innerChamfer) : 0
+                               onMoved: v => ShellState.set("geometry", "bezel.innerChamfer", v) }
+        }
+        TacticalToggle {
+            visible: (bezelCard.bz.mode || "off") !== "off"
+            label: "VERNIER SIDE TICKS"
+            checked: bezelCard.bz.vernierTicks !== false
+            onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
+        }
+    }
+
     // ── 1. HYPRLAND WINDOW CORNERS & BORDERS ──
     CustomizerCard {
         title: "HYPRLAND WINDOW CORNERS & BORDERS"

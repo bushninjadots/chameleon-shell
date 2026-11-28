@@ -57,12 +57,37 @@ ShellRoot {
             screen: modelData
         }
     }
+    Variants {
+        model: Quickshell.screens
+        ScreenBezelLayer {
+            required property var modelData
+            screen: modelData
+        }
+    }
+    Variants {
+        model: Quickshell.screens
+        CornerArcWidget {
+            required property var modelData
+            screen: modelData
+        }
+    }
 
     RuntimeCustomizer {}
     // install the blur layer rule at startup (touching the Hypr singleton)
-    Component.onCompleted: { Hypr.lua; if (hudPerimeter) Qt.callLater(() => Hypr.hudGaps(true)) }
+    Component.onCompleted: {
+        Hypr.lua
+        if (hudPerimeter) Qt.callLater(() => Hypr.hudGaps(true))
+        else if (activeBezelW > 0) Qt.callLater(() => Hypr.syncBezelGaps(activeBezelW))
+    }
     readonly property bool hudPerimeter: ShellState.barValue("top", "hud") === "max" || (ShellState.geometry && ShellState.geometry.hudLayout === "docked-perimeter")
+    readonly property real activeBezelW: {
+        const b = (ShellState.geometry && ShellState.geometry.bezel) || ({})
+        if (b.enabled !== true || !b.mode || b.mode === "off") return 0
+        if (b.width !== undefined && Number(b.width) > 0) return Number(b.width)
+        return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
+    }
     onHudPerimeterChanged: Qt.callLater(() => Hypr.hudGaps(shell.hudPerimeter))
+    onActiveBezelWChanged: if (!hudPerimeter) Qt.callLater(() => Hypr.syncBezelGaps(shell.activeBezelW))
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}
