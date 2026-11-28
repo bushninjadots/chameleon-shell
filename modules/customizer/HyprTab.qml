@@ -99,8 +99,8 @@ ColumnLayout {
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            TacticalToggle { label: "PSEUDOTILE"; checked: tab.dw.pseudotile !== false; onToggled: on => Hypr.setHyprOption("dwindle.pseudotile", on) }
             TacticalToggle { label: "PRESERVE SPLIT"; checked: tab.dw.preserve_split !== false; onToggled: on => Hypr.setHyprOption("dwindle.preserve_split", on) }
+            CustomizerChoice { text: "ROTATE SPLIT"; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
         }
         ParametricSlider {
             Layout.fillWidth: true; label: "MASTER MFACT"; from: 0.30; to: 0.70; step: 0.01

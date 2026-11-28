@@ -135,7 +135,6 @@ Singleton {
         else if (path === "scrolling.follow_focus") live["scrolling:follow_focus"] = value ? 1 : 0
         else if (path === "scrolling.wrap_focus") live["scrolling:wrap_focus"] = !!value
         else if (path === "scrolling.explicit_column_widths") live["scrolling:explicit_column_widths"] = String(value)
-        else if (path === "dwindle.pseudotile") live["dwindle:pseudotile"] = !!value
         else if (path === "dwindle.preserve_split") live["dwindle:preserve_split"] = !!value
         else if (path === "master.mfact") live["master:mfact"] = Number(value)
         else if (path === "master.orientation") live["master:orientation"] = String(value)
@@ -295,7 +294,6 @@ Singleton {
                 explicit_column_widths: sc.explicit_column_widths || "0.333, 0.5, 0.667, 1.0"
             },
             dwindle: {
-                pseudotile: dw.pseudotile !== false,
                 preserve_split: dw.preserve_split !== false
             },
             master: {
