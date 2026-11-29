@@ -352,12 +352,11 @@ PanelWindow {
         property bool inSingleBar: false
         property real targetWidth: 0
         readonly property var keys: customKeys !== null ? customKeys : (win.cfg[name] || [])
-        readonly property real contentW: {
-            let w = 0
-            for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) w += it.implicitWidth }
-            return w
-        }
-        spacing: keys.length > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (keys.length - 1)) : 14
+        // shown = modules actually taking room (a folded module's slot leaves the Row; see BarModuleSlot)
+        readonly property var _m: { let w = 0, n = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ } } return { w: w, n: n } }
+        readonly property real contentW: _m.w
+        readonly property int shown: _m.n
+        spacing: shown > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (shown - 1)) : 14
         Repeater {
             id: rep
             model: sec.keys
@@ -481,7 +480,7 @@ PanelWindow {
                         : (dockedEdge ? 0 : win.rawInset)
                     width: Math.max(
                         (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
-                        clSec.contentW + Math.max(0, clSec.keys.length - 1) * 14 + modPad * 2,
+                        clSec.contentW + Math.max(0, clSec.shown - 1) * 14 + modPad * 2,
                         showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
                         (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                     )

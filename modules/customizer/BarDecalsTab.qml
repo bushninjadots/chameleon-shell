@@ -173,6 +173,7 @@ ColumnLayout {
         }
     }
 
+    ClockCard      {}
     BarMotionCard  { tab: barTab }
     ModuleListCard { tab: barTab }
     DecalsFxCard   { tab: barTab }

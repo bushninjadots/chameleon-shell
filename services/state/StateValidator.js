@@ -35,6 +35,10 @@ function checkPath(file, path) {
 
 function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
+    if (key === "clockFormat" && !(typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)))
+        return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
+    if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))
+        return "ERR: " + where + " must be \"\" (local) or a zoneinfo name like \"Europe/Madrid\", got " + JSON.stringify(value)
     var r = ranges[key]
     if (r) {
         if (typeof value !== "number" || !isFinite(value)) return "ERR: " + where + " must be a finite number, got " + (typeof value === "number" ? String(value) : JSON.stringify(value))
@@ -75,10 +79,11 @@ function checkPatch(patch, where) {
 }
 
 // ── IPC payload decoding ──
-// set: JSON, or a bare word (letters, digits, . _ -) kept as a string so `set layout bars.top.shape notch` still works.
+// set: JSON, or a bare word (letters, digits, . _ - : /) kept as a string, so `set layout bars.top.shape notch`,
+// `set layout clockFormat HH:mm` and `set layout clockTimezone Europe/Madrid` all work unquoted.
 function parseSetArg(text) {
     try { return { value: JSON.parse(text) } } catch (e) {}
-    if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(String(text))) return { value: String(text) }
+    if (/^[A-Za-z][A-Za-z0-9._:\/-]*$/.test(String(text))) return { value: String(text) }
     return { error: "ERR: invalid JSON payload" }
 }
 // setb64: strict base64 → UTF-8 → JSON; no Qt.atob (deprecated, and it logs a WARN on every call)
