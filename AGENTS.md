@@ -169,6 +169,7 @@ Later (unassigned): TacticalIsland, WindowFocusOverlay, RuntimeCustomizer, Notif
 - QML only for UI; shell out through Quickshell `Process` for system tools. No placeholder data in finished modules.
 - Components read colors/geometry from `ShellState`, never hardcode hex values outside the tokens file.
 - Keep each file focused; if you need to change another owner's file, ask in Concord first.
+- `integrations/zen/` is the intentional Zen Browser companion theme (userChrome, start page, live palette). Quickshell does not import it; leave it untouched unless the task is explicitly about Zen Browser.
 - Test with `quickshell -p ~/.config/quickshell/chameleon` on Hyprland before reporting done.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->

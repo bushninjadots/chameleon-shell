@@ -1,0 +1,362 @@
+@import "matugen-colors.css";
+
+:root {
+  --cham-radius: 0px;          /* 0px sharp, 4px soft */
+  --cham-chamfer: 6px;         /* 0px disables the cut */
+  --cham-sidebar-alpha: 86%;
+  --cham-color-intensity: 0.38; /* 0 = neutral, 1 = maximum color */
+  --cham-tab-height: 28px;
+  --cham-font: "JetBrains Mono", monospace;
+  --cham-warning: #FFB800;
+
+  --cham-cut-shape: polygon(
+    var(--cham-cut) 0, calc(100% - var(--cham-cut)) 0,
+    100% var(--cham-cut), 100% calc(100% - var(--cham-cut)),
+    calc(100% - var(--cham-cut)) 100%, var(--cham-cut) 100%,
+    0 calc(100% - var(--cham-cut)), 0 var(--cham-cut)
+  );
+  --cham-cut: var(--cham-chamfer);
+  --tab-min-height: var(--cham-tab-height) !important;
+  --zen-border-radius: var(--cham-radius) !important;
+  --zen-element-separation: 2px !important;
+  --toolbar-color: var(--cham-text) !important;
+  --toolbar-field-color: var(--cham-text) !important;
+  --toolbar-field-focus-color: var(--cham-text) !important;
+  --toolbarbutton-border-radius: var(--cham-radius) !important;
+  --panel-background: var(--cham-base) !important;
+  --panel-color: var(--cham-text) !important;
+  --panel-border-color: var(--cham-hairline) !important;
+  --panel-border-radius: var(--cham-radius) !important;
+}
+
+:root[cham-color-intensity="subtle"] { --cham-color-intensity: 0.14; }
+:root[cham-color-intensity="vivid"] { --cham-color-intensity: 0.82; }
+
+:root, #main-window {
+  --cham-color-wash: calc(clamp(0, var(--cham-color-intensity), 1) * 100%);
+  --cham-border: color-mix(in srgb, var(--cham-primary) 45%, var(--cham-hairline));
+  --zen-primary-color: var(--cham-primary) !important;
+  --zen-colors-primary: var(--cham-primary-container) !important;
+  --zen-colors-secondary: var(--cham-secondary-container) !important;
+  --zen-colors-tertiary: var(--cham-base) !important;
+  --zen-colors-border: var(--cham-border) !important;
+  --zen-themed-toolbar-bg: color-mix(in srgb, var(--cham-primary-container) var(--cham-color-wash), var(--cham-base)) !important;
+  --zen-themed-toolbar-bg-transparent: transparent !important;
+  --zen-main-browser-background: linear-gradient(165deg,
+    color-mix(in srgb, color-mix(in srgb, var(--cham-primary-container), var(--cham-primary) 24%) var(--cham-color-wash), var(--cham-base)),
+    color-mix(in srgb, var(--cham-secondary-container) calc(var(--cham-color-wash) * 0.65), var(--cham-base)) 55%,
+    var(--cham-base)) !important;
+  --zen-main-browser-background-toolbar: var(--zen-main-browser-background) !important;
+  --zen-main-browser-background-old: var(--zen-main-browser-background) !important;
+  --zen-main-browser-background-toolbar-old: var(--zen-main-browser-background) !important;
+  --cham-sidebar: linear-gradient(180deg,
+    color-mix(in srgb, var(--zen-themed-toolbar-bg) var(--cham-sidebar-alpha), transparent),
+    color-mix(in srgb, var(--cham-base) var(--cham-sidebar-alpha), transparent));
+}
+
+:is(#navigator-toolbox, #zen-sidebar-top-buttons, #sidebar-box, #urlbar, findbar, menupopup, panel) {
+  font-family: var(--cham-font) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(#navigator-toolbox, #zen-sidebar-top-buttons, #sidebar-box) {
+  background: var(--cham-sidebar) !important;
+  color: var(--cham-text) !important;
+}
+
+:is(#sidebar-box, .zen-workspace-icon, .zen-current-workspace-indicator) {
+  border-radius: var(--cham-radius) !important;
+  box-shadow: inset 0 0 0 1px var(--cham-hairline);
+}
+
+.zen-current-workspace-indicator-name {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cham-on-primary) !important;
+}
+
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab {
+  --tab-min-height: var(--cham-tab-height) !important;
+  --tab-border-radius: var(--cham-radius) !important;
+}
+
+#tabbrowser-tabs[orient="vertical"] .tab-content {
+  padding-inline: 6px !important;
+}
+
+.tabbrowser-tab .tab-background {
+  border: 1px solid var(--cham-hairline) !important;
+  box-shadow: none !important;
+  border-radius: var(--cham-radius) !important;
+}
+
+.tabbrowser-tab:is([pinned], [zen-essential]) .tab-background {
+  background: var(--cham-primary-container) !important;
+  border: 1px solid var(--cham-border) !important;
+  box-shadow: inset 0 2px var(--cham-primary) !important;
+}
+
+.tabbrowser-tab:not([selected], [visuallyselected]):hover .tab-background {
+  background: color-mix(in srgb, var(--cham-primary) 20%, var(--cham-surface)) !important;
+  border-color: color-mix(in srgb, var(--cham-primary) 50%, transparent) !important;
+}
+
+.tabbrowser-tab:is([selected="true"], [visuallyselected="true"]) .tab-background {
+  background: var(--cham-primary) !important;
+  border-color: var(--cham-primary) !important;
+  box-shadow: none !important;
+}
+
+.tabbrowser-tab:is([selected="true"], [visuallyselected="true"]) {
+  --tab-selected-textcolor: var(--cham-on-primary) !important;
+}
+
+.tabbrowser-tab:is([selected="true"], [visuallyselected="true"]) .tab-content {
+  color: var(--cham-on-primary) !important;
+  font-weight: 700;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+}
+
+#zen-workspaces-button toolbarbutton {
+  border: 1px solid var(--cham-border) !important;
+  border-radius: var(--cham-radius) !important;
+}
+
+#zen-workspaces-button toolbarbutton[active="true"], .zen-current-workspace-indicator {
+  --zen-sidebar-themed-icon-fill: var(--cham-on-primary) !important;
+  color: var(--cham-on-primary) !important;
+  background: var(--cham-primary) !important;
+}
+
+
+.tabbrowser-tab[pending]:not([visuallyselected], [selected]) .tab-content {
+  opacity: 0.48 !important;
+}
+
+.tabbrowser-tab[pending]:not([visuallyselected], [selected]) .tab-icon-image {
+  filter: saturate(0);
+}
+
+.tabbrowser-tab[soundplaying] :is(.tab-icon-overlay, .tab-audio-button, .tab-icon-sound) {
+  color: var(--cham-tertiary) !important;
+  fill: currentColor !important;
+}
+
+#urlbar-background {
+  background: color-mix(in srgb, var(--cham-primary-container) 25%, var(--cham-surface)) !important;
+  border: 1px solid var(--cham-border) !important;
+  border-radius: var(--cham-radius) !important;
+}
+
+#urlbar:is([focused], [open]) > #urlbar-background {
+  background: var(--cham-base) !important;
+  border-color: var(--cham-primary) !important;
+}
+
+#urlbar[breakout][open] > #urlbar-background {
+  /* Keep the focus stroke visible along the clipped corners. */
+  clip-path: var(--cham-cut-shape);
+  background: var(--cham-primary) !important;
+}
+
+#urlbar[breakout][open] > #urlbar-background::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--cham-base);
+  clip-path: var(--cham-cut-shape);
+  pointer-events: none;
+}
+
+#urlbar[breakout][open] {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--cham-primary) 28%, transparent));
+}
+
+.urlbarView-row[selected] .urlbarView-row-inner {
+  background: var(--cham-primary-container) !important;
+  box-shadow: inset 2px 0 var(--cham-primary);
+}
+
+
+:is(panel, menupopup)::part(content) {
+  border-radius: var(--cham-radius) !important;
+  clip-path: var(--cham-cut-shape);
+  font-family: var(--cham-font);
+}
+
+#tabbrowser-tabpanels {
+  position: relative;
+}
+
+:root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels::after {
+  --cham-frame-corner: linear-gradient(var(--cham-primary), var(--cham-primary));
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    var(--cham-frame-corner) top left / 8px 1px,
+    var(--cham-frame-corner) top left / 1px 8px,
+    var(--cham-frame-corner) top right / 8px 1px,
+    var(--cham-frame-corner) top right / 1px 8px,
+    var(--cham-frame-corner) bottom left / 8px 1px,
+    var(--cham-frame-corner) bottom left / 1px 8px,
+    var(--cham-frame-corner) bottom right / 8px 1px,
+    var(--cham-frame-corner) bottom right / 1px 8px;
+  background-repeat: no-repeat;
+}
+
+findbar {
+  position: absolute !important;
+  inset: auto 6px 6px auto;
+  z-index: 3;
+  max-width: calc(100% - 12px);
+  padding: 2px 6px !important;
+  color: var(--cham-text) !important;
+  background: var(--cham-surface) !important;
+  border: 1px solid var(--cham-hairline) !important;
+  border-radius: var(--cham-radius) !important;
+}
+
+findbar .found-matches { color: var(--cham-muted) !important; }
+
+#tabbrowser-tabpanels .browserSidebarContainer .browserStack {
+  background: var(--cham-base) !important;
+  border-radius: var(--cham-radius) !important;
+}
+
+:root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels .browserSidebarContainer .browserStack {
+  outline: 1px solid color-mix(in srgb, var(--cham-primary) 40%, var(--cham-hairline)) !important;
+  outline-offset: -1px !important;
+}
+
+:root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"]
+  .browserSidebarContainer.deck-selected .browserStack {
+  outline-color: var(--cham-primary) !important;
+  border-block-start: 2px solid var(--cham-primary) !important;
+}
+
+:root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"]
+  .browserSidebarContainer.deck-selected:not(.zen-glance-overlay) {
+  outline: none !important;
+}
+
+:root[privatebrowsingmode="temporary"] #private-browsing-indicator-with-label {
+  color: var(--cham-warning) !important;
+}
+
+#cham-statusbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 12px;
+  box-sizing: border-box;
+  flex: 0 0 22px;
+  block-size: 22px;
+  padding-inline: 6px;
+  border-block-start: 1px solid var(--cham-border);
+  background: var(--zen-themed-toolbar-bg);
+  color: var(--cham-text);
+  font: 10px/1 var(--cham-font);
+  font-variant-numeric: tabular-nums;
+}
+
+#cham-statusbar > div {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+#cham-statusbar > div:first-child > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cham-statusbar > div:first-child > span {
+  max-inline-size: 40%;
+  flex: none;
+  color: var(--cham-primary);
+}
+
+#cham-statusbar button {
+  background: var(--cham-surface);
+  color: inherit;
+  border: 1px solid var(--cham-border);
+  border-radius: var(--cham-radius);
+  padding: 2px 4px;
+  font: inherit;
+}
+
+#cham-statusbar button:is(:hover, [aria-pressed="true"]):enabled {
+  background: var(--cham-primary);
+  color: var(--cham-on-primary);
+}
+
+#cham-statusbar button:focus-visible {
+  outline: 1px solid var(--cham-primary);
+  outline-offset: 1px;
+}
+
+#cham-statusbar button:disabled { opacity: 0.5; }
+
+:root[inDOMFullscreen="true"] #cham-statusbar { display: none; }
+
+:root[cham-statusbar]:not([inDOMFullscreen="true"]) #statuspanel {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#cham-wall-picker::part(content) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: var(--cham-border) !important;
+}
+
+#cham-wall-picker > div {
+  width: min(376px, 85vw);
+  max-height: 72vh;
+  overflow: auto;
+  padding: 8px;
+  margin: 1px;
+  background: var(--cham-base);
+  color: var(--cham-text);
+  font: 10px/1.4 var(--cham-font);
+}
+
+.cham-wall-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.cham-wall-controls label { display: flex; align-items: center; }
+.cham-wall-controls input { width: 78px; accent-color: var(--cham-primary); }
+
+.cham-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-block: 6px;
+}
+
+#cham-wall-picker button {
+  border: 1px solid var(--cham-border);
+  border-radius: 0;
+  background: var(--cham-surface);
+  color: inherit;
+  font: inherit;
+}
+
+#cham-wall-picker button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--cham-primary);
+}
+
+#cham-wall-picker button[aria-pressed="true"] { background: var(--cham-primary-container); }
+#cham-wall-picker button:disabled { opacity: 0.48; }
+.cham-wall-grid button { min-width: 0; padding: 0; }
+.cham-wall-grid img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }

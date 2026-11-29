@@ -1,0 +1,14 @@
+:root {
+  --cham-base: #111214;
+  --cham-surface: #1C1E22;
+  --cham-elevated: #25282E;
+  --cham-hairline: rgba(229, 229, 229, 0.22);
+  --cham-text: #F2F2F0;
+  --cham-muted: #7A7E85;
+  --cham-primary: #FF4D29;
+  --cham-primary-container: #852911;
+  --cham-secondary: #E5AD9D;
+  --cham-secondary-container: #5E352D;
+  --cham-tertiary: #B8FF2C;
+  --cham-on-primary: #111214;
+}

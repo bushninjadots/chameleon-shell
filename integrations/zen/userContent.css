@@ -1,0 +1,65 @@
+@import "matugen-colors.css";
+
+@-moz-document url("about:blank"), url("about:newtab"), url("about:home"),
+  url("about:privatebrowsing"), url-prefix("about:preferences") {
+  :root {
+    --cham-font: "JetBrains Mono", monospace;
+    --newtab-background-color: var(--cham-base) !important;
+    --newtab-background-color-secondary: var(--cham-surface) !important;
+    --newtab-text-primary-color: var(--cham-text) !important;
+    --newtab-text-secondary-color: var(--cham-muted) !important;
+    --in-content-page-background: var(--cham-base) !important;
+    --in-content-page-color: var(--cham-text) !important;
+    --background-color-box: var(--cham-surface) !important;
+    --border-color: var(--cham-hairline) !important;
+    --focus-outline-color: var(--cham-primary) !important;
+    color-scheme: dark !important;
+  }
+
+  :is(:root, body) {
+    background-color: var(--cham-base) !important;
+    color: var(--cham-text) !important;
+    font-family: var(--cham-font) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(.top-site-outer .tile, .card, .info, .promo, .groupbox, groupbox, moz-card, .search-wrapper input) {
+    background-color: var(--cham-surface) !important;
+    border: 1px solid var(--cham-hairline) !important;
+    border-radius: 0 !important;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--cham-primary) !important;
+    outline-offset: 1px;
+  }
+
+  :root, * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--cham-hairline) var(--cham-base);
+  }
+
+  :root:hover, *:hover {
+    scrollbar-color: var(--cham-primary) var(--cham-base);
+  }
+}
+
+@-moz-document url("about:blank"), url("about:newtab"), url("about:home") {
+  :root {
+    --cham-grid: color-mix(in srgb, var(--cham-primary) 12%, transparent);
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(90deg, var(--cham-grid) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(0deg, var(--cham-grid) 0 1px, transparent 1px 32px),
+      radial-gradient(ellipse at 18% 12%, var(--cham-primary-container), transparent 65%),
+      linear-gradient(150deg, var(--cham-secondary-container), var(--cham-base) 80%) !important;
+    background-attachment: fixed;
+  }
+
+  body { background-color: transparent !important; }
+
+  :is(.search-wrapper input, .search-handoff-button, .top-site-outer .tile) {
+    border: 1px solid color-mix(in srgb, var(--cham-primary) 45%, var(--cham-hairline)) !important;
+    border-radius: 0 !important;
+  }
+}

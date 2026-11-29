@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+  <title>Chameleon Start Page</title>
+  <link rel="stylesheet" href="startpage-palette.css">
+  <link rel="stylesheet" href="startpage.css">
+  <script src="startpage.js" defer></script>
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true"></div>
+  <main>
+    <header>
+      <div class="dateblock">
+        <time id="clock"></time>
+        <span id="date"></span>
+      </div>
+      <form id="search" role="search">
+        <input id="query" type="search" aria-label="Search or enter an address" placeholder="Search or enter an address" autocomplete="off" required>
+        <button type="submit">Go</button>
+      </form>
+    </header>
+    <section aria-labelledby="dial-heading">
+      <div class="dial-header">
+        <h1 id="dial-heading">Speed dial</h1>
+        <button id="add" type="button">+ ADD</button>
+      </div>
+      <ul id="dials"></ul>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form" method="dialog">
+      <h2 id="editor-title">Edit shortcut</h2>
+      <label>Name <input id="dial-name" maxlength="80" required></label>
+      <label>Address <input id="dial-url" maxlength="2048" required></label>
+      <div class="editor-actions">
+        <button type="button" id="remove">Remove</button>
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
