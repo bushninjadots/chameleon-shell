@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
-import qs.components
+import qs.modules.customizer
 import "../bar/BarGeometry.js" as BarGeometry
 
 // FrameAttachSection (CHAM-27) — how this module's island sits in the bezel frame (Figma 09 §04).
@@ -30,7 +30,7 @@ ColumnLayout {
         signal picked(string v)
         Layout.fillWidth: true
         spacing: 4
-        EditorLabel { text: row.label; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 78 }
+        EditorLabel { text: row.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 78 }
         Repeater {
             model: row.choices
             EditorChip {
@@ -80,9 +80,9 @@ ColumnLayout {
         choices: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         onPicked: v => ShellState.setModule(sec.mk, "tabShape", v)
     }
-    ParametricSlider {
+    CustomizerSlider {
         visible: sec.isTab
-        Layout.fillWidth: true; label: "DEPTH"; from: 12; to: 64; step: 1; unit: "px"; displayScale: 1
+        Layout.fillWidth: true; label: "Tab depth"; from: 12; to: 64; step: 1; unit: "px"; displayScale: 1
         value: sec.depth
         onMoved: v => ShellState.setModule(sec.mk, "tabDepth", v)
     }
@@ -93,9 +93,9 @@ ColumnLayout {
         choices: [{ v: "off", t: "OFF" }, { v: "hover", t: "HOVER" }, { v: "event", t: "EVENT" }]
         onPicked: v => ShellState.setModule(sec.mk, "tabExtend", v === "off" ? undefined : v)
     }
-    ParametricSlider {
+    CustomizerSlider {
         visible: sec.isTab && (sec.ov.tabExtend || "off") !== "off"
-        Layout.fillWidth: true; label: "EXTEND TO"; from: sec.depth + 4; to: 120; step: 2; unit: "px"; displayScale: 1
+        Layout.fillWidth: true; label: "Extended depth"; from: sec.depth + 4; to: 120; step: 2; unit: "px"; displayScale: 1
         value: sec.placement.extendTo
         onMoved: v => ShellState.setModule(sec.mk, "tabExtendTo", v)
     }

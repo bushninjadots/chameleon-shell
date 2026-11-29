@@ -10,13 +10,14 @@ ColumnLayout {
     id: barTab
     required property var ctx
     Layout.fillWidth: true
-    spacing: 7
+    spacing: 16
 
     property string expandedModKey: ""
     property string motionBarId: "top"
 
     readonly property var allModKeys: Catalog.keys()
     function modLabel(k) {
+        if (k === "expander") return "EXPANDER"
         if (ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
         return Catalog.label(k)
     }
@@ -95,12 +96,11 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
-    // ── 1. TOP BAR TOPOLOGY & EDGE ──
     CustomizerCard {
-        title: "TOP BAR TOPOLOGY & EDGE"
+        title: "Top bar"
         description: "Choose one continuous bar or separate islands. Use Frames → Viewport Bezel to change how the bar joins the bezel."
         badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
-        CustomizerLabel { text: "BAR SHAPE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
             current: barTab.topMetrics.shape
@@ -110,7 +110,7 @@ ColumnLayout {
                 barTab.ctx.setBar("shape", v)
             }
         }
-        CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             enabled: !ShellState.barInFrame("top")
             options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
@@ -119,30 +119,29 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "HEIGHT"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "OUTER GAP"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "SPLIT GAP"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Split gap"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 10
-            TacticalToggle {
-                label: "TOP VISIBLE"; checked: barTab.ctx.bar().enabled !== false
+            TacticalToggle { settingsRow: true;
+                label: "Top visible"; checked: barTab.ctx.bar().enabled !== false
                 onToggled: on => {
                     const botOff = !barTab.bottomVisible
                     if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))
                     else barTab.ctx.setBar("enabled", on)
                 }
             }
-            TacticalToggle {
-                label: "RESERVE EDGE"; enabled: !ShellState.barInFrame("top"); checked: barTab.ctx.bar().exclusiveZone !== false
+            TacticalToggle { settingsRow: true;
+                label: "Reserve edge"; enabled: !ShellState.barInFrame("top"); checked: barTab.ctx.bar().exclusiveZone !== false
                 onToggled: on => on ? barTab.ctx.setBar("exclusiveZone", true) : barTab.ctx.risky("Exclusive zone disabled", () => barTab.ctx.setBar("exclusiveZone", false))
             }
         }
     }
 
-    // ── 2. BOTTOM BAR (DUAL-EDGE) ──
     CustomizerCard {
-        title: "BOTTOM BAR (DUAL-EDGE)"
+        title: "Bottom bar"
         description: "Ruler shows a thin calibration strip. Islands separate groups, Dock fills the edge, and Notch adds a bay."
         badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
         CustomizerPicker {
@@ -160,9 +159,9 @@ ColumnLayout {
         RowLayout {
             visible: barTab.bottomVisible
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "HEIGHT"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
                                value: barTab.bottomMetrics.height; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "OUTER GAP"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6; onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v) }
         }
     }

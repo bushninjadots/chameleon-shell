@@ -9,13 +9,13 @@ ColumnLayout {
     id: tab
     required property var ctx
     Layout.fillWidth: true
-    spacing: 7
+    spacing: 16
     readonly property string bezelMode: ShellState.frameModeOf("top")
     readonly property var topMetrics: BarGeometry.metrics(ctx.bar(), false, ShellState.screenProfile(ctx.screenNow?.name || ""), ShellState.barInFrame("top"))
     readonly property bool drawsBays: bezelMode !== "tabs" && topMetrics.single && topMetrics.shape === "notch"
 
     CustomizerCard {
-        title: "CORNERS & CHAMFERS"
+        title: "Corner shape"
         description: "Radius rounds corners. Chamfer cuts them diagonally. Their angle changes the cut direction."
         badge: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0; return c > 0 && r > 0 ? "FILLET" : c > 0 ? "CHAMFER " + c : r >= 99 ? "PILL" : "R" + r }
         CustomizerPicker {
@@ -29,17 +29,22 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "CORNER RADIUS"; to: 32; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("cornerRadius") || 0; onMoved: v => tab.ctx.setG("cornerRadius", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "CHAMFER CUT"; to: 32; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; to: 32; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("cornerRadius") || 0; onMoved: v => tab.ctx.setG("cornerRadius", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer cut"; to: 32; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "CORNER ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: tab.ctx.g("chamferAngle") || 45; onMoved: v => tab.ctx.setG("chamferAngle", v) }
+        CustomizerCard {
+            title: "Advanced"
+            open: false
+            visible: (tab.ctx.g("chamferSize") || 0) > 0
+            CustomizerSlider { Layout.fillWidth: true; label: "Corner angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: tab.ctx.g("chamferAngle") || 45; onMoved: v => tab.ctx.setG("chamferAngle", v) }
+        }
     }
 
     CustomizerCard {
-        title: "BORDERS & STROKES"
+        title: "Border style"
         description: "Choose the shell border style, colour, and thickness. Fused bars use the bezel finish in Frames."
         badge: (tab.ctx.g("border") || "hairline").toUpperCase() + " · " + (tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1) + "PX"
-        CustomizerLabel { text: "BORDER STYLE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "stepped", t: "STEPPED" } ]
             current: tab.ctx.g("border"); onChose: v => tab.ctx.setG("border", v)
@@ -48,25 +53,25 @@ ColumnLayout {
             options: [ { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.g("border"); onChose: v => tab.ctx.setG("border", v)
         }
-        CustomizerLabel { text: "BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
                        { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
             current: tab.ctx.g("borderColor") || ""
             onChose: v => tab.ctx.setG("borderColor", v)
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "BORDER SIZE"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1; onMoved: v => tab.ctx.setG("borderSize", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Border size"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1; onMoved: v => tab.ctx.setG("borderSize", v) }
     }
 
     CustomizerCard {
         visible: tab.ctx.bar().shape === "notch"
-        title: "NOTCH BAYS"
+        title: "Notches"
         description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "Tabs draws separate bezel projections. Choose Fused or Floating in Frames to use notch bays." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
         badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " BAYS" : ""
         RowLayout {
             visible: tab.drawsBays
             Layout.fillWidth: true
-            CustomizerLabel { text: "COUNT"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+            CustomizerLabel { text: "COUNT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
             CustomizerChoice { text: "−"; hint: "Remove the last notch"; enabled: (tab.ctx.bar().notches || []).length > 0; Layout.fillWidth: false; implicitWidth: 26
                                onPicked: tab.ctx.setBar("notches", (tab.ctx.bar().notches || []).slice(0, -1)) }
             CustomizerLabel { text: (tab.ctx.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }
@@ -81,16 +86,16 @@ ColumnLayout {
                 readonly property var modelData: (tab.ctx.bar().notches || [])[index] || ({ pos: 0.5, width: 0, depth: 0 })
                 function upd(k, v) { const n = ShellState.clone(tab.ctx.bar().notches); n[index][k] = v; if (k === "depth") n[index].slope = v; tab.ctx.setBar("notches", n) }
                 Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 8
-                color: Theme.base; border.width: 1; border.color: Theme.hairline
+                color: "transparent"
                 ColumnLayout {
                     id: ncol; x: 6; y: 4; width: parent.width - 12; spacing: 3
-                    CustomizerLabel { text: String(nrow.index + 1).padStart(2, "0") + "  " + Math.round(nrow.modelData.pos * 100) + "%  ·  " + nrow.modelData.width + "×" + nrow.modelData.depth + "  r" + (nrow.modelData.radius || 0) }
+                    CustomizerLabel { text:  "Notch " + (nrow.index + 1) + " · " + Math.round(nrow.modelData.pos * 100) + "%  ·  " + nrow.modelData.width + "×" + nrow.modelData.depth + "  r" + (nrow.modelData.radius || 0) }
                     GridLayout {
                         columns: 2; Layout.fillWidth: true; rowSpacing: 5; columnSpacing: 6
-                        CustomizerSlider { Layout.fillWidth: true; label: "POSITION"; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
-                        CustomizerSlider { Layout.fillWidth: true; label: "WIDTH"; unit: "px"; displayScale: 1; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
-                        CustomizerSlider { Layout.fillWidth: true; label: "DEPTH"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
-                        CustomizerSlider { Layout.fillWidth: true; label: "RADIUS"; unit: "px"; displayScale: 1; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
+                        CustomizerSlider { Layout.fillWidth: true; label: "Position"; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
+                        CustomizerSlider { Layout.fillWidth: true; label: "Width"; unit: "px"; displayScale: 1; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
+                        CustomizerSlider { Layout.fillWidth: true; label: "Depth"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
+                        CustomizerSlider { Layout.fillWidth: true; label: "Radius"; unit: "px"; displayScale: 1; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
                     }
                     NotchBayModules { ctx: tab.ctx; bayIndex: nrow.index; notch: nrow.modelData }
                 }

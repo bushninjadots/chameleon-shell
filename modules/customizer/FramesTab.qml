@@ -8,12 +8,11 @@ ColumnLayout {
     id: framesTab
     required property var ctx
     Layout.fillWidth: true
-    spacing: 7
+    spacing: 16
 
-    // ── 0. VIEWPORT BEZEL (CHAM-21/25) ──
     CustomizerCard {
         id: bezelCard
-        title: "VIEWPORT BEZEL"
+        title: "Desktop bezel"
         description: "The bezel surrounds the desktop. Gap to Windows sets its minimum clearance; focus and corner geometry can require more."
         badge: (bezelCard.bz.mode || "off").toUpperCase()
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
@@ -40,7 +39,7 @@ ColumnLayout {
             ShellState.set("geometry", "bezel.innerRadius", style === "round" ? s : 0)
         }
 
-        CustomizerLabel { text: "HOUSING"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "HOUSING"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "HAIRLINE" }, { v: "solid", t: "SOLID" }, { v: "cockpit", t: "COCKPIT" } ]
             current: bezelCard.housed ? bezelCard.bz.mode : "off"
@@ -51,13 +50,14 @@ ColumnLayout {
                 if (seed && v !== "off") ShellState.set("geometry", "bezel.width", v === "hairline" ? 8 : v === "solid" ? 12 : 18)
             }
         }
+        FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "WIDTH"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Width"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
             value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
             onMoved: v => ShellState.set("geometry", "bezel.width", v)
         }
-        CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             visible: bezelCard.housed
             options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
@@ -66,13 +66,13 @@ ColumnLayout {
         }
         CustomizerSlider {
             visible: bezelCard.housed && bezelCard.cornerStyle !== "square"
-            Layout.fillWidth: true; label: "CORNER SIZE"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Corner size"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
             value: bezelCard.cornerSize
             onMoved: v => bezelCard.setCorner(bezelCard.cornerStyle, v)
         }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "GAP TO WINDOWS"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Gap to windows"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
             value: bezelCard.gap
             onMoved: v => ShellState.set("geometry", "bezel.innerGap", v)
         }
@@ -125,68 +125,43 @@ ColumnLayout {
             }
         }
 
-        TacticalToggle {
+        TacticalToggle { settingsRow: true;
             visible: bezelCard.housed
-            label: "VERNIER TICKS"
+            label: "Vernier ticks"
             checked: bezelCard.bz.vernierTicks !== false
             onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
         }
-        FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }   // CHAM-27: replaces MERGE BARS INTO BEZEL
-        TacticalToggle {
-            label: "KEEP BEZEL ON PRESET LOAD"
+        TacticalToggle { settingsRow: true;
+            label: "Keep bezel on preset load"
             checked: bezelCard.bz.lockAcrossPresets === true
             onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)
         }
     }
 
 
-    // ── 1. HYPRLAND WINDOW CORNERS & BORDERS ──
     CustomizerCard {
-        title: "HYPRLAND WINDOW CORNERS & BORDERS"
-        description: "These controls style application windows. Auto uses the compositor’s configured colour. Outer gaps are managed while the bezel or docked HUD is on."
-        badge: "R" + framesTab.ctx.rounding + " · " + framesTab.ctx.borderSize + "PX"
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "ROUNDING"; to: 24; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.rounding
-                               onMoved: v => Hypr.setHyprOption("decoration.rounding", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "CORNER POWER"; enabled: framesTab.ctx.rounding > 0; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: framesTab.ctx.roundingPower
-                               onMoved: v => Hypr.setHyprOption("decoration.rounding_power", v) }
+        title: "Compositor geometry"
+        open: false
+        description: "Edit compositor values in Hypr. The bezel can add clearance."
+        CustomizerLabel {
+            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary
+            text: "Rounding " + framesTab.ctx.rounding + " px · Border " + framesTab.ctx.borderSize
+                + " px · Inner gaps " + framesTab.ctx.gapsIn + " px · Outer baseline " + framesTab.ctx.gapsOut + " px"
         }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "WINDOW BORDER"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.borderSize
-                               onMoved: v => Hypr.setHyprOption("decoration.border_size", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "BORDER ANGLE"; enabled: framesTab.ctx.borderSize > 0 && !["auto", "none"].includes(framesTab.ctx.activeBorderRole); from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: framesTab.ctx.borderAngle
-                               onMoved: v => framesTab.ctx.applyHyprBorder("angle", framesTab.ctx.activeBorderRole, v) }
+        CustomizerLabel {
+            visible: Hypr.perimeterManaged
+            color: Theme.textSecondary
+            text: "Effective outer gap (top/right/bottom/left): " + ["top", "right", "bottom", "left"]
+                .map(edge => Hypr.edgeValue(Hypr.effectiveGaps, edge)).join(" / ") + " px"
         }
-        CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-        CustomizerPicker {
-            options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
-                       { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
-            current: framesTab.ctx.activeBorderRole
-            onChose: v => framesTab.ctx.applyHyprBorder("active", v, framesTab.ctx.borderAngle)
-        }
-        CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-        CustomizerPicker {
-            options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" }, { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
-            current: framesTab.ctx.inactiveBorderRole
-            onChose: v => framesTab.ctx.applyHyprBorder("inactive", v, framesTab.ctx.borderAngle)
-        }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "OUTER GAPS"; enabled: !Hypr.perimeterManaged; to: 48; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.gapsOut
-                               onMoved: v => Hypr.setHyprOption("decoration.gaps_out", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "INNER GAPS"; to: 24; step: 1; unit: "px"; displayScale: 1; value: framesTab.ctx.gapsIn
-                               onMoved: v => Hypr.setHyprOption("decoration.gaps_in", v) }
-        }
+        CustomizerChoice { text: "OPEN HYPR SETTINGS"; onPicked: Ui.settingsTab = "hypr" }
     }
 
-    // ── 2. UNIFIED WINDOW & HUD FRAMES ──
     CustomizerCard {
-        title: "UNIFIED WINDOW & HUD FRAMES"
+        title: "Window frames"
         description: "These frames are drawn by Chameleon. Linked geometry follows the bezel or top bar. The bracket length applies in Brackets mode."
         badge: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "brackets").toUpperCase()
-        CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "brackets", t: "BRACK" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
             current: ((ShellState.geometry || {}).frame || {}).activeFrameMode || "brackets"
@@ -195,47 +170,52 @@ ColumnLayout {
                 ShellState.set("geometry", "windowFocus.mode", v === "brackets" ? "clamps" : v)
             }
         }
-        CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "ticks", t: "CORNER TICKS" } ]
             current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "ticks"
             onChose: v => { ShellState.set("geometry", "frame.unfocusedFrameMode", v); ShellState.set("hud", "multiWindow", v !== "none") }
         }
-        CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""
             onChose: v => ShellState.set("geometry", "windowFocus.color", v)
         }
-        TacticalToggle {
-            label: "LINK FRAME GEOMETRY"
+        TacticalToggle { settingsRow: true;
+            label: "Link frame geometry"
             checked: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry !== false
             onToggled: on => ShellState.set("geometry", "frame.linkFrameGeometry", on)
         }
         RowLayout {
             visible: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry === false
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "FRAME CHAMFER"; to: 24; step: 1; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "Frame chamfer"; to: 24; step: 1; unit: "px"; displayScale: 1
                                value: ((ShellState.geometry || {}).frame || {}).frameChamfer !== undefined ? Number(ShellState.geometry.frame.frameChamfer) : 8
                                onMoved: v => ShellState.set("geometry", "frame.frameChamfer", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "FRAME RADIUS"; to: 24; step: 1; unit: "px"; displayScale: 1
+            CustomizerSlider { Layout.fillWidth: true; label: "Frame radius"; to: 24; step: 1; unit: "px"; displayScale: 1
                                value: ((ShellState.geometry || {}).frame || {}).frameRadius !== undefined ? Number(ShellState.geometry.frame.frameRadius) : 0
                                onMoved: v => ShellState.set("geometry", "frame.frameRadius", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "PADDING"; to: 32; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusPadding
+            CustomizerSlider { Layout.fillWidth: true; label: "Padding"; to: 32; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusPadding
                                onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "STROKE"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
+            CustomizerSlider { Layout.fillWidth: true; label: "Stroke"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
                                onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) } }
-            CustomizerSlider { Layout.fillWidth: true; label: "BRACKET"; from: 6; to: 32; step: 1; unit: "px"; displayScale: 1
+        }
+        CustomizerCard {
+            title: "Advanced"
+            open: false
+            visible: (ShellState.geometry.frame || {}).activeFrameMode === "brackets"
+            CustomizerSlider { Layout.fillWidth: true; label: "Bracket length"; from: 6; to: 32; step: 1; unit: "px"; displayScale: 1
                                value: ((ShellState.geometry || {}).frame || {}).bracketLength !== undefined ? Number(ShellState.geometry.frame.bracketLength) : 16
                                onMoved: v => ShellState.set("geometry", "frame.bracketLength", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            TacticalToggle { label: "NAMEPLATE"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
-            TacticalToggle { label: "COORDS"; checked: ((ShellState.geometry || {}).frame || {}).showFrameCoords !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameCoords", on) }
+            TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
+            TacticalToggle { settingsRow: true; label: "Coordinates"; checked: ((ShellState.geometry || {}).frame || {}).showFrameCoords !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameCoords", on) }
         }
         CustomizerPicker {
             visible: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false
@@ -250,9 +230,8 @@ ColumnLayout {
         }
     }
 
-    // ── 3. DESKTOP HUD WIDGETS ──
     CustomizerCard {
-        title: "DESKTOP HUD WIDGETS"
+        title: "HUD widgets"
         description: "Switch widgets on or off here. Open a widget’s style settings to override its inherited frame."
         badge: "DRAG BY HEADER"
         Repeater {
@@ -273,7 +252,7 @@ ColumnLayout {
                         Layout.fillWidth: false; implicitWidth: 66; active: hrow.styleOpen
                         onPicked: hrow.styleOpen = !hrow.styleOpen
                     }
-                    TacticalToggle { label: ""; checked: hrow.fr.visible === true
+                    TacticalToggle { settingsRow: true; label: ""; checked: hrow.fr.visible === true
                                      onToggled: on => ShellState.set("hud", "frames." + hrow.modelData.id + ".visible", on) }
                 }
                 CustomizerPicker {
@@ -285,7 +264,7 @@ ColumnLayout {
                 Rectangle {
                     visible: hrow.styleOpen; Layout.fillWidth: true
                     implicitHeight: hStyleCol.implicitHeight + 10
-                    color: Theme.base; border.width: 1; border.color: Theme.signal
+                    color: "transparent"
                     ColumnLayout {
                         id: hStyleCol
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; topMargin: 5 }
@@ -298,23 +277,23 @@ ColumnLayout {
                                            current: hrow.fr.fill || ""; onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".fill", v) }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            CustomizerSlider { Layout.fillWidth: true; label: "RADIUS"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "Radius"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                                value: hrow.fr.cornerRadius !== undefined ? Number(hrow.fr.cornerRadius) : (framesTab.ctx.g("cornerRadius") || 0)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".cornerRadius", v) }
-                            CustomizerSlider { Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                                value: hrow.fr.chamferSize !== undefined ? Number(hrow.fr.chamferSize) : (framesTab.ctx.g("chamferSize") || 0)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".chamferSize", v) }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            CustomizerSlider { Layout.fillWidth: true; label: "ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "Angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
                                                value: hrow.fr.chamferAngle !== undefined ? Number(hrow.fr.chamferAngle) : (framesTab.ctx.g("chamferAngle") || 45)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".chamferAngle", v) }
-                            CustomizerSlider { Layout.fillWidth: true; label: "BORDER"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                            CustomizerSlider { Layout.fillWidth: true; label: "Border"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
                                                value: hrow.fr.borderSize !== undefined ? Number(hrow.fr.borderSize) : (framesTab.ctx.g("borderSize") !== undefined ? framesTab.ctx.g("borderSize") : 1)
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".borderSize", v) }
                         }
-                        CustomizerSlider { Layout.fillWidth: true; label: "OPACITY"; from: 0; to: 1
+                        CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1
                                            value: hrow.fr.opacity !== undefined ? Number(hrow.fr.opacity) : (framesTab.ctx.g("opacity") || 0.92)
                                            onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".opacity", v) }
                         CustomizerChoice {

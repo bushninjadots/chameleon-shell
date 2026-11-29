@@ -77,7 +77,7 @@ Column {
         Mono {
             visible: !input.text
             x: 16; anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("type to filter"); color: Theme.muted; font.weight: Font.Medium
+            text: qsTr("Search keys, tools, commands"); color: Theme.textSecondary; font.weight: Font.Medium
         }
         Mono {
             id: count

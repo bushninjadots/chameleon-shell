@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.editor
+import "bar/ModuleCatalog.js" as Catalog
 
 // LiveBarEditor — edit mode:
 //   • bottom dock: edge attach + SPLIT ALL / MERGE ALL + SYS.CFG shortcut + ADD MODULE + DONE
@@ -22,50 +23,30 @@ Scope {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
-    readonly property var names: ({ workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", sysstatus: "SYS.STATUS",
-                                    cpumem: "CPU / MEM", settings: "SETTINGS", cpumeter: "CPU METER", memmeter: "MEM METER",
-                                    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", media: "MEDIA", notifications: "NOTIFICATIONS",
-                                    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", expander: "EXPANDER" })
-    readonly property var allKeys: Object.keys(names).filter(k => k !== "expander")
-    function labelOf(k) {
-        if (k === "expander") return "EXPANDER"
-        if (ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
-        return names[k] || String(k || "").toUpperCase()
-    }
+    readonly property var allKeys: Catalog.keys()
     readonly property var bar: ShellState.bar("top")
-    readonly property var unused: allKeys.filter(k => ["left", "center", "right"].every(s => (bar[s] || []).indexOf(k) < 0))
+    readonly property var unused: allKeys.filter(k => !Catalog.locate(bar, k))
 
+    function labelOf(k) {
+        if (k !== "expander" && ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
+        return Catalog.label(k || "")
+    }
     function addModule(k) {
-        const r = (bar.right || []).slice(); r.unshift(k)
-        ShellState.set("layout", "bars.top.right", r)
+        if (Catalog.locate(bar, k)) return
+        ShellState.set("layout", "bars.top.right", [k].concat(bar.right || []))
         Ui.addOpen = false
     }
     function stash(sel) {
-        const arr = (ShellState.bar(sel.barId)[sel.section] || []).filter(k => k !== sel.key)
-        ShellState.set("layout", "bars." + sel.barId + "." + sel.section, arr)
+        ShellState.layout = Catalog.removeFromBay(ShellState.clone(ShellState.layout), sel.barId, sel.key)
+        ShellState.scheduleSave("layout")
         Ui.selected = null
     }
     function moveToSection(sel, toSec) {
         if (!sel || sel.section === toSec) return
-        const L = ShellState.clone(ShellState.layout)
-        const b = L.bars[sel.barId]
-        const src = (b[sel.section] || []).filter(k => k !== sel.key)
-        const dst = (b[toSec] || []).slice()
-        dst.push(sel.key)
-        b[sel.section] = src; b[toSec] = dst
-        const oldK = sel.barId + "." + sel.section + "." + sel.key
-        const newK = sel.barId + "." + toSec + "." + sel.key
-        if (L.moduleOverrides && L.moduleOverrides[oldK]) {
-            L.moduleOverrides[newK] = L.moduleOverrides[oldK]
-            delete L.moduleOverrides[oldK]
-        }
-        ShellState.layout = L
+        ShellState.layout = Catalog.removeFromBay(ShellState.clone(ShellState.layout), sel.barId, sel.key, toSec)
         ShellState.scheduleSave("layout")
-        Ui.selected = Object.assign({}, sel, { section: toSec, moduleKey: newK })
+        Ui.selected = Object.assign({}, sel, { section: toSec, moduleKey: sel.barId + "." + toSec + "." + sel.key })
     }
-
-
-
 
     // ── dock ───────────────────────────────────────────────────────────────────────────────────────
     PanelWindow {
@@ -74,45 +55,49 @@ Scope {
         anchors.bottom: true
         margins.bottom: ShellState.bottomBarReservedHeight + 16
         implicitWidth: 560
-        implicitHeight: 56 + (Ui.addOpen ? addList.implicitHeight + 10 : 0)
+        implicitHeight: dock.implicitHeight + 16
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-edit"
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
         AdaptiveContainer {
             barId: "top"
             anchors.fill: parent
             panelOpacity: 0.97
             fillMode: "solid"
+            shapeOverride: "inherit"
+            radius: Math.min(inh("cornerRadius", 8), 8)
+            chamfer: Math.min(inh("chamferSize", 0), 8)
+            focus: true
+            Keys.onEscapePressed: if (Ui.addOpen) Ui.addOpen = false; else Ui.editMode = false
             ColumnLayout {
-                anchors.fill: parent; anchors.margins: 0; spacing: 0
+                id: dock
+                anchors.fill: parent; anchors.margins: 8; spacing: 6
                 Flow {
                     id: addList
                     visible: Ui.addOpen
-                    Layout.fillWidth: true; Layout.margins: 6; spacing: 3
-                    Rectangle {
-                        width: expChipT.implicitWidth + 12; height: 18
-                        color: expM.containsMouse ? Theme.signal : Theme.elevated; border.width: 1; border.color: Theme.signal
-                        EditorLabel { id: expChipT; anchors.centerIn: parent; text: "+ EXPANDER"; color: expM.containsMouse ? Theme.base : Theme.signal; font.pixelSize: Theme.sizeXs }
-                        MouseArea { id: expM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ShellState.addExpander("top", "right"); Ui.addOpen = false } }
+                    Layout.fillWidth: true; spacing: 4
+                    EditorChip {
+                        text: "+ EXPANDER"
+                        width: text.length * 7 + 12; height: implicitHeight
+                        onPicked: { ShellState.addExpander("top", "right"); Ui.addOpen = false }
                     }
                     Repeater {
                         model: root.unused
-                        Rectangle {
-                            id: chip
+                        EditorChip {
                             required property string modelData
-                            width: chipT.implicitWidth + 12; height: 18
-                            color: m.containsMouse ? Theme.signal : Theme.base; border.width: 1; border.color: Theme.hairline
-                            EditorLabel { id: chipT; anchors.centerIn: parent; text: "+ " + root.labelOf(chip.modelData); color: m.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
-                            MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.addModule(chip.modelData) }
+                            text: "+ " + root.labelOf(modelData)
+                            width: text.length * 7 + 12; height: implicitHeight
+                            onPicked: root.addModule(modelData)
                         }
                     }
                     EditorLabel { visible: root.unused.length === 0; text: "ALL STANDARD MODULES PLACED"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 26; Layout.leftMargin: 10; Layout.rightMargin: 10; spacing: 4
-                    EditorLabel { text: "BAR"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
+                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
+                    EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
                     Repeater {
                         model: [ { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "center-flush", t: "C-NOTCH" } ]
                         EditorChip {
@@ -130,16 +115,16 @@ Scope {
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 29; Layout.leftMargin: 12; Layout.rightMargin: 12
-                    EditorLabel { text: ":: EDIT MODE"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 8
+                    EditorLabel { text: "EDIT MODE"; color: Theme.text; font.pixelSize: Theme.sizeMd }
                     Item { Layout.fillWidth: true }
-                    EditorLabel { text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"; font.pixelSize: Theme.sizeSm
-                            MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: Ui.addOpen = !Ui.addOpen } }
-                    Item { Layout.fillWidth: true }
-                    EditorLabel { text: "DRAG TO MOVE · CLICK TO SPLIT / STYLE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-                    Item { Layout.preferredWidth: 14 }
-                    EditorLabel { text: "DONE"; color: Theme.nominal; font.pixelSize: Theme.sizeSm
-                            MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: Ui.editMode = false } }
+                    EditorChip {
+                        text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"
+                        active: Ui.addOpen; Layout.fillWidth: false; implicitWidth: 106
+                        onPicked: Ui.addOpen = !Ui.addOpen
+                    }
+                    EditorLabel { text: "DRAG TO MOVE · CLICK TO STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
+                    EditorChip { text: "DONE"; Layout.fillWidth: false; implicitWidth: 56; onPicked: Ui.editMode = false }
                 }
             }
         }

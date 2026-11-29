@@ -7,7 +7,7 @@ import qs.services
 // validated path IPC uses, so a value set over IPC shows here and a value typed here is what `get` returns.
 CustomizerCard {
     id: card
-    title: "CLOCK"
+    title: "Clock"
     description: "Format uses Qt tokens: hh/HH hours (12/24h), mm minutes, ss seconds, AP am/pm. Timezone is a zoneinfo name; empty = local time."
     open: false
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
@@ -29,10 +29,10 @@ CustomizerCard {
             Accessible.name: fieldBox.placeholder
             onAccepted: fieldBox.accepted(text.trim())
         }
-        CustomizerLabel { visible: !input.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: !input.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     }
 
-    CustomizerLabel { text: "FORMAT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { text: "FORMAT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     CustomizerPicker {
         options: [ { v: "hh:mm AP", t: "12H" }, { v: "HH:mm", t: "24H" }, { v: "HH:mm:ss", t: "24H + SEC" }, { v: "ddd hh:mm AP", t: "DAY 12H" } ]
         current: card.fmt
@@ -40,7 +40,7 @@ CustomizerCard {
     }
     Field { placeholder: "custom format, Enter to apply (now: " + card.fmt + ")"; onAccepted: v => { card.apply("clockFormat", v); if (!card.error) text = "" } }
 
-    CustomizerLabel { text: "TIMEZONE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { text: "TIMEZONE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     CustomizerPicker {
         options: [ { v: "", t: "LOCAL" }, { v: "UTC", t: "UTC" } ]
         current: card.tz

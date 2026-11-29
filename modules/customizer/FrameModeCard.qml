@@ -12,7 +12,7 @@ import "../bar/BarGeometry.js" as BarGeometry
 // Per-island overrides live in the module inspector (ATTACH).
 ColumnLayout {
     id: card
-    spacing: 6
+    spacing: 8
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
     readonly property var modes: [
         { v: "fused", t: "FUSED", hint: "The bezel itself forms the bar." },
@@ -27,7 +27,7 @@ ColumnLayout {
         return BarGeometry.frameIslands(ShellState.bar(id), id, ShellState.frameModeOf(id), bz, ShellState.layout.moduleOverrides || {})
     }
 
-    CustomizerLabel { text: "BAR CONNECTION TO BEZEL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { text: "Bar attachment"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     Repeater {
         model: [{ id: "top", t: "TOP BAR" }, { id: "bottom", t: "BOTTOM BAR" }]
         delegate: ColumnLayout {
@@ -37,7 +37,7 @@ ColumnLayout {
             spacing: 4
             RowLayout {
                 Layout.fillWidth: true
-                CustomizerLabel { text: barRow.modelData.t; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 72 }
+                CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 72 }
                 CustomizerPicker {
                     options: card.modes
                     current: ShellState.frameModeOf(barRow.modelData.id)
@@ -51,7 +51,12 @@ ColumnLayout {
                     const items = barRow.modelData.id === "top" ? card.topIslands : card.bottomIslands
                     const bar = BarGeometry.metrics(cfg, barRow.modelData.id === "bottom", {}, ShellState.barInFrame(barRow.modelData.id))
                     if (!bar.active) return "Bar hidden"
-                    if (bar.ruler) return "Ruler · no module islands"
+                    if (bar.ruler) {
+                        const mode = ShellState.frameModeOf(barRow.modelData.id)
+                        if (mode === "fused") return "Ruler uses the bezel as its chassis"
+                        if (mode === "tabs") return "Ruler has no tabs. Choose Fused to join it to the bezel."
+                        return "Ruler uses its own chassis"
+                    }
                     const tabs = items.filter(island => island.effective === "tab")
                     if (!tabs.length) return bar.single ? "One-piece bar" : "No attached tabs"
                     return tabs.length + (tabs.length === 1 ? " attached tab" : " attached tabs")
@@ -61,7 +66,7 @@ ColumnLayout {
             }
         }
     }
-    CustomizerLabel { visible: card.anyTabs; text: "TAB SHOULDER"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { visible: card.anyTabs; text: "Tab shoulder"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     CustomizerPicker {
         visible: card.anyTabs
         options: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
@@ -70,7 +75,7 @@ ColumnLayout {
     }
     CustomizerSlider {
         visible: card.anyTabs
-        Layout.fillWidth: true; label: "TAB DEPTH"; from: 0; to: 64; step: 1; unit: "px"; displayScale: 1
+        Layout.fillWidth: true; label: "Tab depth"; from: 0; to: 64; step: 1; unit: "px"; displayScale: 1
         value: Number(card.bz.tabDepth) || 0
         onMoved: v => ShellState.set("geometry", "bezel.tabDepth", v)
     }

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import qs.modules.customizer
 import "../bar/ModuleCatalog.js" as Catalog
 
 PanelWindow {
@@ -26,6 +27,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-inspector"
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     readonly property string mk: sel ? sel.moduleKey : ""
     readonly property string bid: sel ? sel.barId : "top"
@@ -46,6 +48,11 @@ PanelWindow {
         anchors.fill: parent
         panelOpacity: 0.98
         fillMode: "solid"
+        shapeOverride: "inherit"
+        radius: Math.min(inh("cornerRadius", 8), 8)
+        chamfer: Math.min(inh("chamferSize", 0), 8)
+        focus: true
+        Keys.onEscapePressed: Ui.selected = null
         Flickable {
             id: inspFlick
             anchors.fill: parent
@@ -59,86 +66,76 @@ PanelWindow {
             ColumnLayout {
                 id: col
                 width: inspFlick.width
-                spacing: 7
+                spacing: 8
 
-                // Header
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     ColumnLayout {
-                        Layout.fillWidth: true; spacing: 1
-                        EditorLabel { text: (insp.sel ? insp.editor.labelOf(insp.sel.key) : "") + " // MODULE"; font.pixelSize: Theme.sizeLg }
-                        EditorLabel { text: insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        spacing: 1
+                        EditorLabel { text: (insp.sel ? insp.editor.labelOf(insp.sel.key) : ""); font.pixelSize: Theme.sizeLg }
+                        EditorLabel { text: insp.mk.toUpperCase().replace(/^TOP\./, "TOP-BAR."); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     }
+                    Item { Layout.fillWidth: true }
                     EditorChip {
                         visible: insp.hasAnyOv
                         text: "↺ RESET ALL"; Layout.fillWidth: false; implicitWidth: 74
                         onPicked: ShellState.clearModule(insp.mk)
                     }
-                    EditorLabel { text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeMd
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Ui.selected = null } }
+                    EditorChip { text: "✕"; hint: "Close inspector"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selected = null }
                 }
 
-                // ── Always-visible Split / Edge Attachment / Quick Visual Presets Card ──
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: splitCard.implicitHeight + 12
-                    color: Theme.base; border.width: 1; border.color: insp.isSplit ? Theme.signal : Theme.hairline
-                    ColumnLayout {
-                        id: splitCard
-                        x: 8; y: 6; width: parent.width - 16; spacing: 5
-
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 4
-                            EditorLabel { text: "ISLAND MODE"; color: insp.isSplit ? Theme.signal : Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
-                            EditorChip {
-                                text: "GROUPED"; active: !insp.isSplit
-                                onPicked: ShellState.setModuleMany(insp.mk, { split: undefined, attach: undefined })
-                            }
-                            EditorChip {
-                                text: "SPLIT APART"; active: insp.isSplit
-                                onPicked: ShellState.setModuleMany(insp.mk, { split: true })
-                            }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 4
+                        EditorLabel { text: "ISLAND MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
+                        EditorChip {
+                            text: "GROUPED"; active: !insp.isSplit
+                            onPicked: ShellState.setModuleMany(insp.mk, { split: undefined, attach: undefined })
                         }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 3
-                            EditorLabel { text: "EDGE"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
-                            Repeater {
-                                model: [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
-                                EditorChip {
-                                    required property var modelData
-                                    text: modelData.t
-                                    active: insp.curAttach === modelData.v
-                                    onPicked: {
-                                        if (modelData.v === "inherit") ShellState.setModule(insp.mk, "attach", undefined)
-                                        else ShellState.setModuleMany(insp.mk, { split: true, attach: modelData.v })
-                                    }
+                        EditorChip {
+                            text: "SPLIT APART"; active: insp.isSplit
+                            onPicked: ShellState.setModuleMany(insp.mk, { split: true })
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 3
+                        EditorLabel { text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
+                        Repeater {
+                            model: [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
+                            EditorChip {
+                                required property var modelData
+                                text: modelData.t
+                                active: insp.curAttach === modelData.v
+                                onPicked: {
+                                    if (modelData.v === "inherit") ShellState.setModule(insp.mk, "attach", undefined)
+                                    else ShellState.setModuleMany(insp.mk, { split: true, attach: modelData.v })
                                 }
                             }
                         }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 3
-                            EditorLabel { text: "QUICK LOOK"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
-                            EditorChip { text: "GLASS"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
-                            EditorChip { text: "NOTCH"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
-                            EditorChip { text: "COCKPIT"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
-                            EditorChip { text: "BRACKETS"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
-                            EditorChip { text: "FRAMELESS"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
-                        }
+                    }
+                    EditorLabel { text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 3
+                        EditorChip { text: "GLASS"; hint: "Split into a floating island with a glass pill"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
+                        EditorChip { text: "NOTCH"; hint: "Split and attach a chamfered notch to the edge"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
+                        EditorChip { text: "COCKPIT"; hint: "Split into a floating island with a double-bevel border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
+                        EditorChip { text: "BRACKETS"; hint: "Split into a floating island with corner brackets"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
+                        EditorChip { text: "FRAMELESS"; hint: "Split into a floating island with no fill or border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                     }
                 }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
 
-                // ── Sub-tabs: [EXPANDER] | SURFACE | SHAPE | COLORS ──
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
-                    EditorChip { visible: insp.isExpander; text: "00 EXPANDER"; active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
-                    EditorChip { visible: insp.isHerdr; text: "00 HERDR"; active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
-                    EditorChip { text: "01 SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
-                    EditorChip { text: "02 SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
-                    EditorChip { text: "03 COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
+                    EditorChip { visible: insp.isExpander; text: "EXPANDER"; active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
+                    EditorChip { visible: insp.isHerdr; text: "HERDR"; active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
+                    EditorChip { text: "SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
+                    EditorChip { text: "SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
+                    EditorChip { text: "COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
                 }
 
                 HerdrInspectorTab { visible: insp.isHerdr && insp.inspTab === "herdr"; Layout.fillWidth: true; mk: insp.mk; ov: insp.ov }
-                // TAB 0: EXPANDER CONFIG
                 ColumnLayout {
                     id: expTabCol
                     visible: insp.isExpander && insp.inspTab === "expander"
@@ -147,7 +144,7 @@ PanelWindow {
                     readonly property var expEvents: Array.isArray(insp.ov.peekOnEvents) ? insp.ov.peekOnEvents : []
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "TRIGGER"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+                        EditorLabel { text: "TRIGGER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
                         Repeater {
                             model: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENT" } ]
                             EditorChip { required property var modelData; text: modelData.t; active: (insp.ov.trigger || "hover+click") === modelData.v; onPicked: ShellState.setModule(insp.mk, "trigger", modelData.v) }
@@ -155,7 +152,7 @@ PanelWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "SLIDE"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+                        EditorLabel { text: "SLIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
                         Repeater {
                             model: [ { v: "left", t: "← L" }, { v: "right", t: "R →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
                             EditorChip { required property var modelData; text: modelData.t; active: (insp.ov.direction || "left") === modelData.v; onPicked: ShellState.setModule(insp.mk, "direction", modelData.v) }
@@ -163,45 +160,50 @@ PanelWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "GLYPH"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+                        EditorLabel { text: "GLYPH"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
                         Repeater {
                             model: [ { v: "chevrons", t: "‹›" }, { v: "plus", t: "+" }, { v: "dots", t: "::" }, { v: "count", t: "+N" } ]
                             EditorChip { required property var modelData; text: modelData.t; active: (insp.ov.glyph || "chevrons") === modelData.v; onPicked: ShellState.setModule(insp.mk, "glyph", modelData.v) }
                         }
                         EditorChip { text: Ui.previewExpanderKey === insp.mk ? "● OPEN" : "PREVIEW"; active: Ui.previewExpanderKey === insp.mk; onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === insp.mk ? "" : insp.mk) }
                     }
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 8
-                        ParametricSlider { Layout.fillWidth: true; label: "OPEN"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
+                    CustomizerCard {
+                        title: "Advanced timing"
+                        open: false
+                        CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
                                            value: insp.ov.openDelayMs !== undefined ? Number(insp.ov.openDelayMs) : 80
                                            onMoved: v => ShellState.setModule(insp.mk, "openDelayMs", v) }
-                        ParametricSlider { Layout.fillWidth: true; label: "LINGER"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
+                        CustomizerSlider { Layout.fillWidth: true; label: "Close delay"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
                                            value: insp.ov.closeDelayMs !== undefined ? Number(insp.ov.closeDelayMs) : 550
                                            onMoved: v => ShellState.setModule(insp.mk, "closeDelayMs", v) }
                     }
-                    EditorLabel { text: "MODULES INSIDE EXPANDER (" + expTabCol.expMods.length + ")"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                    EditorLabel { text: "MODULES INSIDE EXPANDER (" + expTabCol.expMods.length + ")"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     Flow {
                         Layout.fillWidth: true; spacing: 3
                         Repeater {
                             model: insp.editor.allKeys
-                            Rectangle {
+                            EditorChip {
                                 id: emChip; required property string modelData
-                                readonly property bool on: expTabCol.expMods.indexOf(modelData) >= 0
-                                width: emLbl.implicitWidth + 10; height: 18
-                                color: on ? Theme.signal : (emMa.containsMouse ? Theme.elevated : Theme.base)
-                                border.width: on ? 0 : 1; border.color: Theme.hairline
-                                EditorLabel { id: emLbl; anchors.centerIn: parent; text: insp.editor.labelOf(emChip.modelData); color: emChip.on ? Theme.base : Theme.muted; font.pixelSize: Theme.sizeXs }
-                                MouseArea { id: emMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.toggleExpanderModule(insp.bid, insp.mk, emChip.modelData, true) }
+                                text: insp.editor.labelOf(modelData)
+                                active: expTabCol.expMods.indexOf(modelData) >= 0
+                                width: text.length * 7 + 12; height: implicitHeight
+                                onPicked: ShellState.toggleExpanderModule(insp.bid, insp.mk, emChip.modelData, true)
                             }
                         }
                     }
                 }
 
-                // TAB 1: SURFACE
                 ColumnLayout {
                     visible: insp.inspTab === "surface"
                     Layout.fillWidth: true; spacing: 6
-                    MediaLayoutSection { visible: insp.sel?.key === "media"; mk: insp.mk; mode: insp.ov.mediaLayout || "rotor" }
+                    EditorRow {
+                        visible: insp.sel?.key === "workspaces"
+                        title: "WORKSPACE STYLE"
+                        value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : "Pills"
+                        parentText: "Default / Pills"; overridden: insp.isOv("workspaceStyle")
+                        resetFn: () => ShellState.resetModule(insp.mk, "workspaceStyle")
+                        options: ["Pills", "Chevrons"].map(label => ({ t: label, apply: () => ShellState.setModule(insp.mk, "workspaceStyle", label.toLowerCase()) }))
+                    }
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     EditorRow {
                         title: "FILL"; value: insp.title(insp.cur("fill") || "solid"); overridden: insp.isOv("fill")
@@ -223,28 +225,28 @@ PanelWindow {
                         resetFn: () => ShellState.resetModule(insp.mk, "density")
                         options: ["icon", "compact", "full"].map(v => ({ t: dn[v], apply: () => ShellState.setModule(insp.mk, "density", v) }))
                     }
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 6
-                        ParametricSlider {
-                            Layout.fillWidth: true; label: "BG OPACITY"; from: 0; to: 1; step: 0.02
+                    CustomizerCard {
+                        title: "Advanced surface"
+                        open: false
+                        CustomizerSlider {
+                            Layout.fillWidth: true; label: "Background opacity"; from: 0; to: 1; step: 0.02
                             value: insp.cur("opacity") !== undefined ? insp.cur("opacity") : 0.92
                             onMoved: v => ShellState.setModule(insp.mk, "opacity", v)
                         }
-                        ParametricSlider {
-                            Layout.fillWidth: true; label: "PADDING"; from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
+                        CustomizerSlider {
+                            Layout.fillWidth: true; label: "Padding"; from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
                             value: insp.ov.padX !== undefined ? Number(insp.ov.padX) : 10
                             onMoved: v => ShellState.setModule(insp.mk, "padX", v)
                         }
-                        EditorLabel {
-                            text: "↺"; color: (insp.isOv("opacity") || insp.isOv("padX")) ? Theme.signal : Theme.elevated; font.pixelSize: Theme.sizeLg + 1
-                            Layout.alignment: Qt.AlignBottom
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: insp.isOv("opacity") || insp.isOv("padX"); cursorShape: Qt.PointingHandCursor
-                                        onClicked: { ShellState.resetModule(insp.mk, "opacity"); ShellState.resetModule(insp.mk, "padX") } }
+                        EditorChip {
+                            text: "↺ Reset"; hint: "Restore the parent values for these controls"
+                            Layout.fillWidth: false; implicitWidth: 76
+                            enabled: insp.isOv("opacity") || insp.isOv("padX")
+                            onPicked: { ShellState.resetModule(insp.mk, "opacity"); ShellState.resetModule(insp.mk, "padX") }
                         }
                     }
                 }
 
-                // TAB 2: SHAPE & BORDERS
                 ColumnLayout {
                     visible: insp.inspTab === "shape"
                     Layout.fillWidth: true; spacing: 6
@@ -267,39 +269,39 @@ PanelWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 8
-                        ParametricSlider {
-                            Layout.fillWidth: true; label: "RADIUS"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+                        CustomizerSlider {
+                            Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("cornerRadius") || 0
                             onMoved: v => ShellState.setModule(insp.mk, "cornerRadius", v)
                         }
-                        ParametricSlider {
-                            Layout.fillWidth: true; label: "CHAMFER"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                        CustomizerSlider {
+                            Layout.fillWidth: true; label: "Chamfer cut"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("chamferSize") || 0
                             onMoved: v => ShellState.setModule(insp.mk, "chamferSize", v)
                         }
                     }
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 8
-                        ParametricSlider {
-                            Layout.fillWidth: true; label: "ANGLE"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                    CustomizerCard {
+                        title: "Advanced shape"
+                        open: false
+                        CustomizerSlider {
+                            Layout.fillWidth: true; label: "Chamfer angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
                             value: insp.cur("chamferAngle") || 45
                             onMoved: v => ShellState.setModule(insp.mk, "chamferAngle", v)
                         }
-                        ParametricSlider {
-                            Layout.fillWidth: true; label: "BORDER SIZE"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                        CustomizerSlider {
+                            Layout.fillWidth: true; label: "Border thickness"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("borderSize") !== undefined ? insp.cur("borderSize") : 1
                             onMoved: v => ShellState.setModule(insp.mk, "borderSize", v)
                         }
-                        EditorLabel {
-                            text: "↺"; color: (insp.isOv("chamferAngle") || insp.isOv("borderSize")) ? Theme.signal : Theme.elevated; font.pixelSize: Theme.sizeLg + 1
-                            Layout.alignment: Qt.AlignBottom
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: insp.isOv("chamferAngle") || insp.isOv("borderSize"); cursorShape: Qt.PointingHandCursor
-                                        onClicked: { ShellState.resetModule(insp.mk, "chamferAngle"); ShellState.resetModule(insp.mk, "borderSize") } }
+                        EditorChip {
+                            text: "↺ Reset"; hint: "Restore the parent values for these controls"
+                            Layout.fillWidth: false; implicitWidth: 76
+                            enabled: insp.isOv("chamferAngle") || insp.isOv("borderSize")
+                            onPicked: { ShellState.resetModule(insp.mk, "chamferAngle"); ShellState.resetModule(insp.mk, "borderSize") }
                         }
                     }
                 }
 
-                // TAB 3: COLORS
                 ColumnLayout {
                     visible: insp.inspTab === "colors"
                     Layout.fillWidth: true; spacing: 6
@@ -324,10 +326,9 @@ PanelWindow {
                     }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
-                // Footer: quick section move + STASH + CLOSE
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
-                    EditorLabel { text: "SECTION"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                    EditorLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     Repeater {
                         model: [ { v: "left", t: "L" }, { v: "center", t: "C" }, { v: "right", t: "R" } ].concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])
                         EditorChip {
@@ -338,11 +339,9 @@ PanelWindow {
                         }
                     }
                     Item { Layout.fillWidth: true }
-                    EditorLabel { text: "STASH"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: insp.editor.stash(insp.sel) } }
+                    EditorChip { text: "STASH"; Layout.fillWidth: false; implicitWidth: 48; onPicked: insp.editor.stash(insp.sel) }
                     Item { Layout.preferredWidth: 10 }
-                    EditorLabel { text: "CLOSE"; color: Theme.signal; font.pixelSize: Theme.sizeXs
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: Ui.selected = null } }
+                    EditorChip { text: "CLOSE"; Layout.fillWidth: false; implicitWidth: 48; onPicked: Ui.selected = null }
                 }
             }
         }

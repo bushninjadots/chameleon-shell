@@ -42,6 +42,9 @@ Scope {
             readonly property real bottomY: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelCutBottom) + 4
             readonly property real leftX: Math.max(8, ShellState.bezelWidth + ShellState.bezelInnerGap)
 
+            readonly property real usableHeight: Math.max(0, height - topY - bottomY)
+            readonly property bool stacked: width - leftX < 630
+
             onQueryChanged: { sel = 0; message = "" }
             onCurrentChanged: { values = ({}); message = ""; fillIndex = -1 }
             Component.onCompleted: { DeckService.scan(); blade.focusSearch() }
@@ -76,7 +79,8 @@ Scope {
                 deckWin: win
                 x: win.leftX
                 y: win.topY
-                height: win.height - win.topY - win.bottomY
+                width: win.stacked ? Math.min(420, win.width - win.leftX - 8) : 260
+                height: win.stacked && win.current ? Math.round(win.usableHeight * 0.5) : win.usableHeight
                 transform: Translate { id: bladeSlide; x: -260 }
                 Component.onCompleted: slideIn.start()
                 NumberAnimation { id: slideIn; target: bladeSlide; property: "x"; to: 0; duration: Theme.animMs(160); easing.type: Easing.OutExpo }
@@ -85,9 +89,10 @@ Scope {
             DeckInspector {
                 deckWin: win
                 visible: win.current !== null
-                x: blade.x + blade.width + 8
-                y: blade.y + 68
-                height: Math.max(220, Math.min(contentHeight, blade.height - 136))
+                width: win.stacked ? blade.width : 340
+                x: win.stacked ? blade.x : blade.x + blade.width + 8
+                y: win.stacked ? blade.y + blade.height + 8 : blade.y + 44
+                height: Math.max(0, Math.min(contentHeight, win.height - win.bottomY - y))
             }
         }
     }

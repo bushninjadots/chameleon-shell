@@ -21,7 +21,7 @@ ColumnLayout {
         required property var choices
         Layout.fillWidth: true
         spacing: 4
-        EditorLabel { text: choice.label; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
+        EditorLabel { text: choice.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
         Repeater {
             model: choice.choices
             EditorChip {

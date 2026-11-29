@@ -23,10 +23,10 @@ Rectangle {
     Controls.ToolTip.text: hint || text
 
     Layout.fillWidth: true
-    implicitHeight: 19
-    color: active ? Theme.signal : (m.containsMouse ? Theme.elevated : Theme.base)
+    implicitHeight: 21
+    color: active ? Theme.signal : (m.pressed ? Theme.surface : m.containsMouse ? Theme.elevated : "transparent")
     border.width: activeFocus || !active ? 1 : 0
-    border.color: activeFocus ? Theme.text : Theme.hairline
+    border.color: activeFocus ? (active ? Theme.text : Theme.signal) : Theme.hairline
 
     CustomizerLabel {
         id: caption
@@ -38,7 +38,7 @@ Rectangle {
         elide: Text.ElideRight
         text: ch.text
         color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
-        font.pixelSize: Theme.sizeXs
+        font.pixelSize: Theme.sizeSm
     }
     MouseArea {
         id: m

@@ -76,7 +76,6 @@ Scope {
     property string activeBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).active || "auto"
     property string inactiveBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).inactive || "auto"
     property int borderAngle: ((ShellState.geometry || {}).hyprBorder || {}).angle || 0
-    property bool presetsOpen: false
 
     function applyHyprBorder(which, role, angle) {
         const hb = Object.assign({ active: activeBorderRole, inactive: inactiveBorderRole, angle: borderAngle }, (ShellState.geometry || {}).hyprBorder || {})
@@ -177,12 +176,10 @@ Scope {
                         CustomizerLabel { text: "SYS.CFG"; font.pixelSize: Theme.sizeLg }
                         CustomizerLabel { text: (root.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase(); color: Theme.muted; font.pixelSize: Theme.sizeXs }
                     }
-                    CustomizerChoice { text: "◎ HUB"; active: Ui.radialOpen; Layout.fillWidth: false; implicitWidth: 54; implicitHeight: 20; hint: "Toggle the radial hub"; onPicked: root.toggleHub() }
-                    CustomizerChoice { text: ":: EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
+                    CustomizerChoice { text: "HUB"; active: Ui.radialOpen; Layout.fillWidth: false; implicitWidth: 54; implicitHeight: 20; hint: "Toggle the radial hub"; onPicked: root.toggleHub() }
+                    CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
                     CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
                 }
-                HazardBar { Layout.fillWidth: true; implicitHeight: 3; variant: "signal"; intensity: 0.9
-                            visible: (ShellState.barValue(root.barId, "chamferSize") || 0) > 0 }
 
                 // 6 Modular Tabs
                 RowLayout {
@@ -210,40 +207,41 @@ Scope {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.VerticalFlick
-                Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+                readonly property Item focusTarget: Window.window?.activeFocusItem || null
+                onFocusTargetChanged: {
+                    let item = focusTarget
+                    while (item && item !== content) item = item.parent
+                    if (!item) return
+                    const y = focusTarget.mapToItem(content, 0, 0).y
+                    const bottom = y + focusTarget.height
+                    if (y < contentY) contentY = Math.max(0, y - 4)
+                    else if (bottom > contentY + height)
+                        contentY = Math.min(Math.max(0, contentHeight - height), bottom - height + 4)
+                }
+                Controls.ScrollBar.vertical: Controls.ScrollBar { width: 6; policy: Controls.ScrollBar.AsNeeded }
 
                 ColumnLayout {
                     id: content
-                    width: flick.width
-                    spacing: 7
+                    width: flick.width - 6
+                    spacing: 16
 
-                    // Collapsible Presets strip
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 20 + (root.presetsOpen ? presetGrid.implicitHeight + 8 : 0)
-                        color: Theme.base; border.width: 1; border.color: Theme.hairline
-                        Item {
-                            id: presetsHeader
-                            width: parent.width; height: 20
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
-                            Accessible.name: root.presetsOpen ? "Hide presets" : "Show presets"
-                            Accessible.onPressAction: root.presetsOpen = !root.presetsOpen
-                            Keys.onSpacePressed: root.presetsOpen = !root.presetsOpen
-                            Keys.onReturnPressed: root.presetsOpen = !root.presetsOpen
-                            RowLayout {
-                                x: 8; width: parent.width - 16; height: 20
-                                CustomizerLabel { text: (root.presetsOpen ? "▾ " : "▸ ") + "PRESETS"; color: Theme.muted; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
-
-                            }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { presetsHeader.forceActiveFocus(Qt.MouseFocusReason); root.presetsOpen = !root.presetsOpen } }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 4
+                        Repeater {
+                            model: [ { v: "minimal-islands", t: "MINIMAL" }, { v: "cyber-cockpit", t: "COCKPIT" }, { v: "glass-pills", t: "GLASS PILLS" } ]
+                            CustomizerChoice { required property var modelData; text: modelData.t; onPicked: root.previewPreset(modelData.v, modelData.t) }
                         }
+                    }
+                    CustomizerCard {
+                        title: "More presets"
+                        open: false
                         GridLayout {
-                            id: presetGrid; visible: root.presetsOpen
-                            x: 6; y: 24; width: parent.width - 12; columns: 3; rowSpacing: 3; columnSpacing: 3
+                            Layout.fillWidth: true
+                            columns: 3
+                            rowSpacing: 4
+                            columnSpacing: 4
                             Repeater {
-                                model: [ { v: "minimal-islands", t: "MINIMAL" }, { v: "cyber-cockpit", t: "COCKPIT" }, { v: "glass-pills", t: "GLASS PILLS" },
-                                         { v: "brutalist", t: "BRUTALIST" }, { v: "hud-max", t: "HUD MAX" }, { v: "whisper-minimal", t: "WHISPER" },
+                                model: [ { v: "brutalist", t: "BRUTALIST" }, { v: "hud-max", t: "HUD MAX" }, { v: "whisper-minimal", t: "WHISPER" },
                                          { v: "rounded-islands", t: "ROUNDED" }, { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" },
                                          { v: "concept-clean", t: "CLOCK RAIL" }, { v: "concept-telemetry", t: "STATUS RAIL" } ]
                                 CustomizerChoice { required property var modelData; text: modelData.t; onPicked: root.previewPreset(modelData.v, modelData.t) }
@@ -291,12 +289,8 @@ Scope {
             }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                Rectangle { width: 104; height: 22; color: Theme.signal
-                    CustomizerLabel { anchors.centerIn: parent; text: "KEEP CHANGES"; color: Theme.base }
-                    MouseArea { anchors.fill: parent; onClicked: root.keep() } }
-                Rectangle { width: 60; height: 22; color: "transparent"
-                    CustomizerLabel { anchors.centerIn: parent; text: "REVERT" }
-                    MouseArea { anchors.fill: parent; onClicked: root.revert() } }
+                CustomizerChoice { width: 104; height: 22; text: "KEEP CHANGES"; active: true; onPicked: root.keep() }
+                CustomizerChoice { width: 60; height: 22; text: "REVERT"; onPicked: root.revert() }
             }
         }
     }

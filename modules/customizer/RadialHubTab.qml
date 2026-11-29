@@ -9,7 +9,7 @@ ColumnLayout {
     id: tab
     required property var ctx
     Layout.fillWidth: true
-    spacing: 7
+    spacing: 16
 
     readonly property var rcfg: ShellState.radial || ShellState.defaultRadial
     readonly property var hde: (ShellState.hypr && ShellState.hypr.decoration) || ({})
@@ -21,9 +21,8 @@ ColumnLayout {
         { v: "folders", t: "DIRS" }
     ]
 
-    // ── 1. CHAM-20 MECHANICAL DIAL OPTIONS ──
     CustomizerCard {
-        title: "MECHANICAL DIAL OPTIONS (CHAM-20)"
+        title: "Radial dial"
         description: "Preview the radial hub and tune its size, background, spectrum and focus displacement."
         badge: Ui.radialOpen ? "LIVE" : "READY"
 
@@ -43,13 +42,13 @@ ColumnLayout {
 
         RowLayout {
             Layout.fillWidth: true; spacing: 10
-            TacticalToggle {
-                label: "VISUALIZER 360"
+            TacticalToggle { settingsRow: true;
+                label: "Visualizer 360"
                 checked: tab.rcfg.visualizer360 !== false
                 onToggled: on => ShellState.set("radial", "visualizer360", on)
             }
-            TacticalToggle {
-                label: "CALIBRATION GRID"
+            TacticalToggle { settingsRow: true;
+                label: "Calibration grid"
                 checked: tab.rcfg.showGrid !== false
                 onToggled: on => ShellState.set("radial", "showGrid", on)
             }
@@ -58,44 +57,47 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             CustomizerSlider {
-                Layout.fillWidth: true; label: "DIAL SCALE"; from: 0.72; to: 1.25; step: 0.02
+                Layout.fillWidth: true; label: "Dial scale"; from: 0.72; to: 1.25; step: 0.02
                 value: Number(tab.rcfg.scale) || 1.0
                 onMoved: v => ShellState.set("radial", "scale", Math.round(v * 100) / 100)
             }
             CustomizerSlider {
-                Layout.fillWidth: true; label: "THICKNESS"; from: 0.8; to: 3.0; step: 0.1; unit: "px"; displayScale: 1
+                Layout.fillWidth: true; label: "Thickness"; from: 0.8; to: 3.0; step: 0.1; unit: "px"; displayScale: 1
                 value: Number(tab.rcfg.thickness) || 1.5
                 onMoved: v => ShellState.set("radial", "thickness", Math.round(v * 10) / 10)
             }
         }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider {
-                Layout.fillWidth: true; label: "OPACITY"; from: 0.40; to: 0.98; step: 0.02
-                value: tab.rcfg.backdropOpacity !== undefined ? Number(tab.rcfg.backdropOpacity) : 0.88
-                onMoved: v => ShellState.set("radial", "backdropOpacity", Math.round(v * 100) / 100)
+        CustomizerCard {
+            title: "Advanced surface and motion"
+            open: false
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                CustomizerSlider {
+                    Layout.fillWidth: true; label: "Opacity"; from: 0.40; to: 0.98; step: 0.02
+                    value: tab.rcfg.backdropOpacity !== undefined ? Number(tab.rcfg.backdropOpacity) : 0.88
+                    onMoved: v => ShellState.set("radial", "backdropOpacity", Math.round(v * 100) / 100)
+                }
+                CustomizerSlider {
+                    Layout.fillWidth: true; label: "Dislocation"; from: 0; to: 44; step: 2; unit: "px"; displayScale: 1
+                    value: tab.rcfg.dislocationPx !== undefined ? Number(tab.rcfg.dislocationPx) : 32
+                    onMoved: v => ShellState.set("radial", "dislocationPx", v)
+                }
             }
-            CustomizerSlider {
-                Layout.fillWidth: true; label: "DISLOCATION"; from: 0; to: 44; step: 2; unit: "px"; displayScale: 1
-                value: tab.rcfg.dislocationPx !== undefined ? Number(tab.rcfg.dislocationPx) : 32
-                onMoved: v => ShellState.set("radial", "dislocationPx", v)
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                CustomizerSlider {
+                    Layout.fillWidth: true; label: "Blur size"; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
+                    value: tab.hde.blur_size !== undefined ? Number(tab.hde.blur_size) : 6
+                    onMoved: v => Hypr.setHyprOption("decoration.blur_size", v)
+                }
+                CustomizerSlider {
+                    Layout.fillWidth: true; label: "Blur passes"; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
+                    value: tab.hde.blur_passes !== undefined ? Number(tab.hde.blur_passes) : 2
+                    onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v)
+                }
             }
         }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider {
-                Layout.fillWidth: true; label: "BLUR SIZE"; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
-                value: tab.hde.blur_size !== undefined ? Number(tab.hde.blur_size) : 6
-                onMoved: v => Hypr.setHyprOption("decoration.blur_size", v)
-            }
-            CustomizerSlider {
-                Layout.fillWidth: true; label: "BLUR PASSES"; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
-                value: tab.hde.blur_passes !== undefined ? Number(tab.hde.blur_passes) : 2
-                onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v)
-            }
-        }
-
-        CustomizerLabel { text: "QUICK VISUAL PRESETS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "QUICK VISUAL PRESETS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         RowLayout {
             Layout.fillWidth: true; spacing: 3
             CustomizerChoice { text: "COCKPIT"; onPicked: tab.ctx.previewPreset("cyber-cockpit", "COCKPIT") }
@@ -109,15 +111,15 @@ ColumnLayout {
     // ── 1b. KINETIC CORNER QUARTER-ARC INSTRUMENT (CHAM-21) ──
     CustomizerCard {
         id: arcCard
-        title: "KINETIC CORNER ARC (CHAM-21)"
+        title: "Corner arc"
         description: "Pick a screen corner, how the arc opens, and the face it shows first."
         badge: ((arcCard.ac.enabled === true) ? (arcCard.ac.mode || "hover-peek") : "off").toUpperCase()
         readonly property var ac: (ShellState.geometry && ShellState.geometry.cornerArc) || ({})
 
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            TacticalToggle {
-                label: "CORNER ARC ACTIVE"
+            TacticalToggle { settingsRow: true;
+                label: "Corner arc active"
                 checked: arcCard.ac.enabled === true
                 onToggled: on => ShellState.set("geometry", "cornerArc.enabled", on)
             }
@@ -127,21 +129,21 @@ ColumnLayout {
                 onPicked: WeatherService.refresh(true)
             }
         }
-        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "CORNER ANCHOR"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "CORNER ANCHOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             visible: arcCard.ac.enabled === true
             options: [ { v: "bottom-right", t: "BOT-RIGHT" }, { v: "bottom-left", t: "BOT-LEFT" }, { v: "top-right", t: "TOP-RIGHT" }, { v: "top-left", t: "TOP-LEFT" } ]
             current: arcCard.ac.corner || "bottom-right"
             onChose: v => ShellState.set("geometry", "cornerArc.corner", v)
         }
-        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "PERSISTENCE MODE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "PERSISTENCE MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             visible: arcCard.ac.enabled === true
             options: [ { v: "docked", t: "DOCKED" }, { v: "hover-peek", t: "HOVER-PEEK" }, { v: "pinned", t: "PINNED" } ]
             current: arcCard.ac.mode || "hover-peek"
             onChose: v => ShellState.set("geometry", "cornerArc.mode", v)
         }
-        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "DEFAULT FACE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: arcCard.ac.enabled === true; text: "DEFAULT FACE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             visible: arcCard.ac.enabled === true
             options: [ { v: "composite", t: "COMP" }, { v: "chrono", t: "CHRONO" }, { v: "vinyl", t: "VINYL" }, { v: "calendar", t: "CAL" }, { v: "notifications", t: "NOTIF" } ]
@@ -150,9 +152,8 @@ ColumnLayout {
         }
     }
 
-    // ── 2. INTERCHANGEABLE DIAGONAL SECTORS ──
     CustomizerCard {
-        title: "SECTOR ASSIGNMENTS"
+        title: "Sector assignments"
         description: "Choose the tool or information shown in each quadrant of the radial hub."
         badge: "4 QUADRANTS"
         open: false
@@ -168,7 +169,7 @@ ColumnLayout {
                 id: qrow
                 required property var modelData
                 Layout.fillWidth: true; spacing: 3
-                CustomizerLabel { text: qrow.modelData.t; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                CustomizerLabel { text: qrow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                 CustomizerPicker {
                     options: tab.modeOpts
                     current: ((tab.rcfg && tab.rcfg.slots) || {})[qrow.modelData.k] || "projects-github"
@@ -215,9 +216,8 @@ ColumnLayout {
         folderError = ""
     }
 
-    // ── 3. GITHUB & LOCAL REPOS ──
     CustomizerCard {
-        title: "GITHUB & LOCAL REPOS"
+        title: "GitHub and local repositories"
         description: "Enter owner/repo, optionally followed by a vertical bar and a local path. Press Enter to add it."
         badge: ((tab.rcfg && tab.rcfg.repos) || []).length + " REPOS"
         open: false
@@ -250,7 +250,7 @@ ColumnLayout {
                     color: Theme.text; selectionColor: Theme.signal; clip: true
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs
                 }
-                CustomizerLabel { visible: !repoIn.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: "owner/repo (optional | ~/path)"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
+                CustomizerLabel { visible: !repoIn.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: "owner/repo (optional | ~/path)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
             }
             CustomizerChoice {
                 text: "+ ADD"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 20
@@ -261,9 +261,8 @@ ColumnLayout {
         CustomizerLabel { visible: tab.repoError.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; text: tab.repoError }
     }
 
-    // ── 4. PINNED FOLDERS ──
     CustomizerCard {
-        title: "PINNED FOLDERS"
+        title: "Pinned folders"
         description: "Enter a folder path and press Enter. The arrow moves a folder up the list."
         badge: ((tab.rcfg && tab.rcfg.folders) || []).length + " DIRS"
         open: false
@@ -305,7 +304,7 @@ ColumnLayout {
                     color: Theme.text; selectionColor: Theme.signal; clip: true
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs
                 }
-                CustomizerLabel { visible: !dirIn.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: "~/path/to/folder"; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
+                CustomizerLabel { visible: !dirIn.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: "~/path/to/folder"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
             }
             CustomizerChoice {
                 text: "+ ADD"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 20

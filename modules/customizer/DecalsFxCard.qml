@@ -8,9 +8,9 @@ ColumnLayout {
     id: root
     required property var tab
     Layout.fillWidth: true
-    spacing: 7
+    spacing: 16
     CustomizerCard {
-        title: "SURFACE, FILL & BLUR"
+        title: "Surface and blur"
         description: "Fill and opacity style the shell panels. Blur size applies to Hyprland blur wherever it is enabled."
         badge: (root.tab.ctx.g("fill") || "solid").toUpperCase()
         open: false
@@ -18,26 +18,25 @@ ColumnLayout {
                            current: root.tab.ctx.g("fill"); onChose: v => root.tab.ctx.setG("fill", v) }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "OPACITY"; from: 0; to: 1; value: root.tab.ctx.g("opacity") ?? 0.92
+            CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; value: root.tab.ctx.g("opacity") ?? 0.92
                                onMoved: v => v < 0.15 ? root.tab.ctx.risky("Panel opacity below 15%", () => root.tab.ctx.setG("opacity", v)) : root.tab.ctx.setG("opacity", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "BLUR SIZE"; enabled: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1; value: (ShellState.hypr.decoration || {}).blur_size ?? 6; onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; enabled: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1; value: (ShellState.hypr.decoration || {}).blur_size ?? 6; onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            TacticalToggle { label: "HYPRLAND BLUR"; checked: Hypr.blurEnabled; onToggled: on => Hypr.setBlur(on) }
-            TacticalToggle { label: "DECALS"; checked: root.tab.ctx.g("decals") === true; onToggled: on => root.tab.ctx.setG("decals", on) }
+            TacticalToggle { settingsRow: true; label: "Hyprland blur"; checked: Hypr.blurEnabled; onToggled: on => Hypr.setBlur(on) }
+            TacticalToggle { settingsRow: true; label: "Decals"; checked: root.tab.ctx.g("decals") === true; onToggled: on => root.tab.ctx.setG("decals", on) }
         }
         CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "edges", t: "DECALS" }, { v: "max", t: "MAX HUD" } ]
                            current: root.tab.ctx.g("hud") === "max" ? "max" : root.tab.ctx.g("decals") === true ? "edges" : "off"
                            onChose: v => { root.tab.ctx.setG("decals", v !== "off"); root.tab.ctx.setG("hud", v === "max" ? "max" : "off") } }
         CustomizerPicker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
                            current: root.tab.ctx.g("density"); onChose: v => root.tab.ctx.setG("density", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "HAZARD INTENSITY"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Hazard intensity"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
     }
 
-    // ── 5. EDITABLE DECALS & STAMPS ──
     CustomizerCard {
-        title: "EDITABLE DECALS & STAMPS"
+        title: "Desktop decals"
         description: "Enable Decals above to show the grid, crosshairs, ruler, and selected corner stamps."
         badge: ((ShellState.decals || {}).stampStyle || "code128").toUpperCase()
         open: false
@@ -60,7 +59,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 6
-            CustomizerLabel { text: "LABEL"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { text: "LABEL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
             Rectangle {
                 Layout.fillWidth: true; implicitHeight: 20
                 color: Theme.base; border.width: 1; border.color: stampInput.activeFocus ? Theme.signal : Theme.hairline
@@ -73,13 +72,12 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "DECAL SCALE"; from: 0.7; to: 1.4; step: 0.05; unit: "x"; displayScale: 1
+        CustomizerSlider { Layout.fillWidth: true; label: "Decal scale"; from: 0.7; to: 1.4; step: 0.05; unit: "x"; displayScale: 1
                            value: (ShellState.decals || {}).scale || 1.0; onMoved: v => ShellState.set("decals", "scale", v) }
     }
 
-    // ── 6. AUDIO VISUALISER (8 STYLES) ──
     CustomizerCard {
-        title: "AUDIO VISUALISER"
+        title: "Audio visualizer"
         description: "Select a spectrum style and colour. Enable the visualiser below to put it on the top bar."
         badge: (root.tab.ctx.g("visStyle") || "strands").toUpperCase()
         open: false
@@ -108,8 +106,8 @@ ColumnLayout {
                            current: root.tab.ctx.g("visColour") || "gradient"; onChose: v => root.tab.ctx.setG("visColour", v) }
         RowLayout {
             Layout.fillWidth: true
-            TacticalToggle {
-                label: "VISUALISER ON TOP BAR"
+            TacticalToggle { settingsRow: true;
+                label: "Visualiser on top bar"
                 checked: ["left", "center", "right"].some(sec => (root.tab.ctx.bar()[sec] || []).indexOf("visualizer") !== -1)
                 onToggled: on => {
                     for (const sec of ["left", "center", "right"]) {
