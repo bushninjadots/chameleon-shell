@@ -16,5 +16,18 @@ __pycache__/
 .beads/proxieddb/
 *.gate.lock*
 
+# personal Claude Code notes
+CLAUDE.local.md
+
+# agent tooling: skill installs, caches, lockfiles and the Beads export (tracked files under these stay tracked)
+.agents/
+.augment/
+.autohand/
+.bob/
+data/
+.impeccable/
+skills-lock.json
+.beads/
+
 # audit screenshots stay local (archived outside the repo); REPORT.md, inventory.md and logs are tracked
 audit/shots/

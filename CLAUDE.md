@@ -1,8 +1,47 @@
-# Project Instructions for AI Agents
+# Chameleon Shell — Claude Code instructions
 
-This file provides instructions and context for AI coding agents working on this project.
+Quickshell (Qt6/QML) desktop shell for Hyprland, themed by Matugen. One parametric engine, live presets.
+Full brief: `AGENTS.md` (design tokens, Figma decisions) and `ARCHITECTURE.md` (boundaries, ceilings, standards).
+Read both before a non-trivial change. Folder-specific rules auto-load from `.claude/rules/`.
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
+## Task tracking — Concord wins
+- **Concord is the primary coordinator.** Run `start_work` before editing, `update_work` for progress,
+  `finish_work` at the end (the workspace resolves to this repo; omit `workspace_id`). Never edit a file another agent has claimed.
+- `bd` (Beads, block below) is secondary: use it for durable follow-up issues and `bd remember`.
+  Where the Beads block says "use bd for ALL tracking", this section overrides it.
+
+## Historical — do NOT act on
+- `RUN_THIS_FIRST.md`: one-off deployment protocol (git am from ~/Downloads, `refactor/zip-waves`). Already done.
+  Read its Wave appendix for context only; never execute its steps.
+- `AGENTS.md` "Work split" (CHAM-1..6 owners, opencode quota): history, not current assignments.
+- Figma pages 01–04 are design history; don't edit them.
+
+## Verify (fastest first)
+```bash
+node tools/geometry-check.mjs                 # components/Geometry.js cutout cases
+node tools/herdr-parse-check.mjs              # services/herdr/*.js parsers
+node tools/deck-check.mjs                     # services/deck/DeckRank.js (Command Deck ranking)
+/usr/lib/qt6/bin/qmlformat path/File.qml >/dev/null   # parse one QML file (Qt tools are NOT on PATH)
+bash -n tools/x.sh ; python3 -m py_compile tools/x.py
+tools/smoke.sh [--lock]   # full IPC smoke test — STOPS/RESTARTS the live chameleon.service; ask first
+```
+- Run the shell by hand: `qs -p ~/.config/quickshell/chameleon`. Logs: `journalctl --user -u chameleon.service -n 40 --no-pager`.
+- Full `qmllint` reports `qs.*` imports as unresolved (`.qmlls.ini` exists only while the shell runs) — treat that as noise.
+- No package manifest, no CI. Work in small verifiable waves, never broad multi-subsystem rewrites.
+- Hyprland config lives outside the repo: `~/.config/hypr/hyprland.lua` (Lua `hl.*` API; binds call `qs ipc … call chameleon <fn>`).
+  `services/Hypr.qml` writes `~/.config/hypr/chameleon-runtime.lua`; `hl.animation` takes a table (`{ leaf = …, speed = … }`).
+- Other agents run QA copies of the shell from `/tmp/…` (`pgrep -af quickshell`). A second set of bars or stale behaviour in a
+  screenshot may be theirs; never kill them.
+
+## Global rules (details in ARCHITECTURE.md §2–3)
+- No `sh -c`, `bash -c` or inline Python in QML: argument arrays to `tools/*.sh|py` via `Quickshell.shellDir + "/tools/…"`.
+- No hex colors outside `services/Theme.qml`, `services/state/ThemeState.qml`, `presets/*.json`. No literal font sizes — `Theme.sizeXs..sizeXl`.
+- `Theme.signal` = focus/selection only; `Theme.nominal` = healthy/ON only; `Theme.warning` = faults only, always with stripes or `[!]`.
+- Deep copies: `ShellState.clone()`, never `JSON.parse(JSON.stringify(...))`.
+- `state/*.json` is live user state written by the shell — never edit it (a hook blocks this). Change defaults in `services/state/*.qml` or `presets/`.
+- Changing a token in `Theme.qml` or a preset → also update the Figma `Matugen_Theme` variable (see AGENTS.md).
+
+<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 ## Beads Issue Tracker
 
 This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
@@ -46,6 +85,7 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
    # Team-maintainer opt-in only, unless current instructions forbid it:
    git pull --rebase
+   bd dolt push
    git push
    git status
    ```
@@ -56,22 +96,3 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 - Do not commit or push without clear authority from the active profile or the current user request.
 - If a required sync or push is blocked, stop and report the exact command and error.
 <!-- END BEADS INTEGRATION -->
-
-
-## Build & Test
-
-_Add your build and test commands here_
-
-```bash
-# Example:
-# npm install
-# npm test
-```
-
-## Architecture Overview
-
-_Add a brief overview of your project architecture_
-
-## Conventions & Patterns
-
-_Add your project-specific conventions here_
