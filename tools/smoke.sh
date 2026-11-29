@@ -50,7 +50,6 @@ toggle "edit mode + dock"    chameleon edit
 toggle "tactical island"     chameleon drawer
 toggle "connections drawer"  chameleon connections
 toggle "mixer drawer"        chameleon mixer
-toggle "radial hub"          chameleon radial
 toggle "wallpaper switcher"  chameleon wallpaper
 toggle "deck: keys"          chameleon keys
 toggle "deck: tools"         chameleon deck TOOLS
@@ -58,7 +57,7 @@ toggle "deck: commands"      chameleon deck COMMANDS
 toggle "privacy panel"       chameleon privacy
 toggle "setups panel"        chameleon setups
 toggle "power menu"          chameleon power
-for tab in bar geometry theme hypr frames radial; do
+for tab in bar geometry theme hypr frames; do
   step "SYS.CFG $tab"; call cfg open "$tab"; sleep 0.8; echo ok
 done
 call cfg close; sleep 0.4

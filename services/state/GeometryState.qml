@@ -46,12 +46,6 @@ QtObject {
             tabExtendTo: 0,                 // 0 = tabDepth + 22; depth a tab grows to on hover / event
             innerGap: 6,                    // 0..32 px between the inner cutout and tiled windows
             lockAcrossPresets: false        // true: loading a preset keeps this whole bezel block
-        },
-        cornerArc: {
-            enabled: true,
-            corner: "bottom-right",         // bottom-right | bottom-left | top-right | top-left
-            mode: "hover-peek",             // docked | hover-peek | pinned
-            defaultFace: "composite"        // composite | chrono | vinyl | calendar | notifications
         }
     })
 

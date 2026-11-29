@@ -71,9 +71,9 @@ Singleton {
     }
     function ensureLayerRules() {
         if (lua) {
-            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toast|radial)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
+            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toast)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
         } else {
-            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast|radial))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast|radial))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
+            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
         }
         rules.running = true
     }

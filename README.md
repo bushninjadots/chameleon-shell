@@ -69,8 +69,8 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe
 
 - `shell.qml` — Entry point and IPC handlers
 - `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`)
-- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, `HudFramesLayer` (incl. the MAX HUD rails), `RadialHub`, `CornerArcWidget`, `Launcher`, `NotificationsDrawer`
-  - sub-folders hold each host's parts: `bar/`, `hud/`, `arc/`, `radial/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`, `decals/`
+- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, `HudFramesLayer` (incl. the MAX HUD rails), `Launcher`, `NotificationsDrawer`
+  - sub-folders hold each host's parts: `bar/`, `hud/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`, `decals/`
 - `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
 - `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts

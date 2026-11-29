@@ -11,7 +11,7 @@ import qs.components
 import qs.modules.customizer
 
 // RuntimeCustomizer — slim host for "SYS.CFG // LIVE CUSTOMIZER".
-// Sub-tabs live in modules/customizer/: BarDecalsTab, GeometryTab, ThemeTab, FramesTab, RadialHubTab.
+// Sub-tabs live in modules/customizer/: BarDecalsTab, GeometryTab, ThemeTab, FramesTab, HyprTab.
 Scope {
     id: root
     readonly property string barId: "top"
@@ -26,8 +26,7 @@ Scope {
         const scope = ShellState.sourceOf(barId, "", key) === "bar" ? "bars." + barId : "global"
         ShellState.set("geometry", scope + "." + key, v)
     }
-    readonly property var resetDomains: ["theme", "geometry", "layout", "hud", "decals", "radial", "hypr"]
-    function toggleHub() { Ui.radialHold = false; Ui.radialOpen = !Ui.radialOpen }
+    readonly property var resetDomains: ["theme", "geometry", "layout", "hud", "decals", "hypr"]
     function previewPreset(name, label) { risky("Apply " + label + " preset", () => ShellState.applyPreset(name)) }
     function bar() { return ShellState.bar(barId) }
     function setBar(key, v) { ShellState.set("layout", "bars." + barId + "." + key, v) }
@@ -111,7 +110,7 @@ Scope {
         if (t === "modules" || t === "decals" || t === "bar") return "bar"
         if (t === "hyprland" || t === "hypr") return "hypr"
         if (t === "hud" || t === "frames") return "frames"
-        if (t === "geometry" || t === "theme" || t === "radial") return t
+        if (t === "geometry" || t === "theme") return t
         return "bar"
     }
 
@@ -123,9 +122,6 @@ Scope {
             Ui.settingsOpen = true
         }
         function close(): void { Ui.settingsOpen = false }
-        function toggleRadialHub(): void { Ui.radialHold = false; Ui.radialOpen = !Ui.radialOpen }
-        function openRadialHold(): void { Ui.radialHold = true; Ui.radialOpen = true }
-        function releaseRadialHold(): void { if (Ui.radialOpen && Ui.radialHold) Ui.radialHoldRelease(); else { Ui.radialHold = false; Ui.radialOpen = false } }
     }
 
     PanelWindow {
@@ -176,17 +172,16 @@ Scope {
                         CustomizerLabel { text: "SYS.CFG"; font.pixelSize: Theme.sizeLg }
                         CustomizerLabel { text: (root.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase(); color: Theme.muted; font.pixelSize: Theme.sizeXs }
                     }
-                    CustomizerChoice { text: "HUB"; active: Ui.radialOpen; Layout.fillWidth: false; implicitWidth: 54; implicitHeight: 20; hint: "Toggle the radial hub"; onPicked: root.toggleHub() }
                     CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
                     CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
                 }
 
-                // 6 Modular Tabs
+                // 5 Modular Tabs
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
                     Repeater {
                         model: [ { v: "bar", t: "BAR" }, { v: "geometry", t: "SHAPE" }, { v: "theme", t: "THEME" },
-                                 { v: "frames", t: "FRAMES" }, { v: "hypr", t: "HYPR" }, { v: "radial", t: "RADIAL" } ]
+                                 { v: "frames", t: "FRAMES" }, { v: "hypr", t: "HYPR" } ]
                         CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
                                            active: root.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
                     }
@@ -255,7 +250,6 @@ Scope {
                     ThemeTab     { visible: root.activeTab === "theme";    ctx: root }
                     FramesTab    { visible: root.activeTab === "frames";   ctx: root }
                     HyprTab      { visible: root.activeTab === "hypr";     ctx: root }
-                    RadialHubTab { visible: root.activeTab === "radial";   ctx: root }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                     RowLayout {

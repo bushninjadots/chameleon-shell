@@ -26,9 +26,6 @@ Singleton {
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false
-    property bool radialOpen: false
-    property bool radialHold: false
-    signal radialHoldRelease()
 
     // Live preview flags (transient, never persisted)
     property bool previewBarReveal: false

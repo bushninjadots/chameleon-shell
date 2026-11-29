@@ -36,5 +36,5 @@ Never write literal `font.pixelSize` numbers in shell QML; use the 5-step scale 
 1. **No Nested Card Soup:** Use `AdaptiveContainer` for primary shells (`DynamicBar`, drawers, `HudFrame`) and divide internal sections with 1px `Theme.hairline` rules rather than wrapping every row in nested boxes.
 2. **Chamfer Clamping:** Always clamp chamfer cuts via `Math.min(val, width * 0.45, height * 0.45)` so small pills never self-intersect.
 3. **Bar Proportions:** Top/bottom bars run `28–30px` (`24px` brutalist, `22px` bottom ruler) with `1px` hairlines and `0–8px` outer gaps (`gapsOut`).
-4. **GPU-First Static Geometry:** Static cutouts, bezels, and dot-matrix text must use `QtQuick.Shapes` (`Shape.CurveRenderer`) or declarative `Repeater` items—reserve `Canvas` strictly for live 60fps audio visualizers (`SpectrumVis`) and dynamic radial dials (`RadialHub`, `CornerArcWidget`).
+4. **GPU-First Static Geometry:** Static cutouts, bezels, and dot-matrix text must use `QtQuick.Shapes` (`Shape.CurveRenderer`) or declarative `Repeater` items—reserve `Canvas` strictly for live 60fps audio visualizers (`SpectrumVis`) and the instrument gauges (`OpticalGaugeWidget`).
 5. **Motion Discipline:** Smooth deceleration (`Easing.OutCubic`, `140–220ms`) with zero bounce/elastic easing, zero continuous animations while idle, and support for `Theme.reducedMotion`.

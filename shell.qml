@@ -72,13 +72,6 @@ ShellRoot {
             screen: modelData
         }
     }
-    Variants {
-        model: Quickshell.screens
-        CornerArcWidget {
-            required property var modelData
-            screen: modelData
-        }
-    }
 
     RuntimeCustomizer {}
     // install the blur layer rule at startup (touching the Hypr singleton)
@@ -97,7 +90,6 @@ ShellRoot {
     Component.onDestruction: Hypr.hudGaps(false)
     LiveBarEditor {}
     WallpaperSwitcher {}
-    RadialHub {}
     CommandDeck {}
     Launcher {}
     PowerMenu {}
@@ -117,9 +109,6 @@ ShellRoot {
             ShellState.applyPreset(alias[name] || name)
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
-        function radial(): void { Ui.radialHold = false; Ui.radialOpen = !Ui.radialOpen }
-        function radialHoldOpen(): void { Ui.radialHold = true; Ui.radialOpen = true }
-        function radialHoldRelease(): void { if (Ui.radialOpen && Ui.radialHold) Ui.radialHoldRelease(); else { Ui.radialHold = false; Ui.radialOpen = false } }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
         function keys(): void { Ui.openDeck("KEYS", "") }
         function deck(tab: string): void { Ui.openDeck(["KEYS", "TOOLS", "COMMANDS"].indexOf(tab) >= 0 ? tab : "TOOLS", "") }

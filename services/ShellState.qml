@@ -28,7 +28,6 @@ Singleton {
     readonly property var defaultLayout:   layoutSlice.defaults
     readonly property var defaultHud:      hudSlice.defaultHud
     readonly property var defaultDecals:   hudSlice.defaultDecals
-    readonly property var defaultRadial:   hudSlice.defaultRadial
     readonly property var defaultHypr:     hudSlice.defaultHypr
 
     property alias theme:    themeSlice.data
@@ -36,7 +35,6 @@ Singleton {
     property alias layout:   layoutSlice.data
     property alias hud:      hudSlice.hud
     property alias decals:   hudSlice.decals
-    property alias radial:   hudSlice.radial
     property alias hypr:     hudSlice.hypr
 
     property bool loaded: false
@@ -267,8 +265,8 @@ Singleton {
 
     function applyPreset(name) { presetFile.pending = name; presetFile.path = Quickshell.shellDir + "/presets/" + name + ".json"; presetFile.reload() }
     function resetSafe() {
-        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; radial = defaultRadial; hypr = defaultHypr
-        for (const k of ["hud", "decals", "radial", "hypr", "theme", "geometry", "layout"]) scheduleSave(k)
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; hypr = defaultHypr
+        for (const k of ["hud", "decals", "hypr", "theme", "geometry", "layout"]) scheduleSave(k)
     }
 
     // ── internals ───────────────────────────────────────────────────────────────────────────────────
@@ -296,7 +294,7 @@ Singleton {
         id: saveTimer
         interval: root.saveDebounceMs
         onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, radial: radialFile, hypr: hyprFile }
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, hypr: hyprFile }
             root.writing = true
             for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
             root.dirty = ({})
@@ -315,7 +313,7 @@ Singleton {
     StateFile { id: geometryFile; name: "geometry"; onLoaded: { root.geometry = root.parse(this, root.defaultGeometry); root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
-    StateFile { id: radialFile;   name: "radial";   onLoaded: root.radial = root.parse(this, root.defaultRadial);     onLoadFailed: root.radial = root.defaultRadial }
+    // state/radial.json (retired radial hub) is no longer read; a leftover file is simply ignored
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.stripRetiredMedia(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
