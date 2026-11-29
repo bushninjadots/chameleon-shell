@@ -55,6 +55,7 @@ PanelWindow {
     function nameOf(p) { return p.split("/").pop().replace(/\.[^.]+$/, "").toUpperCase() }
 
     AdaptiveContainer {
+        chassisProfile: "panel"
         anchors.fill: parent
         anchors.margins: 6
         barId: "top"

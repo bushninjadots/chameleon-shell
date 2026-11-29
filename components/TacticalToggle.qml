@@ -13,6 +13,7 @@ Rectangle {
     property string labelOff: "OFF"
     property bool autoToggle: false
     property bool interactive: true
+    property bool settingsRow: false
     property int paddingX: 7
     property int innerSpacing: 6
 
@@ -39,9 +40,9 @@ Rectangle {
     implicitWidth: Math.max(76, Math.ceil(contentRow.implicitWidth) + paddingX * 2)
     implicitHeight: 22
     radius: 0
-    color: mouseArea.containsMouse && interactive ? Theme.surface : Theme.base
-    border.width: 1
-    border.color: activeFocus ? Theme.text : checked ? Theme.textSecondary : Theme.hairline
+    color: settingsRow && mouseArea.pressed ? Theme.elevated : mouseArea.containsMouse && interactive ? Theme.surface : settingsRow ? "transparent" : Theme.base
+    border.width: !settingsRow || activeFocus ? 1 : 0
+    border.color: activeFocus ? (settingsRow ? Theme.signal : Theme.text) : checked ? Theme.textSecondary : Theme.hairline
 
     Behavior on color { ColorAnimation { duration: Theme.animMs(100) } }
     Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
@@ -61,7 +62,7 @@ Rectangle {
                 id: labelText
                 visible: root.label.length > 0
                 text: root.label
-                color: root.checked ? Theme.text : Theme.muted
+                color: root.checked ? Theme.text : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeSm
                 font.weight: Font.Bold
@@ -74,7 +75,7 @@ Rectangle {
             Text {
                 id: stateText
                 text: root.checked ? root.labelOn : root.labelOff
-                color: root.checked ? Theme.nominal : Theme.muted
+                color: root.settingsRow ? Theme.textSecondary : root.checked ? Theme.nominal : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold

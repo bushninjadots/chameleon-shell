@@ -242,7 +242,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: isRuler ? barH : barExtent + 4 + (!isBottom && Ui.editMode ? 30 : 0)
+    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : barExtent + 4 + (!isBottom && Ui.editMode ? 30 : 0)
     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
     color: "transparent"
@@ -327,7 +327,7 @@ PanelWindow {
         settings: "bar/SettingsModule.qml",
         cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
-        visualizer: "bar/VisualizerModule.qml", media: "bar/MediaModule.qml",
+        visualizer: "bar/VisualizerModule.qml",
         notifications: "bar/NotificationsModule.qml",
         tray: "bar/TrayModule.qml",
         layout: "bar/LayoutModule.qml",
@@ -359,6 +359,7 @@ PanelWindow {
     ConceptTopDetails { anchors.fill: parent; bar: win; z: 1 }
     AdaptiveContainer {
         id: singleBox
+        chassisProfile: win.shape === "pill" ? "inherit" : "island"
         readonly property bool dockedEdge: win.attach === "flush"
         visible: win.single
         edge: win.edge

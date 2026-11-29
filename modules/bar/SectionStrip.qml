@@ -75,6 +75,7 @@ Item {
             model: strip.clusters
             AdaptiveContainer {
                 id: cl
+                chassisProfile: cl.win.shape === "pill" && !cl.isSplit ? "inherit" : "island"
                 required property var modelData
                 readonly property var win: strip.barWin
                 readonly property bool isSplit: Boolean(modelData && modelData.split)

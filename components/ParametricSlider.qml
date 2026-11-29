@@ -18,6 +18,8 @@ Item {
     property bool rainbow: false                  // hue track (concept 03)
     property bool showHeader: label.length > 0
     property bool wheelRequiresControl: false
+    property bool settingsRow: false
+    readonly property bool inlineHeader: settingsRow && showHeader && width >= 230
     signal moved(real value)
 
     activeFocusOnTab: enabled
@@ -44,7 +46,7 @@ Item {
 
     readonly property real frac: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
     implicitWidth: 120                            // a floor, not a size: rows stretch it (Layout.fillWidth)
-    implicitHeight: (showHeader ? 15 : 0) + 10
+    implicitHeight: inlineHeader ? 22 : (showHeader ? 15 : 0) + 10
 
     function commit(next) {
         const rounded = step > 0 ? from + Math.round((next - from) / step) * step : next
@@ -59,22 +61,24 @@ Item {
     Item {
         id: header
         visible: root.showHeader
-        width: parent.width; height: 13
+        width: parent.width; height: root.inlineHeader ? root.height : 13
         Text {
-            width: Math.max(0, header.width - readout.width - 4)
+            width: root.inlineHeader ? Math.floor(header.width * 0.42) - 8 : Math.max(0, header.width - readout.width - 4)
             elide: Text.ElideRight
-            text: root.label.toUpperCase()
-            color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            text: root.settingsRow ? root.label : root.label.toUpperCase()
+            color: root.settingsRow ? Theme.textSecondary : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter
         }
         Rectangle {
             id: readout
-            anchors.right: parent.right; height: 13; width: badge.implicitWidth + 8
-            color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.6)
+            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+            height: 13; width: root.inlineHeader ? 48 : badge.implicitWidth + 8
+            color: "transparent"; border.width: root.settingsRow ? 0 : 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.6)
             Text {
-                id: badge; anchors.centerIn: parent
+                id: badge; anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right
+                anchors.rightMargin: root.settingsRow ? 0 : 4
                 text: root.displayValue
-                color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
+                color: root.settingsRow ? Theme.textSecondary : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
         }
@@ -82,9 +86,10 @@ Item {
 
     Item {
         id: track
-        y: root.showHeader ? 17 : 2
-        width: parent.width; height: 6
-        Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: root.activeFocus ? Theme.text : Theme.hairline }
+        x: root.inlineHeader ? Math.floor(root.width * 0.42) : 0
+        y: root.inlineHeader ? Math.round((root.height - height) / 2) : root.showHeader ? 17 : 2
+        width: root.inlineHeader ? root.width - x - 56 : parent.width; height: 6
+        Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: root.activeFocus ? (root.settingsRow ? Theme.signal : Theme.text) : sliderPointer.containsMouse && root.settingsRow ? Theme.textSecondary : Theme.hairline }
         // segments
         Rectangle {
             visible: root.rainbow
@@ -129,6 +134,8 @@ Item {
         }
     }
     MouseArea {
+        id: sliderPointer
+        hoverEnabled: root.settingsRow
         anchors.fill: track; anchors.margins: -6
         cursorShape: Qt.PointingHandCursor
         onPressed: e => { root.forceActiveFocus(Qt.MouseFocusReason); root.setFromX(e.x - 6) }

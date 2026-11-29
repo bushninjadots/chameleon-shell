@@ -300,6 +300,7 @@ Module {
 
         AdaptiveContainer {
             anchors.fill: parent
+            chassisProfile: "panel"
             barId: exp.barId
             moduleKey: exp.panelStyle === "detached" ? exp.moduleKey : ""
             edge: exp.isBottom ? "bottom" : "top"

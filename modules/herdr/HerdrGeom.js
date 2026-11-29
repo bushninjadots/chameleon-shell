@@ -61,12 +61,16 @@ function panel(x, y, w, h, c) {
 function style(kind, hostRadius, hostChamfer, bezelChamfer) {
     switch (kind) {
     case "notch":  return { s: 12, sh: "chamfer", br: 6, bst: "chamfer", hr: 0 }
-    case "pill":   return { s: 10, sh: "round", br: 14, bst: "round", hr: 0 }
+    case "pill":   return { s: 10, sh: "round", br: 4, bst: "round", hr: 0 }
     case "square": return { s: 0, sh: "square", br: 0, bst: "square", hr: 0 }
     case "ruler":  return { s: 6, sh: "chamfer", br: 6, bst: "chamfer", hr: 0 }
-    case "bezel":  return { s: 6, sh: "chamfer", br: bezelChamfer || 17, bst: "chamfer", hr: 0 }
+    case "bezel":  return { s: 6, sh: "chamfer", br: Math.min(8, bezelChamfer || 6), bst: "chamfer", hr: 0 }
     default:
-        if (hostChamfer > 0) return { s: hostChamfer, sh: "chamfer", br: hostChamfer, bst: "chamfer", hr: hostChamfer }
-        return { s: hostRadius, sh: "round", br: hostRadius, bst: "round", hr: hostRadius }
+        if (hostChamfer > 0) {
+            const cut = Math.min(8, hostChamfer)
+            return { s: cut, sh: "chamfer", br: cut, bst: "chamfer", hr: cut }
+        }
+        const radius = Math.min(4, hostRadius)
+        return { s: radius, sh: "round", br: radius, bst: "round", hr: radius }
     }
 }

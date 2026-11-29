@@ -20,6 +20,8 @@ Item {
     }
 
     // ── shape ──
+    // Panels use a bounded chassis. Closed islands still support an explicit pill override.
+    property string chassisProfile: "inherit"          // inherit | island | panel
     property string edge: "top"                          // "top" | "bottom" (inverts notches upward on bottom)
     property string shapeOverride: inh("shapeOverride", "inherit")  // inherit | pill | chamfer | square | parallelogram
     property real radius: inh("cornerRadius", 8)
@@ -30,14 +32,17 @@ Item {
     property var notches: []                             // see Geometry.js
     property real bodyHeight: height - topDepth - bottomDepth
 
-    readonly property real effRadius: shapeOverride === "pill" ? 999
-                                    : (shapeOverride === "square" || shapeOverride === "chamfer" || shapeOverride === "parallelogram") ? 0
-                                    : radius
-    readonly property real effChamfer: shapeOverride === "chamfer" ? Math.max(8, chamfer)
-                                     : (shapeOverride === "pill" || shapeOverride === "square" || shapeOverride === "parallelogram") ? 0
-                                     : chamfer
-    readonly property real effSkew: shapeOverride === "parallelogram" ? (skewAngle !== 0 ? skewAngle : -16)
-                                  : (shapeOverride === "inherit" ? skewAngle : 0)
+    readonly property real boundedRadius: chassisProfile === "inherit" ? radius : radius >= 99 ? 4 : Math.min(4, radius)
+    readonly property real boundedChamfer: chassisProfile === "inherit" ? chamfer : Math.min(8, chamfer)
+    readonly property string effectiveShape: chassisProfile === "panel" ? "inherit" : shapeOverride
+    readonly property real effRadius: effectiveShape === "pill" ? 999
+                                    : (effectiveShape === "square" || effectiveShape === "chamfer" || effectiveShape === "parallelogram") ? 0
+                                    : boundedRadius
+    readonly property real effChamfer: effectiveShape === "chamfer" ? Math.max(8, boundedChamfer)
+                                     : (effectiveShape === "pill" || effectiveShape === "square" || effectiveShape === "parallelogram") ? 0
+                                     : boundedChamfer
+    readonly property real effSkew: effectiveShape === "parallelogram" ? (skewAngle !== 0 ? skewAngle : -16)
+                                  : (effectiveShape === "inherit" && chassisProfile !== "panel" ? skewAngle : 0)
 
     // ── surface ──
     // fill:   solid | glass | gradient | tinted | none
