@@ -19,6 +19,7 @@ var enums = {
     shape: ["islands", "frameless", "pill", "notch", "full"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
+    workspaceStyle: ["pills", "chevrons"],
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"]
 }
 

@@ -14,12 +14,13 @@ Item {
     id: rulerBar
     required property var barWin
     visible: rulerBar.barWin.isRuler
-    anchors.fill: parent
+    width: parent.width
+    height: barWin.barH
     readonly property bool concept: barWin.cfg.conceptStyle === "instrument-ruler"
-    ConceptRuler { anchors.fill: parent; bar: rulerBar.barWin; visible: rulerBar.concept; z: 1 }
+    ConceptRuler { anchors.fill: parent; bar: rulerBar.barWin; visible: rulerBar.concept; fused: rulerBar.fused; edgeInset: rulerBar.textInset; z: 1 }
     readonly property var mon: rulerBar.barWin.screen ? Hyprland.monitorFor(rulerBar.barWin.screen) : null
 
-    readonly property bool fused: ShellState.frameModeOf("bottom") === "fused"
+    readonly property bool fused: barWin.frameMode === "fused"
     readonly property real bw: fused ? ShellState.bezelWidth : 0
     readonly property real screenH: rulerBar.barWin.screen ? rulerBar.barWin.screen.height : 1080
     readonly property real reach: !fused ? 0
