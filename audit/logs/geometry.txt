@@ -1,0 +1,20 @@
+ok   01 live: cut 17 + radius 25 + top bay
+ok   02 round 25, sharp shoulders
+ok   03 cut 8, nested grows 0.5/2.5/3.5
+ok   04 tiny box 60, cut 28 → clamped
+ok   05 box 21, radius 28
+ok   06 box 20 → empty
+ok   07 bay at pos 0.01 vs cut 17
+ok   08 bay width 4000
+ok   09 two bays 10px apart → merged
+ok   10 slope 0 rectangular bay, grow 3.5
+ok   11 deep bays top+bottom in short box
+ok   12 shallow wide slope (40 over 8)
+ok   13 three tabs 8px apart stay three bays
+ok   14 tab shapes round/square/chamfer at grow 3.5
+ok   15 tab overlapping a notch is dropped
+ok   16 deep tabs top + bottom in a short box never meet
+ok   17 frame modes: legacy migration, island attach, resting depth
+ok   helpers (railTicks, stripTicks, cornerCaps ×2, cutoutBridges)
+
+all cases pass

@@ -80,6 +80,8 @@ QtObject {
                 }
             }
         },
+        clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
+        clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"
         moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
         screenProfiles: {},            // { "DP-1": { barShape: "islands", decals: false, hudEnabled: false } }
         weather: { city: "TARRAGONA", lat: 41.1189, lon: 1.2445 }

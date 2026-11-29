@@ -1,11 +1,13 @@
 import QtQuick
 import qs.services
+import qs.components
 
 // "● NET // OK" in lime. Offline = amber + [!] (warning look, never the selection color).
 // Full density adds a second line: ↑ tx  ↓ rx. Both lines use fixed line heights so the stack fits the bar;
 // a bar too short for two lines gets the rates inline on the status line instead.
 Module {
     id: root
+    NetDemand { rates: root.density === "full" }   // rates shown only in full density
     readonly property bool ok: NetworkService.connected
     readonly property bool full: density === "full"
     readonly property real room: bar ? bar.barH - 2 : 24

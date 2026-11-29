@@ -1,0 +1,56 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+
+// ClockCard — SYS.CFG → BAR → CLOCK. Writes layout.clockFormat / layout.clockTimezone through ShellState.set, the same
+// validated path IPC uses, so a value set over IPC shows here and a value typed here is what `get` returns.
+CustomizerCard {
+    id: card
+    title: "CLOCK"
+    description: "Format uses Qt tokens: hh/HH hours (12/24h), mm minutes, ss seconds, AP am/pm. Timezone is a zoneinfo name; empty = local time."
+    open: false
+    readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
+    readonly property string tz: ShellState.layout.clockTimezone || ""
+    badge: fmt.toUpperCase() + (tz ? " · " + tz.toUpperCase() : " · LOCAL")
+    property string error: ""
+    function apply(key, value) { const e = ShellState.set("layout", key, value); card.error = e || "" }
+
+    component Field: Rectangle {
+        id: fieldBox
+        property alias text: input.text
+        property string placeholder: ""
+        signal accepted(string value)
+        Layout.fillWidth: true; implicitHeight: 20
+        color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.hairline
+        TextInput {
+            id: input; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
+            color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+            Accessible.name: fieldBox.placeholder
+            onAccepted: fieldBox.accepted(text.trim())
+        }
+        CustomizerLabel { visible: !input.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    }
+
+    CustomizerLabel { text: "FORMAT"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    CustomizerPicker {
+        options: [ { v: "hh:mm AP", t: "12H" }, { v: "HH:mm", t: "24H" }, { v: "HH:mm:ss", t: "24H + SEC" }, { v: "ddd hh:mm AP", t: "DAY 12H" } ]
+        current: card.fmt
+        onChose: v => card.apply("clockFormat", v)
+    }
+    Field { placeholder: "custom format, Enter to apply (now: " + card.fmt + ")"; onAccepted: v => { card.apply("clockFormat", v); if (!card.error) text = "" } }
+
+    CustomizerLabel { text: "TIMEZONE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+    CustomizerPicker {
+        options: [ { v: "", t: "LOCAL" }, { v: "UTC", t: "UTC" } ]
+        current: card.tz
+        onChose: v => card.apply("clockTimezone", v === "" ? undefined : v)
+    }
+    Field { placeholder: "zone, e.g. Europe/Madrid, Enter to apply (now: " + (card.tz || "local") + ")"; onAccepted: v => { card.apply("clockTimezone", v === "" ? undefined : v); if (!card.error) text = "" } }
+
+    CustomizerLabel {
+        visible: card.error !== "" || !ChronoService.tzValid
+        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeXs; color: Theme.warning
+        text: card.error !== "" ? "[!] " + card.error.replace(/^ERR: /, "") : "[!] UNKNOWN ZONE " + card.tz + " · SHOWING LOCAL TIME"
+    }
+}

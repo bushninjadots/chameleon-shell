@@ -6,6 +6,7 @@ import qs.components
 Item {
     required property var decals
     id: topRightCluster
+    NetDemand { rates: topRightCluster.visible && topRightCluster.decals.visible; scan: rates }
     visible: topRightCluster.decals.dcfg.showTopRight !== false && !topRightCluster.decals.collidesHudFrame(x, y, width, height)
     anchors.right: parent.right
     anchors.rightMargin: Math.round(topRightCluster.decals.sideInset - (((topRightCluster.decals.dcfg.offsets || {}).topRight || {}).dx || 0))

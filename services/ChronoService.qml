@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // ChronoService — reactive Stopwatch + Countdown/Pomodoro Timer singleton.
 // Zero idle CPU: internal 100ms tick timer runs ONLY while stopwatch or countdown is actively running.
@@ -97,6 +98,26 @@ Singleton {
         if (hrs > 0) return String(hrs).padStart(2, "0") + ":" + String(mins).padStart(2, "0")
         return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0")
     }
+
+    // ── Clock timezone (layout.clockTimezone; "" = local system time) ──
+    // QML dates are always local, so a zone's UTC offset is asked of tools/tz-offset.sh: on change, then hourly
+    // for DST. Local time (the default) runs nothing. An unknown zone falls back to local time.
+    readonly property string clockTimezone: ShellState.layout.clockTimezone || ""
+    property var tzOffsetMin: null                    // minutes east of UTC for clockTimezone, null = use local
+    readonly property bool tzValid: clockTimezone === "" || tzOffsetMin !== null
+    function zoned(d) {
+        if (clockTimezone === "" || tzOffsetMin === null) return d
+        return new Date(d.getTime() + (d.getTimezoneOffset() + tzOffsetMin) * 60000)
+    }
+    // the command is set right before each run: a binding can still hold the previous zone inside this handler
+    function refreshTz() { if (clockTimezone === "") return; tzProc.command = [Quickshell.shellDir + "/tools/tz-offset.sh", clockTimezone]; tzProc.running = true }
+    onClockTimezoneChanged: { tzOffsetMin = null; refreshTz() }
+    Component.onCompleted: refreshTz()
+    Process {
+        id: tzProc
+        stdout: StdioCollector { onStreamFinished: { const n = parseInt(text, 10); root.tzOffsetMin = isNaN(n) ? null : n } }
+    }
+    Timer { interval: 3600000; repeat: true; running: root.clockTimezone !== ""; onTriggered: root.refreshTz() }
 
     Timer {
         interval: 100

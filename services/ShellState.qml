@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "./state"
 import "./state/StateHelpers.js" as H
+import "./state/StateValidator.js" as V
 import "../modules/bar/BarGeometry.js" as BarGeometry
 
 // ShellState — the single source of truth for every setting.
@@ -159,10 +160,10 @@ Singleton {
     function bar(barId) { return layoutSlice.bar(barId) }
     function screenProfile(outputName) { return layoutSlice.screenProfile(outputName) }
 
-    // clamp shape numbers arriving over IPC / hand-edited JSON, so e.g. cornerRadius -999 never reaches the geometry
-    function _sane(path, value) { const r = ({ cornerRadius: [0, 999], chamferSize: [0, 64], borderSize: [0, 8], opacity: [0, 1], skewAngle: [-45, 45] })[path.split(".").pop()]; return (r && typeof value === "number" && isFinite(value)) ? Math.max(r[0], Math.min(r[1], value)) : value }
+    // returns "" on success or an "ERR: …" string; a rejected write leaves state and state/*.json untouched
     function set(file, path, value) {
-        const obj = clone(root[file]); value = _sane(path, value)
+        const err = V.checkPath(file, path) || V.checkValue(file, path, value); if (err) return err
+        const obj = clone(root[file])
         const parts = path.split(".")
         let o = obj
         for (let i = 0; i < parts.length - 1; i++) {
@@ -172,17 +173,17 @@ Singleton {
         if (value === undefined) delete o[parts[parts.length - 1]]
         else o[parts[parts.length - 1]] = value
         root[file] = obj
-        scheduleSave(file)
+        scheduleSave(file); return ""
     }
     function get(file, path) {
         let o = root[file]
         for (const p of path.split(".")) { if (o === undefined || o === null) return undefined; o = o[p] }
         return o
     }
-
-    function setModule(moduleKey, key, value) { setModuleMany(moduleKey, { [key]: value }) }
+    function setModule(moduleKey, key, value) { return setModuleMany(moduleKey, { [key]: value }) }
     function resetModule(moduleKey, key) { setModule(moduleKey, key, undefined) }
     function setModuleMany(moduleKey, patch) {
+        const err = V.checkPatch(patch, String(moduleKey)); if (err) return err
         const L = clone(layout)
         const mo = L.moduleOverrides || (L.moduleOverrides = {})
         const o = mo[moduleKey] || (mo[moduleKey] = {})
@@ -191,8 +192,7 @@ Singleton {
             else o[k] = patch[k]
         }
         if (Object.keys(o).length === 0) delete mo[moduleKey]
-        layout = L
-        scheduleSave("layout")
+        layout = L; scheduleSave("layout"); return ""
     }
     function clearModule(moduleKey) {
         const L = clone(layout)

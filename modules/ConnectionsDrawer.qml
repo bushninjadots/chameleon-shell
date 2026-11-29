@@ -11,6 +11,7 @@ import qs.modules.connections
 // Inherits geometry from the bar's AdaptiveContainer; closes via bar.connOpen = false.
 PopupWindow {
     id: pop
+    NetDemand { scan: true }               // loaded only while the drawer is open
 
     required property var bar
     readonly property real gap: 8

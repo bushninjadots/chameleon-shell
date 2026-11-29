@@ -1,0 +1,20 @@
+lock/shell.qml:26:    property var tok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
+lock/shell.qml:27:                         textPrimary: "#F2F2F0", textMuted: "#7A7E85", accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800" })
+lock/shell.qml:145:        font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: 9; font.weight: Font.Bold
+lock/shell.qml:218:                Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: 8 }
+lock/shell.qml:221:                    color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: 40; font.weight: Font.Bold
+services/Theme.qml:31:    function tok(name, accent) { return shift(Qt.color(pick(name) || "#FF00FF"), accent === true) }
+services/Theme.qml:116:    readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]
+components/AdaptiveContainer.qml:150:        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.09) }
+components/AdaptiveContainer.qml:151:        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.025) }
+components/AdaptiveContainer.qml:152:        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+modules/CornerArcWidget.qml:215:    Canvas {
+components/SpectrumVis.qml:14:Canvas {
+services/state/ThemeState.qml:12:            chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E",
+services/state/ThemeState.qml:13:            strokeHairline: "#38E5E5E5", textPrimary: "#F2F2F0", textMuted: "#7A7E85",
+services/state/ThemeState.qml:14:            accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800"
+components/radial/polarPaint.mjs:17:    const s = String(hex || "#ffffff").replace("#", "");
+modules/hud/OpticalGaugeWidget.qml:103:                Canvas {
+modules/hud/OpticalGaugeWidget.qml:209:                Canvas {
+components/vis/circuitVisPaint.mjs:271:    const accentColour = c.length ? String(c[c.length - 1]) : "#ffffff";
+modules/RadialHub.qml:570:            Canvas {

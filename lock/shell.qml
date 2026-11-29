@@ -68,7 +68,7 @@ ShellRoot {
     readonly property color cNominal: sh(tok.accentNominal, true)
     readonly property color cWarn: sh(tok.accentWarning)   // contrast only, hue never shifted (semantic rule)
     readonly property string font: "JetBrains Mono"
-
+    readonly property int sizeXs: 8; readonly property int sizeSm: 9; readonly property int sizeDisplay: 40   // type scale, mirrors Theme (no qs.* here)
     // ── auth ──
     property string pass: ""
     property bool busy: false
@@ -142,7 +142,7 @@ ShellRoot {
     Timer { running: root.preview; interval: root.previewSecs * 1000; onTriggered: Qt.quit() }
 
     component Mono: Text {
-        font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: 9; font.weight: Font.Bold
+        font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeSm; font.weight: Font.Bold
         font.letterSpacing: 0.8; color: root.cText
     }
     component Ticks: Item {   // L-bracket at a corner: dx/dy = direction into the frame
@@ -161,7 +161,7 @@ ShellRoot {
         // frozen desktop, dimmed
         Image {
             anchors.fill: parent
-            source: face.screenRef ? "file://" + root.run + "/chameleon-lock-snap-" + face.screenRef.name + ".jpg" : ""
+            source: !root.preview && face.screenRef ? "file://" + root.run + "/chameleon-lock-snap-" + face.screenRef.name + ".jpg" : ""   // preview: no snapshot exists
             fillMode: Image.PreserveAspectCrop
             cache: false
             opacity: 0.22
@@ -215,10 +215,10 @@ ShellRoot {
             Column {
                 x: 16; y: 14; width: panel.width - 32
                 spacing: 6
-                Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: 8 }
+                Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: root.sizeXs }
                 Text {
                     text: Qt.formatTime(clock.date, "hh:mm AP")
-                    color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: 40; font.weight: Font.Bold
+                    color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeDisplay; font.weight: Font.Bold
                 }
                 Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase() + "  ·  " + Qt.formatTime(clock.date, "ss") + "s"; color: root.cTextSecondary }
                 Item { width: 1; height: 6 }
