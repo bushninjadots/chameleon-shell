@@ -1,0 +1,365 @@
+ok
+true
+IPC chameleon preset brutalist
+exit=0
+IPC chameleon get layout bars.top.shape
+"full"
+exit=0
+IPC chameleon get layout bars.top.height
+24
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset concept-clean
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+24
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset concept-telemetry
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+24
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset cyber-cockpit
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset glass-pills
+exit=0
+IPC chameleon get layout bars.top.shape
+"islands"
+exit=0
+IPC chameleon get layout bars.top.height
+28
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset hud-max
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset minimal-islands
+exit=0
+IPC chameleon get layout bars.top.shape
+"islands"
+exit=0
+IPC chameleon get layout bars.top.height
+28
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset monochrome-wireframe
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset rounded-islands
+exit=0
+IPC chameleon get layout bars.top.shape
+"islands"
+exit=0
+IPC chameleon get layout bars.top.height
+28
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset tactical-cockpit
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset whisper-minimal
+exit=0
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+IPC chameleon drawer
+exit=0
+IPC cfg open bar
+exit=0
+IPC cfg open geometry
+exit=0
+IPC cfg open theme
+exit=0
+IPC cfg open hypr
+exit=0
+IPC cfg open frames
+exit=0
+IPC cfg open radial
+exit=0
+IPC cfg close
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon edit
+exit=0
+IPC chameleon preset audit-nonexistent
+exit=0
+IPC chameleon setb64 geometry global.cornerRadius invalid
+exit=0
+IPC chameleon get geometry global.cornerRadius
+0
+exit=0
+IPC chameleon set geometry global.cornerRadius -999
+exit=0
+IPC chameleon get geometry global.cornerRadius
+-999
+exit=0
+-999
+IPC chameleon unset geometry global.cornerRadius
+exit=0
+IPC chameleon get geometry global.cornerRadius
+undefined
+exit=0
+IPC chameleon set geometry global.cornerRadius 0
+exit=0
+ok
+error: return hl.config({ general = { gaps_out = "0 15 15 15" } });:1: error setting 'general.gaps_out': css_gap type requires an integer or a table with optional "top", "right", "bottom", "left" fields
+{"option": "general:gaps_out", "css": "0 14 0 14", "set": true }
+active
+live_ipc_exit=0
+diff -r /home/bender/.local/state/chameleon-audit-20261129-020606/state/launcher.json /home/bender/.config/quickshell/chameleon/state/launcher.json
+11,12c11,12
+<     "count": 12,
+<     "last": 1795912085248
+---
+>     "count": 13,
+>     "last": 1795914707059
+live_state_diff_exit=1

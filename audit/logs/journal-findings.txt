@@ -1,0 +1,2 @@
+  WARN scene: @modules/DynamicBar.qml[274:-1]: ReferenceError: rulerBar is not defined
+  WARN scene: QML ShellRoot at @shell.qml[15:1]: Binding loop detected for property "hudPerimeter":

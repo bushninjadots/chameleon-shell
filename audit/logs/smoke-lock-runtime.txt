@@ -1,0 +1,28 @@
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/cxk2tlo8pt/log.qslog"
+  INFO: Configuration Loaded
+=== STEP: launcher
+=== STEP: clipboard
+=== STEP: notifications
+=== STEP: edit mode + dock
+=== STEP: tactical island
+=== STEP: radial hub
+=== STEP: wallpaper switcher
+=== STEP: keys panel
+=== STEP: privacy panel
+=== STEP: setups panel
+=== STEP: power menu
+=== STEP: SYS.CFG bar
+=== STEP: SYS.CFG geometry
+=== STEP: SYS.CFG theme
+=== STEP: SYS.CFG hypr
+=== STEP: SYS.CFG frames
+=== STEP: SYS.CFG radial
+=== STEP: lock preview (6 s)
+=== STEP: lock preview
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/lock/shell.qml"
+  INFO: Shell ID: "afab66c7d1ee88f209a1ba32707f0868" Path ID "afab66c7d1ee88f209a1ba32707f0868"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/qpl2hmo8pt/log.qslog"
+  WARN scene: QML Image at @shell.qml[162:9]: Cannot open: file:///run/user/1000/chameleon-lock-snap-eDP-1.jpg
+  INFO: Configuration Loaded

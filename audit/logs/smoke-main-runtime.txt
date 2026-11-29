@@ -1,0 +1,21 @@
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/osj24lo8pt/log.qslog"
+  INFO: Configuration Loaded
+=== STEP: launcher
+=== STEP: clipboard
+=== STEP: notifications
+=== STEP: edit mode + dock
+=== STEP: tactical island
+=== STEP: radial hub
+=== STEP: wallpaper switcher
+=== STEP: keys panel
+=== STEP: privacy panel
+=== STEP: setups panel
+=== STEP: power menu
+=== STEP: SYS.CFG bar
+=== STEP: SYS.CFG geometry
+=== STEP: SYS.CFG theme
+=== STEP: SYS.CFG hypr
+=== STEP: SYS.CFG frames
+=== STEP: SYS.CFG radial

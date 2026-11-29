@@ -1,0 +1,7 @@
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/9kn2pno8pt/log.qslog"
+  INFO: Configuration Loaded
+  WARN qml: chameleon: preset not found: audit-nonexistent
+  WARN: Qt.atob(string): This method is deprecated. Its output differs from the common Web API. Use the overloads that take array-likes.
+  WARN scene: @shell.qml[153:-1]: SyntaxError: JSON.parse: Parse error

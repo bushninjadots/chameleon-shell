@@ -1,0 +1,21 @@
+launcher                    ok
+clipboard                   ok
+notifications               ok
+edit mode + dock            ok
+tactical island             ok
+radial hub                  ok
+wallpaper switcher          ok
+keys panel                  ok
+privacy panel               ok
+setups panel                ok
+power menu                  ok
+SYS.CFG bar                 ok
+SYS.CFG geometry            ok
+SYS.CFG theme               ok
+SYS.CFG hypr                ok
+SYS.CFG frames              ok
+SYS.CFG radial              ok
+lock preview (6 s)          exit 0
+
+[OK] no QML warnings. Full log: /run/user/1000/chameleon-smoke.log
+Not reachable over IPC — check by hand: NET drawer (click NET), mixer (click VOL), inspector (Super+E, click a module).
