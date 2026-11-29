@@ -2,12 +2,18 @@ import QtQuick
 import qs.services
 
 // "● NET // OK" in lime. Offline = amber + [!] (warning look, never the selection color).
-// Full density adds a second line: ↑ tx  ↓ rx MB/s.
+// Full density adds a second line: ↑ tx  ↓ rx. Both lines use fixed line heights so the stack fits the bar;
+// a bar too short for two lines gets the rates inline on the status line instead.
 Module {
     id: root
     readonly property bool ok: NetworkService.connected
+    readonly property bool full: density === "full"
+    readonly property real room: bar ? bar.barH - 2 : 24
+    readonly property bool stacked: full && ok && room >= 22
+    readonly property string rates: "↑ " + mbs(NetworkService.txRate) + "  ↓ " + mbs(NetworkService.rxRate)
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB/s" : (b / 1024).toFixed(0) + " KB/s" }
     implicitWidth: col.implicitWidth
+    implicitHeight: Math.max(20, col.implicitHeight)
     Column {
         id: col
         anchors.verticalCenter: parent.verticalCenter
@@ -20,13 +26,25 @@ Module {
                 ignoreTextOverride: !root.ok
                 baseColor: root.ok ? (root.accentName ? root.accentColor : Theme.nominal) : Theme.warning
                 strong: true
+                lineHeightMode: Text.FixedHeight
+                lineHeight: root.stacked ? Theme.sizeMd + 1 : Theme.sizeMd + 4
+            }
+            BarLabel {
+                visible: root.full && root.ok && !root.stacked
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.rates
+                font.pixelSize: Theme.sizeXs
             }
         }
+        // leftPadding, not x: Column ignores a child's x when it measures its width, which let the
+        // rate line overhang into the next module.
         BarLabel {
-            visible: root.density === "full"
-            x: 10
-            text: "↑ " + root.mbs(NetworkService.txRate) + "  ↓ " + root.mbs(NetworkService.rxRate)
+            visible: root.stacked
+            leftPadding: 10
+            text: root.rates
             font.pixelSize: Theme.sizeXs
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.sizeXs + 1
         }
     }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !Ui.editMode

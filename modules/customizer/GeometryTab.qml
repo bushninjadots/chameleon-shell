@@ -92,6 +92,7 @@ ColumnLayout {
                         CustomizerSlider { Layout.fillWidth: true; label: "DEPTH"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
                         CustomizerSlider { Layout.fillWidth: true; label: "RADIUS"; unit: "px"; displayScale: 1; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
                     }
+                    NotchBayModules { ctx: tab.ctx; bayIndex: nrow.index; notch: nrow.modelData }
                 }
             }
         }

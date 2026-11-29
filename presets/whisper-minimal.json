@@ -72,7 +72,8 @@
         "right": [
           "notifications",
           "net",
-          "volume"
+          "volume",
+          "settings"
         ],
         "unused": []
       },

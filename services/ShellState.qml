@@ -159,8 +159,10 @@ Singleton {
     function bar(barId) { return layoutSlice.bar(barId) }
     function screenProfile(outputName) { return layoutSlice.screenProfile(outputName) }
 
+    // clamp shape numbers arriving over IPC / hand-edited JSON, so e.g. cornerRadius -999 never reaches the geometry
+    function _sane(path, value) { const r = ({ cornerRadius: [0, 999], chamferSize: [0, 64], borderSize: [0, 8], opacity: [0, 1], skewAngle: [-45, 45] })[path.split(".").pop()]; return (r && typeof value === "number" && isFinite(value)) ? Math.max(r[0], Math.min(r[1], value)) : value }
     function set(file, path, value) {
-        const obj = clone(root[file])
+        const obj = clone(root[file]); value = _sane(path, value)
         const parts = path.split(".")
         let o = obj
         for (let i = 0; i < parts.length - 1; i++) {

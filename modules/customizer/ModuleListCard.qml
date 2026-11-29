@@ -35,7 +35,7 @@ CustomizerCard {
                     Layout.fillWidth: true; spacing: 3
                     Rectangle {
                         Layout.preferredWidth: 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
-                        CustomizerLabel { anchors.centerIn: parent; text: mrow.modelData.section.charAt(0).toUpperCase(); color: Theme.signal; font.pixelSize: Theme.sizeXs }
+                        CustomizerLabel { anchors.centerIn: parent; text: mrow.modelData.section.charAt(0).toUpperCase(); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     }
                     CustomizerLabel {
                         text: card.tab.modLabel(mrow.modelData.key) + (mrow.hasOv ? "*" : "")
@@ -46,9 +46,9 @@ CustomizerCard {
                         text: "SPLIT"; active: mrow.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 17
                         onPicked: mrow.isSplit ? ShellState.setModuleMany(mrow.mk, { split: undefined, attach: undefined }) : card.tab.splitModule(mrow.mk, { split: true })
                     }
-                    CustomizerChoice { text: "FLT"; hint: "Float this island inside the edge"; active: mrow.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating" }) }
-                    CustomizerChoice { text: "FLS"; hint: "Seat this island flush with the edge"; active: mrow.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "flush" }) }
-                    CustomizerChoice { text: "NTC"; hint: "Attach this island to the edge as a notch"; active: mrow.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 28; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch" }) }
+                    CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: mrow.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 38; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating" }) }
+                    CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: mrow.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 38; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "flush" }) }
+                    CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: mrow.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 38; implicitHeight: 17; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch" }) }
                     CustomizerChoice { text: mrow.expanded ? "▴" : "✎"; hint: "Show module settings"; active: mrow.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 17; onPicked: card.tab.expandedModKey = mrow.expanded ? "" : mrow.mk }
                 }
 
@@ -68,7 +68,7 @@ CustomizerCard {
                             readonly property var expEvents: Array.isArray(mrow.ov.peekOnEvents) ? mrow.ov.peekOnEvents : []
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 4
-                                CustomizerLabel { text: "EXPANDER // " + expCol.expMods.length + " MODS"; color: Theme.signal; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+                                CustomizerLabel { text: "EXPANDER // " + expCol.expMods.length + " MODS"; color: Theme.text; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
                                 CustomizerChoice {
                                     text: Ui.previewExpanderKey === mrow.mk ? "● PREVIEWING" : "PREVIEW OPEN"
                                     active: Ui.previewExpanderKey === mrow.mk
@@ -140,8 +140,8 @@ CustomizerCard {
                             CustomizerChoice { text: "GLASS"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
                             CustomizerChoice { text: "NOTCH"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
                             CustomizerChoice { text: "COCKPIT"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
-                            CustomizerChoice { text: "BRACK"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
-                            CustomizerChoice { text: "RAW"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
+                            CustomizerChoice { text: "BRACKETS"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
+                            CustomizerChoice { text: "FRAMELESS"; hint: "No fill, no border"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                         }
                         CustomizerPicker {
                             options: [ { v: "", t: "AUTO" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMF" }, { v: "square", t: "SQR" }, { v: "parallelogram", t: "SLANT" } ]

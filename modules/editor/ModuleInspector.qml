@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import "../bar/ModuleCatalog.js" as Catalog
 
 PanelWindow {
     required property var editor
@@ -121,7 +122,7 @@ PanelWindow {
                             EditorChip { text: "NOTCH"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
                             EditorChip { text: "COCKPIT"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
                             EditorChip { text: "BRACKETS"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
-                            EditorChip { text: "RAW"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
+                            EditorChip { text: "FRAMELESS"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                         }
                     }
                 }
@@ -322,19 +323,18 @@ PanelWindow {
                         options: ["hairline", "signal", "nominal", "warning", "text", "muted"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "borderColor", v) }))
                     }
                 }
-
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
                 // Footer: quick section move + STASH + CLOSE
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
                     EditorLabel { text: "SECTION"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                     Repeater {
-                        model: [ { v: "left", t: "L" }, { v: "center", t: "C" }, { v: "right", t: "R" } ]
+                        model: [ { v: "left", t: "L" }, { v: "center", t: "C" }, { v: "right", t: "R" } ].concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])
                         EditorChip {
                             required property var modelData
-                            text: modelData.t; Layout.fillWidth: false; implicitWidth: 24
+                            text: modelData.t; Layout.fillWidth: false; implicitWidth: modelData.t.length > 1 ? 40 : 24
                             active: insp.sel !== null && insp.sel.section === modelData.v
-                            onPicked: insp.editor.moveToSection(insp.sel, modelData.v)
+                            onPicked: if (modelData.v.indexOf("notch") !== 0) insp.editor.moveToSection(insp.sel, modelData.v); else { ShellState.layout = Catalog.placeInBay(ShellState.clone(ShellState.layout), insp.bid, insp.sel.key, Number(modelData.v.slice(5))); ShellState.scheduleSave("layout"); Ui.selected = null }
                         }
                     }
                     Item { Layout.fillWidth: true }

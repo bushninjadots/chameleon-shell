@@ -49,7 +49,11 @@ Item {
     readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.signal)
     property real panelOpacity: inh("opacity", 0.92)
     property real borderSize: inh("borderSize", 1)
-    property color fillColor: fillMode === "tinted"
+    // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
+    // base under its body, so labels never sit straight on a bright wallpaper. 0 = truly empty (frames, tabs).
+    property real textFloor: 0
+    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, textFloor)
+        : fillMode === "tinted"
         ? Qt.rgba(Theme.base.r * 0.86 + resolvedAccent.r * 0.14, Theme.base.g * 0.86 + resolvedAccent.g * 0.14, Theme.base.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
         : fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(panelOpacity, 0.55))
         : Theme.fill(fillMode, panelOpacity)

@@ -278,7 +278,7 @@ ColumnLayout {
                 }
                 CustomizerPicker {
                     options: [ { v: "cockpit", t: "COCKPIT" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" },
-                               { v: "stepped", t: "STEP" }, { v: "hairline", t: "HAIR" }, { v: "frameless", t: "NONE" } ]
+                               { v: "stepped", t: "STEP" }, { v: "hairline", t: "HAIR" }, { v: "frameless", t: "FRAMELESS" } ]
                     current: hrow.fr.style || "cockpit"
                     onChose: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".style", v)
                 }

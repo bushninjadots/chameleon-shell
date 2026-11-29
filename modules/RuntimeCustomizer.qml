@@ -154,6 +154,7 @@ Scope {
             width: parent.width
             height: Math.min(parent.height, navigation.implicitHeight + content.implicitHeight + 32)
             chamfer: Math.min(ShellState.barValue(root.barId, "chamferSize") || 0, 16)
+            radius: Math.min(inh("cornerRadius", 8), 12)   // a pill bar (radius 999) must not turn the panel into a capsule
             panelOpacity: 0.97
             fillMode: "solid"
             focus: true

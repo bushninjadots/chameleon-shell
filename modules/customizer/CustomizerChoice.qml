@@ -37,7 +37,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
         text: ch.text
-        color: ch.active ? Theme.base : Theme.muted
+        color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
         font.pixelSize: Theme.sizeXs
     }
     MouseArea {

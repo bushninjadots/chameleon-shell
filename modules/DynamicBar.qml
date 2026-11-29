@@ -352,12 +352,11 @@ PanelWindow {
         property bool inSingleBar: false
         property real targetWidth: 0
         readonly property var keys: customKeys !== null ? customKeys : (win.cfg[name] || [])
-        readonly property real contentW: {
-            let w = 0
-            for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) w += it.implicitWidth }
-            return w
-        }
-        spacing: keys.length > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (keys.length - 1)) : 14
+        // shown = modules actually taking room (a folded module's slot leaves the Row; see BarModuleSlot)
+        readonly property var _m: { let w = 0, n = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ } } return { w: w, n: n } }
+        readonly property real contentW: _m.w
+        readonly property int shown: _m.n
+        spacing: shown > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (shown - 1)) : 14
         Repeater {
             id: rep
             model: sec.keys
@@ -375,7 +374,7 @@ PanelWindow {
     BarRulerOverlay { id: rulerBar; barWin: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
-    readonly property real pad: 10
+    readonly property real pad: Math.max(10, (Number(ShellState.barValue(barId, "chamferSize")) || 0) + 4)  // clear the end chamfer's diagonal
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     component SectionStrip: Item {
         id: strip
@@ -481,7 +480,7 @@ PanelWindow {
                         : (dockedEdge ? 0 : win.rawInset)
                     width: Math.max(
                         (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
-                        clSec.contentW + Math.max(0, clSec.keys.length - 1) * 14 + modPad * 2,
+                        clSec.contentW + Math.max(0, clSec.shown - 1) * 14 + modPad * 2,
                         showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
                         (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                     )
@@ -490,7 +489,7 @@ PanelWindow {
                            ? Math.max(10, inh("chamferSize", 0))
                            : inh("chamferSize", 0)
                     readonly property bool chassisless: isTab || (win.bezelMerged && placement.effective !== "float") || (!isSplit && win.shape === "frameless")
-                    fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
+                    fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid")); textFloor: chassisless || win.shape === "frameless" ? 0 : 0.5
                     borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
 
                     FrameTabReporter {
@@ -567,7 +566,7 @@ PanelWindow {
         }
         corners: dockedEdge ? win.flatEdgeCorners : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
-        fillMode: win.bezelMerged ? "none" : inh("fill", "solid")
+        fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")
 
         HoverHandler {
@@ -649,7 +648,7 @@ PanelWindow {
                 required property int index
                 readonly property var keys: {
                     const out = []
-                    const base = Array.isArray(modelData.modules) ? modelData.modules : []
+                    const base = modelData.modules ? Array.from(modelData.modules) : []  // Repeater hands lists over as sequences: Array.isArray() is false
                     for (const k of base) if (out.indexOf(k) < 0) out.push(k)
                     if (index === 0) {
                         for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)

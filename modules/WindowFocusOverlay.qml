@@ -115,6 +115,8 @@ PanelWindow {
             readonly property real x1: Math.min(cutout.width - strokeInset, modelData.x + modelData.w + p - cutout.x)
             readonly property real y1: Math.min(cutout.height - strokeInset, modelData.y + modelData.h + p - cutout.y)
             readonly property real cornerLimit: Math.min(width, height) * 0.45
+            // a tag hung 17px above the frame would land on the top bar (bezel or not): seat it inside instead
+            readonly property bool tagInside: cutout.y + y0 - 17 < ShellState.topBarReservedHeight + (win.bezelActive ? ShellState.bezelRimTop : 0) + 2
             readonly property real chamfer: Math.max(0, Math.min(win.focusChamfer, cornerLimit))
             readonly property real radius: Math.max(0, Math.min(win.focusRadius, cornerLimit))
             visible: show && x1 > x0 && y1 > y0
@@ -173,7 +175,7 @@ PanelWindow {
             // Active window nameplate tab (respects showFrameTab & frameTabStyle)
             Rectangle {
                 visible: frame.heavy && win.showTab && frame.width >= width + 10 && frame.height >= height + 5
-                x: 10; y: (win.bezelActive ? frame.y < 18 : frame.y + cutout.y < Math.max(54, ShellState.topBarReservedHeight + 22)) ? 4 : -17
+                x: 10; y: frame.tagInside ? 4 : -17
                 height: 14; width: tab.implicitWidth + 12
                 radius: win.tabStyle === "pill" ? 7 : 0
                 color: win.tabStyle === "pill" ? win.focusColor : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
@@ -189,7 +191,7 @@ PanelWindow {
             Rectangle {
                 visible: frame.heavy && win.showTab && win.tabStyle !== "minimal" && frame.width >= width + 24 && frame.height >= height + 6
                 anchors.right: parent.right; anchors.rightMargin: 24
-                y: (win.bezelActive ? frame.y < 18 : frame.y + cutout.y < Math.max(54, ShellState.topBarReservedHeight + 22)) ? 5 : -15
+                y: frame.tagInside ? 5 : -15
                 height: 12; width: tag.implicitWidth + 10
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary

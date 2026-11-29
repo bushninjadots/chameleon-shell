@@ -34,8 +34,9 @@ Rectangle {
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             spacing: 6
-            CustomizerLabel { text: card.open ? "▾" : "▸"; color: Theme.signal; font.pixelSize: Theme.sizeXs }
-            CustomizerLabel { text: card.title; elide: Text.ElideRight; color: Theme.signal; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+            // Theme.signal is focus/selection only: card titles stay in text, so the selected chip is the one orange thing
+            CustomizerLabel { text: card.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { text: card.title; elide: Text.ElideRight; color: Theme.text; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
             CustomizerLabel { visible: card.badge.length > 0; text: card.badge; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         }
         MouseArea {

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../bar/BarGeometry.js" as BarGeometry
+import "../bar/ModuleCatalog.js" as Catalog
 
 ColumnLayout {
     id: barTab
@@ -14,17 +15,10 @@ ColumnLayout {
     property string expandedModKey: ""
     property string motionBarId: "top"
 
-    readonly property var modNames: ({
-        workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", sysstatus: "SYS.STATUS",
-        cpumem: "CPU / MEM", settings: "SETTINGS", cpumeter: "CPU METER", memmeter: "MEM METER",
-        audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", media: "MEDIA", notifications: "NOTIFICATIONS",
-        tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", expander: "EXPANDER"
-    })
-    readonly property var allModKeys: Object.keys(modNames).filter(k => k !== "expander")
+    readonly property var allModKeys: Catalog.keys()
     function modLabel(k) {
-        if (k === "expander") return "EXPANDER"
         if (ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
-        return modNames[k] || k.toUpperCase()
+        return Catalog.label(k)
     }
     function motionBar() { return ShellState.bar(motionBarId) }
     function setMotionBar(sub, key, val) { ShellState.set("layout", "bars." + motionBarId + "." + sub + "." + key, val) }
@@ -60,7 +54,7 @@ ColumnLayout {
     }
     readonly property var unusedMods: {
         const b = barTab.ctx.bar()
-        return allModKeys.filter(k => ["left", "center", "right"].every(s => (b[s] || []).indexOf(k) < 0))
+        return allModKeys.filter(k => Catalog.locate(b, k) === null)   // in no section and no notch bay
     }
     readonly property var visSample: {
         const out = []
@@ -108,7 +102,7 @@ ColumnLayout {
         badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
         CustomizerLabel { text: "BAR SHAPE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
-            options: [ { v: "frameless", t: "RAW" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
+            options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
             current: barTab.topMetrics.shape
             onChose: v => {
                 if (v === "notch" && !(barTab.ctx.bar().notches || []).length)

@@ -5,6 +5,7 @@
 //   qs ipc -p … call chameleon set geometry global.cornerRadius 18      (value is JSON: 18, "glass", true, [..])
 //   qs ipc -p … call chameleon get layout bars.top.shape
 //   qs ipc -p … call chameleon resetSafe                                  (panic recovery)
+//   qs ipc -p … call chameleon drawer | connections | mixer                (bar drawers on the focused screen)
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -164,10 +165,13 @@ ShellRoot {
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
         // open/close the media & telemetry drawer on the focused screen
-        function drawer(): void {
-            const m = Hyprland.focusedMonitor
-            const b = bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
-            if (b) b.drawerOpen = !b.drawerOpen
-        }
+        function drawer(): void { const b = shell.focusedBar(); if (b) b.drawerOpen = !b.drawerOpen }
+        // NET → connections drawer, VOL → mixer drawer, so the two status readouts are keyboard-reachable too
+        function connections(): void { const b = shell.focusedBar(); if (b) b.connOpen = !b.connOpen }
+        function mixer(): void { const b = shell.focusedBar(); if (b) b.mixerOpen = !b.mixerOpen }
+    }
+    function focusedBar() {
+        const m = Hyprland.focusedMonitor
+        return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
     }
 }

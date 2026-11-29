@@ -21,7 +21,8 @@ Module {
 
         BarLabel {
             visible: root.density !== "icon"
-            text: root.dnd ? "[NTF // DND]" : "[NTF //"
+            // zero unread = a quiet "[NTF]" (entry point kept, no "// 00" noise); counts appear only when they matter
+            text: root.dnd ? "[NTF // DND]" : root.count === 0 ? "[NTF]" : "[NTF //"
             baseColor: root.dnd ? Theme.muted : (root.count > 0 ? Theme.text : Theme.muted)
             font.pixelSize: Theme.sizeSm
             font.strikeout: root.dnd
@@ -46,16 +47,6 @@ Module {
                 font.pixelSize: Theme.sizeXs
                 strong: true
             }
-        }
-
-        // Zero-unread quiet digits in compact/full mode
-        BarLabel {
-            visible: !root.dnd && root.count === 0 && root.density !== "icon"
-            text: "00]"
-            baseColor: Theme.muted
-            font.pixelSize: Theme.sizeSm
-            strong: true
-            anchors.verticalCenter: parent.verticalCenter
         }
 
         BarLabel {

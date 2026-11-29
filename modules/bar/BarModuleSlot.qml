@@ -24,6 +24,8 @@ Item {
     readonly property real handleW: !slot.barWin.isBottom && Ui.editMode && slot.section.indexOf("notch") !== 0 ? 12 : 0
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
     opacity: slot.barWin.dragKey === slot.key ? 0.35 : 1
+    // a module that folds to zero width (idle visualiser) leaves the Row entirely, so no orphan spacing remains
+    visible: slot.implicitWidth > 0.5 || Ui.editMode
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (failTag.visible ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : 0) + (slot.boxed ? 6 : 0))
         AdaptiveContainer {
@@ -70,7 +72,7 @@ Item {
         // failed module stays visible as a warning tag instead of silently vanishing (DESIGN: warning = amber + [!])
         Text {
             id: failTag
-            visible: loader.status === Loader.Error
+            visible: loader.status === Loader.Error || loader.modSrc === ""   // failed or unknown key: never vanish silently
             x: slot.pad + slot.handleW
             anchors.verticalCenter: parent.verticalCenter
             text: "[!] " + slot.key.toUpperCase()
