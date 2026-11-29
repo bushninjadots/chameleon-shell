@@ -216,7 +216,7 @@ Item {
                 height: Math.round(154 * overlay.root.apertureEased * overlay.root.dialScale)
 
                 Rectangle {
-                    visible: !overlay.root.searchActive && overlay.root.activeMode === "music" && overlay.root.player !== null && Boolean(overlay.root.player.trackArtUrl)
+                    visible: !overlay.root.searchActive && overlay.root.activeMode === "music" && Boolean(MprisService.art(overlay.root.player?.trackArtUrl))
                     anchors.fill: parent
                     anchors.margins: 2
                     radius: width * 0.5
@@ -224,7 +224,7 @@ Item {
                     clip: true
                     Image {
                         anchors.fill: parent
-                        source: (overlay.root.player && overlay.root.player.trackArtUrl) ? overlay.root.player.trackArtUrl : ""
+                        source: MprisService.art(overlay.root.player?.trackArtUrl)
                         sourceSize: Qt.size(160, 160)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true

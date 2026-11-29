@@ -47,9 +47,9 @@ Item {
                     Rectangle {
                         anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: Theme.signal; clip: true
                         Image {
-                            visible: root.arcWin.player !== null && Boolean(root.arcWin.player.trackArtUrl)
+                            visible: Boolean(MprisService.art(root.arcWin.player?.trackArtUrl))
                             anchors.fill: parent
-                            source: (root.arcWin.player && root.arcWin.player.trackArtUrl) ? root.arcWin.player.trackArtUrl : ""
+                            source: MprisService.art(root.arcWin.player?.trackArtUrl)
                             sourceSize: Qt.size(60, 60)
                             fillMode: Image.PreserveAspectCrop; asynchronous: true
                         }

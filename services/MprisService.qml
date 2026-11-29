@@ -1,6 +1,8 @@
 pragma Singleton
 import QtQuick
+import QtQml
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 
 Singleton {
@@ -15,7 +17,7 @@ Singleton {
     readonly property string title: activePlayer?.trackTitle || (hasPlayer ? "Unknown track" : "Nothing playing")
     readonly property string artist: activePlayer?.trackArtist || ""
     readonly property string album: activePlayer?.trackAlbum || ""
-    readonly property url artUrl: activePlayer?.trackArtUrl || ""
+    readonly property url artUrl: art(activePlayer?.trackArtUrl)
     readonly property real position: activePlayer?.positionSupported ? Math.max(0, activePlayer.position) : 0
     readonly property real length: activePlayer?.lengthSupported ? Math.max(0, activePlayer.length) : 0
     readonly property real progress: length > 0 ? Math.min(1, position / length) : 0
@@ -24,6 +26,23 @@ Singleton {
     readonly property int loopStatus: activePlayer?.loopState ?? MprisLoopState.None
 
     onPlayersChanged: if (selectedPlayer && !players.some(player => player.dbusName === selectedPlayer)) selectedPlayer = ""
+
+    // Artwork guard: a player can advertise an art file it never wrote (mpd-mpris does), and every Image bound to it
+    // then logs "Cannot open". Each advertised file: URL is checked once with a quiet FileView; art() hands an Image
+    // the URL only when the file exists (other schemes pass through), so missing art shows the no-art state silently.
+    property var artOk: ({})
+    function setArt(u, ok) { const m = Object.assign({}, artOk); m[u] = ok; artOk = m }
+    function art(raw) { const u = String(raw || "").trim(); return u.indexOf("file:") === 0 ? (artOk[u] === true ? u : "") : u }
+    Instantiator {
+        model: { const s = []; for (const p of media.players) { const u = String(p?.trackArtUrl || "").trim(); if (u.indexOf("file:") === 0 && s.indexOf(u) < 0) s.push(u) } return s }
+        delegate: FileView {
+            required property string modelData
+            path: decodeURIComponent(modelData.replace(/^file:\/\/(?:localhost)?/, ""))
+            printErrors: false
+            onLoaded: media.setArt(modelData, true)
+            onLoadFailed: media.setArt(modelData, false)
+        }
+    }
 
     function select(player) { selectedPlayer = player?.dbusName || "" }
     function cyclePlayer(step) {
