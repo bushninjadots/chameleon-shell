@@ -161,7 +161,8 @@ ShellRoot {
         // frozen desktop, dimmed
         Image {
             anchors.fill: parent
-            source: face.screenRef ? "file://" + root.run + "/chameleon-lock-snap-" + face.screenRef.name + ".jpg" : ""
+            // preview never takes a snapshot (only a real lock does): bind "" instead of requesting a missing file
+            source: !root.preview && face.screenRef ? "file://" + root.run + "/chameleon-lock-snap-" + face.screenRef.name + ".jpg" : ""
             fillMode: Image.PreserveAspectCrop
             cache: false
             opacity: 0.22
