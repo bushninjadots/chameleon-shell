@@ -1,0 +1,101 @@
+.pragma library
+// StateValidator — write-path checks for ShellState.set / setModuleMany and the IPC payload decoders.
+// Every function returns "" when the write is acceptable, or a caller-visible "ERR: ..." string.
+// `undefined` (and `null`, setModuleMany's delete marker) always passes: unset / resetModule, so module → bar → global inheritance falls back.
+// Renderer clamps (components/Geometry.js) stay as a second layer; this layer keeps bad values out of state/*.json.
+
+var files = ["layout", "geometry", "theme", "hud", "hypr", "decals", "radial"]
+
+// numeric keys: [min, max] inclusive; NaN / Infinity / non-numbers are rejected
+var ranges = {
+    cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], opacity: [0, 1],
+    chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
+    padX: [0, 200]
+}
+// enum keys, checked in the layout and geometry files only (other files reuse some of these names)
+var enums = {
+    fill: ["solid", "glass", "gradient", "tinted", "none"],
+    border: ["hairline", "double-bevel", "brackets", "stepped", "accent", "glow", "dashed", "none"],
+    shape: ["islands", "frameless", "pill", "notch", "full"],
+    attach: ["inherit", "floating", "flush", "center-flush", "notch"],
+    density: ["icon", "compact", "full"],
+    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"]
+}
+
+function checkPath(file, path) {
+    if (files.indexOf(file) < 0) return "ERR: unknown state file '" + file + "' (expected " + files.join("|") + ")"
+    if (typeof path !== "string" || path.length === 0) return "ERR: empty path"
+    var parts = path.split(".")
+    for (var i = 0; i < parts.length; i++) {
+        if (parts[i] === "") return "ERR: empty segment in path '" + path + "'"
+        if (parts[i] === "__proto__" || parts[i] === "prototype" || parts[i] === "constructor") return "ERR: forbidden path segment '" + parts[i] + "'"
+    }
+    return ""
+}
+
+function checkKey(file, key, value, where) {
+    if (value === undefined || value === null) return ""   // unset / delete-override
+    var r = ranges[key]
+    if (r) {
+        if (typeof value !== "number" || !isFinite(value)) return "ERR: " + where + " must be a finite number, got " + (typeof value === "number" ? String(value) : JSON.stringify(value))
+        if (value < r[0] || value > r[1]) return "ERR: " + where + " out of range " + r[0] + ".." + r[1] + ", got " + value
+    }
+    var e = enums[key]
+    if (e && (file === "layout" || file === "geometry")) {
+        if (typeof value !== "string" || e.indexOf(value) < 0) return "ERR: " + where + " must be one of " + e.join("|") + ", got " + JSON.stringify(value)
+    }
+    return ""
+}
+
+// Validates the value written at file/path. Objects are walked so a whole subtree (setb64 of a bar) is checked too.
+function checkValue(file, path, value) {
+    var parts = path.split(".")
+    return _walk(file, parts[parts.length - 1], value, path, 0)
+}
+function _walk(file, key, value, where, depth) {
+    var err = checkKey(file, key, value, where)
+    if (err || value === null || typeof value !== "object" || depth > 8) return err
+    for (var k in value) {
+        if (!Object.prototype.hasOwnProperty.call(value, k)) continue
+        if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden key '" + k + "' in " + where
+        err = _walk(file, k, value[k], where + "." + k, depth + 1)
+        if (err) return err
+    }
+    return ""
+}
+
+function checkPatch(patch, where) {
+    if (patch === null || typeof patch !== "object") return "ERR: module patch must be an object"
+    for (var k in patch) {
+        if (!Object.prototype.hasOwnProperty.call(patch, k)) continue
+        var err = _walk("layout", k, patch[k], where + "." + k, 0)
+        if (err) return err
+    }
+    return ""
+}
+
+// ── IPC payload decoding ──
+// set: JSON, or a bare word (letters, digits, . _ -) kept as a string so `set layout bars.top.shape notch` still works.
+function parseSetArg(text) {
+    try { return { value: JSON.parse(text) } } catch (e) {}
+    if (/^[A-Za-z][A-Za-z0-9._-]*$/.test(String(text))) return { value: String(text) }
+    return { error: "ERR: invalid JSON payload" }
+}
+// setb64: strict base64 → UTF-8 → JSON; no Qt.atob (deprecated, and it logs a WARN on every call)
+function parseB64Arg(b64) {
+    var s = String(b64 || "").replace(/\s+/g, "")
+    if (s.length === 0 || s.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(s)) return { error: "ERR: invalid base64 payload" }
+    var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", pct = ""
+    for (var i = 0; i < s.length; i += 4) {
+        var n = 0, pad = 0
+        for (var j = 0; j < 4; j++) {
+            var c = s.charAt(i + j)
+            if (c === "=") { pad++; n <<= 6 } else n = (n << 6) | abc.indexOf(c)
+        }
+        var bytes = [(n >> 16) & 255, (n >> 8) & 255, n & 255].slice(0, 3 - pad)
+        for (var b = 0; b < bytes.length; b++) pct += "%" + (bytes[b] < 16 ? "0" : "") + bytes[b].toString(16)
+    }
+    var text
+    try { text = decodeURIComponent(pct) } catch (e) { return { error: "ERR: base64 payload is not valid UTF-8" } }
+    try { return { value: JSON.parse(text) } } catch (e) { return { error: "ERR: invalid JSON payload" } }
+}

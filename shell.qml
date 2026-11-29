@@ -11,9 +11,14 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import qs.services
 import qs.modules
+import "services/state/StateValidator.js" as V
 
 ShellRoot {
     id: shell
+    // IPC write path: validation errors come back as "ERR: …"; nothing here may throw into the log
+    function write(file, path, value) {
+        try { return ShellState.set(file, path, value) || "OK" } catch (e) { return "ERR: " + e }
+    }
     // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
     settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
     Variants {
@@ -144,14 +149,18 @@ ShellRoot {
             else if (what === "max") ShellState.set("geometry", "global.hud", on ? "max" : "off")
             else if (ids.indexOf(what) !== -1) ShellState.set("hud", "frames." + what + ".visible", on)
         }
-        function set(file: string, path: string, json: string): void {
-            let v
-            try { v = JSON.parse(json) } catch (e) { v = json }
-            ShellState.set(file, path, v)
+        // set / setb64 / unset reply "OK" or "ERR: …" and never mutate state on a bad file, path, payload or value.
+        // set takes JSON, or a bare word kept as a string (`set layout bars.top.shape notch`).
+        function set(file: string, path: string, json: string): string {
+            const p = V.parseSetArg(json)
+            return p.error || shell.write(file, path, p.value)
         }
         // same as set, but the JSON is base64 (qs ipc splits arguments on commas): `… setb64 layout bars.top.left $(echo -n '["clock"]' | base64 -w0)`
-        function setb64(file: string, path: string, b64: string): void { ShellState.set(file, path, JSON.parse(Qt.atob(b64))) }
-        function unset(file: string, path: string): void { ShellState.set(file, path, undefined) }
+        function setb64(file: string, path: string, b64: string): string {
+            const p = V.parseB64Arg(b64)
+            return p.error || shell.write(file, path, p.value)
+        }
+        function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
         function get(file: string, path: string): string { return JSON.stringify(ShellState.get(file, path)) }
         function resetSafe(): void { ShellState.resetSafe() }
         function edit(): void { Ui.editMode = !Ui.editMode }
