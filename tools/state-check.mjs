@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+const source = readFileSync(new URL("../services/state/StateHelpers.js", import.meta.url), "utf8");
+const H = runInNewContext(source.replace(/^\.pragma library\s*/m, "") + "\nthis");
+let checks = 0;
+function eq(actual, expected) {
+    assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
+    checks++;
+}
+
+// merge stays recursive; arrays replace
+eq(H.merge({ a: { b: 1, c: 2 }, list: [1, 2] }, { a: { c: 3 }, list: [9] }), { a: { b: 1, c: 3 }, list: [9] });
+eq(H.clone({ a: [1, { b: 2 }] }), { a: [1, { b: 2 }] });
+
+// unset pruning: empty ancestors go, siblings stay
+const doc = { moduleOverrides: { top: { right: { settings: { cornerRadius: 0 } } }, keep: { radius: 4 } } };
+delete doc.moduleOverrides.top.right.settings.cornerRadius;
+H.pruneEmpty(doc, "moduleOverrides.top.right.settings.cornerRadius".split("."));
+eq(doc, { moduleOverrides: { keep: { radius: 4 } } });
+const guarded = { a: { b: 1, c: {} } };
+H.pruneEmpty(guarded, "a.c.x".split("."));
+eq(guarded, { a: { b: 1 } });
+
+// unused dedupe tolerates null bays and non-array sections
+const layout = {
+    bars: {
+        top: {
+            left: ["clock"],
+            center: null,
+            right: ["settings", "volume"],
+            notches: [null, { modules: ["expander"] }],
+            unused: ["settings", "sysstatus", "expander", "volume"]
+        }
+    }
+};
+eq(H.normalizeLayout(layout), true);
+eq(layout.bars.top.unused, ["sysstatus"]);
+
+// retired media is stripped from sections, bays and overrides
+const mediaLayout = {
+    bars: { top: { left: ["media", "clock"], right: ["media"], notches: [{ modules: ["media", "expander"] }] } },
+    moduleOverrides: { "top.left.media": { a: 1 }, "top.right.clock": { modules: ["media"] } }
+};
+eq(H.normalizeLayout(mediaLayout), true);
+eq(mediaLayout.bars.top.left, ["clock"]);
+eq(mediaLayout.bars.top.right, []);
+eq(mediaLayout.bars.top.notches[0].modules, ["expander"]);
+eq(mediaLayout.moduleOverrides, { "top.right.clock": { modules: [] } });
+
+// retired geometry key
+const geometry = { global: { cornerRadius: 8 }, cornerArc: { enabled: true } };
+eq(H.stripRetiredGeometry(geometry), true);
+eq("cornerArc" in geometry, false);
+eq(H.stripRetiredGeometry({ global: {} }), false);
+eq(H.stripRetiredGeometry(null), false);
+
+// malformed inputs never throw
+eq(H.normalizeLayout(null), false);
+eq(H.normalizeLayout({ bars: { top: { unused: "nope" } } }), false);
+eq(H.stripRetiredMedia({}), false);
+
+// IPC hardening boundaries added with the security audit fixes
+const validatorSource = readFileSync(new URL("../services/state/StateValidator.js", import.meta.url), "utf8");
+const V = runInNewContext(validatorSource.replace(/^\.pragma library\s*/m, "") + "\nthis");
+eq(V.isPresetId("minimal-islands"), true);
+eq(V.isPresetId("hud-max_2"), true);
+for (const bad of ["", "../etc/passwd", "a/b", ".hidden", "__proto__", "a b", "a.json"])
+    eq(V.isPresetId(bad), false);
+eq(V.parseHyprOption("general:gaps_in", "4"), { value: 4 });
+eq(V.parseHyprOption("general:gaps_in", "4 4 4 4"), { value: "4 4 4 4" });
+eq(V.parseHyprOption("general:gaps_in", "4; exec rm"), { error: "ERR: invalid Hyprland option value" });
+eq(V.parseHyprOption("misc:vrr", "3"), { error: "ERR: invalid Hyprland option value" });
+eq(V.parseHyprOption("misc:vrr", "1"), { value: 1 });
+eq(V.parseHyprOption("decoration:blur:enabled", "true"), { value: true });
+eq(V.parseHyprOption("decoration:blur:enabled", "yes"), { error: "ERR: invalid Hyprland option value" });
+eq(V.parseHyprOption("general:col:active_border", "rgb(ff0000)"), { error: "ERR: unsupported Hyprland option" });
+
+console.log(`StateHelpers: ${checks} assertions passed`);

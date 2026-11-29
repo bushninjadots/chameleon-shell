@@ -208,13 +208,15 @@ PopupWindow {
                         }
 
                         PanelAction {
-                            label: qsTr("Toggle VPN")
+                            label: vpnRow.modelData.active
+                                   ? qsTr("Disable %1").arg(vpnRow.modelData.name)
+                                   : qsTr("Enable %1").arg(vpnRow.modelData.name)
                             id: vpnMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             enabled: !vpnRow.isBusy
                             cursorShape: Qt.PointingHandCursor
-                            onActivated: NetworkService.vpnToggle(vpnRow.modelData.name, vpnRow.modelData.active)
+                            onActivated: NetworkService.vpnToggle(vpnRow.modelData.name, vpnRow.modelData.active, vpnRow.modelData.uuid)
                         }
                     }
                 }

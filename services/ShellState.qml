@@ -162,9 +162,9 @@ Singleton {
             if (typeof o[parts[i]] !== "object" || o[parts[i]] === null) o[parts[i]] = {}
             o = o[parts[i]]
         }
-        if (value === undefined) delete o[parts[parts.length - 1]]
+        if (value === undefined) { delete o[parts[parts.length - 1]]; H.pruneEmpty(obj, parts) }
         else o[parts[parts.length - 1]] = value
-        if (file === "layout") H.stripRetiredMedia(obj)
+        if (file === "layout") H.normalizeLayout(obj)
         root[file] = obj
         scheduleSave(file); return ""
     }
@@ -263,7 +263,11 @@ Singleton {
         nm.modules = cur; layout = L; scheduleSave("layout")
     }
 
-    function applyPreset(name) { presetFile.pending = name; presetFile.path = Quickshell.shellDir + "/presets/" + name + ".json"; presetFile.reload() }
+    function applyPreset(name) {
+        if (!V.isPresetId(name)) return "ERR: invalid preset ID"
+        presetFile.pending = name; presetFile.path = Quickshell.shellDir + "/presets/" + name + ".json"; presetFile.reload()
+        return "OK"
+    }
     function resetSafe() {
         theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; hypr = defaultHypr
         for (const k of ["hud", "decals", "hypr", "theme", "geometry", "layout"]) scheduleSave(k)
@@ -308,14 +312,15 @@ Singleton {
         path: root.dir + "/" + name + ".json"
         watchChanges: true; printErrors: false; atomicWrites: true
         onFileChanged: if (!root.writing) reload()
+        onSaveFailed: (error) => console.warn("chameleon: failed to save", path, "error", error)
     }
     StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
-    StateFile { id: geometryFile; name: "geometry"; onLoaded: { root.geometry = root.parse(this, root.defaultGeometry); root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
+    StateFile { id: geometryFile; name: "geometry"; onLoaded: { const g = root.parse(this, root.defaultGeometry); if (H.stripRetiredGeometry(g)) root.scheduleSave("geometry"); root.geometry = g; root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
     // state/radial.json (retired radial hub) is no longer read; a leftover file is simply ignored
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
-    StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.stripRetiredMedia(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
+    StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {
         id: presetFile
@@ -329,9 +334,10 @@ Singleton {
                     const keep = (root.geometry.bezel || {}).lockAcrossPresets === true ? root.clone(root.geometry.bezel) : null
                     const g = root.merge(root.defaultGeometry, p.geometry)
                     if (keep) g.bezel = keep   // KEEP BEZEL ON PRESET LOAD
+                    H.stripRetiredGeometry(g)
                     root.geometry = g; root.scheduleSave("geometry")
                 }
-                if (p.layout)   { const next = root.merge(root.defaultLayout, p.layout); H.stripRetiredMedia(next); root.layout = next; root.scheduleSave("layout") }
+                if (p.layout)   { const next = root.merge(root.defaultLayout, p.layout); H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout") }
                 if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
                 if (p.hud)      { root.hud = root.merge(root.defaultHud, p.hud);                root.scheduleSave("hud") }
                 if (p.decals)   { root.decals = root.merge(root.defaultDecals, p.decals);       root.scheduleSave("decals") }

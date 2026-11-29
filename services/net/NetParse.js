@@ -1,7 +1,11 @@
 .pragma library
 // NetParse — pure parsers for NetworkService (nmcli / bluetoothctl / /proc/net/dev output). No QML state.
 
-// /proc/net/dev → summed non-loopback byte counters
+// /proc/net/dev → summed byte counters for real links only.
+// Virtual/tunnel/bridge interfaces carry traffic already counted on the physical link (a VPN doubles it),
+// so they are excluded by name: lo, tun/tap, tailscale, docker/veth, virbr/vnet, br0/br-*, bond/team, wg,
+// zt, podman, cni, flannel, kube, ifb, dummy. (A renamed tunnel cannot be detected without per-interface sysfs reads.)
+const VIRTUAL_IFACE = /^(?:lo|tun|tap|tailscale|docker|veth|virbr|br[0-9]|br-|bond[0-9]|team[0-9]|wg|zt|podman|cni|flannel|kube|ifb|dummy|vnet)/
 function netDev(text) {
     const lines = String(text || "").split("\n")
     let rx = 0, tx = 0
@@ -10,13 +14,43 @@ function netDev(text) {
         const colon = line.indexOf(":")
         if (colon < 0) continue
         const iface = line.slice(0, colon).trim()
-        if (!iface || iface === "lo") continue
+        if (!iface || VIRTUAL_IFACE.test(iface)) continue
         const cols = line.slice(colon + 1).trim().split(/\s+/)
         if (cols.length < 9) continue
         rx += Number(cols[0]) || 0
         tx += Number(cols[8]) || 0
     }
     return { rx: rx, tx: tx }
+}
+
+// One rate sample from /proc/net/dev: { rx, tx, last }. The first sample (or a counter reset) reports 0.
+function rates(prev, text, now) {
+    const c = netDev(text)
+    const last = { rx: c.rx, tx: c.tx, ts: now }
+    if (!prev) return { rx: 0, tx: 0, last: last }
+    const dt = (now - prev.ts) / 1000.0
+    const ok = dt > 0 && c.rx >= prev.rx && c.tx >= prev.tx
+    return { rx: ok ? (c.rx - prev.rx) / dt : 0, tx: ok ? (c.tx - prev.tx) / dt : 0, last: last }
+}
+
+// nmcli -t field splitter: `\:` and `\\` are literal, every other colon separates fields.
+function splitEscaped(line) {
+    const cols = []
+    let cur = ""
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i]
+        if (ch === "\\" && i + 1 < line.length && (line[i + 1] === ":" || line[i + 1] === "\\")) {
+            cur += line[i + 1]
+            i++
+        } else if (ch === ":") {
+            cols.push(cur)
+            cur = ""
+        } else {
+            cur += ch
+        }
+    }
+    cols.push(cur)
+    return cols
 }
 
 // nmcli -t -f STATE,CONNECTIVITY,WIFI general status → { parsed, connected, state, wifiOn | undefined }
@@ -53,24 +87,17 @@ function ssid(text) {
     return fallback
 }
 
-// nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY (handles escaped colons \:) → sorted, de-duplicated list
+// nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY → sorted, de-duplicated list
 function wifiList(raw, savedMap) {
     const lines = String(raw || "").split("\n")
     const bySsid = {}
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i]
         if (!line || line.length < 3) continue
-        const cols = []
-        let cur = ""
-        for (let j = 0; j < line.length; j++) {
-            if (line[j] === "\\" && j + 1 < line.length && line[j + 1] === ":") { cur += ":"; j++ }
-            else if (line[j] === ":") { cols.push(cur); cur = "" }
-            else cur += line[j]
-        }
-        cols.push(cur)
+        const cols = splitEscaped(line)
         if (cols.length < 4) continue
         const active = cols[0].trim() === "*"
-        const name = cols[1].trim()
+        const name = cols[1].replace(/\r$/, "")           // SSID may contain significant spaces; keep verbatim
         if (!name) continue
         const sig = Math.max(0, Math.min(100, parseInt(cols[2]) || 0))
         const sec = cols[3].trim()
@@ -91,26 +118,35 @@ function wifiList(raw, savedMap) {
     return arr
 }
 
-// nmcli -t -f TYPE,ACTIVE,NAME connection show → { saved: {ssid: true}, vpns: [{ name, type, active }] }
+// nmcli -t -f TYPE,ACTIVE,UUID,DEVICE,NAME connection show
+// → { saved: { profile: uuid }, vpns: [{ name, uuid, type, active }], activeWifi: uuid, activeWifiDevice: device }
+// UUIDs are used for up/down so a profile whose name differs from its SSID still activates correctly;
+// the device is used to disconnect the link actually carrying the active connection.
 function savedConns(text) {
-    const lines = String(text || "").trim().split("\n")
+    const lines = String(text || "").split("\n")
     const saved = {}
     const vpns = []
+    let activeWifi = "", activeWifiDevice = ""
     for (let i = 0; i < lines.length; i++) {
         const l = lines[i]
-        const i1 = l.indexOf(":")
-        if (i1 < 0) continue
-        const i2 = l.indexOf(":", i1 + 1)
-        if (i2 < 0) continue
-        const type = l.slice(0, i1).trim()
-        const active = l.slice(i1 + 1, i2).trim() === "yes"
-        const name = l.slice(i2 + 1).replace(/\\:/g, ":").trim()
+        if (!l) continue
+        const cols = splitEscaped(l)
+        if (cols.length < 5) continue
+        const type = cols[0].trim()
+        const active = cols[1].trim() === "yes"
+        const uuid = cols[2].trim()
+        const device = cols[3].trim()
+        const name = cols[4].replace(/\r$/, "")
         if (!name) continue
-        if (type === "802-11-wireless") saved[name] = true
-        else if (type === "vpn" || type === "wireguard") vpns.push({ name: name, type: type === "wireguard" ? "WG" : "VPN", active: active })
+        if (type === "802-11-wireless") {
+            if (uuid) saved[name] = uuid
+            if (active && uuid) { activeWifi = uuid; activeWifiDevice = device }
+        } else if (type === "vpn" || type === "wireguard") {
+            vpns.push({ name: name, uuid: uuid, type: type === "wireguard" ? "WG" : "VPN", active: active })
+        }
     }
     vpns.sort((a, b) => (a.active !== b.active ? (a.active ? -1 : 1) : a.name.localeCompare(b.name)))
-    return { saved: saved, vpns: vpns }
+    return { saved: saved, vpns: vpns, activeWifi: activeWifi, activeWifiDevice: activeWifiDevice }
 }
 
 // tools/net-probe.sh bt → { btOn, btConnected, devices: [{ mac, name, connected }] }

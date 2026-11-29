@@ -113,7 +113,9 @@ Item {
                         }
 
                         PanelAction {
-                            label: qsTr("Connect or disconnect Wi-Fi")
+                            label: netEntry.modelData.active
+                                   ? qsTr("Disconnect from %1").arg(netEntry.modelData.ssid)
+                                   : qsTr("Connect to %1").arg(netEntry.modelData.ssid)
                             id: netMouse
                             anchors.fill: parent
                             hoverEnabled: true
@@ -160,7 +162,8 @@ Item {
                                 clip: true
                                 focus: netEntry.isPromptOpen
                                 onVisibleChanged: {
-                                    if (visible) { text = ""; forceActiveFocus() }
+                                    text = ""
+                                    if (visible) forceActiveFocus()
                                 }
                                 Keys.onReturnPressed: {
                                     if (text.length > 0) {
@@ -187,7 +190,7 @@ Item {
                                 color: Theme.signal
                                 ConnLabel { anchors.centerIn: parent; text: "JOIN"; color: Theme.base; font.pixelSize: Theme.sizeXs }
                                 PanelAction {
-                                    label: qsTr("Submit Wi-Fi password")
+                                    label: qsTr("Join %1").arg(wifiList.drawer.pwTargetSsid)
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onActivated: {
@@ -208,7 +211,7 @@ Item {
                                 border.color: Theme.hairline
                                 ConnLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                                 PanelAction {
-                                    label: qsTr("Cancel Wi-Fi password")
+                                    label: qsTr("Cancel password for %1").arg(wifiList.drawer.pwTargetSsid)
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onActivated: wifiList.drawer.pwTargetSsid = ""

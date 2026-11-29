@@ -105,3 +105,48 @@ function parseB64Arg(b64) {
     try { text = decodeURIComponent(pct) } catch (e) { return { error: "ERR: base64 payload is not valid UTF-8" } }
     try { return { value: JSON.parse(text) } } catch (e) { return { error: "ERR: invalid JSON payload" } }
 }
+
+// Presets, including user-added ones, are addressed by a single filename stem.
+function isPresetId(name) {
+    return typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name) && !/[^A-Za-z0-9_-]/.test(name)
+}
+
+function parseHyprOption(option, raw) {
+    const text = raw.trim()
+    switch (option) {
+    case "general:gaps_in":
+    case "general:gaps_out":
+        if (/^\d{1,3}(?: +\d{1,3}){0,3}$/.test(text)) {
+            const gaps = text.split(/ +/).map(Number)
+            if (gaps.every(n => n <= 200))
+                return { value: gaps.length === 1 ? gaps[0] : gaps.join(" ") }
+        }
+        break
+    case "general:border_size":
+    case "decoration:rounding":
+    case "decoration:blur:size":
+    case "decoration:blur:passes":
+    case "misc:vrr": {
+        const limits = { "general:border_size": 16, "decoration:rounding": 100,
+            "decoration:blur:size": 18, "decoration:blur:passes": 8, "misc:vrr": 2 }
+        if (/^\d{1,3}$/.test(text) && Number(text) <= limits[option]) return { value: Number(text) }
+        break
+    }
+    case "decoration:active_opacity":
+    case "decoration:inactive_opacity":
+    case "decoration:dim_strength":
+        if (/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text) && Number(text) <= 1)
+            return { value: Number(text) }
+        break
+    case "decoration:blur:enabled":
+    case "decoration:shadow:enabled":
+    case "decoration:dim_inactive":
+    case "animations:enabled":
+        if (text === "true" || text === "1") return { value: true }
+        if (text === "false" || text === "0") return { value: false }
+        break
+    default:
+        return { error: "ERR: unsupported Hyprland option" }
+    }
+    return { error: "ERR: invalid Hyprland option value" }
+}

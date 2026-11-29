@@ -3,11 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "net/NetParse.js" as NP
+import "net/NetActions.js" as NA
 
-// NetworkService — live network, Wi-Fi scan/connect, Bluetooth paired devices, VPNs, and /proc/net/dev rates.
-// Uses nmcli / bluetoothctl via Quickshell Process and /proc/net/dev via FileView.
-// Demand-gated (CH-A08): link / SSID follow `nmcli monitor` events; the 1s rate sampler runs only while
-// rateUsers > 0 and the 15s status + Bluetooth probes only while scanUsers > 0 (held via components/NetDemand).
+// NetworkService — live network, Wi-Fi scan/connect, Bluetooth, VPNs, /proc/net/dev rates.
+// Demand-gated (CH-A08): link/SSID follow `nmcli monitor`; rates run while rateUsers > 0 and the
+// 15s status/Bluetooth probes while scanUsers > 0 (held via components/NetDemand).
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -33,23 +33,20 @@ Singleton {
     property string lastError: ""
 
     property var _savedWifi: ({})
+    property string _activeWifiUuid: ""; property string _activeWifiDevice: ""
     property int rateUsers: 0                  // consumers showing rxRate / txRate
     property int scanUsers: 0                  // consumers needing fresh Bluetooth / periodic link state
     onRateUsersChanged: if (rateUsers <= 0) { rxRate = 0; txRate = 0; _lastNet = null }   // no stale rates on reopen
     Component.onCompleted: { _pollNetwork(); _pollBt() }   // one status read at startup; events + demand after that
 
     function setWifi(on) {
-        root.lastError = ""
-        wifiToggleProc.running = false
-        wifiToggleProc.command = ["nmcli", "radio", "wifi", on ? "on" : "off"]
-        wifiToggleProc.running = true
+        root.lastError = ""; wifiToggleProc.running = false
+        wifiToggleProc.command = NA.wifiRadio(on); wifiToggleProc.running = true
     }
 
     function setBt(on) {
-        root.lastError = ""
-        btToggleProc.running = false
-        btToggleProc.command = ["bluetoothctl", "power", on ? "on" : "off"]
-        btToggleProc.running = true
+        root.lastError = ""; btToggleProc.running = false
+        btToggleProc.command = NA.btRadio(on); btToggleProc.running = true
     }
 
     function refresh() {
@@ -70,53 +67,39 @@ Singleton {
 
     function connect(targetSsid, password) {
         if (!targetSsid) return
-        root.lastError = ""
-        root.connectingSsid = targetSsid
-        wifiConnectProc.running = false
+        root.lastError = ""; root.connectingSsid = targetSsid
         const pw = (password !== undefined && password !== null) ? String(password) : ""
-        if (pw.length > 0) {
-            wifiConnectProc.command = ["nmcli", "device", "wifi", "connect", targetSsid, "password", pw]
-        } else if (root._savedWifi && root._savedWifi[targetSsid]) {
-            wifiConnectProc.command = ["nmcli", "connection", "up", targetSsid]
-        } else {
-            wifiConnectProc.command = ["nmcli", "device", "wifi", "connect", targetSsid]
-        }
+        const a = NA.connect(targetSsid, pw, root._savedWifi && root._savedWifi[targetSsid], root.toolDir)
+        wifiConnectProc.running = false
+        wifiConnectProc._pendingPassword = pw
+        wifiConnectProc.stdinEnabled = a.stdin
+        wifiConnectProc.command = a.command
         wifiConnectProc.running = true
     }
 
     function disconnectWifi() {
         if (!root.ssid) return
-        root.lastError = ""
-        root.connectingSsid = root.ssid
-        wifiConnectProc.running = false
-        wifiConnectProc.command = ["nmcli", "connection", "down", root.ssid]
+        root.lastError = ""; root.connectingSsid = root.ssid
+        wifiConnectProc.running = false; wifiConnectProc.stdinEnabled = false
+        wifiConnectProc.command = NA.disconnect(root._activeWifiDevice, root._activeWifiUuid, root.ssid)
         wifiConnectProc.running = true
     }
 
-    function btConnect(mac) {
+    function btConnect(mac) { btAction(mac, true) }
+    function btDisconnect(mac) { btAction(mac, false) }
+    function btAction(mac, connect) {
         if (!mac) return
-        root.lastError = ""
-        root.btBusyMac = mac
+        root.lastError = ""; root.btBusyMac = mac
         btDevProc.running = false
-        btDevProc.command = ["bluetoothctl", "connect", mac]
+        btDevProc.command = NA.bt(mac, connect)
         btDevProc.running = true
     }
 
-    function btDisconnect(mac) {
-        if (!mac) return
-        root.lastError = ""
-        root.btBusyMac = mac
-        btDevProc.running = false
-        btDevProc.command = ["bluetoothctl", "disconnect", mac]
-        btDevProc.running = true
-    }
-
-    function vpnToggle(name, currentlyActive) {
-        if (!name) return
-        root.lastError = ""
-        root.vpnBusyName = name
+    function vpnToggle(name, currentlyActive, uuid) {
+        if (!name && !uuid) return
+        root.lastError = ""; root.vpnBusyName = name
         vpnProc.running = false
-        vpnProc.command = ["nmcli", "connection", currentlyActive ? "down" : "up", name]
+        vpnProc.command = NA.vpn(name, currentlyActive, uuid)
         vpnProc.running = true
     }
 
@@ -137,14 +120,8 @@ Singleton {
         blockLoading: true
         printErrors: false
         onLoaded: {
-            const c = NP.netDev(text()), now = Date.now(), last = root._lastNet
-            if (last) {
-                const dt = (now - last.ts) / 1000.0
-                const ok = dt > 0 && c.rx >= last.rx && c.tx >= last.tx
-                root.rxRate = ok ? (c.rx - last.rx) / dt : 0
-                root.txRate = ok ? (c.tx - last.tx) / dt : 0
-            }
-            root._lastNet = { rx: c.rx, tx: c.tx, ts: now }
+            const r = NP.rates(root._lastNet, text(), Date.now())
+            root.rxRate = r.rx; root.txRate = r.tx; root._lastNet = r.last
         }
     }
 
@@ -158,8 +135,9 @@ Singleton {
     Process {
         id: nmMonitorProc
         running: true
-        // unexpected exit (or nmcli missing) → backoff retry (3s, 6s, 12s…, cap 5); status still refreshes via the drawer polls meanwhile
-        onRunningChanged: if (!running && root.nmMonitorRetries < 5) nmMonitorRetry.start()
+        // unexpected exit (or nmcli missing) → backoff retry (3s, 6s, 12s…, capped at 60s) that never gives up,
+        // so a NetworkManager restart re-arms the event stream instead of leaving link state stale until a drawer opens.
+        onRunningChanged: if (!running) nmMonitorRetry.start()
         command: [Quickshell.shellDir + "/tools/pdeath-exec.sh", "nmcli", "monitor"]   // dies with the shell
         stdout: SplitParser {
             onRead: (line) => {
@@ -169,7 +147,15 @@ Singleton {
     }
 
     property int nmMonitorRetries: 0
-    Timer { id: nmMonitorRetry; interval: 3000 * Math.pow(2, root.nmMonitorRetries); onTriggered: { root.nmMonitorRetries++; if (!nmMonitorProc.running) nmMonitorProc.running = true } }
+    Timer {
+        id: nmMonitorRetry
+        interval: Math.min(3000 * Math.pow(2, Math.min(root.nmMonitorRetries, 5)), 60000)
+        onTriggered: {
+            root.nmMonitorRetries++
+            root._pollNetwork()                 // keep the link state fresh while the event stream is down
+            if (!nmMonitorProc.running) nmMonitorProc.running = true
+        }
+    }
     Timer {
         id: nmEventDebounce
         interval: 350
@@ -224,11 +210,12 @@ Singleton {
 
     Process {
         id: savedConnsProc
-        command: ["nmcli", "-t", "-f", "TYPE,ACTIVE,NAME", "connection", "show"]
+        command: ["nmcli", "-t", "-f", "TYPE,ACTIVE,UUID,DEVICE,NAME", "connection", "show"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = NP.savedConns(text)
                 root._savedWifi = r.saved
+                root._activeWifiUuid = r.activeWifi || ""; root._activeWifiDevice = r.activeWifiDevice || ""
                 root.vpns = r.vpns
                 if (root.networks.length > 0)   // refresh saved flag on already-scanned networks
                     root.networks = root.networks.map(n => Object.assign({}, n, { saved: !!r.saved[n.ssid] }))
@@ -256,7 +243,9 @@ Singleton {
     Process {
         id: wifiConnectProc
         property string _errOut: ""
+        property string _pendingPassword: ""
         stderr: StdioCollector { onStreamFinished: wifiConnectProc._errOut = text.trim() }
+        onStarted: if (_pendingPassword.length > 0) { write(_pendingPassword + "\n"); _pendingPassword = "" }
         onExited: (code) => {
             const target = root.connectingSsid
             root.connectingSsid = ""
@@ -264,6 +253,7 @@ Singleton {
                 root.lastError = wifiConnectProc._errOut || ("Failed to connect to " + target)
             }
             wifiConnectProc._errOut = ""
+            wifiConnectProc._pendingPassword = ""
             root._pollNetwork()
             netRefreshTimer.restart()
         }
@@ -271,7 +261,12 @@ Singleton {
 
     Process {
         id: wifiToggleProc
-        onExited: {
+        property string _errOut: ""
+        stderr: StdioCollector { onStreamFinished: wifiToggleProc._errOut = text.trim() }
+        onExited: (code) => {
+            if (code !== 0 || /fail|error/i.test(wifiToggleProc._errOut))
+                root.lastError = wifiToggleProc._errOut || "Wi-Fi radio change failed"
+            wifiToggleProc._errOut = ""
             root._pollNetwork()
             netRefreshTimer.restart()
         }
@@ -326,7 +321,13 @@ Singleton {
 
     Process {
         id: btToggleProc
-        onExited: {
+        property string _errOut: ""
+        stderr: StdioCollector { onStreamFinished: btToggleProc._errOut = text.trim() }
+        onExited: (code) => {
+            // bluetoothctl exits 0 even when it prints "Failed to set power"; treat that as an error too.
+            if (code !== 0 || /fail|error/i.test(btToggleProc._errOut))
+                root.lastError = btToggleProc._errOut || "Bluetooth radio change failed"
+            btToggleProc._errOut = ""
             root._pollBt()
             btRefreshTimer.restart()
         }

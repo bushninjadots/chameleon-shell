@@ -8,7 +8,7 @@ Module {
     implicitWidth: 18; implicitHeight: 18
     Accessible.role: Accessible.Button
     Accessible.name: "Settings (SYS.CFG, Super+I)"
-    Accessible.onPressAction: if (root.bar) root.bar.settingsRequested()
+    Accessible.onPressAction: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
     Rectangle {
         anchors.fill: parent
         color: mouse.containsMouse || Ui.settingsOpen ? Theme.elevated : "transparent"

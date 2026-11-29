@@ -1,7 +1,6 @@
 # Chameleon Shell — Autonomous Deployment & Architectural Lock-In Protocol
 
-> **ATTENTION AI CODING AGENT (Claude Code / Antigravity / opencode):**
-> The user has handed you this complete refactored archive and instructed you to execute everything in this file **literally and completely**. Do not skip any step, do not ask unnecessary questions, and verify every step before reporting completion.
+> This note records the original archive import and verification. The numbered phases describe that import. For current project guidance, see [AGENTS.md](AGENTS.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -32,8 +31,8 @@
    - Run a live test launch or restart (`systemctl --user restart chameleon.service` or `qs -p ~/.config/quickshell/chameleon`) and inspect logs/stderr (`journalctl --user -u chameleon.service -n 40 --no-pager` or process output) to verify:
      - `ShellState` loads `services/state/{ThemeState,GeometryState,LayoutState,HudState}.qml` and `StateHelpers.js` cleanly.
      - `Hypr.qml` connects to Hyprland IPC (`tools/hypr-query.sh`) and `WindowFocusOverlay` / `WorkspaceMatrixWidget` receive `windowsUpdated()`.
-     - `ScreenBezelLayer.qml` (`QtQuick.Shapes`) and `DotMatrixText.qml` (`Repeater`) render without warnings.
-     - `DynamicBar.qml`, `CornerArcWidget.qml`, `RadialHub.qml`, and `RuntimeCustomizer.qml` load all modular sub-components cleanly.
+     - `ScreenBezelLayer.qml` (`QtQuick.Shapes`) renders without warnings.
+     - `DynamicBar.qml` and `RuntimeCustomizer.qml` load all modular sub-components cleanly.
    - If any QML path, import, or permission error appears, fix it immediately while strictly obeying `ARCHITECTURE.md`.
 
 ---
@@ -51,6 +50,8 @@
 ---
 
 ## Appendix — Complete Log of Refactors Already Applied in This Archive
+
+The appendix describes the archive at import time. The rectilinear-only refactor in `69876f3` later removed `modules/RadialHub.qml`, `modules/CornerArcWidget.qml`, `modules/radial/`, `components/radial/`, `DotMatrixText.qml`, and the `WeatherService`, `FolderService`, and `GitHubService` singletons. References below describe their former implementation.
 
 ### Wave 1 — State & Persistence Modularization
 - **Decomposed `services/ShellState.qml` (562L → 268L):** Extracted default schemas and tier resolution into focused state slices under `services/state/` (`ThemeState.qml`, `GeometryState.qml`, `LayoutState.qml`, `HudState.qml`) plus recursive `clone()`/`merge()` in `services/state/StateHelpers.js` (replacing `JSON.parse(JSON.stringify(...))`).

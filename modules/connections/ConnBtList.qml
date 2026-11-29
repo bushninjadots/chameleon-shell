@@ -84,7 +84,9 @@ Item {
                     }
 
                     PanelAction {
-                        label: qsTr("Connect or disconnect Bluetooth device")
+                        label: btRow.modelData.connected
+                               ? qsTr("Disconnect %1").arg(btRow.modelData.name)
+                               : qsTr("Connect %1").arg(btRow.modelData.name)
                         id: btMouse
                         anchors.fill: parent
                         hoverEnabled: true

@@ -49,8 +49,8 @@ Singleton {
             opts = Object.assign({}, opts)
             delete opts["general:gaps_out"]
         }
-        const command = optionsCommand(opts)
-        if (command.length) Quickshell.execDetached(command)
+        const commands = lua ? [optionsCommand(opts)] : Object.keys(opts).map(k => optionsCommand({ [k]: opts[k] }))
+        for (const command of commands) if (command.length) Quickshell.execDetached(command)
     }
     function optionsCommand(opts) {
         if (lua) {
@@ -63,10 +63,9 @@ Singleton {
             }
             return Object.keys(tree).length ? ["hyprctl", "eval", "pcall(hl.config, " + _toLua(tree) + ")"] : []
         } else {
-            const batch = Object.keys(opts)
-                .filter(k => opts[k] !== undefined && opts[k] !== null)
-                .map(k => "keyword " + k + " " + cssValue(opts[k])).join(" ; ")
-            return batch ? ["hyprctl", "--batch", batch] : []
+            const keys = Object.keys(opts).filter(k => opts[k] !== undefined && opts[k] !== null)
+            if (keys.length !== 1 || !/^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$/.test(keys[0])) return []
+            return ["hyprctl", "keyword", keys[0], String(cssValue(opts[keys[0]]))]
         }
     }
     function ensureLayerRules() {

@@ -103,10 +103,10 @@ ShellRoot {
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
-        function preset(name: string): void {
+        function preset(name: string): string {
             const alias = { whisper: "whisper-minimal", islands: "rounded-islands", cockpit: "tactical-cockpit",
                             monochrome: "monochrome-wireframe", minimal: "minimal-islands", max: "hud-max" }
-            ShellState.applyPreset(alias[name] || name)
+            return ShellState.applyPreset(Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name)
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
@@ -137,10 +137,12 @@ ShellRoot {
             else osdWin.show("VOL", AudioService.volume, AudioService.muted)
         }
         // apply + persist one Hyprland option, e.g. `hypr general:gaps_in 4`
-        function hypr(option: string, value: string): void {
-            const n = Number(value); const v = isNaN(n) ? value : n
-            const o = {}; o[option] = v
-            Hypr.setOptions(o); Hypr.persist(o)
+        function hypr(option: string, value: string): string {
+            const parsed = V.parseHyprOption(option, value)
+            if (parsed.error) return parsed.error
+            const options = { [option]: parsed.value }
+            Hypr.setOptions(options); Hypr.persist(options)
+            return "OK"
         }
         // hud <frame-id|all|multi|max|off> <on|off> — e.g. `hud sys_diag on`, `hud all off`, `hud max on`
         function hud(what: string, state: string): void {

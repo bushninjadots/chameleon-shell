@@ -28,6 +28,7 @@ function merge(base, over) {
 // Old presets and copied setups can still contain the retired bar Media module.
 function stripRetiredMedia(layout) {
     let changed = false
+    if (!layout || typeof layout !== "object") return false
     function filter(owner, key) {
         const values = owner?.[key]
         if (!Array.isArray(values) || !values.includes("media")) return
@@ -49,4 +50,51 @@ function stripRetiredMedia(layout) {
         }
     }
     return changed
+}
+
+// Drop modules from `unused` that are already placed in a section or notch bay. Older defaults seeded
+// "settings" in both `right` and `unused`; the editor computes unused dynamically, so the stored list is only clutter.
+function normalizeUnused(layout) {
+    let changed = false
+    if (!layout || typeof layout !== "object") return false
+    for (const bar of Object.values(layout.bars || {})) {
+        if (!bar || typeof bar !== "object" || !Array.isArray(bar.unused)) continue
+        const placed = new Set()
+        for (const section of ["left", "center", "right"])
+            if (Array.isArray(bar[section])) for (const key of bar[section]) placed.add(key)
+        if (Array.isArray(bar.notches)) for (const bay of bar.notches)
+            if (bay && Array.isArray(bay.modules)) for (const key of bay.modules) placed.add(key)
+        const next = bar.unused.filter(key => !placed.has(key))
+        if (next.length !== bar.unused.length) {
+            bar.unused = next
+            changed = true
+        }
+    }
+    return changed
+}
+
+// Full layout migration used on load and preset apply.
+function normalizeLayout(layout) {
+    const media = stripRetiredMedia(layout)
+    const unused = normalizeUnused(layout)
+    return media || unused
+}
+
+// cornerArc was retired with CornerArcWidget (rectilinear-only refactor); drop stale persisted keys.
+function stripRetiredGeometry(geometry) {
+    if (!geometry || typeof geometry !== "object" || !("cornerArc" in geometry)) return false
+    delete geometry.cornerArc
+    return true
+}
+
+// Drop now-empty plain-object ancestors after an unset, so deleting moduleOverrides.x.y.z leaves no `{x:{y:{z:{}}}}`.
+function pruneEmpty(obj, parts) {
+    for (let i = parts.length - 2; i >= 0; i--) {
+        let parent = obj
+        for (let j = 0; j < i && parent; j++) parent = parent[parts[j]]
+        if (!parent) break
+        const child = parent[parts[i]]
+        if (!child || typeof child !== "object" || Array.isArray(child) || Object.keys(child).length > 0) break
+        delete parent[parts[i]]
+    }
 }
