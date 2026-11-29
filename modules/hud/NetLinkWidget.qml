@@ -6,6 +6,7 @@ import qs.components
 // NetLinkWidget — compact HUD.02 // NET_&_SIGNAL (216px inner width → ~232x134 card).
 Item {
     id: root
+    NetDemand { rates: root.active; scan: root.active }
 
     property bool active: true
     property string accentName: ""

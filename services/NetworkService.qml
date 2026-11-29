@@ -5,7 +5,9 @@ import Quickshell.Io
 import "net/NetParse.js" as NP
 
 // NetworkService — live network, Wi-Fi scan/connect, Bluetooth paired devices, VPNs, and /proc/net/dev rates.
-// Uses nmcli / bluetoothctl via Quickshell Process and /proc/net/dev via FileView (1s).
+// Uses nmcli / bluetoothctl via Quickshell Process and /proc/net/dev via FileView.
+// Demand-gated (CH-A08): link / SSID follow `nmcli monitor` events; the 1s rate sampler runs only while
+// rateUsers > 0 and the 15s status + Bluetooth probes only while scanUsers > 0 (held via components/NetDemand).
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -31,6 +33,10 @@ Singleton {
     property string lastError: ""
 
     property var _savedWifi: ({})
+    property int rateUsers: 0                  // consumers showing rxRate / txRate
+    property int scanUsers: 0                  // consumers needing fresh Bluetooth / periodic link state
+    onRateUsersChanged: if (rateUsers <= 0) { rxRate = 0; txRate = 0; _lastNet = null }   // no stale rates on reopen
+    Component.onCompleted: { _pollNetwork(); _pollBt() }   // one status read at startup; events + demand after that
 
     function setWifi(on) {
         root.lastError = ""
@@ -119,7 +125,7 @@ Singleton {
 
     Timer {
         interval: 1000
-        running: true
+        running: root.rateUsers > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: netDevFile.reload()
@@ -169,7 +175,7 @@ Singleton {
 
     Timer {
         interval: 15000
-        running: true
+        running: root.scanUsers > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: root._pollNetwork()
@@ -288,7 +294,7 @@ Singleton {
 
     Timer {
         interval: 15000
-        running: true
+        running: root.scanUsers > 0
         repeat: true
         triggeredOnStart: true
         onTriggered: root._pollBt()

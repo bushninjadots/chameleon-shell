@@ -163,6 +163,8 @@ ShellRoot {
         function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
         function get(file: string, path: string): string { return JSON.stringify(ShellState.get(file, path)) }
         function resetSafe(): void { ShellState.resetSafe() }
+        // network polling demand (CH-A08): "rate=<rateUsers> scan=<scanUsers>"; both 0 = no rate sampling, no 15s probes
+        function netDemand(): string { return "rate=" + NetworkService.rateUsers + " scan=" + NetworkService.scanUsers }
         function edit(): void { Ui.editMode = !Ui.editMode }
         function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
         // do not disturb: `dnd on|off|toggle`; `dndState` prints 1 or 0 (game-mode.sh, focus-mode.sh)
@@ -173,10 +175,13 @@ ShellRoot {
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
         // open/close the media & telemetry drawer on the focused screen
-        function drawer(): void {
-            const m = Hyprland.focusedMonitor
-            const b = bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
-            if (b) b.drawerOpen = !b.drawerOpen
-        }
+        function drawer(): void { const b = shell.focusedBar(); if (b) b.drawerOpen = !b.drawerOpen }
+        // NET → connections drawer, VOL → mixer drawer (keyboard/IPC reachable, and covered by tools/smoke.sh)
+        function connections(): void { const b = shell.focusedBar(); if (b) b.connOpen = !b.connOpen }
+        function mixer(): void { const b = shell.focusedBar(); if (b) b.mixerOpen = !b.mixerOpen }
+    }
+    function focusedBar() {
+        const m = Hyprland.focusedMonitor
+        return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
     }
 }

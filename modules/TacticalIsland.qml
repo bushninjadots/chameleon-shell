@@ -13,6 +13,7 @@ import qs.components
 // Closes on outside click (HyprlandFocusGrab) or a second click on the clock.
 PopupWindow {
     id: pop
+    NetDemand { rates: true; scan: true }   // loaded only while the drawer is open
     required property var bar                                  // the DynamicBar window
     readonly property real gap: 6
     implicitWidth: 430

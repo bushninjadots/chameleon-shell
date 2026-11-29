@@ -1,10 +1,12 @@
 import QtQuick
 import qs.services
+import qs.components
 
 // "● NET // OK" in lime. Offline = amber + [!] (warning look, never the selection color).
 // Full density adds a second line: ↑ tx  ↓ rx MB/s.
 Module {
     id: root
+    NetDemand { rates: root.density === "full" }   // rates shown only in full density
     readonly property bool ok: NetworkService.connected
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB/s" : (b / 1024).toFixed(0) + " KB/s" }
     implicitWidth: col.implicitWidth

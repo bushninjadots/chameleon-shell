@@ -24,6 +24,7 @@ import "radial/RadialItems.js" as RI
 //       - Q3 (BR  45°): WALL // THEME  (curved orbital wallpaper thumbnails + 5 live Matugen swatch dots)
 Scope {
     id: root
+    NetDemand { scan: Ui.radialOpen }
 
     readonly property var screenNow: {
         const m = Hyprland.focusedMonitor

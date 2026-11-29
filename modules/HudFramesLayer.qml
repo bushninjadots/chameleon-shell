@@ -14,6 +14,7 @@ import qs.modules.hud
 // is refcounted once and Wayland completely unmaps this surface whenever nothing is active.
 PanelWindow {
     id: win
+    NetDemand { rates: win.visible && win.hudMaxActive }   // HUD-max strip shows ↑/↓ rates
 
     readonly property string outputName: screen ? screen.name : ""
     readonly property var sp: ShellState.screenProfile(outputName)

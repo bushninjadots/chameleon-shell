@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.services
+import qs.components
 
 // OpticalGaugeWidget — HUD.04 // TELEMETRY_SCALE (frame id: optical_gauge, <= 240x150 in HudFrame).
 // Ported from geo-odradek left_vernier.wgsl (3-band vertical architectural micrometer + graduated ticks)
@@ -10,6 +11,7 @@ import qs.services
 // the two Canvases paint only live values. Theme tokens only. Holds SystemStats.users only while active.
 Item {
     id: root
+    NetDemand { rates: root.active }
 
     property bool active: true
     property string accentName: ""

@@ -48,6 +48,8 @@ toggle "clipboard"           chameleon clipboard
 toggle "notifications"       chameleon notifications
 toggle "edit mode + dock"    chameleon edit
 toggle "tactical island"     chameleon drawer
+toggle "connections drawer"  chameleon connections
+toggle "mixer drawer"        chameleon mixer
 toggle "radial hub"          chameleon radial
 toggle "wallpaper switcher"  chameleon wallpaper
 toggle "keys panel"          chameleon keys
@@ -81,5 +83,5 @@ if grep -Eq "$PAT" "$LOG" || (( fails > 0 )); then
   exit 1
 fi
 echo "[OK] no warnings, no failed IPC calls$( (( LOCK )) && echo ", lock preview exited 0"). Full log: $LOG"
-echo "Not reachable over IPC — check by hand: NET drawer (click NET), mixer (click VOL), inspector (Super+E, click a module)."
+echo "Not reachable over IPC — check by hand: inspector (Super+E, click a module)."
 exit 0
