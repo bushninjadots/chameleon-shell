@@ -41,7 +41,7 @@ PanelWindow {
     readonly property real barH: barMetrics.height
     readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
-    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}),
+    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRim,
                                                frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
     // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
     readonly property var revealCfg: cfg.reveal || ({})
@@ -343,208 +343,17 @@ PanelWindow {
 
     component ModuleSlot: BarModuleSlot { barWin: win }
 
-    // ── a section = a row of modules ──
-    component Section: Row {
-        id: sec
-        required property string name
-        property var customKeys: null
-        property bool insideSplitIsland: false
-        property bool inSingleBar: false
-        property real targetWidth: 0
-        readonly property var keys: customKeys !== null ? customKeys : (win.cfg[name] || [])
-        // shown = modules actually taking room (a folded module's slot leaves the Row; see BarModuleSlot)
-        readonly property var _m: { let w = 0, n = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ } } return { w: w, n: n } }
-        readonly property real contentW: _m.w
-        readonly property int shown: _m.n
-        spacing: shown > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (shown - 1)) : 14
-        Repeater {
-            id: rep
-            model: sec.keys
-            ModuleSlot {
-                required property string modelData
-                key: modelData
-                section: sec.name
-                insideSplitIsland: sec.insideSplitIsland
-                inSingleBar: sec.inSingleBar
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-            }
-        }
-    }
-
     BarRulerOverlay { id: rulerBar; barWin: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     readonly property real pad: Math.max(10, (Number(ShellState.barValue(barId, "chamferSize")) || 0) + 4)  // clear the end chamfer's diagonal
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
-    component SectionStrip: Item {
-        id: strip
-        required property string name
-        property var clusters: []
-        readonly property string _clusterJson: {
-            const ks = win.cfg[name] || []
-            const out = []
-            let grp = null
-            for (let i = 0; i < ks.length; i++) {
-                const k = ks[i]
-                if (win.isModSplit(name, k)) {
-                    grp = null
-                    out.push({ split: true, key: k, keys: [k] })
-                } else {
-                    if (!grp) { grp = { split: false, key: "", keys: [] }; out.push(grp) }
-                    grp.keys.push(k)
-                }
-            }
-            if (out.length === 0 && !win.isBottom && Ui.editMode) out.push({ split: false, key: "", keys: [] })
-            return JSON.stringify(out)
-        }
-        on_ClusterJsonChanged: clusters = JSON.parse(_clusterJson)
-        Component.onCompleted: clusters = JSON.parse(_clusterJson)
-
-        readonly property bool pinned: win.isSectionPinned(name)
-        readonly property real revealSlideDx: {
-            if (pinned || win.revealMode === "all") return 0
-            const inv = 1.0 - win.revealFrac
-            if (win.revealOrigin === "center") return name === "left" ? 28 * inv : name === "right" ? -28 * inv : 0
-            if (win.revealOrigin === "edge") return name === "left" ? -36 * inv : name === "right" ? 36 * inv : 0
-            return 0
-        }
-        readonly property real revealSlideDy: (!pinned && win.revealMode !== "all" && win.revealOrigin === "slide-y")
-            ? (win.isBottom ? 24 : -24) * (1.0 - win.revealFrac) : 0
-
-        visible: !win.isRuler && !win.single && (pinned || win.revealFrac > 0.01) && ((win.cfg[name] || []).length > 0 || (!win.isBottom && Ui.editMode))
-        opacity: pinned ? 1.0 : win.revealFrac
-        transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
-        y: win.isBottom ? (win.height - height) : 0
-        height: Math.max(win.barH + win.rawInset + ((win.centerFlush && name === "center" && win.nmBehavior !== "static") ? win.nmExtDepth : 0),
-                         win.frameReach > 0 ? win.frameRim + win.frameReach : 0)
-        width: Math.max((clusters.length <= 1 ? (win.minW[name] || 0) : 0), clusterRow.implicitWidth, (!win.isBottom && Ui.editMode ? 72 : 0))
-
-        HoverHandler {
-            enabled: win.revealMode !== "all" && (strip.pinned ? win.revealTrigger === "pinned" : win.revealFrac > 0.05)
-            onHoveredChanged: win.setRevealZoneHover("strip:" + strip.name, hovered)
-        }
-        TapHandler {
-            enabled: win.revealMode !== "all" && win.revealClickPin && strip.pinned && !Ui.editMode
-            acceptedButtons: Qt.MiddleButton
-            onTapped: win.revealPinned = !win.revealPinned
-        }
-
-        Row {
-            id: clusterRow
-            spacing: win.islandGap
-            height: parent.height
-            x: strip.name === "center" ? Math.round((strip.width - implicitWidth) / 2) : 0
-
-            Repeater {
-                model: strip.clusters
-                AdaptiveContainer {
-                    id: cl
-                    required property var modelData
-                    readonly property bool isSplit: Boolean(modelData && modelData.split)
-                    readonly property string splitKey: isSplit ? String(modelData.key || "") : ""
-                    readonly property string splitMk: isSplit ? (win.barId + "." + strip.name + "." + splitKey) : ""
-                    readonly property var ov: isSplit ? ((ShellState.layout.moduleOverrides || {})[splitMk] || {}) : ({})
-                    readonly property string effAttach: {
-                        if (isSplit && ov.attach && ov.attach !== "inherit") return ov.attach
-                        if (win.centerFlush && strip.name === "center") return "notch"
-                        if (win.attach === "flush") return "flush"
-                        return "floating"
-                    }
-                    // CHAM-27: tab = drawn by the bezel from the rim; float = own chassis (one gap below the rim in TABS)
-                    readonly property var placement: BarGeometry.resolveAttach(win.cfg, win.barId, win.frameMode, ov, ShellState.bezelCfg, ShellState.screenProfile(win.outputName))
-                    readonly property bool isTab: placement.effective === "tab"
-                    readonly property bool hangsBelowRim: placement.effective === "float" && win.frameMode === "tabs"
-                    readonly property real tabRest: placement.depth
-                    readonly property real frameY: isTab ? win.frameRim + Math.max(0, (tabRest - win.barH) / 2)
-                                                  : hangsBelowRim ? win.frameRim + win.rawInset : -1
-                    readonly property bool dockedEdge: (effAttach === "flush" || effAttach === "notch") && !hangsBelowRim
-                    readonly property bool isNotch: effAttach === "notch"
-                    readonly property real liveNotchExtra: {
-                        if (!isNotch) return 0
-                        if (win.nmBehavior === "static") return win.rawInset
-                        if (win.nmBehavior === "fold-in") return (win.rawInset + win.nmExtDepth * 0.6) * win.notchProgress
-                        if (win.nmBehavior === "fold-away") return win.rawInset * (1.0 - win.notchProgress)
-                        if (win.nmBehavior === "extend") return win.rawInset + win.nmExtDepth * 0.75 * win.notchProgress
-                        return win.rawInset
-                    }
-                    readonly property bool showNotchExtraMods: isNotch && !isSplit && strip.name === "center" && win.nmModules.length > 0 && win.nmBehavior !== "static" && liveNotchExtra >= 12
-                    readonly property real modPad: (isSplit && ov.padX !== undefined) ? Number(ov.padX)
-                                                 : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad)
-
-                    edge: win.edge
-                    barId: win.barId
-                    moduleKey: isSplit ? splitMk : ""
-                    height: isNotch ? (win.barH + liveNotchExtra) : win.barH
-                    y: frameY >= 0 ? (win.isBottom ? strip.height - height - frameY : frameY)
-                        : win.isBottom ? (dockedEdge ? (strip.height - height) : (strip.height - height - win.rawInset))
-                        : (dockedEdge ? 0 : win.rawInset)
-                    width: Math.max(
-                        (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
-                        clSec.contentW + Math.max(0, clSec.shown - 1) * 14 + modPad * 2,
-                        showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
-                        (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
-                    )
-                    corners: dockedEdge ? win.flatEdgeCorners : null
-                    chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
-                           ? Math.max(10, inh("chamferSize", 0))
-                           : inh("chamferSize", 0)
-                    readonly property bool chassisless: isTab || (win.bezelMerged && placement.effective !== "float") || (!isSplit && win.shape === "frameless")
-                    fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid")); textFloor: chassisless || win.shape === "frameless" ? 0 : 0.5
-                    borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
-
-                    FrameTabReporter {
-                        barKey: win.outputName + ":" + win.barId; ov: cl.ov; eventPeek: win.notchEventPeek
-                        partId: strip.name + ":" + (cl.isSplit ? cl.splitKey : (cl.modelData ? cl.modelData.keys.join(",") : ""))
-                        active: cl.isTab && strip.visible && cl.visible; restDepth: cl.tabRest
-                        x0: strip.x + clusterRow.x + cl.x - 6; x1: strip.x + clusterRow.x + cl.x + cl.width + 6
-                    }
-
-                    HoverHandler {
-                        enabled: cl.isNotch && win.nmBehavior !== "static"
-                        onHoveredChanged: win.notchHovered = hovered
-                    }
-                    TapHandler {
-                        enabled: cl.isNotch && win.nmBehavior !== "static" && (win.nmTrigger === "click" || win.nmTrigger === "hover+click") && !Ui.editMode
-                        acceptedButtons: Qt.MiddleButton
-                        onTapped: win.notchPinned = !win.notchPinned
-                    }
-
-                    Section {
-                        id: clSec
-                        name: strip.name
-                        customKeys: cl.modelData ? cl.modelData.keys : []
-                        insideSplitIsland: cl.isSplit
-                        x: (strip.name === "center" && !cl.isSplit && strip.clusters.length === 1)
-                           ? Math.round((cl.width - width) / 2)
-                           : cl.modPad
-                        y: cl.isNotch ? (win.isBottom ? Math.round(cl.height - win.barH) : Math.round(Math.min(cl.liveNotchExtra, win.rawInset) / 2)) : 0
-                        height: win.barH
-                        targetWidth: (!cl.isSplit && strip.clusters.length === 1 && strip.name === "right") ? cl.width - cl.modPad * 2 : 0
-                    }
-
-                    // Extra revealed modules inside an extended center-flush notch
-                    Row {
-                        id: clNotchExtra
-                        visible: cl.showNotchExtraMods
-                        opacity: cl.showNotchExtraMods ? Math.min(1, (cl.liveNotchExtra - 10) / 10) : 0
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: win.isBottom ? 4 : (win.barH + 2)
-                        height: Math.min(20, Math.max(0, cl.liveNotchExtra - 2))
-                        spacing: 10
-                        Repeater {
-                            model: cl.showNotchExtraMods ? win.nmModules : []
-                            ModuleSlot { required property string modelData; key: modelData; section: "notch0"
-                                         anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    readonly property real stripInset: frameMode === "tabs" ? ShellState.bezelBarX + 24 : bezelMerged ? ShellState.bezelBarX : inset  // tabs clear the corner reach
-    SectionStrip { id: leftBox; name: "left"; x: win.stripInset }
-    SectionStrip { id: centerBox; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
-    SectionStrip { id: rightBox; name: "right"; x: Math.round(win.width - win.stripInset - width) }
+    // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
+    readonly property real floatRim: frameMode === "floating" ? ShellState.bezelWidth : 0
+    readonly property real stripInset: frameMode === "tabs" ? ShellState.bezelBarX + 24 : bezelMerged ? ShellState.bezelBarX : inset + floatRim  // tabs clear the corner reach
+    SectionStrip { id: leftBox; barWin: win; name: "left"; x: win.stripInset }
+    SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
+    SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - win.stripInset - width) }
 
     ConceptTopDetails { anchors.fill: parent; bar: win; z: 1 }
     AdaptiveContainer {
@@ -553,11 +362,11 @@ PanelWindow {
         visible: win.single
         edge: win.edge
         barId: win.barId
-        x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset)
+        x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset) + win.floatRim
         height: win.barH + win.notchDepth
         y: win.frameMode === "tabs" ? (win.isBottom ? win.height - height - win.frameRim : win.frameRim)
-            : win.isBottom ? (dockedEdge ? (win.height - height) : (win.height - height - win.inset))
-            : (dockedEdge ? 0 : win.inset)
+            : win.isBottom ? (win.height - height - (dockedEdge ? 0 : win.inset) - win.floatRim)
+            : (dockedEdge ? 0 : win.inset) + win.floatRim
         width: win.width - x * 2
         notches: win.notchList
         FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
@@ -579,8 +388,8 @@ PanelWindow {
         }
 
         Item { id: singleBody; y: singleBox.topDepth; width: singleBox.width; height: win.barH }
-        Section {
-            parent: singleBody
+        BarSection {
+            barWin: win; parent: singleBody
             id: secL; name: "left"; inSingleBar: true; x: win.pad; height: win.barH
             readonly property bool pinned: win.isSectionPinned("left")
             visible: pinned || win.revealFrac > 0.01
@@ -590,8 +399,8 @@ PanelWindow {
                 y: (!secL.pinned && win.revealMode !== "all" && win.revealOrigin === "slide-y") ? ((win.isBottom ? 16 : -16) * (1.0 - win.revealFrac)) : 0
             }
         }
-        Section {
-            parent: singleBody
+        BarSection {
+            barWin: win; parent: singleBody
             id: secC; name: "center"; inSingleBar: true; x: win.notchDepth > 0 ? (singleBox.width - width) / 2 : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
             y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
@@ -599,8 +408,8 @@ PanelWindow {
             visible: pinned || win.revealFrac > 0.01
             opacity: pinned ? 1.0 : win.revealFrac
         }
-        Section {
-            parent: singleBody
+        BarSection {
+            barWin: win; parent: singleBody
             id: secR; name: "right"; inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH
             readonly property bool pinned: win.isSectionPinned("right")
             visible: pinned || win.revealFrac > 0.01

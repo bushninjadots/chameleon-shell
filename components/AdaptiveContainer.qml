@@ -52,6 +52,8 @@ Item {
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
     // base under its body, so labels never sit straight on a bright wallpaper. 0 = truly empty (frames, tabs).
     property real textFloor: 0
+    // double-bevel inner line inset: 3.5px past the border, 1.5px in bodies under 32px tall (22-30px bar islands)
+    readonly property real bevelInset: Math.max(1, borderSize) + (bodyHeight < 32 ? 1.5 : 3.5)
     property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(textFloor, Theme.glassFloor))
         : fillMode === "tinted"
         ? Qt.rgba(Theme.base.r * 0.86 + resolvedAccent.r * 0.14, Theme.base.g * 0.86 + resolvedAccent.g * 0.14, Theme.base.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
@@ -114,19 +116,19 @@ Item {
             fillGradient: root.fillMode === "glass" ? sheen : null
             PathSvg { path: root.fillMode === "glass" ? root.pathFor(root.borderSize + 0.5) : "" }
         }
-        // double-bevel: inner 1px hairline inset by (borderSize + 3)px
+        // double-bevel: inner 1px hairline inset by bevelInset (CH-A14: tighter in compact bodies so it clears module content)
         ShapePath {
             fillColor: "transparent"
             strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 ? Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.72) : "transparent"
             strokeWidth: 1
-            PathSvg { path: root.borderMode === "double-bevel" ? root.pathFor(Math.max(1, root.borderSize) + 3.5) : "" }
+            PathSvg { path: root.borderMode === "double-bevel" ? root.pathFor(root.bevelInset) : "" }
         }
         // double-bevel: 45° corner bridge ticks linking outer & inner bevels
         ShapePath {
             fillColor: "transparent"
             strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.resolvedAccent : "transparent"
             strokeWidth: 1
-            PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, Math.max(1, root.borderSize) + 3.5, root.shapeOpts) : "" }
+            PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
         }
     }
 

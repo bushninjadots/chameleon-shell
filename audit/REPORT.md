@@ -23,10 +23,10 @@ Audited commit `1ea576f` on `audit/full-20261129`. Hyprland reported one attache
 | tools | 2 | 1 | 0 | 15 |
 | IPC | 0 | 2 | 16 | 13 |
 | setting | 0 | 1 | 269 | 0 |
-| frame matrix | 0 | 0 | 0 | 126 |
+| frame matrix (crops, after Wave 6) | 126 | 0 | 0 | 0 |
 | arc face | 0 | 0 | 0 | 5 |
 | bar shape/mode | 0 | 0 | 0 | 11 |
-| frame capture | 0 | 0 | 63 | 0 |
+| frame capture (cases, after Wave 6) | 63 | 0 | 0 | 0 |
 
 ## Findings and fixes
 
@@ -42,6 +42,10 @@ Audited commit `1ea576f` on `audit/full-20261129`. Hyprland reported one attache
 | CH-A08 | Minor | Idle polling | Leave all drawers closed. Source review shows one-second and fifteen-second network timers running continuously, including probes for data a hidden surface may not use. Per-process impact was not measured. `services/NetworkService.qml:120`, `:170`, `:289`. | Keep lightweight live link state event-driven and add demand tracking for rate sampling and list probes. |
 | CH-A09 | Minor | HUD rendering | `qs ipc -p <audit-worktree> call chameleon hud optical_gauge on` selects a HUD renderer with Canvas. The scope redraw includes static calibration marks in the same paint pass. The architecture reserves Canvas for visualizers and radial dial rendering. `modules/hud/OpticalGaugeWidget.qml:103`, `:209`. | Move fixed marks and chassis geometry to Shapes or Repeaters and preserve dynamic trace updates. |
 | CH-A10 | Minor | Clock settings | The clock binds to `Qt.formatDateTime(clock.date, "hh:mm AP")` and a single `SystemClock`; no setting read controls time format or timezone at that call site. `modules/bar/ClockModule.qml:10`, `:18`. | Bind explicit format and timezone settings with defaults preserving current output. |
+| CH-A11 | Minor | Frame tabs × corner arc | Bottom bar in `tabs`: the right tab island rises the 29 px tab depth into the bottom-right corner arc. Its barcode draws over the arc caption `[333 \| 49]` and its top outline vanishes under the arc disc. The same modules sit clear below the arc in `fused`. Crops `bottom--tabs--*--bottom.png`, `both--tabs--*--bottom.png` (14). `modules/CornerArcWidget.qml:130`: with the bottom bar in the frame, the arc's bottom margin is `bezelRimBottom` only and ignores the tab reach. | Add the bottom tab reach (`ShellState.frameTabRestDepth("bottom")`) to the margin when the bottom frame mode is `tabs`. |
+| CH-A12 | Major | Frame floating insets | In `floating`, every island's border is drawn flush against the bezel rim: rim stroke at x=7 / y=7 (`#404042`), island border at x=8 / y=8 (`#77515C`); right end island border at x=1911, rim at x=1912. Expected a detached island with its own gap inside the frame. The two adjacent strokes read as a double stroke on all seven borders. Crops `top--floating--*--top.png`, `both--floating--*--top.png`, `bottom--floating--*--bottom.png`, `both--floating--*--bottom.png` (28). `modules/DynamicBar.qml:544` (`stripInset` uses the screen-edge `inset` outside `tabs`), `:478-480` (island y falls back to `rawInset`; the rim offset is only applied by `hangsBelowRim` at `:456`, which is `tabs`-only), `:556-560` (single-bar x/y). | In `floating`, offset islands and single bars by the rim (`frameRim`, `ShellState.bezelBarX`) plus the bar inset, mirroring the `hangsBelowRim` path. |
+| CH-A13 | Minor | Empty island (regression) | Current `main` only, not in the crops: a cluster whose only module is the visualizer draws an empty ~20 px chassis stub while nothing plays. Repro: islands bottom bar with `center: ["visualizer"]`, playback paused. Introduced by the CH-A05 fold (`159c6ae`): the visualizer folds to zero width but its island keeps `modPad * 2`. `modules/DynamicBar.qml:441` (cluster has no visibility rule), `:483` (width floor). | Hide a cluster whose section shows no module (`clSec.shown === 0`) outside edit mode. |
+| CH-A14 | Minor | Double-bevel in compact bars | The double-bevel inner line (inset `borderSize + 3.5`) runs into module content in 22–30 px bars: it touches the cap tops of `SYS.STATUS` (bottom bar) and the workspace pill boxes (top bar). Crops `top--floating--double-bevel--top.png`, `both--floating--double-bevel--top.png`, `bottom--floating--double-bevel--bottom.png`, `both--floating--double-bevel--bottom.png`. `components/AdaptiveContainer.qml:117-123`. | Draw the inner bevel only when the body is tall enough to clear content (about 32 px), or use a 2.5 px inset below that. |
 
 The historical user journal contains a `hudPerimeter` binding loop and a `rulerBar is not defined` warning. They were not reproduced in the main smoke run and are historical observations. The lint invocation covered all 145 tracked QML files. It produced extensive unresolved `qs.services` diagnostics and dependent unqualified-access findings, so those diagnostics cannot be treated as 1:1 runtime defects.
 
@@ -65,7 +69,40 @@ The table samples a fixed top-centre strip. Bright-pixel bounds locate clock ink
 
 The raw ImageMagick absolute-error comparison found 454,639 differing pixels for Minimal Islands and 439,416 for Cyber Cockpit. The reference shows a terminal, dark wallpaper and larger Figma geometry. The test desktop is blank with its existing wallpaper and uses the compact geometry spec. The result is a full-render difference count rather than a shell-error count. The remaining four primary renders and secondary renders are absent from the checkout. [AE log](logs/design-ae.txt) · [Preset contact sheet](shots/contact-idle.png) · [Telemetry contact sheet](shots/contact-telemetry.png)
 
-The frame sweep captured 126 edge crops across 63 cases (three bar configurations × three modes × seven borders) using the islands shape and existing module overrides. Appearance and seam compliance remain ungraded. The first crop attempt failed because this grim build rejects combining `-o` and `-g`. The retry supplied geometry only. [Top-bar contacts](shots/contact-frames-top.png) · [Bottom-bar contacts](shots/contact-frames-bottom.png) · [Retry log](logs/frame-retry.txt)
+The frame sweep captured 126 edge crops across 63 cases (three bar configurations × three modes × seven borders) using the islands shape and existing module overrides. They are graded in [Frame matrix grading](#frame-matrix-grading). The first crop attempt failed because this grim build rejects combining `-o` and `-g`. The retry supplied geometry only. [Top-bar contacts](shots/contact-frames-top.png) · [Bottom-bar contacts](shots/contact-frames-bottom.png) · [Retry log](logs/frame-retry.txt)
+
+## Frame matrix grading
+
+Graded 2026-11-29 from the 126 archived crops (captured on `1ea576f`, archived outside the repo at `~/chameleon-audit-20261129/shots/frames/`) against attachment joins, mode fidelity and border rendering. Causes cite current `main`. Method: every border variant was AE-compared (3% fuzz) with `hairline` for the same configuration, mode and edge; identical clusters got one 2–8× inspection, and every differing crop was inspected at 2× with 8× zooms and pixel probes on joins. Configurations: `top` = top bar only, `bottom` = bottom bar only, `both` = both bars; the frame mode applies to both edges. A case (configuration × mode × border) fails if either of its two crops fails.
+
+| Frame mode | Crops PASS | Crops FAIL | Cases PASS | Cases FAIL | Result |
+|---|---:|---:|---:|---:|---|
+| fused | 42 | 0 | 21 | 0 | Bar chassis suppressed; the bezel band takes the bar with one continuous inner edge and matched inner corners on both edges. |
+| tabs | 28 | 14 | 7 | 14 | Islands extrude from the rim in one continuous outline (inverted on the bottom bar); shoulders join cleanly at 8×. Bottom-bar crops fail CH-A11. |
+| floating | 14 | 28 | 0 | 21 | Islands keep their own chassis and borders, but every bar edge fails CH-A12 (no gap to the rim, double stroke). Edges without a bar pass. |
+| **Total** | **84** | **42** | **28** | **35** | |
+
+| Border mode | Crops PASS | Crops FAIL | Cases PASS | Cases FAIL | Notes |
+|---|---:|---:|---:|---:|---|
+| hairline | 12 | 6 | 4 | 5 | Crisp 1 px strokes. |
+| double-bevel | 12 | 6 | 4 | 5 | Also CH-A14 on floating bar edges. |
+| brackets | 12 | 6 | 4 | 5 | Corner clamps consistent. |
+| accent | 12 | 6 | 4 | 5 | |
+| glow | 12 | 6 | 4 | 5 | Halo stays inside the island gap. |
+| dashed | 12 | 6 | 4 | 5 | |
+| none | 12 | 6 | 4 | 5 | |
+
+In `fused` and `tabs` all seven borders render identically (0–14 differing pixels, all in live meters): the bezel finish draws the bar there, as SYS.CFG states, so border modes are graded once per configuration in those modes. Every failure is geometric (CH-A11, CH-A12), which is why the border rows are uniform. CH-A13 is a current-`main` regression found while checking the empty bottom-centre island the crops show; it is not counted in the crop totals.
+
+### Re-grade after Wave 6
+
+The 63-case sweep was replayed against Wave 6 with the original configuration payloads (504 IPC calls, 0 rejected, 126 crops) on a different wallpaper and with the live module overrides, so crops are graded on their own rather than diffed against the originals. Result: **126 / 126 crops, 63 / 63 cases pass.**
+
+- CH-A12: floating islands now show a band of wallpaper between the rim stroke and their own border on all four sides, top and bottom bars, every border mode.
+- CH-A11: in `tabs` the bottom-right island sits fully below the corner arc; the arc caption is clear.
+- CH-A14: the double-bevel inner line clears `SYS.STATUS` by about 6 px in the 22 px bottom bar.
+- CH-A13: the visualizer-only bottom-centre island is hidden while nothing plays (the original crops show the stub).
+- `fused` and `tabs` look unchanged by the `SectionStrip` / `BarSection` extraction; border variants differ only by live content (clock, meters, a window under the bar).
 
 ## Runtime and restoration
 
@@ -87,5 +124,8 @@ After three fresh audit-instance starts, all three returned top height 30, float
 3. Clock geometry and configurability in `modules/DynamicBar.qml`, `modules/bar/ClockModule.qml` and state/UI settings. Recheck pixel placement and time controls across presets.
 4. Token and rendering cleanup in `services/Theme.qml`, `components/AdaptiveContainer.qml`, `modules/hud/OpticalGaugeWidget.qml` and `lock/shell.qml`. Repeat targeted crops.
 5. Refcounted network sampling in `services/NetworkService.qml` and its visible consumers. Compare process telemetry and verify live fallback states.
+6. **Frame geometry (CH-A11..A14), done.** First extract `SectionStrip` from `modules/DynamicBar.qml` into `modules/bar/SectionStrip.qml` (the file sits at 719 of its 720-line ceiling). Then: CH-A12 floating insets (`DynamicBar.qml` / `SectionStrip.qml`), CH-A13 empty-cluster visibility, CH-A11 corner-arc tab clearance (`modules/CornerArcWidget.qml:130`), CH-A14 inner-bevel clearance (`components/AdaptiveContainer.qml:117-123`). Verify by re-running the 63-case frame sweep and re-grading with the same pixel probes (gap between rim stroke and island border ≥ the bar inset; no arc/island overlap in `tabs`), the CH-A13 repro, and both smoke modes.
+
+Waves 1–5 were applied after this audit and merged in `2db7aef` (main, pushed at `5ecb622`).
 
 No application changes were made during this audit.

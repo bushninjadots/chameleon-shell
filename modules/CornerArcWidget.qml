@@ -126,8 +126,9 @@ PanelWindow {
     }
     // CHAM-23: with a bezel the arc springs from the inner cutout vertex instead of floating over a rail or bar
     margins {
-        top: !isBottom ? (ShellState.barInFrame("top") ? ShellState.bezelRimTop : Math.max(ShellState.topBarReservedHeight, ShellState.bezelRimTop)) : 0
-        bottom: isBottom ? (ShellState.barInFrame("bottom") ? ShellState.bezelRimBottom : Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelRimBottom)) : 0
+        // CH-A11: in TABS the bar's islands rise frameTabRestDepth from the rim, so the arc clears them too
+        top: !isBottom ? (ShellState.barInFrame("top") ? ShellState.bezelRimTop + (ShellState.frameModeOf("top") === "tabs" ? ShellState.frameTabRestDepth("top") : 0) : Math.max(ShellState.topBarReservedHeight, ShellState.bezelRimTop)) : 0
+        bottom: isBottom ? (ShellState.barInFrame("bottom") ? ShellState.bezelRimBottom + (ShellState.frameModeOf("bottom") === "tabs" ? ShellState.frameTabRestDepth("bottom") : 0) : Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelRimBottom)) : 0
         left: !isRight ? ShellState.bezelWidth : 0
         right: isRight ? ShellState.bezelWidth : 0
     }

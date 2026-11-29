@@ -56,6 +56,7 @@ Singleton {
     // frame modes (CHAM-27): fused | tabs | floating per bar — see BarGeometry.frameMode
     function frameModeOf(id) { return BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
     function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }
+    function floatRim(id) { return frameModeOf(id) === "floating" ? bezelWidth : 0 }   // CH-A12: floating bars sit inside the rim
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
     function frameTabRestDepth(id) { return bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
     readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0
@@ -112,7 +113,7 @@ Singleton {
     function barExclusiveExtent(id, outputName) {
         const cfg = bar(id)
         if (barInFrame(id) || cfg.exclusiveZone === false) return 0
-        return BarGeometry.extent(cfg, id, BarGeometry.metrics(cfg, id === "bottom", screenProfile(outputName), false), layout.moduleOverrides || {})
+        return BarGeometry.extent(cfg, id, BarGeometry.metrics(cfg, id === "bottom", screenProfile(outputName), false), layout.moduleOverrides || {}) + floatRim(id)
     }
 
     // ── computed reserved bar heights ───────────────────────────────────────────────────────────────
@@ -126,7 +127,7 @@ Singleton {
         const h = Number(b.height) || 30
         const nd = (att !== "center-flush" && sh === "notch" && b.notches)
                  ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
-        return Math.round(topG + h + nd)
+        return Math.round(topG + h + nd + floatRim("top"))
     }
     readonly property real bottomBarReservedHeight: {
         const b = bar("bottom")
@@ -141,9 +142,8 @@ Singleton {
         const h = Number(b.height) >= 24 ? Number(b.height) : defH
         const nd = (att !== "center-flush" && sh === "notch" && b.notches)
                  ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
-        return Math.round(botG + h + nd)
+        return Math.round(botG + h + nd + floatRim("bottom"))
     }
-
     // ── public API ──────────────────────────────────────────────────────────────────────────────────
     function resolve(barId, moduleKey, key) {
         const mo = (layout.moduleOverrides || {})[moduleKey]
