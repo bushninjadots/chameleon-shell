@@ -8,6 +8,7 @@ Singleton {
     id: root
     property real brightness: 1
     property bool available: false
+    property int users: 0                  // refcount: polls only while a slider/dial shows brightness
     property real _pending: -1
 
     function set(v) {
@@ -30,6 +31,7 @@ Singleton {
             }
         }
     }
-    function refresh() { reader.running = true }
-    Timer { interval: 5000; running: true; repeat: true; onTriggered: reader.running = true }
+    function refresh() { if (!reader.running) reader.running = true }
+    // one read at startup (sets `available`), then polling only while users > 0; the OSD path calls refresh() itself
+    Timer { interval: 5000; running: root.users > 0; repeat: true; triggeredOnStart: true; onTriggered: root.refresh() }
 }

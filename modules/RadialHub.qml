@@ -106,12 +106,13 @@ Scope {
     function _syncRefs() {
         const open = Ui.radialOpen
         if (open && !_refsHeld) {
-            GitHubService.users++; FolderService.users++; SystemStats.users++; _refsHeld = true
+            GitHubService.users++; FolderService.users++; SystemStats.users++; BrightnessService.users++; _refsHeld = true
             WallpaperService.scan()
         } else if (!open && _refsHeld) {
             GitHubService.users = Math.max(0, GitHubService.users - 1)
             FolderService.users = Math.max(0, FolderService.users - 1)
             SystemStats.users = Math.max(0, SystemStats.users - 1)
+            BrightnessService.users = Math.max(0, BrightnessService.users - 1)
             _refsHeld = false
         }
         if (needsSpectrum && !_specHeld) { AudioService.spectrumUsers++; _specHeld = true }
@@ -123,6 +124,7 @@ Scope {
             GitHubService.users = Math.max(0, GitHubService.users - 1)
             FolderService.users = Math.max(0, FolderService.users - 1)
             SystemStats.users = Math.max(0, SystemStats.users - 1)
+            BrightnessService.users = Math.max(0, BrightnessService.users - 1)
             _refsHeld = false
         }
         if (_specHeld) { AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1); _specHeld = false }
@@ -323,13 +325,12 @@ Scope {
         return ""
     }
 
-    Timer {
+    // vsync-driven solver step; real frame time, clamped so a compositor stall or window-open hitch cannot spike the springs
+    FrameAnimation {
         id: animTimer
-        interval: 16
-        repeat: true
         running: false
         onTriggered: {
-            const dt = 0.016
+            const dt = Math.max(0.001, Math.min(frameTime, 0.05))
             const ap = PMot.stepAperture(root.apertureRaw, Ui.radialOpen, dt)
             root.apertureRaw = ap.raw
             root.apertureEased = ap.eased

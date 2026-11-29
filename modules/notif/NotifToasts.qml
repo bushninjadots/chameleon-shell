@@ -43,16 +43,13 @@ PanelWindow {
                 isAlert: isCritical
                 showFooter: false
 
-                Timer {
-                    interval: 50
-                    repeat: true
-                    running: toastWin.visible && !toastCard.hovered && !replyInput.activeFocus
-                    onTriggered: {
-                        toastCard.remainingMs -= 50
-                        if (toastCard.remainingMs <= 0) {
-                            NotificationService.dismissToast(toastCard.modelData.id)
-                        }
-                    }
+                // auto-dismiss countdown: pauses while hidden, hovered or replying; dismisses only on natural completion
+                NumberAnimation {
+                    target: toastCard; property: "remainingMs"
+                    from: toastCard.durationMs; to: 0; duration: toastCard.durationMs
+                    running: true
+                    paused: running && !(toastWin.visible && !toastCard.hovered && !replyInput.activeFocus)
+                    onFinished: if (toastCard.remainingMs <= 0) NotificationService.dismissToast(toastCard.modelData.id)
                 }
 
                 Item {

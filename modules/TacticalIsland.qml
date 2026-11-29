@@ -30,8 +30,8 @@ PopupWindow {
         onCleared: pop.bar.drawerOpen = false
     }
 
-    Component.onCompleted: { SystemStats.users++; AudioService.spectrumWanted = true }
-    Component.onDestruction: { SystemStats.users--; AudioService.spectrumWanted = false }
+    Component.onCompleted: { SystemStats.users++; BrightnessService.users++; AudioService.spectrumWanted = true }
+    Component.onDestruction: { SystemStats.users--; BrightnessService.users = Math.max(0, BrightnessService.users - 1); AudioService.spectrumWanted = false }
 
     // ── data ──
     readonly property var player: {

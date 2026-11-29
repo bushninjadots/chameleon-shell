@@ -33,6 +33,7 @@ Scope {
     property real remainingMs: confirmMs
 
     function cancelConfirm() {
+        confirmCountdown.stop()
         root.pendingId = ""
         root.remainingMs = root.confirmMs
     }
@@ -68,7 +69,7 @@ Scope {
             executeAction(act.id)
         } else {
             root.pendingId = act.id
-            root.remainingMs = root.confirmMs
+            confirmCountdown.restart()
         }
     }
 
@@ -85,14 +86,13 @@ Scope {
         }
     }
 
-    Timer {
-        interval: 50
-        repeat: true
-        running: Ui.powerOpen && root.pendingId.length > 0
-        onTriggered: {
-            root.remainingMs -= 50
-            if (root.remainingMs <= 0) root.cancelConfirm()
-        }
+    // functional countdown (not Theme.animMs: reduced motion must not shorten the confirm window); expiry cancels
+    NumberAnimation {
+        id: confirmCountdown
+        target: root; property: "remainingMs"
+        from: root.confirmMs; to: 0; duration: root.confirmMs
+        paused: running && !Ui.powerOpen
+        onFinished: if (root.remainingMs <= 0 && root.pendingId.length > 0) root.cancelConfirm()
     }
 
     component Label: Text {

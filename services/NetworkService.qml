@@ -158,14 +158,18 @@ Singleton {
     Process {
         id: nmMonitorProc
         running: true
-        command: ["nmcli", "monitor"]
+        // unexpected exit (or nmcli missing) → backoff retry (3s, 6s, 12s…, cap 5); status still refreshes via the drawer polls meanwhile
+        onRunningChanged: if (!running && root.nmMonitorRetries < 5) nmMonitorRetry.start()
+        command: [Quickshell.shellDir + "/tools/pdeath-exec.sh", "nmcli", "monitor"]   // dies with the shell
         stdout: SplitParser {
             onRead: (line) => {
-                if (line && line.trim().length > 0) nmEventDebounce.restart()
+                if (line && line.trim().length > 0) { root.nmMonitorRetries = 0; nmEventDebounce.restart() }
             }
         }
     }
 
+    property int nmMonitorRetries: 0
+    Timer { id: nmMonitorRetry; interval: 3000 * Math.pow(2, root.nmMonitorRetries); onTriggered: { root.nmMonitorRetries++; if (!nmMonitorProc.running) nmMonitorProc.running = true } }
     Timer {
         id: nmEventDebounce
         interval: 350

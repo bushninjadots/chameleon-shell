@@ -19,6 +19,7 @@ Singleton {
     property bool spectrumWanted: false
     property int spectrumUsers: 0
     readonly property bool spectrumActive: spectrumWanted || spectrumUsers > 0
+    property int cavaRetries: 0
     readonly property int spectrumBins: 32
     property var spectrum: new Array(32).fill(0)
 
@@ -114,6 +115,8 @@ Singleton {
     }
 
     onSpectrumActiveChanged: {
+        cavaRetries = 0; cavaRetry.stop()
+        cavaProc.running = spectrumActive
         if (!spectrumActive) {
             root.spectrum = new Array(root.spectrumBins).fill(0)
         }
@@ -123,12 +126,15 @@ Singleton {
     // 32 bins (2026-11-27, was 16): enough for the visualiser styles (components/SpectrumVis) to read smoothly
     Process {
         id: cavaProc
-        running: root.spectrumActive
-        command: ["cava", "-p", Quickshell.shellDir + "/tools/cava-raw.conf"]   // keep bars = spectrumBins
+        running: false                       // driven by onSpectrumActiveChanged + cavaRetry (no binding to break)
+        // crash or missing binary while wanted → backoff retry (3s, 6s, 12s…, cap 5); intentional stops clear spectrumActive first
+        onRunningChanged: if (!running && root.spectrumActive && root.cavaRetries < 5) cavaRetry.start()
+        command: [Quickshell.shellDir + "/tools/pdeath-exec.sh", "cava", "-p", Quickshell.shellDir + "/tools/cava-raw.conf"]   // keep bars = spectrumBins
         stdout: SplitParser {
             onRead: (line) => {
                 const raw = line.trim()
                 if (!raw) return
+                root.cavaRetries = 0
                 const parts = raw.split(";")
                 const bins = new Array(root.spectrumBins)
                 for (let i = 0; i < root.spectrumBins; i++) {
@@ -139,4 +145,11 @@ Singleton {
             }
         }
     }
+
+    Timer {
+        id: cavaRetry
+        interval: 3000 * Math.pow(2, root.cavaRetries)
+        onTriggered: { root.cavaRetries++; if (root.spectrumActive && !cavaProc.running) cavaProc.running = true }
+    }
+    Component.onCompleted: cavaProc.running = spectrumActive
 }
