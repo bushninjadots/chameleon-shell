@@ -42,10 +42,14 @@ PopupWindow {
 
     AdaptiveContainer {
         id: box
+        chassisProfile: "panel"
+        focus: true
+        Keys.onEscapePressed: pop.bar.mixerOpen = false
         barId: pop.bar.barId
         y: pop.gap
         width: pop.width
         height: Math.min(520, col.implicitHeight + 24)
+        radius: Math.min(inh("cornerRadius", 8), 8)
         chamfer: Math.min(inh("chamferSize", 0), 18)
 
         ColumnLayout {
@@ -75,7 +79,7 @@ PopupWindow {
                 Layout.fillWidth: true
                 spacing: 8
 
-                ParametricSlider {
+                ParametricSlider { settingsRow: true
                     Layout.fillWidth: true
                     label: "VOL // MASTER"
                     value: AudioService.volume
@@ -89,6 +93,7 @@ PopupWindow {
                 }
 
                 TacticalToggle {
+                    settingsRow: true
                     Layout.alignment: Qt.AlignBottom
                     label: "OUT"
                     labelOff: "MUT"
@@ -182,17 +187,18 @@ PopupWindow {
 
                                     MixerLabel {
                                         text: sinkRow.isDefault ? "DEFAULT" : "USE"
-                                        color: sinkRow.isDefault ? Theme.nominal : Theme.muted
+                                        color: sinkRow.isDefault ? Theme.nominal : Theme.textSecondary
                                         font.pixelSize: Theme.sizeXs
                                     }
                                 }
 
-                                MouseArea {
+                                PanelAction {
+                                    label: qsTr("Select output device")
                                     id: sinkMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: AudioService.setDefaultSink(sinkRow.modelData)
+                                    onActivated: AudioService.setDefaultSink(sinkRow.modelData)
                                 }
                             }
                         }

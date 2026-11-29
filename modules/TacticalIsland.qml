@@ -9,11 +9,11 @@ import qs.services
 import qs.components
 
 // TacticalIsland — the media & telemetry drawer that drops from the clock (Figma slice 02 / screen 02).
-// Shape inherits the bar's geometry, so it is rounded in minimal mode and chamfered in cockpit mode.
+// The controls use a bounded panel chassis and retain their connector to the bar.
 // Closes on outside click (HyprlandFocusGrab) or a second click on the clock.
 PopupWindow {
     id: pop
-    NetDemand { rates: true; scan: true }   // loaded only while the drawer is open
+    NetDemand { rates: true }   // loaded only while the drawer is open
     required property var bar                                  // the DynamicBar window
     readonly property real gap: 6
     implicitWidth: 430
@@ -62,8 +62,7 @@ PopupWindow {
         property string value: ""
         property color valueColor: Theme.text
         Layout.fillWidth: true; implicitHeight: 30
-        Rectangle { anchors.fill: parent; color: Theme.base; border.width: 1; border.color: Theme.hairline }
-        CornerBrackets { anchors.fill: parent; bracketSize: 4; strokeWidth: 1; chamfer: 0 }
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.hairline }
         Label { x: 6; y: 4; text: cell.title; color: Theme.muted; font.pixelSize: Theme.sizeXs }
         Label { x: 6; y: 14; text: cell.value; color: cell.valueColor; font.pixelSize: Theme.sizeSm }
     }
@@ -73,11 +72,14 @@ PopupWindow {
 
     AdaptiveContainer {
         id: box
+        chassisProfile: "panel"
         barId: pop.bar.barId
         y: pop.gap
         width: pop.width
         height: col.implicitHeight + 20
-        chamfer: Math.min(inh("chamferSize", 0), 18)
+        corners: ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
+        focus: true
+        Keys.onEscapePressed: pop.bar.drawerOpen = false
 
         ColumnLayout {
             id: col
@@ -87,9 +89,9 @@ PopupWindow {
             // header
             RowLayout {
                 Layout.fillWidth: true
-                Label { text: pop.cockpit ? "TACTICAL ISLAND // TELEMETRY & MEDIA DECK" : "MEDIA / TELEMETRY"; font.pixelSize: Theme.sizeSm }
+                Label { text: "SYSTEM CONTROLS"; font.pixelSize: Theme.sizeMd }
                 Item { Layout.fillWidth: true }
-                Label { text: pop.player ? "MPRIS // LIVE" : "MPRIS // IDLE"; color: pop.player ? Theme.nominal : Theme.muted; font.pixelSize: Theme.sizeXs }
+                Label { text: NetworkService.connected ? "LINK CONNECTED" : "NO ACTIVE LINK"; color: NetworkService.connected ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
@@ -136,15 +138,16 @@ PopupWindow {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
+                    Label { text: "Sound & display"; color: Theme.textSecondary }
                     ParametricSlider {
                         Layout.fillWidth: true
-                        label: "VOL // MASTER"; striped: pop.cockpit
+                        label: "System volume"; striped: pop.cockpit
                         value: AudioService.volume; to: 1
                         onMoved: v => AudioService.setVolume(v)
                     }
                     ParametricSlider {
                         Layout.fillWidth: true
-                        label: "LUM // DISPLAY"; striped: pop.cockpit
+                        label: "Brightness"; striped: pop.cockpit
                         visible: BrightnessService.available
                         value: BrightnessService.brightness; from: 0.01; to: 1
                         onMoved: v => BrightnessService.set(v)
@@ -152,10 +155,10 @@ PopupWindow {
                 }
                 GridLayout {
                     columns: 2; rowSpacing: 4; columnSpacing: 4
-                    TacticalToggle { label: "NET"; checked: NetworkService.connected; onToggled: on => NetworkService.setWifi(on) }
-                    TacticalToggle { label: "BT"; checked: NetworkService.btOn; onToggled: on => NetworkService.setBt(on) }
-                    TacticalToggle { label: "DND"; checked: ShellState.layout.dnd === true; onToggled: on => ShellState.set("layout", "dnd", on) }
-                    TacticalToggle { label: "CKP"; checked: pop.cockpit; onToggled: on => ShellState.applyPreset(on ? "cyber-cockpit" : "minimal-islands") }
+                    Label { text: "Connections"; color: Theme.textSecondary; Layout.columnSpan: 2 }
+                    TacticalToggle { settingsRow: true; label: "Wi-Fi"; checked: NetworkService.wifiOn; onToggled: on => NetworkService.setWifi(on) }
+                    TacticalToggle { settingsRow: true; label: "Bluetooth"; checked: NetworkService.btOn; onToggled: on => NetworkService.setBt(on) }
+                    TacticalToggle { settingsRow: true; Layout.columnSpan: 2; label: "Do not disturb"; checked: NotificationService.dnd; onToggled: on => NotificationService.setDnd(on) }
                 }
             }
 
@@ -163,7 +166,7 @@ PopupWindow {
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
                 Cell { title: "UP // TX"; value: pop.mbs(NetworkService.txRate) }
-                Cell { title: "DOWN // RX"; value: pop.mbs(NetworkService.rxRate); valueColor: Theme.nominal }
+                Cell { title: "DOWN // RX"; value: pop.mbs(NetworkService.rxRate) }
                 Cell { title: "CPU TEMP"; value: SystemStats.cpuTemp > 0 ? SystemStats.cpuTemp.toFixed(1) + " °C" : "—"
                        valueColor: SystemStats.cpuTemp > 85 ? Theme.warning : Theme.text }
                 Cell { title: "BAT // " + (pop.charging ? "CHG" : "DIS"); value: pop.battPct >= 0 ? Math.round(pop.battPct * 100) + "%" + (pop.charging ? " [AC]" : "") : "AC"
@@ -172,13 +175,14 @@ PopupWindow {
 
             // status line: amber warning (stripes + [!]) only for a real fault, else a quiet lime nominal line
             Rectangle {
+                visible: pop.fault.length > 0
                 Layout.fillWidth: true; implicitHeight: 18
                 color: "transparent"
                 border.width: 1; border.color: pop.fault ? Theme.warning : Theme.hairline
                 HazardBar { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 6; variant: pop.fault ? "warning" : "nominal"; intensity: pop.fault ? 1 : 0.6 }
                 Label {
                     x: 58; anchors.verticalCenter: parent.verticalCenter
-                    text: pop.fault || "SYS // NOMINAL — ALL LINKS GREEN"
+                    text: pop.fault
                     color: pop.fault ? Theme.warning : Theme.nominal
                     font.pixelSize: Theme.sizeXs
                 }

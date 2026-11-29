@@ -5,6 +5,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.modules.herdr
 import "herdr/HerdrGeom.js" as Geom
 
@@ -185,10 +186,8 @@ PopupWindow {
                     text: HerdrService.showIdle ? qsTr("HIDE IDLE") : qsTr("SHOW %1 IDLE").arg(HerdrService.idleSpacesCount || 0)
                     size: "xs"
                     color: idleHover.hovered ? Theme.text : Theme.textSecondary
-                    Accessible.role: Accessible.Button
-                    Accessible.name: text
                     HoverHandler { id: idleHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: HerdrService.toggleShowIdle() }
+                    PanelAction { anchors.fill: parent; label: parent.text; onActivated: HerdrService.toggleShowIdle() }
                 }
                 Item { Layout.fillWidth: true }
                 Repeater {
@@ -201,11 +200,9 @@ PopupWindow {
                         Layout.preferredWidth: chipLabel.implicitWidth + 10
                         color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
                         border { width: 1; color: on ? Theme.signal : Theme.hairline }
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.name: modelData
                         HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
                         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: ShellState.setModule(pop.module.moduleKey, "herdrDrawerLayout", chip.modelData) }
+                        PanelAction { anchors.fill: parent; label: chip.modelData; onActivated: ShellState.setModule(pop.module.moduleKey, "herdrDrawerLayout", chip.modelData) }
                     }
                 }
             }

@@ -51,7 +51,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 6
 
-                    TacticalToggle {
+                    TacticalToggle { settingsRow: true
                         label: "DND"
                         checked: NotificationService.dnd
                         onToggled: (on) => NotificationService.setDnd(on)
@@ -69,17 +69,18 @@ PanelWindow {
                         NotifLabel {
                             anchors.centerIn: parent
                             text: "CLEAR ALL"
-                            color: NotificationService.unreadCount > 0 ? Theme.text : Theme.muted
+                            color: NotificationService.unreadCount > 0 ? Theme.text : Theme.textSecondary
                             font.pixelSize: Theme.sizeXs
                         }
 
-                        MouseArea {
+                        PanelAction {
+                            label: qsTr("Clear notifications")
                             id: clearMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             enabled: NotificationService.unreadCount > 0
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: NotificationService.dismissAll()
+                            onActivated: NotificationService.dismissAll()
                         }
                     }
 
@@ -92,12 +93,13 @@ PanelWindow {
 
                         NotifLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
 
-                        MouseArea {
+                        PanelAction {
+                            label: qsTr("Close notification history")
                             id: closeMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Ui.notificationsOpen = false
+                            onActivated: Ui.notificationsOpen = false
                         }
                     }
                 }
@@ -207,12 +209,13 @@ PanelWindow {
                                                  : (histCard.modelData.urgency === "low" ? Theme.hairline : Theme.signal)
                                         }
 
-                                        MouseArea {
+                                        PanelAction {
+                                            label: qsTr("Dismiss notification")
                                             id: cardMouse
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: NotificationService.dismiss(histCard.modelData.id)
+                                            onActivated: NotificationService.dismiss(histCard.modelData.id)
                                         }
 
                                         ColumnLayout {
@@ -278,12 +281,13 @@ PanelWindow {
                                                             font.pixelSize: Theme.sizeXs
                                                         }
 
-                                                        MouseArea {
+                                                        PanelAction {
+                                                            label: qsTr("Run notification action")
                                                             id: hActMouse
                                                             anchors.fill: parent
                                                             hoverEnabled: true
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onClicked: NotificationService.invokeAction(histCard.modelData.id, hAct.modelData.id)
+                                                            onActivated: NotificationService.invokeAction(histCard.modelData.id, hAct.modelData.id)
                                                         }
                                                     }
                                                 }

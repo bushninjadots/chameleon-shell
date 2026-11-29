@@ -56,12 +56,13 @@ PanelWindow {
                     width: toastCard.width - toastCard.padding * 2
                     height: bodyCol.implicitHeight
 
-                    MouseArea {
+                    PanelAction {
+                        label: qsTr("Hide notification toast")
                         id: hoverArea
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationService.dismissToast(toastCard.modelData.id)
+                        onActivated: NotificationService.dismissToast(toastCard.modelData.id)
                     }
 
                     ColumnLayout {
@@ -83,13 +84,14 @@ PanelWindow {
 
                             NotifLabel {
                                 text: "✕"
-                                color: Theme.muted
+                                color: Theme.textSecondary
                                 font.pixelSize: Theme.sizeXs
-                                MouseArea {
+                                PanelAction {
+                                    label: qsTr("Dismiss notification")
                                     anchors.fill: parent
                                     anchors.margins: -4
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: NotificationService.dismiss(toastCard.modelData.id)
+                                    onActivated: NotificationService.dismiss(toastCard.modelData.id)
                                 }
                             }
                         }
@@ -132,12 +134,13 @@ PanelWindow {
                                         font.pixelSize: Theme.sizeXs
                                     }
 
-                                    MouseArea {
+                                    PanelAction {
+                                        label: qsTr("Run notification action")
                                         id: actMouse
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: NotificationService.invokeAction(toastCard.modelData.id, actBtn.modelData.id)
+                                        onActivated: NotificationService.invokeAction(toastCard.modelData.id, actBtn.modelData.id)
                                     }
                                 }
                             }
@@ -174,7 +177,7 @@ PanelWindow {
                                 Text {
                                     visible: replyInput.text.length === 0
                                     text: toastCard.modelData.inlineReplyPlaceholder || "REPLY..."
-                                    color: Theme.muted
+                                    color: Theme.textSecondary
                                     font.family: Theme.font
                                     font.pixelSize: Theme.sizeXs
                                     anchors.verticalCenter: parent.verticalCenter

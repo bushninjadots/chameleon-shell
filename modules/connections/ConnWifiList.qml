@@ -107,17 +107,18 @@ Item {
                                     : (netEntry.modelData.active ? "LINKED" : (netEntry.modelData.signal + "%"))
                                 color: netEntry.isBusy
                                      ? Theme.signal
-                                     : (netEntry.modelData.active ? Theme.nominal : Theme.muted)
+                                     : (netEntry.modelData.active ? Theme.nominal : Theme.textSecondary)
                                 font.pixelSize: Theme.sizeXs
                             }
                         }
 
-                        MouseArea {
+                        PanelAction {
+                            label: qsTr("Connect or disconnect Wi-Fi")
                             id: netMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            onActivated: {
                                 const n = netEntry.modelData
                                 if (n.active) {
                                     wifiList.drawer.pwTargetSsid = ""
@@ -173,7 +174,7 @@ Item {
                                 Text {
                                     visible: pwInput.text.length === 0
                                     text: "PASSPHRASE..."
-                                    color: Theme.muted
+                                    color: Theme.textSecondary
                                     font.family: Theme.font
                                     font.pixelSize: Theme.sizeXs
                                     anchors.verticalCenter: parent.verticalCenter
@@ -185,10 +186,11 @@ Item {
                                 implicitHeight: 18
                                 color: Theme.signal
                                 ConnLabel { anchors.centerIn: parent; text: "JOIN"; color: Theme.base; font.pixelSize: Theme.sizeXs }
-                                MouseArea {
+                                PanelAction {
+                                    label: qsTr("Submit Wi-Fi password")
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
+                                    onActivated: {
                                         if (pwInput.text.length > 0) {
                                             const pw = pwInput.text
                                             wifiList.drawer.pwTargetSsid = ""
@@ -205,10 +207,11 @@ Item {
                                 border.width: 1
                                 border.color: Theme.hairline
                                 ConnLabel { anchors.centerIn: parent; text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                                MouseArea {
+                                PanelAction {
+                                    label: qsTr("Cancel Wi-Fi password")
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: wifiList.drawer.pwTargetSsid = ""
+                                    onActivated: wifiList.drawer.pwTargetSsid = ""
                                 }
                             }
                         }

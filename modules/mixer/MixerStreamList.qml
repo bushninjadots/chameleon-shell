@@ -113,7 +113,7 @@ Item {
                                 }
                             }
 
-                            TacticalToggle {
+                            TacticalToggle { settingsRow: true
                                 label: ""
                                 labelOff: "MUT"
                                 checked: !streamCard.isMuted
@@ -121,7 +121,7 @@ Item {
                             }
                         }
 
-                        ParametricSlider {
+                        ParametricSlider { settingsRow: true
                             Layout.fillWidth: true
                             label: ""
                             showHeader: false

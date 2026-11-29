@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import qs.components
 
 // One workspace row (38px, herdr-notch Row): 2px state accent · status mark · name over what its top agent is
 // doing · agent dots (when >1 agent) · age. Hover → hovered(ws), click → activated(ws).
@@ -101,5 +102,5 @@ Item {
     }
 
     HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) row.hovered(row.workspace) }
-    TapHandler { onTapped: row.activated(row.workspace) }
+    PanelAction { anchors.fill: parent; label: qsTr("Open workspace"); onActivated: row.activated(row.workspace) }
 }

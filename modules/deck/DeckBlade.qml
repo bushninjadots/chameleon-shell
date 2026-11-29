@@ -10,6 +10,8 @@ Item {
     id: blade
     required property var deckWin
     width: 260
+    property bool updatesOpen: false
+    property bool captureOpen: false
     function focusSearch() { search.focusInput() }
 
     MouseArea { anchors.fill: parent }        // swallow clicks so the scrim does not close the deck
@@ -23,16 +25,10 @@ Item {
         deckWin: blade.deckWin
     }
 
-    DeckUpdCap {
-        id: upd
-        x: 14; y: 10
-        width: parent.width - 26
-    }
-
     DeckSearch {
         id: search
         deckWin: blade.deckWin
-        x: 14; y: upd.y + upd.height + 14
+        x: 14; y: 10
         width: parent.width - 26
     }
 
@@ -41,12 +37,41 @@ Item {
         deckWin: blade.deckWin
         x: 14; y: search.y + search.height + 8
         width: parent.width - 26
-        height: cap.y - y - 10
+        height: Math.max(0, utility.y - y - 8)
     }
 
-    DeckCaptureCap {
-        id: cap
-        x: 14; y: parent.height - height - 10
+    Column {
+        id: utility
+        x: 14; y: parent.height - height - 8
         width: parent.width - 26
+        spacing: 4
+
+        Repeater {
+            model: [qsTr("Updates"), qsTr("Capture")]
+            delegate: Item {
+                id: disclosure
+                required property string modelData
+                required property int index
+                readonly property bool open: index === 0 ? blade.updatesOpen : blade.captureOpen
+                width: utility.width
+                height: 20
+                Rectangle { width: parent.width; height: 1; color: Theme.hairline }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: (disclosure.open ? "▾ " : "▸ ") + disclosure.modelData
+                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                }
+                PanelAction {
+                    anchors.fill: parent
+                    label: (disclosure.open ? qsTr("Collapse %1") : qsTr("Expand %1")).arg(disclosure.modelData)
+                    onActivated: {
+                        if (disclosure.index === 0) blade.updatesOpen = !blade.updatesOpen
+                        else blade.captureOpen = !blade.captureOpen
+                    }
+                }
+            }
+        }
+        DeckUpdCap { width: parent.width; visible: blade.updatesOpen }
+        DeckCaptureCap { width: parent.width; visible: blade.captureOpen }
     }
 }

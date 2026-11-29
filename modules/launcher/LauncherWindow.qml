@@ -33,6 +33,10 @@ PanelWindow {
 
     HudFrame {
         id: frame
+        Keys.onEscapePressed: {
+            if (win.launcher.query.length > 0) win.launcher.query = ""
+            else Ui.launcherOpen = false
+        }
         width: win.implicitWidth
         tagText: win.launcher.clipMode ? "CLIP.HIST // BUFFER" : "APP.LAUNCH // EXEC"
         frameStyle: win.launcher.cockpit ? "cockpit" : "hairline"
@@ -105,7 +109,7 @@ PanelWindow {
                             Text {
                                 visible: searchInput.text.length === 0
                                 text: win.launcher.clipMode ? "FILTER CLIPBOARD..." : "SEARCH APPLICATIONS..."
-                                color: Theme.muted
+                                color: Theme.textSecondary
                                 font.family: Theme.font
                                 font.pixelSize: Theme.sizeSm
                                 anchors.verticalCenter: parent.verticalCenter
@@ -115,13 +119,14 @@ PanelWindow {
                         LauncherLabel {
                             visible: win.launcher.query.length > 0
                             text: "✕"
-                            color: Theme.muted
+                            color: Theme.textSecondary
                             font.pixelSize: Theme.sizeXs
-                            MouseArea {
+                            PanelAction {
+                                label: qsTr("Clear search")
                                 anchors.fill: parent
                                 anchors.margins: -4
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { win.launcher.query = ""; searchInput.forceActiveFocus() }
+                                onActivated: { win.launcher.query = ""; searchInput.forceActiveFocus() }
                             }
                         }
 
@@ -149,12 +154,13 @@ PanelWindow {
                             font.pixelSize: Theme.sizeXs
                         }
 
-                        MouseArea {
+                        PanelAction {
+                            label: qsTr("Switch launcher mode")
                             id: mcMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: win.launcher.switchMode(mChip.modelData.m)
+                            onActivated: win.launcher.switchMode(mChip.modelData.m)
                         }
                     }
                 }
@@ -308,13 +314,14 @@ PanelWindow {
                             LauncherLabel {
                                 visible: rowItem.selected || rowMouse.containsMouse
                                 text: "✕"
-                                color: Theme.muted
+                                color: Theme.textSecondary
                                 font.pixelSize: Theme.sizeXs
-                                MouseArea {
+                                PanelAction {
+                                    label: qsTr("Delete clipboard item")
                                     anchors.fill: parent
                                     anchors.margins: -4
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: win.launcher.deleteClipAt(rowItem.index)
+                                    onActivated: win.launcher.deleteClipAt(rowItem.index)
                                 }
                             }
                         }

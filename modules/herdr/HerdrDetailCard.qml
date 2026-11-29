@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import qs.services
+import qs.components
 import "HerdrGeom.js" as Geom
 
 // What is going on inside one workspace (herdr-notch DetailCard): header, every agent in it (hover one to read
@@ -95,8 +96,6 @@ Item {
                     readonly property bool child: !!modelData.isChild
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
-                    Accessible.role: Accessible.Button
-                    Accessible.name: (modelData.appName || "") + ", " + card.agentRight(modelData)
                     Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } color: lineHover.hovered ? Theme.elevated : "transparent" }
                     Rectangle {
                         id: dot
@@ -130,7 +129,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onHoveredChanged: if (hovered) { card.hoveredAgentAddr = line.modelData.address; HerdrService.requestTail(line.modelData.address) }
                     }
-                    TapHandler { onTapped: card.jump(line.modelData) }
+                    PanelAction { anchors.fill: parent; label: (line.modelData.appName || "") + ", " + card.agentRight(line.modelData); onActivated: card.jump(line.modelData) }
                 }
             }
             HerdrLabel {
@@ -169,8 +168,8 @@ Item {
                 SequentialAnimation on opacity {
                     running: skeleton.visible && !Theme.reducedMotion
                     loops: Animation.Infinite
-                    NumberAnimation { to: 0.45; duration: 800; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 800; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.45; duration: Theme.animMs(800); easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1; duration: Theme.animMs(800); easing.type: Easing.InOutSine }
                 }
             }
             HerdrLabel {
@@ -205,8 +204,6 @@ Item {
             Item {
                 Layout.preferredWidth: jumpLabel.implicitWidth + 18
                 Layout.preferredHeight: 18
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Jump to agent")
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
@@ -219,10 +216,10 @@ Item {
                 }
                 HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
                 HoverHandler { id: jumpHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: card.jump(card.activeAgent) }
+                PanelAction { anchors.fill: parent; label: qsTr("Jump to agent"); onActivated: card.jump(card.activeAgent) }
             }
             Item { Layout.fillWidth: true }
-            HerdrLabel { text: qsTr("↵ JUMP"); size: "xs"; color: Theme.muted }
+            HerdrLabel { text: qsTr("↵ JUMP"); size: "xs"; color: Theme.textSecondary }
         }
     }
 }

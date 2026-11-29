@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import qs.components
 
 // TRACE tab as a profiler (herdr-notch TraceView): the finding, a YOU lane, one lane per agent (helpers indented),
 // clock axis + signal NOW rule. Hover → laneHovered (160ms dwell, feeds the side card) · click → jump.
@@ -123,8 +124,6 @@ Item {
                         readonly property string spaceID: String(meta.spaceID || meta.spaceId || "")
                         width: laneCol.width
                         height: child ? 18 : 24
-                        Accessible.role: Accessible.Button
-                        Accessible.name: (meta.space || "") + ", " + qsTr("waited ") + (modelData.waitedText || "0s")
 
                         Rectangle { anchors.fill: parent; color: laneHover.hovered ? Theme.surface : "transparent" }
                         Row {
@@ -188,8 +187,10 @@ Item {
                                 else if (trace.pendingSpace === lane.spaceID) dwell.stop()
                             }
                         }
-                        TapHandler {
-                            onTapped: {
+                        PanelAction {
+                            anchors.fill: parent
+                            label: (lane.meta.space || "") + ", " + qsTr("waited ") + (lane.modelData.waitedText || "0s")
+                            onActivated: {
                                 HerdrService.jumpToAgent(lane.meta.rawSpaceId || lane.spaceID, lane.modelData.id)
                                 trace.jumped()
                             }

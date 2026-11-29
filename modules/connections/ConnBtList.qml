@@ -78,18 +78,19 @@ Item {
                             text: btRow.isBusy ? "..." : (btRow.modelData.connected ? "LINKED" : "CONN")
                             color: btRow.isBusy
                                  ? Theme.signal
-                                 : (btRow.modelData.connected ? Theme.nominal : Theme.muted)
+                                 : (btRow.modelData.connected ? Theme.nominal : Theme.textSecondary)
                             font.pixelSize: Theme.sizeXs
                         }
                     }
 
-                    MouseArea {
+                    PanelAction {
+                        label: qsTr("Connect or disconnect Bluetooth device")
                         id: btMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         enabled: !btRow.isBusy
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: btRow.modelData.connected
+                        onActivated: btRow.modelData.connected
                                  ? NetworkService.btDisconnect(btRow.modelData.mac)
                                  : NetworkService.btConnect(btRow.modelData.mac)
                     }

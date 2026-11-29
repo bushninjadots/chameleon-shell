@@ -54,10 +54,14 @@ PopupWindow {
 
     AdaptiveContainer {
         id: box
+        chassisProfile: "panel"
+        focus: true
+        Keys.onEscapePressed: pop.bar.connOpen = false
         barId: pop.bar.barId
         y: pop.gap
         width: pop.width
         height: Math.min(520, col.implicitHeight + 24)
+        radius: Math.min(inh("cornerRadius", 8), 8)
         chamfer: Math.min(inh("chamferSize", 0), 18)
 
         ColumnLayout {
@@ -88,6 +92,7 @@ PopupWindow {
                 spacing: 6
 
                 TacticalToggle {
+                    settingsRow: true
                     Layout.fillWidth: true
                     label: "WIFI"
                     checked: NetworkService.wifiOn
@@ -98,6 +103,7 @@ PopupWindow {
                 }
 
                 TacticalToggle {
+                    settingsRow: true
                     Layout.fillWidth: true
                     label: "BT"
                     checked: NetworkService.btOn
@@ -118,13 +124,14 @@ PopupWindow {
                         font.pixelSize: Theme.sizeXs
                     }
 
-                    MouseArea {
+                    PanelAction {
+                        label: qsTr("Scan networks")
                         id: scanMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         enabled: NetworkService.wifiOn && !NetworkService.scanning
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: NetworkService.scan()
+                        onActivated: NetworkService.scan()
                     }
                 }
             }
@@ -180,7 +187,7 @@ PopupWindow {
 
                             ConnLabel {
                                 text: vpnRow.modelData.type
-                                color: vpnRow.modelData.active ? Theme.nominal : Theme.muted
+                                color: vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary
                                 font.pixelSize: Theme.sizeXs
                             }
 
@@ -195,18 +202,19 @@ PopupWindow {
                                 text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "ON" : "OFF")
                                 color: vpnRow.isBusy
                                      ? Theme.signal
-                                     : (vpnRow.modelData.active ? Theme.nominal : Theme.muted)
+                                     : (vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary)
                                 font.pixelSize: Theme.sizeXs
                             }
                         }
 
-                        MouseArea {
+                        PanelAction {
+                            label: qsTr("Toggle VPN")
                             id: vpnMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             enabled: !vpnRow.isBusy
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: NetworkService.vpnToggle(vpnRow.modelData.name, vpnRow.modelData.active)
+                            onActivated: NetworkService.vpnToggle(vpnRow.modelData.name, vpnRow.modelData.active)
                         }
                     }
                 }

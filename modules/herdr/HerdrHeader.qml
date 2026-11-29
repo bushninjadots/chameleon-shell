@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 
 // Drawer header (24px): WORKSPACES | TRACE tabs (2px signal underline) · machine pills (workspaces, >1 machine)
 // or 1H/6H/24H zoom pills (trace) · ◆ PIN · ×.
@@ -37,14 +38,12 @@ Item {
                 readonly property bool on: hdr.tab === index
                 Layout.preferredHeight: 24
                 Layout.preferredWidth: tabLabel.implicitWidth
-                Accessible.role: Accessible.PageTab
-                Accessible.name: modelData
                 HerdrLabel {
                     id: tabLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: tabItem.modelData
                     size: "xs"
-                    color: tabItem.on ? Theme.text : tabHover.hovered ? Theme.textSecondary : Theme.muted
+                    color: tabItem.on ? Theme.text : Theme.textSecondary
                 }
                 Rectangle {
                     anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
@@ -53,7 +52,7 @@ Item {
                     visible: tabItem.on
                 }
                 HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: hdr.tabPicked(tabItem.index) }
+                PanelAction { anchors.fill: parent; label: tabItem.modelData; Accessible.role: Accessible.PageTab; onActivated: hdr.tabPicked(tabItem.index) }
             }
         }
         Item { Layout.fillWidth: true }
@@ -67,12 +66,14 @@ Item {
                 Layout.preferredWidth: pillLabel.implicitWidth + 10
                 color: on ? Theme.signal : pillHover.hovered ? Theme.elevated : "transparent"
                 border { width: 1; color: on ? Theme.signal : Theme.hairline }
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: modelData.t
                 HerdrLabel { id: pillLabel; anchors.centerIn: parent; text: pill.modelData.t; size: "xs"; color: pill.on ? Theme.base : Theme.textSecondary }
                 HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
+                PanelAction {
+                    anchors.fill: parent
+                    label: pill.modelData.t
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: pill.on
+                    onActivated: {
                         if (hdr.tab === 0) HerdrService.setMachineFilter(pill.modelData.id)
                         else hdr.zoomPicked(pill.modelData.id)
                     }
@@ -82,20 +83,16 @@ Item {
         HerdrLabel {
             text: "◆ PIN"
             size: "xs"
-            color: hdr.pinned ? Theme.signal : pinHover.hovered ? Theme.textSecondary : Theme.muted
-            Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("Pin drawer open")
+            color: hdr.pinned ? Theme.signal : Theme.textSecondary
             HoverHandler { id: pinHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: hdr.pinToggled() }
+            PanelAction { anchors.fill: parent; label: qsTr("Pin drawer open"); Accessible.role: Accessible.CheckBox; Accessible.checked: hdr.pinned; onActivated: hdr.pinToggled() }
         }
         HerdrLabel {
             text: "×"
             size: "md"
-            color: closeHover.hovered ? Theme.text : Theme.muted
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Close")
+            color: closeHover.hovered ? Theme.text : Theme.textSecondary
             HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: hdr.closeRequested() }
+            PanelAction { anchors.fill: parent; label: qsTr("Close"); onActivated: hdr.closeRequested() }
         }
     }
 }
