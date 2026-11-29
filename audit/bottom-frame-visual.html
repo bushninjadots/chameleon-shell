@@ -1,0 +1,60 @@
+<section id="bottom-frame-visual">
+  <h2>Bottom frame fusion</h2>
+  <div class="viz-controls">
+    <label class="form-label">Bottom bar
+      <select class="form-select" id="bf-shape"><option>Ruler</option><option>Islands</option><option>Dock</option><option>Notched</option><option>Off</option></select>
+    </label>
+    <label class="form-label">Frame mode
+      <select class="form-select" id="bf-mode"><option>Fused</option><option>Tabs</option><option>Floating</option></select>
+    </label>
+  </div>
+  <svg class="bf-section" role="img" aria-label="Schematic cross-section of the bottom bezel and bar footprint">
+    <rect x="0" width="100%" y="105" height="1" fill="var(--border)"></rect>
+    <rect id="bf-rim" x="5%" width="90%" fill="var(--viz-series-1)" opacity=".24"></rect>
+    <rect id="bf-bar" x="24%" width="52%" fill="none" stroke="var(--foreground)"></rect>
+    <path id="bf-ticks" stroke="var(--foreground)" fill="none"></path>
+  </svg>
+  <div class="viz-row text-small">
+    <span>Shaded · bezel band</span>
+    <span>Outlined · bar window footprint</span>
+  </div>
+  <p class="tabular-nums" id="bf-reading" aria-live="polite"></p>
+</section>
+<style>
+#bottom-frame-visual { display:grid; gap:calc(var(--font-size-base)*.65); }
+#bottom-frame-visual .bf-section { display:block; width:100%; height:112px; }
+</style>
+<script>
+(() => {
+  const root = document.getElementById("bottom-frame-visual");
+  const find = id => root.querySelector("#bf-" + id);
+  const shape = find("shape"), mode = find("mode");
+  // Each observed tuple is [window height, bezel rim, bezel cut, exclusive zone].
+  const data = {
+    Ruler: [[26,26,26,0],[26,19,19,0],[26,4,4,45]],
+    Islands: [[30,26,26,0],[52,19,48,0],[49,4,4,45]],
+    Dock: [[30,26,26,0],[52,19,48,0],[49,4,4,45]],
+    Notched: [[42,26,38,0],[52,19,48,0],[61,4,4,57]],
+    Off: [[4,19,19,0],[4,19,19,0],[23,19,19,0]]
+  };
+  function draw() {
+    const [height, rim, cut, zone] = data[shape.value][mode.selectedIndex];
+    const edge = 105, scale = 1.5, shown = shape.value !== "Off";
+    const band = find("rim"), bar = find("bar"), ticks = find("ticks");
+    band.setAttribute("y", edge - rim*scale);
+    band.setAttribute("height", rim*scale);
+    bar.setAttribute("visibility", shown ? "visible" : "hidden");
+    bar.setAttribute("y", edge - height*scale);
+    bar.setAttribute("height", height*scale);
+    const tickY = edge - rim*scale + 3;
+    ticks.setAttribute("d", shape.value === "Ruler" && mode.value === "Fused"
+      ? Array.from({length: 12}, (_, i) => `M${20+i*8},${tickY}v${i%3===0 ? 7 : 4}`).join(" ") : "");
+    find("reading").textContent = shown
+      ? `Window ${height} px · rim ${rim} px · cut ${cut} px · exclusive zone ${zone} px`
+      : `Bar hidden · bezel rim ${rim} px · exclusive zone ${zone} px`;
+  }
+  shape.addEventListener("change", draw);
+  mode.addEventListener("change", draw);
+  draw();
+})();
+</script>
