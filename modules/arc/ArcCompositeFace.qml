@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../media"
 import QtQuick.Layouts
 import Quickshell
 import qs.services
@@ -44,15 +45,9 @@ Item {
                     }
                     Rectangle { anchors.centerIn: parent; width: 56; height: 56; radius: 28; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.42) }
                     Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.35) }
-                    Rectangle {
-                        anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: Theme.signal; clip: true
-                        Image {
-                            visible: Boolean(MprisService.art(root.arcWin.player?.trackArtUrl))
-                            anchors.fill: parent
-                            source: MprisService.art(root.arcWin.player?.trackArtUrl)
-                            sourceSize: Qt.size(60, 60)
-                            fillMode: Image.PreserveAspectCrop; asynchronous: true
-                        }
+                    MediaArtwork {
+                        anchors.centerIn: parent; width: 30; height: 30; record: true
+                        source: MprisService.art(root.arcWin.player?.trackArtUrl)
                     }
                     Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Theme.base }
                     Rectangle { x: 32; y: 3; width: 3; height: 8; color: Theme.signal }

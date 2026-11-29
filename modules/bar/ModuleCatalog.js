@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", sysstatus: "SYS.STATUS",
     cpumem: "CPU / MEM", settings: "SETTINGS", cpumeter: "CPU METER", memmeter: "MEM METER",
-    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", media: "MEDIA", notifications: "NOTIFICATIONS",
+    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
     tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", expander: "EXPANDER"
 }
 var sections = ["left", "center", "right"]

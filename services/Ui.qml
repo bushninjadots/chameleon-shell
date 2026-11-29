@@ -10,8 +10,6 @@ Singleton {
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
-    property bool mediaIslandOpen: false
-    property var mediaAnchor: null
     property bool wallpaperOpen: false
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
     property bool deckOpen: false

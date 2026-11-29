@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../media"
 import QtQuick.Layouts
 import qs.services
 import qs.components
@@ -46,15 +47,9 @@ Item {
                         Rectangle { anchors.centerIn: parent; width: 120; height: 120; radius: 60; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.35) }
                         Rectangle { anchors.centerIn: parent; width: 102; height: 102; radius: 51; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.30) }
                         Rectangle { anchors.centerIn: parent; width: 84; height: 84; radius: 42; color: "transparent"; border.width: 1; border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.30) }
-                        Rectangle {
-                            anchors.centerIn: parent; width: 60; height: 60; radius: 30; color: Theme.signal; clip: true
-                            Image {
-                                visible: Boolean(MprisService.art(root.arcWin.player?.trackArtUrl))
-                                anchors.fill: parent
-                                source: MprisService.art(root.arcWin.player?.trackArtUrl)
-                                sourceSize: Qt.size(120, 120)
-                                fillMode: Image.PreserveAspectCrop; asynchronous: true
-                            }
+                        MediaArtwork {
+                            anchors.centerIn: parent; width: 60; height: 60; record: true
+                            source: MprisService.art(root.arcWin.player?.trackArtUrl)
                         }
                         Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: Theme.base }
                         Rectangle { x: 66; y: 4; width: 3.5; height: 12; color: Theme.signal }

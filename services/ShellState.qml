@@ -131,18 +131,12 @@ Singleton {
     }
     readonly property real bottomBarReservedHeight: {
         const b = bar("bottom")
-        const mode = b.mode || "off"
-        if (b.enabled === false || mode === "off") return 0
-        if (mode === "ruler") return Math.round(Number(b.height) > 0 ? Math.min(28, Number(b.height)) : 22)
-        const sh = mode === "dock" ? "full" : mode === "notched" ? "notch" : (b.shape || "islands")
-        const att = barInFrame("bottom") ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
-        const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
-        const botG = att === "flush" ? 0 : gap
-        const defH = mode === "dock" ? 36 : 32
-        const h = Number(b.height) >= 24 ? Number(b.height) : defH
-        const nd = (att !== "center-flush" && sh === "notch" && b.notches)
-                 ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
-        return Math.round(botG + h + nd + floatRim("bottom"))
+        const metrics = BarGeometry.metrics(b, true, {}, barInFrame("bottom"))
+        if (!metrics.active) return 0
+        if (metrics.ruler) return frameModeOf("bottom") === "fused" ? bezelRimBottom : metrics.height
+        const inset = metrics.attach === "flush" ? 0 : metrics.inset
+        const depth = barNotches("bottom").reduce((max, notch) => Math.max(max, notch.depth), 0)
+        return Math.round(inset + metrics.height + depth + floatRim("bottom"))
     }
     // ── public API ──────────────────────────────────────────────────────────────────────────────────
     function resolve(barId, moduleKey, key) {
@@ -172,6 +166,7 @@ Singleton {
         }
         if (value === undefined) delete o[parts[parts.length - 1]]
         else o[parts[parts.length - 1]] = value
+        if (file === "layout") H.stripRetiredMedia(obj)
         root[file] = obj
         scheduleSave(file); return ""
     }
@@ -322,7 +317,7 @@ Singleton {
     StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
     StateFile { id: radialFile;   name: "radial";   onLoaded: root.radial = root.parse(this, root.defaultRadial);     onLoadFailed: root.radial = root.defaultRadial }
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
-    StateFile { id: layoutFile;   name: "layout";   onLoaded: { root.layout = root.parse(this, root.defaultLayout); root.loaded = true } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
+    StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.stripRetiredMedia(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
     FileView {
         id: presetFile
@@ -338,7 +333,7 @@ Singleton {
                     if (keep) g.bezel = keep   // KEEP BEZEL ON PRESET LOAD
                     root.geometry = g; root.scheduleSave("geometry")
                 }
-                if (p.layout)   { root.layout = root.merge(root.defaultLayout, p.layout);       root.scheduleSave("layout") }
+                if (p.layout)   { const next = root.merge(root.defaultLayout, p.layout); H.stripRetiredMedia(next); root.layout = next; root.scheduleSave("layout") }
                 if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
                 if (p.hud)      { root.hud = root.merge(root.defaultHud, p.hud);                root.scheduleSave("hud") }
                 if (p.decals)   { root.decals = root.merge(root.defaultDecals, p.decals);       root.scheduleSave("decals") }

@@ -42,7 +42,6 @@
         ],
         "right": [
           "tray",
-          "media",
           "cpumeter",
           "memmeter",
           "volume",
@@ -55,11 +54,6 @@
         "height": 26,
         "exclusiveZone": true,
         "conceptStyle": "instrument-ruler"
-      }
-    },
-    "moduleOverrides": {
-      "top.right.media": {
-        "mediaLayout": "ring"
       }
     }
   }

@@ -27,14 +27,19 @@ Singleton {
 
     onPlayersChanged: if (selectedPlayer && !players.some(player => player.dbusName === selectedPlayer)) selectedPlayer = ""
 
+    function artworkUrl(value) {
+        const source = String(value || "").trim()
+        return /^(?:file:\/\/(?:localhost)?\/[^?#]+|https?:\/\/[^/?#\s]+(?:[/?#].*)?)$/i.test(source) ? source : ""
+    }
+
     // Artwork guard: a player can advertise an art file it never wrote (mpd-mpris does), and every Image bound to it
     // then logs "Cannot open". Each advertised file: URL is checked once with a quiet FileView; art() hands an Image
-    // the URL only when the file exists (other schemes pass through), so missing art shows the no-art state silently.
+    // the URL only when the file exists (web URLs pass through), so missing art shows the no-art state silently.
     property var artOk: ({})
     function setArt(u, ok) { const m = Object.assign({}, artOk); m[u] = ok; artOk = m }
-    function art(raw) { const u = String(raw || "").trim(); return u.indexOf("file:") === 0 ? (artOk[u] === true ? u : "") : u }
+    function art(raw) { const u = artworkUrl(raw); return u.indexOf("file:") === 0 ? (artOk[u] === true ? u : "") : u }
     Instantiator {
-        model: { const s = []; for (const p of media.players) { const u = String(p?.trackArtUrl || "").trim(); if (u.indexOf("file:") === 0 && s.indexOf(u) < 0) s.push(u) } return s }
+        model: { const s = []; for (const p of media.players) { const u = media.artworkUrl(p?.trackArtUrl); if (u.indexOf("file:") === 0 && s.indexOf(u) < 0) s.push(u) } return s }
         delegate: FileView {
             required property string modelData
             path: decodeURIComponent(modelData.replace(/^file:\/\/(?:localhost)?/, ""))

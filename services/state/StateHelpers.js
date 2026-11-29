@@ -24,3 +24,29 @@ function merge(base, over) {
     }
     return out
 }
+
+// Old presets and copied setups can still contain the retired bar Media module.
+function stripRetiredMedia(layout) {
+    let changed = false
+    function filter(owner, key) {
+        const values = owner?.[key]
+        if (!Array.isArray(values) || !values.includes("media")) return
+        owner[key] = values.filter(value => value !== "media")
+        changed = true
+    }
+    for (const bar of Object.values(layout.bars || {})) {
+        for (const key of ["left", "center", "right", "unused"]) filter(bar, key)
+        for (const bay of Array.isArray(bar?.notches) ? bar.notches : []) filter(bay, "modules")
+        filter(bar?.notchMotion, "modules")
+    }
+    const overrides = layout.moduleOverrides || {}
+    for (const key of Object.keys(overrides)) {
+        if (key.endsWith(".media")) {
+            delete overrides[key]
+            changed = true
+        } else {
+            filter(overrides[key], "modules")
+        }
+    }
+    return changed
+}

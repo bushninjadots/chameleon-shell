@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../media"
 import qs.services
 import "../../components/radial/polarMath.mjs" as PM
 import "../../components/radial/polarMotion.mjs" as PMot
@@ -215,20 +216,12 @@ Item {
                 width: Math.round(154 * overlay.root.apertureEased * overlay.root.dialScale)
                 height: Math.round(154 * overlay.root.apertureEased * overlay.root.dialScale)
 
-                Rectangle {
-                    visible: !overlay.root.searchActive && overlay.root.activeMode === "music" && Boolean(MprisService.art(overlay.root.player?.trackArtUrl))
+                MediaArtwork {
+                    visible: !overlay.root.searchActive && overlay.root.activeMode === "music"
                     anchors.fill: parent
                     anchors.margins: 2
-                    radius: width * 0.5
-                    color: Theme.base
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: MprisService.art(overlay.root.player?.trackArtUrl)
-                        sourceSize: Qt.size(160, 160)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
+                    record: true
+                    source: MprisService.art(overlay.root.player?.trackArtUrl)
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
