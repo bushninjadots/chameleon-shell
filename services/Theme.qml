@@ -77,6 +77,9 @@ Singleton {
                                         : hudContrast === "auto" ? Math.max(0, Math.min(0.68, (bgLuma - 0.28) * 1.45))
                                         : 0.0
     readonly property color hudScrim: Qt.rgba(base.r, base.g, base.b, hudScrimAlpha)
+    // legibility floor for translucent fills that carry text (glass, wireframe islands): same ramp as the HUD scrim,
+    // so 0 on dark wallpapers (fills unchanged) and ~0.72 on near-white ones, keeping bar text >= 4.5:1
+    readonly property real glassFloor: Math.min(0.85, hudScrimAlpha * 1.06)
     readonly property color hudText: darkInk ? base : text
     readonly property color hudTextSecondary: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.78)
                                             : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.85)
@@ -91,7 +94,7 @@ Singleton {
     // panel fill for a fill mode + opacity
     function fill(mode, opacity) {
         if (mode === "none") return "transparent"
-        const a = mode === "glass" ? Math.min(opacity, 0.85) : opacity
+        const a = mode === "glass" ? Math.max(Math.min(opacity, 0.85), glassFloor) : opacity
         return Qt.rgba(base.r, base.g, base.b, a)
     }
 

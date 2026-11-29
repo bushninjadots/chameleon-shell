@@ -52,10 +52,10 @@ Item {
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
     // base under its body, so labels never sit straight on a bright wallpaper. 0 = truly empty (frames, tabs).
     property real textFloor: 0
-    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, textFloor)
+    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(textFloor, Theme.glassFloor))
         : fillMode === "tinted"
         ? Qt.rgba(Theme.base.r * 0.86 + resolvedAccent.r * 0.14, Theme.base.g * 0.86 + resolvedAccent.g * 0.14, Theme.base.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
-        : fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(panelOpacity, 0.55))
+        : fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.55), Theme.glassFloor))
         : Theme.fill(fillMode, panelOpacity)
     property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.hairline) : Theme.hairline
     property color bracketColor: borderColorName ? Theme.namedColor(borderColorName, resolvedAccent) : resolvedAccent
