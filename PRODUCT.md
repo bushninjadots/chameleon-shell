@@ -17,11 +17,8 @@ Chameleon Shell is a parametric Wayland desktop shell for Hyprland built in Qt6/
 ## Positioning
 One parametric geometry engine renders every look from the same modules: the same bar becomes islands, pill, notch, dock, frameless or part of a unibody screen bezel, and density moves from whisper-minimal to full cockpit HUD, live, with a 10-second auto-revert safety net. Other shells ship a fixed layout with themes on top; here the shape itself is the setting.
 
-## Target User & Operating Context
-- **User:** Keyboard-driven Linux / Hyprland power user who values sharp hardware aesthetics, low idle resource consumption, and instant runtime customization.
-- **Primary Surface Mode (`Operate`):** Scanability, semantic state clarity, keyboard accessibility, and zero idle CPU/GPU burn take precedence over decorative chrome.
-
 ## Operating Context
+- **Primary surface mode is `Operate`:** scanability, semantic state clarity, keyboard accessibility and zero idle CPU/GPU burn take precedence over decorative chrome.
 - Daily driver on Hyprland 0.57 (Lua config supported), Quickshell 0.3.2, Arch-based (CachyOS), Matugen colours from the current wallpaper (`awww`).
 - **Supervising coding agents is a core use.** The author runs several agents at once (Claude Code, Antigravity, Codex, opencode) in Herdr (`herdr-app`, `hc`), coordinated through Concord. The shell should make it obvious which agent needs an answer and get you there in one action (the Herdr monitor module).
 - The repo itself is built by several agents working in parallel; `AGENTS.md` and `ARCHITECTURE.md` are binding for all of them, and work is claimed in Concord before editing.
@@ -41,17 +38,17 @@ One parametric geometry engine renders every look from the same modules: the sam
 - **Strict Semantic Separation:** `Theme.signal` (`#FF4D29`) indicates focus/selection; `Theme.nominal` (`#B8FF2C`) indicates healthy/active state; `Theme.warning` (`#FFB800` + stripes + `[!]`) is reserved exclusively for faults.
 
 ## Capabilities and Constraints
-- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Nine presets.
+- Bar shapes: `islands`, `pill`, `notch`, `full` (dock), `frameless`, plus the unibody bezel; bottom bar modes include the 22px ruler. Eleven presets (including `concept-clean` and `concept-telemetry`).
+- Frame modes inside the bezel: each bar sits `fused`, as `tabs` or `floating`, and each island can attach to the frame on its own (CHAM-27).
+- The bar media module has four display layouts, picked per module in the editor: `rotor` (default), `wave`, `ring`, `deck`.
 - Code rules live in `ARCHITECTURE.md`: file size ceilings, no `sh -c` (argument arrays only), all colour and type from `services/Theme.qml`, GPU-first static geometry (`QtQuick.Shapes`), `Canvas` only for live visualisers and the radial dial.
 - External tools are optional and must degrade gracefully when missing (`nmcli`, `bluetoothctl`, `cava`, `brightnessctl`, `matugen`, `herdr-app`, `hc`). Quickshell may start without `~/.local/bin` on `PATH`; launch user-installed tools PATH-safely.
-- **Open decision:** how bars sit inside the bezel frame (fused / tabs / floating per bar, attach per island) — proposed in Figma page `09_Frame_Bar_Modes`, not yet approved or built.
-
 ## Brand Commitments
 - Name: **Chameleon Shell**. Voice in the UI: terse hardware-telemetry labels (`NET // OK`, `SYS.CFG`, `[!]` for faults), uppercase tabular readouts.
 - Binding visual rules already recorded in `DESIGN.md` and `AGENTS.md` (JetBrains Mono, semantic accents, compact spec). This file does not restate them.
 
 ## Evidence on Hand
-- Figma source of truth: `https://www.figma.com/design/Vn3xVuZ1d6G5dm8tIXlInP` (pages 01–04 original design, 05 tokens, 06 live components, 07 live screens, 08 Herdr monitor, 09 frame modes proposal); local copy `design/chameleon.fig`, layer tree `design/figma-layer-tree.txt`.
+- Figma source of truth: `https://www.figma.com/design/Vn3xVuZ1d6G5dm8tIXlInP` (pages 01–04 original design, 05 tokens, 06 live components, 07 live screens, 08 Herdr monitor, 09 frame modes, now built); local copy `design/chameleon.fig`, layer tree `design/figma-layer-tree.txt`.
 - Rendered references: `design/screens/` (6-step flow slices, module renders); concept mood board `design/concepts/` (inspiration only, not spec).
 - Presets: `presets/*.json` (9). Real usage only — there are no users, testimonials, metrics or benchmarks yet; do not invent any.
 
