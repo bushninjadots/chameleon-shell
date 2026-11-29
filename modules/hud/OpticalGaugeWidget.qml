@@ -6,7 +6,8 @@ import qs.services
 // OpticalGaugeWidget — HUD.04 // TELEMETRY_SCALE (frame id: optical_gauge, <= 240x150 in HudFrame).
 // Ported from geo-odradek left_vernier.wgsl (3-band vertical architectural micrometer + graduated ticks)
 // and odradek_hud.wgsl (6-blade mechanical aperture reticle), paired with a live 36s CPU/NET oscilloscope.
-// Pure Canvas using Theme tokens only (no WGSL at runtime). Holds SystemStats.users only while active.
+// Static marks (calibration field, separators, ticks, grid, outline) are Shapes/Repeaters in VernierMarks / ScopeMarks;
+// the two Canvases paint only live values. Theme tokens only. Holds SystemStats.users only while active.
 Item {
     id: root
 
@@ -99,7 +100,7 @@ Item {
             Item {
                 implicitWidth: 24
                 implicitHeight: 72
-
+                VernierMarks { anchors.fill: parent; stack: "under"; accentColor: root.accentColor }
                 Canvas {
                     id: vernierCanvas
                     anchors.fill: parent
@@ -115,10 +116,6 @@ Item {
                         const bat = root.battPct
                         const net = root.netNorm
                         const needleVal = root.combinedLoad
-
-                        // Chassis base
-                        ctx.fillStyle = Theme.base
-                        ctx.fillRect(0, 0, w, h)
 
                         // Helper to draw segmented micrometer vertical column filling upward
                         function drawSegCol(x, yTop, yBot, colW, val, fillColor, segStep) {
@@ -143,14 +140,8 @@ Item {
                         ctx.beginPath(); ctx.moveTo(2, memY); ctx.lineTo(13, memY); ctx.stroke()
                         ctx.globalAlpha = 1.0
 
-                        // Band 2: Middle [0.36..0.64] — vernier calibration field + active 2px load needle
+                        // Band 2: Middle [0.36..0.64] — active 2px load needle over the static calibration field
                         const b2Top = Math.round(h * 0.36), b2Bot = Math.round(h * 0.64)
-                        for (let py = b2Bot - 2; py >= b2Top; py -= 3) {
-                            ctx.fillStyle = Theme.elevated
-                            ctx.globalAlpha = 0.45
-                            ctx.fillRect(3, Math.round(py), 9, 2)
-                        }
-                        ctx.globalAlpha = 1.0
                         const needleY = Math.round(b2Bot - needleVal * (b2Bot - b2Top))
                         ctx.fillStyle = root.accentColor
                         ctx.fillRect(2, needleY - 1, 13, 2)
@@ -161,37 +152,9 @@ Item {
                         const b3Top = Math.round(h * 0.69), b3Bot = Math.round(h * 0.97)
                         drawSegCol(3, b3Top, b3Bot, 4, bat, bat < 0.15 ? Theme.warning : Theme.nominal, 3)
                         drawSegCol(8, b3Top, b3Bot, 4, net, Theme.nominal, 3)
-
-                        // Band separator hairlines at 33.5% and 66.5%
-                        ctx.strokeStyle = root.accentColor
-                        ctx.globalAlpha = 0.7
-                        ctx.lineWidth = 1
-                        const sep1 = Math.round(h * 0.335) + 0.5
-                        const sep2 = Math.round(h * 0.665) + 0.5
-                        ctx.beginPath()
-                        ctx.moveTo(2, sep1); ctx.lineTo(w - 2, sep1)
-                        ctx.moveTo(2, sep2); ctx.lineTo(w - 2, sep2)
-                        ctx.stroke()
-                        ctx.globalAlpha = 1.0
-
-                        // Graduated 1px micrometer ticks along right edge (x = 15..23)
-                        for (let y = 2; y < h - 1; y += 4) {
-                            const major = (y % 20 === 2)
-                            ctx.strokeStyle = major ? Theme.textSecondary : Theme.hairline
-                            ctx.globalAlpha = major ? 0.85 : 0.7
-                            ctx.beginPath()
-                            ctx.moveTo(w - (major ? 8 : 4), y + 0.5)
-                            ctx.lineTo(w - 1, y + 0.5)
-                            ctx.stroke()
-                        }
-                        ctx.globalAlpha = 1.0
-
-                        // 1px chassis outline
-                        ctx.strokeStyle = Theme.hairline
-                        ctx.lineWidth = 1
-                        ctx.strokeRect(0.5, 0.5, w - 1, h - 1)
                     }
                 }
+                VernierMarks { anchors.fill: parent; stack: "over"; accentColor: root.accentColor }
             }
 
             // ── Right: Oscilloscope Trace + Odradek 6-Blade Aperture Reticle (odradek_hud.wgsl) ────
@@ -206,6 +169,7 @@ Item {
                     border.color: Theme.hairline
                 }
 
+                ScopeMarks { anchors.fill: parent; anchors.margins: 3 }
                 Canvas {
                     id: scopeCanvas
                     anchors.fill: parent
@@ -216,29 +180,6 @@ Item {
                         const w = Math.round(width)
                         const h = Math.round(height)
                         if (w <= 0 || h <= 0) return
-
-                        // Subtle oscilloscope calibration grid
-                        ctx.strokeStyle = Theme.hairline
-                        ctx.globalAlpha = 0.28
-                        ctx.lineWidth = 1
-                        for (let g = 1; g < 4; g++) {
-                            const y = Math.round((h * g) / 4) + 0.5
-                            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke()
-                        }
-                        for (let gx = 1; gx < 6; gx++) {
-                            const x = Math.round((w * gx) / 6) + 0.5
-                            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke()
-                        }
-                        ctx.globalAlpha = 1.0
-
-                        // Right-edge graduated vernier reference ticks inside scope
-                        ctx.strokeStyle = Theme.hairline
-                        ctx.globalAlpha = 0.55
-                        for (let ty = 4; ty < h; ty += 8) {
-                            const len = (ty % 16 === 4) ? 5 : 2.5
-                            ctx.beginPath(); ctx.moveTo(w - len, ty + 0.5); ctx.lineTo(w, ty + 0.5); ctx.stroke()
-                        }
-                        ctx.globalAlpha = 1.0
 
                         function drawSeries(arr, strokeCol, lw) {
                             if (!arr || arr.length < 2) return

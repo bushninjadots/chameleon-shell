@@ -147,9 +147,9 @@ Item {
     LinearGradient {
         id: sheen
         x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + Math.min(root.bodyHeight, 60)
-        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.09) }
-        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.025) }
-        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+        GradientStop { position: 0; color: Theme.glassSheenTop }
+        GradientStop { position: 0.5; color: Theme.glassSheenMid }
+        GradientStop { position: 1; color: Theme.glassSheenEdge }
     }
 
     // brackets: parametric corner clamps following borderSize, chamfer, chamferAngle, and bracketColor
