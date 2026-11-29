@@ -1,0 +1,8 @@
+{ "group": "CHAMELEON // IPC", "items": [
+  { "name": "smoke test", "blurb": "Open every surface; fail on any warning. Restarts the shell.", "run": "~/.config/quickshell/chameleon/tools/smoke.sh", "bin": "~" },
+  { "name": "shell log", "blurb": "Last 40 lines of the shell's journal.", "run": "journalctl --user -u chameleon.service -n 40 --no-pager" },
+  { "name": "restart shell", "blurb": "Restart chameleon.service.", "run": "systemctl --user restart chameleon.service" },
+  { "name": "geometry check", "blurb": "Node test of the bar cutout geometry.", "run": "node ~/.config/quickshell/chameleon/tools/geometry-check.mjs" },
+  { "name": "deck check", "blurb": "Node test of the deck ranking.", "run": "node ~/.config/quickshell/chameleon/tools/deck-check.mjs" },
+  { "name": "matugen image", "blurb": "Regenerate the theme from a wallpaper.", "run": "matugen image <file>" }
+]}

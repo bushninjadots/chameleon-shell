@@ -1,0 +1,16 @@
+{ "group": "GIT & GH", "items": [
+  { "name": "git log --graph", "blurb": "One-line graph of every branch, newest first.", "run": "git log --graph --oneline --all -n <count>",
+    "anatomy": [["git", "the program"], ["log", "list commits"], ["--graph", "draw branch lines"], ["--oneline", "hash + subject only"], ["--all", "every branch, not just HEAD"], ["-n <count>", "stop after N commits"]] },
+  { "name": "git status -sb", "blurb": "Short status with the branch and its upstream.", "run": "git status -sb",
+    "anatomy": [["git", "the program"], ["status", "what changed"], ["-s", "short form"], ["-b", "show branch + ahead/behind"]] },
+  { "name": "git diff --stat", "blurb": "Which files changed and by how much.", "run": "git diff --stat" },
+  { "name": "git switch -c", "blurb": "Create a branch and move onto it.", "run": "git switch -c <branch>",
+    "anatomy": [["git", "the program"], ["switch", "change branch"], ["-c <branch>", "create it first"]] },
+  { "name": "git stash push -m", "blurb": "Put uncommitted work aside with a label.", "run": "git stash push -m <label>" },
+  { "name": "git commit --amend --no-edit", "blurb": "Fold staged changes into the last commit.", "run": "git commit --amend --no-edit" },
+  { "name": "git reflog", "blurb": "Every place HEAD has been; how to find lost commits.", "run": "git reflog -n 30" },
+  { "name": "gh pr checkout", "blurb": "Check out a pull request by number.", "run": "gh pr checkout <number>" },
+  { "name": "gh pr status", "blurb": "Your PRs, reviews asked of you, CI state.", "run": "gh pr status" },
+  { "name": "gh run watch", "blurb": "Follow the latest CI run live.", "run": "gh run watch", "tui": true },
+  { "name": "lazygit", "blurb": "Terminal UI for git.", "run": "lazygit", "tui": true }
+]}

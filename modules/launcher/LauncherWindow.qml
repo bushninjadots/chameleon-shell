@@ -38,8 +38,8 @@ PanelWindow {
         frameStyle: win.launcher.cockpit ? "cockpit" : "hairline"
         showFooter: true
         footerText: win.launcher.clipMode
-                  ? (win.launcher.results.length + " ITEMS  ·  ⏎ COPY  ·  DEL REMOVE  ·  ESC")
-                  : (win.launcher.results.length + " APPS  ·  ↑↓ NAV  ·  ⏎ RUN  ·  ESC")
+                  ? (win.launcher.results.length + " ITEMS  ·  ENTER COPY  ·  DEL REMOVE  ·  ESC")
+                  : (win.launcher.results.length + " APPS  ·  UP/DOWN NAV  ·  ENTER RUN  ·  ESC")
 
         ColumnLayout {
             width: frame.width - frame.padding * 2
@@ -96,7 +96,8 @@ PanelWindow {
                                 else Ui.launcherOpen = false
                             }
                             Keys.onPressed: (e) => {
-                                if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { win.launcher.moveSelection(1); e.accepted = true }
+                                if ((e.modifiers & Qt.AltModifier) && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) { win.launcher.smart(e.key - Qt.Key_0); e.accepted = true }
+                                else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { win.launcher.moveSelection(1); e.accepted = true }
                                 else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { win.launcher.moveSelection(-1); e.accepted = true }
                                 else if (win.launcher.clipMode && (e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Delete) { win.launcher.deleteClipAt(win.launcher.currentIndex); e.accepted = true }
                             }
@@ -123,6 +124,8 @@ PanelWindow {
                                 onClicked: { win.launcher.query = ""; searchInput.forceActiveFocus() }
                             }
                         }
+
+                        LauncherSmartActions { launcher: win.launcher; visible: !win.launcher.clipMode }
                     }
                 }
 
@@ -231,29 +234,29 @@ PanelWindow {
 
                             Rectangle {
                                 visible: !appImg.visible
-                                Layout.preferredWidth: 14; Layout.preferredHeight: 14
+                                Layout.preferredWidth: rowItem.modelData.smart ? 30 : 14; Layout.preferredHeight: 14
                                 color: Theme.elevated
                                 border.width: 1; border.color: Theme.hairline
                                 LauncherLabel {
                                     anchors.centerIn: parent
-                                    text: (rowItem.modelData.name || "?").charAt(0).toUpperCase()
-                                    color: Theme.muted
+                                    text: rowItem.modelData.smart ? rowItem.modelData.kind : (rowItem.modelData.name || "?").charAt(0).toUpperCase()
+                                    color: rowItem.modelData.kind === "WARN" ? Theme.warning : Theme.muted
                                     font.pixelSize: Theme.sizeXs
                                 }
                             }
 
                             LauncherLabel {
                                 text: rowItem.modelData.name || ""
-                                color: rowItem.selected ? Theme.text : Theme.textSecondary
+                                color: rowItem.modelData.kind === "WARN" ? Theme.warning : rowItem.selected ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.sizeSm
                                 font.weight: rowItem.selected ? Font.Bold : Font.Medium
                                 elide: Text.ElideRight
-                                Layout.maximumWidth: 200
+                                Layout.maximumWidth: rowItem.modelData.smart ? 380 : 200
                             }
 
                             LauncherLabel {
                                 Layout.fillWidth: true
-                                text: rowItem.modelData.sub || ""
+                                text: rowItem.modelData.smart ? "" : (rowItem.modelData.sub || "")
                                 color: Theme.muted
                                 font.pixelSize: Theme.sizeXs
                                 font.weight: Font.Medium
@@ -262,7 +265,7 @@ PanelWindow {
 
                             LauncherLabel {
                                 visible: rowItem.selected
-                                text: "⏎"
+                                text: "ENTER"
                                 color: Theme.signal
                                 font.pixelSize: Theme.sizeXs
                             }

@@ -2,15 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// CaptureToast — runs tools/screenshot.sh (region|window|screen) and displays a compact bottom-right
-// preview toast with thumbnail + OPEN / COPY PATH / EDIT actions (auto-dismisses after 6s, paused on hover).
-// Expose in shell.qml IPC as: `function capture(mode: string): void { captureToast.capture(mode) }`
+// CaptureToast — bottom-right result toast for CaptureService: screenshots (thumbnail, W×H, ANNOTATE · COPY ·
+// FOLDER · LENS · WEB LENS), finished recordings (OPEN · FOLDER · COPY PATH), Song ID results when the launcher
+// is closed, and amber errors (no recorder, capture failed). 6 s, paused while hovered.
+// shell.qml IPC keeps `capture(mode)`, which forwards to CaptureService.shot(mode).
 Scope {
     id: root
 
@@ -19,90 +19,44 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
-    readonly property string toolDir: Quickshell.shellDir + "/tools"
 
     property bool toastVisible: false
+    property string kind: "shot"             // shot | rec | song | error
     property string filePath: ""
-    property string statusText: "COPIED TO CLIPBOARD"
-    property bool isError: false
+    property string title: ""
+    property string detail: ""
     property int durationMs: 6000
     property real remainingMs: durationMs
 
-    function capture(mode) {
-        const m = (mode && String(mode).trim()) ? String(mode).trim() : "region"
-        if (captureProc.running) return
-        captureProc.command = [Quickshell.shellDir + "/tools/screenshot.sh", m]
-        captureProc.running = true
+    function capture(mode) { CaptureService.shot(mode || "region", 0) }
+    function show(k, path, t, d, ms) {
+        kind = k; filePath = path || ""; title = t; detail = d || ""
+        durationMs = ms || 6000; remainingMs = durationMs; toastVisible = true
     }
+    function dismiss() { toastVisible = false }
+    function folderOf(p) { return p.replace(/\/[^\/]*$/, "") }
 
-    function showFile(path) {
-        if (!path) return
-        root.filePath = path
-        root.isError = false
-        root.statusText = "COPIED TO CLIPBOARD"
-        root.remainingMs = root.durationMs
-        root.toastVisible = true
-    }
-
-    function showError(msg) {
-        root.filePath = ""
-        root.isError = true
-        root.statusText = msg || "CAPTURE FAILED"
-        root.remainingMs = 4000
-        root.toastVisible = true
-    }
-
-    function dismiss() {
-        root.toastVisible = false
-    }
-
-    function openImage() {
-        if (!root.filePath) return
-        Quickshell.execDetached(["xdg-open", root.filePath])
-        dismiss()
-    }
-
-    function copyPath() {
-        if (!root.filePath) return
-        Quickshell.execDetached(["wl-copy", "--", root.filePath])
-        root.statusText = "PATH COPIED"
-        root.remainingMs = root.durationMs
-    }
-
-    function editImage() {
-        if (!root.filePath) return
-        const out = root.filePath.replace(/\.png$/, "-edit.png")
-        Quickshell.execDetached([root.toolDir + "/edit-capture.sh", root.filePath, out])
-        dismiss()
-    }
-
-    Process {
-        id: captureProc
-        property string _out: ""
-        property string _err: ""
-        stdout: StdioCollector { onStreamFinished: captureProc._out = text.trim() }
-        stderr: StdioCollector { onStreamFinished: captureProc._err = text.trim() }
-        onExited: (code) => {
-            const path = captureProc._out
-            const err = captureProc._err
-            captureProc._out = ""
-            captureProc._err = ""
-            if (code === 0 && path.length > 0) {
-                root.showFile(path)
-            } else if (code !== 1 && err.length > 0) {
-                // Exit code 1 = user cancelled slurp; stay quiet. Show amber alert only on real errors.
-                root.showError(err)
-            }
-        }
+    Connections {
+        target: CaptureService
+        function onSaved(k, path) { root.show(k, path, k === "rec" ? qsTr("RECORDING SAVED") : qsTr("COPIED TO CLIPBOARD")) }
+        function onFailed(message) { root.show("error", "", message, "", 4500) }
+        function onSong(title, artist) { if (!Ui.launcherOpen) root.show("song", "", title, artist) }
     }
 
     component Label: Text {
         color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold
-        font.letterSpacing: 0.4
+        font.family: Theme.font; font.features: Theme.fontFeatures
+        font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.4
+    }
+    component Act: Rectangle {
+        id: act
+        property string text: ""
+        signal hit()
+        width: actT.implicitWidth + 10; height: 18
+        color: actM.containsMouse ? Theme.signal : Theme.base
+        border.width: 1; border.color: actM.containsMouse ? Theme.signal : Theme.hairline
+        Label { id: actT; anchors.centerIn: parent; text: act.text; color: actM.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
+        MouseArea { id: actM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: act.text; onClicked: act.hit() }
     }
 
     PanelWindow {
@@ -111,7 +65,7 @@ Scope {
         screen: root.screenNow
         anchors { bottom: true; right: true }
         margins { bottom: ShellState.bottomBarReservedHeight + 18; right: 16 }
-        implicitWidth: 340
+        implicitWidth: 360
         implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
         exclusiveZone: 0
         color: "transparent"
@@ -120,150 +74,87 @@ Scope {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Timer {
-            interval: 50
-            repeat: true
+            interval: 100; repeat: true
             running: win.visible && !hov.hovered
-            onTriggered: {
-                root.remainingMs -= 50
-                if (root.remainingMs <= 0) root.dismiss()
-            }
+            onTriggered: { root.remainingMs -= 100; if (root.remainingMs <= 0) root.dismiss() }
         }
 
         HudFrame {
             id: frame
             width: win.implicitWidth
-            tagText: root.isError ? "CAPTURE // ERROR" : "CAPTURE // SAVED"
-            frameStyle: root.cockpit || root.isError ? "cockpit" : "hairline"
-            isAlert: root.isError
-            showFooter: false
+            tagText: root.kind === "error" ? "CAPTURE // ERROR" : root.kind === "rec" ? "CAPTURE // REC" : root.kind === "song" ? "SONG // ID" : "CAPTURE // SAVED"
+            frameStyle: root.cockpit || root.kind === "error" ? "cockpit" : "hairline"
+            isAlert: root.kind === "error"
 
             Item {
                 width: frame.width - frame.padding * 2
-                height: mainCol.implicitHeight
-
+                height: col.implicitHeight
                 HoverHandler { id: hov }
 
                 ColumnLayout {
-                    id: mainCol
+                    id: col
                     width: parent.width
                     spacing: 6
-
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-
-                        // Thumbnail preview
                         Rectangle {
-                            visible: root.filePath.length > 0 && !root.isError
-                            implicitWidth: 108
-                            implicitHeight: 68
-                            color: Theme.base
-                            border.width: 1
-                            border.color: Theme.hairline
-
+                            visible: root.kind === "shot" && root.filePath.length > 0
+                            implicitWidth: 108; implicitHeight: 68
+                            color: Theme.base; border.width: 1; border.color: Theme.hairline
                             Image {
                                 id: thumb
-                                anchors.fill: parent
-                                anchors.margins: 2
-                                source: root.filePath ? ("file://" + root.filePath) : ""
+                                anchors.fill: parent; anchors.margins: 2
+                                source: root.kind === "shot" && root.filePath ? "file://" + root.filePath : ""
+                                sourceSize: Qt.size(216, 136)
                                 fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                                smooth: true
-                                cache: false
+                                asynchronous: true; cache: false
                             }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openImage()
-                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Open image")
+                                          onClicked: { Quickshell.execDetached(["xdg-open", root.filePath]); root.dismiss() } }
                         }
-
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 3
-
                             RowLayout {
                                 Layout.fillWidth: true
                                 Label {
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    text: root.statusText
-                                    color: root.isError ? Theme.warning : Theme.nominal
-                                    font.pixelSize: Theme.sizeSm
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                    text: root.kind === "error" ? "[!] " + root.title : root.title
+                                    color: root.kind === "error" ? Theme.warning : root.kind === "song" ? Theme.text : Theme.nominal
+                                    font.pixelSize: root.kind === "song" ? Theme.sizeMd : Theme.sizeSm
                                 }
                                 Label {
-                                    text: "✕"
-                                    color: Theme.muted
-                                    font.pixelSize: Theme.sizeXs
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        anchors.margins: -4
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.dismiss()
-                                    }
+                                    text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: root.dismiss() }
                                 }
                             }
-
                             Label {
-                                visible: root.filePath.length > 0
-                                Layout.fillWidth: true
-                                elide: Text.ElideMiddle
-                                text: root.filePath.replace(/^.*\//, "")
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.sizeXs
-                                font.weight: Font.Medium
+                                visible: text.length > 0
+                                Layout.fillWidth: true; elide: Text.ElideMiddle
+                                text: root.kind === "song" ? root.detail : root.filePath.replace(/^.*\//, "")
+                                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                             }
-
-                            Label {
-                                visible: thumb.status === Image.Ready
-                                text: "PNG  ·  " + thumb.sourceSize.width + "×" + thumb.sourceSize.height
-                                color: Theme.muted
-                                font.pixelSize: Theme.sizeXs
-                                font.weight: Font.Medium
-                            }
-
                             Item { Layout.fillHeight: true }
-
-                            // Action buttons
-                            Row {
-                                visible: !root.isError && root.filePath.length > 0
+                            Flow {
+                                Layout.fillWidth: true
                                 spacing: 4
-
-                                Rectangle {
-                                    width: openLbl.implicitWidth + 10
-                                    height: 18
-                                    color: openMouse.containsMouse ? Theme.signal : Theme.base
-                                    border.width: 1
-                                    border.color: openMouse.containsMouse ? Theme.signal : Theme.hairline
-                                    Label { id: openLbl; anchors.centerIn: parent; text: "OPEN"; color: openMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
-                                    MouseArea { id: openMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openImage() }
-                                }
-
-                                Rectangle {
-                                    width: copyLbl.implicitWidth + 10
-                                    height: 18
-                                    color: copyMouse.containsMouse ? Theme.signal : Theme.base
-                                    border.width: 1
-                                    border.color: copyMouse.containsMouse ? Theme.signal : Theme.hairline
-                                    Label { id: copyLbl; anchors.centerIn: parent; text: "COPY PATH"; color: copyMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
-                                    MouseArea { id: copyMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.copyPath() }
-                                }
-
-                                Rectangle {
-                                    width: editLbl.implicitWidth + 10
-                                    height: 18
-                                    color: editMouse.containsMouse ? Theme.signal : Theme.base
-                                    border.width: 1
-                                    border.color: editMouse.containsMouse ? Theme.signal : Theme.hairline
-                                    Label { id: editLbl; anchors.centerIn: parent; text: "EDIT"; color: editMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
-                                    MouseArea { id: editMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.editImage() }
-                                }
+                                visible: root.kind !== "error"
+                                Act { visible: root.kind === "shot"; text: "ANNOTATE"
+                                      onHit: { Quickshell.execDetached([Quickshell.shellDir + "/tools/edit-capture.sh", root.filePath, root.filePath.replace(/\.png$/, "-edit.png")]); root.dismiss() } }
+                                Act { visible: root.kind === "rec"; text: "OPEN"; onHit: { Quickshell.execDetached(["xdg-open", root.filePath]); root.dismiss() } }
+                                Act { visible: root.kind !== "song"; text: root.kind === "shot" ? "COPY" : "COPY PATH"
+                                      onHit: { Quickshell.execDetached(["wl-copy", "--", root.filePath]); root.title = qsTr("PATH COPIED"); root.remainingMs = root.durationMs } }
+                                Act { visible: root.kind === "song"; text: "COPY"
+                                      onHit: { Quickshell.execDetached(["wl-copy", "--", root.title + (root.detail ? " — " + root.detail : "")]); root.dismiss() } }
+                                Act { visible: root.kind !== "song"; text: "FOLDER"; onHit: { Quickshell.execDetached(["xdg-open", root.folderOf(root.filePath)]); root.dismiss() } }
+                                Act { visible: root.kind === "shot" && CaptureService.hasLens; text: "LENS"
+                                      onHit: { root.dismiss(); Ui.launcherLensPending = true; CaptureService.lens(root.filePath) } }
+                                Act { visible: root.kind === "shot"; text: "WEB LENS"
+                                      onHit: { CaptureService.webLens(root.filePath); root.dismiss() } }
                             }
                         }
                     }
-
-                    // 1px countdown decay bar
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 1
@@ -271,7 +162,7 @@ Scope {
                         Rectangle {
                             width: Math.max(0, Math.round(parent.width * (root.remainingMs / root.durationMs)))
                             height: 1
-                            color: root.isError ? Theme.warning : Theme.signal
+                            color: root.kind === "error" ? Theme.warning : Theme.signal
                         }
                     }
                 }

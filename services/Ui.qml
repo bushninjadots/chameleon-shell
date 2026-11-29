@@ -13,10 +13,18 @@ Singleton {
     property bool mediaIslandOpen: false
     property var mediaAnchor: null
     property bool wallpaperOpen: false
-    property bool keysOpen: false
+    // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
+    property bool deckOpen: false
+    property string deckTab: "TOOLS"
+    property string deckQuery: ""
+    function openDeck(tab, query) {
+        if (deckOpen && deckTab === tab && !query) { deckOpen = false; return }
+        deckTab = tab || "TOOLS"; deckQuery = query || ""; deckOpen = true
+    }
     property bool notificationsOpen: false
     property bool launcherOpen: false
     property string launcherMode: "apps"        // apps | clip
+    property bool launcherLensPending: false    // reopen the launcher with Lens results when the read finishes
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false

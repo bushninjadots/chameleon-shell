@@ -332,6 +332,7 @@ PanelWindow {
         tray: "bar/TrayModule.qml",
         layout: "bar/LayoutModule.qml",
         herdr: "bar/HerdrModule.qml",
+        updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",
         expander: "bar/ExpanderModule.qml"
     })
     function resolveModuleSource(k) {

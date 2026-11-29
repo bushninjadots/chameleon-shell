@@ -1,0 +1,13 @@
+{ "group": "HYPR // WAYLAND", "items": [
+  { "name": "hyprctl clients", "blurb": "Every open window with class, title, workspace.", "run": "hyprctl clients" },
+  { "name": "hyprctl monitors", "blurb": "Outputs, modes, scale, focused monitor.", "run": "hyprctl monitors" },
+  { "name": "hyprctl binds", "blurb": "Raw keybind table (the KEYS tab reads this).", "run": "hyprctl binds" },
+  { "name": "hyprctl reload", "blurb": "Reload the Hyprland config.", "run": "hyprctl reload" },
+  { "name": "hyprctl dispatch", "blurb": "Run one dispatcher by hand.", "run": "hyprctl dispatch <dispatcher> <arg>" },
+  { "name": "hyprpicker -a", "blurb": "Pick a colour on screen, copied as hex.", "run": "hyprpicker -a" },
+  { "name": "grim + slurp", "blurb": "Region screenshot to a file.", "run": "grim -g \"$(slurp)\" <file>.png", "bin": "grim",
+    "anatomy": [["grim", "screenshot tool"], ["-g", "only this geometry"], ["$(slurp)", "drag to pick a region"], ["<file>.png", "where it goes"]] },
+  { "name": "satty", "blurb": "Annotate an image.", "run": "satty --filename <file>", "tui": false },
+  { "name": "wl-paste", "blurb": "Print the clipboard.", "run": "wl-paste" },
+  { "name": "wev", "blurb": "Show the key names Hyprland sees.", "run": "wev", "tui": true }
+]}

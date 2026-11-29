@@ -146,6 +146,7 @@ Scope {
             return matched.slice(0, 50)
         }
 
+        const smartRows = (!q ? CaptureService.rows : []).map(r => ({ smart: true, kind: r.kind, name: r.text, sub: r.kind, id: "", icon: "" }))
         const list = root.allEntries || []
         const scored = []
         for (let i = 0; i < list.length; i++) {
@@ -176,7 +177,7 @@ Scope {
             }
         }
         scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.name.localeCompare(b.name)))
-        return scored.slice(0, 40)
+        return smartRows.concat(scored.slice(0, 40))
     }
 
     onQueryChanged: currentIndex = 0
@@ -192,6 +193,7 @@ Scope {
     Connections {
         target: Ui
         function onLauncherOpenChanged() {
+            if (!Ui.launcherOpen) CaptureService.clearRows()
             if (Ui.launcherOpen) {
                 root.query = ""
                 root.currentIndex = 0
@@ -216,9 +218,35 @@ Scope {
         win.resultList.positionViewAtIndex(root.currentIndex, ListView.Contain)
     }
 
+    // Alt+1 shot · Alt+2 Lens · Alt+3 Song ID. Shot and Lens close the launcher first so it is not in the
+    // picture; Lens reopens it with the QR / OCR rows when the read finishes; Song ID listens in place.
+    function smart(n) {
+        if (root.clipMode) switchMode("apps")
+        if (n === 1) { Ui.launcherOpen = false; CaptureService.shot("region", 150) }
+        else if (n === 2) { Ui.launcherLensPending = true; CaptureService.lens(""); Ui.launcherOpen = false }
+        else if (n === 3) { root.query = ""; CaptureService.songId() }
+    }
+    Connections {
+        target: CaptureService
+        function onReadingChanged() {
+            if (CaptureService.reading || !Ui.launcherLensPending) return
+            Ui.launcherLensPending = false
+            if (CaptureService.rows.length) { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
+        }
+    }
+    // ENTER on a result row: URLs open, text is copied, WEB hands the capture to Lens in the browser
+    function useSmart(item) {
+        if (item.kind === "INFO" || item.kind === "WARN") return
+        Ui.launcherOpen = false
+        if (item.kind === "WEB") CaptureService.webLens(CaptureService.lastShot)
+        else if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached(["xdg-open", item.name])
+        else Quickshell.execDetached(["wl-copy", "--", item.name])
+    }
+
     function launchIndex(idx) {
         const item = root.results[idx]
         if (!item) return
+        if (item.smart) { useSmart(item); return }
         if (root.clipMode) {
             Ui.launcherOpen = false
             Quickshell.execDetached([root.toolDir + "/clip-action.sh", "copy", String(item.id)])

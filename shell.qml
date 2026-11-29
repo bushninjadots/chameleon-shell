@@ -6,12 +6,14 @@
 //   qs ipc -p … call chameleon get layout bars.top.shape
 //   qs ipc -p … call chameleon resetSafe                                  (panic recovery)
 //   qs ipc -p … call chameleon drawer | connections | mixer                (bar drawers on the focused screen)
+//   qs ipc -p … call chameleon deck TOOLS | keys                           (Command Deck, modules/deck)
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.services
 import qs.modules
+import qs.modules.deck
 import "services/state/StateValidator.js" as V
 
 ShellRoot {
@@ -96,7 +98,7 @@ ShellRoot {
     LiveBarEditor {}
     WallpaperSwitcher {}
     RadialHub {}
-    KeysPanel {}
+    CommandDeck {}
     Launcher {}
     PowerMenu {}
     PrivacyPanel {}
@@ -118,7 +120,17 @@ ShellRoot {
         function radial(): void { Ui.radialHold = false; Ui.radialOpen = !Ui.radialOpen }
         function radialHoldOpen(): void { Ui.radialHold = true; Ui.radialOpen = true }
         function radialHoldRelease(): void { if (Ui.radialOpen && Ui.radialHold) Ui.radialHoldRelease(); else { Ui.radialHold = false; Ui.radialOpen = false } }
-        function keys(): void { Ui.keysOpen = !Ui.keysOpen }
+        // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
+        function keys(): void { Ui.openDeck("KEYS", "") }
+        function deck(tab: string): void { Ui.openDeck(["KEYS", "TOOLS", "COMMANDS"].indexOf(tab) >= 0 ? tab : "TOOLS", "") }
+        // open the deck already filtered, e.g. `deckFind git` (a word; qs ipc splits arguments on commas)
+        function deckFind(query: string): void { Ui.openDeck("TOOLS", query) }
+        // capture suite: `record screen|region` toggles; `lens` reads a region; `songid` names what is playing
+        function record(mode: string): void { CaptureService.recordToggle(mode === "region" ? "region" : "screen") }
+        function lens(): void { Ui.launcherLensPending = true; CaptureService.lens("") }
+        function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
+        // pending updates: "repo=<n> aur=<n> ok=<0|1>" (checks only run while something shows them)
+        function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }
         function launcher(): void {
             if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false
             else { Ui.launcherMode = "apps"; Ui.launcherOpen = true }

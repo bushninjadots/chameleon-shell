@@ -160,7 +160,7 @@ Singleton {
         if (path === "animations.speed" && (cfg.animations || {}).enabled !== false) {
             const sp = Math.max(0.3, Math.min(2.0, Number(value) || 1.0))
             const dur = Math.max(1, Math.round(5 / sp))
-            if (lua) Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.animation, \"global\", true, " + dur + ", \"default\")"])
+            if (lua) Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.animation, { leaf = \"global\", enabled = true, speed = " + dur + ", bezier = \"default\" })"])
             else Quickshell.execDetached(["hyprctl", "keyword", "animation", "global, 1, " + dur + ", default"])
         }
         runtimeWriteTimer.restart()
@@ -356,7 +356,7 @@ Singleton {
         const sp = Number(an.speed) || 1.0
         if (Math.abs(sp - 1.0) > 0.04 && an.enabled !== false) {
             const dur = Math.max(1, Math.round(5 / Math.max(0.3, Math.min(2.0, sp))))
-            lines.push('pcall(hl.animation, "global", true, ' + dur + ', "default")')
+            lines.push('pcall(hl.animation, { leaf = "global", enabled = true, speed = ' + dur + ', bezier = "default" })')
         }
         const wl = h.workspaceLayouts || {}
         for (const ws in wl) {

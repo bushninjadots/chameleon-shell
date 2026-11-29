@@ -1,0 +1,182 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// CaptureService — screenshots, screen recording, Lens (local OCR + QR) and Song ID, shared by the capture
+// toast, the SHOT / REC bar modules, the deck's CAPTURE cartridge and the launcher's Alt+1/2/3 actions.
+// Tools: screenshot.sh, record.sh (gpu-screen-recorder), lens.sh (tesseract + zbarimg), song-id.sh (songrec).
+// Which tools exist is probed each time a consumer appears after none (users 0 → 1), so a tool installed
+// while the shell runs is picked up the next time the deck, launcher or a bar module shows it; the REC timer ticks only
+// while recording and shown. Nothing uploads: Web Lens copies the image and opens the page, you paste it.
+Singleton {
+    id: root
+
+    readonly property string toolDir: Quickshell.shellDir + "/tools"
+    property int users: 0
+    property bool probed: false
+    property bool hasRecorder: false
+    property bool hasSongrec: false
+    property bool hasLens: true
+    property bool hasOcr: true
+    property bool recording: false
+    property double recStart: 0              // epoch seconds
+    property string recFile: ""
+    property int elapsed: 0                  // seconds, while recording and shown
+    property bool listening: false           // Song ID in progress
+    property bool reading: false             // Lens in progress
+    property var rows: []                    // launcher result rows: [{ kind: "QR"|"OCR"|"SONG"|"WEB"|"INFO"|"WARN", text }]
+    property string lastShot: ""
+
+    signal saved(string kind, string path)   // kind: shot | rec
+    signal failed(string message)
+    signal song(string title, string artist)
+
+    property int _lastUsers: 0
+    onUsersChanged: { if (users > 0 && _lastUsers === 0) probe(); _lastUsers = users }
+    function probe() { if (!probeProc.running) probeProc.running = true }
+    Process {
+        id: probeProc
+        command: [root.toolDir + "/capture-probe.sh"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const j = JSON.parse(text)
+                    root.hasRecorder = j.recorder === true
+                    root.hasSongrec = j.songrec === true
+                    root.hasLens = j.qr === true          // QR works alone; missing OCR data shows as a [!] row
+                    root.hasOcr = j.ocr === true
+                } catch (e) {}
+                root.probed = true
+                if (root.hasRecorder) statusProc.running = true
+            }
+        }
+    }
+
+    // ── screenshot ───────────────────────────────────────────────────────────────────────────────
+    // delayMs lets a caller's own window unmap first (the launcher), so it is not in the picture
+    function shot(mode, delayMs) {
+        if (shotProc.running) return
+        shotProc.command = [toolDir + "/screenshot.sh", mode || "region"]
+        if (delayMs > 0) { shotDelay.interval = delayMs; shotDelay.restart() } else shotProc.running = true
+    }
+    Timer { id: shotDelay; onTriggered: shotProc.running = true }
+    Process {
+        id: shotProc
+        property string out: ""
+        property string err: ""
+        stdout: StdioCollector { onStreamFinished: shotProc.out = text.trim() }
+        stderr: StdioCollector { onStreamFinished: shotProc.err = text.trim() }
+        onExited: code => {
+            // exit 1 = selection cancelled: stay quiet
+            if (code === 0 && shotProc.out) { root.lastShot = shotProc.out; root.saved("shot", shotProc.out) }
+            else if (code !== 1) root.failed(shotProc.err || "CAPTURE FAILED")
+            shotProc.out = ""; shotProc.err = ""
+        }
+    }
+
+    // ── recording ────────────────────────────────────────────────────────────────────────────────
+    function recordToggle(mode) {
+        if (!probed) probe()
+        if (!hasRecorder && probed) { failed("NO RECORDER — install gpu-screen-recorder"); return }
+        if (recProc.running) return
+        recProc.command = [toolDir + "/record.sh", recording ? "stop" : "start", mode || "screen"]
+        recProc.wasRecording = recording
+        recProc.running = true
+    }
+    Process {
+        id: recProc
+        property bool wasRecording: false
+        property string out: ""
+        stdout: StdioCollector { onStreamFinished: recProc.out = text.trim() }
+        onExited: code => {
+            if (recProc.wasRecording) {
+                root.recording = false; root.elapsed = 0
+                if (code === 0 && recProc.out) root.saved("rec", recProc.out)
+            } else if (code === 0) {
+                root.recording = true; root.recStart = Date.now() / 1000; root.recFile = recProc.out; root.elapsed = 0
+            } else if (code === 3) root.failed("NO RECORDER — install gpu-screen-recorder")
+            recProc.out = ""
+        }
+    }
+    // a recording that outlived a shell restart is picked up again
+    Process {
+        id: statusProc
+        command: [root.toolDir + "/record.sh", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = text.trim().split(" ")
+                if (p[0] === "rec") { root.recording = true; root.recStart = Number(p[1]) || Date.now() / 1000; root.recFile = p.slice(2).join(" ") }
+            }
+        }
+    }
+    Timer {
+        interval: 1000; repeat: true; triggeredOnStart: true
+        running: root.recording && root.users > 0
+        onTriggered: root.elapsed = Math.max(0, Math.round(Date.now() / 1000 - root.recStart))
+    }
+    function clock(sec) {
+        const m = Math.floor(sec / 60), s = sec % 60
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0")
+    }
+
+    // ── Lens: region (or an existing capture) to QR + OCR rows ───────────────────────────────────
+    function lens(path) {
+        if (lensProc.running) return
+        if (!probed) probe()
+        rows = [{ kind: "INFO", text: path ? "READING THE CAPTURE…" : "DRAG A REGION TO READ" }]
+        reading = true
+        lensProc.command = path ? [toolDir + "/lens.sh", "file", path] : [toolDir + "/lens.sh", "region"]
+        lensProc.running = true
+    }
+    Process {
+        id: lensProc
+        property string out: ""
+        property string err: ""
+        stdout: StdioCollector { onStreamFinished: lensProc.out = text }
+        stderr: StdioCollector { onStreamFinished: lensProc.err = text.trim() }
+        onExited: code => {
+            root.reading = false
+            let j = null
+            try { j = JSON.parse(lensProc.out) } catch (e) {}
+            if (code === 1) root.rows = []
+            else if (!j) root.rows = [{ kind: "WARN", text: lensProc.err || "LENS FAILED" }]
+            else {
+                const r = (j.qr || []).map(t => ({ kind: "QR", text: t })).concat((j.ocr || []).map(t => ({ kind: "OCR", text: t })))
+                    .concat(j.warn ? [{ kind: "WARN", text: "[!] " + j.warn }] : [])
+                root.rows = (r.length ? r : [{ kind: "INFO", text: "NO TEXT OR CODE FOUND" }])
+                    .concat([{ kind: "WEB", text: "WEB LENS: copies the image, opens lens.google.com" }])
+                root.lastShot = j.file || root.lastShot
+            }
+            lensProc.out = ""; lensProc.err = ""
+        }
+    }
+    function webLens(path) { if (path) Quickshell.execDetached([toolDir + "/lens.sh", "web", path]) }
+
+    // ── Song ID ──────────────────────────────────────────────────────────────────────────────────
+    function songId() {
+        if (songProc.running) return
+        if (probed && !hasSongrec) { rows = [{ kind: "WARN", text: "[!] SONGREC NOT INSTALLED — sudo pacman -S songrec" }]; return }
+        listening = true
+        rows = [{ kind: "INFO", text: "LISTENING 8 S…" }]
+        songProc.running = true
+    }
+    Process {
+        id: songProc
+        command: [root.toolDir + "/song-id.sh"]
+        property string out: ""
+        stdout: StdioCollector { onStreamFinished: songProc.out = text }
+        onExited: code => {
+            root.listening = false
+            let j = null
+            try { j = JSON.parse(songProc.out) } catch (e) {}
+            if (j) {
+                root.rows = [{ kind: "SONG", text: j.title + (j.artist ? " — " + j.artist : "") }]
+                root.song(j.title, j.artist || "")
+            } else root.rows = [{ kind: code === 3 ? "WARN" : "INFO", text: code === 3 ? "[!] SONGREC NOT INSTALLED — sudo pacman -S songrec" : "NO MATCH" }]
+            songProc.out = ""
+        }
+    }
+
+    function clearRows() { if (!reading && !listening) rows = [] }
+}

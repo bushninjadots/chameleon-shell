@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Deck Review</title>
+<style>
+  :root {
+    --carbon: #111214; --slate: #1c1e22; --elev: #25282d; --hair: rgba(229,229,229,0.22);
+    --text: #e5e5e5; --text2: rgba(229,229,229,0.65); --muted: #8a8f98;
+    --signal: #ff4d29; --nominal: #b8ff2c; --warning: #ffb800;
+    --mono: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0a0a0b; color: var(--text); font: 12px/1.4 var(--mono); }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline;
+           padding: 10px 16px; background: var(--carbon); border-bottom: 1px solid var(--hair); }
+  header h1 { margin: 0 12px 0 0; font-size: 13px; letter-spacing: 1px; font-weight: 700; }
+  nav { display: flex; flex-wrap: wrap; gap: 2px; }
+  nav button { font: inherit; color: var(--text2); background: transparent; border: 1px solid transparent; padding: 3px 9px;
+               cursor: pointer; letter-spacing: 0.5px; transition: color 120ms ease, border-color 120ms ease; }
+  nav button:hover { color: var(--text); border-color: var(--hair); }
+  nav button[aria-selected="true"] { color: var(--carbon); background: var(--signal); }
+  nav button:focus-visible, input:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
+  .hint { color: var(--muted); }
+  main { padding: 14px 16px 40px; }
+  .note { max-width: 1100px; margin: 0 0 12px; color: var(--text2); }
+  .note b { color: var(--text); font-weight: 700; }
+  .stage { width: 100%; max-width: 1920px; aspect-ratio: 16 / 9; border: 1px solid var(--hair); background: var(--carbon); }
+  .stage svg { width: 100%; height: 100%; display: block; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 12px; }
+  .grid3 figure { margin: 0; }
+  .grid3 figcaption { margin-top: 6px; color: var(--text2); }
+  .filter { display: inline-flex; gap: 8px; align-items: center; margin: 0 0 10px; color: var(--text2); }
+  .filter input { font: inherit; color: var(--text); background: var(--slate); border: 1px solid var(--hair); padding: 3px 8px; width: 220px; }
+  .view { display: none; } .view.on { display: block; animation: in 140ms cubic-bezier(.16,1,.3,1); }
+  @keyframes in { from { transform: translateY(6px); } to { transform: none; } }   /* from an already-visible state */
+  svg .fold { transition: opacity 120ms cubic-bezier(.33,1,.68,1), transform 120ms cubic-bezier(.33,1,.68,1); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  svg .pulse { animation: pulse 1.2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .view.on { animation: none; }                        /* tier 1: no slide; the tab colour change still marks the switch */
+    svg .fold { transition: opacity 100ms ease; transform: none !important; }
+    svg .pulse { animation: none; opacity: 1; }          /* tier 1: no looping pulse; REC stays solid */
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>COMMAND DECK // REVIEW BOARD</h1>
+  <nav role="tablist" aria-label="Boards">
+    <button role="tab" data-v="c1">1 BENCH</button>
+    <button role="tab" data-v="c2">2 BLUEPRINT</button>
+    <button role="tab" data-v="c3">3 APERTURE SPINE</button>
+    <button role="tab" data-v="suite">COMPANION SUITE</button>
+    <button role="tab" data-v="all">ALL SIDE BY SIDE</button>
+  </nav>
+  <span class="hint">↑↓ change the selected tool · 1–5 switch boards · design mock at 1920×1080, not shell code</span>
+</header>
+<main>
+  <section class="view" id="v-c1">
+    <p class="note"><b>Concept 1 — Bottom Mechanical Bench.</b> Extrudes from the bottom 32 % (180 ms ease-out-expo). Left: search + pinned / frecency list. Centre: command anatomy with 1 px leader ticks. Right: cached tldr + docked capture slot. The top 68 % stays clear.</p>
+    <div class="stage" id="s-c1"></div>
+  </section>
+  <section class="view" id="v-c2">
+    <p class="note"><b>Concept 2 — Borderless Swiss Blueprint.</b> No box: a 90 % carbon dim and a full-viewport hairline grid. Typing collapses non-matching columns (120 ms OutCubic); the selected item expands in place behind one vermilion rule.</p>
+    <label class="filter">filter&nbsp;<input id="f2" placeholder="try: git, pac, hypr, ipc" autocomplete="off"></label>
+    <div class="stage" id="s-c2"></div>
+  </section>
+  <section class="view" id="v-c3">
+    <p class="note"><b>Concept 3 — Aperture Spine.</b> A 260 px blade docked to the bezel; its outer edge is the geo-lidar vernier ruler, here a group index (major tick = group) with the selection needle. The 340 px leaf unfolds inward with 6 px 45° chamfers. Caps hold the UPD and CAPTURE cartridges.</p>
+    <div class="stage" id="s-c3"></div>
+  </section>
+  <section class="view" id="v-suite">
+    <p class="note"><b>Companion suite.</b> Bar modules (UPD, screenshot, REC timer), the updates summary, the refitted capture toast, and the Super+Space launcher's three right-aligned triggers with the song-ID result toast.</p>
+    <div class="stage" id="s-suite"></div>
+  </section>
+  <section class="view" id="v-all">
+    <div class="grid3">
+      <figure><div class="stage" id="a-c1"></div><figcaption>1 · Bench</figcaption></figure>
+      <figure><div class="stage" id="a-c2"></div><figcaption>2 · Blueprint</figcaption></figure>
+      <figure><div class="stage" id="a-c3"></div><figcaption>3 · Aperture Spine</figcaption></figure>
+    </div>
+  </section>
+</main>
+<script>
+const C = { carbon:"#111214", slate:"#1c1e22", elev:"#25282d", hair:"rgba(229,229,229,0.22)", hairS:"rgba(229,229,229,0.12)",
+  text:"#e5e5e5", text2:"rgba(229,229,229,0.65)", muted:"#8a8f98", signal:"#ff4d29", nominal:"#b8ff2c", warn:"#ffb800", bone:"#d9d6cf" };
+const FONT = 'font-family="JetBrains Mono, ui-monospace, monospace"';
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" ${FONT} font-size="${o.size||12}" fill="${o.fill||C.text}"${o.w?` font-weight="${o.w}"`:""}${o.a?` text-anchor="${o.a}"`:""}${o.ls?` letter-spacing="${o.ls}"`:""}${o.op?` opacity="${o.op}"`:""}>${esc(s)}</text>`;
+const R = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.fill||"none"}"${o.stroke?` stroke="${o.stroke}" stroke-width="${o.sw||1}"`:""}${o.op?` opacity="${o.op}"`:""}${o.cls?` class="${o.cls}"`:""}/>`;
+const L = (x1, y1, x2, y2, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c||C.hair}" stroke-width="${o.w||1}"${o.op?` opacity="${o.op}"`:""}/>`;
+const P = (d, o = {}) => `<path d="${d}" fill="${o.fill||"none"}"${o.stroke?` stroke="${o.stroke}" stroke-width="${o.sw||1}"`:""}${o.op?` opacity="${o.op}"`:""}/>`;
+// chamfered rect path (45°, c px)
+const CH = (x, y, w, h, c) => `M${x+c},${y} H${x+w-c} L${x+w},${y+c} V${y+h-c} L${x+w-c},${y+h} H${x+c} L${x},${y+h-c} V${y+c} Z`;
+
+// ── data: what the deck would list ──
+const GROUPS = [
+  { id:"keys", label:"KEYS // HYPR", items:[
+    { name:"Super+Shift+T", kind:"key", blurb:"Open the command deck on TOOLS.", run:"qs ipc call chameleon deck tools", anatomy:[["Super+Shift+T","the chord"],["deck tools","IPC it fires"]], tldr:["Bound in hyprland.lua, read live from hyprctl binds -j."] },
+    { name:"Super+Alt+N", kind:"key", blurb:"Network and Bluetooth drawer.", run:"qs ipc call chameleon connections", anatomy:[["Super+Alt+N","the chord"],["connections","IPC it fires"]], tldr:[] },
+    { name:"Super+I", kind:"key", blurb:"Settings (SYS.CFG).", run:"qs ipc call cfg toggle", anatomy:[["Super+I","the chord"]], tldr:[] } ]},
+  { id:"git", label:"GIT & GH", items:[
+    { name:"git log --graph", kind:"cmd", pin:true, blurb:"One-line graph of every branch, newest first.", run:"git log --graph --oneline --all -n <count>",
+      anatomy:[["git","the program"],["log","list commits"],["--graph","draw branch lines"],["--oneline","hash + subject only"],["--all","every branch, not just HEAD"],["-n <count>","stop after N commits"]],
+      tldr:["Show the commit history, one line each:","  git log --oneline","Show history of one file, with diffs:","  git log -p <path>","Show who changed a line range:","  git log -L <start>,<end>:<file>"] },
+    { name:"gh pr checkout", kind:"cmd", blurb:"Check out a pull request locally by number.", run:"gh pr checkout <number>", anatomy:[["gh","GitHub CLI"],["pr checkout","fetch + switch to the PR branch"],["<number>","PR number"]], tldr:["  gh pr list","  gh pr view --web"] },
+    { name:"lazygit", kind:"tui", missing:true, blurb:"Terminal UI for git: stage hunks, rebase, branches.", run:"lazygit", anatomy:[["lazygit","not installed: pacman -S lazygit"]], tldr:[] } ]},
+  { id:"arch", label:"ARCH // UPD", items:[
+    { name:"yay -Syu", kind:"cmd", pin:true, blurb:"Upgrade repo + AUR packages.", run:"yay -Syu", anatomy:[["yay","AUR helper"],["-S","sync (install)"],["y","refresh databases"],["u","upgrade everything outdated"]], tldr:["  yay -Qua   # pending AUR updates","  checkupdates   # pending repo updates"] },
+    { name:"paccache -rk2", kind:"cmd", blurb:"Prune the package cache, keep two versions.", run:"paccache -rk<keep>", anatomy:[["paccache","cache cleaner"],["-r","remove"],["-k<keep>","keep this many versions"]], tldr:[] },
+    { name:"pacman -Qe", kind:"cmd", blurb:"Packages you installed on purpose.", run:"pacman -Qe", anatomy:[["-Q","query installed"],["e","explicitly installed only"]], tldr:[] } ]},
+  { id:"ipc", label:"CHAMELEON // IPC", items:[
+    { name:"chameleon preset", kind:"ipc", blurb:"Apply a bar preset live.", run:"qs ipc -p ~/.config/quickshell/chameleon call chameleon preset <name>", anatomy:[["qs ipc -p …","address this shell"],["call chameleon","the IPC target"],["preset <name>","e.g. cyber-cockpit"]], tldr:["11 presets found in presets/*.json"] },
+    { name:"chameleon netDemand", kind:"ipc", blurb:"Who is holding network polling right now.", run:"qs ipc -p ~/.config/quickshell/chameleon call chameleon netDemand", anatomy:[["netDemand","prints rate=N scan=M"]], tldr:[] },
+    { name:"tools/smoke.sh", kind:"script", blurb:"Open every surface over IPC; fail on any warning.", run:"~/.config/quickshell/chameleon/tools/smoke.sh <--lock>", anatomy:[["smoke.sh","the gate"],["--lock","also preview the lock"]], tldr:[] } ]},
+  { id:"fish", label:"FISH & BIN", items:[
+    { name:"btop", kind:"tui", blurb:"Live CPU, memory, disk, network and processes.", run:"btop", anatomy:[["btop","opens in kitty"]], tldr:["  btop --utf-force"] },
+    { name:"yazi", kind:"tui", blurb:"File manager in the terminal, image previews.", run:"yazi <dir>", anatomy:[["yazi","opens in kitty"],["<dir>","start here"]], tldr:[] },
+    { name:"rg", kind:"cmd", blurb:"Search file contents, fast, respects .gitignore.", run:"rg -n <pattern> <path>", anatomy:[["rg","ripgrep"],["-n","line numbers"],["<pattern>","regex"],["<path>","where"]], tldr:["  rg -l <pattern>   # file names only","  rg -t py <pattern>   # only Python"] } ]},
+];
+const FLAT = GROUPS.flatMap(g => g.items.map(it => ({ ...it, group: g.label })));
+let sel = FLAT.findIndex(i => i.name === "git log --graph");
+
+// ── shared desktop context ──
+function desktop(dim = 0) {
+  let s = `<defs><linearGradient id="wp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a0d10"/><stop offset=".55" stop-color="#2a1115"/><stop offset="1" stop-color="#0d0a0c"/></linearGradient></defs>`;
+  s += R(0, 0, 1920, 1080, { fill: "url(#wp)" });
+  // terminal window being worked in
+  s += R(40, 56, 1840, 640, { fill: "#0e0f11", stroke: C.hair });
+  const lines = ["~/.config/quickshell/chameleon  main", "$ git status", "On branch main · your branch is up to date with 'origin/main'", "$ rg -n floatRim modules", "modules/DynamicBar.qml:352:    readonly property real floatRim: …", "modules/bar/SectionStrip.qml:53:    height: Math.max(strip.barWin.floatRim …", "$ _"];
+  lines.forEach((t, i) => s += T(64, 90 + i * 22, t, { size: 13, fill: i === 0 ? C.nominal : C.text2 }));
+  // top bar (islands)
+  s += R(8, 6, 150, 30, { fill: C.carbon, stroke: C.hair }) + ["1","2","3","4"].map((n,i)=>R(18+i*24,13,18,16,{fill:i===1?C.signal:C.slate,stroke:i===1?null:C.hair})+T(27+i*24,25,n,{size:10,a:"middle",fill:i===1?C.carbon:C.text2})).join("");
+  s += R(900, 6, 120, 30, { fill: C.carbon, stroke: C.hair }) + T(960, 26, "06:42 AM", { size: 12, a: "middle", w: 700 });
+  s += R(1640, 6, 272, 30, { fill: C.carbon, stroke: C.hair }) + R(1652,15,30,12,{fill:C.slate}) + T(1667,25,"[NTF]",{size:9,a:"middle",fill:C.muted}) + T(1700, 26, "● NET // OK", { size: 11, fill: C.nominal, w: 700 }) + T(1800, 26, "UPD 14", { size: 11, w: 700 }) + T(1866, 26, "VOL 42%", { size: 11, w: 700 });
+  if (dim) s += R(0, 0, 1920, 1080, { fill: C.carbon, op: dim });
+  return s;
+}
+const row = (x, y, w, it, on, o = {}) => {
+  let s = on ? R(x, y - 15, w, 22, { fill: "rgba(255,77,41,0.12)", stroke: C.signal }) : "";
+  s += R(x + 8, y - 6, 4, 4, { fill: it.missing ? C.muted : C.nominal });
+  s += T(x + 20, y, it.name, { size: 12, fill: on ? C.text : (it.missing ? C.muted : C.text) });
+  if (it.pin) s += T(x + w - 34, y, "★", { size: 11, fill: C.signal, a: "end" });
+  s += T(x + w - 8, y, it.kind === "tui" ? "TUI" : it.kind.toUpperCase(), { size: 9, fill: it.kind === "tui" ? C.nominal : C.muted, a: "end", ls: 1 });
+  return s;
+};
+const tabs = (x, y, active) => ["KEYS","TOOLS","COMMANDS"].map((t,i)=>{ const on = t === active, w = t.length*8+16, xx = x + [0,58,124][i];
+  return (on ? R(xx, y-13, w, 18, { fill: C.signal }) : "") + T(xx + w/2, y, t, { size: 10, a: "middle", w: 700, ls: 1, fill: on ? C.carbon : C.text2 }); }).join("");
+const hintRail = (x, y, it) => { const acts = ["⏎ RUN", it.kind === "tui" ? "" : "⇧⏎ BG", "Y COPY", "P " + (it.pin ? "UNPIN" : "PIN"), "? HELP", /<\w+>/.test(it.run) ? "TAB FILL" : ""].filter(Boolean);
+  return L(x, y - 14, x + 520, y - 14, { c: C.hair }) + R(x, y - 18, 2, 8, { fill: C.signal }) + T(x + 8, y, acts.join(" · "), { size: 9.5, fill: C.text2 }); };
+// placeholder-aware command line: chips for <name>
+function cmdLine(x, y, run, maxW = 900) {
+  let s = "", cx = x; const parts = run.split(/(<[^>]+>)/).filter(Boolean);
+  s += T(cx, y, "$", { size: 13, fill: C.signal }); cx += 16;
+  parts.forEach(p => { const w = p.length * 7.8;
+    if (p.startsWith("<")) { s += R(cx - 2, y - 13, w + 4, 18, { fill: "rgba(184,255,44,0.10)", stroke: C.nominal }) + T(cx, y, p, { size: 13, fill: C.nominal }); }
+    else s += T(cx, y, p, { size: 13 });
+    cx += w + 2; });
+  return s;
+}
+// anatomy: tokens across, leader ticks down to explanations (staggered)
+function anatomyAcross(x, y, it, w) {
+  let s = "", cx = x; const toks = it.anatomy;
+  toks.forEach((tk, i) => { const tw = Math.max(tk[0].length * 7.8, 30);
+    s += T(cx, y, tk[0], { size: 14, w: 700, fill: i === 0 ? C.text : C.text });
+    s += L(cx, y + 6, cx + tw, y + 6, { c: C.signal, op: .9 });
+    // leftmost token sits deepest, so no leader ever crosses a label that extends right from an earlier token
+    const ly = y + 28 + (toks.length - 1 - i) * 20; s += L(cx + 2, y + 7, cx + 2, ly - 10, { c: C.hair });
+    s += T(cx + 2, ly, tk[1], { size: 11, fill: C.text2 });
+    cx += tw + 22; });
+  return s;
+}
+
+// ── Concept 1: bench ──
+function concept1() {
+  const it = FLAT[sel], Y = 734;
+  let s = desktop(0);
+  s += `<g class="fold">` + R(0, Y, 1920, 346, { fill: C.carbon, op: .985 }) + L(0, Y, 1920, Y, { c: C.text, op: .55 });
+  s += L(560, Y + 14, 560, 1066) + L(1340, Y + 14, 1340, 1066);
+  // left
+  s += tabs(20, Y + 30, "TOOLS") + T(20, Y + 62, ">", { size: 14, fill: C.signal }) + T(36, Y + 62, "git lo", { size: 14 }) + R(84, Y + 50, 8, 15, { fill: C.signal });
+  s += T(540, Y + 62, `${FLAT.length} OF 147`, { size: 10, fill: C.muted, a: "end", ls: 1 }) + L(20, Y + 74, 540, Y + 74);
+  let ry = Y + 96; T; s += T(20, ry, "PINNED · FRECENT", { size: 9, fill: C.muted, ls: 1.5 }); ry += 22;
+  FLAT.slice(3, 12).forEach((r) => { s += row(16, ry, 528, r, FLAT.indexOf(r) === sel); ry += 24; });
+  // centre
+  s += T(580, Y + 30, it.group, { size: 10, fill: C.muted, ls: 1.5 }) + T(580, Y + 60, it.name, { size: 20, w: 700 }) + T(580, Y + 84, it.blurb, { size: 12, fill: C.text2 });
+  s += cmdLine(580, Y + 118, it.run) + anatomyAcross(580, Y + 156, it, 740);
+  s += hintRail(580, Y + 324, it);
+  // right
+  s += T(1360, Y + 30, "TLDR · CACHED", { size: 10, fill: C.muted, ls: 1.5 });
+  (it.tldr.length ? it.tldr : ["(no tldr page: press ? for --help)"]).forEach((t, i) => s += T(1360, Y + 56 + i * 19, t, { size: 11, fill: t.startsWith("  ") ? C.text : C.text2 }));
+  s += L(1360, Y + 236, 1900, Y + 236) + T(1360, Y + 256, "CAPTURE // DOCK", { size: 9, fill: C.muted, ls: 1.5 });
+  s += R(1360, Y + 266, 96, 54, { fill: C.slate, stroke: C.hair }) + T(1468, Y + 282, "region · 1280×720", { size: 11 }) + T(1468, Y + 302, "[ANNOTATE] [COPY] [FOLDER] [LENS]", { size: 10, fill: C.text2 });
+  return s + `</g>`;
+}
+
+// ── Concept 2: blueprint ──
+function concept2(q = "") {
+  const it = FLAT[sel]; let s = desktop(0.9);
+  const qq = q.trim().toLowerCase(), match = g => !qq || g.label.toLowerCase().includes(qq) || g.items.some(i => (i.name + " " + i.blurb + " " + i.run).toLowerCase().includes(qq));
+  const shown = GROUPS.filter(match), n = Math.max(shown.length, 1), W = 1840 / n;
+  s += T(40, 92, ">", { size: 18, fill: C.signal }) + T(62, 92, q || "type to filter", { size: 18, fill: q ? C.text : C.muted }) + T(1880, 92, "KEYS · TOOLS · COMMANDS", { size: 10, fill: C.muted, a: "end", ls: 1.5 });
+  s += L(40, 110, 1880, 110, { c: C.text, op: .5 });
+  shown.forEach((g, gi) => { const x = 40 + gi * W;
+    s += `<g class="fold">` + (gi ? L(x, 110, x, 1040) : "") + T(x + 16, 140, g.label, { size: 11, w: 700, ls: 1.5, fill: C.text2 });
+    let y = 172; g.items.forEach(i => { const on = i === GROUPS.flatMap(x=>x.items)[sel];
+      if (on) { s += L(x + 6, y - 16, x + 6, y + 170, { c: C.signal, w: 1 }) + T(x + 16, y, i.name, { size: 14, w: 700 }) + T(x + 16, y + 20, i.blurb, { size: 11, fill: C.text2 });
+        s += cmdLine(x + 16, y + 48, i.run.length > W / 8.5 ? i.run.slice(0, Math.floor(W / 8.5) - 1) + "…" : i.run);
+        i.anatomy.slice(0, 5).forEach((a, k) => s += T(x + 16, y + 76 + k * 18, a[0], { size: 11, fill: C.text }) + T(x + 16 + Math.min(W * .42, 180), y + 76 + k * 18, a[1], { size: 11, fill: C.text2 }));
+        y += 200; }
+      else { s += R(x + 16, y - 6, 4, 4, { fill: i.missing ? C.muted : C.nominal }) + T(x + 28, y, i.name, { size: 12, fill: i.missing ? C.muted : C.text }) + T(x + 28, y + 16, i.blurb.length > W/7 ? i.blurb.slice(0, Math.floor(W/7)) + "…" : i.blurb, { size: 10, fill: C.muted }); y += 40; } });
+    s += `</g>`; });
+  if (!shown.length) s += T(60, 160, "— NOTHING MATCHES —", { size: 12, fill: C.muted });
+  s += L(40, 1040, 1880, 1040, { c: C.hair }) + T(40, 1062, "⏎ RUN · ⇧⏎ BG · ALT+Y COPY · ALT+P PIN · ? HELP · TAB FILL <…> · ESC CLOSE", { size: 10, fill: C.text2, ls: .5 });
+  return s;
+}
+
+// ── Concept 3: aperture spine ──
+function concept3() {
+  const it = FLAT[sel]; let s = desktop(0.35);
+  const BX = 8; // bezel inner line
+  s += L(BX - 2, 0, BX - 2, 1080, { c: C.hair });
+  s += `<g class="fold">` + R(BX, 42, 260, 1030, { fill: C.carbon, op: .97 }) + L(BX + 260, 42, BX + 260, 1072, { c: C.hair });
+  // vernier ruler on the outer edge: minor every 6px, major every 30px; group anchors on majors
+  for (let y = 48; y < 1066; y += 6) { const major = (y - 48) % 30 === 0; s += L(BX, y, BX + (major ? 8 : 4), y, { c: major ? C.bone : C.hair, op: major ? .75 : 1 }); }
+  // caps
+  s += P(CH(BX + 14, 52, 234, 52, 6), { fill: C.slate, stroke: C.hair }) + T(BX + 26, 72, "UPD", { size: 10, w: 700, ls: 1.5, fill: C.text2 }) + T(BX + 26, 94, "14 pending · 3 AUR", { size: 12 }) + T(BX + 236, 72, "UPGRADE ⏎", { size: 9, fill: C.signal, a: "end", ls: 1 });
+  s += tabs(BX + 18, 132, "TOOLS") + T(BX + 18, 162, ">", { size: 13, fill: C.signal }) + T(BX + 34, 162, "git lo", { size: 13 }) + R(BX + 82, 151, 7, 14, { fill: C.signal }) + L(BX + 14, 174, BX + 250, 174);
+  let y = 198, needleY = 0;
+  GROUPS.forEach(g => { s += T(BX + 18, y, g.label, { size: 9, fill: C.muted, ls: 1.5 }) + L(BX, y - 4, BX + 12, y - 4, { c: C.text, w: 1 }); y += 20;
+    g.items.forEach(i => { const on = FLAT[sel].name === i.name; if (on) needleY = y - 5;
+      s += row(BX + 14, y, 236, i, on); y += 24; }); y += 8; });
+  // selection needle on the ruler (2px accent + bone pip)
+  s += R(BX, needleY - 1, 14, 2, { fill: C.signal }) + R(BX + 14, needleY - 2, 3, 4, { fill: C.bone });
+  s += P(CH(BX + 14, 990, 234, 72, 6), { fill: C.slate, stroke: C.hair }) + T(BX + 26, 1008, "CAPTURE", { size: 10, w: 700, ls: 1.5, fill: C.text2 }) + R(BX + 26, 1018, 64, 36, { fill: C.elev, stroke: C.hair }) + T(BX + 100, 1032, "1280×720 · 06:41", { size: 11 }) + T(BX + 100, 1050, "[ANNOTATE] [COPY]", { size: 10, fill: C.text2 });
+  s += `</g>`;
+  // the leaf (340px), 6px 45° inner chamfers, bone hairline
+  const LX = BX + 268, LW = 340;
+  s += `<g class="fold">` + P(CH(LX, 120, LW, 640, 6), { fill: "rgba(17,18,20,0.92)", stroke: C.bone, sw: 1 });
+  s += T(LX + 18, 148, it.group, { size: 9, fill: C.muted, ls: 1.5 }) + T(LX + 18, 176, it.name, { size: 18, w: 700 });
+  s += `<foreignObject x="${LX + 18}" y="188" width="${LW - 36}" height="44"><div xmlns="http://www.w3.org/1999/xhtml" style="font:12px/1.35 JetBrains Mono,monospace;color:${C.text2}">${esc(it.blurb)}</div></foreignObject>`;
+  const run = it.run.length > 36 ? it.run.replace(/^qs ipc -p \S+ /, "qs ipc … ") : it.run;
+  s += cmdLine(LX + 18, 254, run.length > 38 ? run.slice(0, 37) + "…" : run);
+  let ay = 290; it.anatomy.forEach(a => { s += L(LX + 22, ay - 10, LX + 22, ay + 4, { c: C.signal }) + T(LX + 32, ay, a[0], { size: 12, w: 700 }) + T(LX + 32, ay + 16, a[1], { size: 11, fill: C.text2 }); ay += 40; });
+  s += L(LX + 18, ay, LX + LW - 18, ay) + T(LX + 18, ay + 22, "TLDR", { size: 9, fill: C.muted, ls: 1.5 });
+  (it.tldr.length ? it.tldr : ["no page cached · ? loads --help"]).slice(0, 6).forEach((t, i) => s += T(LX + 18, ay + 42 + i * 18, t.length > 40 ? t.slice(0, 39) + "…" : t, { size: 11, fill: t.startsWith("  ") ? C.text : C.text2 }));
+  s += hintRail(LX + 18, 744, it).replace(/x2="[\d.]+"/, `x2="${LX + LW - 18}"`);
+  return s + `</g>`;
+}
+
+// ── companion suite ──
+function suite() {
+  let s = desktop(0);
+  // bar modules zoom strip
+  s += R(1420, 6, 492, 30, { fill: C.carbon, stroke: C.hair }) + T(1436, 26, "UPD 14", { size: 11, w: 700 }) + L(1500, 12, 1500, 30);
+  s += P(CH(1512, 13, 18, 16, 3), { stroke: C.text2 }) + R(1517, 18, 8, 6, { stroke: C.text2 }) + L(1544, 12, 1544, 30);
+  s += `<g class="pulse">` + R(1556, 16, 8, 8, { fill: C.signal }) + `</g>` + T(1570, 26, "REC 01:42", { size: 11, w: 700, fill: C.signal }) + L(1648, 12, 1648, 30) + T(1660, 26, "● NET // OK", { size: 11, w: 700, fill: C.nominal }) + T(1866, 26, "VOL 42%", { size: 11, w: 700 });
+  // updates summary hanging from the bar
+  s += P(CH(1420, 44, 380, 250, 6), { fill: C.carbon, stroke: C.hair }) + T(1436, 68, "UPDATES // 14", { size: 11, w: 700, ls: 1 }) + T(1784, 68, "checked 06:12", { size: 10, fill: C.muted, a: "end" }) + L(1436, 78, 1784, 78);
+  [["linux","6.18.2 → 6.18.3","REPO"],["mesa","25.3.1 → 25.3.2","REPO"],["hyprland","0.57.0 → 0.57.1","REPO"],["quickshell-git","r1932 → r1940","AUR"],["kitty","0.44 → 0.45","REPO"]].forEach((p, i) => { const y = 100 + i * 24;
+    s += T(1436, y, p[0], { size: 12 }) + T(1600, y, p[1], { size: 11, fill: C.text2 }) + T(1784, y, p[2], { size: 9, fill: p[2] === "AUR" ? C.nominal : C.muted, a: "end", ls: 1 }); });
+  s += T(1436, 236, "+ 9 more", { size: 11, fill: C.muted }) + R(1436, 252, 160, 26, { fill: C.signal }) + T(1516, 270, "UPGRADE IN KITTY", { size: 10, w: 700, a: "middle", fill: C.carbon, ls: 1 }) + T(1610, 270, "or open in deck ⏎", { size: 10, fill: C.text2 });
+  // launcher with 3 triggers
+  const LX = 610, LY = 300; s += P(CH(LX, LY, 700, 360, 6), { fill: C.carbon, stroke: C.hair });
+  s += T(LX + 20, LY + 38, ">", { size: 16, fill: C.signal }) + T(LX + 40, LY + 38, "fire", { size: 16 }) + R(LX + 78, LY + 24, 8, 17, { fill: C.signal });
+  [["⌗","ALT+1","SHOT"],["◎","ALT+2","LENS"],["♪","ALT+3","SONG"]].forEach((b, i) => { const x = LX + 556 + i * 46;
+    s += R(x, LY + 18, 38, 30, { stroke: i === 2 ? C.signal : C.hair }) + T(x + 19, LY + 38, b[0], { size: 14, a: "middle", fill: i === 2 ? C.signal : C.text }) + T(x + 19, LY + 64, b[2], { size: 8, a: "middle", fill: C.muted, ls: 1 }); });
+  s += L(LX + 20, LY + 76, LX + 680, LY + 76);
+  ["firefox","Firedragon","fish shell"].forEach((a, i) => s += (i === 0 ? R(LX + 16, LY + 90, 668, 30, { fill: "rgba(255,77,41,0.12)", stroke: C.signal }) : "") + T(LX + 32, LY + 110 + i * 36, a, { size: 13 }));
+  s += T(LX + 20, LY + 344, "⏎ OPEN · ALT+1 SCREENSHOT · ALT+2 LENS (UPLOADS) · ALT+3 SONG ID · CTRL+TAB CLIPBOARD", { size: 9, fill: C.text2, ls: .5 });
+  // song id toast (listening)
+  s += P(CH(LX + 380, LY + 380, 320, 64, 6), { fill: C.carbon, stroke: C.hair }) + `<g class="pulse">` + `<circle cx="${LX + 406}" cy="${LY + 412}" r="9" fill="none" stroke="${C.signal}"/>` + `</g>` + T(LX + 426, LY + 406, "LISTENING… 6 s", { size: 11, w: 700 }) + T(LX + 426, LY + 426, "pw-record → songrec (not installed)", { size: 10, fill: C.warn });
+  // capture toast, 300px
+  const TX = 1590, TY = 760; s += P(CH(TX, TY, 300, 280, 6), { fill: C.carbon, stroke: C.hair });
+  s += T(TX + 14, TY + 24, "CAPTURE // REGION", { size: 10, w: 700, ls: 1 }) + T(TX + 286, TY + 24, "×", { size: 14, a: "end", fill: C.text2 });
+  s += R(TX + 14, TY + 36, 272, 153, { fill: C.slate, stroke: C.hair }) + R(TX + 34, TY + 56, 232, 100, { fill: "#0e0f11", stroke: C.hairS }) + T(TX + 48, TY + 84, "$ git status", { size: 10, fill: C.text2 });
+  s += T(TX + 14, TY + 210, "1280 × 720 · 214 KB · copied", { size: 11 });
+  ["ANNOTATE","COPY","FOLDER","LENS"].forEach((b, i) => { const x = TX + 14 + i * 68; s += R(x, TY + 226, 62, 24, { stroke: i === 0 ? C.signal : C.hair }) + T(x + 31, TY + 242, b, { size: 9, a: "middle", w: 700, ls: .5, fill: i === 0 ? C.signal : C.text }); });
+  s += R(TX + 14, TY + 264, 272 * .62, 2, { fill: C.text2 }) + T(TX + 286, TY + 274, "hover pauses", { size: 8, fill: C.muted, a: "end" });
+  return s;
+}
+
+// ── render / interaction ──
+const svg = inner => `<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
+let cur = "c3", q2 = "";
+function draw() {
+  document.getElementById("s-c1").innerHTML = svg(concept1());
+  document.getElementById("s-c2").innerHTML = svg(concept2(q2));
+  document.getElementById("s-c3").innerHTML = svg(concept3());
+  document.getElementById("s-suite").innerHTML = svg(suite());
+  document.getElementById("a-c1").innerHTML = svg(concept1());
+  document.getElementById("a-c2").innerHTML = svg(concept2(q2));
+  document.getElementById("a-c3").innerHTML = svg(concept3());
+}
+function show(v) { cur = v; document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); }
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+document.getElementById("f2").addEventListener("input", e => { q2 = e.target.value;
+  const hit = FLAT.findIndex(i => (i.name + " " + i.blurb + " " + i.run + " " + i.group).toLowerCase().includes(q2.trim().toLowerCase()));
+  if (q2.trim() && hit >= 0) sel = hit; draw(); });
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + FLAT.length) % FLAT.length; draw(); e.preventDefault(); }
+  const n = "12345".indexOf(e.key); if (n >= 0) show(["c1","c2","c3","suite","all"][n]); });
+draw(); show(["c1","c2","c3","suite","all"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "c3");
+</script>
+</body>
+</html>

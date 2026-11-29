@@ -1,0 +1,116 @@
+.pragma library
+// DeckRank — pure ranking for the Command Deck (no QML, no I/O; node-tested by tools/deck-check.mjs).
+//   rank(items, query, tab, usage, nowSec) → [{ item, sect }] in display order
+//   fill(run, values) → command with <placeholders> replaced by the typed values
+// Empty query: the active tab only, PINNED first, then up to 5 most-used (FRECENT), then each group in scan order.
+// With a query: every tab, best match first, pins and frecency as tie-breakers; sect is the item's group.
+
+var TABS = ["KEYS", "TOOLS", "COMMANDS"]
+
+// one token against one field: 0 = no match; higher is better (word start > substring > in-order letters)
+function tokenScore(tok, field) {
+    if (!field) return 0
+    var f = field.toLowerCase(), at = f.indexOf(tok)
+    if (at >= 0 && f.split(/[\s\/._:+-]+/).indexOf(tok) >= 0) return 120
+    if (at === 0) return 100
+    if (at > 0) return /[\s\/._:+-]/.test(f.charAt(at - 1)) ? 80 : 60 - Math.min(at, 20)
+    if (tok.length < 3) return 0
+    // in-order letters, but only within a tight span (gst → "git status", not letters strewn across a sentence)
+    var j = 0, start = -1
+    for (var i = 0; i < f.length && j < tok.length; i++) if (f.charAt(i) === tok.charAt(j)) { if (j === 0) start = i; j++ }
+    return j === tok.length && i - start <= tok.length * 4 ? 25 : 0
+}
+
+// fields and their weights; keys rows also match their key combos ("super shift")
+function fieldsOf(it) {
+    return [[it.name, 3], [it.run, 2], [(it.keys || []).join(" "), 2], [it.blurb, 1], [it.group, 1]]
+}
+
+function score(it, tokens) {
+    var total = 0, fs = fieldsOf(it)
+    for (var t = 0; t < tokens.length; t++) {
+        var best = 0
+        for (var k = 0; k < fs.length; k++) best = Math.max(best, tokenScore(tokens[t], fs[k][0]) * fs[k][1])
+        if (best === 0) return -1
+        total += best
+    }
+    return total
+}
+
+function frecency(use, nowSec) {
+    if (!use) return 0
+    var days = Math.max(0, (nowSec - (use[1] || 0)) / 86400)
+    return (use[0] || 0) * Math.pow(0.5, days / 7)
+}
+
+function tokensOf(q) {
+    return String(q || "").toLowerCase().split(/\s+/).filter(function (w) { return w.length > 0 })
+}
+
+function rank(items, query, tab, usage, nowSec) {
+    usage = usage || {}
+    var pins = usage.pins || [], use = usage.use || {}, tokens = tokensOf(query), out = []
+    var isPin = function (it) { return pins.indexOf(it.id) >= 0 }
+    if (tokens.length) {
+        var hits = []
+        for (var i = 0; i < items.length; i++) {
+            var s = score(items[i], tokens)
+            if (s > 0) hits.push({ it: items[i], s: s + (isPin(items[i]) ? 40 : 0) + Math.min(30, frecency(use[items[i].id], nowSec) * 5), o: i })
+        }
+        hits.sort(function (a, b) { return b.s - a.s || a.o - b.o })
+        // keep each group together, groups ordered by their best hit
+        var order = [], members = {}
+        for (var h = 0; h < hits.length; h++) {
+            var g = hits[h].it.group
+            if (!members[g]) { members[g] = []; order.push(g) }
+            members[g].push(hits[h].it)
+        }
+        order.forEach(function (g) { members[g].forEach(function (it) { out.push({ item: it, sect: g }) }) })
+        return out
+    }
+    var pool = items.filter(function (it) { return it.tab === tab })
+    var taken = {}
+    pool.filter(isPin).forEach(function (it) { out.push({ item: it, sect: "PINNED" }); taken[it.id] = true })
+    pool.filter(function (it) { return !taken[it.id] && frecency(use[it.id], nowSec) > 0.05 })
+        .sort(function (a, b) { return frecency(use[b.id], nowSec) - frecency(use[a.id], nowSec) })
+        .slice(0, 5)
+        .forEach(function (it) { out.push({ item: it, sect: "FRECENT" }); taken[it.id] = true })
+    var groups = [], byGroup = {}
+    pool.forEach(function (it) {
+        if (taken[it.id]) return
+        if (!byGroup[it.group]) { byGroup[it.group] = []; groups.push(it.group) }
+        byGroup[it.group].push(it)
+    })
+    groups.forEach(function (g) { byGroup[g].forEach(function (it) { out.push({ item: it, sect: g }) }) })
+    return out
+}
+
+// index of the first row of every section: the ruler's group anchors
+function anchors(rows) {
+    var out = [], last = null
+    for (var i = 0; i < rows.length; i++) if (rows[i].sect !== last) { out.push({ index: i, sect: rows[i].sect }); last = rows[i].sect }
+    return out
+}
+
+function fill(run, values) {
+    values = values || {}
+    return String(run || "").replace(/<([a-z0-9_-]+)>/g, function (m, name) {
+        var v = values[name]
+        return v !== undefined && String(v).length ? String(v) : m
+    })
+}
+
+// usage after one run: count + 1, last = now
+function bump(usage, id, nowSec) {
+    var u = { pins: (usage && usage.pins || []).slice(), use: Object.assign({}, usage && usage.use || {}) }
+    var cur = u.use[id] || [0, 0]
+    u.use[id] = [cur[0] + 1, nowSec]
+    return u
+}
+
+function togglePin(usage, id) {
+    var u = { pins: (usage && usage.pins || []).slice(), use: Object.assign({}, usage && usage.use || {}) }
+    var at = u.pins.indexOf(id)
+    if (at >= 0) u.pins.splice(at, 1); else u.pins.unshift(id)
+    return u
+}

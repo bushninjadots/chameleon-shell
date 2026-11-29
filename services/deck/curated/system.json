@@ -1,0 +1,17 @@
+{ "group": "SYSTEM", "items": [
+  { "name": "btop", "blurb": "Live CPU, memory, disk, network.", "run": "btop", "tui": true },
+  { "name": "yazi", "blurb": "File manager in the terminal.", "run": "yazi", "tui": true },
+  { "name": "rg", "blurb": "Search file contents, fast.", "run": "rg -n <pattern>",
+    "anatomy": [["rg", "ripgrep"], ["-n", "line numbers"], ["<pattern>", "regex to find"]] },
+  { "name": "fd", "blurb": "Find files by name.", "run": "fd <pattern>" },
+  { "name": "journalctl -b -p err", "blurb": "Errors since this boot.", "run": "journalctl -b -p err --no-pager",
+    "anatomy": [["journalctl", "system log"], ["-b", "this boot only"], ["-p err", "priority error and worse"], ["--no-pager", "print, don't page"]] },
+  { "name": "systemctl --failed", "blurb": "Units that failed.", "run": "systemctl --failed" },
+  { "name": "systemctl --user status", "blurb": "Your user services.", "run": "systemctl --user status" },
+  { "name": "nmcli device wifi list", "blurb": "Wi-Fi networks in range.", "run": "nmcli device wifi list" },
+  { "name": "wpctl status", "blurb": "PipeWire sinks, sources, streams.", "run": "wpctl status" },
+  { "name": "df -h", "blurb": "Disk space per filesystem.", "run": "df -h" },
+  { "name": "du -sh *", "blurb": "Size of each item here.", "run": "du -sh *", "bin": "du" },
+  { "name": "ss -tulpn", "blurb": "Listening ports and their programs.", "run": "ss -tulpn" },
+  { "name": "docker ps", "blurb": "Running containers.", "run": "docker ps" }
+]}

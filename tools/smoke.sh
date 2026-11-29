@@ -52,7 +52,9 @@ toggle "connections drawer"  chameleon connections
 toggle "mixer drawer"        chameleon mixer
 toggle "radial hub"          chameleon radial
 toggle "wallpaper switcher"  chameleon wallpaper
-toggle "keys panel"          chameleon keys
+toggle "deck: keys"          chameleon keys
+toggle "deck: tools"         chameleon deck TOOLS
+toggle "deck: commands"      chameleon deck COMMANDS
 toggle "privacy panel"       chameleon privacy
 toggle "setups panel"        chameleon setups
 toggle "power menu"          chameleon power
