@@ -1,0 +1,20 @@
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/cgu2uto8pt/log.qslog"
+  INFO: Configuration Loaded
+  WARN: Qt.atob(string): This method is deprecated. Its output differs from the common Web API. Use the overloads that take array-likes.
+  WARN: Qt.atob(string): This method is deprecated. Its output differs from the common Web API. Use the overloads that take array-likes.
+  WARN: Qt.atob(string): This method is deprecated. Its output differs from the common Web API. Use the overloads that take array-likes.
+  WARN: Qt.atob(string): This method is deprecated. Its output differs from the common Web API. Use the overloads that take array-likes.
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/6yu22uo8pt/log.qslog"
+  INFO: Configuration Loaded
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/o1v23uo8pt/log.qslog"
+  INFO: Configuration Loaded
+  INFO: Launching config: "/tmp/chameleon-audit-full-20261129/shell.qml"
+  INFO: Shell ID: "4b69f2ba8f58e0c873f5e2ec4beae018" Path ID "4b69f2ba8f58e0c873f5e2ec4beae018"
+  INFO: Saving logs to "/run/user/1000/quickshell/by-id/06v24uo8pt/log.qslog"
+  INFO: Configuration Loaded

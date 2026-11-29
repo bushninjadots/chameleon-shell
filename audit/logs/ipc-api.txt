@@ -1,0 +1,33 @@
+target cfg
+  function toggleRadialHub(): void
+  function openRadialHold(): void
+  function close(): void
+  function toggle(): void
+  function open(tab: string): void
+  function releaseRadialHold(): void
+target chameleon
+  function setups(): void
+  function dnd(state: string): void
+  function radialHoldRelease(): void
+  function wallpaper(): void
+  function clipboard(): void
+  function dndState(): string
+  function preset(name: string): void
+  function unset(file: string, path: string): void
+  function capture(mode: string): void
+  function get(file: string, path: string): string
+  function radial(): void
+  function set(file: string, path: string, json: string): void
+  function notifications(): void
+  function power(): void
+  function launcher(): void
+  function resetSafe(): void
+  function keys(): void
+  function hud(what: string, state: string): void
+  function edit(): void
+  function privacy(): void
+  function osd(kind: string): void
+  function hypr(option: string, value: string): void
+  function setb64(file: string, path: string, b64: string): void
+  function radialHoldOpen(): void
+  function drawer(): void

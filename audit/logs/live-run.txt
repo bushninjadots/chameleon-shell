@@ -1,0 +1,185 @@
+error: 3 [string "return hl.dispatch(workspace 9001)"]:1: ')' expected near '9001'
+
+ → Note: dispatch in lua is a shorthand for hl.dispatch(...), your syntax might need to be updated.
+smoke_main=0
+smoke_lock=0
+IPC chameleon preset brutalist
+exit=0
+Failed to open file 'audit/shots/presets/brutalist.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"full"
+exit=0
+IPC chameleon get layout bars.top.height
+24
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/brutalist--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset concept-clean
+exit=0
+Failed to open file 'audit/shots/presets/concept-clean.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+24
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/concept-clean--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset concept-telemetry
+exit=0
+Failed to open file 'audit/shots/presets/concept-telemetry.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+24
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/concept-telemetry--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset cyber-cockpit
+exit=0
+Failed to open file 'audit/shots/presets/cyber-cockpit.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/cyber-cockpit--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset glass-pills
+exit=0
+Failed to open file 'audit/shots/presets/glass-pills.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"islands"
+exit=0
+IPC chameleon get layout bars.top.height
+28
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/glass-pills--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset hud-max
+exit=0
+Failed to open file 'audit/shots/presets/hud-max.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/hud-max--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset minimal-islands
+exit=0
+Failed to open file 'audit/shots/presets/minimal-islands.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"islands"
+exit=0
+IPC chameleon get layout bars.top.height
+28
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/minimal-islands--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset monochrome-wireframe
+exit=0
+Failed to open file 'audit/shots/presets/monochrome-wireframe.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/monochrome-wireframe--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset rounded-islands
+exit=0
+Failed to open file 'audit/shots/presets/rounded-islands.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"islands"
+exit=0
+IPC chameleon get layout bars.top.height
+28
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/rounded-islands--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset tactical-cockpit
+exit=0
+Failed to open file 'audit/shots/presets/tactical-cockpit.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/tactical-cockpit--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset whisper-minimal
+exit=0
+Failed to open file 'audit/shots/presets/whisper-minimal.png' for writing: Permission denied
+IPC chameleon get layout bars.top.shape
+"notch"
+exit=0
+IPC chameleon get layout bars.top.height
+30
+exit=0
+IPC chameleon drawer
+exit=0
+Failed to open file 'audit/shots/presets/whisper-minimal--telemetry.png' for writing: Permission denied
+IPC chameleon drawer
+exit=0
+IPC chameleon preset audit-nonexistent
+exit=0
+IPC chameleon setb64 geometry global.cornerRadius invalid
+exit=0
+IPC chameleon get geometry global.cornerRadius
+0
+exit=0
+IPC chameleon set geometry global.cornerRadius -999
+exit=0
+IPC chameleon get geometry global.cornerRadius
+-999
+exit=0
+-999
+IPC chameleon unset geometry global.cornerRadius
+exit=0
+IPC chameleon get geometry global.cornerRadius
+undefined
+exit=0
+error: 3 [string "return hl.dispatch(workspace 2)"]:1: ')' expected near '2'
+
+ → Note: dispatch in lua is a shorthand for hl.dispatch(...), your syntax might need to be updated.
+error: return hl.config({ general = { gaps_out = "0 15 15 15" } });:1: error setting 'general.gaps_out': css_gap type requires an integer or a table with optional "top", "right", "bottom", "left" fields
+{"option": "general:gaps_out", "css": "0 14 0 14", "set": true }
+active
+live_ipc_exit=0
+live_state_diff_exit=0

@@ -15,3 +15,6 @@ __pycache__/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# audit screenshots stay local (archived outside the repo); REPORT.md, inventory.md and logs are tracked
+audit/shots/
