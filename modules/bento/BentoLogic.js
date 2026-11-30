@@ -26,6 +26,16 @@ function faultLine(s) {
     return ""
 }
 
+// the audio view's fault: no PipeWire output sink at all (kept from the retired Mixer drawer)
+function audioFault(hasSink) {
+    return hasSink ? "" : "[!] AUDIO // NO PIPEWIRE OUTPUT SINK"
+}
+
+// the Wi-Fi view's list meta: OFF with the radio off (kept from the retired Connections drawer)
+function wifiMeta(wifiOn, count) {
+    return wifiOn ? count + " FOUND" : "OFF"
+}
+
 var keys = { "1": "toggle-net", "2": "toggle-bt", "3": "toggle-dnd", "4": "toggle-glass",
              "w": "view-wifi", "b": "view-bt", "a": "view-audio", " ": "play-pause" }
 

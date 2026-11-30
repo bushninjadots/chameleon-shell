@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../modules/bento/BentoLogic.js", import.meta.url)), "utf8")
 const L = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(L, { normalizeView, toggleView, faultLine, keyAction })", { L, Math, Object, String })
+    "\n;Object.assign(L, { normalizeView, toggleView, faultLine, keyAction, audioFault, wifiMeta })", { L, Math, Object, String })
 
 let fails = 0
 const eq = (got, want, name) => {
@@ -31,6 +31,10 @@ eq(L.faultLine(s({ battPct: -1 })), "", "no battery")
 eq(L.keyAction("1"), "toggle-net"); eq(L.keyAction("2"), "toggle-bt"); eq(L.keyAction("3"), "toggle-dnd")
 eq(L.keyAction("4"), "toggle-glass"); eq(L.keyAction("w"), "view-wifi"); eq(L.keyAction("b"), "view-bt")
 eq(L.keyAction("A"), "view-audio"); eq(L.keyAction(" "), "play-pause"); eq(L.keyAction("x"), ""); eq(L.keyAction(""), "")
+
+eq(L.audioFault(true), "", "audio sink ok")
+eq(L.audioFault(false), "[!] AUDIO // NO PIPEWIRE OUTPUT SINK", "audio no sink")
+eq(L.wifiMeta(true, 3), "3 FOUND", "wifi meta on"); eq(L.wifiMeta(false, 3), "OFF", "wifi meta off")
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

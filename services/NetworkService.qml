@@ -49,6 +49,7 @@ Singleton {
         btToggleProc.command = NA.btRadio(on); btToggleProc.running = true
     }
 
+    function refreshStatus() { root.lastError = ""; _pollNetwork(); _pollBt() }   // panel open: one status read, drop a stale error
     function refresh() {
         _pollNetwork()
         _pollBt()

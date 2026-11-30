@@ -237,8 +237,16 @@ PanelWindow {
         id: drawer
         onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: drawer failed to load"); win.drawerOpen = false }
     }
-    onDrawerOpenChanged: { if (drawerOpen) bentoView = ""; drawerOpen ? drawer.setSource("TacticalIsland.qml", { bar: win }) : drawer.source = "" }
-
+    // swapping Bento <-> Tactical Island: the closing popup's focus grab has to be gone before the next one starts,
+    // or Hyprland clears the new grab and that popup closes at once (seen intermittently in QA) — wait one short beat
+    onDrawerOpenChanged: {
+        const hadBento = bentoView !== ""
+        if (drawerOpen) bentoView = ""
+        if (drawerOpen && hadBento) popupSwap.restart()
+        else if (drawerOpen) drawer.setSource("TacticalIsland.qml", { bar: win })
+        else drawer.source = ""
+    }
+    Timer { id: popupSwap; interval: 80; onTriggered: { if (win.drawerOpen && !drawer.item) drawer.setSource("TacticalIsland.qml", { bar: win }); win._loadBento() } }
 
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
@@ -248,10 +256,11 @@ PanelWindow {
     function toggleBento(view) { bentoView = BentoLogic.toggleView(bentoView, view) }
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
+        const hadDrawer = drawerOpen
         if (bentoView) drawerOpen = false
         // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
         // and Hyprland then clears ours too (the panel would close the instant it opened)
-        if (bentoView && !bentoLoader.item) Qt.callLater(win._loadBento)
+        if (bentoView && !bentoLoader.item) { if (hadDrawer) popupSwap.restart(); else Qt.callLater(win._loadBento) }
         else if (!bentoView) bentoLoader.source = ""
     }
     function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win }) }

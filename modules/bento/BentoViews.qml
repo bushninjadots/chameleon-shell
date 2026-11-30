@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import qs.modules.connections
 import qs.modules.mixer
+import "BentoLogic.js" as BentoLogic
 
 // BentoViews — the three detail faces the panel slides to: Wi-Fi (+ VPN), Bluetooth, audio.
 // Each reuses the list the old drawer used and holds scan demand only while it shows.
@@ -45,7 +46,7 @@ QtObject {
                     }
                 }
             }
-            ConnSectionHeader { title: "NETWORKS"; meta: NetworkService.networks.length + " FOUND" }
+            ConnSectionHeader { title: "NETWORKS"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
             ConnWifiList { drawer: views.panel; Layout.fillWidth: true }
             BentoVpnList { Layout.fillWidth: true }
         }
@@ -90,6 +91,14 @@ QtObject {
                     checked: !AudioService.muted
                     onToggled: () => { AudioService.toggleMute(); views.panel.changed() }
                 }
+            }
+            RowLayout {
+                readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
+                Layout.fillWidth: true
+                visible: fault.length > 0
+                spacing: 6
+                HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
+                BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
             }
             MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
             MixerStreamList { drawer: views.panel; Layout.fillWidth: true }

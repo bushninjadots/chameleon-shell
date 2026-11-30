@@ -33,7 +33,7 @@ ColumnLayout {
     function pct(v) { return Math.round(Math.max(0, Math.min(1, v)) * 100) + "%" }
 
     spacing: 6
-    Component.onCompleted: { SystemStats.users++; BrightnessService.users++; MprisService.users++ }
+    Component.onCompleted: { SystemStats.users++; BrightnessService.users++; MprisService.users++; NetworkService.refreshStatus() }
     Component.onDestruction: {
         SystemStats.users = Math.max(0, SystemStats.users - 1)
         BrightnessService.users = Math.max(0, BrightnessService.users - 1)
