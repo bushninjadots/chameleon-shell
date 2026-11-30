@@ -30,7 +30,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-            property string query: Ui.deckQuery
+            readonly property string query: Ui.deckQuery    // Ui.deckQuery is the one source; DeckSearch writes it
             property int sel: 0
             property var values: ({})             // placeholder name to typed value, for the selected row
             property string message: ""           // why ENTER did nothing (placeholders left, not installed…)

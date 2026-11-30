@@ -3,6 +3,7 @@ import qs.services
 
 // Tabular label for the Herdr drawer (JetBrains Mono, tnum). size: xs | sm | md.
 Text {
+    textFormat: Text.PlainText          // shows external text (titles, SSIDs, agent names): never parse markup
     property string size: "sm"
     property bool strong: true
     color: Theme.text

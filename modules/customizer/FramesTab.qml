@@ -7,6 +7,11 @@ import qs.components
 ColumnLayout {
     id: framesTab
     required property var ctx
+    // the mode the shell actually draws (same fallback as ShellState.windowFocusStroke / WindowFocusOverlay)
+    readonly property string frameMode: {
+        const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
+        return fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : (wf.mode || "hairline"))
+    }
     Layout.fillWidth: true
     spacing: 16
 
@@ -25,7 +30,7 @@ ColumnLayout {
         readonly property real cornerSize: cornerStyle === "cut" ? effCh : cornerStyle === "round" ? effR : 0
         // gap vs focus frame: the focus line must clear the rim by at least 1px
         readonly property var wf: (ShellState.geometry && ShellState.geometry.windowFocus) || ({})
-        readonly property bool focusDrawn: (wf.mode || "hairline") !== "none" && ((ShellState.geometry.frame || {}).activeFrameMode || "brackets") !== "none"
+        readonly property bool focusDrawn: (wf.mode || "hairline") !== "none" && framesTab.frameMode !== "none"
         readonly property real focusPad: ShellState.windowFocusPadding !== undefined ? ShellState.windowFocusPadding : (wf.padding !== undefined ? Number(wf.padding) : 6)
         readonly property real focusStroke: ShellState.windowFocusStroke !== undefined ? ShellState.windowFocusStroke : Math.max(1, Number(wf.thickness) || 1)
         readonly property real clearance: ShellState.bezelHairlineClearance !== undefined ? ShellState.bezelHairlineClearance : 1
@@ -160,11 +165,11 @@ ColumnLayout {
     CustomizerCard {
         title: "Window frames"
         description: "These frames are drawn by Chameleon. Linked geometry follows the bezel or top bar. The bracket length applies in Brackets mode."
-        badge: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "brackets").toUpperCase()
+        badge: framesTab.frameMode.toUpperCase()
         CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "brackets", t: "BRACK" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
-            current: ((ShellState.geometry || {}).frame || {}).activeFrameMode || "brackets"
+            current: framesTab.frameMode
             onChose: v => {
                 ShellState.set("geometry", "frame.activeFrameMode", v)
                 ShellState.set("geometry", "windowFocus.mode", v === "brackets" ? "clamps" : v)
@@ -207,7 +212,7 @@ ColumnLayout {
         CustomizerCard {
             title: "Advanced"
             open: false
-            visible: (ShellState.geometry.frame || {}).activeFrameMode === "brackets"
+            visible: framesTab.frameMode === "brackets"
             CustomizerSlider { Layout.fillWidth: true; label: "Bracket length"; from: 6; to: 32; step: 1; unit: "px"; displayScale: 1
                                value: ((ShellState.geometry || {}).frame || {}).bracketLength !== undefined ? Number(ShellState.geometry.frame.bracketLength) : 16
                                onMoved: v => ShellState.set("geometry", "frame.bracketLength", v) }
@@ -294,7 +299,7 @@ ColumnLayout {
                                                onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".borderSize", v) }
                         }
                         CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1
-                                           value: hrow.fr.opacity !== undefined ? Number(hrow.fr.opacity) : (framesTab.ctx.g("opacity") || 0.92)
+                                           value: hrow.fr.opacity !== undefined ? Number(hrow.fr.opacity) : (framesTab.ctx.g("opacity") ?? 0.92)
                                            onMoved: v => ShellState.set("hud", "frames." + hrow.modelData.id + ".opacity", v) }
                         CustomizerChoice {
                             visible: hrow.hasCustom; text: "↺ RESET WIDGET STYLE"

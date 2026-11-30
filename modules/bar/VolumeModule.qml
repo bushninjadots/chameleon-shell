@@ -21,5 +21,5 @@ Module {
     // left click = Bento audio view, right click = mute
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; enabled: !Ui.editMode
                 onClicked: e => e.button === Qt.RightButton ? AudioService.toggleMute() : root.openPanel() }
-    WheelHandler { onWheel: e => AudioService.setVolume(Math.max(0, Math.min(1.5, AudioService.volume + (e.angleDelta.y > 0 ? 0.02 : -0.02)))) }
+    WheelHandler { enabled: !Ui.editMode; onWheel: e => AudioService.setVolume(Math.max(0, Math.min(1, AudioService.volume + (e.angleDelta.y > 0 ? 0.02 : -0.02)))) }
 }

@@ -59,6 +59,7 @@ Item {
     }
     // open straight onto the most urgent workspace: always in split, in flyout only when it is asking for you
     function seed() {
+        if (inspectedWorkspace && !activeWorkspace) inspectedWorkspace = null   // it closed or was filtered out
         if (inspectedWorkspace || !flat.length || layoutMode === "compact") return
         const top = flat[0]
         if (split || top.state === "needs" || top.state === "fault") { selectedIndex = 0; inspect(top) }

@@ -38,6 +38,8 @@ Item {
 
     implicitWidth: stampStyle === "serial-tag" ? Math.max(76, serialText.implicitWidth + 16)
                  : stampStyle === "custom-text" ? Math.max(72, customText.implicitWidth + 8)
+                 : stampStyle === "datamatrix" ? Math.max(76, matrixRow.implicitWidth)
+                 : stampStyle === "reticle" ? Math.max(76, reticleRow.implicitWidth)
                  : 76
     implicitHeight: stampStyle === "code128" ? (showLabel ? (barHeight + 2 + labelText.implicitHeight + 2) : (barHeight + 2))
                   : stampStyle === "datamatrix" ? Math.max(20, labelText.implicitHeight + 6)
@@ -97,6 +99,7 @@ Item {
 
     // ── 2. DATAMATRIX (6x6 tactical matrix + caption) ──
     Row {
+        id: matrixRow
         visible: root.stampStyle === "datamatrix"
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
@@ -144,6 +147,7 @@ Item {
 
     // ── 4. RETICLE (crosshair + caption) ──
     Row {
+        id: reticleRow
         visible: root.stampStyle === "reticle"
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6

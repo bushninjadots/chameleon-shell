@@ -80,6 +80,9 @@ Singleton {
         onLoadFailed: root._clear()
     }
 
+    // the daemon can die after its last write (state.json then never changes): re-check only while live
+    Timer { interval: 30000; repeat: true; running: root.available; onTriggered: if (!aliveCheck.running) aliveCheck.running = true }
+
     Process {
         id: aliveCheck
         command: ["pgrep", "-f", "geo_daemon\\.py"]

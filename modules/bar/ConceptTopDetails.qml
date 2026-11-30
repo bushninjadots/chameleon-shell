@@ -9,6 +9,8 @@ Item {
     required property var bar
     readonly property string style: bar.cfg.conceptStyle || ""
     visible: !bar.isBottom && bar.shape === "notch" && (style === "clean" || style === "telemetry")
+    // the SYSTEM readout's thermal fault needs cpuTemp sampling while the telemetry row is up
+    UsersDemand { service: SystemStats; active: detail.visible && detail.style === "telemetry" && detail.width >= 700 }
 
     Rectangle {
         visible: detail.style === "clean"

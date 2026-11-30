@@ -29,7 +29,9 @@ Item {
         color: Theme.elevated; border.width: 1; border.color: Theme.hairline
         Image {
             anchors.fill: parent; anchors.margins: 1
-            source: CaptureService.lastShot ? "file://" + CaptureService.lastShot : ""
+            // encode each path segment ('#', '%' in a filename), and hide the frame content if the file is gone
+            source: CaptureService.lastShot ? "file://" + CaptureService.lastShot.split("/").map(encodeURIComponent).join("/") : ""
+            visible: status !== Image.Error
             sourceSize: Qt.size(128, 72)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true; cache: false

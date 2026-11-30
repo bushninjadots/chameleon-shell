@@ -30,8 +30,9 @@ PopupWindow {
         onCleared: pop.bar.drawerOpen = false
     }
 
-    Component.onCompleted: { SystemStats.users++; BrightnessService.users++; AudioService.spectrumWanted = true }
-    Component.onDestruction: { SystemStats.users--; BrightnessService.users = Math.max(0, BrightnessService.users - 1); AudioService.spectrumWanted = false }
+    // cava is held by the SpectrumVis below (spectrumUsers refcount, only while it is visible)
+    Component.onCompleted: { SystemStats.users++; BrightnessService.users++ }
+    Component.onDestruction: { SystemStats.users--; BrightnessService.users = Math.max(0, BrightnessService.users - 1) }
 
     // ── data ──
     readonly property var player: {
@@ -173,17 +174,17 @@ PopupWindow {
                        valueColor: pop.battPct >= 0 && pop.battPct < 0.15 ? Theme.warning : Theme.nominal }
             }
 
-            // status line: amber warning (stripes + [!]) only for a real fault, else a quiet lime nominal line
+            // status line: shown only for a real fault — amber warning with stripes and [!]
             Rectangle {
                 visible: pop.fault.length > 0
                 Layout.fillWidth: true; implicitHeight: 18
                 color: "transparent"
-                border.width: 1; border.color: pop.fault ? Theme.warning : Theme.hairline
-                HazardBar { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 6; variant: pop.fault ? "warning" : "nominal"; intensity: pop.fault ? 1 : 0.6 }
+                border.width: 1; border.color: Theme.warning
+                HazardBar { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 6; variant: "warning"; intensity: 1 }
                 Label {
                     x: 58; anchors.verticalCenter: parent.verticalCenter
                     text: pop.fault
-                    color: pop.fault ? Theme.warning : Theme.nominal
+                    color: Theme.warning
                     font.pixelSize: Theme.sizeXs
                 }
             }

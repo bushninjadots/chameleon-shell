@@ -28,7 +28,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property var items: WallpaperService.files
+    property var items: []
+    property bool _swapping: false                       // a model swap resets currentIndex; don't record that as a selection
     readonly property real skew: Math.tan(-16 * Math.PI / 180)
     readonly property int cardW: 150
     readonly property int cardH: 84
@@ -49,8 +50,16 @@ PanelWindow {
     }
     Connections {
         target: WallpaperService
-        function onFilesChanged() { win.selectPath(win.selectedPath || WallpaperService.current) }
+        function onFilesChanged() { win.syncItems() }
     }
+    function syncItems() {
+        const keep = win.selectedPath || WallpaperService.current
+        win._swapping = true
+        win.items = WallpaperService.files
+        win._swapping = false
+        win.selectPath(keep)
+    }
+    Component.onCompleted: syncItems()
 
     function nameOf(p) { return p.split("/").pop().replace(/\.[^.]+$/, "").toUpperCase() }
 
@@ -126,7 +135,7 @@ PanelWindow {
             cacheBuffer: 600
             model: win.items
             focus: true
-            onCurrentIndexChanged: { const p = win.items[currentIndex]; if (p) { win.selectedPath = p; WallpaperService.requestSwatch(p) } }
+            onCurrentIndexChanged: { if (win._swapping) return; const p = win.items[currentIndex]; if (p) { win.selectedPath = p; WallpaperService.requestSwatch(p) } }
 
             Keys.onPressed: e => {
                 const step = (e.modifiers & Qt.ShiftModifier) ? 10 : 1

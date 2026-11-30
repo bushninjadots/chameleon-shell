@@ -110,12 +110,22 @@ Singleton {
         return new Date(d.getTime() + (d.getTimezoneOffset() + tzOffsetMin) * 60000)
     }
     // the command is set right before each run: a binding can still hold the previous zone inside this handler
-    function refreshTz() { if (clockTimezone === "") return; tzProc.command = [Quickshell.shellDir + "/tools/tz-offset.sh", clockTimezone]; tzProc.running = true }
+    // a lookup already running is for a zone that may be stale: queue one re-run and drop that result
+    property string _tzFor: ""
+    property bool _tzAgain: false
+    function refreshTz() {
+        if (clockTimezone === "") return
+        if (tzProc.running) { _tzAgain = true; return }
+        _tzFor = clockTimezone
+        tzProc.command = [Quickshell.shellDir + "/tools/tz-offset.sh", clockTimezone]
+        tzProc.running = true
+    }
     onClockTimezoneChanged: { tzOffsetMin = null; refreshTz() }
     Component.onCompleted: refreshTz()
     Process {
         id: tzProc
-        stdout: StdioCollector { onStreamFinished: { const n = parseInt(text, 10); root.tzOffsetMin = isNaN(n) ? null : n } }
+        stdout: StdioCollector { onStreamFinished: { if (root._tzFor !== root.clockTimezone) return; const n = parseInt(text, 10); root.tzOffsetMin = isNaN(n) ? null : n } }
+        onExited: if (root._tzAgain) { root._tzAgain = false; Qt.callLater(root.refreshTz) }
     }
     Timer { interval: 3600000; repeat: true; running: root.clockTimezone !== ""; onTriggered: root.refreshTz() }
 

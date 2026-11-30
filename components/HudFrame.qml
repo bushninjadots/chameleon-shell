@@ -92,15 +92,16 @@ Item {
     // header tab (clipped polygon | minimal text | pill badge)
     Item {
         id: tab
+        readonly property bool clipped: root.tabStyle === "clipped" && (root.frameStyle === "cockpit" || root.frameStyle === "stepped")
         visible: root.showHeaderTag
         x: root.frameStyle === "cockpit" ? Math.max(8, root.chamfer) : 8
         y: root.tabStyle === "minimal" ? 3 : -1
-        width: tagLabel.implicitWidth + (root.tabStyle === "clipped" && root.frameStyle === "cockpit" ? 18 : root.tabStyle === "pill" ? 12 : 0)
+        width: tagLabel.implicitWidth + (tab.clipped ? 18 : root.tabStyle === "pill" ? 12 : 0)
         height: 13
 
         Shape {
             anchors.fill: parent
-            visible: root.tabStyle === "clipped" && (root.frameStyle === "cockpit" || root.frameStyle === "stepped")
+            visible: tab.clipped
             ShapePath {
                 fillColor: root.accent; strokeColor: "transparent"
                 startX: 0; startY: 0
@@ -118,10 +119,10 @@ Item {
         }
         Text {
             id: tagLabel
-            x: (root.tabStyle === "clipped" && (root.frameStyle === "cockpit" || root.frameStyle === "stepped")) || root.tabStyle === "pill" ? 6 : 0
+            x: tab.clipped || root.tabStyle === "pill" ? 6 : 0
             anchors.verticalCenter: parent.verticalCenter
             text: (root.isAlert ? "[!] " : "") + root.tagText
-            color: (root.tabStyle === "pill" || (root.tabStyle === "clipped" && (root.frameStyle === "cockpit" || root.frameStyle === "stepped")))
+            color: (root.tabStyle === "pill" || tab.clipped)
                  ? Theme.base
                  : (root.isAlert ? Theme.warning : (root.isTransparentBg ? Theme.hudMuted : Theme.muted))
             font.family: Theme.font; font.features: Theme.fontFeatures

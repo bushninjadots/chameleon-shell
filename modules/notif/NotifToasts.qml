@@ -21,17 +21,46 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: NotificationService.activeToasts.some(t => t.hasInlineReply) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
+    // Toast rows keyed by notification id: activeToasts is a fresh JS array on every change, and handing that
+    // to the Repeater would rebuild every card (restarting countdowns, wiping reply drafts). Sync by id instead.
+    ListModel { id: toastModel }
+    function syncToasts() {
+        const ids = NotificationService.activeToasts.map(t => t.id)
+        for (let i = toastModel.count - 1; i >= 0; i--)
+            if (ids.indexOf(toastModel.get(i).nid) < 0) toastModel.remove(i)
+        for (let j = 0; j < ids.length; j++) {
+            if (j < toastModel.count && toastModel.get(j).nid === ids[j]) continue
+            let k = -1
+            for (let m = j + 1; m < toastModel.count; m++) if (toastModel.get(m).nid === ids[j]) { k = m; break }
+            if (k >= 0) toastModel.move(k, j, 1)
+            else toastModel.insert(j, { nid: ids[j] })
+        }
+    }
+    function entryFor(id) {
+        const list = NotificationService.activeToasts
+        for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i]
+        // briefly between a list change and syncToasts() removing the row
+        return { id: id, appName: "", summary: "", body: "", urgency: "normal", actions: [], hasInlineReply: false, timestamp: 0 }
+    }
+    Connections {
+        target: NotificationService
+        function onActiveToastsChanged() { toastWin.syncToasts() }
+    }
+    Component.onCompleted: syncToasts()
+
     Column {
         id: toastCol
         width: parent.width
         spacing: 8
 
         Repeater {
-            model: NotificationService.activeToasts
+            model: toastModel
 
             HudFrame {
                 id: toastCard
-                required property var modelData
+                required property int nid
+                readonly property var modelData: toastWin.entryFor(nid)
+                readonly property real stamp: modelData.timestamp
                 readonly property bool isCritical: modelData.urgency === "critical"
                 readonly property int durationMs: isCritical ? 8000 : 5000
                 property real remainingMs: durationMs
@@ -43,8 +72,12 @@ PanelWindow {
                 isAlert: isCritical
                 showFooter: false
 
+                // a sender replacing the notification (new snapshot timestamp) restarts its countdown
+                onStampChanged: if (stamp > 0) countdown.restart()
+
                 // auto-dismiss countdown: pauses while hidden, hovered or replying; dismisses only on natural completion
                 NumberAnimation {
+                    id: countdown
                     target: toastCard; property: "remainingMs"
                     from: toastCard.durationMs; to: 0; duration: toastCard.durationMs
                     running: true

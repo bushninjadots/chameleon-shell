@@ -9,7 +9,7 @@ Text {
     property color baseColor: Theme.text
     readonly property string _modTextRole: {
         let p = parent
-        for (let i = 0; i < 4 && p; i++) {
+        for (let i = 0; i < 12 && p; i++) {   // deep enough for nested notch/ear labels (HerdrModule)
             if (p.textRole !== undefined) return String(p.textRole || "")
             p = p.parent
         }

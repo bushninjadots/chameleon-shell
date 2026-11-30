@@ -16,6 +16,7 @@ QtObject {
     property Component wifi: Component {
         ColumnLayout {
             id: wifiFace
+            // QA hook: has* flags are read by the external Bento QA harness. Keep.
             readonly property bool hasList: true
             spacing: 6
             NetDemand { scan: true }
@@ -54,6 +55,7 @@ QtObject {
 
     property Component bt: Component {
         ColumnLayout {
+            // QA hook: has* flags are read by the external Bento QA harness. Keep.
             readonly property bool hasList: true
             spacing: 6
             NetDemand { scan: true }
@@ -70,6 +72,7 @@ QtObject {
 
     property Component audio: Component {
         ColumnLayout {
+            // QA hook: has* flags are read by the external Bento QA harness. Keep.
             readonly property bool hasMaster: true
             readonly property bool hasMute: true
             readonly property bool hasStreams: true

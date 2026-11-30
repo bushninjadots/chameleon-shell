@@ -91,10 +91,6 @@ PanelWindow {
                             Keys.onBacktabPressed: win.launcher.moveSelection(-1)
                             Keys.onReturnPressed: (e) => { if (e.modifiers & Qt.AltModifier) win.launcher.openWebQuery(); else win.launcher.launchIndex(win.launcher.currentIndex) }
                             Keys.onEnterPressed: (e) => { if (e.modifiers & Qt.AltModifier) win.launcher.openWebQuery(); else win.launcher.launchIndex(win.launcher.currentIndex) }
-                            Keys.onDeletePressed: {
-                                if (win.launcher.clipMode && searchInput.text.length === 0) win.launcher.deleteClipAt(win.launcher.currentIndex)
-                                else if (win.launcher.clipMode && (searchInput.cursorPosition === searchInput.text.length)) win.launcher.deleteClipAt(win.launcher.currentIndex)
-                            }
                             Keys.onEscapePressed: {
                                 if (win.launcher.query.length > 0) win.launcher.query = ""
                                 else Ui.launcherOpen = false
@@ -103,7 +99,11 @@ PanelWindow {
                                 if ((e.modifiers & Qt.AltModifier) && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) { win.launcher.smart(e.key - Qt.Key_0); e.accepted = true }
                                 else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J) { win.launcher.moveSelection(1); e.accepted = true }
                                 else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_K) { win.launcher.moveSelection(-1); e.accepted = true }
-                                else if (win.launcher.clipMode && (e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Delete) { win.launcher.deleteClipAt(win.launcher.currentIndex); e.accepted = true }
+                                // Delete edits the field; in clip mode Shift+Delete, or Delete with the caret at the end and no selection, removes the clip instead
+                                else if (win.launcher.clipMode && e.key === Qt.Key_Delete
+                                         && ((e.modifiers & Qt.ShiftModifier) || (searchInput.selectedText.length === 0 && searchInput.cursorPosition === searchInput.text.length))) {
+                                    win.launcher.deleteClipAt(win.launcher.currentIndex); e.accepted = true
+                                }
                             }
 
                             Text {

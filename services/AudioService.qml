@@ -16,9 +16,8 @@ Singleton {
                                  : 0
     readonly property bool muted: sink && sink.audio ? Boolean(sink.audio.muted) : false
 
-    property bool spectrumWanted: false
     property int spectrumUsers: 0
-    readonly property bool spectrumActive: spectrumWanted || spectrumUsers > 0
+    readonly property bool spectrumActive: spectrumUsers > 0
     property int cavaRetries: 0
     readonly property int spectrumBins: 32
     property var spectrum: new Array(32).fill(0)
@@ -122,7 +121,7 @@ Singleton {
         }
     }
 
-    // raw ASCII cava stream (spectrumBins bars); runs while spectrumWanted or spectrumUsers > 0
+    // raw ASCII cava stream (spectrumBins bars); runs while spectrumUsers > 0
     // 32 bins (2026-11-27, was 16): enough for the visualiser styles (components/SpectrumVis) to read smoothly
     Process {
         id: cavaProc

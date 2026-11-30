@@ -3,6 +3,7 @@ import qs.services
 
 // BentoLabel — the panel's one text style (tabular JetBrains Mono, compact sizes).
 Text {
+    textFormat: Text.PlainText          // shows external text (titles, SSIDs, agent names): never parse markup
     color: Theme.text
     font.family: Theme.font
     font.features: Theme.fontFeatures

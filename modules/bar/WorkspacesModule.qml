@@ -29,7 +29,7 @@ Module {
                 readonly property int wsId: index + 1
                 readonly property bool active: wsId === root.activeId
                 readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
-                visible: root.chevrons || !root.concept || active || occupied || mouse.containsMouse
+                visible: root.chevrons || !root.concept || active || occupied
                 width: !root.chevrons && root.concept && active ? 32 : root.density === "full" ? 18 : 20
                 height: root.density === "full" ? 14 : 18
                 // follow the bar's corner style: pill bars get round pills, chamfered/square bars get square ones

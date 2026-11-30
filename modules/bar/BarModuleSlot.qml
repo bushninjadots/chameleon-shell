@@ -23,11 +23,13 @@ Item {
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
     readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
     readonly property real handleW: !slot.barWin.isBottom && Ui.editMode && slot.section.indexOf("notch") !== 0 ? 12 : 0
+    // failed or unknown key; kept off failTag.visible, which reads false while the slot itself is hidden (0-width loop)
+    readonly property bool failed: loader.status === Loader.Error || loader.modSrc === ""
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
     opacity: slot.barWin.dragKey === slot.key ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row entirely, so no orphan spacing remains
     visible: slot.implicitWidth > 0.5 || Ui.editMode
-    implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (failTag.visible ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
+    implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : 0) + (slot.boxed ? 6 : 0))
         AdaptiveContainer {
             chassisProfile: slot.pillBox ? "inherit" : "island"
@@ -74,7 +76,7 @@ Item {
         // failed module stays visible as a warning tag instead of silently vanishing (DESIGN: warning = amber + [!])
         Text {
             id: failTag
-            visible: loader.status === Loader.Error || loader.modSrc === ""   // failed or unknown key: never vanish silently
+            visible: slot.failed   // failed or unknown key: never vanish silently
             x: slot.pad + slot.handleW
             anchors.verticalCenter: parent.verticalCenter
             text: "[!] " + slot.key.toUpperCase()

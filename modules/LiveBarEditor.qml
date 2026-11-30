@@ -24,7 +24,7 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property var allKeys: Catalog.keys()
-    readonly property var bar: ShellState.bar("top")
+    readonly property var bar: ShellState.bar(root.barId)        // the dock acts on the selected module's bar
     readonly property var unused: allKeys.filter(k => !Catalog.locate(bar, k))
 
     function labelOf(k) {
@@ -33,7 +33,7 @@ Scope {
     }
     function addModule(k) {
         if (Catalog.locate(bar, k)) return
-        ShellState.set("layout", "bars.top.right", [k].concat(bar.right || []))
+        ShellState.set("layout", "bars." + root.barId + ".right", [k].concat(bar.right || []))
         Ui.addOpen = false
     }
     function stash(sel) {
@@ -105,12 +105,12 @@ Scope {
                             readonly property string curAttach: root.bar.attach || (root.bar.shape === "full" ? "flush" : "floating")
                             text: modelData.t
                             active: curAttach === modelData.v
-                            onPicked: ShellState.set("layout", "bars.top.attach", modelData.v)
+                            onPicked: ShellState.set("layout", "bars." + root.barId + ".attach", modelData.v)
                         }
                     }
                     Rectangle { width: 1; height: 14; color: Theme.hairline; Layout.leftMargin: 2; Layout.rightMargin: 2 }
-                    EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules("top", true) }
-                    EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules("top", false) }
+                    EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
+                    EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
                     EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }

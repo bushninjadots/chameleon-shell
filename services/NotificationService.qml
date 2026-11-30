@@ -87,6 +87,18 @@ Singleton {
         root.notifications = []
     }
 
+    // The sender closed it (CloseNotification, expiry, or a replaced/withdrawn notification). Our own dismiss()
+    // and dismissAll() remove the live entry first, so they never reach here; the identity check keeps a stale
+    // object from closing a newer notification that reused its id.
+    function _onClosed(id, obj) {
+        const key = String(id)
+        if (root._liveMap[key] !== obj) return
+        delete root._liveMap[key]
+        root.notifications = root.notifications.map(e =>
+            e.id === id ? Object.assign({}, e, { dismissed: true, toastActive: false }) : e
+        )
+    }
+
     function invokeAction(id, actionId) {
         const live = root._liveMap[String(id)]
         if (live && live.actions) {
@@ -155,6 +167,8 @@ Singleton {
             const map = Object.assign({}, root._liveMap)
             map[String(n.id)] = n
             root._liveMap = map
+            const nid = n.id
+            n.closed.connect(() => root._onClosed(nid, n))
 
             // Replace existing id if updated, prepend newest, cap at maxEntries
             const filtered = root.notifications.filter(e => e.id !== n.id)

@@ -271,7 +271,8 @@ PanelWindow {
                         Layout.fillWidth: true; spacing: 8
                         CustomizerSlider {
                             Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
-                            value: insp.cur("cornerRadius") || 0
+                            enabled: (insp.cur("cornerRadius") || 0) < 99; opacity: enabled ? 1 : 0.4   // Pill (>=99) is a mode: a touch must not drop it to 32
+                            value: Math.min(32, insp.cur("cornerRadius") || 0)
                             onMoved: v => ShellState.setModule(insp.mk, "cornerRadius", v)
                         }
                         CustomizerSlider {

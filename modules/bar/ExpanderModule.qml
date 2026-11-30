@@ -184,10 +184,10 @@ Module {
                             if (!item) return
                             item.barId = exp.barId
                             item.moduleKey = exp.barId + ".exp." + cSlot.modelData
-                            item.density = exp.density
+                            item.density = Qt.binding(() => exp.density)
                             item.bar = exp.bar
-                            item.accentName = exp.accentName
-                            item.textRole = exp.textRole
+                            item.accentName = Qt.binding(() => exp.accentName)
+                            item.textRole = Qt.binding(() => exp.textRole)
                         }
                     }
                 }
@@ -331,10 +331,10 @@ Module {
                                 if (!item) return
                                 item.barId = exp.barId
                                 item.moduleKey = exp.barId + ".exp." + sSlot.modelData
-                                item.density = exp.density
+                                item.density = Qt.binding(() => exp.density)
                                 item.bar = exp.bar
-                                item.accentName = exp.accentName
-                                item.textRole = exp.textRole
+                                item.accentName = Qt.binding(() => exp.accentName)
+                                item.textRole = Qt.binding(() => exp.textRole)
                             }
                         }
                     }

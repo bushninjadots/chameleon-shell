@@ -34,6 +34,7 @@ PopupWindow {
     onChanged: panelGlint.trigger()
     GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
     readonly property real glintValue: panelGlint.value
+    // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property bool glassChassis: box.prismRim && box.prismBevel
     // keyboard: 1-4 toggle NET/BT/DND/GLASS, W/B/A open a view, Space plays/pauses (Esc is back())
     function handleKey(text) {
@@ -47,6 +48,7 @@ PopupWindow {
         if (action.indexOf("toggle-") === 0) pop.changed()
         return action
     }
+    // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     function pageItem(n) { return ({ home: homePage, wifi: wifiPage, bt: btPage, audio: audioPage })[n] || null }
     onViewChanged: {
         if (!pop.view) return

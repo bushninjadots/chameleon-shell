@@ -31,7 +31,7 @@ Column {
                     anchors.fill: parent
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Show %1").arg(tab.modelData)
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { Ui.deckTab = tab.modelData; input.text = ""; input.forceActiveFocus() }
+                    onClicked: { Ui.deckTab = tab.modelData; Ui.deckQuery = ""; input.forceActiveFocus() }
                 }
             }
         }
@@ -48,13 +48,13 @@ Column {
             font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeMd
             clip: true
             text: s.deckWin.query
-            onTextChanged: s.deckWin.query = text
+            onTextChanged: if (Ui.deckQuery !== text) Ui.deckQuery = text
             Accessible.role: Accessible.EditableText
             Accessible.name: qsTr("Filter keys, tools and commands")
 
             Keys.onPressed: e => {
                 const w = s.deckWin, alt = e.modifiers & Qt.AltModifier, ctrl = e.modifiers & Qt.ControlModifier
-                if (e.key === Qt.Key_Escape) { if (text) text = ""; else w.close() }
+                if (e.key === Qt.Key_Escape) { if (text) Ui.deckQuery = ""; else w.close() }
                 else if (e.key === Qt.Key_Down || (ctrl && e.key === Qt.Key_J)) w.move(1)
                 else if (e.key === Qt.Key_Up || (ctrl && e.key === Qt.Key_K)) w.move(-1)
                 else if (e.key === Qt.Key_PageDown) w.jumpGroup(1)
