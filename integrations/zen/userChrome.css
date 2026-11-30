@@ -3,7 +3,7 @@
 :root {
   --cham-radius: 0px;          /* 0px sharp, 4px soft */
   --cham-chamfer: 6px;         /* 0px disables the cut */
-  --cham-sidebar-alpha: 86%;
+  --cham-sidebar-alpha: var(--cham-chrome-alpha, 86%);
   --cham-color-intensity: 0.38; /* 0 = neutral, 1 = maximum color */
   --cham-tab-height: 28px;
   --cham-font: "JetBrains Mono", monospace;
@@ -42,16 +42,22 @@
   --zen-colors-border: var(--cham-border) !important;
   --zen-themed-toolbar-bg: color-mix(in srgb, var(--cham-primary-container) var(--cham-color-wash), var(--cham-base)) !important;
   --zen-themed-toolbar-bg-transparent: transparent !important;
-  --zen-main-browser-background: linear-gradient(165deg,
-    color-mix(in srgb, color-mix(in srgb, var(--cham-primary-container), var(--cham-primary) 24%) var(--cham-color-wash), var(--cham-base)),
-    color-mix(in srgb, var(--cham-secondary-container) calc(var(--cham-color-wash) * 0.65), var(--cham-base)) 55%,
-    var(--cham-base)) !important;
+  --zen-main-browser-background:
+    linear-gradient(
+      color-mix(in srgb, var(--cham-base) var(--cham-chrome-scrim, 0%), transparent),
+      color-mix(in srgb, var(--cham-base) var(--cham-chrome-scrim, 0%), transparent)),
+    var(--cham-wallpaper-chrome, none) center / cover no-repeat,
+    linear-gradient(165deg,
+      color-mix(in srgb, color-mix(in srgb, var(--cham-primary-container), var(--cham-primary) 24%) var(--cham-color-wash), var(--cham-base)),
+      color-mix(in srgb, var(--cham-secondary-container) calc(var(--cham-color-wash) * 0.65), var(--cham-base)) 55%,
+      var(--cham-base)) !important;
   --zen-main-browser-background-toolbar: var(--zen-main-browser-background) !important;
   --zen-main-browser-background-old: var(--zen-main-browser-background) !important;
   --zen-main-browser-background-toolbar-old: var(--zen-main-browser-background) !important;
   --cham-sidebar: linear-gradient(180deg,
     color-mix(in srgb, var(--zen-themed-toolbar-bg) var(--cham-sidebar-alpha), transparent),
-    color-mix(in srgb, var(--cham-base) var(--cham-sidebar-alpha), transparent));
+    color-mix(in srgb, var(--cham-base) var(--cham-sidebar-alpha), transparent)),
+    var(--cham-wallpaper-chrome, none) center / cover no-repeat;
 }
 
 :is(#navigator-toolbox, #zen-sidebar-top-buttons, #sidebar-box, #urlbar, findbar, menupopup, panel) {
@@ -360,3 +366,70 @@ findbar .found-matches { color: var(--cham-muted) !important; }
 #cham-wall-picker button:disabled { opacity: 0.48; }
 .cham-wall-grid button { min-width: 0; padding: 0; }
 .cham-wall-grid img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.cham-wall-fallback {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  padding: 4px;
+  color: var(--cham-muted);
+  font-size: 9px;
+  text-align: center;
+}
+.cham-wall-fallback[hidden] { display: none; }
+.cham-wall-missing { border-style: dashed !important; }
+
+.cham-wall-mode { justify-content: flex-start; }
+.cham-wall-mode button { padding: 4px 8px; }
+.cham-wall-mode button[aria-pressed="true"] { border-color: var(--cham-primary); background: var(--cham-primary-container); }
+
+.cham-wall-tune { display: grid; gap: 3px; margin-block: 6px; }
+.cham-wall-tune label { display: grid; grid-template-columns: 42px 1fr 26px; align-items: center; gap: 6px; }
+.cham-wall-tune input { width: 100%; accent-color: var(--cham-primary); }
+.cham-wall-tune output { text-align: end; color: var(--cham-muted); }
+#cham-wall-picker input[type="range"] {
+  appearance: none;
+  height: 16px;
+  background: transparent;
+}
+#cham-wall-picker input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: var(--cham-elevated);
+  border: 1px solid var(--cham-hairline);
+}
+#cham-wall-picker input[type="range"]::-moz-range-progress {
+  height: 3px;
+  background: var(--cham-primary);
+}
+#cham-wall-picker input[type="range"]::-moz-range-thumb {
+  width: 8px;
+  height: 14px;
+  border: 1px solid var(--cham-primary);
+  border-radius: 0;
+  background: var(--cham-text);
+}
+
+.cham-wall-status { min-height: 14px; color: var(--cham-muted); }
+.cham-wall-status:empty { min-height: 0; }
+
+.cham-wall-desktop {
+  position: relative;
+  grid-column: span 2;
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+  overflow: hidden;
+  color: var(--cham-text);
+}
+.cham-wall-desktop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.58; }
+.cham-wall-desktop span { position: relative; padding: 2px 4px; background: var(--cham-base); }
+.cham-wall-desktop .cham-wall-badge {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  padding: 1px 3px;
+  background: var(--cham-primary);
+  color: var(--cham-on-primary);
+  font-size: 9px;
+  line-height: 1.2;
+}
+.cham-wall-desktop[aria-pressed="true"] .cham-wall-badge { background: var(--cham-nominal, var(--cham-primary)); }

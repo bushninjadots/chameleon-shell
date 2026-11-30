@@ -55,12 +55,15 @@
     });
     intensity.setAttribute("aria-label", "Color intensity: bold. Cycle intensity");
 
-    const wall = item(right, "button", "WALL", "Choose wallpaper. Middle-click for random. Right-click to sync desktop.");
+    const wall = item(right, "button", "WALL", "Choose wallpaper. Middle-click for random. Right-click to match the desktop.");
     wall.setAttribute("aria-haspopup", "dialog");
     wall.setAttribute("aria-expanded", "false");
     const { installWallpaperPicker } = ChromeUtils.importESModule(
       "chrome://sine/content/chameleon-live-palette/wallpaper-picker.sys.mjs");
     installWallpaperPicker(window, wall);
+    const { installChromePlate } = ChromeUtils.importESModule(
+      "chrome://sine/content/chameleon-live-palette/wallpaper.sys.mjs");
+    installChromePlate(document);
 
     const { startPageEnabled, startPageURL, toggleStartPage } = ChromeUtils.importESModule(
       "chrome://sine/content/chameleon-live-palette/startpage-bridge.sys.mjs");

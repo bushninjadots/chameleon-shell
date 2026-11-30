@@ -44,19 +44,52 @@
   }
 }
 
-@-moz-document url("about:blank"), url("about:newtab"), url("about:home") {
+@-moz-document
+  url("about:blank"), url-prefix("about:blank"),
+  url("about:newtab"), url-prefix("about:newtab"),
+  url("about:home"), url-prefix("about:home"),
+  url("about:privatebrowsing"), url-prefix("about:privatebrowsing") {
   :root {
     --cham-grid: color-mix(in srgb, var(--cham-primary) 12%, transparent);
+    --newtab-background-color: transparent !important;
     min-height: 100vh;
-    background-image:
-      repeating-linear-gradient(90deg, var(--cham-grid) 0 1px, transparent 1px 32px),
-      repeating-linear-gradient(0deg, var(--cham-grid) 0 1px, transparent 1px 32px),
-      radial-gradient(ellipse at 18% 12%, var(--cham-primary-container), transparent 65%),
-      linear-gradient(150deg, var(--cham-secondary-container), var(--cham-base) 80%) !important;
-    background-attachment: fixed;
+    background-color: var(--cham-base) !important;
+    background-image: none !important;
   }
 
-  body { background-color: transparent !important; }
+  body {
+    position: relative;
+    background-color: transparent !important;
+  }
+
+  :is(.outer-wrapper, main, .newtab-shell) {
+    background-color: transparent !important;
+  }
+
+  body::before {
+    content: "" !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: -2 !important;
+    background: var(--cham-wallpaper, none) center / cover no-repeat !important;
+    filter: blur(var(--cham-wall-blur, 0px)) !important;
+    transform: scale(1.06) !important;
+    pointer-events: none !important;
+  }
+
+  body::after {
+    content: "" !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+    background:
+      repeating-linear-gradient(90deg, var(--cham-grid) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(0deg, var(--cham-grid) 0 1px, transparent 1px 32px),
+      linear-gradient(150deg,
+        color-mix(in srgb, var(--cham-base) var(--cham-wall-dim, 54%), transparent),
+        color-mix(in srgb, var(--cham-primary-container) var(--cham-wall-dim, 54%), transparent)) !important;
+  }
 
   :is(.search-wrapper input, .search-handoff-button, .top-site-outer .tile) {
     border: 1px solid color-mix(in srgb, var(--cham-primary) 45%, var(--cham-hairline)) !important;

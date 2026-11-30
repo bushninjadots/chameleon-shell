@@ -7,7 +7,10 @@ const source = PathUtils.join(chrome, "sine-mods", "chameleon-live-palette");
 export const startPageURL = PathUtils.toFileURI(PathUtils.join(chrome, "startpage.html"));
 
 export const startPageURLs = [...new Set([startPageURL, startPageURL.replaceAll("(", "%28").replaceAll(")", "%29")])];
-export const startPageSelectors = startPageURLs.map(url => `url("${url}")`);
+export const startPageSelectors = [...new Set([
+  ...startPageURLs.map(url => `url("${url}")`),
+  ...startPageURLs.map(url => `url-prefix("${url}")`),
+])];
 
 const modePref = "chameleon.startpage.enabled";
 const newTabPref = "zen.urlbar.replace-newtab";
