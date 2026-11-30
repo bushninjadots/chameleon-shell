@@ -43,6 +43,11 @@ Singleton {
     readonly property color signal: tok("accentSignal", true)
     readonly property color nominal: tok("accentNominal", true)
     readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
+    // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
+    // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
+    readonly property color prismPrimary: pick("prismPrimary") ? tok("prismPrimary", true) : signal
+    readonly property color prismTertiary: pick("prismTertiary") ? tok("prismTertiary", true) : nominal
+    readonly property color prismSecondary: pick("prismSecondary") ? tok("prismSecondary", true) : muted
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
     readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.09)
     readonly property color glassSheenMid: Qt.rgba(1, 1, 1, 0.025)

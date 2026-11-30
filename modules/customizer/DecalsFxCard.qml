@@ -27,6 +27,11 @@ ColumnLayout {
             TacticalToggle { settingsRow: true; label: "Hyprland blur"; checked: Hypr.blurEnabled; onToggled: on => Hypr.setBlur(on) }
             TacticalToggle { settingsRow: true; label: "Decals"; checked: root.tab.ctx.g("decals") === true; onToggled: on => root.tab.ctx.setG("decals", on) }
         }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            // Wave 1 prismatic rim (design/master-spec.md §2.2); skipped on ruler, frameless and bezel-fused bars
+            TacticalToggle { settingsRow: true; label: "Prism rim"; checked: root.tab.ctx.g("prismRim") === true; onToggled: on => root.tab.ctx.setG("prismRim", on) }
+        }
         CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "edges", t: "DECALS" }, { v: "max", t: "MAX HUD" } ]
                            current: root.tab.ctx.g("hud") === "max" ? "max" : root.tab.ctx.g("decals") === true ? "edges" : "off"
                            onChose: v => { root.tab.ctx.setG("decals", v !== "off"); root.tab.ctx.setG("hud", v === "max" ? "max" : "off") } }

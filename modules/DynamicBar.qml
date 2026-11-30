@@ -39,6 +39,9 @@ PanelWindow {
     readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
     readonly property real barH: barMetrics.height
+    // Wave 1 prismatic rim: opt-in per bar/preset (geometry "prismRim"); never on ruler, frameless or bezel-merged bars.
+    readonly property bool prismRimOn: ShellState.barValue(barId, "prismRim") === true && !isRuler && shape !== "frameless" && !bezelMerged
+    readonly property point windowOrigin: screen ? Qt.point(screen.x, isBottom ? screen.y + screen.height - height : screen.y) : Qt.point(0, 0)
     readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
     readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRim,
@@ -371,6 +374,8 @@ PanelWindow {
             : (dockedEdge ? 0 : win.inset) + win.floatRim
         width: win.width - x * 2
         notches: win.notchList
+        prismRim: win.prismRimOn
+        prismWindowOrigin: win.windowOrigin
         FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
             barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: Math.max(win.tabBase, win.barH)
             active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width

@@ -172,6 +172,19 @@ Later (unassigned): TacticalIsland, WindowFocusOverlay, RuntimeCustomizer, Notif
 - `integrations/zen/` is the intentional Zen Browser companion theme (userChrome, start page, live palette). Quickshell does not import it; leave it untouched unless the task is explicitly about Zen Browser.
 - Test with `quickshell -p ~/.config/quickshell/chameleon` on Hyprland before reporting done.
 
+## Skills & tools for this repo (repo docs win on any conflict)
+- Before a non-trivial change read `AGENTS.md`, `ARCHITECTURE.md`, `DESIGN.md`, `PRODUCT.md`; the long-range target is `design/master-spec.md` (optical glass, Bento, overview — mostly not built yet).
+- QML: load `qt-qml` when writing/editing QML and run `qt-qml-review` on the changed files before finishing. `qt-ui-design` for layout/density/input;
+  `qt-canvas2d` / `qt-qml-profiler` only when tuning Canvas or frame times. Look up Qt APIs with the Qt docs MCP (`qt_documentation_search`) instead of guessing
+  `ShaderEffect`/`Shape` properties.
+- Design: `impeccable` in **Operate** mode, aligned to `DESIGN.md`/`PRODUCT.md`.
+- Motion: `60fps-animation`, `micro-interaction`, `accessible-animation`, `animation-principles`, `color-motion` (OKLCH interpolation for Matugen gradients).
+  These are written for CSS/JS — translate to QML: animate `opacity`/`Translate`/`scale`, never `width`/`height`/margins; every duration through
+  `Theme.animMs()`; gate timers, `FrameAnimation` and shader uniform updates on `visible && active && !Theme.reducedMotion`.
+- Shaders: no `shader-glsl` skill is installed; use `glassmorphism` / `figma:figma-shaders` for ideas only, Qt docs MCP for `ShaderEffect` + `qsb`.
+- Figma MCP when syncing tokens or screens (see "Figma mirror" in `AGENTS.md`).
+- Don't pull video, marketing or web-framework packs (`.agents/skills/` holds ~400 general skills) into context for shell work.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 ## Beads Issue Tracker
 

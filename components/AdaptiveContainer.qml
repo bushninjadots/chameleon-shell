@@ -68,6 +68,9 @@ Item {
     property color bracketColor: borderColorName ? Theme.namedColor(borderColorName, resolvedAccent) : resolvedAccent
     property real bracketSize: Math.min(16, width / 4, height / 3)
     property bool selected: false
+    // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
+    property bool prismRim: false
+    property point prismWindowOrigin: Qt.point(0, 0)
     readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
         : borderColorName ? Theme.namedColor(borderColorName, resolvedAccent)
@@ -181,6 +184,16 @@ Item {
         id: bodyItem
         x: 0; y: root.topDepth
         width: root.width; height: root.bodyHeight
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root.prismRim && root.width > 0 && root.bodyHeight > 0
+        sourceComponent: PrismRim {
+            id: rim
+            windowOrigin: root.prismWindowOrigin
+            path: root.pathFor(rim.rimWidth / 2)
+        }
     }
 
     Behavior on radius { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }

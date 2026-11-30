@@ -132,6 +132,8 @@ Item {
                 fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
                 textFloor: chassisless || win.shape === "frameless" ? 0 : 0.5
                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
+                prismRim: win.prismRimOn && !chassisless
+                prismWindowOrigin: win.windowOrigin
 
                 FrameTabReporter {
                     barKey: cl.win.outputName + ":" + cl.win.barId; ov: cl.ov; eventPeek: cl.win.notchEventPeek

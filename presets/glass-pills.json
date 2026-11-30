@@ -11,6 +11,7 @@
       "opacity": 0.6,
       "density": "compact",
       "blur": 16,
+      "prismRim": true,
       "decals": false,
       "hud": "off",
       "hazardIntensity": 1,

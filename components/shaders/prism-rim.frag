@@ -1,0 +1,77 @@
+#version 440
+// prism-rim.frag — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2).
+// source: the rim stroke rendered as a mask (PrismRim.qml layer). The shader only colours it:
+//   - edge normal from a superellipse fitted to the item box (boxy, like the bar chassis);
+//   - facing = how much this edge points at the light → brightness and a chrome lift toward white;
+//   - hue position slides with the light: colorA → colorB → colorC blended in OKLab (no muddy sRGB midpoints).
+// Uniforms only change when the light or theme changes, so a resting rim costs no extra frames.
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    vec2 itemSize;     // px
+    vec2 lightLocal;   // light in this item's px coords
+    vec4 colorA;       // opaque sRGB: primary
+    vec4 colorB;       // tertiary
+    vec4 colorC;       // secondary
+    float intensity;   // overall rim strength 0..1
+    float baseLevel;   // rim alpha on edges facing away from the light 0..1
+};
+layout(binding = 1) uniform sampler2D source;
+
+vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 linearToSrgb(vec3 c) {
+    c = max(c, vec3(0.0));
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+vec3 linearToOklab(vec3 c) {
+    float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
+    float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
+    float s = 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b;
+    l = pow(max(l, 0.0), 1.0 / 3.0); m = pow(max(m, 0.0), 1.0 / 3.0); s = pow(max(s, 0.0), 1.0 / 3.0);
+    return vec3(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
+}
+vec3 oklabToLinear(vec3 c) {
+    float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
+    float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;
+    float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;
+    l = l * l * l; m = m * m * m; s = s * s * s;
+    return vec3( 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+
+void main() {
+    float mask = texture(source, qt_TexCoord0).a;
+    if (mask <= 0.001) { fragColor = vec4(0.0); return; }
+
+    vec2 size = max(itemSize, vec2(1.0));
+    vec2 half_ = size * 0.5;
+    vec2 p = qt_TexCoord0 * size;
+    vec2 q = (p - half_) / half_;
+    // gradient of |x|^6 + |y|^6 in px space → outward normal of a boxy outline
+    vec2 g = sign(q) * pow(abs(q), vec2(5.0)) / half_;
+    vec2 n = length(g) > 1e-6 ? normalize(g) : vec2(0.0, -1.0);
+    vec2 toLight = lightLocal - p;
+    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -n;
+
+    float facing = max(dot(n, l), 0.0);
+    // where along the spectrum: tangential offset from the light, so the bands slide as the light moves
+    float t = clamp(0.5 + 0.5 * (n.x * l.y - n.y * l.x), 0.0, 1.0);
+
+    vec3 a = linearToOklab(srgbToLinear(colorA.rgb));
+    vec3 b = linearToOklab(srgbToLinear(colorB.rgb));
+    vec3 c = linearToOklab(srgbToLinear(colorC.rgb));
+    vec3 lab = t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, t * 2.0 - 1.0);
+    // chrome specular: lift lightness and drop chroma at the hot spot
+    float spec = pow(facing, 6.0);
+    lab = vec3(mix(lab.x, 0.97, spec * 0.55), lab.yz * (1.0 - spec * 0.45));
+    vec3 rgb = clamp(linearToSrgb(oklabToLinear(lab)), 0.0, 1.0);
+
+    float alpha = mask * intensity * mix(baseLevel, 1.0, facing * facing) * qt_Opacity;
+    fragColor = vec4(rgb * alpha, alpha);
+}
