@@ -22,6 +22,7 @@ PopupWindow {
     readonly property real panelW: 430
     readonly property real maxH: 520
     readonly property alias content: body
+    readonly property var home: homeFace
     readonly property var titles: ({ home: "SYSTEM // CONTROL", wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO" })
 
     implicitWidth: pop.panelW
@@ -97,6 +98,7 @@ PopupWindow {
                 id: body
                 Layout.fillWidth: true
                 implicitHeight: childrenRect.height
+                BentoHome { id: homeFace; panel: pop; width: body.width; visible: pop.view === "home" }
             }
         }
     }
