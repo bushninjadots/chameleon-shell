@@ -39,11 +39,12 @@ ColumnLayout {
             model: bay.mods
             CustomizerChoice {
                 required property string modelData
-                width: implicitWidth; implicitWidth: lbl.implicitWidth + 22; Layout.fillWidth: false
+                width: implicitWidth; implicitWidth: Math.ceil(lbl.advanceWidth) + 22; Layout.fillWidth: false
                 text: Catalog.label(modelData) + "  ×"
                 hint: "Take " + Catalog.label(modelData) + " out of this bay (back to the right section)"
                 onPicked: bay.edit(L => Catalog.removeFromBay(L, bay.ctx.barId, modelData, "right"))
-                TextMetrics { id: lbl; font.pixelSize: Theme.sizeXs; font.family: Theme.font; text: Catalog.label(modelData) + "  ×" }
+                // TextMetrics has no implicitWidth (NaN chip widths made the Flow re-polish forever); measure at the label's size
+                TextMetrics { id: lbl; font.pixelSize: Theme.sizeSm; font.family: Theme.font; text: Catalog.label(modelData) + "  ×" }
             }
         }
         CustomizerChoice {
@@ -61,11 +62,11 @@ ColumnLayout {
             CustomizerChoice {
                 required property string modelData
                 readonly property var at: Catalog.locate(bay.ctx.bar(), modelData)
-                width: implicitWidth; implicitWidth: pl.implicitWidth + 14; Layout.fillWidth: false
+                width: implicitWidth; implicitWidth: Math.ceil(pl.advanceWidth) + 14; Layout.fillWidth: false
                 text: Catalog.label(modelData)
                 hint: at ? "Move from " + (at.section ? at.section.toUpperCase() : "BAY " + (at.bay + 1)) + " into this bay" : "Add to this bay"
                 onPicked: bay.edit(L => Catalog.placeInBay(L, bay.ctx.barId, modelData, bay.bayIndex))
-                TextMetrics { id: pl; font.pixelSize: Theme.sizeXs; font.family: Theme.font; text: Catalog.label(modelData) }
+                TextMetrics { id: pl; font.pixelSize: Theme.sizeSm; font.family: Theme.font; text: Catalog.label(modelData) }
             }
         }
     }
