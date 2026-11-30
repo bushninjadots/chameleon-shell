@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.launcher
+import "./launcher/WebRow.js" as WebRow
 
 // Launcher — compact keyboard-first DesktopEntries launcher + cliphist clipboard history (<= 460px wide).
 // Opens via Ui.launcherOpen with mode Ui.launcherMode ("apps" | "clip").
@@ -177,7 +178,11 @@ Scope {
             }
         }
         scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.name.localeCompare(b.name)))
-        return smartRows.concat(scored.slice(0, 40))
+        const ranked = smartRows.concat(scored.slice(0, 40))
+        // [W] Little Zen row: first when the query looks like a URL (Enter opens it), else after the apps
+        const web = WebRow.row(root.query)
+        if (!web) return ranked
+        return web.promoted ? [web].concat(ranked) : ranked.concat([web])
     }
 
     onQueryChanged: currentIndex = 0
@@ -235,7 +240,19 @@ Scope {
         }
     }
     // ENTER on a result row: URLs open, text is copied, WEB hands the capture to Lens in the browser
+    // A URL handed to zen-browser is an external link, which Zen opens in Little Zen
+    function openWeb(url) {
+        if (!url) return
+        Ui.launcherOpen = false
+        Quickshell.execDetached(["zen-browser", url])
+    }
+    // Alt+Enter: the query goes to the web whatever row is selected
+    function openWebQuery() {
+        const r = root.clipMode ? null : WebRow.row(root.query)
+        if (r) openWeb(r.url)
+    }
     function useSmart(item) {
+        if (item.web) { openWeb(item.url); return }
         if (item.kind === "INFO" || item.kind === "WARN") return
         Ui.launcherOpen = false
         if (item.kind === "WEB") CaptureService.webLens(CaptureService.lastShot)

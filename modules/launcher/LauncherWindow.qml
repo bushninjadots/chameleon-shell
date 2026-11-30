@@ -43,7 +43,7 @@ PanelWindow {
         showFooter: true
         footerText: win.launcher.clipMode
                   ? (win.launcher.results.length + " ITEMS  ·  ENTER COPY  ·  DEL REMOVE  ·  ESC")
-                  : (win.launcher.results.length + " APPS  ·  UP/DOWN NAV  ·  ENTER RUN  ·  ESC")
+                  : (win.launcher.results.filter(r => !r.smart).length + " APPS  ·  UP/DOWN NAV  ·  ENTER RUN  ·  ALT+ENTER WEB  ·  ESC")
 
         ColumnLayout {
             width: frame.width - frame.padding * 2
@@ -89,8 +89,8 @@ PanelWindow {
                                 else win.launcher.moveSelection(1)
                             }
                             Keys.onBacktabPressed: win.launcher.moveSelection(-1)
-                            Keys.onReturnPressed: win.launcher.launchIndex(win.launcher.currentIndex)
-                            Keys.onEnterPressed: win.launcher.launchIndex(win.launcher.currentIndex)
+                            Keys.onReturnPressed: (e) => { if (e.modifiers & Qt.AltModifier) win.launcher.openWebQuery(); else win.launcher.launchIndex(win.launcher.currentIndex) }
+                            Keys.onEnterPressed: (e) => { if (e.modifiers & Qt.AltModifier) win.launcher.openWebQuery(); else win.launcher.launchIndex(win.launcher.currentIndex) }
                             Keys.onDeletePressed: {
                                 if (win.launcher.clipMode && searchInput.text.length === 0) win.launcher.deleteClipAt(win.launcher.currentIndex)
                                 else if (win.launcher.clipMode && (searchInput.cursorPosition === searchInput.text.length)) win.launcher.deleteClipAt(win.launcher.currentIndex)
