@@ -34,6 +34,7 @@ PopupWindow {
     onChanged: panelGlint.trigger()
     GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
     readonly property real glintValue: panelGlint.value
+    readonly property bool glassChassis: box.prismRim && box.prismBevel
     // keyboard: 1-4 toggle NET/BT/DND/GLASS, W/B/A open a view, Space plays/pauses (Esc is back())
     function handleKey(text) {
         const action = BentoLogic.keyAction(text)

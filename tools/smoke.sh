@@ -48,8 +48,9 @@ toggle "clipboard"           chameleon clipboard
 toggle "notifications"       chameleon notifications
 toggle "edit mode + dock"    chameleon edit
 toggle "tactical island"     chameleon drawer
-toggle "connections drawer"  chameleon connections
-toggle "mixer drawer"        chameleon mixer
+toggle "bento"               chameleon bento home
+toggle "connections → bento" chameleon connections
+toggle "mixer → bento"       chameleon mixer
 toggle "wallpaper switcher"  chameleon wallpaper
 toggle "deck: keys"          chameleon keys
 toggle "deck: tools"         chameleon deck TOOLS
