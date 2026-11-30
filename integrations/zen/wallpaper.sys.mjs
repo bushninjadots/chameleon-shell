@@ -146,9 +146,12 @@ async function resolveSource() {
 }
 
 function uniqueFile(base) {
-  const dot = base.lastIndexOf(".");
-  return dot > 0 ? base.slice(0, dot) + "-" + (++copySerial) + base.slice(dot)
-                 : base + "-" + (++copySerial);
+  const dir = PathUtils.parent(base), name = PathUtils.filename(base);
+  const dot = name.lastIndexOf(".");
+  const next = dot > 0
+    ? name.slice(0, dot) + "-" + (++copySerial) + name.slice(dot)
+    : name + "-" + (++copySerial);
+  return PathUtils.join(dir, next);
 }
 function fileURL(file) {
   return PathUtils.toFileURI(file) + "?v=" + Date.now() + "-" + (++copySerial);
