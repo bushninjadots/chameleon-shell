@@ -1,0 +1,71 @@
+.pragma library
+// PetPhysics — pure motion for the desk pet (spec: docs/superpowers/specs/2026-11-30-desk-pet-design.md).
+// Positions are the body centre in zone pixels; dt in seconds. Semi-implicit Euler, no allocation beyond the
+// returned state object. Checked by tools/pet-check.mjs.
+
+var SPRING_K = 120, HELD_K = 600, FRICTION = 2.5, RESTITUTION = 0.4
+var SQUASH_K = 300, SQUASH_DAMP = 14, SQUASH_GAIN = 1 / 600
+var STRETCH_MAX = 0.6, STRETCH_SPEED = 900
+var EYE_RATE_L = 14, EYE_RATE_R = 9, EYE_DRIFT = 0.6
+
+function create(x, y) { return { x: x, y: y, vx: 0, vy: 0, squash: 0, squashV: 0 } }
+
+function step(s, dt, input) {
+    var n = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, squash: s.squash, squashV: s.squashV }
+    var mode = input.mode, t = input.target, b = input.bounds
+    if ((mode === "spring" || mode === "held") && t) {
+        var k = mode === "held" ? HELD_K : SPRING_K, c = 2 * Math.sqrt(k)
+        n.vx += (k * (t.x - n.x) - c * n.vx) * dt
+        n.vy += (k * (t.y - n.y) - c * n.vy) * dt
+    } else {
+        var f = Math.max(0, 1 - FRICTION * dt)
+        n.vx *= f; n.vy *= f
+    }
+    n.x += n.vx * dt; n.y += n.vy * dt
+    // zone edges: clamp, bounce the normal velocity, and turn the impact into squash
+    if (b) {
+        var lo = b.r, hiX = b.w - b.r, hiY = b.h - b.r
+        if (n.x < lo || n.x > hiX) {
+            n.x = n.x < lo ? lo : hiX
+            n.squashV += Math.abs(n.vx) * SQUASH_GAIN
+            n.vx = -n.vx * RESTITUTION
+        }
+        if (n.y < lo || n.y > hiY) {
+            n.y = n.y < lo ? lo : hiY
+            n.squashV += Math.abs(n.vy) * SQUASH_GAIN
+            n.vy = -n.vy * RESTITUTION
+        }
+    }
+    // the wobble: squash springs back to round
+    n.squashV += (-SQUASH_K * n.squash - SQUASH_DAMP * n.squashV) * dt
+    n.squash += n.squashV * dt
+    return n
+}
+
+// stretch along the velocity, area-preserving (sx * sy = 1); impact squash flattens along the same axis
+function deform(s) {
+    var speed = Math.hypot(s.vx, s.vy)
+    var st = 1 + Math.min(STRETCH_MAX, speed / STRETCH_SPEED)
+    var q = 1 + Math.max(-0.5, Math.min(0.5, s.squash))
+    var sx = st / q, sy = q / st
+    return { sx: sx, sy: sy, angle: speed > 0 ? Math.atan2(s.vy, s.vx) * 180 / Math.PI : 0 }
+}
+
+function _ease(from, to, rate, dt) {
+    var d = Math.atan2(Math.sin(to - from), Math.cos(to - from))   // shortest way round
+    return from + d * (1 - Math.exp(-rate * dt))
+}
+
+// each eye turns on its own: with a pointer both ease toward it at different rates; without one the left eye
+// returns forward and the right one wanders (the chameleon look). Radians.
+function eyes(prev, eyePos, pointer, dt) {
+    if (pointer) {
+        var a = Math.atan2(pointer.y - eyePos.y, pointer.x - eyePos.x)
+        return [_ease(prev[0], a, EYE_RATE_L, dt), _ease(prev[1], a, EYE_RATE_R, dt)]
+    }
+    return [_ease(prev[0], 0, EYE_RATE_L, dt), prev[1] + EYE_DRIFT * dt]
+}
+
+function atRest(s) {
+    return Math.hypot(s.vx, s.vy) < 5 && Math.abs(s.squash) < 0.01 && Math.abs(s.squashV) < 0.05
+}
