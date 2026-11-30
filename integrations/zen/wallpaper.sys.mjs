@@ -1,5 +1,6 @@
 import { setInterval } from "resource://gre/modules/Timer.sys.mjs";
 import { startPageSelectors } from "./startpage-bridge.sys.mjs";
+import { isStaticWallpaper } from "./wallpaper-policy.mjs";
 
 const prefs = Services.prefs;
 const home = Services.dirsvc.get("Home", Ci.nsIFile).path;
@@ -8,7 +9,6 @@ const library = PathUtils.join(home, "Pictures", "Wallpapers");
 const target = PathUtils.join(PathUtils.profileDir, "chrome", "current-wallpaper");
 const overridePref = "chameleon.wallpaper.override";
 const backdropPref = "chameleon.wallpaper.backdrop";
-const supported = /\.(?:avif|bmp|gif|jpe?g|png|webp)$/i;
 const sheets = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
 
 let copied = "";
@@ -26,12 +26,12 @@ export function backdrop() {
 
 export async function wallpapers() {
   const paths = await IOUtils.getChildren(library);
-  return paths.filter(path => supported.test(path)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return paths.filter(path => isStaticWallpaper(path)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
 async function refresh() {
   const path = selectedWallpaper() || (await IOUtils.readUTF8(desktop)).trimEnd();
-  if (supported.test(path) && PathUtils.isAbsolute(path)) {
+  if (isStaticWallpaper(path) && PathUtils.isAbsolute(path)) {
     const info = await IOUtils.stat(path);
     const key = JSON.stringify([path, info.lastModified, info.size]);
     if (key !== copied) {
@@ -65,8 +65,8 @@ function scheduleRefresh() {
 
 export async function selectWallpaper(path) {
   const previous = selectedWallpaper();
-  if (path && (PathUtils.parent(path) !== library || !supported.test(path))) {
-    throw new Error("Choose a wallpaper from Pictures/Wallpapers.");
+  if (path && (PathUtils.parent(path) !== library || !isStaticWallpaper(path))) {
+    throw new Error("Choose a static image from Pictures/Wallpapers (no GIF or video).");
   }
   prefs.setStringPref(overridePref, path);
   try {
