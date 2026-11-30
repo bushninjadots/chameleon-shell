@@ -136,6 +136,8 @@ Item {
                 textFloor: chassisless || win.shape === "frameless" ? 0 : 0.5
                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
                 prismRim: win.prismRimOn && !chassisless
+                prismBevel: win.prismRimOn && !chassisless
+                prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
 
                 FrameTabReporter {

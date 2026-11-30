@@ -41,6 +41,16 @@ PanelWindow {
     readonly property real barH: barMetrics.height
     // Wave 1 prismatic rim: opt-in per bar/preset (geometry "prismRim"); never on ruler, frameless or bezel-merged bars.
     readonly property bool prismRimOn: ShellState.barValue(barId, "prismRim") === true && !isRuler && shape !== "frameless" && !bezelMerged
+    // Wave 2: droplet bevel rides with the rim; one glint per bar, fired only by discrete events
+    GlintPulse { id: barGlint; active: win.visible && win.prismRimOn }
+    readonly property real glintValue: barGlint.value
+    readonly property bool anyPanelOpen: drawerOpen || connOpen || mixerOpen
+    onAnyPanelOpenChanged: if (anyPanelOpen) barGlint.trigger()          // panel open
+    onPrismRimOnChanged: if (prismRimOn) barGlint.trigger()              // glass phase lock
+    Connections {
+        target: NetworkService
+        function onConnectedChanged() { if (NetworkService.connected) barGlint.trigger() }   // device connect
+    }
     readonly property point windowOrigin: screen ? Qt.point(screen.x, isBottom ? screen.y + screen.height - height : screen.y) : Qt.point(0, 0)
     readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
@@ -377,6 +387,8 @@ PanelWindow {
         width: win.width - x * 2
         notches: win.notchList
         prismRim: win.prismRimOn
+        prismBevel: win.prismRimOn
+        prismGlint: win.glintValue
         prismWindowOrigin: win.windowOrigin
         FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
             barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: Math.max(win.tabBase, win.barH)

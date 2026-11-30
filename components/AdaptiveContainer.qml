@@ -71,6 +71,9 @@ Item {
     // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
     property bool prismRim: false
     property point prismWindowOrigin: Qt.point(0, 0)
+    // Droplet-lens bevel (§2.3) under the content, and the host's one-shot glint value (GlintPulse, 0 = rest)
+    property bool prismBevel: false
+    property real prismGlint: 0
     readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
         : borderColorName ? Theme.namedColor(borderColorName, resolvedAccent)
@@ -137,6 +140,19 @@ Item {
             strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.resolvedAccent : "transparent"
             strokeWidth: 1
             PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root.prismBevel && root.width > 0 && root.bodyHeight > 0
+        sourceComponent: DropletBevel {
+            windowOrigin: root.prismWindowOrigin
+            path: root.pathFor(0)
+            radius: root.effRadius
+            chamfer: root.effChamfer
+            bevelWidth: Math.min(8, Math.max(4, root.bodyHeight * 0.22))
+            glint: root.prismGlint
         }
     }
 
