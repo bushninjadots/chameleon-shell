@@ -66,7 +66,7 @@ Item {
                 Accessible.onPressAction: openPanel()
                 function openPanel() {
                     if (Ui.editMode) return
-                    if (network) detail.bar.connOpen = !detail.bar.connOpen
+                    if (network) { detail.bar.bentoAnchorX = readout.mapToItem(null, readout.width / 2, 0).x; detail.bar.toggleBento("wifi") }
                     else detail.bar.drawerOpen = !detail.bar.drawerOpen
                 }
                 Rectangle { x: 0; y: 4; width: parent.width; height: 2; color: readout.ink }

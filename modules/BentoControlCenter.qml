@@ -22,7 +22,26 @@ PopupWindow {
     readonly property real panelW: 430
     readonly property real maxH: 520
     readonly property alias content: body
-    readonly property var home: homeFace
+    readonly property var home: homePage.item
+    // slide state for BentoPage: prevView slides out, view slides in (slideT 0 -> 1)
+    property string prevView: ""
+    property string _lastView: ""
+    property real slideT: 1
+    property int slideDir: 1
+    readonly property bool sliding: slideAnim.running
+    signal changed()                                   // a setting flipped inside the panel (one glint)
+    function pageItem(n) { return ({ home: homePage, wifi: wifiPage, bt: btPage, audio: audioPage })[n] || null }
+    onViewChanged: {
+        if (!pop.view) return
+        pop.prevView = pop._lastView
+        pop._lastView = pop.view
+        if (!pop.prevView || pop.prevView === pop.view) return
+        pop.slideDir = pop.view === "home" ? -1 : 1
+        slideAnim.restart()
+    }
+    Component.onCompleted: pop._lastView = pop.view
+    NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
+    BentoViews { id: views; panel: pop }
     readonly property var titles: ({ home: "SYSTEM // CONTROL", wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO" })
 
     implicitWidth: pop.panelW
@@ -94,11 +113,19 @@ PopupWindow {
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
 
-            Item {
+            Flickable {
                 id: body
+                readonly property real pagesH: Math.max(homePage.visible ? homePage.implicitHeight : 0, wifiPage.visible ? wifiPage.implicitHeight : 0,
+                                                        btPage.visible ? btPage.implicitHeight : 0, audioPage.visible ? audioPage.implicitHeight : 0)
                 Layout.fillWidth: true
-                implicitHeight: childrenRect.height
-                BentoHome { id: homeFace; panel: pop; width: body.width; visible: pop.view === "home" }
+                implicitHeight: Math.min(body.pagesH, pop.maxH - 60)
+                contentHeight: body.pagesH
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                BentoPage { id: homePage; panel: pop; name: "home"; keep: true; face: Component { BentoHome { panel: pop } } }
+                BentoPage { id: wifiPage; panel: pop; name: "wifi"; face: views.wifi }
+                BentoPage { id: btPage; panel: pop; name: "bt"; face: views.bt }
+                BentoPage { id: audioPage; panel: pop; name: "audio"; face: views.audio }
             }
         }
     }

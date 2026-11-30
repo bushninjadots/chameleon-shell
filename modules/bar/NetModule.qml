@@ -13,6 +13,12 @@ Module {
     readonly property real room: bar ? bar.barH - 2 : 24
     readonly property bool stacked: full && ok && room >= 22
     readonly property string rates: "↑ " + mbs(NetworkService.txRate) + "  ↓ " + mbs(NetworkService.rxRate)
+    // click: the Bento panel's Wi-Fi view, under this module
+    function openPanel() {
+        if (!root.bar || Ui.editMode) return
+        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
+        root.bar.toggleBento("wifi")
+    }
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB/s" : (b / 1024).toFixed(0) + " KB/s" }
     implicitWidth: col.implicitWidth
     implicitHeight: Math.max(20, col.implicitHeight)
@@ -50,5 +56,5 @@ Module {
         }
     }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !Ui.editMode
-                onClicked: if (root.bar) root.bar.connOpen = !root.bar.connOpen }
+                onClicked: root.openPanel() }
 }
