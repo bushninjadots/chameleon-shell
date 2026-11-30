@@ -13,7 +13,7 @@ PanelWindow {
     visible: Ui.notificationsOpen
     screen: drawerWin.drawer.screenNow
     anchors { top: true; right: true; bottom: true }
-    margins { top: drawerWin.drawer.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 }
+    margins { top: drawerWin.drawer.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petZoneLift }
     implicitWidth: 360
     exclusiveZone: 0
     color: "transparent"

@@ -31,6 +31,8 @@ ColumnLayout {
             Layout.fillWidth: true; spacing: 8
             // prismatic rim + droplet bevel + event glint (master-spec §2.2–2.4); skipped on ruler, frameless and bezel-fused bars
             TacticalToggle { settingsRow: true; label: "Prism glass"; checked: root.tab.ctx.g("prismRim") === true; onToggled: on => root.tab.ctx.setG("prismRim", on) }
+            // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
+            TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
         CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "edges", t: "DECALS" }, { v: "max", t: "MAX HUD" } ]
                            current: root.tab.ctx.g("hud") === "max" ? "max" : root.tab.ctx.g("decals") === true ? "edges" : "off"
