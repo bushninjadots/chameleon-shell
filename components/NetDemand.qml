@@ -6,21 +6,21 @@ import qs.services
 //   scan:  true → +1 NetworkService.scanUsers (15s link-status + Bluetooth probes)
 // Bind both to the consumer's visibility; the hold is released on change and on destruction.
 QtObject {
-    id: d
+    id: root
     property bool rates: false
     property bool scan: false
     property bool _r: false
     property bool _s: false
     function sync() {
-        if (rates !== _r) { NetworkService.rateUsers += rates ? 1 : -1; _r = rates }
-        if (scan !== _s) { NetworkService.scanUsers += scan ? 1 : -1; _s = scan }
+        if (root.rates !== root._r) { NetworkService.rateUsers += root.rates ? 1 : -1; root._r = root.rates }
+        if (root.scan !== root._s) { NetworkService.scanUsers += root.scan ? 1 : -1; root._s = root.scan }
     }
-    onRatesChanged: sync()
-    onScanChanged: sync()
-    Component.onCompleted: sync()
+    onRatesChanged: root.sync()
+    onScanChanged: root.sync()
+    Component.onCompleted: root.sync()
     Component.onDestruction: {
-        if (_r) NetworkService.rateUsers -= 1
-        if (_s) NetworkService.scanUsers -= 1
-        _r = false; _s = false
+        if (root._r) NetworkService.rateUsers -= 1
+        if (root._s) NetworkService.scanUsers -= 1
+        root._r = false; root._s = false
     }
 }

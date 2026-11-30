@@ -65,7 +65,6 @@ Item {
             // the shared visualiser (components/SpectrumVis), same style as the bar and the drawer;
             // this widget already holds the stream (spectrumUsers), so the canvas doesn't take another
             SpectrumVis {
-                id: barsRow
                 anchors.fill: parent
                 anchors.margins: 4
                 wanted: false

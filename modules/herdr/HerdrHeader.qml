@@ -51,7 +51,7 @@ Item {
                     color: Theme.signal
                     visible: tabItem.on
                 }
-                HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: tabItem.modelData; Accessible.role: Accessible.PageTab; onActivated: hdr.tabPicked(tabItem.index) }
             }
         }
@@ -84,7 +84,7 @@ Item {
             text: "◆ PIN"
             size: "xs"
             color: hdr.pinned ? Theme.signal : Theme.textSecondary
-            HoverHandler { id: pinHover; cursorShape: Qt.PointingHandCursor }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             PanelAction { anchors.fill: parent; label: qsTr("Pin drawer open"); Accessible.role: Accessible.CheckBox; Accessible.checked: hdr.pinned; onActivated: hdr.pinToggled() }
         }
         HerdrLabel {

@@ -32,7 +32,7 @@ Item {
     property var notches: []                             // see Geometry.js
     property real bodyHeight: height - topDepth - bottomDepth
 
-    readonly property real boundedRadius: chassisProfile === "inherit" ? radius : radius >= 99 ? 4 : Math.min(4, radius)
+    readonly property real boundedRadius: chassisProfile === "inherit" ? radius : Math.min(4, radius)
     readonly property real boundedChamfer: chassisProfile === "inherit" ? chamfer : Math.min(8, chamfer)
     readonly property string effectiveShape: chassisProfile === "panel" ? "inherit" : shapeOverride
     readonly property real effRadius: effectiveShape === "pill" ? 999

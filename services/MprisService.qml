@@ -50,11 +50,6 @@ Singleton {
     }
 
     function select(player) { selectedPlayer = player?.dbusName || "" }
-    function cyclePlayer(step) {
-        if (players.length < 2) return
-        const index = players.indexOf(activePlayer)
-        select(players[(index + (step < 0 ? -1 : 1) + players.length) % players.length])
-    }
     function togglePlay() { if (activePlayer?.canTogglePlaying) activePlayer.togglePlaying() }
     function next() { if (activePlayer?.canGoNext) activePlayer.next() }
     function previous() { if (activePlayer?.canGoPrevious) activePlayer.previous() }
@@ -79,10 +74,6 @@ Singleton {
         const next = loopStatus === MprisLoopState.None ? MprisLoopState.Playlist
             : loopStatus === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
         activePlayer.loopState = next
-    }
-    function clock(seconds) {
-        const value = Math.max(0, Math.floor(seconds || 0))
-        return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0")
     }
 
     Timer {

@@ -14,7 +14,7 @@ import Quickshell.Io
 Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
-    property string dir: home + "/Pictures/Wallpapers"
+    readonly property string dir: home + "/Pictures/Wallpapers"
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     property string sortMode: "name"
     property var entries: []

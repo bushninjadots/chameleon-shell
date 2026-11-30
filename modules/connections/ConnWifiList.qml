@@ -57,7 +57,6 @@ Item {
                 Column {
                     id: netEntry
                     required property var modelData
-                    required property int index
                     readonly property bool isPromptOpen: wifiList.drawer.pwTargetSsid === modelData.ssid
                     readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
                     width: wifiListCol.width

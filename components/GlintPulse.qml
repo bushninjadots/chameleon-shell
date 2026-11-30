@@ -13,9 +13,6 @@ QtObject {
     property bool active: true
     property int durationMs: 260
     property real value: 0
-    readonly property bool running: sweep.running
-
-    signal finished()
 
     function trigger() {
         if (!root.active || Theme.reducedMotion) { root.reset(); return }
@@ -42,9 +39,6 @@ QtObject {
         to: 1
         duration: Theme.animMs(Math.max(220, Math.min(300, root.durationMs)))
         easing.type: Easing.OutCubic
-        onFinished: {
-            root.value = 0
-            root.finished()
-        }
+        onFinished: root.value = 0
     }
 }

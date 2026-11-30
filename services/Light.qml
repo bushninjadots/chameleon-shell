@@ -16,8 +16,6 @@ Singleton {
     readonly property bool wanted: users > 0
 
     readonly property point lightPos: _pos
-    // "pointer" while the cursor is over a shell surface, "window" when resting on focus, else "screen".
-    readonly property string source: _pointerInside ? "pointer" : (_windowCentre ? "window" : "screen")
 
     property bool _pointerInside: false
     property var _windowCentre: null

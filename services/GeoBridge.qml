@@ -11,12 +11,7 @@ Singleton {
 
     property bool available: false
     property var hops: []                      // active remote endpoints / trail hops from state.json
-    property real lat: 0
-    property real lon: 0
     property string place: ""
-    property string source: ""
-    property real distanceKm: 0
-    property string asnOrg: ""
 
     readonly property string statePath: Quickshell.env("HOME") + "/Projects/geo-lidar/daemon/cache/state.json"
 
@@ -25,26 +20,15 @@ Singleton {
     function _clear() {
         root.available = false
         root.hops = []
-        root.lat = 0
-        root.lon = 0
         root.place = ""
-        root.source = ""
-        root.distanceKm = 0
-        root.asnOrg = ""
         root._pendingData = null
     }
 
     function _apply(d) {
         if (!d || typeof d !== "object") { _clear(); return }
         const loc = d.location || {}
-        root.lat = typeof loc.lat === "number" ? loc.lat : 0
-        root.lon = typeof loc.lon === "number" ? loc.lon : 0
         root.place = String(loc.label || "")
-        root.source = String(loc.source || "")
-
         const tgt = d.target || {}
-        root.distanceKm = typeof tgt.km === "number" ? tgt.km : 0
-        root.asnOrg = (d.asn && d.asn.org) ? String(d.asn.org) : ""
 
         // Prefer explicit hops if present, else target.sockets (active remote hops), else breadcrumb trail
         if (Array.isArray(d.hops)) {

@@ -106,9 +106,7 @@ Singleton {
     function toggleShowIdle() { showIdle = !showIdle; recompute() }
     function fmtWait(s) { return HP.fmtWait(s) }
     function fmtAge(ms) { return HP.fmtAge(ms) }
-    function fmtDuration(s) { return HH.fmtDuration(s) }
     function traceData(rangeSec, revision) { return HH.buildTrace(history, rangeSec || 3600, Date.now(), machineFilter, 12) }
-    function traceLanes(windowMs, revision) { return traceData((windowMs || 3600000) / 1000, revision) }
 
     function recompute() {
         const m = HP.model(snapshot, lay, Date.now(), seenAtMs, machineFilter, showIdle)
@@ -165,7 +163,6 @@ Singleton {
     }
 
     property int readGeneration: 0
-    property var readCb: null
     property var readPending: null
     property var readJob: null
     property string readText: ""
@@ -180,15 +177,10 @@ Singleton {
         if (!next) { cancelRead(); tailParagraphs = []; return }
         queueRead({ address: next, generation: readGeneration, tail: true })
     }
-    function readAgentOutput(address, cb) {
-        readCb = cb
-        queueRead({ address: String(address || ""), generation: ++readGeneration, tail: false })
-    }
-    function cancelRead() { readGeneration++; readCb = null; readPending = null; tailLoading = false }
+    function cancelRead() { readGeneration++; readPending = null; tailLoading = false }
     function queueRead(job) {
         if (!job.address || !active) {
-            if (job.tail) tailLoading = false
-            else readCb = null
+            tailLoading = false
             return
         }
         readPending = job
@@ -212,10 +204,6 @@ Singleton {
             if (job.tail && job.address === tailAddress) {
                 if (code === 0 || tailLoading) tailParagraphs = result
                 tailLoading = false
-            } else if (!job.tail && readCb) {
-                const cb = readCb
-                readCb = null
-                cb(result)
             }
         }
         Qt.callLater(startRead)

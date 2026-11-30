@@ -35,7 +35,6 @@ ShellRoot {
         }
     }
     Variants {
-        id: bottomBars
         model: Quickshell.screens
         DynamicBar {
             required property var modelData

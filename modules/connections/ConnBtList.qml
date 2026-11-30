@@ -5,7 +5,6 @@ import qs.services
 import qs.components
 
 Item {
-    required property var drawer
     Layout.fillWidth: true
     implicitHeight: NetworkService.btOn && NetworkService.btDevices.length > 0
                   ? Math.min(108, btListCol.implicitHeight + 6)

@@ -66,7 +66,7 @@ QtObject {
                 onToggled: on => { NetworkService.setBt(on); views.panel.changed() }
             }
             ConnSectionHeader { title: "DEVICES"; meta: NetworkService.btDevices.length + " PAIRED" }
-            ConnBtList { drawer: views.panel; Layout.fillWidth: true }
+            ConnBtList { Layout.fillWidth: true }
         }
     }
 

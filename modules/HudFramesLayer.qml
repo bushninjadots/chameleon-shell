@@ -81,7 +81,6 @@ PanelWindow {
 
     // ── MAX-HUD Perimeter Rails (consolidated from HudOverlay) ──────────────────────────────────
     Item {
-        id: maxRails
         visible: win.hudMaxActive
         anchors.fill: parent
         opacity: win.intensity
@@ -204,7 +203,6 @@ PanelWindow {
 
         // Bottom 16px margin strip (hidden automatically when Bottom Bar owns the bottom edge)
         Item {
-            id: bottomStrip
             visible: ShellState.bottomBarReservedHeight <= 0
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 28; rightMargin: 28; bottomMargin: 2 }
             height: 16

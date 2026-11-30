@@ -76,7 +76,6 @@ Scope {
                 id: dock
                 anchors.fill: parent; anchors.margins: 8; spacing: 6
                 Flow {
-                    id: addList
                     visible: Ui.addOpen
                     Layout.fillWidth: true; spacing: 4
                     EditorChip {
@@ -131,5 +130,5 @@ Scope {
     }
 
     // ── per-module inspector ───────────────────────────────────────────────────────────────────────
-    ModuleInspector { id: insp; editor: root }
+    ModuleInspector { editor: root }
 }

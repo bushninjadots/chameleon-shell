@@ -72,9 +72,9 @@ Scope {
     readonly property int rounding: Number(Hypr.decorationValue("rounding", 4))
     readonly property real roundingPower: Number(Hypr.decorationValue("rounding_power", 2))
     readonly property int borderSize: Number(Hypr.decorationValue("border_size", 1))
-    property string activeBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).active || "auto"
-    property string inactiveBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).inactive || "auto"
-    property int borderAngle: ((ShellState.geometry || {}).hyprBorder || {}).angle || 0
+    readonly property string activeBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).active || "auto"
+    readonly property string inactiveBorderRole: ((ShellState.geometry || {}).hyprBorder || {}).inactive || "auto"
+    readonly property int borderAngle: ((ShellState.geometry || {}).hyprBorder || {}).angle || 0
 
     function applyHyprBorder(which, role, angle) {
         const hb = Object.assign({ active: activeBorderRole, inactive: inactiveBorderRole, angle: borderAngle }, (ShellState.geometry || {}).hyprBorder || {})
