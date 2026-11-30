@@ -66,7 +66,7 @@ Scope {
         visible: root.toastVisible
         screen: root.screenNow
         anchors { bottom: true; right: true }
-        margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petZoneLift; right: 16 }   // clears the desk pet
+        margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(root.screenNow); right: 16 }   // clears the desk pet
         implicitWidth: 360
         implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
         exclusiveZone: 0

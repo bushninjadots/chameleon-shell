@@ -196,7 +196,7 @@ PanelWindow {
             id: bottomRightCluster
             objectName: "bottomRightCluster"
             // the desk pet owns this corner while it is on
-            visible: win.dcfg.showBottomRight !== false && Ui.petZoneLift === 0 && !win.collidesHudFrame(x, y, width, height)
+            visible: win.dcfg.showBottomRight !== false && Ui.petLift(win.screen) === 0 && !win.collidesHudFrame(x, y, width, height)
             anchors.right: parent.right
             anchors.rightMargin: Math.round(win.sideInset - (((win.dcfg.offsets || {}).bottomRight || {}).dx || 0))
             anchors.bottom: parent.bottom

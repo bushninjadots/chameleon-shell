@@ -19,6 +19,7 @@ Item {
     property real tongue: 0                // 0..1 extension
     property real tongueAngle: 0           // radians
     property real camo: 0                  // 0 awake .. 1 asleep (camouflaged)
+    property real alert: 0                 // 0 idle .. 1 curious/held: tints toward the accent
     property real tailCurl: 1              // 1 curled .. 0 open
     property real toeGrip: 1               // 1 resting .. 0 airborne
     property bool held: false
@@ -28,7 +29,7 @@ Item {
     readonly property real cx: 40
     readonly property real cy: 46
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-    readonly property color skin: mix(Theme.prismTertiary, Theme.surface, camo * 0.85)
+    readonly property color skin: mix(mix(Theme.prismTertiary, Theme.prismPrimary, alert * 0.35), Theme.surface, camo * 0.85)
     readonly property color ink: Theme.base
     readonly property string outline: "M 17 46 A 23 21 0 1 1 63 46 A 23 21 0 1 1 17 46 Z"
     readonly property string tailPath: {

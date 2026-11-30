@@ -33,10 +33,11 @@ PanelWindow {
     // the window's top-left in global px (bottom/right anchored), for PrismRim's light and QA grabs
     readonly property point origin: root.screen ? Qt.point(root.screen.x + root.screen.width - root.margins.right - root.bounds.w,
                                                            root.screen.y + root.screen.height - root.margins.bottom - root.bounds.h) : Qt.point(0, 0)
-    readonly property bool blocked: (Hyprland.monitorFor(root.screen)?.activeWorkspace?.hasFullscreen ?? false) === true
+    property bool blocked: (Hyprland.monitorFor(root.screen)?.activeWorkspace?.hasFullscreen ?? false) === true
     readonly property bool framesRunning: root.visible && PB.wantsFrames(root.brain, root.opts)
     readonly property bool timersIdle: !wake.running || root.brain.state === "sleep"
     readonly property alias hitItem: hit
+    readonly property alias body: pet              // QA hook
     readonly property var deform: PP.deform(root.phys)
     readonly property real speed: Math.hypot(root.phys.vx, root.phys.vy)
 
@@ -65,6 +66,7 @@ PanelWindow {
     function pointerLeft() { root.pointer = null; root.feed("pointerLeave") }
     function pointerAt(x, y) {
         root.pointer = Qt.point(x, y)
+        if (root.brain.still) root.feed("moved")
         if (root.reducedMotion) {
             const a = Math.atan2(y - (root.phys.y - 13), x - root.phys.x)
             root.eyeAngles = [a, a]
@@ -82,15 +84,18 @@ PanelWindow {
         if (v > 80 && !root.reducedMotion) root.phys = Object.assign({}, root.phys, { vx: dx / len * v, vy: dy / len * v })
         root.feed("release", { speed: v })
     }
+    // speed over the last 80 ms up to the release itself: a drag that stopped before letting go doesn't fling
     function release() {
-        const a = root.trail[0], b = root.trail[root.trail.length - 1]
-        const dt = Math.max(16, (b ? b.t : 0) - (a ? a.t : 0))
-        root.releaseWithSpeed(a && b ? Math.hypot(b.x - a.x, b.y - a.y) / dt * 1000 : 0)
+        const now = Date.now(), recent = root.trail.filter(s => now - s.t <= 80)
+        const a = recent[0], b = recent[recent.length - 1]
+        root.releaseWithSpeed(recent.length > 1 ? Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, now - a.t) * 1000 : 0)
     }
+    function cancelGrab() { root.releaseWithSpeed(0); root.pointerLeft() }   // compositor/Qt took the grab away
     function gate(on) { root.feed("gate", { blocked: on }) }
     function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random()), { paused: root.brain.paused }); root.schedule() }
     function qaGeometry() { return Math.round(root.origin.x + hit.x - 23) + "," + Math.round(root.origin.y + hit.y - 23) + " 140x140" }
     onBlockedChanged: root.gate(root.blocked)
+    Component.onCompleted: if (root.blocked) root.gate(true)          // created while a fullscreen window is up
     onReducedMotionChanged: root.schedule()
 
     // one one-shot timer for the next decision (wake, end of watch, next hop, 30 s doze); never repeats
@@ -136,6 +141,12 @@ PanelWindow {
         root.phys = PP.step(root.phys, dt, { mode: mode, target: target, bounds: root.bounds })
         root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt)
         if (b.state === "flung" && PP.atRest(root.phys)) root.feed("settled")
+        else if (b.state === "curious" && p && PP.atRest(root.phys)) {
+            // caught up and eyes locked on a parked pointer: stop frames until it moves (PetBrain "still")
+            const a = Math.atan2(p.y - (root.phys.y - 13), p.x - root.phys.x)
+            const off = e => Math.abs(Math.atan2(Math.sin(e - a), Math.cos(e - a)))
+            if (off(root.eyeAngles[0]) < 0.01 && off(root.eyeAngles[1]) < 0.01) root.feed("still")
+        }
         else if (b.state === "wander" && b.hopping && PP.atRest(root.phys) && Math.hypot(root.phys.x - root.hopTarget.x, root.phys.y - root.hopTarget.y) < 2) root.feed("hopDone")
     }
 
@@ -156,6 +167,8 @@ PanelWindow {
         tongue: root.tongue
         tongueAngle: root.pointer ? Math.atan2(root.pointer.y - root.phys.y, root.pointer.x - root.phys.x) : 0
         camo: root.brain.state === "sleep" ? 1 : 0
+        alert: root.brain.state === "curious" || root.brain.state === "held" ? 1 : 0
+        Behavior on alert { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
         Behavior on camo { NumberAnimation { duration: Theme.animMs(700); easing.type: Easing.OutCubic } }
         tailCurl: 1 - Math.min(1, root.speed / 700)
         toeGrip: 1 - Math.min(1, root.speed / 250)
@@ -181,6 +194,7 @@ PanelWindow {
             onPressed: m => { const q = mapToItem(null, m.x, m.y); root.pressAt(q.x, q.y) }
             onPositionChanged: m => { if (pressed) { const q = mapToItem(null, m.x, m.y); root.dragTo(q.x, q.y) } }
             onReleased: root.release()
+            onCanceled: root.cancelGrab()
         }
     }
 }

@@ -90,6 +90,17 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     ok("reduced motion keeps watching (no wander)", go(rmc, "tick", 3500, null, RM).state === "curious")
     ok("30 s without pointer → sleep", go(rmc, "tick", 31000, null, RM).state === "sleep")
     ok("pointer inside never sleeps", go(c, "tick", 100000).state === "curious")
+    // review fixes: a pet that has caught up with a parked pointer stops its frames; any movement restarts them
+    let st = go(c, "still", 3000)
+    ok("still: curious with parked pointer wants no frames", st.state === "curious" && R.wantsFrames(st, O) === false)
+    ok("moved: frames again", R.wantsFrames(go(st, "moved", 3100), O) === true)
+    ok("still only applies to curious", R.wantsFrames(go(g, "still", 2050), O) === true)
+    ok("enter clears still", go(go(st, "pointerLeave", 3200), "pointerEnter", 3300).still === false)
+    // review fixes: a release after the pointer left starts the watch, so it can't stay curious forever
+    let gl = go(go(c, "press", 2000), "pointerLeave", 2050)
+    let rl = go(gl, "release", 2100, { speed: 10 })
+    ok("release with pointer gone starts the watch", rl.state === "curious" && rl.watchUntil === 2100 + 2000)
+    ok("…and then wanders", go(rl, "tick", 4100).state === "wander")
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")

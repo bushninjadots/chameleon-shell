@@ -7,7 +7,8 @@ var SLEEP_AFTER = 30000, WAKE_MIN = 20000, WAKE_SPAN = 40000, WATCH_MS = 2000, F
 
 function _copy(b) {
     return { state: b.state, since: b.since, nextWakeAt: b.nextWakeAt, hops: b.hops, hopping: b.hopping,
-             tongueAt: b.tongueAt, watchUntil: b.watchUntil, paused: b.paused, pointerIn: b.pointerIn, lastPointerAt: b.lastPointerAt }
+             tongueAt: b.tongueAt, watchUntil: b.watchUntil, paused: b.paused, pointerIn: b.pointerIn, lastPointerAt: b.lastPointerAt,
+             still: false }
 }
 function _to(n, state, now) { n.state = state; n.since = now; return n }
 function _sleep(n, now, rand) { n.hopping = false; n.hops = 0; n.watchUntil = -1; n.nextWakeAt = now + WAKE_MIN + rand * WAKE_SPAN; return _to(n, "sleep", now) }
@@ -15,12 +16,17 @@ function _wander(n, now, rand) { n.hopping = false; n.hops = 1 + Math.floor(rand
 
 function initial(now, rand) {
     return { state: "sleep", since: now, nextWakeAt: now + WAKE_MIN + rand * WAKE_SPAN, hops: 0, hopping: false,
-             tongueAt: -1, watchUntil: -1, paused: false, pointerIn: false, lastPointerAt: now }
+             tongueAt: -1, watchUntil: -1, paused: false, pointerIn: false, lastPointerAt: now, still: false }
 }
 
 function next(b, ev, now, rand, opts) {
     var n = _copy(b), rm = !!(opts && opts.reducedMotion)
     switch (ev.type) {
+    case "still":                                  // caught up with a parked pointer: stop frames until it moves
+        n.still = n.state === "curious"
+        return n
+    case "moved":
+        return n
     case "pointerEnter":
         n.pointerIn = true; n.lastPointerAt = now; n.watchUntil = -1
         if (n.state === "sleep" || n.state === "wander") {
@@ -38,7 +44,9 @@ function next(b, ev, now, rand, opts) {
         return _to(n, "held", now)
     case "release":
         if (n.state !== "held") return n
-        return _to(n, (ev.speed || 0) > FLING_SPEED && !rm ? "flung" : "curious", now)
+        if ((ev.speed || 0) > FLING_SPEED && !rm) return _to(n, "flung", now)
+        if (!n.pointerIn) n.watchUntil = now + WATCH_MS       // pointer already gone: watch, then wander
+        return _to(n, "curious", now)
     case "settled":
         if (n.state !== "flung") return n
         return n.pointerIn ? _to(n, "curious", now) : _wander(n, now, rand)
@@ -66,5 +74,5 @@ function next(b, ev, now, rand, opts) {
 
 function wantsFrames(b, opts) {
     if (b.paused || (opts && opts.reducedMotion)) return false
-    return b.state === "curious" || b.state === "held" || b.state === "flung" || (b.state === "wander" && b.hopping)
+    return (b.state === "curious" && !b.still) || b.state === "held" || b.state === "flung" || (b.state === "wander" && b.hopping)
 }
