@@ -40,10 +40,56 @@ const e1 = P.eyes([0, 0], { x: 0, y: 0 }, { x: 100, y: 0 }, 1); ok("eyes turn to
 const e3 = P.eyes([0, 0], { x: 0, y: 0 }, { x: 0, y: 100 }, 1/60); ok("left eye leads right", e3[0] > e3[1] && e3[1] > 0)
 const e2 = P.eyes([0, 0], { x: 0, y: 0 }, null, 1); ok("one eye drifts", Math.abs(e2[0] - e2[1]) > 0.3)
 
-// ── behaviour (Task 2) ──
-if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.url))) || process.env.PET_BRAIN) {
+// ── behaviour ──
+if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.url)))) {
     const R = load("PetBrain.js", ["initial", "next", "wantsFrames"])
-    globalThis.__brain = R
+    const O = { reducedMotion: false }, RM = { reducedMotion: true }
+    const go = (b, type, now, extra, opts) => R.next(b, Object.assign({ type }, extra || {}), now, 0.5, opts || O)
+    let b = R.initial(0, 0.5)
+    ok("starts asleep", b.state === "sleep" && b.nextWakeAt === 40000)
+    ok("asleep wants no frames", R.wantsFrames(b, O) === false)
+    // sleep + pointerEnter → curious in the same call, with one tongue flick
+    let c = go(b, "pointerEnter", 1000)
+    ok("enter wakes to curious", c.state === "curious" && c.pointerIn === true && c.tongueAt === 1000)
+    ok("curious wants frames", R.wantsFrames(c, O) === true)
+    ok("no flick under reduced motion", go(b, "pointerEnter", 1000, null, RM).tongueAt === -1)
+    ok("reduced motion: curious wants no frames", R.wantsFrames(c, RM) === false)
+    // waking on its own
+    ok("sleep tick before wake stays asleep", go(b, "tick", 39999).state === "sleep")
+    let w = go(b, "tick", 40000)
+    ok("sleep tick at wake → wander", w.state === "wander" && w.hops === 2 && w.hopping === false)
+    ok("reduced motion never wanders", go(b, "tick", 40000, null, RM).state === "sleep")
+    ok("wander idle wants no frames", R.wantsFrames(w, O) === false)
+    let h = go(w, "hopStart", 40100)
+    ok("hopping wants frames", h.hopping === true && R.wantsFrames(h, O) === true)
+    h = go(h, "hopDone", 40600)
+    ok("hop done counts down", h.state === "wander" && h.hops === 1 && h.hopping === false)
+    h = go(go(h, "hopStart", 41000), "hopDone", 41500)
+    ok("last hop → sleep with a new wake", h.state === "sleep" && h.nextWakeAt === 41500 + 40000)
+    // pointer leaves: watch 2 s, then wander
+    let l = go(c, "pointerLeave", 5000)
+    ok("leave keeps watching", l.state === "curious" && l.pointerIn === false && l.watchUntil === 7000)
+    ok("still watching before 2 s", go(l, "tick", 6999).state === "curious")
+    ok("after 2 s → wander", go(l, "tick", 7000).state === "wander")
+    // grab and fling
+    let g = go(c, "press", 2000)
+    ok("press → held", g.state === "held" && R.wantsFrames(g, O))
+    ok("press works from sleep", go(b, "press", 10).state === "held")
+    ok("slow release → curious", go(g, "release", 2100, { speed: 40 }).state === "curious")
+    let f = go(g, "release", 2100, { speed: 1200 })
+    ok("fast release → flung", f.state === "flung" && R.wantsFrames(f, O))
+    ok("settled with pointer in → curious", go(f, "settled", 3000).state === "curious")
+    ok("settled with pointer out → wander", go(go(f, "pointerLeave", 2500), "settled", 3000).state === "wander")
+    // gating
+    let p = go(c, "gate", 1100, { blocked: true })
+    ok("gate pauses frames", p.paused === true && R.wantsFrames(p, O) === false)
+    ok("ungate resumes", R.wantsFrames(go(p, "gate", 1200, { blocked: false }), O) === true)
+    ok("paused never wakes", go(go(b, "gate", 10, { blocked: true }), "tick", 50000).state === "sleep")
+    // 30 s with no pointer → sleep (reduced motion: the only way back to sleep)
+    let rmc = go(go(b, "pointerEnter", 0, null, RM), "pointerLeave", 1000, null, RM)
+    ok("reduced motion keeps watching (no wander)", go(rmc, "tick", 3500, null, RM).state === "curious")
+    ok("30 s without pointer → sleep", go(rmc, "tick", 31000, null, RM).state === "sleep")
+    ok("pointer inside never sleeps", go(c, "tick", 100000).state === "curious")
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")
