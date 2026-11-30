@@ -180,9 +180,9 @@ ShellRoot {
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
         // open/close the media & telemetry drawer on the focused screen
         function drawer(): void { const b = shell.focusedBar(); if (b) b.drawerOpen = !b.drawerOpen }
-        // NET → connections drawer, VOL → mixer drawer (keyboard/IPC reachable, and covered by tools/smoke.sh)
-        function connections(): void { const b = shell.focusedBar(); if (b) b.connOpen = !b.connOpen }
-        function mixer(): void { const b = shell.focusedBar(); if (b) b.mixerOpen = !b.mixerOpen }
+        // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view
+        function connections(): void { const b = shell.focusedBar(); if (b) b.toggleBento("wifi") }
+        function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function bento(view: string): string { const b = shell.focusedBar(); if (!b) return "ERR: no bar"; b.toggleBento(view); return "OK" }
     }

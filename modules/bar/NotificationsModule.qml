@@ -80,8 +80,6 @@ Module {
             } else {
                 if (root.bar) {
                     root.bar.drawerOpen = false
-                    root.bar.connOpen = false
-                    root.bar.mixerOpen = false
                     root.bar.bentoView = ""
                 }
                 Ui.notificationsOpen = !Ui.notificationsOpen

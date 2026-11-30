@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bento
+import "bento/BentoLogic.js" as BentoLogic
 
 // BentoControlCenter — the one system panel (docs/superpowers/specs/2026-11-30-bento-control-center-design.md):
 // home face (media, sliders, tiles, telemetry) and Wi-Fi / Bluetooth / audio views sliding in place.
@@ -30,6 +31,21 @@ PopupWindow {
     property int slideDir: 1
     readonly property bool sliding: slideAnim.running
     signal changed()                                   // a setting flipped inside the panel (one glint)
+    onChanged: panelGlint.trigger()
+    GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
+    readonly property real glintValue: panelGlint.value
+    // keyboard: 1-4 toggle NET/BT/DND/GLASS, W/B/A open a view, Space plays/pauses (Esc is back())
+    function handleKey(text) {
+        const action = BentoLogic.keyAction(text)
+        if (action === "toggle-net") NetworkService.setWifi(!NetworkService.wifiOn)
+        else if (action === "toggle-bt") NetworkService.setBt(!NetworkService.btOn)
+        else if (action === "toggle-dnd") NotificationService.setDnd(!NotificationService.dnd)
+        else if (action === "toggle-glass" && pop.home) pop.home.setGlass(!pop.home.glassOn)
+        else if (action.indexOf("view-") === 0) pop.bar.openBento(action.slice(5))
+        else if (action === "play-pause") MprisService.togglePlay()
+        if (action.indexOf("toggle-") === 0) pop.changed()
+        return action
+    }
     function pageItem(n) { return ({ home: homePage, wifi: wifiPage, bt: btPage, audio: audioPage })[n] || null }
     onViewChanged: {
         if (!pop.view) return
@@ -37,7 +53,8 @@ PopupWindow {
         pop._lastView = pop.view
         if (!pop.prevView || pop.prevView === pop.view) return
         pop.slideDir = pop.view === "home" ? -1 : 1
-        slideAnim.restart()
+        panelGlint.trigger()
+        if (Theme.reducedMotion) { slideAnim.stop(); pop.slideT = 1 } else slideAnim.restart()
     }
     Component.onCompleted: pop._lastView = pop.view
     NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
@@ -73,6 +90,7 @@ PopupWindow {
         chassisProfile: "panel"
         focus: true
         Keys.onEscapePressed: pop.back()
+        Keys.onPressed: e => { if (pop.handleKey(e.text)) e.accepted = true }
         barId: pop.bar.barId
         y: pop.opensUp ? 0 : pop.gap
         width: pop.panelW
@@ -81,6 +99,7 @@ PopupWindow {
         chamfer: Math.min(inh("chamferSize", 0), 18)
         prismRim: pop.bar.prismRimOn
         prismBevel: pop.bar.prismRimOn
+        prismGlint: panelGlint.value
         prismWindowOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
 
         ColumnLayout {
@@ -122,7 +141,7 @@ PopupWindow {
                 contentHeight: body.pagesH
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                BentoPage { id: homePage; panel: pop; name: "home"; keep: true; face: Component { BentoHome { panel: pop } } }
+                BentoPage { id: homePage; panel: pop; name: "home"; keep: true; face: Component { BentoHome { panel: pop; onChanged: pop.changed() } } }
                 BentoPage { id: wifiPage; panel: pop; name: "wifi"; face: views.wifi }
                 BentoPage { id: btPage; panel: pop; name: "bt"; face: views.bt }
                 BentoPage { id: audioPage; panel: pop; name: "audio"; face: views.audio }

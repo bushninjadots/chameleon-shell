@@ -45,7 +45,7 @@ PanelWindow {
     // Wave 2: droplet bevel rides with the rim; one glint per bar, fired only by discrete events
     GlintPulse { id: barGlint; active: win.visible && win.prismRimOn }
     readonly property real glintValue: barGlint.value
-    readonly property bool anyPanelOpen: drawerOpen || connOpen || mixerOpen || bentoView !== ""
+    readonly property bool anyPanelOpen: drawerOpen || bentoView !== ""
     onAnyPanelOpenChanged: if (anyPanelOpen) barGlint.trigger()          // panel open
     onPrismRimOnChanged: if (prismRimOn) barGlint.trigger()              // glass phase lock
     Connections {
@@ -98,7 +98,7 @@ PanelWindow {
     property bool revealEventPeek: false
     readonly property bool revealActive: revealMode === "all" || revealHoverOpen || revealPinned || revealEventPeek
                                       || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || (!isBottom && Ui.editMode)
-                                      || drawerOpen || connOpen || mixerOpen
+                                      || drawerOpen || bentoView !== ""
     property real revealFrac: revealActive ? 1.0 : 0.0
     Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
 
@@ -237,14 +237,8 @@ PanelWindow {
         id: drawer
         onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: drawer failed to load"); win.drawerOpen = false }
     }
-    onDrawerOpenChanged: { if (drawerOpen) { connOpen = false; mixerOpen = false; bentoView = "" } drawerOpen ? drawer.setSource("TacticalIsland.qml", { bar: win }) : drawer.source = "" }
+    onDrawerOpenChanged: { if (drawerOpen) bentoView = ""; drawerOpen ? drawer.setSource("TacticalIsland.qml", { bar: win }) : drawer.source = "" }
 
-    property bool connOpen: false
-    property bool mixerOpen: false
-    Loader { id: connLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: connections drawer failed"); win.connOpen = false } }
-    Loader { id: mixerLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: mixer drawer failed"); win.mixerOpen = false } }
-    onConnOpenChanged: { if (connOpen) { drawerOpen = false; mixerOpen = false; bentoView = "" } connOpen ? connLoader.setSource("ConnectionsDrawer.qml", { bar: win }) : connLoader.source = "" }
-    onMixerOpenChanged: { if (mixerOpen) { drawerOpen = false; connOpen = false; bentoView = "" } mixerOpen ? mixerLoader.setSource("MixerDrawer.qml", { bar: win }) : mixerLoader.source = "" }
 
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
@@ -254,7 +248,7 @@ PanelWindow {
     function toggleBento(view) { bentoView = BentoLogic.toggleView(bentoView, view) }
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
-        if (bentoView) { drawerOpen = false; connOpen = false; mixerOpen = false }
+        if (bentoView) drawerOpen = false
         // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
         // and Hyprland then clears ours too (the panel would close the instant it opened)
         if (bentoView && !bentoLoader.item) Qt.callLater(win._loadBento)
