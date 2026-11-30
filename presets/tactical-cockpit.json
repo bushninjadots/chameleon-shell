@@ -88,7 +88,8 @@
           "net",
           "barcode",
           "volume",
-          "settings"
+          "settings",
+          "bento"
         ],
         "unused": []
       }

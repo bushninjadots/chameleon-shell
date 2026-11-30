@@ -85,7 +85,8 @@
           "net",
           "barcode",
           "audiometer",
-          "settings"
+          "settings",
+          "bento"
         ],
         "unused": []
       },

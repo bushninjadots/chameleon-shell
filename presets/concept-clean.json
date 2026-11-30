@@ -42,7 +42,8 @@
           "tray",
           "net",
           "volume",
-          "settings"
+          "settings",
+          "bento"
         ]
       },
       "bottom": {

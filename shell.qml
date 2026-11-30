@@ -183,6 +183,8 @@ ShellRoot {
         // NET → connections drawer, VOL → mixer drawer (keyboard/IPC reachable, and covered by tools/smoke.sh)
         function connections(): void { const b = shell.focusedBar(); if (b) b.connOpen = !b.connOpen }
         function mixer(): void { const b = shell.focusedBar(); if (b) b.mixerOpen = !b.mixerOpen }
+        // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
+        function bento(view: string): string { const b = shell.focusedBar(); if (!b) return "ERR: no bar"; b.toggleBento(view); return "OK" }
     }
     function focusedBar() {
         const m = Hyprland.focusedMonitor

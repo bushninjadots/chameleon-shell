@@ -50,7 +50,8 @@
           "notifications",
           "net",
           "volume",
-          "settings"
+          "settings",
+          "bento"
         ],
         "unused": [
           "sysstatus",

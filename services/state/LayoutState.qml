@@ -17,7 +17,7 @@ QtObject {
                 notches: [],           // [{ edge:"bottom", pos:0.5, width:300, depth:28, slope:28, radius:0 }]
                 left: ["workspaces"],
                 center: ["clock"],
-                right: ["net", "volume"],
+                right: ["net", "volume", "bento"],
                 unused: ["sysstatus", "cpumem", "settings"],
                 reveal: {
                     mode: "all",             // all | center | left | right | center-left | center-right | edges

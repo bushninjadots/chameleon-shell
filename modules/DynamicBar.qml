@@ -8,6 +8,7 @@ import Quickshell.Services.Mpris
 import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
+import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 
 // DynamicBar — dual-edge parametric bar ("top" or "bottom") in any topology:
@@ -44,7 +45,7 @@ PanelWindow {
     // Wave 2: droplet bevel rides with the rim; one glint per bar, fired only by discrete events
     GlintPulse { id: barGlint; active: win.visible && win.prismRimOn }
     readonly property real glintValue: barGlint.value
-    readonly property bool anyPanelOpen: drawerOpen || connOpen || mixerOpen
+    readonly property bool anyPanelOpen: drawerOpen || connOpen || mixerOpen || bentoView !== ""
     onAnyPanelOpenChanged: if (anyPanelOpen) barGlint.trigger()          // panel open
     onPrismRimOnChanged: if (prismRimOn) barGlint.trigger()              // glass phase lock
     Connections {
@@ -236,14 +237,30 @@ PanelWindow {
         id: drawer
         onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: drawer failed to load"); win.drawerOpen = false }
     }
-    onDrawerOpenChanged: { if (drawerOpen) { connOpen = false; mixerOpen = false } drawerOpen ? drawer.setSource("TacticalIsland.qml", { bar: win }) : drawer.source = "" }
+    onDrawerOpenChanged: { if (drawerOpen) { connOpen = false; mixerOpen = false; bentoView = "" } drawerOpen ? drawer.setSource("TacticalIsland.qml", { bar: win }) : drawer.source = "" }
 
     property bool connOpen: false
     property bool mixerOpen: false
     Loader { id: connLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: connections drawer failed"); win.connOpen = false } }
     Loader { id: mixerLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: mixer drawer failed"); win.mixerOpen = false } }
-    onConnOpenChanged: { if (connOpen) { drawerOpen = false; mixerOpen = false } connOpen ? connLoader.setSource("ConnectionsDrawer.qml", { bar: win }) : connLoader.source = "" }
-    onMixerOpenChanged: { if (mixerOpen) { drawerOpen = false; connOpen = false } mixerOpen ? mixerLoader.setSource("MixerDrawer.qml", { bar: win }) : mixerLoader.source = "" }
+    onConnOpenChanged: { if (connOpen) { drawerOpen = false; mixerOpen = false; bentoView = "" } connOpen ? connLoader.setSource("ConnectionsDrawer.qml", { bar: win }) : connLoader.source = "" }
+    onMixerOpenChanged: { if (mixerOpen) { drawerOpen = false; connOpen = false; bentoView = "" } mixerOpen ? mixerLoader.setSource("MixerDrawer.qml", { bar: win }) : mixerLoader.source = "" }
+
+    // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
+    property string bentoView: ""
+    property real bentoAnchorX: width - 230                 // the opener's centre x in bar coords
+    readonly property var bentoPanel: bentoLoader.item
+    function openBento(view) { bentoView = BentoLogic.normalizeView(view) || "home" }
+    function toggleBento(view) { bentoView = BentoLogic.toggleView(bentoView, view) }
+    Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
+    onBentoViewChanged: {
+        if (bentoView) { drawerOpen = false; connOpen = false; mixerOpen = false }
+        // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
+        // and Hyprland then clears ours too (the panel would close the instant it opened)
+        if (bentoView && !bentoLoader.item) Qt.callLater(win._loadBento)
+        else if (!bentoView) bentoLoader.source = ""
+    }
+    function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win }) }
 
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
@@ -346,6 +363,7 @@ PanelWindow {
         layout: "bar/LayoutModule.qml",
         herdr: "bar/HerdrModule.qml",
         updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",
+        bento: "bar/BentoModule.qml",
         expander: "bar/ExpanderModule.qml"
     })
     function resolveModuleSource(k) {

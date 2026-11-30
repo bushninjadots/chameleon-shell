@@ -45,7 +45,8 @@
           "cpumeter",
           "memmeter",
           "volume",
-          "settings"
+          "settings",
+          "bento"
         ]
       },
       "bottom": {
