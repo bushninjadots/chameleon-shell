@@ -1,6 +1,5 @@
 // Loaded once in the browser process by the profile's existing Sine installation.
 import { installStartPage, startPageSelectors } from "./startpage-bridge.sys.mjs";
-import "./wallpaper.sys.mjs";
 import { setInterval } from "resource://gre/modules/Timer.sys.mjs";
 
 const styleSheets = Cc["@mozilla.org/content/style-sheet-service;1"]
