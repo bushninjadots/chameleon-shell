@@ -22,7 +22,7 @@ Item {
                          : linkGeo ? (frameStyle === "cockpit" ? Math.max(6, ShellState.barValue("top", "chamferSize") || 0) : (ShellState.barValue("top", "chamferSize") || 0))
                          : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)
     property real radius: radiusOverride >= 0 ? radiusOverride
-                        : linkGeo ? (ShellState.barValue("top", "cornerRadius") || 0)
+                        : linkGeo ? Math.min(ShellState.barValue("top", "cornerRadius") || 0, 12)   // pill bar (999) ≠ capsule card
                         : (fc.frameRadius !== undefined ? Number(fc.frameRadius) : 0)
     property real chamferAngle: chamferAngleOverride >= 0 ? chamferAngleOverride : (ShellState.barValue("top", "chamferAngle") || 45)
     property real borderSize: borderSizeOverride >= 0 ? borderSizeOverride

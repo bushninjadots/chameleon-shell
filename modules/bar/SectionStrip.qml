@@ -75,7 +75,9 @@ Item {
             model: strip.clusters
             AdaptiveContainer {
                 id: cl
-                chassisProfile: cl.win.shape === "pill" && !cl.isSplit ? "inherit" : "island"
+                // radius 999 = pill intent (glass-pills, GLASS chip): islands become capsules; smaller radii keep the 4px island bound
+                readonly property bool pillShape: Number(cl.inh("cornerRadius", 0)) >= 99 || (cl.win.shape === "pill" && !cl.isSplit)
+                chassisProfile: cl.pillShape ? "inherit" : "island"
                 required property var modelData
                 readonly property var win: strip.barWin
                 readonly property bool isSplit: Boolean(modelData && modelData.split)
@@ -106,8 +108,9 @@ Item {
                     return win.rawInset
                 }
                 readonly property bool showNotchExtraMods: isNotch && !isSplit && strip.name === "center" && win.nmModules.length > 0 && win.nmBehavior !== "static" && liveNotchExtra >= 12
-                readonly property real modPad: (isSplit && ov.padX !== undefined) ? Number(ov.padX)
-                                             : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad)
+                readonly property real modPad: Math.max((isSplit && ov.padX !== undefined) ? Number(ov.padX)
+                                                      : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad),
+                                                      pillShape ? Math.ceil(win.barH / 2) : 0)   // clear the capsule's end caps
                 // CH-A12: frame-relative edge offset (0 unless FLOATING frame mode); CH-A13: no stub for an all-folded island
                 readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRim
 

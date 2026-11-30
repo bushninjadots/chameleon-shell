@@ -20,7 +20,8 @@ Item {
     readonly property bool hasShapeOv: Boolean(slot.ov.shapeOverride && slot.ov.shapeOverride !== "inherit")
     readonly property bool boxed: !slot.insideSplitIsland && (slot.isSplit || slot.hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => slot.ov[k] !== undefined))
     readonly property string dens: slot.ov.density || slot.barWin.density
-    readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : 8) : 0
+    readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
+    readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
     readonly property real handleW: !slot.barWin.isBottom && Ui.editMode && slot.section.indexOf("notch") !== 0 ? 12 : 0
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
     opacity: slot.barWin.dragKey === slot.key ? 0.35 : 1
@@ -29,7 +30,7 @@ Item {
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (failTag.visible ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : 0) + (slot.boxed ? 6 : 0))
         AdaptiveContainer {
-            chassisProfile: "island"
+            chassisProfile: slot.pillBox ? "inherit" : "island"
             visible: slot.boxed
             edge: slot.barWin.edge
             x: 0

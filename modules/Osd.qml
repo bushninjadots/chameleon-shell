@@ -22,7 +22,9 @@ PanelWindow {
     }
     anchors.bottom: true
     margins.bottom: ShellState.bottomBarReservedHeight + 48
-    implicitWidth: 236; implicitHeight: 30
+    // pill bars (cornerRadius 999) make this a capsule: pad the row past the end caps and size the strip to fit
+    readonly property real pad: Math.max(10, Math.min(osdBox.effRadius, implicitHeight / 2))
+    implicitWidth: Math.max(236, Math.ceil(osdRow.implicitWidth + pad * 2)); implicitHeight: 30
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-osd"
@@ -42,12 +44,14 @@ PanelWindow {
     }
 
     AdaptiveContainer {
+        id: osdBox
         anchors.fill: parent
         barId: "top"
         fillMode: "solid"
         panelOpacity: 0.96
         Row {
-            x: 10; anchors.verticalCenter: parent.verticalCenter
+            id: osdRow
+            x: win.pad; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             Text { text: win.muted ? "MUTE" : win.kind; width: 30; anchors.verticalCenter: parent.verticalCenter
                    color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }

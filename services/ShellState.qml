@@ -72,7 +72,8 @@ Singleton {
     }
     function innerCorner(key, inheritedKey, fallback) {
         const value = bezelCfg[key], inherited = BarGeometry.numberOr(barValue("top", inheritedKey), fallback)
-        return Math.max(0, value === undefined ? inherited : Math.min(28, BarGeometry.numberOr(value, inherited)))
+        // inherited bar values cap too: a pill bar (cornerRadius 999) must not round the bezel opening into a capsule
+        return Math.max(0, Math.min(28, value === undefined ? inherited : BarGeometry.numberOr(value, inherited)))
     }
     function bezelEffectiveChamfer(iw, ih) { return Math.min(28, bezelInnerChamfer, Math.max(0, Math.min(iw, ih)) * 0.2) }
     function bezelEffectiveRadius(iw, ih) { return bezelEffectiveChamfer(iw, ih) > 0 ? 0 : Math.min(28, bezelInnerRadius, Math.max(0, Math.min(iw, ih)) * 0.2) }
