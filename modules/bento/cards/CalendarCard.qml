@@ -1,0 +1,129 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+import qs.modules.bento
+import "../ControlCenterLayout.js" as LayoutMath
+
+// CalendarCard — live tabular clock + Monday-first interactive month calendar.
+ColumnLayout {
+    id: root
+    required property var panel
+
+    property date now: new Date()
+    property int viewYear: now.getFullYear()
+    property int viewMonth: now.getMonth()
+    readonly property string clockFmt: ShellState.layout.clockFormat || "hh:mm AP"
+    readonly property bool hasSeconds: root.clockFmt.indexOf("s") >= 0
+    readonly property date zonedNow: ChronoService.zoned(root.now)
+    readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, root.zonedNow)
+    readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
+
+    spacing: 5
+
+    function stepMonth(delta) {
+        const d = new Date(root.viewYear, root.viewMonth + delta, 1)
+        root.viewYear = d.getFullYear()
+        root.viewMonth = d.getMonth()
+    }
+    function jumpToday() {
+        const z = ChronoService.zoned(new Date())
+        root.now = new Date()
+        root.viewYear = z.getFullYear()
+        root.viewMonth = z.getMonth()
+    }
+
+    RowLayout {
+        spacing: 6
+        Layout.fillWidth: true
+        BentoLabel {
+            text: Qt.formatDateTime(root.zonedNow, root.clockFmt)
+            font.pixelSize: Theme.sizeXl
+            color: Theme.text
+        }
+        Item { Layout.fillWidth: true }
+        BentoLabel {
+            text: Qt.formatDate(root.zonedNow, "ddd dd MMM").toUpperCase()
+            font.pixelSize: Theme.sizeXs
+            color: Theme.textSecondary
+        }
+    }
+
+    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
+
+    RowLayout {
+        spacing: 4
+        Layout.fillWidth: true
+        BentoLabel {
+            text: root.monthLabel
+            font.pixelSize: Theme.sizeXs
+            color: Theme.textSecondary
+            Layout.fillWidth: true
+            PanelAction { anchors.fill: parent; label: qsTr("Jump to current month"); cursorShape: Qt.PointingHandCursor; onActivated: root.jumpToday() }
+        }
+        BentoLabel {
+            text: "‹"
+            font.pixelSize: Theme.sizeMd
+            color: prevBtn.containsMouse ? Theme.text : Theme.textSecondary
+            PanelAction { id: prevBtn; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Previous month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(-1) }
+        }
+        BentoLabel {
+            text: "›"
+            font.pixelSize: Theme.sizeMd
+            color: nextBtn.containsMouse ? Theme.text : Theme.textSecondary
+            PanelAction { id: nextBtn; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Next month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(1) }
+        }
+    }
+
+    GridLayout {
+        columns: 7
+        rowSpacing: 2
+        columnSpacing: 2
+        Layout.fillWidth: true
+
+        Repeater {
+            model: ["M", "T", "W", "T", "F", "S", "S"]
+            BentoLabel {
+                required property string modelData
+                horizontalAlignment: Text.AlignHCenter
+                text: modelData
+                font.pixelSize: Theme.sizeXs
+                color: Theme.muted
+                Layout.fillWidth: true
+            }
+        }
+
+        Repeater {
+            model: root.cells
+            Item {
+                id: dayBox
+                required property var modelData
+                implicitHeight: 18
+                Layout.fillWidth: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 2
+                    visible: dayBox.modelData.isToday
+                    color: Theme.signal
+                }
+                BentoLabel {
+                    anchors.centerIn: parent
+                    text: String(dayBox.modelData.day)
+                    color: dayBox.modelData.isToday ? Theme.base
+                        : dayBox.modelData.inMonth ? Theme.text : Theme.muted
+                    font { pixelSize: Theme.sizeXs; weight: dayBox.modelData.isToday ? Font.Bold : Font.Medium }
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: root.hasSeconds ? 1000 : 15000
+        repeat: true
+        running: root.visible && root.panel.visible
+        triggeredOnStart: true
+        onTriggered: root.now = new Date()
+    }
+}
