@@ -30,9 +30,11 @@ Module {
         target: root.bar
         function onBentoViewChanged() { if (root.bar.bentoView === "") root.claim() }
     }
-    Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.bentoView === "") root.claim() })
+    // the deferred call can land after a Loader (side rail / corner dock) already destroyed this module: guard it
+    Component.onCompleted: Qt.callLater(() => { if (typeof root.claim === "function" && root.bar && root.bar.bentoView === "") root.claim() })
     // keyboard / IPC opens grow out of this module wherever it sits (DynamicBar.syncBentoHost)
     function claim() {
+        if (!root.bar) return
         if (root.bar.bentoOpener !== undefined) root.bar.bentoOpener = root
         root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
     }
