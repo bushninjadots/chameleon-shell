@@ -152,6 +152,46 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     let rl = go(gl, "release", 2100, { speed: 10 })
     ok("release with pointer gone starts the watch", rl.state === "curious" && rl.watchUntil === 2100 + 2000)
     ok("…and then wanders", go(rl, "tick", 4100).state === "wander")
+
+    // ── v2 personality ──
+    const R2 = load("PetBrain.js", ["initial", "next", "wantsFrames", "mood"])
+    const day = R2.mood(14), night = R2.mood(23), morning = R2.mood(8)
+    ok("moods by hour", day.name === "day" && night.name === "night" && morning.name === "morning" && R2.mood(5).name === "night" && R2.mood(11).name === "day")
+    ok("night wakes 2.5× later", R2.initial(0, 0.5, night).nextWakeAt === 2.5 * R2.initial(0, 0.5, day).nextWakeAt)
+    ok("night: one hop", R2.next(R2.initial(0, 0.9, night), { type: "tick" }, 200000, 0.9, { mood: night }).hops === 1)
+    ok("morning: up to 4 hops", R2.next(R2.initial(0, 0.99, morning), { type: "tick" }, 200000, 0.99, { mood: morning }).hops === 4)
+    ok("camouflage values", night.camoMix === 0.92 && night.camoOpacity === 0.35 && day.camoMix === 0.85 && day.camoOpacity === 0.45)
+    const g2 = (b, type, now, extra, opts) => R2.next(b, Object.assign({ type }, extra || {}), now, 0.5, opts || O)
+    let cu = g2(R2.initial(0, 0.5), "pointerEnter", 1000)
+    // petting: slow over the head for 600 ms
+    let pe = g2(cu, "slowOver", 2000); ok("slow over head starts counting", pe.state === "curious" && pe.slowSince === 2000)
+    ok("not petted before 600 ms", g2(pe, "slowOver", 2599).state === "curious")
+    pe = g2(pe, "slowOver", 2600); ok("petted after 600 ms", pe.state === "petted" && R2.wantsFrames(pe, O))
+    ok("petted under reduced motion wants no frames", R2.wantsFrames(pe, RM) === false)
+    ok("fast pointer ends petting", g2(pe, "fastOrAway", 2700).state === "curious" && g2(pe, "fastOrAway", 2700).slowSince === -1)
+    ok("petDone → curious", g2(pe, "petDone", 3600).state === "curious")
+    ok("fast pointer resets the count", g2(g2(g2(cu, "slowOver", 2000), "fastOrAway", 2300), "slowOver", 2700).state === "curious")
+    // snacks: one flick per 20 s
+    let sn = cu, flicks = 0, prevT = sn.tongueAt
+    for (let i = 0; i < 5; i++) { sn = g2(sn, "snack", 30000 + i * 400); if (sn.tongueAt !== prevT) { flicks++; prevT = sn.tongueAt } }
+    ok("toast burst → one flick", flicks === 1, flicks)
+    ok("snack again after 20 s", g2(sn, "snack", 50001).tongueAt === 50001)
+    ok("no snack asleep", g2(R2.initial(0, 0.5), "snack", 30000).tongueAt === -1)
+    ok("no snack under reduced motion", g2(cu, "snack", 30000, null, RM).tongueAt === cu.tongueAt)
+    // peeks
+    const cov = { bottom: 1040, x0: 0, x1: 960 }
+    let wa = g2(R2.initial(0, 0.5), "tick", 100000)
+    const peekAt = (b, now, rand, opts) => R2.next(b, { type: "peekStart", covered: cov }, now, rand, opts || O)
+    let pk = peekAt(wa, 100100, 0.1); ok("peek from wander", pk.state === "peek" && pk.lastPeekAt === 100100 && pk.peek.bottom === 1040)
+    ok("peek wants no frames (the peek window animates)", R2.wantsFrames(pk, O) === false)
+    ok("peekDone → wander", g2(pk, "peekDone", 101700).state === "wander")
+    ok("peek only ~30%", peekAt(wa, 100100, 0.3).state === "wander")
+    ok("no second peek within 45 s", peekAt(g2(pk, "peekDone", 101700), 120000, 0.1).state === "wander")
+    ok("peek again after 45 s", peekAt(g2(pk, "peekDone", 101700), 145200, 0.1).state === "peek")
+    ok("no peek asleep / paused / reduced motion", peekAt(R2.initial(0, 0.5), 100100, 0.1).state === "sleep" && peekAt(g2(wa, "gate", 100050, { blocked: true }), 100100, 0.1).state === "wander" && peekAt(wa, 100100, 0.1, RM).state === "wander")
+    // homeward: the last hop of a wander goes home
+    let hw = g2(R2.initial(0, 0.5), "tick", 100000); ok("multi-hop wander not homeward yet", hw.hops === 2 && hw.homeward === false)
+    hw = g2(g2(hw, "hopStart", 100100), "hopDone", 100600); ok("last hop is homeward", hw.hops === 1 && hw.homeward === true)
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")
