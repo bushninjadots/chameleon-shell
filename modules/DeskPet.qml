@@ -8,65 +8,87 @@ import qs.components
 import qs.modules.pet
 import "pet/PetBrain.js" as PB
 import "pet/PetPhysics.js" as PP
+import "pet/PetFloor.js" as PF
 
-// DeskPet — Cham, a jelly chameleon in the bottom-right corner of the desktop (spec:
-// docs/superpowers/specs/2026-11-30-desk-pet-design.md). Layer Bottom: it lives behind windows and only its own
-// hit box (body + 24px) takes input. Behaviour in PetBrain.js, motion in PetPhysics.js. Zero idle cost: frames run
-// only while PetBrain.wantsFrames() (never asleep, settled, gated or under reduced motion); asleep, at most one
-// one-shot timer waits for the next wake.
+// DeskPet — Cham, a jelly chameleon living on a full-width floor strip above the bottom bar of the main screen (specs:
+// docs/superpowers/specs/2026-11-30-desk-pet-design.md, 2026-12-01-desk-pet-v2-design.md). Layer Bottom: behind windows;
+// only his hit box (body + 24px) takes input. Behaviour in PetBrain.js, motion in PetPhysics.js (gravity, hops), floor
+// rules in PetFloor.js, sensing (colour, snacks, windows) in pet/PetSenses.qml, peeking in pet/PetPeek.qml. Zero idle
+// cost: frames run only while PetBrain.wantsFrames(); asleep, at most one one-shot timer waits for the next wake.
 PanelWindow {
     id: root
 
+    readonly property real floorH: 120
     property bool reducedMotion: Theme.reducedMotion
-    readonly property var opts: ({ reducedMotion: root.reducedMotion })
-    readonly property var bounds: ({ w: 280, h: 180, r: 30 })
-    property var brain: PB.initial(Date.now(), Math.random())
-    property var phys: PP.create(210, 150)
+    property var mood: PB.mood(new Date().getHours())
+    readonly property var opts: ({ reducedMotion: root.reducedMotion, mood: root.mood })
+    readonly property var bounds: ({ w: Math.max(120, root.width), h: root.floorH, r: 30 })
+    property var brain: PB.initial(Date.now(), Math.random(), root.mood)
+    property var phys: Object.assign(PP.create(-1, PP.groundY({ w: 0, h: 120, r: 30 })), { grounded: true })
     property var eyeAngles: [0, 0]
-    property var pointer: null                    // zone coords while the pointer is over the hit box
+    property var pointer: null                    // window coords while the pointer is over the hit box
+    property real pointerSpeed: 0
+    property var lastPointer: null
     property var grab: Qt.point(0, 0)
-    property var hopTarget: null
+    property real hopTo: -1
     property real hopAt: -1
     property var trail: []                         // recent drag samples for the release speed
     property real tongue: 0
+    property real snackAngle: -Math.PI / 4
+    property color skinColor: Theme.prismTertiary
     property int layer: WlrLayer.Bottom            // QA screenshots raise it; the shell keeps it behind windows
-    // the window's top-left in global px (bottom/right anchored), for PrismRim's light and QA grabs
-    readonly property point origin: root.screen ? Qt.point(root.screen.x + root.screen.width - root.margins.right - root.bounds.w,
-                                                           root.screen.y + root.screen.height - root.margins.bottom - root.bounds.h) : Qt.point(0, 0)
+    readonly property point origin: root.screen ? Qt.point(root.screen.x + root.margins.left,
+                                                           root.screen.y + root.screen.height - root.margins.bottom - root.floorH) : Qt.point(0, 0)
     property bool blocked: (Hyprland.monitorFor(root.screen)?.activeWorkspace?.hasFullscreen ?? false) === true
     readonly property bool framesRunning: root.visible && PB.wantsFrames(root.brain, root.opts)
     readonly property bool timersIdle: !wake.running || root.brain.state === "sleep"
     readonly property alias hitItem: hit
     readonly property alias body: pet              // QA hook
+    readonly property alias senses: senses
     readonly property var deform: PP.deform(root.phys)
     readonly property real speed: Math.hypot(root.phys.vx, root.phys.vy)
 
     screen: Quickshell.screens[0]
-    anchors { bottom: true; right: true }
-    margins { bottom: ShellState.bottomBarReservedHeight; right: Math.max(8, ShellState.bezelWidth + 8) }
-    implicitWidth: root.bounds.w
-    implicitHeight: root.bounds.h
+    anchors { bottom: true; left: true; right: true }
+    margins { bottom: ShellState.bottomBarReservedHeight; left: Math.max(0, ShellState.bezelWidth); right: Math.max(0, ShellState.bezelWidth) }
+    implicitHeight: root.floorH
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     mask: Region { item: hit }
     WlrLayershell.namespace: "chameleon-pet"
     WlrLayershell.layer: root.layer
 
-    // ── events (the hit-box handlers and the QA harness call the same functions) ──
+    onWidthChanged: if (root.phys.x < 0 && root.width > 0) {
+        root.phys = Object.assign(PP.create(PF.hopTarget(0, root.width, 30, [], 0, true), PP.groundY(root.bounds)), { grounded: true })
+        senses.settledAt(root.phys.x)
+    }
+
+    // ── events (the hit-box handlers, the senses and the QA harness call the same functions) ──
     function feed(type, extra) {
         const prev = root.brain
         root.brain = PB.next(prev, Object.assign({ type: type }, extra || {}), Date.now(), Math.random(), root.opts)
         if (root.brain.tongueAt >= 0 && root.brain.tongueAt !== prev.tongueAt) flick.restart()
         if (root.brain.state === "held" && prev.state !== "held") glint.trigger()
+        if (root.brain.state === "petted" && prev.state !== "petted" && !root.reducedMotion)
+            root.phys = Object.assign({}, root.phys, { squashV: root.phys.squashV + 2.2 })      // a happy wobble
         if (root.brain.state === "wander" && !root.brain.hopping && (prev.state !== "wander" || type === "hopDone"))
             root.hopAt = Date.now() + 400 + Math.random() * 500
+        if (prev.state === "sleep" && root.brain.state !== "sleep") senses.settledAt(root.phys.x)   // woke: look at the floor
         root.schedule()
     }
-    function pointerEntered() { root.feed("pointerEnter") }
+    function snack(angle) { root.snackAngle = angle; root.feed("snack") }
+    function pointerEntered() { root.lastPointer = null; root.feed("pointerEnter") }
     function pointerLeft() { root.pointer = null; root.feed("pointerLeave") }
     function pointerAt(x, y) {
+        const now = Date.now(), lp = root.lastPointer
+        if (lp && now > lp.t) root.pointerSpeed = Math.hypot(x - lp.x, y - lp.y) / Math.max(8, now - lp.t) * 1000
+        root.lastPointer = { x: x, y: y, t: now }
         root.pointer = Qt.point(x, y)
         if (root.brain.still) root.feed("moved")
+        // petting: slow over the top half of his body
+        const overHead = Math.abs(x - root.phys.x) < 24 && y < root.phys.y && y > root.phys.y - 30
+        if (overHead && root.pointerSpeed < 120) root.feed("slowOver")
+        else if (root.brain.slowSince >= 0 || root.brain.state === "petted") root.feed("fastOrAway")
         if (root.reducedMotion) {
             const a = Math.atan2(y - (root.phys.y - 13), x - root.phys.x)
             root.eyeAngles = [a, a]
@@ -76,12 +98,14 @@ PanelWindow {
     function dragTo(x, y) {
         root.pointer = Qt.point(x, y)
         root.trail = root.trail.concat([{ x: x, y: y, t: Date.now() }]).slice(-5)
-        if (root.reducedMotion) root.phys = PP.create(Math.max(root.bounds.r, Math.min(root.bounds.w - root.bounds.r, x - root.grab.x)), Math.max(root.bounds.r, Math.min(root.bounds.h - root.bounds.r, y - root.grab.y)))
+        if (root.reducedMotion) root.phys = PP.create(Math.max(30, Math.min(root.bounds.w - 30, x - root.grab.x)), Math.max(30, Math.min(root.floorH - 30, y - root.grab.y)))
     }
     function releaseWithSpeed(v) {
         const a = root.trail.length > 1 ? root.trail[0] : null, b = root.trail[root.trail.length - 1]
         const dx = a ? b.x - a.x : -1, dy = a ? b.y - a.y : 0, len = Math.hypot(dx, dy) || 1
-        if (v > 80 && !root.reducedMotion) root.phys = Object.assign({}, root.phys, { vx: dx / len * v, vy: dy / len * v })
+        if (v > 80 && !root.reducedMotion) root.phys = Object.assign({}, root.phys, { vx: dx / len * v, vy: dy / len * v, grounded: false })
+        else root.phys = Object.assign({}, root.phys, { grounded: false })      // let go: he drops to the floor
+        if (root.reducedMotion) root.phys = Object.assign(PP.create(root.phys.x, PP.groundY(root.bounds)), { grounded: true })
         root.feed("release", { speed: v })
     }
     // speed over the last 80 ms up to the release itself: a drag that stopped before letting go doesn't fling
@@ -92,14 +116,15 @@ PanelWindow {
     }
     function cancelGrab() { root.releaseWithSpeed(0); root.pointerLeft() }   // compositor/Qt took the grab away
     function gate(on) { root.feed("gate", { blocked: on }) }
-    function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random()), { paused: root.brain.paused }); root.schedule() }
+    function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random(), root.mood), { paused: root.brain.paused }); root.schedule() }
     function qaGeometry() { return Math.round(root.origin.x + hit.x - 23) + "," + Math.round(root.origin.y + hit.y - 23) + " 140x140" }
-    onBlockedChanged: root.gate(root.blocked)
+    onBlockedChanged: { if (root.blocked && root.brain.state === "peek") root.feed("peekDone"); root.gate(root.blocked) }
     Component.onCompleted: if (root.blocked) root.gate(true)          // created while a fullscreen window is up
     onReducedMotionChanged: root.schedule()
 
     // one one-shot timer for the next decision (wake, end of watch, next hop, 30 s doze); never repeats
     function schedule() {
+        root.mood = PB.mood(new Date().getHours())
         const b = root.brain, now = Date.now()
         let at = -1
         if (b.paused) at = -1
@@ -110,17 +135,21 @@ PanelWindow {
         wake.interval = Math.max(16, at - now)
         wake.restart()
     }
+    function startHop() {
+        const b = root.brain
+        root.hopTo = PF.hopTarget(root.phys.x, root.bounds.w, root.bounds.r, senses.keepOuts(), Math.random(), b.homeward)
+        const cov = b.homeward ? null : senses.coveredAt(root.hopTo)
+        if (cov) { root.feed("peekStart", { covered: cov }); if (root.brain.state === "peek") return }
+        root.phys = PP.hop(root.phys, root.hopTo, 24, 1400)
+        root.feed("hopStart")
+    }
     Timer {
         id: wake
         repeat: false
         onTriggered: {
             const b = root.brain
-            if (b.state === "wander" && !b.hopping && b.hops > 0 && !root.reducedMotion && Date.now() >= root.hopAt - 5) {
-                const r = root.bounds.r, ang = Math.random() * Math.PI * 2, d = 40 + Math.random() * 60
-                root.hopTarget = Qt.point(Math.max(r, Math.min(root.bounds.w - r, root.phys.x + Math.cos(ang) * d)),
-                                          Math.max(r, Math.min(root.bounds.h - r, root.phys.y + Math.sin(ang) * d * 0.5)))
-                root.feed("hopStart")
-            } else root.feed("tick")
+            if (b.state === "wander" && !b.hopping && b.hops > 0 && !root.reducedMotion && Date.now() >= root.hopAt - 5) root.startHop()
+            else root.feed("tick")
         }
     }
 
@@ -130,24 +159,26 @@ PanelWindow {
         onTriggered: root.frame(Math.min(0.05, frameTime))
     }
     function frame(dt) {
-        const b = root.brain, p = root.pointer
-        let mode = "free", target = null
+        const b = root.brain, p = root.pointer, airborne = !root.phys.grounded
+        let mode = airborne ? "air" : "ground", target = null
         if (b.state === "held" && p) { mode = "held"; target = Qt.point(p.x - root.grab.x, p.y - root.grab.y) }
-        else if (b.state === "curious" && p) {
-            // follow at a small distance
-            const dx = root.phys.x - p.x, dy = root.phys.y - p.y, d = Math.hypot(dx, dy) || 1
-            mode = "spring"; target = Qt.point(p.x + dx / d * 36, p.y + dy / d * 36)
-        } else if (b.state === "wander" && b.hopping && root.hopTarget) { mode = "spring"; target = root.hopTarget }
+        else if (b.state === "curious" && p && !airborne) {
+            // follow along the floor at a small distance; a slow pointer may rest over his head
+            const side = root.phys.x > p.x ? 1 : -1
+            target = Qt.point(p.x + side * (root.pointerSpeed < 120 ? 0 : 36), 0)
+        } else if (b.state === "wander" && b.hopping && !airborne) target = Qt.point(root.hopTo, 0)
         root.phys = PP.step(root.phys, dt, { mode: mode, target: target, bounds: root.bounds })
         root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt)
-        if (b.state === "flung" && PP.atRest(root.phys)) root.feed("settled")
-        else if (b.state === "curious" && p && PP.atRest(root.phys)) {
+        const rest = PP.atRest(root.phys, { onFloor: true })
+        if (b.state === "flung" && rest) { root.feed("settled"); senses.settledAt(root.phys.x) }
+        else if (b.state === "petted" && Date.now() - b.since >= 1000) root.feed("petDone")
+        else if (b.state === "curious" && p && rest) {
             // caught up and eyes locked on a parked pointer: stop frames until it moves (PetBrain "still")
             const a = Math.atan2(p.y - (root.phys.y - 13), p.x - root.phys.x)
             const off = e => Math.abs(Math.atan2(Math.sin(e - a), Math.cos(e - a)))
             if (off(root.eyeAngles[0]) < 0.01 && off(root.eyeAngles[1]) < 0.01) root.feed("still")
         }
-        else if (b.state === "wander" && b.hopping && PP.atRest(root.phys) && Math.hypot(root.phys.x - root.hopTarget.x, root.phys.y - root.hopTarget.y) < 2) root.feed("hopDone")
+        else if (b.state === "wander" && b.hopping && rest && Math.abs(root.phys.x - root.hopTo) < 3) { root.feed("hopDone"); senses.settledAt(root.phys.x) }
     }
 
     GlintPulse { id: glint; active: root.visible }
@@ -156,25 +187,49 @@ PanelWindow {
         NumberAnimation { target: root; property: "tongue"; to: 1; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
         NumberAnimation { target: root; property: "tongue"; to: 0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
     }
+    Behavior on skinColor { ColorAnimation { duration: Theme.animMs(900); easing.type: Easing.OutCubic } }
+
+    PetSenses { id: senses; pet: root }
+    // the covering window closed/moved or fullscreen started mid-peek: duck at once
+    Connections {
+        target: Hypr
+        enabled: root.brain.state === "peek"
+        function onWindowsUpdated() { if (!senses.coveredAt(root.hopTo)) root.feed("peekDone") }
+    }
 
     PetBody {
         id: pet
+        visible: root.brain.state !== "peek"
         x: root.phys.x - pet.cx
         y: root.phys.y - pet.cy
         stretchX: root.deform.sx; stretchY: root.deform.sy; angle: root.deform.angle
         eyeL: root.eyeAngles[0]; eyeR: root.eyeAngles[1]
-        eyeMode: root.brain.state === "sleep" ? "closed" : root.brain.state === "held" ? "squint" : "open"
+        eyeMode: root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : "open"
         tongue: root.tongue
-        tongueAngle: root.pointer ? Math.atan2(root.pointer.y - root.phys.y, root.pointer.x - root.phys.x) : 0
+        tongueAngle: root.pointer ? Math.atan2(root.pointer.y - root.phys.y, root.pointer.x - root.phys.x) : root.snackAngle
         camo: root.brain.state === "sleep" ? 1 : 0
+        camoMix: root.mood.camoMix; camoOpacity: root.mood.camoOpacity
+        skinColor: root.skinColor
         alert: root.brain.state === "curious" || root.brain.state === "held" ? 1 : 0
         Behavior on alert { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
         Behavior on camo { NumberAnimation { duration: Theme.animMs(700); easing.type: Easing.OutCubic } }
         tailCurl: 1 - Math.min(1, root.speed / 700)
-        toeGrip: 1 - Math.min(1, root.speed / 250)
+        toeGrip: root.phys.grounded ? 1 - Math.min(1, Math.abs(root.phys.vx) / 250) : 0
         held: root.brain.state === "held"
         glint: glint.value
         windowOrigin: root.origin
+    }
+
+    // peeking: a head-only, click-through window over the covering window's bottom edge (created only while peeking)
+    LazyLoader {
+        active: root.brain.state === "peek" && root.brain.peek !== null
+        PetPeek {
+            screen: root.screen
+            px: root.origin.x - (root.screen ? root.screen.x : 0) + root.hopTo
+            edgeY: root.brain.peek ? root.brain.peek.bottom - (root.screen ? root.screen.y : 0) : 0
+            skinColor: root.skinColor
+            onFinished: root.feed("peekDone")
+        }
     }
 
     // hit box: body + 24px, moves with the pet; the window mask follows it
@@ -182,6 +237,7 @@ PanelWindow {
         id: hit
         x: root.phys.x - 23 - 24; y: root.phys.y - 23 - 24
         width: 94; height: 94
+        visible: root.brain.state !== "peek"
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("Desk pet")
         HoverHandler {
