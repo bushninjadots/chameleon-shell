@@ -168,7 +168,7 @@ Item {
 
     // Stepped: a solid accent line along the recessed top bay (hazard stripes stay reserved for faults)
     Rectangle {
-        visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24
+        visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24 && root.topDepth <= 0   // FR-11: not in a notch mouth
         x: Math.round((root.width - width) * 0.5)
         y: root.topDepth + 1
         width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))

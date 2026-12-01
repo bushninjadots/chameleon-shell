@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
-const G = lib("components/Geometry.js", ["keyline"])
+const G = lib("components/Geometry.js", ["keyline", "panelBorder"])
 const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
@@ -84,6 +84,12 @@ const off = { addr: "s", x: 1500, y: 100, w: 800, h: 600, floating: false }   //
 const cut = W.frameHoles([off], 6, 1920, 1080)
 ok("scrolled past the right edge: a strip opens that side", cut.length === 1 && cut[0].x >= 1910 && cut[0].x + cut[0].w >= 1920 && cut[0].y <= 94 && cut[0].y + cut[0].h >= 706, cut)
 ok("scrolled past the left edge too", W.frameHoles([{ addr: "l", x: -300, y: 100, w: 800, h: 600, floating: false }], 6, 1920, 1080).some(h => h.x === 0), W.frameHoles([{ addr: "l", x: -300, y: 100, w: 800, h: 600, floating: false }], 6, 1920, 1080))
+// FR-12: popups (HudFrame: launcher, notifications, toasts) speak the preset's border language like Bento / SYS.CFG do
+ok("double-bevel preset: panels bevel too", G.panelBorder("double-bevel") === "double-bevel")
+ok("brackets preset: hairline chassis (HudFrame adds the brackets)", G.panelBorder("brackets") === "hairline")
+ok("dashed / glow / accent pass through", ["dashed", "glow", "accent"].every(b => G.panelBorder(b) === b))
+ok("stepped never dents a panel", G.panelBorder("stepped") === "hairline")
+ok("none / unknown -> hairline", G.panelBorder("none") === "hairline" && G.panelBorder(undefined) === "hairline")
 // defaults on their own are quiet
 const d = W.modes(defaults, {})
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)

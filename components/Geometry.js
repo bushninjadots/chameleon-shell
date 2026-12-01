@@ -91,7 +91,7 @@ function path(w, h, opts) {
 
     // Optional industrial "stepped" recessed center bays when no explicit notches occupy that edge
     const stepped = opts.stepped === true && bw >= 72 && bh >= 24 && adx === 0
-    const stepW = Math.min(bw * 0.42, Math.max(36, bw * 0.28))
+    const stepW = stepWidth(bw)
     const stepD = Math.min(4, Math.max(2, bh * 0.10))
     const stepS = stepD
     const scx = (x0 + x1) * 0.5
@@ -159,6 +159,20 @@ function bezelCorner(cfg, iw, ih) {
 function bayList(w, list) {
     return normalizeNotches(w, (list || []).map(n => Object.assign({}, n, { edge: "bottom" })), "bottom", false)
 }
+
+// FR-08: neighbouring tabs that touch or overlap (the strip reports each 6px past its island, the default island gap is
+// 8px) are split at the midpoint with a 2px gap, so their shoulders never cross (a crossing made a hole in the plate)
+function separateTabs(tabs) {
+    const out = tabs.map(t => Object.assign({}, t))
+    for (let i = 1; i < out.length; i++) {
+        const a = out[i - 1], b = out[i]
+        if (b.x0 < a.x1 + 2) { const mid = (a.x1 + b.x0) / 2; a.x1 = mid - 1; b.x0 = mid + 1 }
+    }
+    return out
+}
+
+// FR-11: the stepped border's centre recess is a detail: ≤ 160px even on a 1900px bar
+function stepWidth(bw) { return Math.min(160, bw * 0.42, Math.max(36, bw * 0.28)) }
 
 // Clip bays clear of the corner reach, drop ones too narrow to draw, keep a ≥ 12px flat floor.
 function sanitizeBays(bays, safeL, safeR) {
@@ -228,8 +242,8 @@ function cutoutBase(x0, y0, x1, y1, opts) {
     const safeL = x0 + c.reach + 2, safeR = x1 - c.reach - 2
     const shift = b => ({ x0: bx + b.x0, x1: bx + b.x1, depth: b.depth, slope: b.slope, radius: b.radius })
     // TAB islands (CHAM-27) arrive as absolute bays and are never merged with neighbours, unlike notches
-    const withTabs = (bays, tabs) => bays.concat(sanitizeBays((tabs || []).slice().sort((a, b) => a.x0 - b.x0)
-        .filter(t => !bays.some(b => t.x0 < b.x1 && t.x1 > b.x0)), safeL, safeR)).sort((a, b) => a.x0 - b.x0)
+    const withTabs = (bays, tabs) => bays.concat(sanitizeBays(separateTabs((tabs || []).slice().sort((a, b) => a.x0 - b.x0)
+        .filter(t => !bays.some(b => t.x0 < b.x1 && t.x1 > b.x0))), safeL, safeR)).sort((a, b) => a.x0 - b.x0)
     const top = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.topNotches).map(shift), safeL, safeR) : [], opts.topTabs)
     const bot = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.bottomNotches).map(shift), safeL, safeR) : [], opts.bottomTabs)
     // depth budget: each side ≤ 35% of the height, and the two sides never meet (≥ 20px between them)
@@ -367,4 +381,12 @@ function keyline(borderMode, borderSize, selected) {
     if (selected || !(borderSize > 0) || (borderMode !== "hairline" && borderMode !== "double-bevel")) return { width: 0, alpha: 0 }
     var w = (borderMode === "double-bevel" ? Math.max(1.5, borderSize) : borderSize) + 2
     return { width: w, alpha: 0.55 }
+}
+
+// FR-12: the border a floating panel (HudFrame: launcher, notifications, toasts) draws for the preset's bar border, so
+// every popup speaks one language with Bento / SYS.CFG: bevel stays bevel, brackets get a hairline chassis (HudFrame adds
+// the brackets), coloured lines pass through, stepped never dents a panel
+function panelBorder(barBorder) {
+    if (barBorder === "double-bevel" || barBorder === "dashed" || barBorder === "glow" || barBorder === "accent") return barBorder
+    return "hairline"
 }

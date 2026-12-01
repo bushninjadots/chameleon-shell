@@ -22,6 +22,14 @@ Module {
         root.bar.toggleBento("")
     }
 
+    // V-12: Bento opened from the keyboard or IPC anchors its connector here, not at a fixed width - 230: every close
+    // hands the anchor back to this (the SYS trigger); modules that open a view set their own first
+    Connections {
+        target: root.bar
+        function onBentoViewChanged() { if (root.bar.bentoView === "") root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x }
+    }
+    Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.bentoView === "") root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x })
+
     Row {
         id: row
         spacing: 5

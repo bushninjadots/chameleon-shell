@@ -55,6 +55,13 @@ ColumnLayout {
         text: sec.placement.reason
         color: Theme.textSecondary
     }
+    EditorLabel {   // FR-09: overrides that the frame surface hides are explained, not silently ignored
+        readonly property string note: BarGeometry.surfaceNote(sec.placement, sec.ov)
+        visible: note.length > 0
+        Layout.fillWidth: true; wrapMode: Text.Wrap
+        text: note
+        color: Theme.textSecondary
+    }
     EditorChip {
         visible: sec.placement.bar.single
         text: "USE ISLANDS"
