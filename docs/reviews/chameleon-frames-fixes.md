@@ -127,3 +127,13 @@ You said "what you think is best, I'll look". Each is easy to flip back (below).
 Verified: frames-check RED→GREEN (FR-01 finish cases, signal-as-decoration guards), all 16 node checks pass, every changed file parses,
 no new lint findings (qmllint's `Unqualified access` is the usual unresolved `qs.services` noise). Not runtime-captured: the nested Hyprland
 harness still doesn't render.
+
+### Plain screen frame, no desktop decals (branch `fix/plain-bezel`)
+Your call: the bars and the screen frame stay, the frame's HUD decoration and the desktop decals go; the desktop widget layer stays.
+- Screen frame: only the plate and one rim line (plus the glow halo when the bar's border is glow). Removed: cockpit corner caps,
+  vernier ticks on the side rails (and their SYS.CFG toggle and `vernierTicks` default), the inner bevel line and its corner bridges,
+  the solid-mode lip. The bezel mode picker still sets the default width. Fused bars no longer inset their strips for corner caps.
+- Desktop decals: `DecalLayer.qml` and `modules/decals/` deleted; the Decals switch, the DECALS HUD option and the grid/cross/ruler/corner
+  chips and decal scale are gone from SYS.CFG; presets no longer set `decals`. The stamp style and label stay (renamed card "Stamps")
+  because the barcode module and panel stamps use them. Old `decals` keys in your saved state are now ignored.
+Verified: frames-check RED→GREEN (11 new guards), 16/16 node checks, changed QML parses, no new lint findings. Not runtime-captured.

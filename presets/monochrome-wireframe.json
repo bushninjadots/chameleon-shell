@@ -29,7 +29,6 @@
       "opacity": 0.9,
       "density": "full",
       "blur": 16,
-      "decals": true,
       "hud": "max",
       "hazardIntensity": 1,
       "visStyle": "strands",

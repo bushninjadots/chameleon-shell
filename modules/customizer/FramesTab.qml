@@ -131,12 +131,6 @@ ColumnLayout {
         }
 
         TacticalToggle { settingsRow: true;
-            visible: bezelCard.housed
-            label: "Vernier ticks"
-            checked: bezelCard.bz.vernierTicks !== false
-            onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
-        }
-        TacticalToggle { settingsRow: true;
             label: "Keep bezel on preset load"
             checked: bezelCard.bz.lockAcrossPresets === true
             onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)

@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
 const G = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, railTicks, stripTicks, cornerCaps, cutoutBridges, stepWidth })", { G, Math, Object, Number })
+    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stripTicks, stepWidth })", { G, Math, Object, Number })
 
 // Parse M/L/Q/Z into a polygon; each Q is flattened to 4 segments.
 function poly(d) {
@@ -197,12 +197,9 @@ check("19 round tabs overlapping by 4px", W, Object.assign({ chamfer: 17, topTab
 }
 
 // helpers produce well-formed paths
-const helpers = [G.railTicks(8, 1912, 60, 1020, 24, 4, 2, 4), G.stripTicks(40, 1880, 1, 24, 4, 2, 4, [[100, 300]]),
-                 G.cornerCaps(...W, G.bezelCorner({ innerChamfer: 8 }, 1904, 1028), 10, 2),
-                 G.cornerCaps(...W, G.bezelCorner({ innerRadius: 12 }, 1904, 1028), 10, 2),
-                 G.cutoutBridges(...W, G.bezelCorner({ innerChamfer: 8 }, 1904, 1028), 0.5, 3.5)]
+const helpers = [G.stripTicks(40, 1880, 1, 24, 4, 2, 4, [[100, 300]])]
 if (helpers.some(d => !d || /NaN|undefined|Infinity/.test(d))) { fails++; console.log("FAIL helper paths malformed") }
-else console.log("ok   helpers (railTicks, stripTicks, cornerCaps ×2, cutoutBridges)")
+else console.log("ok   helpers (stripTicks)")
 
 console.log(fails ? `\n${fails} failing` : "\nall cases pass")
 process.exit(fails ? 1 : 0)

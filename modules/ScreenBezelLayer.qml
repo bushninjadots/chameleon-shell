@@ -7,20 +7,14 @@ import "../components/Geometry.js" as G
 
 // ScreenBezelLayer (CHAM-21/23/25) — GPU unibody perimeter chassis via QtQuick.Shapes.
 // One milled plate with the window cut out of it; with mergeBarsWithBezel the bars are features of the
-// same plate (DynamicBar drops its own chassis). Every stroke is a cut edge or a measurement:
-//   rim    1px Theme.hairline at grow 0.5 (one device pixel on the frame side)     — all modes
-//   lip    1px Theme.elevated at grow 2.5                                           — solid, bw ≥ 10
-//   bevel  1px Theme.hairline @ .5 at grow 3.5 + 45° corner bridges                — cockpit, bw ≥ 10
-//   ticks  centered vernier grid on the side rails, clear of corner reach          — bw ≥ 8
-//   caps   Theme.decor witness marks hugging the real corner (signal is focus-only) — cockpit
+// same plate (DynamicBar drops its own chassis). A plain frame: the plate and one rim line at grow 0.5 (plus the
+// glow halo when the bar's border is glow). No caps, ticks, bevel or lip: the frame carries no HUD decoration.
 // FR-01: the plate wears the top bar's finish (fill, opacity, border; G.bezelFinish) — a fused bar has no chassis of its
 // own; the bezel block's own fill/border/opacity keys win.
 PanelWindow {
     id: bezelWin
 
     readonly property var bcfg: ShellState.bezelCfg
-    readonly property string mode: bcfg.mode || "off"
-    readonly property bool cockpit: mode === "cockpit"
     readonly property real bw: ShellState.bezelWidth
     readonly property bool active: bw > 0
     readonly property bool merged: ShellState.bezelMerged
@@ -41,7 +35,6 @@ PanelWindow {
     readonly property color plateColor: finish.fill === "none" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Theme.glassFloor)
         : finish.fill === "tinted" ? Qt.rgba(Theme.base.r * 0.86 + accentInk.r * 0.14, Theme.base.g * 0.86 + accentInk.g * 0.14, Theme.base.b * 0.86 + accentInk.b * 0.14, finish.opacity)
         : Theme.fill(finish.fill, finish.opacity)
-    readonly property bool vernier: bcfg.vernierTicks !== false && bw >= 8
 
     // Inner window cutout. Merged: top/bottom spans grow to hold the bars, so bars, rails and corners are one piece.
     readonly property real x0: bw
@@ -76,12 +69,6 @@ PanelWindow {
 
     readonly property string plateSvg: (width > 0 && height > 0 && active)
         ? "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + cut(0) : ""
-    readonly property bool showLip: mode === "solid" && bw >= 10
-    readonly property bool showBevel: (cockpit || finish.border === "double-bevel") && bw >= 10
-    readonly property real tickMajor: mode === "hairline" ? 0 : Math.min(bw - 3, Math.round(bw * 0.5))
-    readonly property real tickMinor: Math.min(bw - 3, Math.max(2, Math.round(bw * 0.25)))
-    readonly property string tickSvg: vernier
-        ? G.railTicks(x0, x1, y0 + corner.reach + 12, y1 - corner.reach - 12, 24, 4, tickMinor, tickMajor) : ""
 
     visible: active && ShellState.barGeometryReady !== false
     anchors { top: true; bottom: true; left: true; right: true }
@@ -117,33 +104,6 @@ PanelWindow {
             strokeColor: bezelWin.rimColor
             strokeWidth: 1
             PathSvg { path: bezelWin.active ? bezelWin.cut(0.5) : "" }
-        }
-        ShapePath {                                     // machined lip (solid)
-            fillColor: "transparent"
-            strokeColor: bezelWin.showLip ? Theme.elevated : "transparent"
-            strokeWidth: 1
-            PathSvg { path: bezelWin.showLip ? bezelWin.cut(2.5) : "" }
-        }
-        ShapePath {                                     // bevel + corner bridges (cockpit)
-            fillColor: "transparent"
-            strokeColor: bezelWin.showBevel ? Qt.rgba(bezelWin.rimColor.r, bezelWin.rimColor.g, bezelWin.rimColor.b, bezelWin.rimColor.a * 0.5) : "transparent"
-            strokeWidth: 1
-            PathSvg { path: bezelWin.showBevel ? bezelWin.cut(3.5) + " " + G.cutoutBridges(bezelWin.x0, bezelWin.y0, bezelWin.x1, bezelWin.y1, bezelWin.corner, 0.5, 3.5) : "" }
-        }
-        ShapePath {                                     // vernier side ticks
-            fillColor: "transparent"
-            strokeColor: bezelWin.tickSvg ? Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.4) : "transparent"
-            strokeWidth: 1
-            capStyle: ShapePath.FlatCap
-            PathSvg { path: bezelWin.tickSvg }
-        }
-        ShapePath {                                     // corner caps (cockpit)
-            fillColor: "transparent"
-            strokeColor: bezelWin.cockpit ? Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.85) : "transparent"
-            strokeWidth: 1.5
-            capStyle: ShapePath.FlatCap
-            joinStyle: ShapePath.MiterJoin
-            PathSvg { path: bezelWin.cockpit ? G.cornerCaps(bezelWin.x0, bezelWin.y0, bezelWin.x1, bezelWin.y1, bezelWin.corner, 10, 2) : "" }
         }
     }
 

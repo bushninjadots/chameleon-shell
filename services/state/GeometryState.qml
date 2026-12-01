@@ -39,7 +39,6 @@ QtObject {
             width: 10,                      // 0..24 px
             innerRadius: 10,                // 0..28 px
             innerChamfer: 0,                // 0..28 px
-            vernierTicks: true,
             mergeBarsWithBezel: true,       // legacy: used only when frameModes has no entry (true → fused, false → floating)
             frameModes: {},                 // per bar: { top: "fused" | "tabs" | "floating", bottom: … }
             tabShoulder: "chamfer",         // chamfer | round | square — default tab shape in TABS mode
