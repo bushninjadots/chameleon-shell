@@ -39,7 +39,7 @@
       "linkFrameGeometry": true,
       "showFrameTab": true,
       "frameTabStyle": "clipped",
-      "showFrameCoords": true
+      "showFrameCoords": false
     },
     "hudLayout": "overlay"
   },

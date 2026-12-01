@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// frames-check — window focus frame contract (docs/reviews/chameleon-frames-audit.md WF-01, RW-2, RW-3).
+// Runs every preset through the shell's own StateHelpers.merge over GeometryState defaults, then asks
+// modules/WindowFocusRules.js what the overlay draws. Run: node tools/frames-check.mjs  (exit 1 on failure)
+import { readFileSync, readdirSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import vm from "node:vm"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
+const H = lib("services/state/StateHelpers.js", ["merge"])
+const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients"])
+const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
+const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
+
+let fails = 0
+const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + name + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
+
+// what each preset asks for (its own look): quiet presets get a hairline and nothing on unfocused windows
+const intent = {
+    "brutalist": ["hairline", "none"], "concept-clean": ["hairline", "none"], "concept-telemetry": ["hairline", "none"],
+    "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
+    "whisper-minimal": ["hairline", "none"], "cyber-cockpit": ["brackets", "ticks"], "monochrome-wireframe": ["brackets", "ticks"],
+    "hud-max": ["brackets", "ticks"], "tactical-cockpit": ["double-bevel", "ticks"]
+}
+const quiet = new Set(["brutalist", "concept-clean", "concept-telemetry", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
+for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
+    const name = f.replace(/\.json$/, ""), p = JSON.parse(readFileSync(root + "presets/" + f, "utf8"))
+    const g = H.merge(defaults, p.geometry || {}), m = W.modes(g, p.hud || {})
+    const want = intent[name]
+    ok(name + ": known preset", !!want)
+    if (!want) continue
+    ok(name + ": draws " + want[0], m.active === want[0], m.active)
+    ok(name + ": unfocused " + want[1], (m.showUnfocused ? m.unfocused : "none") === want[1], [m.unfocused, m.showUnfocused])
+    if (quiet.has(name)) ok(name + ": quiet (no tag, no coords)", !m.showTab && !m.showCoords, [m.showTab, m.showCoords])
+    ok(name + ": explicit frame block", !!(p.geometry && p.geometry.frame && p.geometry.frame.activeFrameMode))
+}
+// defaults on their own are quiet
+const d = W.modes(defaults, {})
+ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)
+ok("unfocused frames follow one switch (multiWindow alone no longer adds ticks)", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "none" } }), { multiWindow: true }).showUnfocused === false)
+ok("unfocused ticks when asked", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "ticks" } }), {}).showUnfocused === true)
+ok("legacy clamps still maps to brackets when no frame mode is set", W.modes({ windowFocus: { mode: "clamps" }, frame: {} }, {}).active === "brackets")
+// fullscreen vs maximized (Hyprland 0.57 clients[].fullscreen: 1 maximized, 2 fullscreen)
+const cl = fs => [{ workspace: { id: 1 }, fullscreen: fs }, { workspace: { id: 1 }, fullscreen: 0 }]
+ok("maximized keeps frames", W.hidesFrames(cl(1), 1) === false)
+ok("fullscreen hides frames", W.hidesFrames(cl(2), 1) === true)
+ok("other workspace's fullscreen doesn't hide", W.hidesFrames(cl(2), 3) === false)
+// windows hidden behind a maximized one get no frame (they would draw over it); floating ones stay (they sit above)
+const mx = [{ address: "a", workspace: { id: 1 }, fullscreen: 1 }, { address: "b", workspace: { id: 1 }, fullscreen: 0 }, { address: "c", workspace: { id: 1 }, fullscreen: 0, floating: true }, { address: "d", workspace: { id: 2 }, fullscreen: 0 }]
+ok("maximized: frame it and floating windows only", JSON.stringify(W.framedClients(mx, 1).map(c => c.address)) === JSON.stringify(["a", "c"]), W.framedClients(mx, 1).map(c => c.address))
+ok("no maximized window: every window on the workspace", W.framedClients(mx.slice(1), 1).length === 2)
+// chips never inside a window: above the frame when there is room, otherwise hidden
+ok("chip above when room", W.chipPlacement(200, 40, 14) === "above")
+ok("chip hidden when the frame hugs the bar", W.chipPlacement(48, 40, 14) === "hidden")
+// the nearest thing above a frame is the bar or the window stacked above it (vertical split: 12px gap → no chip)
+const top = { x: 30, y: 56, w: 860, h: 446 }, bottom = { x: 30, y: 514, w: 860, h: 446 }, side = { x: 900, y: 56, w: 400, h: 900 }
+ok("obstacle above the top window is the bar", W.obstacleAbove(top, [top, bottom, side], 40) === 40)
+ok("obstacle above the lower window is the window above it", W.obstacleAbove(bottom, [top, bottom, side], 40) === 502)
+ok("a side-by-side window is not above", W.obstacleAbove(side, [top, bottom, side], 40) === 40)
+ok("vertical split: no chip on the lower window", W.chipPlacement(bottom.y - 6, W.obstacleAbove(bottom, [top, bottom], 40), 14) === "hidden")
+
+// semantic colour contract (DESIGN.md): warning = faults only, hazard stripes = faults only
+const src = rel => readFileSync(root + rel, "utf8")
+ok("focus overlay colour picker doesn't offer WARN", !/OVERLAY COLOR[\s\S]{0,200}v: "warning"/.test(src("modules/customizer/FramesTab.qml")))
+ok("Hyprland active border picker doesn't offer WARN", !/v: "warning"/.test(src("modules/customizer/HyprTab.qml")))
+ok("stepped border draws no hazard stripes", !/HazardBar\s*\{[^}]*borderMode === "stepped"/.test(src("components/AdaptiveContainer.qml")))
+ok("double-bevel corner ticks follow the line colour", !/double-bevel" && root.borderSize > 0 && root.effSkew === 0 \? root.resolvedAccent/.test(src("components/AdaptiveContainer.qml")))
+
+console.log(fails ? fails + " failing" : "all cases pass")
+process.exit(fails ? 1 : 0)

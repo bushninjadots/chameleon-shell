@@ -12,6 +12,12 @@
     "bezel": {
       "enabled": false,
       "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false,
+      "showFrameCoords": false
     }
   },
   "layout": {
