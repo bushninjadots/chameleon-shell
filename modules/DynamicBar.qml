@@ -278,6 +278,9 @@ PanelWindow {
     // swapping Bento <-> Tactical Island: the closing popup's focus grab has to be gone before the next one starts,
     // or Hyprland clears the new grab and that popup closes at once (seen intermittently in QA) — wait one short beat
     onDrawerOpenChanged: {
+        // the media drawer grows out of the clock island it belongs to (set before the drawer loads)
+        if (drawerOpen && drawerOpener && drawerOpener.hostInfo) drawerHost = drawerOpener.hostInfo()
+        else if (!drawerOpen) drawerHost = null
         const hadBento = bentoView !== ""
         if (drawerOpen) bentoView = ""
         if (drawerOpen && hadBento) popupSwap.restart()
@@ -294,10 +297,6 @@ PanelWindow {
     property var bentoHost: null                            // its island (Module.hostInfo) at open time
     property var drawerHost: null                           // the clock island the media drawer grows out of
     property var drawerOpener: null                         // the clock module (keyboard / IPC opens grow out of it too)
-    onDrawerOpenChanged: {
-        if (drawerOpen && drawerOpener && drawerOpener.hostInfo) drawerHost = drawerOpener.hostInfo()
-        else if (!drawerOpen) drawerHost = null
-    }
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     function syncBentoHost() {
