@@ -43,8 +43,7 @@ Scope {
             if (tgt && tgt.kind === "bar") {
                 const br = (Ui.barRects || {})[out + ":" + tgt.barId]
                 const slots = (br && br.slots && br.slots[tgt.section]) ? br.slots[tgt.section] : []
-                const vert = tgt.barId === "left" || tgt.barId === "right"
-                insertIdx = PDrag.computeInsertIndex(slots, info.key, vert ? info.y : info.x)
+                insertIdx = PDrag.computeInsertIndex(slots, info.key, info.x)
             }
             const L = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), info.key, tgt, insertIdx)
             ShellState.layout = L
@@ -119,11 +118,6 @@ Scope {
                 Flow {
                     visible: Ui.addOpen
                     Layout.fillWidth: true; spacing: 4
-                    EditorChip {
-                        text: "+ EXPANDER"
-                        width: text.length * 7 + 12; height: implicitHeight
-                        onPicked: { ShellState.addExpander("top", "right"); Ui.addOpen = false }
-                    }
                     Repeater {
                         model: root.unused
                         EditorChip {
@@ -164,7 +158,7 @@ Scope {
                         active: Ui.addOpen; Layout.fillWidth: false; implicitWidth: 106
                         onPicked: Ui.addOpen = !Ui.addOpen
                     }
-                    EditorLabel { text: "DRAG TO MOVE · CLICK TO STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
+                    EditorLabel { text: "DRAG MODULES OR NOTCH EDGES · CLICK TO CONFIGURE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
                     EditorChip { text: "DONE"; Layout.fillWidth: false; implicitWidth: 56; onPicked: Ui.editMode = false }
                 }
             }

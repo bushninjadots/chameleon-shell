@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // perimeter-edit-check — verifies vertical notch SVG generation, all 4 corner morphing modes,
 // perimeter drop hit-testing, direct notch drag/resize/transfer math, ModuleCatalog perimeter moves,
-// and an offscreen Quickshell load of SideRailBar, CornerDock, PerimeterHost, EditPerimeterOverlay & NotchToolbar.
+// and an offscreen Quickshell load of CornerDock, PerimeterHost, EditPerimeterOverlay & NotchToolbar.
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -29,6 +29,9 @@ const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, p
 
 const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String })
+
+const notchFitSrc = readFileSync(join(root, "modules/bar/NotchFit.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
+const NotchFit = vm.runInNewContext(notchFitSrc + "\n;({ effectiveBay })", { Math, Object, Number, Array })
 
 // 1. Vertical notches in Geometry.js
 for (const edge of ["left", "right"]) {
@@ -69,8 +72,6 @@ const barRects = {
 }
 ok(PDrag.hitTarget(18, 18, 1920, 1080, barRects, "DP-1").id === "tl", "hitTarget hits TL corner")
 ok(PDrag.hitTarget(1905, 1065, 1920, 1080, barRects, "DP-1").id === "br", "hitTarget hits BR corner")
-ok(PDrag.hitTarget(14, 540, 1920, 1080, barRects, "DP-1").barId === "left", "hitTarget hits left rail")
-ok(PDrag.hitTarget(1908, 540, 1920, 1080, barRects, "DP-1").barId === "right", "hitTarget hits right rail")
 ok(PDrag.hitTarget(960, 1068, 1920, 1080, barRects, "DP-1").barId === "bottom", "hitTarget hits bottom bar")
 ok(PDrag.hitTarget(960, 38, 1920, 1080, barRects, "DP-1").kind === "notch", "hitTarget hits reported notch bay")
 
@@ -84,8 +85,8 @@ let layout = {
 }
 layout = Catalog.moveModuleAnywhere(layout, "net", { kind: "corner", id: "tr" })
 ok(layout.corners.tr.includes("net") && layout.moduleOverrides["corner.tr.net"]?.accent === "nominal", "moveModuleAnywhere to TR corner migrates override")
-layout = Catalog.moveModuleAnywhere(layout, "net", { kind: "bar", barId: "left", section: "center" })
-ok(layout.bars.left.center.includes("net") && !layout.corners.tr.includes("net"), "moveModuleAnywhere moves from corner to left rail center")
+layout = Catalog.moveModuleAnywhere(layout, "net", { kind: "bar", barId: "top", section: "center" })
+ok(layout.bars.top.center.includes("net") && !layout.corners.tr.includes("net"), "moveModuleAnywhere moves from corner to top center")
 layout = Catalog.moveModuleAnywhere(layout, "net", { kind: "bar", barId: "bottom", section: "right" })
 ok(layout.bars.bottom.mode === "islands" && layout.bars.bottom.right.includes("net") && layout.bars.bottom.left.length === 0,
    "dropping on off bottom bar enables clean islands bar with dropped module")
@@ -95,13 +96,12 @@ const snapped = PDrag.notchHandleUpdate({ pos: 0.48, width: 260, depth: 14, slop
 ok(Math.abs(snapped.pos - 0.5) < 0.001 && snapped.snapped === true, "notch drag snaps cleanly to 0.5 center", snapped)
 const resized = PDrag.notchHandleUpdate({ pos: 0.5, width: 260, depth: 14, slope: 16 }, "depth", 0, 12, 1920, "top", false)
 ok(resized.depth === 26, "notch depth handle increases depth cleanly", resized)
-ok(PDrag.detectNotchTransferEdge(24, 540, 1920, 1080, "top") === "left", "detectNotchTransferEdge detects top->left pull")
-const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, transferPos: 0.35, width: 220, depth: 18, slope: 16, radius: 0, curve: "concave" }, "left")
-ok(xfer.barId === "left" && layout.bars.top.notches.length === 0 && layout.bars.left.notches[0].edge === "right" && layout.bars.left.notches[0].pos === 0.35,
+ok(PDrag.detectNotchTransferEdge(960, 1070, 1920, 1080, "top") === "bottom", "detectNotchTransferEdge detects top->bottom pull")
+const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, transferPos: 0.35, width: 220, depth: 18, slope: 16, radius: 0, curve: "concave" }, "bottom")
+ok(xfer.barId === "bottom" && layout.bars.top.notches.length === 0 && layout.bars.bottom.notches[0].edge === "top" && layout.bars.bottom.notches[0].pos === 0.35,
    "applyNotchEdit transfers notch cleanly across edges with mapped pos")
-ok(PDrag.detectNotchTransferEdge(20, 40, 1920, 1080, "top") === "left", "detectNotchTransferEdge switches top->left immediately at left screen edge")
-ok(PDrag.detectNotchTransferEdge(30, 20, 1920, 1080, "left") === "top", "detectNotchTransferEdge switches left->top immediately at top screen edge")
-ok(Math.abs(PDrag.transferPos(120, 540, 1920, 1080, "left", false) - 0.5) < 0.001, "transferPos maps & snaps Y along left rail")
+ok(PDrag.detectNotchTransferEdge(960, 20, 1920, 1080, "bottom") === "top", "detectNotchTransferEdge switches bottom->top immediately at top screen edge")
+ok(Math.abs(PDrag.transferPos(960, 540, 1920, 1080, "top", false) - 0.5) < 0.001, "transferPos maps & snaps X along the bar")
 
 // Wave 4: ModuleCatalog auto-depth & unified notchMotion detach
 let bayLayout = {
@@ -130,23 +130,34 @@ const collected = PDrag.collectNotchItems(barRects, null, "DP-1")
 ok(collected.length === 1 && collected[0].barId === "top", "collectNotchItems collects notches for active output", collected)
 const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 } })
 const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 } })
-const gpLeft = PDrag.notchGripPoint({ edge: "left", rect: { x: 38, y: 400, w: 14, h: 200 } })
-const gpRight = PDrag.notchGripPoint({ edge: "right", rect: { x: 1868, y: 400, w: 14, h: 200 } })
-ok(gpTop.x === 960 && gpTop.y === 37 && gpBot.y === 1043 && gpLeft.x === 45 && gpRight.x === 1875,
-   "notchGripPoint centers move grip inside notch across all 4 edges (clear of outer depth handle)", { gpTop, gpBot, gpLeft, gpRight })
+ok(gpTop.x === 960 && gpTop.y === 37 && gpBot.y === 1043,
+   "notchGripPoint centers move grip inside notch across top/bottom edges (clear of outer depth handle)", { gpTop, gpBot })
 const topHandles = PDrag.notchResizeHandles({ vert: false, edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { slope: 12 } }, gpTop)
 const topDepthH = topHandles.find(h => h.h === "depth")
 ok(topDepthH && topDepthH.bar === true && topDepthH.hy === 52, "depth resize handle is a wide pull bar separated from center grip", topDepthH)
 ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "top", width: 260, depth: 22, slope: 16, pos: 0.5, snapped: true }) === "W 260 · D 22 · S 16 · 50% [SNAP]",
    "formatNotchHud formats normal snapped resize")
-ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "left" }) === "MOVE NOTCH → LEFT",
+ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "bottom" }) === "MOVE NOTCH → BOTTOM",
    "formatNotchHud formats cross-edge transfer")
 ok(PDrag.buildEditMaskRects(collected, { barId: "top", index: 0 }).hnds.length === 6,
    "buildEditMaskRects builds 6 handle mask rects for selected notch")
+ok(PDrag.buildEditMaskRects(collected, null).hnds.length === 3,
+   "buildEditMaskRects keeps 3 primary width/depth handle rects even without selection")
 ok(PDrag.handleCursorKind("depth", false) === "v" && PDrag.handleCursorKind("start", false) === "h" && PDrag.handleCursorKind("depth", true) === "h",
    "handleCursorKind maps horizontal/vertical directional cursors")
 ok(PDrag.buildEditMaskRects([{ barId: "top", edge: "top", index: 0, barLen: 1920, vert: false, notch: { pos: 0.5, width: 200, depth: 14 }, rect: { x: 860, y: 30, w: 200, h: 14 } }], null).bays.length === 1,
    "buildEditMaskRects exposes empty notch bay hit rect for direct dragging")
+
+// Wave 2b: NotchFit.effectiveBay + per-notch behavior/trigger/events preservation
+const autoHideBay = NotchFit.effectiveBay({ pos: 0.5, width: 120, depth: 14, slope: 12, behavior: "fold-in", modules: ["net"] }, 1, "static", 22, 140, 140)
+ok(autoHideBay.depth >= 32 && autoHideBay.width >= 190, "effectiveBay auto-sizes fold-in bay with modules", autoHideBay)
+const extBay = NotchFit.effectiveBay({ pos: 0.5, width: 120, depth: 14, slope: 12, behavior: "extend", modules: ["net"] }, 1, "static", 22, 140, 160)
+ok(extBay.depth >= 32 && extBay.width >= 210, "effectiveBay expands bay width/depth cleanly to fit modules", extBay)
+const behPreserved = PDrag.applyNotchEdit({
+    bars: { top: { enabled: true, edge: "top", notches: [{ edge: "bottom", pos: 0.5, width: 200, depth: 16, slope: 12 }] } }
+}, "top", 0, { pos: 0.5, width: 200, depth: 16, slope: 12, behavior: "extend", trigger: "event", events: ["music", "agents"] }, "top")
+ok(behPreserved.layout.bars.top.notches[0].behavior === "extend" && behPreserved.layout.bars.top.notches[0].events.includes("agents"),
+   "applyNotchEdit preserves per-notch behavior, trigger & events")
 
 // 5. Quickshell smoke mount (uses real WAYLAND_DISPLAY if available for PanelWindow, or checks via headless offscreen fallback)
 const hasWayland = Boolean(process.env.WAYLAND_DISPLAY && process.env.XDG_RUNTIME_DIR)
@@ -185,8 +196,7 @@ ShellRoot {
     function applyTestLayout() {
         ShellState.layout = Object.assign({}, ShellState.layout, {
             bars: Object.assign({}, ShellState.layout.bars, {
-                top: { enabled: true, edge: "top", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "bottom", pos: 0.5, width: 260, depth: 14, slope: 16, modules: ["volume"] }], left: ["workspaces"], center: ["bento", "clock"], right: ["net"] },
-                left: { enabled: true, edge: "left", shape: "notch", attach: "floating", width: 38, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "right", pos: 0.5, width: 180, depth: 14, slope: 16 }], top: ["workspaces"], center: ["clock"], bottom: [] }
+                top: { enabled: true, edge: "top", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "bottom", pos: 0.5, width: 260, depth: 14, slope: 16, modules: ["volume"] }], left: ["workspaces"], center: ["bento", "clock"], right: ["net"] }
             }),
             corners: { tl: ["settings"], tr: ["bento", "notifications", "net"], bl: [], br: [] }
         })
@@ -206,8 +216,10 @@ ShellRoot {
             if (!Ui.barRects || Object.keys(Ui.barRects).length === 0) { r.fail("Ui.barRects empty in editMode"); return }
             if (!Ui.cornerSizes || !Ui.cornerSizes[Quickshell.screens[0].name + ":tl"]) { r.fail("D-005 Ui.cornerSizes missing tl"); return }
             if (!ed.overlay || !ed.toolbar || !ed.cornerToolbar) { r.fail("EditPerimeterOverlay, NotchToolbar or CornerToolbar alias missing"); return }
-            if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 2) { r.fail("notchItems missing top/left notches"); return }
-            if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2) { r.fail("maskRects grips missing"); return }
+            if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 1) { r.fail("notchItems missing top notch"); return }
+            if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2 || ed.overlay.maskRects.hnds.length < 6) {
+                r.fail("maskRects grips or unselected primary hnds missing"); return
+            }
             Ui.selectedCorner = { cornerId: "tl", screen: Quickshell.screens[0], x: 6, y: 6, w: 80, h: 52 }
             const arcChip = r.findObj(ed.cornerToolbar, o => o.text === "ARC")
             const fullChip = r.findObj(ed.cornerToolbar, o => o.text === "FULL")
@@ -220,8 +232,14 @@ ShellRoot {
             }
             const sharpChip = r.findObj(ed.toolbar, o => o.text === "SHARP")
             const roundChip = r.findObj(ed.toolbar, o => o.text === "ROUND")
+            const modeChip = r.findObj(ed.toolbar, o => o.text === "AUTO-HIDE")
+            const expandChip = r.findObj(ed.toolbar, o => o.text === "EXPAND")
+            const musicChip = r.findObj(ed.toolbar, o => o.text === "MUSIC")
+            const agentsChip = r.findObj(ed.toolbar, o => o.text === "AGENTS")
             const legacyChip = r.findObj(ed.toolbar, o => o.text === "R0" || o.text === "R8" || o.text === "R14")
-            if (!sharpChip || !roundChip || legacyChip) { r.fail("NotchToolbar radius labels not updated to SHARP/SOFT/ROUND"); return }
+            if (!sharpChip || !roundChip || !modeChip || !expandChip || !musicChip || !agentsChip || legacyChip) {
+                r.fail("NotchToolbar missing updated rounding/mode/event chips"); return
+            }
 
             // Verify live drag & resize preserve delegate identity + mask=null + update ShellState.layout
             const gripBefore = r.findObj(ed.overlay, o => o.objectName === "notchGrip")
@@ -262,7 +280,7 @@ ShellRoot {
             && /WARN.*(TypeError|ReferenceError|Cannot|Unable|module failed|Required property|Binding loop)|ERROR:|WARN scene:/i.test(l)
         )
         ok(res.status === 0 && out.includes("CHECK_OK perimeter-edit-offscreen") && badWarn.length === 0,
-           "Quickshell PerimeterHost + SideRailBar + CornerDock + LiveBarEditor + EditPerimeterOverlay + NotchToolbar smoke test",
+           "Quickshell PerimeterHost + CornerDock + LiveBarEditor + EditPerimeterOverlay + NotchToolbar smoke test",
            { status: res.status, badWarn, tail: out.split("\n").slice(-15) })
     } else {
         ok(true, "Wayland PanelWindow smoke skipped in headless CI (no WAYLAND_DISPLAY)")

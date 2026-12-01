@@ -16,6 +16,9 @@ PanelWindow {
     readonly property var notch: (sel && Array.isArray(barCfg.notches)) ? barCfg.notches[sel.index] : null
     readonly property bool isConcave: Boolean(notch && notch.curve === "concave")
     readonly property real curRadius: notch ? (Number(notch.radius) || 0) : 0
+    readonly property string curBehavior: (notch && notch.behavior) ? notch.behavior : (barCfg.notchMotion && barCfg.notchMotion.behavior ? barCfg.notchMotion.behavior : "static")
+    readonly property string curTrigger: (notch && notch.trigger) ? notch.trigger : (barCfg.notchMotion && barCfg.notchMotion.trigger ? barCfg.notchMotion.trigger : "hover+click")
+    readonly property var curEvents: (notch && Array.isArray(notch.events)) ? notch.events : (barCfg.notchMotion && Array.isArray(barCfg.notchMotion.peekOnEvents) ? barCfg.notchMotion.peekOnEvents : [])
     readonly property var anchorRect: {
         if (!sel || !notch) return null
         const out = screen ? screen.name : ""
@@ -32,6 +35,13 @@ PanelWindow {
         const res = PDrag.applyNotchEdit(L, sel.barId, sel.index, merged, sel.barId)
         ShellState.layout = res.layout
         ShellState.scheduleSave("layout")
+    }
+    function toggleEvent(ev) {
+        const list = (curEvents || []).slice()
+        const idx = list.indexOf(ev)
+        if (idx >= 0) list.splice(idx, 1)
+        else list.push(ev)
+        patchNotch({ events: list })
     }
     function duplicateNotch() {
         if (!sel || !notch) return
@@ -68,8 +78,8 @@ PanelWindow {
         if (sel.barId === "left" || sel.barId === "right") return Math.max(12, Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h / 2 - implicitHeight / 2)))
         return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 38))
     }
-    implicitWidth: Math.max(380, row.implicitWidth + 16)
-    implicitHeight: 58
+    implicitWidth: Math.max(388, row.implicitWidth + 16)
+    implicitHeight: row.implicitHeight + 16
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     color: "transparent"
@@ -118,6 +128,35 @@ PanelWindow {
                 EditorChip { text: "CENTER"; onPicked: tb.patchNotch({ pos: 0.5 }) }
                 EditorChip { text: "DUP"; onPicked: tb.duplicateNotch() }
                 EditorChip { text: "DEL"; onPicked: tb.removeNotch() }
+            }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 4
+                EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                Repeater {
+                    model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "AUTO-HIDE" }, { id: "extend", label: "EXPAND" }]
+                    EditorChip { required property var modelData; text: modelData.label; active: tb.curBehavior === modelData.id; onPicked: tb.patchNotch({ behavior: modelData.id }) }
+                }
+                Rectangle { visible: tb.curBehavior !== "static"; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline }
+                Repeater {
+                    model: tb.curBehavior !== "static" ? [{ id: "hover", label: "HOVER" }, { id: "click", label: "CLICK" }, { id: "hover+click", label: "HOV+PIN" }, { id: "event", label: "EVENTS" }] : []
+                    EditorChip { required property var modelData; text: modelData.label; active: tb.curTrigger === modelData.id; onPicked: tb.patchNotch({ trigger: modelData.id }) }
+                }
+            }
+            RowLayout {
+                visible: tb.curBehavior !== "static"
+                Layout.fillWidth: true; spacing: 4
+                EditorLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                Repeater {
+                    model: [
+                        { id: "music", label: "MUSIC" },
+                        { id: "volume", label: "VOL" },
+                        { id: "notifications", label: "NOTIF" },
+                        { id: "workspace", label: "WS" },
+                        { id: "agents", label: "AGENTS" }
+                    ]
+                    EditorChip { required property var modelData; text: modelData.label; active: tb.curEvents.indexOf(modelData.id) >= 0; onPicked: tb.toggleEvent(modelData.id) }
+                }
             }
         }
     }

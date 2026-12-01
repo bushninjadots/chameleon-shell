@@ -57,9 +57,14 @@ Item {
             text: slot.vertical ? "··" : "::"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
         }
         Rectangle {
-            visible: slot.isSelected
-            anchors.fill: parent; anchors.margins: -4
-            color: "transparent"; border.width: 1; border.color: Theme.signal
+            visible: slot.isSelected || editMa.containsMouse || Ui.editMode
+            anchors.fill: parent; anchors.margins: -4; radius: 4
+            color: slot.isSelected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
+                 : editMa.containsMouse ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
+                 : "transparent"
+            border.width: slot.isSelected ? 1.5 : 1
+            border.color: (slot.isSelected || editMa.containsMouse) ? Theme.signal : Theme.hairline
+            opacity: (slot.isSelected || editMa.containsMouse) ? 1 : 0.45
         }
         Loader {
             id: loader
@@ -99,8 +104,12 @@ Item {
             onTapped: if (slot.barWin) slot.barWin.revealPinned = !slot.barWin.revealPinned
         }
         MouseArea {
+            id: editMa
+            z: 20
             anchors.fill: parent; anchors.margins: -4
             visible: Ui.editMode
+            hoverEnabled: true
+            preventStealing: true
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             property bool moved: false
             property real sx: 0
@@ -113,7 +122,7 @@ Item {
             }
             onPressed: e => { moved = false; sx = e.x; sy = e.y }
             onPositionChanged: e => {
-                if (!moved && Math.hypot(e.x - sx, e.y - sy) > 6) {
+                if (!moved && Math.hypot(e.x - sx, e.y - sy) > 4) {
                     moved = true
                     const pt = screenPt(e.x, e.y)
                     if (slot.barWin.dragKey !== undefined) slot.barWin.dragKey = slot.key

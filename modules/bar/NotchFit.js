@@ -47,6 +47,41 @@ function effective(base, progress, behavior, extDepth, extWidth) {
     })
 }
 
+// Per-notch conditional geometry: auto-fits bay modules when a bay carries modules and respects per-bay behavior.
+function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW, measuredContentW) {
+    if (!n) return n
+    const beh = n.behavior ? n.behavior : (fallbackBehavior || "static")
+    const baseD = Number(n.depth) || 0
+    const baseW = Number(n.width) || 0
+    const baseS = Number(n.slope !== undefined ? n.slope : baseD) || 0
+    if (beh === "static") return Object.assign({}, n, { depth: baseD, width: baseW, slope: baseS })
+    const hasMods = Array.isArray(n.modules) && n.modules.length > 0
+    const cw = Math.max(0, Number(measuredContentW) || 0)
+    const p = clamp(Number(progress) || 0, 0, 1)
+    let d = baseD, w = baseW, s = baseS
+    if (beh === "fold-in") {
+        const targetD = hasMods ? Math.max(baseD, 32) : baseD
+        const targetW = (hasMods && cw > 0) ? Math.max(baseW, cw + baseS * 2 + 28) : baseW
+        d = targetD * p
+        s = baseS * p
+        w = targetW * (0.72 + 0.28 * p)
+    } else if (beh === "fold-away") {
+        const inv = 1 - p
+        d = baseD * inv
+        s = baseS * inv
+    } else if (beh === "extend") {
+        const extD = n.extendDepth !== undefined ? Math.max(6, Number(n.extendDepth) || 0)
+            : (hasMods ? Math.max(18, 34 - baseD) : Math.max(8, Number(fallbackExtD) || 22))
+        const extW = n.extendWidth !== undefined ? Math.max(0, Number(n.extendWidth) || 0)
+            : ((hasMods && cw > 0) ? Math.max(0, cw + baseS * 2 + 32 - baseW)
+            : (fallbackExtW !== undefined && Number.isFinite(Number(fallbackExtW)) ? Math.max(0, Number(fallbackExtW)) : 140))
+        d = baseD + extD * p
+        s = baseS + Math.min(extD * 0.5, 12) * p
+        w = baseW + extW * p
+    }
+    return Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s })
+}
+
 // Where content of contentW x contentH may live inside one bay. The horizontal inset is taken at the content
 // band's far edge from the bar (the narrowest point of the trapezoid), so the row never crosses a shoulder.
 // y centres the band in the bay; bottom bars mirror the same depth budget upward.

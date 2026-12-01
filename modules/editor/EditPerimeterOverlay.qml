@@ -32,10 +32,6 @@ PanelWindow {
     mask: ov.draggingModule ? emptyMask : (Ui.notchDrag !== null ? null : handlesMask)
 
     readonly property var maskRects: PDrag.buildEditMaskRects(ov.notchItems, Ui.selectedNotch)
-    function mRect(kind, idx) {
-        const arr = kind === 0 ? maskRects.grips : kind === 1 ? maskRects.bays : maskRects.hnds
-        return (arr && idx < arr.length) ? arr[idx] : ({ x: 0, y: 0, w: 0, h: 0 })
-    }
     function cursorFor(kind) { return ({ h: Qt.SizeHorCursor, v: Qt.SizeVerCursor, fdiag: Qt.SizeFDiagCursor, bdiag: Qt.SizeBDiagCursor })[kind] || Qt.SizeAllCursor }
     function beginHandle(it, handleName, screenPt) {
         if (!it) return
@@ -65,27 +61,7 @@ PanelWindow {
     function cancelHandle() { Ui.notchDrag = null }
 
     Region { id: emptyMask }
-    Region {
-        id: handlesMask
-        Region { readonly property var r: ov.mRect(0, 0); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(0, 1); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(0, 2); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(0, 3); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(0, 4); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(0, 5); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(1, 0); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(1, 1); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(1, 2); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(1, 3); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(1, 4); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(1, 5); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(2, 0); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(2, 1); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(2, 2); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(2, 3); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(2, 4); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(2, 5); x: r.x; y: r.y; width: r.w; height: r.h }
-    }
+    EditMaskPool { id: handlesMask; rects: ov.maskRects.all }
 
     // Perimeter edge & corner drop guide rails (only visible while dragging a module)
     Item {
@@ -95,9 +71,7 @@ PanelWindow {
         Repeater {
             model: [
                 { id: "top",    x: 96, y: 4, w: ov.width - 192, h: 36, label: "TOP" },
-                { id: "bottom", x: 96, y: ov.height - 40, w: ov.width - 192, h: 36, label: "BOTTOM" },
-                { id: "left",   x: 4,  y: 96, w: 36, h: ov.height - 192, label: "LEFT" },
-                { id: "right",  x: ov.width - 40, y: 96, w: 36, h: ov.height - 192, label: "RIGHT" }
+                { id: "bottom", x: 96, y: ov.height - 40, w: ov.width - 192, h: 36, label: "BOTTOM" }
             ]
             Rectangle {
                 required property var modelData
@@ -263,14 +237,14 @@ PanelWindow {
                 readonly property var nr: it ? it.rect : ({ x: 0, y: 0, w: 0, h: 0 })
                 readonly property var gp: it ? PDrag.notchGripPoint(it) : ({ x: 0, y: 0 })
                 readonly property bool bayEmpty: it !== null && !(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)
-                readonly property var handleSpecs: (sel && it) ? PDrag.notchResizeHandles(it, gp) : []
+                readonly property var handleSpecs: it ? PDrag.notchResizeHandles(it, gp) : []
                 visible: it !== null
 
                 Rectangle {
                     readonly property bool hot: nCtrl.sel || bayMa.containsMouse || gripMa.containsMouse
                     x: nCtrl.nr.x; y: nCtrl.nr.y; width: nCtrl.nr.w; height: nCtrl.nr.h
-                    color: hot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, nCtrl.sel ? 0.10 : 0.04) : "transparent"
-                    border.width: hot ? 1 : 0; border.color: nCtrl.sel ? Theme.signal : Theme.textSecondary
+                    color: hot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, nCtrl.sel ? 0.10 : 0.05) : "transparent"
+                    border.width: 1; border.color: nCtrl.sel ? Theme.signal : hot ? Theme.textSecondary : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.5)
                     NotchDragArea { id: bayMa; ctrl: nCtrl; enabled: nCtrl.bayEmpty }
                 }
                 Rectangle {
@@ -294,7 +268,7 @@ PanelWindow {
                     NotchDragArea { id: gripMa; ctrl: nCtrl; anchors.margins: -5 }
                 }
 
-                // 6 direct-manipulation resize handles (fixed pool active when notch selected)
+                // 6 direct-manipulation resize handles (primary width/depth handles always grabbable without prior click)
                 Repeater {
                     id: handleRepeater
                     model: 6
@@ -302,14 +276,16 @@ PanelWindow {
                         required property int index
                         readonly property var hd: index < nCtrl.handleSpecs.length ? nCtrl.handleSpecs[index] : null
                         readonly property bool isBar: Boolean(hd && hd.bar)
-                        visible: hd !== null
+                        readonly property bool activeStyle: nCtrl.sel || hMa.containsMouse || hMa.pressed
+                        visible: hd !== null && (hd.primary || nCtrl.sel)
                         width: isBar ? (nCtrl.it && nCtrl.it.vert ? 8 : 28) : 12
                         height: isBar ? (nCtrl.it && nCtrl.it.vert ? 28 : 8) : 12
                         x: hd ? Math.round(hd.hx - width / 2) : 0; y: hd ? Math.round(hd.hy - height / 2) : 0
                         radius: isBar ? 4 : (hd && hd.diamond ? 1 : 2)
                         rotation: hd && hd.diamond ? 45 : 0
-                        color: hMa.containsMouse || hMa.pressed ? Theme.text : Theme.signal
-                        border.width: 1; border.color: Theme.base
+                        color: hMa.containsMouse || hMa.pressed ? Theme.text : (activeStyle ? Theme.signal : Theme.surface)
+                        border.width: 1; border.color: activeStyle ? Theme.base : Theme.signal
+                        opacity: activeStyle || bayMa.containsMouse || gripMa.containsMouse ? 1 : 0.85
                         Accessible.role: Accessible.Button
                         Accessible.name: hd ? ("Resize notch " + hd.h) : "Resize notch handle"
                         MouseArea {
