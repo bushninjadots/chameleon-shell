@@ -28,29 +28,60 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-perimeter-edit"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: ov.draggingModule ? emptyMask : handlesMask
+    mask: ov.draggingModule ? emptyMask : (Ui.notchDrag !== null ? null : handlesMask)
 
     readonly property var maskRects: PDrag.buildEditMaskRects(ov.notchItems, Ui.selectedNotch)
-    function mRect(isHandle, idx) {
-        const arr = isHandle ? maskRects.hnds : maskRects.grips
-        return idx < arr.length ? arr[idx] : ({ x: 0, y: 0, w: 0, h: 0 })
+    function mRect(kind, idx) {
+        const arr = kind === 0 ? maskRects.grips : kind === 1 ? maskRects.bays : maskRects.hnds
+        return (arr && idx < arr.length) ? arr[idx] : ({ x: 0, y: 0, w: 0, h: 0 })
     }
+    function cursorFor(kind) { return ({ h: Qt.SizeHorCursor, v: Qt.SizeVerCursor, fdiag: Qt.SizeFDiagCursor, bdiag: Qt.SizeBDiagCursor })[kind] || Qt.SizeAllCursor }
+    function beginHandle(it, handleName, screenPt) {
+        if (!it) return
+        Ui.selected = null
+        Ui.selectedNotch = { barId: it.barId, index: it.index, screen: ov.screen }
+        Ui.notchDrag = PDrag.makeNotchDrag(it, handleName, screenPt)
+    }
+    function moveHandle(screenPt, modifiers) {
+        const d = Ui.notchDrag
+        if (!d) return
+        const next = PDrag.notchHandleUpdate(d.base, d.handle, screenPt.x - d.startPt.x, screenPt.y - d.startPt.y, d.barLen, d.edge, Boolean(modifiers & Qt.ShiftModifier))
+        const dst = d.handle === "body" ? PDrag.detectNotchTransferEdge(screenPt.x, screenPt.y, ov.width, ov.height, d.edge) : d.barId
+        Ui.notchDrag = Object.assign({}, d, next, { targetEdge: dst })
+    }
+    function commitHandle() {
+        const d = Ui.notchDrag
+        if (!d) return
+        const L = ShellState.clone(ShellState.layout)
+        const res = PDrag.applyNotchEdit(L, d.barId, d.index, d, d.targetEdge)
+        Ui.notchDrag = null
+        ShellState.layout = res.layout
+        ShellState.scheduleSave("layout")
+        Ui.selectedNotch = { barId: res.barId, index: res.index, screen: ov.screen }
+    }
+    function cancelHandle() { Ui.notchDrag = null }
 
     Region { id: emptyMask }
     Region {
         id: handlesMask
-        Region { readonly property var r: ov.mRect(false, 0); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(false, 1); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(false, 2); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(false, 3); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(false, 4); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(false, 5); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(true, 0); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(true, 1); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(true, 2); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(true, 3); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(true, 4); x: r.x; y: r.y; width: r.w; height: r.h }
-        Region { readonly property var r: ov.mRect(true, 5); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(0, 0); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(0, 1); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(0, 2); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(0, 3); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(0, 4); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(0, 5); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(1, 0); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(1, 1); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(1, 2); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(1, 3); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(1, 4); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(1, 5); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(2, 0); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(2, 1); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(2, 2); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(2, 3); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(2, 4); x: r.x; y: r.y; width: r.w; height: r.h }
+        Region { readonly property var r: ov.mRect(2, 5); x: r.x; y: r.y; width: r.w; height: r.h }
     }
 
     // Perimeter edge & corner drop guide rails (only visible while dragging a module)
@@ -183,131 +214,105 @@ PanelWindow {
         border.width: 2; border.color: Theme.signal
     }
 
-    // Interactive notch grips & 6-point direct resize handles
+    component NotchDragArea: MouseArea {
+        id: nda
+        required property var ctrl
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        property bool moved: false
+        property bool wasSelected: false
+        property point pressPt
+        property var pressItem: null
+        onPressed: e => { moved = false; wasSelected = ctrl.sel; pressItem = ctrl.it; pressPt = nda.mapToItem(ov.contentItem, e.x, e.y) }
+        onPositionChanged: e => {
+            if (!pressed || !pressItem) return
+            const cur = nda.mapToItem(ov.contentItem, e.x, e.y)
+            if (!moved && Math.hypot(cur.x - pressPt.x, cur.y - pressPt.y) > 4) { moved = true; ov.beginHandle(pressItem, "body", pressPt) }
+            if (moved) ov.moveHandle(cur, e.modifiers)
+        }
+        onReleased: {
+            if (moved) ov.commitHandle()
+            else {
+                Ui.notchDrag = null; Ui.selected = null
+                Ui.selectedNotch = wasSelected ? null : (pressItem ? { barId: pressItem.barId, index: pressItem.index, screen: ov.screen } : null)
+            }
+        }
+        onCanceled: if (moved) ov.commitHandle(); else ov.cancelHandle()
+    }
+
+    // Interactive notch grips & 6-point direct resize handles (fixed delegate pools preserve mouse grabs)
     Item {
         id: notchLayer
         anchors.fill: parent
         visible: !ov.draggingModule
 
         Repeater {
-            model: ov.notchItems
+            id: notchRepeater
+            model: 6
             Item {
                 id: nCtrl
-                required property var modelData
-                readonly property bool sel: Ui.selectedNotch !== null && Ui.selectedNotch.barId === modelData.barId && Ui.selectedNotch.index === modelData.index
-                readonly property var nr: modelData.rect
-                readonly property var gp: PDrag.notchGripPoint(modelData)
+                required property int index
+                readonly property var it: index < ov.notchItems.length ? ov.notchItems[index] : null
+                readonly property bool sel: it !== null && Ui.selectedNotch !== null && Ui.selectedNotch.barId === it.barId && Ui.selectedNotch.index === it.index
+                readonly property var nr: it ? it.rect : ({ x: 0, y: 0, w: 0, h: 0 })
+                readonly property var gp: it ? PDrag.notchGripPoint(it) : ({ x: 0, y: 0 })
+                readonly property bool bayEmpty: it !== null && !(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)
+                readonly property var handleSpecs: (sel && it) ? PDrag.notchResizeHandles(it, gp) : []
+                visible: it !== null
 
-                function beginHandle(handleName, screenPt) {
-                    Ui.selected = null
-                    Ui.selectedNotch = { barId: modelData.barId, index: modelData.index, screen: ov.screen }
-                    const n = modelData.notch
-                    Ui.notchDrag = {
-                        barId: modelData.barId, index: modelData.index, targetEdge: modelData.barId,
-                        handle: handleName, startPt: Qt.point(screenPt.x, screenPt.y),
-                        base: Object.assign({}, n),
-                        pos: Number(n.pos) || 0.5, width: Number(n.width) || 260, depth: Number(n.depth) || 16,
-                        slope: Number(n.slope !== undefined ? n.slope : n.depth) || 12,
-                        radius: Number(n.radius) || 0, curve: n.curve || "", snapped: false
-                    }
-                }
-                function moveHandle(screenPt, modifiers) {
-                    const d = Ui.notchDrag
-                    if (!d) return
-                    const next = PDrag.notchHandleUpdate(d.base, d.handle, screenPt.x - d.startPt.x, screenPt.y - d.startPt.y, modelData.barLen, modelData.edge, Boolean(modifiers & Qt.ShiftModifier))
-                    const dst = d.handle === "body" ? PDrag.detectNotchTransferEdge(screenPt.x, screenPt.y, ov.width, ov.height, modelData.edge) : modelData.barId
-                    Ui.notchDrag = Object.assign({}, d, next, { targetEdge: dst })
-                }
-                function commitHandle() {
-                    const d = Ui.notchDrag
-                    if (!d) return
-                    const L = ShellState.clone(ShellState.layout)
-                    const res = PDrag.applyNotchEdit(L, d.barId, d.index, d, d.targetEdge)
-                    Ui.notchDrag = null
-                    ShellState.layout = res.layout
-                    ShellState.scheduleSave("layout")
-                    Ui.selectedNotch = { barId: res.barId, index: res.index, screen: ov.screen }
-                }
-
-                // Dashed bay outline + drag/select grip pill on outer protruding edge
                 Rectangle {
-                    visible: nCtrl.sel || gripMa.containsMouse
+                    readonly property bool hot: nCtrl.sel || bayMa.containsMouse || gripMa.containsMouse
                     x: nCtrl.nr.x; y: nCtrl.nr.y; width: nCtrl.nr.w; height: nCtrl.nr.h
-                    color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, nCtrl.sel ? 0.10 : 0.04)
-                    border.width: 1; border.color: nCtrl.sel ? Theme.signal : Theme.textSecondary
+                    color: hot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, nCtrl.sel ? 0.10 : 0.04) : "transparent"
+                    border.width: hot ? 1 : 0; border.color: nCtrl.sel ? Theme.signal : Theme.textSecondary
+                    NotchDragArea { id: bayMa; ctrl: nCtrl; enabled: nCtrl.bayEmpty }
                 }
                 Rectangle {
                     id: gripPill
                     objectName: "notchGrip"
                     x: Math.round(nCtrl.gp.x - width / 2)
                     y: Math.round(nCtrl.gp.y - height / 2)
-                    width: nCtrl.modelData.vert ? 14 : 62
-                    height: nCtrl.modelData.vert ? 54 : 14
+                    width: nCtrl.it && nCtrl.it.vert ? 14 : 62
+                    height: nCtrl.it && nCtrl.it.vert ? 54 : 14
                     radius: 7
                     color: nCtrl.sel ? Theme.signal : gripMa.containsMouse ? Theme.elevated : Theme.surface
                     border.width: 1; border.color: nCtrl.sel ? Theme.signal : Theme.hairline
                     Accessible.role: Accessible.Button
-                    Accessible.name: nCtrl.modelData.barId + " notch " + (nCtrl.modelData.index + 1) + (nCtrl.sel ? ", selected" : "")
+                    Accessible.name: (nCtrl.it ? nCtrl.it.barId + " notch " + (nCtrl.it.index + 1) : "notch") + (nCtrl.sel ? ", selected" : "")
                     Text {
                         anchors.centerIn: parent
-                        text: nCtrl.modelData.vert ? "◈" : "◈ NOTCH"
+                        text: nCtrl.it && nCtrl.it.vert ? "◈" : "◈ NOTCH"
                         color: nCtrl.sel ? Theme.base : Theme.text
                         font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                     }
-                    MouseArea {
-                        id: gripMa
-                        anchors.fill: parent; anchors.margins: -3; hoverEnabled: true
-                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                        property bool moved: false
-                        property bool wasSelected: false
-                        property point pressScreenPt
-                        onPressed: e => {
-                            moved = false
-                            wasSelected = nCtrl.sel
-                            pressScreenPt = gripMa.mapToItem(ov.contentItem, e.x, e.y)
-                        }
-                        onPositionChanged: e => {
-                            if (!pressed) return
-                            const cur = gripMa.mapToItem(ov.contentItem, e.x, e.y)
-                            if (!moved && Math.hypot(cur.x - pressScreenPt.x, cur.y - pressScreenPt.y) > 4) {
-                                moved = true
-                                nCtrl.beginHandle("body", pressScreenPt)
-                            }
-                            if (moved) nCtrl.moveHandle(cur, e.modifiers)
-                        }
-                        onReleased: {
-                            if (moved) nCtrl.commitHandle()
-                            else {
-                                Ui.notchDrag = null
-                                Ui.selected = null
-                                Ui.selectedNotch = wasSelected ? null : {
-                                    barId: nCtrl.modelData.barId, index: nCtrl.modelData.index, screen: ov.screen
-                                }
-                            }
-                        }
-                    }
+                    NotchDragArea { id: gripMa; ctrl: nCtrl; anchors.margins: -5 }
                 }
 
-                // 6 direct-manipulation resize handles (active when notch selected)
+                // 6 direct-manipulation resize handles (fixed pool active when notch selected)
                 Repeater {
-                    model: nCtrl.sel ? PDrag.notchResizeHandles(nCtrl.modelData, nCtrl.gp) : []
+                    id: handleRepeater
+                    model: 6
                     Rectangle {
-                        required property var modelData
-                        x: Math.round(modelData.hx - 5); y: Math.round(modelData.hy - 5)
-                        width: 10; height: 10
-                        radius: modelData.diamond ? 1 : 2
-                        rotation: modelData.diamond ? 45 : 0
+                        required property int index
+                        readonly property var hd: index < nCtrl.handleSpecs.length ? nCtrl.handleSpecs[index] : null
+                        visible: hd !== null
+                        x: hd ? Math.round(hd.hx - 6) : 0; y: hd ? Math.round(hd.hy - 6) : 0
+                        width: 12; height: 12
+                        radius: hd && hd.diamond ? 1 : 2
+                        rotation: hd && hd.diamond ? 45 : 0
                         color: hMa.containsMouse || hMa.pressed ? Theme.text : Theme.signal
                         border.width: 1; border.color: Theme.base
                         Accessible.role: Accessible.Button
-                        Accessible.name: "Resize notch " + modelData.h
+                        Accessible.name: hd ? ("Resize notch " + hd.h) : "Resize notch handle"
                         MouseArea {
                             id: hMa
-                            anchors.fill: parent; anchors.margins: -4; hoverEnabled: true
-                            cursorShape: Qt.SizeAllCursor
-                            onPressed: e => nCtrl.beginHandle(modelData.h, hMa.mapToItem(ov.contentItem, e.x, e.y))
-                            onPositionChanged: e => { if (pressed) nCtrl.moveHandle(hMa.mapToItem(ov.contentItem, e.x, e.y), e.modifiers) }
-                            onReleased: nCtrl.commitHandle()
+                            anchors.fill: parent; anchors.margins: -6; hoverEnabled: true
+                            cursorShape: hd ? ov.cursorFor(PDrag.handleCursorKind(hd.h, Boolean(nCtrl.it && nCtrl.it.vert))) : Qt.ArrowCursor
+                            onPressed: e => { if (hd && nCtrl.it) ov.beginHandle(nCtrl.it, hd.h, hMa.mapToItem(ov.contentItem, e.x, e.y)) }
+                            onPositionChanged: e => { if (pressed) ov.moveHandle(hMa.mapToItem(ov.contentItem, e.x, e.y), e.modifiers) }
+                            onReleased: ov.commitHandle()
+                            onCanceled: ov.cancelHandle()
                         }
                     }
                 }

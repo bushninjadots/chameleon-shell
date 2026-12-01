@@ -28,7 +28,7 @@ const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf
 const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locateAnywhere, moveModuleAnywhere, sectionsFor })", { Math, Object, Number, Array, String })
 
 const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, formatNotchHud, buildEditMaskRects })", { Math, Object, Number, Array, String })
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String })
 
 // 1. Vertical notches in Geometry.js
 for (const edge of ["left", "right"]) {
@@ -114,6 +114,10 @@ ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "left" }) === "MOVE NOTCH â†
    "formatNotchHud formats cross-edge transfer")
 ok(PDrag.buildEditMaskRects(collected, { barId: "top", index: 0 }).hnds.length === 6,
    "buildEditMaskRects builds 6 handle mask rects for selected notch")
+ok(PDrag.handleCursorKind("depth", false) === "v" && PDrag.handleCursorKind("start", false) === "h" && PDrag.handleCursorKind("depth", true) === "h",
+   "handleCursorKind maps horizontal/vertical directional cursors")
+ok(PDrag.buildEditMaskRects([{ barId: "top", edge: "top", index: 0, barLen: 1920, vert: false, notch: { pos: 0.5, width: 200, depth: 14 }, rect: { x: 860, y: 30, w: 200, h: 14 } }], null).bays.length === 1,
+   "buildEditMaskRects exposes empty notch bay hit rect for direct dragging")
 
 // 5. Quickshell smoke mount (uses real WAYLAND_DISPLAY if available for PanelWindow, or checks via headless offscreen fallback)
 const hasWayland = Boolean(process.env.WAYLAND_DISPLAY && process.env.XDG_RUNTIME_DIR)
@@ -177,14 +181,35 @@ ShellRoot {
             if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2) { r.fail("maskRects grips missing"); return }
             Ui.selectedNotch = { barId: "top", index: 0, screen: Quickshell.screens[0] }
             if (!ed.toolbar.anchorRect) { r.fail("D-006 NotchToolbar anchorRect missing"); return }
-            Ui.notchDrag = { barId: "top", index: 0, targetEdge: "top", pos: 0.5, width: 260, depth: 22, slope: 16, radius: 0, curve: "", snapped: true }
+            const sharpChip = r.findObj(ed.toolbar, o => o.text === "SHARP")
+            const roundChip = r.findObj(ed.toolbar, o => o.text === "ROUND")
+            const legacyChip = r.findObj(ed.toolbar, o => o.text === "R0" || o.text === "R8" || o.text === "R14")
+            if (!sharpChip || !roundChip || legacyChip) { r.fail("NotchToolbar radius labels not updated to SHARP/SOFT/ROUND"); return }
+
+            // Verify live drag & resize preserve delegate identity + mask=null + update ShellState.layout
+            const gripBefore = r.findObj(ed.overlay, o => o.objectName === "notchGrip")
+            if (!gripBefore) { r.fail("notchGrip missing before drag"); return }
+            ed.overlay.beginHandle(ed.overlay.notchItems[0], "body", Qt.point(960, 44))
+            ed.overlay.moveHandle(Qt.point(1200, 44), 0)
+            if (ed.overlay.mask !== null) { r.fail("EditPerimeterOverlay mask not full-screen during active notchDrag"); return }
+            if (r.findObj(ed.overlay, o => o.objectName === "notchGrip") !== gripBefore) {
+                r.fail("notchGrip delegate was destroyed mid-drag"); return
+            }
             const hud = r.findObj(ed.overlay, o => o.objectName === "notchHud")
             const hudLbl = r.findObj(ed.overlay, o => o.objectName === "notchHudLabel")
-            if (!hud || !hudLbl || hudLbl.text.indexOf("W 260") < 0 || hudLbl.text.indexOf("D 22") < 0 || hudLbl.text.indexOf("[SNAP]") < 0) {
-                r.fail("D-003 notchHud missing or bad text: " + (hudLbl ? hudLbl.text : "none"))
+            if (!hud || !hudLbl || hudLbl.text.indexOf("W 260") < 0) {
+                r.fail("D-003 notchHud missing or bad text during move: " + (hudLbl ? hudLbl.text : "none"))
                 return
             }
-            Ui.notchDrag = null
+            ed.overlay.commitHandle()
+            const movedPos = Number(ShellState.layout.bars.top.notches[0].pos)
+            if (!(movedPos > 0.55)) { r.fail("Notch body drag did not move pos: " + movedPos); return }
+
+            ed.overlay.beginHandle(ed.overlay.notchItems[0], "depth", Qt.point(1200, 44))
+            ed.overlay.moveHandle(Qt.point(1200, 62), 0)
+            ed.overlay.commitHandle()
+            const resizedDepth = Number(ShellState.layout.bars.top.notches[0].depth)
+            if (!(resizedDepth >= 30)) { r.fail("Notch depth resize did not increase depth: " + resizedDepth); return }
             console.log("CHECK_OK perimeter-edit-offscreen")
             Qt.quit()
         }

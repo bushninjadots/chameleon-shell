@@ -68,7 +68,7 @@ PanelWindow {
         if (sel.barId === "left" || sel.barId === "right") return Math.max(12, Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h / 2 - implicitHeight / 2)))
         return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 18))
     }
-    implicitWidth: Math.max(336, row.implicitWidth + 16)
+    implicitWidth: Math.max(380, row.implicitWidth + 16)
     implicitHeight: 58
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
@@ -96,7 +96,7 @@ PanelWindow {
                     color: Theme.signal; font.pixelSize: Theme.sizeXs
                 }
                 EditorLabel {
-                    text: tb.notch ? ("W" + Math.round(tb.notch.width || 0) + " × D" + Math.round(tb.notch.depth || 0) + " · S" + Math.round(tb.notch.slope ?? tb.notch.depth ?? 0)) : ""
+                    text: tb.notch ? ("WIDTH " + Math.round(tb.notch.width || 0) + " · DEPTH " + Math.round(tb.notch.depth || 0) + " · SLOPE " + Math.round(tb.notch.slope ?? tb.notch.depth ?? 0)) : ""
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
                 }
                 Item { Layout.fillWidth: true }
@@ -105,14 +105,14 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
                 EditorChip { text: "ANGLED"; active: !tb.isConcave; onPicked: tb.patchNotch({ curve: "" }) }
-                EditorChip { text: "CONCAVE"; active: tb.isConcave; onPicked: tb.patchNotch({ curve: "concave" }) }
+                EditorChip { text: "CURVED"; active: tb.isConcave; onPicked: tb.patchNotch({ curve: "concave" }) }
                 Repeater {
-                    model: [0, 8, 14]
+                    model: [{ label: "SHARP", val: 0 }, { label: "SOFT", val: 8 }, { label: "ROUND", val: 14 }]
                     EditorChip {
-                        required property int modelData
-                        text: "R" + modelData
-                        active: Math.round(tb.curRadius) === modelData
-                        onPicked: tb.patchNotch({ radius: modelData })
+                        required property var modelData
+                        text: modelData.label
+                        active: Math.round(tb.curRadius) === modelData.val
+                        onPicked: tb.patchNotch({ radius: modelData.val })
                     }
                 }
                 EditorChip { text: "CENTER"; onPicked: tb.patchNotch({ pos: 0.5 }) }

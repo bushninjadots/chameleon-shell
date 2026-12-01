@@ -302,18 +302,41 @@ function formatNotchHud(d) {
     return "W " + d.width + " · D " + d.depth + " · S " + d.slope + " · " + Math.round((d.pos || 0.5) * 100) + "%" + (d.snapped ? " [SNAP]" : "")
 }
 
+function makeNotchDrag(it, handleName, screenPt) {
+    const n = it.notch || {}
+    return {
+        barId: it.barId, index: it.index, edge: it.edge, barLen: it.barLen, targetEdge: it.barId,
+        handle: handleName, startPt: { x: screenPt.x, y: screenPt.y },
+        base: Object.assign({}, n),
+        pos: Number(n.pos) || 0.5, width: Number(n.width) || 260, depth: Number(n.depth) || 16,
+        slope: Number(n.slope !== undefined ? n.slope : n.depth) || 12,
+        radius: Number(n.radius) || 0, curve: n.curve || "", snapped: false
+    }
+}
+
+function handleCursorKind(handleName, vert) {
+    if (handleName === "depth") return vert ? "h" : "v"
+    if (handleName === "start" || handleName === "end" || handleName === "slope") return vert ? "v" : "h"
+    if (handleName === "cornerStart") return vert ? "fdiag" : "bdiag"
+    if (handleName === "cornerEnd") return vert ? "bdiag" : "fdiag"
+    return "all"
+}
+
 function buildEditMaskRects(notchItems, selectedNotch, gripPointFn) {
-    const grips = [], hnds = []
+    const grips = [], bays = [], hnds = []
     const list = notchItems || []
     const gpFn = gripPointFn || notchGripPoint
     for (let i = 0; i < list.length && grips.length < 6; i++) {
         const it = list[i], gp = gpFn(it)
         const gw = it.vert ? 14 : 62, gh = it.vert ? 54 : 14
-        grips.push({ x: Math.round(gp.x - gw / 2 - 4), y: Math.round(gp.y - gh / 2 - 4), w: gw + 8, h: gh + 8 })
+        grips.push({ x: Math.round(gp.x - gw / 2 - 6), y: Math.round(gp.y - gh / 2 - 6), w: gw + 12, h: gh + 12 })
+        if (!(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)) {
+            bays.push({ x: Math.round(it.rect.x - 2), y: Math.round(it.rect.y - 2), w: Math.round(it.rect.w + 4), h: Math.round(it.rect.h + 4) })
+        }
         if (selectedNotch && selectedNotch.barId === it.barId && selectedNotch.index === it.index) {
             const pts = notchResizeHandles(it, gp)
-            for (let j = 0; j < pts.length; j++) hnds.push({ x: Math.round(pts[j].hx - 10), y: Math.round(pts[j].hy - 10), w: 20, h: 20 })
+            for (let j = 0; j < pts.length; j++) hnds.push({ x: Math.round(pts[j].hx - 12), y: Math.round(pts[j].hy - 12), w: 24, h: 24 })
         }
     }
-    return { grips: grips, hnds: hnds }
+    return { grips: grips, bays: bays, hnds: hnds }
 }
