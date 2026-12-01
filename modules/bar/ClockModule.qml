@@ -41,6 +41,7 @@ Module {
                 text: root.timeText
                 strong: true
                 pixelSize: Theme.sizeLg
+                anchors.verticalCenter: parent.verticalCenter
             }
             Item {
                 id: chevWrap

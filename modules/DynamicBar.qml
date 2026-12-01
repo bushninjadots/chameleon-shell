@@ -371,8 +371,12 @@ PanelWindow {
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     // clear the end chamfer's diagonal, and a pill's rounded end caps (cornerRadius 999 → barH / 2)
-    readonly property real pad: Math.max(12, (Number(ShellState.barValue(barId, "chamferSize")) || 0) + 4,
-                                         Math.ceil(Math.min(Number(ShellState.barValue(barId, "cornerRadius")) || 0, barH / 2)))
+    readonly property real pad: {
+        const cr = Number(ShellState.barValue(barId, "cornerRadius")) || 0
+        const ch = Number(ShellState.barValue(barId, "chamferSize")) || 0
+        const pillPad = cr >= 99 ? Math.max(8, Math.round((barH - 24) / 2) + 4) : Math.min(cr, 10)
+        return Math.max(8, ch + 4, pillPad)
+    }
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
     readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
@@ -433,7 +437,7 @@ PanelWindow {
         }
         BarSection {
             barWin: win; parent: singleBody
-            id: secC; name: "center"; inSingleBar: true; x: win.notchDepth > 0 ? (singleBox.width - width) / 2 : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
+            id: secC; name: "center"; inSingleBar: true; x: win.notchDepth > 0 ? Math.round((singleBox.width - width) / 2) : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
             y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")
@@ -442,7 +446,7 @@ PanelWindow {
         }
         BarSection {
             barWin: win; parent: singleBody
-            id: secR; name: "right"; inSingleBar: true; x: singleBox.width - width - win.pad; height: win.barH
+            id: secR; name: "right"; inSingleBar: true; x: Math.round(singleBox.width - width - win.pad); height: win.barH
             readonly property bool pinned: win.isSectionPinned("right")
             visible: pinned || win.revealFrac > 0.01
             opacity: pinned ? 1.0 : win.revealFrac

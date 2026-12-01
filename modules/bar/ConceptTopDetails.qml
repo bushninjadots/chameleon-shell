@@ -13,7 +13,7 @@ Item {
     UsersDemand { service: SystemStats; active: detail.visible && detail.style === "telemetry" && detail.width >= 700 }
 
     Rectangle {
-        visible: detail.style === "clean"
+        visible: detail.style === "clean" && (detail.bar.cfg.left || []).length === 0
         x: 14; y: Math.round((detail.bar.barH - height) / 2)
         width: 14; height: 2; radius: 1
         color: launchHover.hovered ? Theme.signal : Theme.textSecondary
@@ -28,7 +28,7 @@ Item {
     }
 
     Shape {
-        visible: detail.style === "telemetry" && detail.bar.notchDepth > 0 && detail.bar.notchList[0]?.pos === 0.5
+        visible: detail.style === "telemetry" && detail.bar.notchDepth > 0 && detail.bar.notchList[0]?.pos === 0.5 && !(detail.bar.notchList[0]?.curve)
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
@@ -51,7 +51,7 @@ Item {
     }
 
     Row {
-        visible: detail.style === "telemetry" && detail.width >= 700
+        visible: detail.style === "telemetry" && detail.width >= 700 && (detail.bar.cfg.center || []).length <= 2
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: (detail.bar.baseNotches[0]?.width || 136) + 16
         Repeater {

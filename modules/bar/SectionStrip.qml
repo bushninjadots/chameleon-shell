@@ -110,7 +110,7 @@ Item {
                 readonly property bool showNotchExtraMods: isNotch && !isSplit && strip.name === "center" && win.nmModules.length > 0 && win.nmBehavior !== "static" && liveNotchExtra >= 12
                 readonly property real modPad: Math.max((isSplit && ov.padX !== undefined) ? Number(ov.padX)
                                                       : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad),
-                                                      pillShape ? Math.ceil(win.barH / 2) : 0)   // clear the capsule's end caps
+                                                      pillShape ? Math.max(8, Math.round((win.barH - 24) / 2) + 4) : 0)   // concentric padding around 24px pills
                 // CH-A12: frame-relative edge offset (0 unless FLOATING frame mode); CH-A13: no stub for an all-folded island
                 readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRimY
 

@@ -173,6 +173,15 @@ ShellRoot {
                 if (cfgMod.implicitWidth !== 24 || cfgMod.implicitHeight !== 24) { root.fail("cfg size=" + cfgMod.implicitWidth + "x" + cfgMod.implicitHeight); return }
                 if (clockMod.implicitHeight !== 24) { root.fail("clock height=" + clockMod.implicitHeight); return }
                 if (clockMod.implicitWidth <= 0) { root.fail("clock width=" + clockMod.implicitWidth); return }
+                // Regression guard: BarWell inner box must size to its child and vertically center inside the 24px well
+                for (const pair of [["bento", bentoMod], ["clock", clockMod], ["net", netMod], ["settings", cfgMod]]) {
+                    const well = pair[1].children.find(c => c && c.contentH !== undefined)
+                    if (!well) { root.fail(pair[0] + " missing BarWell"); return }
+                    const inner = well.children[0]
+                    if (!inner || inner.height <= 0 || inner.height >= 24) { root.fail(pair[0] + " inner height=" + (inner && inner.height)); return }
+                    const mid = inner.y + inner.height / 2
+                    if (Math.abs(mid - 12) > 1) { root.fail(pair[0] + " inner mid=" + mid + " y=" + inner.y + " h=" + inner.height); return }
+                }
                 console.log("CHECK_OK bar-modules-offscreen")
                 Qt.quit()
             }

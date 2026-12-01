@@ -170,7 +170,7 @@ function centerSeat(live, base, motionModules, boxWidth, rowWidth, bottom) {
             Math.abs((a.x0 + a.x1) / 2 - center) - Math.abs((b.x0 + b.x1) / 2 - center))[0]
         return best ? best.depth : 0
     }
-    return (bottom ? -1 : 1) * Math.floor(Math.min(depth(liveBays), depth(baseBays))) / 2
+    return (bottom ? -1 : 1) * Math.round(Math.min(depth(liveBays), depth(baseBays)) / 2)
 }
 
 // Keep the center fixed until a side group reaches it. Only shift when the

@@ -19,12 +19,13 @@ Rectangle {
     readonly property bool inIsland: root.mod && root.mod.bar
         ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
-    readonly property real contentW: inner.children.length > 0
-        ? Math.max(0, Number(inner.children[0].implicitWidth) || Number(inner.children[0].width) || 0) : 0
+    readonly property Item _child: inner.children.length > 0 ? inner.children[0] : null
+    readonly property real contentW: _child ? Math.max(0, Number(_child.width > 0 ? _child.width : _child.implicitWidth) || 0) : 0
+    readonly property real contentH: _child ? Math.max(0, Number(_child.height > 0 ? _child.height : _child.implicitHeight) || 0) : 0
 
     height: 24
     implicitHeight: 24
-    implicitWidth: root.contentW > 0 ? Math.max(24, root.contentW + root.padX * 2) : 24
+    implicitWidth: Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.padX * 2) : 24)
     radius: root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
     color: root.pressed
@@ -41,8 +42,9 @@ Rectangle {
 
     Item {
         id: inner
-        anchors.centerIn: parent
+        x: Math.round((root.width - width) / 2)
+        y: Math.round((root.height - height) / 2)
         width: root.contentW
-        height: 24
+        height: root.contentH
     }
 }

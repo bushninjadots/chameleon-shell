@@ -39,10 +39,10 @@
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 440,
+            "width": 520,
             "depth": 12,
-            "slope": 22,
-            "radius": 12,
+            "slope": 20,
+            "radius": 10,
             "curve": "concave"
           }
         ],
