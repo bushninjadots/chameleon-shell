@@ -4,8 +4,9 @@ import QtQuick.Shapes
 import qs.services
 import qs.components
 
-// PetBody — draws Cham, the desk pet (option C "jelly"; Figma 13_Desk_Pet): a round jelly body with turret eyes,
-// a casque nub, a spiral tail, toe nubs, side stripes and a tongue. Fed plain numbers by DeskPet; stateless.
+// PetBody — draws Cham, the desk pet (look B "scaled"; Figma 13_Desk_Pet → CHAM v2, node 127:46): a round jelly body
+// with turret eyes, a casque, three crest bumps, a lighter belly, sparse scale dots, a glass highlight, a spiral tail,
+// toe nubs, side stripes and a tongue. headOnly draws only what shows over a window edge (PetPeek). Stateless.
 // Squash & stretch scales the whole character along the motion axis (area-preserving), so the rim and parts follow.
 Item {
     id: body
@@ -15,7 +16,7 @@ Item {
     property real angle: 0                 // motion axis, degrees
     property real eyeL: 0                  // gaze, radians
     property real eyeR: 0
-    property string eyeMode: "open"        // open | closed | squint
+    property string eyeMode: "open"        // open | closed | squint | happy
     property real tongue: 0                // 0..1 extension
     property real tongueAngle: 0           // radians
     property real camo: 0                  // 0 awake .. 1 asleep (camouflaged)
@@ -25,11 +26,18 @@ Item {
     property bool held: false
     property real glint: 0
     property point windowOrigin: Qt.point(0, 0)
+    property bool headOnly: false          // casque, crest, eyes and the top of the body (PetPeek)
+    property color skinColor: Theme.prismTertiary   // DeskPet feeds the readable wallpaper sample
+    property real camoMix: 0.85            // mood: day 0.85, night 0.92
+    property real camoOpacity: 0.45        // mood: day 0.45, night 0.35
 
     readonly property real cx: 40
     readonly property real cy: 46
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-    readonly property color skin: mix(mix(Theme.prismTertiary, Theme.prismPrimary, alert * 0.35), Theme.surface, camo * 0.85)
+    readonly property color skin: mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), Theme.surface, camo * camoMix)
+    readonly property color belly: mix(skin, Theme.text, 0.38)
+    readonly property color scale: mix(skin, Theme.base, 0.28)
+    readonly property var dots: [[31, 33], [38, 31], [45, 33], [27, 39], [35, 37], [42, 37], [50, 38], [31, 43], [46, 43], [54, 44]]
     readonly property color ink: Theme.base
     readonly property string outline: "M 17 46 A 23 21 0 1 1 63 46 A 23 21 0 1 1 17 46 Z"
     readonly property string tailPath: {
@@ -46,12 +54,13 @@ Item {
     }
 
     width: 80; height: 80
-    opacity: 1 - camo * 0.55
+    opacity: 1 - camo * (1 - camoOpacity)
     Accessible.ignored: true
 
     Item {
         id: figure
-        anchors.fill: parent
+        width: parent.width; height: body.headOnly ? 44 : parent.height
+        clip: body.headOnly
         transform: [
             Rotation { origin.x: body.cx; origin.y: body.cy; angle: -body.angle },
             Scale { origin.x: body.cx; origin.y: body.cy; xScale: body.stretchX; yScale: body.stretchY },
@@ -63,19 +72,35 @@ Item {
             preferredRendererType: Shape.CurveRenderer
             // spiral tail behind the body
             ShapePath {
-                fillColor: "transparent"; strokeColor: body.skin; strokeWidth: 3.2
+                fillColor: "transparent"; strokeColor: body.headOnly ? "transparent" : body.skin; strokeWidth: 3.2
                 capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
                 PathSvg { path: body.tailPath }
             }
             // toe nubs (grip the ground at rest)
             ShapePath {
-                fillColor: Qt.rgba(body.skin.r, body.skin.g, body.skin.b, body.toeGrip); strokeColor: "transparent"
+                fillColor: body.headOnly ? "transparent" : Qt.rgba(body.skin.r, body.skin.g, body.skin.b, body.toeGrip); strokeColor: "transparent"
                 PathSvg { path: "M 24 66 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0 M 33 67 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0 M 42 67 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0 M 51 66 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0" }
             }
-            // body and casque nub
+            // body, casque and three crest bumps
             ShapePath {
                 fillColor: body.skin; strokeColor: "transparent"
-                PathSvg { path: body.outline + " M 33 28 Q 40 14 47 28 Z" }
+                PathSvg { path: body.outline + " M 33 28 Q 40 14 47 28 Z M 16 39 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 19 33 a 2.8 2.8 0 1 0 5.6 0 a 2.8 2.8 0 1 0 -5.6 0 M 24 28.5 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0" }
+            }
+            // lighter belly
+            ShapePath {
+                fillColor: body.belly; strokeColor: "transparent"
+                PathSvg { path: "M 22 52 Q 22 42 40 42 Q 58 42 58 52 Q 58 65 40 65 Q 22 65 22 52 Z" }
+            }
+            // sparse scale dots on the back
+            ShapePath {
+                fillColor: body.scale; strokeColor: "transparent"
+                PathSvg { path: body.dots.map(d => "M " + (d[0] - 1.3) + " " + d[1] + " a 1.3 1.3 0 1 0 2.6 0 a 1.3 1.3 0 1 0 -2.6 0").join(" ") }
+            }
+            // one glass highlight on the top edge (matches the prism glass)
+            ShapePath {
+                fillColor: "transparent"; strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45); strokeWidth: 1.5
+                capStyle: ShapePath.RoundCap
+                PathSvg { path: "M 51 30 A 21 19 0 0 1 60 39" }
             }
             // faint side stripes
             ShapePath {
@@ -102,7 +127,7 @@ Item {
                 x: modelData.x - 8; y: 25; width: 16; height: 16
                 Rectangle { anchors.fill: parent; radius: 8; color: body.skin; border.width: 1; border.color: Qt.rgba(body.ink.r, body.ink.g, body.ink.b, 0.35) }
                 Rectangle {
-                    visible: body.eyeMode !== "closed"
+                    visible: body.eyeMode !== "closed" && body.eyeMode !== "happy"
                     anchors.centerIn: parent
                     width: 9; height: body.eyeMode === "squint" ? 4 : 9; radius: height / 2
                     color: body.ink
@@ -114,12 +139,21 @@ Item {
                     }
                 }
                 Rectangle { visible: body.eyeMode === "closed"; anchors.centerIn: parent; width: 8; height: 1.5; radius: 1; color: body.ink }
+                Shape {                                  // happy: an upturned arc
+                    visible: body.eyeMode === "happy"
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        fillColor: "transparent"; strokeColor: body.ink; strokeWidth: 1.6; capStyle: ShapePath.RoundCap
+                        PathSvg { path: "M 4 9.5 Q 8 4.5 12 9.5" }
+                    }
+                }
             }
         }
 
         // held: prismatic rim along the body outline + one glint
         PrismRim {
-            anchors.fill: parent
+            width: body.width; height: body.height
             visible: body.held
             path: body.outline
             rimWidth: 1.5
