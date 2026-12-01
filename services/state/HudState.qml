@@ -5,6 +5,7 @@ QtObject {
 
     readonly property var defaultHud: ({
         multiWindow: false,           // frame every window on the workspace, not just the focused one
+        pet: { enabled: false },      // desk pet (modules/DeskPet.qml), off by default
         frames: {
             sys_diag:         { visible: false, x: 64,   y: 140, style: "cockpit" },
             net_link:         { visible: false, x: 64,   y: 420, style: "double-bevel" },

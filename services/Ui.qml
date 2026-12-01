@@ -15,6 +15,9 @@ Singleton {
     property bool deckOpen: false
     property string deckTab: "TOOLS"
     property string deckQuery: ""
+    // the desk pet's corner zone (modules/DeskPet.qml, 280×180): bottom-right neighbours lift by this while it is on
+    readonly property real petZoneLift: (ShellState.hud.pet || {}).enabled === true ? 180 : 0
+    function petLift(scr) { return scr && scr === Quickshell.screens[0] ? petZoneLift : 0 }   // the pet lives on screens[0] only
     function openDeck(tab, query) {
         if (deckOpen && deckTab === tab && !query) { deckOpen = false; return }
         deckTab = tab || "TOOLS"; deckQuery = query || ""; deckOpen = true

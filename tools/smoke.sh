@@ -49,6 +49,7 @@ toggle "notifications"       chameleon notifications
 toggle "edit mode + dock"    chameleon edit
 toggle "tactical island"     chameleon drawer
 toggle "bento"               chameleon bento home
+toggle "desk pet"            chameleon pet
 toggle "connections → bento" chameleon connections
 toggle "mixer → bento"       chameleon mixer
 toggle "wallpaper switcher"  chameleon wallpaper

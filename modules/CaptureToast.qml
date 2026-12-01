@@ -21,6 +21,7 @@ Scope {
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
 
     property bool toastVisible: false
+    readonly property alias toastWindow: win     // QA hook: the pet corner harness reads its margins
     property string kind: "shot"             // shot | rec | song | error
     property string filePath: ""
     property string title: ""
@@ -61,10 +62,11 @@ Scope {
 
     PanelWindow {
         id: win
+        objectName: "captureWin"
         visible: root.toastVisible
         screen: root.screenNow
         anchors { bottom: true; right: true }
-        margins { bottom: ShellState.bottomBarReservedHeight + 18; right: 16 }
+        margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(root.screenNow); right: 16 }   // clears the desk pet
         implicitWidth: 360
         implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
         exclusiveZone: 0

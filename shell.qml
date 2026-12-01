@@ -98,6 +98,8 @@ ShellRoot {
     Osd { id: osdWin }
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
+    // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
+    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true; DeskPet {} }
 
     IpcHandler {
         target: "chameleon"
@@ -183,6 +185,7 @@ ShellRoot {
         function connections(): void { const b = shell.focusedBar(); if (b) b.toggleBento("wifi") }
         function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
+        function pet(): string { const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         function bento(view: string): string { const b = shell.focusedBar(); if (!b) return "ERR: no bar"; b.toggleBento(view); return "OK" }
     }
     function focusedBar() {
