@@ -40,7 +40,12 @@ Branch `fix/frames` in `.worktrees/frames-fixes`, cut from `main` at 1f69166. **
 | WF-06 (part) | The open special workspace (scratchpad) gets the frames instead of the regular workspace behind it. Hyprland 0.57 names special workspaces (`special:x`) with no id; captured event: `activespecialv2>>special:scratch,special:scratch,WAYLAND-1`. | `wf06-special-framed.png` (before: no frame, native border only) |
 
 Still open from WF-06: frames of tiled windows still draw over a floating window that covers them.
-WF-07 (frame arrives at the goal geometry before Hyprland's ~400 ms move animation) is visible in `wf16-after-close.png` and still open.
+WF-07 (frame arrives at the goal geometry before Hyprland's move animation) — fixed on `fix/frames-3`: events that move windows
+(workspacev2, movewindowv2, openwindow, closewindow, changefloatingmode, fullscreen) fade the frames out (60 ms) for the
+animation's length (Hypr speed s → round(5/s)×100 ms; none when animations are off; focus changes never hide them), then fade
+back (140 ms). `wf07-ws-slide-hidden.png` (0.12 s into a workspace switch: no frame on sliding windows), `wf07-ws-settled.png`.
+Note: an `OpacityAnimator` stalled while the layer was unmapped (switching back from an empty workspace), so this uses a
+NumberAnimation.
 
 Behaviour notes for you:
 - Your live state sets its own frame block (double-bevel + ticks), so your current look keeps its frames; the tag/
