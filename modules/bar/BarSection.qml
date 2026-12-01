@@ -16,7 +16,8 @@ Row {
     readonly property var _m: { let w = 0, n = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ } } return { w: w, n: n } }
     readonly property real contentW: _m.w
     readonly property int shown: _m.n
-    spacing: shown > 1 && targetWidth > 0 ? Math.max(14, (targetWidth - contentW) / (shown - 1)) : 14
+    readonly property real gap: (!inSingleBar && (barWin.shape === "islands" || barWin.shape === "pill")) ? 6 : 8
+    spacing: shown > 1 && targetWidth > 0 ? Math.max(gap, (targetWidth - contentW) / (shown - 1)) : gap
     Repeater {
         id: rep
         model: sec.keys

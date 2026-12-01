@@ -3,8 +3,7 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// NotificationsModule — bell LineIcon + unread badge inside a 24px tonal well.
-// Left-click toggles NotificationsDrawer; right-click toggles DND.
+// NotificationsModule — bell LineIcon + unread badge inside BarWell. Right-click toggles DND.
 Module {
     id: root
 
@@ -14,30 +13,34 @@ Module {
 
     implicitWidth: well.implicitWidth
     implicitHeight: 24
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: root.dnd ? "Notifications, Do Not Disturb" : ("Notifications, " + root.count + " unread")
+    Accessible.onPressAction: root.toggleDrawer()
+    Keys.onSpacePressed: root.toggleDrawer()
+    Keys.onReturnPressed: root.toggleDrawer()
 
-    Rectangle {
+    function toggleDrawer() {
+        if (root.bar) { root.bar.drawerOpen = false; root.bar.bentoView = "" }
+        Ui.notificationsOpen = !Ui.notificationsOpen
+    }
+
+    BarWell {
         id: well
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: row.implicitWidth + 16
-        height: 24
-        radius: root.wellRadius
-        color: mouse.containsMouse || Ui.notificationsOpen ? Theme.elevated : Theme.surface
-        border.width: 1
-        border.color: Ui.notificationsOpen ? Theme.signal : Theme.hairline
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+        mod: root
+        active: Ui.notificationsOpen
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
 
         Row {
-            id: row
-            anchors.centerIn: parent
             spacing: 5
-
             LineIcon {
                 name: "bell"
                 width: 13; height: 13
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.dnd ? Theme.muted : (root.count > 0 ? Theme.text : Theme.textSecondary)
             }
-
             Rectangle {
                 visible: !root.dnd && root.count > 0
                 width: Math.max(16, countLbl.implicitWidth + 8)
@@ -56,7 +59,6 @@ Module {
                     strong: true
                 }
             }
-
             BarLabel {
                 visible: root.dnd && root.density !== "icon"
                 text: "DND"
@@ -77,15 +79,8 @@ Module {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: (e) => {
-            if (e.button === Qt.RightButton) {
-                NotificationService.setDnd(!NotificationService.dnd)
-            } else {
-                if (root.bar) {
-                    root.bar.drawerOpen = false
-                    root.bar.bentoView = ""
-                }
-                Ui.notificationsOpen = !Ui.notificationsOpen
-            }
+            if (e.button === Qt.RightButton) NotificationService.setDnd(!NotificationService.dnd)
+            else root.toggleDrawer()
         }
     }
 }

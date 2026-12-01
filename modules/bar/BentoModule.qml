@@ -2,8 +2,8 @@ import QtQuick
 import qs.services
 import qs.components
 
-// BentoModule — center-notch Control Center trigger: 2×2 bento glyph, SYS / SYS // CTRL label,
-// vermilion active accent + bottom indicator strip while the 3-Bay Cockpit Slab is open.
+// BentoModule — center-notch Control Center trigger wrapped in BarWell.
+// Vermilion active accent + bottom indicator strip while the 3-Bay Cockpit Slab is open.
 Module {
     id: root
     readonly property bool open: root.bar ? root.bar.bentoView !== "" : false
@@ -22,29 +22,24 @@ Module {
         root.bar.toggleBento("")
     }
 
-    // V-12: Bento opened from the keyboard or IPC anchors its connector here, not at a fixed width - 230: every close
-    // hands the anchor back to this (the SYS trigger); modules that open a view set their own first
+    // V-12: Bento opened from the keyboard or IPC anchors its connector here; every close
+    // hands the anchor back to this trigger.
     Connections {
         target: root.bar
         function onBentoViewChanged() { if (root.bar.bentoView === "") root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x }
     }
     Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.bentoView === "") root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x })
 
-    Rectangle {
+    BarWell {
         id: well
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: row.implicitWidth + 16
-        height: 24
-        radius: root.wellRadius
-        color: root.open || mouse.containsMouse ? Theme.elevated : Theme.surface
-        border.width: 1
-        border.color: root.open || root.activeFocus ? Theme.signal : Theme.hairline
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+        mod: root
+        active: root.open
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
 
         Row {
-            id: row
             spacing: 6
-            anchors.centerIn: parent
             LineIcon {
                 name: "bento"
                 width: 13; height: 13
@@ -52,7 +47,7 @@ Module {
                 color: root.open || root.activeFocus ? Theme.signal : (mouse.containsMouse ? Theme.text : Theme.textSecondary)
             }
             BarLabel {
-                visible: root.density === "full"
+                visible: root.density === "full" && !root.compactPressure
                 text: "CTRL"
                 font.pixelSize: Theme.sizeSm
                 strong: true

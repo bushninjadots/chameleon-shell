@@ -69,7 +69,7 @@ Item {
         anchors.left: parent.left; anchors.leftMargin: rulerBar.textInset
         anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2
         spacing: 10
-        Text { text: "HORIZON // 1PX"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7 }
+        Text { text: "HORIZON // 1PX"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.7 }
         Text { text: (rulerBar.barWin.screen ? rulerBar.barWin.screen.name : "OUT") + " // " + Math.round(rulerBar.barWin.width) + "×" + Math.round(rulerBar.screenH); color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs }
     }
 
@@ -82,8 +82,8 @@ Item {
         anchors.bottomMargin: 2
         barId: "top"
         edge: "bottom"
-        width: rulerCtr.implicitWidth + 18
-        height: 16
+        width: rulerCtr.implicitWidth + 20
+        height: 18
         radius: Math.min(centerPill.inh("cornerRadius", 4), 8)
         chamfer: Math.min(centerPill.inh("chamferSize", 0), 5)
         fillMode: rulerBar.fused ? "none" : centerPill.inh("fill", "solid")
@@ -92,9 +92,9 @@ Item {
             id: rulerCtr
             anchors.centerIn: parent
             spacing: 8
-            Text { text: (ShellState.bar("top").shape || "islands").toUpperCase(); color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            Text { text: "//"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-            Text { text: "WS " + (rulerBar.mon && rulerBar.mon.activeWorkspace ? rulerBar.mon.activeWorkspace.id : 1); color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+            Text { text: (ShellState.bar("top").shape || "islands").toUpperCase(); color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { text: "//"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { text: "WS " + (rulerBar.mon && rulerBar.mon.activeWorkspace ? rulerBar.mon.activeWorkspace.id : 1); color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
         }
     }
 
@@ -109,7 +109,7 @@ Item {
             text: !NetworkService.connected ? "[!] NET // OFFLINE"
                   : rulerBar.limitedLink ? "[!] NET // LIMITED" : "SYS.DIAGNOSTIC"
             color: !NetworkService.connected || rulerBar.limitedLink ? Theme.warning : Theme.nominal
-            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7
+            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.7
         }
         Text {
             text: "XP " + (rulerBar.mon ? Math.round(rulerBar.mon.x) : 0) + " / Y " + Math.round(rulerBar.barWin.height)

@@ -123,7 +123,7 @@ Item {
                     : win.isBottom ? (strip.height - height - edgeY) : edgeY
                 width: Math.max(
                     (!isSplit && strip.clusters.length === 1) ? (win.minW[strip.name] || 0) : 0,
-                    clSec.contentW + Math.max(0, clSec.shown - 1) * 14 + modPad * 2,
+                    clSec.contentW + Math.max(0, clSec.shown - 1) * clSec.gap + modPad * 2,
                     showNotchExtraMods ? (clNotchExtra.implicitWidth + modPad * 2) : 0,
                     (clSec.keys.length === 0 && !win.isBottom && Ui.editMode) ? 72 : 0
                 )

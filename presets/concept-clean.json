@@ -42,7 +42,8 @@
             "width": 300,
             "depth": 12,
             "slope": 22,
-            "radius": 14
+            "radius": 14,
+            "curve": "concave"
           }
         ],
         "left": [

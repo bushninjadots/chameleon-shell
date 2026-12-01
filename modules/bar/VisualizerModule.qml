@@ -5,27 +5,55 @@ import qs.components
 import qs.modules.bar
 import "../../components/vis/circuitVis.mjs" as V
 
-// Bar visualiser module — the shared SpectrumVis in the bar (evil-disco's 8 styles, chosen in SYS.CFG).
-// Width by density, like evil-disco's sizes: icon 72 · compact 112 · full 168. Holds the audio stream only
-// while a player is actually playing. At rest it folds to zero width (its slot then drops out of the row), so an
-// idle flat line no longer pulls the centre group off the screen's centre line. Edit mode keeps it open to grab.
-// Left click: media drawer.  Right click: next style (saved, so every visualiser follows).
+// Bar visualiser + active MPRIS title inside BarWell. Folds to 0 width when idle (zero cava cost).
 Module {
     id: root
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
-    readonly property real openWidth: density === "icon" ? 72 : density === "full" ? 168 : 112
-    implicitWidth: playing || Ui.editMode ? openWidth : 0
-    implicitHeight: 18
-    clip: true
-    Behavior on implicitWidth { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    readonly property bool shown: root.playing || Ui.editMode
+    readonly property real visW: density === "icon" ? 56 : density === "full" ? 112 : 76
+    implicitWidth: root.shown ? well.implicitWidth : 0
+    implicitHeight: 24
+    visible: root.shown
 
-    SpectrumVis {
-        id: vis
-        anchors.fill: parent
-        wanted: root.playing && !Ui.editMode
+    BarWell {
+        id: well
+        mod: root
+        active: root.bar ? root.bar.drawerOpen : false
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        opacity: root.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+
+        Row {
+            spacing: 6
+            LineIcon {
+                name: "note"
+                width: 11; height: 11
+                anchors.verticalCenter: parent.verticalCenter
+                color: root.playing ? Theme.nominal : Theme.textSecondary
+            }
+            SpectrumVis {
+                id: vis
+                width: root.visW
+                height: 16
+                anchors.verticalCenter: parent.verticalCenter
+                wanted: root.playing && !Ui.editMode
+            }
+            BarLabel {
+                visible: root.playing && root.density !== "icon" && !root.compactPressure && MprisService.title !== ""
+                width: Math.min(implicitWidth, 104)
+                elide: Text.ElideRight
+                text: MprisService.title
+                baseColor: Theme.textSecondary
+                font.pixelSize: Theme.sizeSm
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
     }
     MouseArea {
+        id: mouse
         anchors.fill: parent
+        hoverEnabled: true
         enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
