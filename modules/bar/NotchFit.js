@@ -1,0 +1,100 @@
+.pragma library
+
+// NotchFit — the single source for the effective (animated) notch list and the rectangle its content may use.
+// Pure functions: no QML imports, so tools/notch-fit-check.mjs can exercise them without a compositor.
+// A notch is { pos, width, depth, slope, radius } and may be a fraction (pos <= 1) or an absolute x.
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
+
+function bay(notch, boxWidth) {
+    const n = notch || {}
+    const w = Math.max(0, Number(n.width) || 0)
+    const depth = Math.max(0, Number(n.depth) || 0)
+    const pos = n.pos !== undefined ? Number(n.pos) : 0.5
+    const cx = pos > 1 ? pos : pos * boxWidth
+    const x0 = clamp(cx - w / 2, 0, boxWidth)
+    const x1 = clamp(cx + w / 2, 0, boxWidth)
+    const slope = clamp(Number(n.slope !== undefined ? n.slope : depth) || 0, 0, (x1 - x0) * 0.45)
+    const radius = Math.max(0, Number(n.radius) || 0)
+    return { x0: x0, x1: x1, width: x1 - x0, depth: depth, slope: slope, radius: radius, cx: cx }
+}
+
+// progress 0..1 through the configured behavior; mirrors the legacy DynamicBar mapping exactly.
+function effective(base, progress, behavior, extDepth, extWidth) {
+    const p = clamp(Number(progress) || 0, 0, 1)
+    const extD = Math.max(8, Number(extDepth) || 22)
+    // extendWidth=0 is a valid "grow depth only" setting; do not turn it into the default 140
+    const extW = extWidth !== undefined && Number.isFinite(Number(extWidth)) ? Math.max(0, Number(extWidth)) : 140
+    return (base || []).map(function (n) {
+        const baseD = Number(n.depth) || 0
+        const baseW = Number(n.width) || 0
+        const baseS = Number(n.slope !== undefined ? n.slope : baseD) || 0
+        let d = baseD, w = baseW, s = baseS
+        if (behavior === "fold-in") {
+            d = baseD * p
+            s = baseS * p
+            w = baseW * (0.72 + 0.28 * p)
+        } else if (behavior === "fold-away") {
+            const inv = 1 - p
+            d = baseD * inv
+            s = baseS * inv
+        } else if (behavior === "extend") {
+            d = baseD + extD * p
+            s = baseS + Math.min(extD * 0.55, 14) * p
+            w = baseW + extW * p
+        }
+        return Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s })
+    })
+}
+
+// Where content of contentW x contentH may live inside one bay. The horizontal inset is taken at the content
+// band's far edge from the bar (the narrowest point of the trapezoid), so the row never crosses a shoulder.
+// y centres the band in the bay; bottom bars mirror the same depth budget upward.
+function content(notch, boxWidth, barH, contentW, contentH, bottom) {
+    const b = bay(notch, boxWidth)
+    const cw = Math.max(0, Number(contentW) || 0)
+    const ch = Math.max(0, Number(contentH) || 0)
+    const t0 = Math.max(0, (b.depth - ch) / 2)
+    const t1 = Math.min(b.depth, t0 + ch)
+    const inset = b.slope * (b.depth > 0 ? clamp(t1 / b.depth, 0, 1) : 0) + b.radius + 2
+    const left = b.x0 + inset
+    const right = b.x1 - inset
+    const innerW = Math.max(0, right - left)
+    const w = Math.min(cw, innerW)
+    const x = innerW > 0
+        ? Math.max(left, Math.min(right - w, b.x0 + (b.x1 - b.x0 - w) / 2))
+        : left
+    const y = bottom
+        ? Math.max(0, (b.depth - ch) / 2) + 1
+        : barH + Math.max(0, (b.depth - ch) / 2) - 1
+    const compact = b.depth < ch + 2
+    return {
+        x: x, y: y, width: w, height: Math.max(0, Math.min(ch, b.depth - 2)),
+        innerLeft: left, innerRight: right, innerWidth: innerW,
+        overflow: cw > innerW + 0.5,
+        // 12 px is the compact floor: the painted module content (label + 10 px meter) is vertically centred,
+        // so a 10–14 px band keeps CPU/MEM readouts usable; below 12 px there is no honest row to show.
+        compact: compact,
+        visible: b.depth >= 12 && innerW >= 12,
+        bay: b
+    }
+}
+
+// Greedy whole-module fit: returns the leading keys whose measured width (or unknownW estimate) fits maxW.
+// reserve leaves room for the +N badge without covering a shown module. A single module wider than the limit is
+// not returned (hide it whole rather than slicing interactive content).
+function fittedKeys(keys, widths, maxW, spacing, reserve, unknownW) {
+    const out = []
+    const gap = Math.max(0, Number(spacing) || 0)
+    const limit = Math.max(0, Number(maxW) - (Number(reserve) || 0))
+    let used = 0
+    for (const k of (keys || [])) {
+        const known = widths && widths[k] !== undefined ? widths[k] : undefined
+        const w = Math.max(0, Number(known !== undefined ? known : (unknownW || 0)) || 0)
+        const add = (out.length ? gap : 0) + w
+        if (used + add > limit) break
+        out.push(k)
+        used += add
+    }
+    return out
+}
