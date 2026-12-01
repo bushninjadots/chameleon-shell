@@ -117,6 +117,18 @@ check("12 shallow wide slope (40 over 8)", W, Object.assign({ chamfer: 8, topNot
           return Math.abs(sl(p0) - sl(p1)) > 1e-6 ? `bevel slope ${sl(p1).toFixed(4)} ≠ rim slope ${sl(p0).toFixed(4)}` : null
       })
 
+// ── FR-07: the live notch list feeds the plate, so an extending bay deepens the cut ──
+{
+    const opts = depth => Object.assign({ chamfer: 8, barX: 10, barW: 1900,
+        topNotches: [{ edge: "bottom", pos: 0.5, width: 160, depth, slope: 14 }] })
+    const lowY = d => Math.max(...G.cutoutBase(...W, opts(d)).filter(p => p.x > 850 && p.x < 1070).map(p => p.y))
+    const a = lowY(12), b = lowY(36), c = lowY(14)
+    const good = b > a + 20 && b > c + 18
+    fails += good ? 0 : 1
+    console.log((good ? "ok   " : "FAIL ") + "12b live bay depth 12→36 deepens the plate cut" +
+        (good ? "" : ` (y ${a} → ${b}, expected +24)`))
+}
+
 // ── CHAM-27 frame tabs: absolute bays, never merged with each other ──
 const B = { Geometry: G }
 vm.runInNewContext(readFileSync(fileURLToPath(new URL("../modules/bar/BarGeometry.js", import.meta.url)), "utf8")

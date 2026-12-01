@@ -198,6 +198,10 @@ PanelWindow {
     // effective (animated) bays come from NotchFit so the housing and its content use one geometry.
     readonly property var notchList: baseNotches.length === 0 ? []
         : NotchFit.effective(baseNotches, notchProgress, nmBehavior, nmExtDepth, nmExtWidth)
+    // FR-07: fused plate cuts the same bays the bar draws, but only while the motion changes their shape.
+    // Static bays already reach the plate from ShellState, so nothing is published and the fallback wins.
+    readonly property var plateBays: (frameMode === "fused" && nmBehavior !== "static")
+        ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
@@ -566,6 +570,13 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    // publishes the live (animated) bays to this screen's bezel plate; see plateBays above
+    FrameNotchReporter {
+        barKey: win.outputName + ":" + win.barId
+        bays: win.plateBays
+        active: win.plateBays.length > 0
     }
 
     // ── edit-mode overlays: dashed drop zones with labels + drag ghost (top bar) ──

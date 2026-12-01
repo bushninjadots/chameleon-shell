@@ -58,13 +58,18 @@ PanelWindow {
     readonly property var topTabs: Ui.frameTabs[outputName + ":top"] || []
     readonly property var bottomTabs: Ui.frameTabs[outputName + ":bottom"] || []
     readonly property bool hasTabs: topTabs.length > 0 || bottomTabs.length > 0
+    // FR-07: a fused bar publishes its live (animating) bays here; the cutout follows them while bezelCut*
+    // and the reserved gaps stay at the resting depth. Empty → the static configured bays below.
+    readonly property var liveTopNotches: Ui.frameNotches[outputName + ":top"] || []
+    readonly property var liveBottomNotches: Ui.frameNotches[outputName + ":bottom"] || []
 
     function cut(grow) {
         return G.cutoutPath(x0, y0, x1, y1, {
             radius: corner.radius, chamfer: corner.chamfer, grow: grow,
             shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
             barX: barX, barW: width - barX * 2,
-            topNotches: ShellState.bezelTopNotches, bottomNotches: ShellState.bezelBottomNotches,
+            topNotches: liveTopNotches.length ? liveTopNotches : ShellState.bezelTopNotches,
+            bottomNotches: liveBottomNotches.length ? liveBottomNotches : ShellState.bezelBottomNotches,
             topTabs: topTabs, bottomTabs: bottomTabs
         })
     }

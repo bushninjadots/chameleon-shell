@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(here, "../modules/bar/NotchFit.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { bay, effective, content, fittedKeys };")();
+const F = new Function(src + "\nreturn { bay, effective, content, fittedKeys, plateBays };")();
 
 let failed = 0;
 function ok(cond, name, extra) {
@@ -85,7 +85,19 @@ ok(oversized.length === 0, "an oversized single module is hidden whole, not slic
 const zero = F.effective([{ pos: .5, width: 160, depth: 14, slope: 14 }], 1, "extend", 22, 0)[0];
 ok(zero.width === 160 && zero.depth === 36, "extendWidth=0 keeps width and grows depth", JSON.stringify(zero));
 
-// 9. the content band never leaves the bay for a spread of widths/slopes
+// 9. the plate bays are the bar's live bays: same depth/pos, whole copies, edge-filtered
+const live = F.effective([{ edge: "bottom", pos: .5, width: 160, depth: 14, slope: 14 }], 1, "extend", 22, 0);
+const plate = F.plateBays(live, "bottom");
+ok(plate.length === 1 && plate[0].depth === 36 && plate[0].width === 160, "plate bays keep the extended depth",
+   JSON.stringify(plate));
+const otherEdge = F.plateBays([{ edge: "top", pos: .5, width: 100, depth: 20 }], "bottom");
+ok(otherEdge.length === 0, "plate bays filter to the plate edge");
+const bottomAll = F.plateBays([{ edge: "top", pos: .5, width: 100, depth: 20 }], "");
+ok(bottomAll.length === 1, "bottom plate keeps every bay");
+const none = F.plateBays([{ edge: "bottom", pos: .5, width: 0, depth: 20 }], "bottom");
+ok(none.length === 0, "plate bays drop zero-width bays");
+
+// 10. the content band never leaves the bay for a spread of widths/slopes
 for (const width of [120, 160, 260, 340, 480]) {
     for (const slope of [0, 12, 20, 40]) {
         const n = { pos: .5, width, depth: 30, slope };

@@ -58,8 +58,8 @@ timeouts on unchanged `main`, so it is a harness issue rather than this branch, 
 produced here. State checks above and `t4z`'s independent before/after preview are the runtime evidence.
 
 ## Remaining / not in this branch
-- **Fused bezel cutout (audit N5)** is deliberately untouched: `ScreenBezelLayer.qml` / `ShellState.qml` belong
-  to Claude's frame work on `main`. The shared `NotchFit` geometry is ready for that follow-up.
+- **Fused bezel cutout (audit N5 / FR-07)** is fixed on the stacked branch `fix/fused-notch-motion`
+  (`chameleon-fused-notch-motion.md`), which is why this branch leaves it untouched.
 - **Hidden modules are counted, not reachable.** `+N` communicates the overflow; a later affordance (click to
   peek the rest) is not designed.
 - Runtime pixel evidence for narrow/expanded/rest and the 12 px bottom preset is handed to `t4z`'s preview

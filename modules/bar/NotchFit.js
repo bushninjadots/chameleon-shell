@@ -98,3 +98,17 @@ function fittedKeys(keys, widths, maxW, spacing, reserve, unknownW) {
     }
     return out
 }
+
+// The bays the bezel plate must cut, copied from the bar's live list. edge === "" keeps every bay (bottom
+// bars); otherwise only bays on that plate edge (the top bar's notches hang from its bottom edge). Copies keep
+// the plate path independent of the live notch objects.
+function plateBays(notches, edge) {
+    const out = []
+    for (const n of (notches || [])) {
+        if (edge && n.edge !== edge) continue
+        if (!(Number(n.width) > 0) || !(Number(n.depth) > 0)) continue
+        out.push({ edge: "bottom", pos: Number(n.pos), width: Number(n.width), depth: Number(n.depth),
+                   slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0 })
+    }
+    return out
+}
