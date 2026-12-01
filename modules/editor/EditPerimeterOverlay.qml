@@ -80,7 +80,8 @@ PanelWindow {
                 readonly property bool isHot: ov.hotTarget && ov.hotTarget.kind === "bar" && ov.hotTarget.barId === modelData.id
                 x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
                 radius: 6
-                color: isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08) : "transparent"
+                opacity: isHot ? 0.9 : 0.28
+                color: isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06) : "transparent"
                 border.width: 1
                 border.color: isHot ? Theme.signal : Theme.hairline
                 Text {
@@ -112,13 +113,14 @@ PanelWindow {
                 y: isB ? ov.height - height - 6 : 6
                 width: isHot ? 84 : 68
                 height: isHot ? 58 : 48
+                opacity: isHot ? 1.0 : 0.45
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        fillColor: cornerZone.isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
+                        fillColor: cornerZone.isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : "transparent"
                         strokeColor: cornerZone.isHot ? Theme.signal : Theme.hairline
-                        strokeWidth: cornerZone.isHot ? 1.5 : 1
+                        strokeWidth: 1
                         PathSvg { path: CornerGeometry.cornerPath(cornerZone.width, cornerZone.height, Object.assign({ inset: 1, armX: 38, armY: 32 }, cornerZone.spec)) }
                     }
                 }
@@ -139,8 +141,8 @@ PanelWindow {
             width: visible ? ov.hotTarget.previewRect.w : 0
             height: visible ? ov.hotTarget.previewRect.h : 0
             radius: 6
-            color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-            border.width: 1.5; border.color: Theme.signal
+            color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.10)
+            border.width: 1; border.color: Theme.signal
         }
         Rectangle {
             id: ghostBox
@@ -148,13 +150,14 @@ PanelWindow {
             x: Ui.drag ? Math.max(8, Math.min(ov.width - width - 8, Ui.drag.x - width / 2)) : 0
             y: Ui.drag ? Math.max(8, Math.min(ov.height - height - 8, Ui.drag.y - height / 2)) : 0
             width: Math.max(ghostLbl.implicitWidth + 16, 84)
-            height: 24; radius: 4
-            color: Theme.signal
+            height: 22; radius: 4
+            color: Theme.surface
+            border.width: 1; border.color: ov.hotTarget ? Theme.signal : Theme.hairline
             Text {
                 id: ghostLbl
                 anchors.centerIn: parent
                 text: Ui.drag ? (":: " + ov.editor.labelOf(Ui.drag.key) + (ov.hotTarget ? " → " + ov.hotTarget.label : "")) : ""
-                color: Theme.base; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                color: ov.hotTarget ? Theme.text : Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
         }
     }

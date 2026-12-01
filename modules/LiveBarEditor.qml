@@ -39,8 +39,9 @@ Scope {
             const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080
             const out = scr ? scr.name : ""
             const tgt = PDrag.hitTarget(info.x, info.y, sw, sh, Ui.barRects, out)
+            if (!tgt) { Ui.selected = null; return }
             let insertIdx = -1
-            if (tgt && tgt.kind === "bar") {
+            if (tgt.kind === "bar") {
                 const br = (Ui.barRects || {})[out + ":" + tgt.barId]
                 const slots = (br && br.slots && br.slots[tgt.section]) ? br.slots[tgt.section] : []
                 const vert = tgt.barId === "left" || tgt.barId === "right"
@@ -107,7 +108,9 @@ Scope {
             chamfer: Math.min(inh("chamferSize", 0), 8)
             focus: true
             Keys.onEscapePressed: {
-                if (Ui.addOpen) Ui.addOpen = false
+                if (Ui.drag) Ui.clearDrag()
+                else if (Ui.notchDrag) Ui.notchDrag = null
+                else if (Ui.addOpen) Ui.addOpen = false
                 else if (Ui.selectedNotch) Ui.selectedNotch = null
                 else if (Ui.selectedCorner) Ui.selectedCorner = null
                 else if (Ui.selected) Ui.selected = null

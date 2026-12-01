@@ -73,17 +73,14 @@ function hitTarget(x, y, sw, sh, barRects, outputName) {
         }
     }
 
-    const band = 92
+    const band = 110
     const dTop = y, dBot = h - y, dLeft = x, dRight = w - x
-    let edge = "top"
+    let edge = ""
     if (dTop <= band && dTop <= dBot) edge = "top"
     else if (dBot <= band) edge = "bottom"
     else if (dLeft <= band && dLeft <= dRight) edge = "left"
     else if (dRight <= band) edge = "right"
-    else {
-        const minD = Math.min(dTop, dBot, dLeft, dRight)
-        edge = minD === dBot ? "bottom" : minD === dLeft ? "left" : minD === dRight ? "right" : "top"
-    }
+    if (!edge) return null
 
     if (edge === "top" || edge === "bottom") {
         const sec = x < w * 0.33 ? "left" : x > w * 0.67 ? "right" : "center"

@@ -122,6 +122,12 @@ Item {
             }
             onPressed: e => { moved = false; sx = e.x; sy = e.y }
             onPositionChanged: e => {
+                if (moved && !(e.buttons & Qt.LeftButton)) {
+                    moved = false
+                    if (slot.barWin && slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
+                    Ui.clearDrag()
+                    return
+                }
                 if (!moved && Math.hypot(e.x - sx, e.y - sy) > 4) {
                     moved = true
                     const pt = screenPt(e.x, e.y)
@@ -137,6 +143,7 @@ Item {
             }
             onReleased: e => {
                 if (moved) {
+                    moved = false
                     const pt = screenPt(e.x, e.y)
                     if (slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
                     Ui.updateDrag(pt.x, pt.y)
@@ -148,6 +155,20 @@ Item {
                     Ui.selectedNotch = null
                     Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId,
                                                              x: ox + p.x, w: slot.width, y: oy + p.y + slot.height, h: slot.height, screen: slot.barWin.screen }
+                }
+            }
+            onCanceled: {
+                if (moved) {
+                    moved = false
+                    if (slot.barWin && slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
+                    Ui.clearDrag()
+                }
+            }
+            Component.onDestruction: {
+                if (moved || (Ui.drag && slot.barWin && Ui.drag.key === slot.key && Ui.drag.fromBar === slot.barWin.barId)) {
+                    moved = false
+                    if (slot.barWin && slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
+                    Ui.clearDrag()
                 }
             }
         }
