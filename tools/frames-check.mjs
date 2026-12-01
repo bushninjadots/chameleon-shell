@@ -82,7 +82,7 @@ for (const ns of ["bar", "bottom-bar", "cfg", "edit", "inspector", "toast", "toa
 for (const ns of ["bezel", "decals", "focus", "hudframes"]) ok("no blur on full-screen layer chameleon-" + ns, !new RegExp(luaRule).test("chameleon-" + ns))
 
 // V-01: bar section strips clear the bezel's cockpit corner caps (fused) and corner reach (tabs)
-const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "capReach"])
+const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "capReach", "floatOffset"])
 ok("no caps without cockpit", BG.capReach(false, 14, 0) === 0)
 ok("cockpit caps reach corner + arm + grow + margin (cut)", BG.capReach(true, 14, 6) === 14 + 14)
 ok("cockpit caps reach corner + arm + grow + margin (round)", BG.capReach(true, 0, 10) === 10 + 14)
@@ -90,6 +90,10 @@ ok("fused strips start past the caps", BG.stripInset("fused", true, 16, 8, 0, BG
 ok("fused without cockpit: at the rim", BG.stripInset("fused", true, 16, 8, 0, 0) === 16)
 ok("tabs keep their 24px corner clearance", BG.stripInset("tabs", false, 16, 8, 0, 0) === 40)
 ok("floating: inset + rim", BG.stripInset("floating", false, 16, 8, 14, 0) === 22)
+// FR-02: a floating bar keeps the same gap from the rim on every side: horizontally the side rim (bezel width),
+// vertically that edge's own rim (4px in floating), not the side rim
+ok("floating offsets follow each rim", JSON.stringify(BG.floatOffset("floating", 14, 4)) === JSON.stringify({ x: 14, y: 4 }))
+ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) === JSON.stringify({ x: 0, y: 0 }))
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

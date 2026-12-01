@@ -50,7 +50,7 @@ Item {
     opacity: pinned ? 1.0 : strip.barWin.revealFrac
     transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
     y: strip.barWin.isBottom ? (strip.barWin.height - height) : 0
-    height: Math.max(strip.barWin.floatRim + strip.barWin.barH + strip.barWin.rawInset
+    height: Math.max(strip.barWin.floatRimY + strip.barWin.barH + strip.barWin.rawInset
                      + ((strip.barWin.centerFlush && name === "center" && strip.barWin.nmBehavior !== "static") ? strip.barWin.nmExtDepth : 0),
                      strip.barWin.frameReach > 0 ? strip.barWin.frameRim + strip.barWin.frameReach : 0)
     width: Math.max((clusters.length <= 1 ? (strip.barWin.minW[name] || 0) : 0), clusterRow.implicitWidth, (!strip.barWin.isBottom && Ui.editMode ? 72 : 0))
@@ -112,7 +112,7 @@ Item {
                                                       : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad),
                                                       pillShape ? Math.ceil(win.barH / 2) : 0)   // clear the capsule's end caps
                 // CH-A12: frame-relative edge offset (0 unless FLOATING frame mode); CH-A13: no stub for an all-folded island
-                readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRim
+                readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRimY
 
                 visible: clSec.shown > 0 || showNotchExtraMods || Ui.editMode
                 edge: win.edge

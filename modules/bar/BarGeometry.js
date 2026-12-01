@@ -191,6 +191,11 @@ function stripInset(frameMode, merged, bezelBarX, inset, floatRim, caps) {
     return inset + floatRim
 }
 
+// FR-02: where a floating bar sits inside the bezel: x clears the side rim, y clears its own edge's rim
+function floatOffset(frameMode, bezelWidth, edgeRim) {
+    return frameMode === "floating" ? { x: bezelWidth, y: edgeRim } : { x: 0, y: 0 }
+}
+
 function centerX(width, centerWidth, leftEnd, rightStart, gap) {
     const ideal = Math.round((width - centerWidth) / 2)
     const min = leftEnd + gap, max = rightStart - centerWidth - gap
