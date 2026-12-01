@@ -162,9 +162,21 @@ PanelWindow {
                 Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.modelData.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             }
 
+            // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
+            // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
+            property real lock: 1
+            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart() }
+            NumberAnimation { id: lockAnim; target: frame; property: "lock"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
+
             // Heavy corner clamps on focused window (brackets mode, or subtle reinforcement on double-bevel)
             CornerBrackets {
                 anchors.fill: parent
+                opacity: 0.35 + 0.65 * frame.lock
+                transform: Scale {
+                    origin.x: frame.width / 2; origin.y: frame.height / 2
+                    xScale: 1 + (1 - frame.lock) * 12 / Math.max(1, frame.width)
+                    yScale: 1 + (1 - frame.lock) * 12 / Math.max(1, frame.height)
+                }
                 visible: frame.focused && win.activeMode === "brackets"
                 bracketSize: win.bracketLen
                 strokeWidth: Math.max(1, win.thickness)
