@@ -35,7 +35,7 @@ Item {
         if (!fused || width <= 0) return ""
         const pad = 6
         const span = it => [it.x - pad, it.x + it.width + pad]
-        return G.stripTicks(tickL, tickR, 1, 24, 4, 2, 4, [span(leftRow), span(centerPill), span(rightRow)])
+        return G.stripTicks(tickL, tickR, 1, 24, 4, 2, 4, [span(leftRow), span(centerPill)])
     }
     readonly property string floatingSvg: {
         const w = Math.round(width), h = Math.round(height)
