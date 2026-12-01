@@ -2,33 +2,35 @@ import QtQuick
 import qs.services
 import qs.components
 
-// Volume LineIcon + rolling % readout inside a 24px tonal well.
-// Activate to open audio devices. Scroll or right-click when an output is available.
+// Volume LineIcon + rolling % readout inside BarWell. Scroll or right-click to mute/adjust.
 Module {
     id: root
+    readonly property bool hasOutput: Boolean(AudioService.sink && AudioService.sink.audio)
+    readonly property bool open: root.bar ? root.bar.bentoView === "audio" : false
     implicitWidth: well.implicitWidth
     implicitHeight: 24
-    readonly property bool hasOutput: Boolean(AudioService.sink && AudioService.sink.audio)
-    // left click: the Bento panel's audio view, under this module
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: !root.hasOutput ? "No audio output" : AudioService.muted ? "Volume muted" : ("Volume " + Math.round(AudioService.volume * 100) + " percent")
+    Accessible.onPressAction: root.openPanel()
+    Keys.onSpacePressed: root.openPanel()
+    Keys.onReturnPressed: root.openPanel()
+
     function openPanel() {
         if (!root.bar || Ui.editMode) return
         root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
         root.bar.toggleBento("audio")
     }
-    Rectangle {
+
+    BarWell {
         id: well
-        anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: row.implicitWidth + 16
-        height: 24
-        radius: root.wellRadius
-        color: mouse.containsMouse ? Theme.elevated : Theme.surface
-        border.width: 1
-        border.color: Theme.hairline
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+        mod: root
+        active: root.open
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
 
         Row {
-            id: row
-            anchors.centerIn: parent
             spacing: 6
             LineIcon {
                 name: (!root.hasOutput || AudioService.muted) ? "volMute" : "vol"
@@ -36,8 +38,7 @@ Module {
                 anchors.verticalCenter: parent.verticalCenter
                 color: (!root.hasOutput || AudioService.muted) ? Theme.muted : Theme.text
             }
-            RollingLabel {   // the percentage rolls as you scroll (inspiration R2)
-                id: label
+            RollingLabel {
                 visible: root.density !== "icon"
                 anchors.verticalCenter: parent.verticalCenter
                 text: !root.hasOutput ? "NO OUT"
@@ -48,7 +49,6 @@ Module {
             }
         }
     }
-    // left click = Bento audio view, right click = mute
     MouseArea {
         id: mouse
         anchors.fill: parent

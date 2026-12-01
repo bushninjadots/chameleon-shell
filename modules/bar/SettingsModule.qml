@@ -2,30 +2,34 @@ import QtQuick
 import qs.services
 import qs.components
 
-// Gear button → toggles SYS.CFG (RuntimeCustomizer). Also bound to Super+I.
-// The drawn well sits 24×24 matching sibling modules; the hit area reaches 4px past it.
+// Gear button inside BarWell → toggles SYS.CFG (RuntimeCustomizer). Also bound to Super+I.
 Module {
     id: root
     implicitWidth: 24; implicitHeight: 24
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "Settings (SYS.CFG, Super+I)"
     Accessible.onPressAction: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
-    Rectangle {
-        anchors.fill: parent
-        radius: root.wellRadius
-        color: mouse.containsMouse || Ui.settingsOpen ? Theme.elevated : Theme.surface
-        border.width: 1; border.color: root.accentName ? root.accentColor : (mouse.containsMouse || Ui.settingsOpen ? Theme.signal : Theme.hairline)
-        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+    Keys.onSpacePressed: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
+    Keys.onReturnPressed: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
+
+    BarWell {
+        mod: root
+        padX: 0
+        active: Ui.settingsOpen
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
+
         LineIcon {
-            anchors.centerIn: parent
             name: "gear"
             width: 13; height: 13
-            color: mouse.containsMouse || Ui.settingsOpen ? Theme.signal : Theme.textSecondary
+            color: mouse.containsMouse || Ui.settingsOpen || root.activeFocus ? Theme.signal : Theme.textSecondary
         }
     }
     MouseArea {
         id: mouse
-        anchors.fill: parent; anchors.margins: -4
+        anchors { fill: parent; margins: -4 }
         enabled: !Ui.editMode
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor

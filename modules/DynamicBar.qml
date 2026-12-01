@@ -41,6 +41,7 @@ PanelWindow {
     readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
     readonly property real barH: barMetrics.height
+    readonly property bool compactPressure: width > 0 && (width < 1360 || (width < 1480 && ((cfg.left || []).length + (cfg.center || []).length + (cfg.right || []).length) >= 9))
     // Wave 1 prismatic rim: opt-in per bar/preset (geometry "prismRim"); never on ruler, frameless or bezel-merged bars.
     readonly property bool prismRimOn: ShellState.barValue(barId, "prismRim") === true && !isRuler && shape !== "frameless" && !bezelMerged
     // Wave 2: droplet bevel rides with the rim; one glint per bar, fired only by discrete events
