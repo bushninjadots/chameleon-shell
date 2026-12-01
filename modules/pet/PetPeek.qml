@@ -23,11 +23,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     mask: Region {}
-    WlrLayershell {
-        namespace: "chameleon-pet-peek"
-        layer: WlrLayer.Top
-        keyboardFocus: WlrKeyboardFocus.None
-    }
+    // attached properties: a WlrLayershell child object would be a second, stray layer window
+    WlrLayershell.namespace: "chameleon-pet-peek"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     Item {
         anchors.fill: parent

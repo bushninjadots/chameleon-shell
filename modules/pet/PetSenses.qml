@@ -19,6 +19,10 @@ Item {
     property int toastCount: NotificationService.activeToasts.length
     property real sampleX: -1
     readonly property string wallpaper: WallpaperService.current || ""
+    // file URL with every path segment encoded (#, %, ?, spaces)
+    readonly property string wallpaperUrl: root.wallpaper ? "file://" + root.wallpaper.split("/").map(s => encodeURIComponent(s)).join("/") : ""
+    readonly property color themeSkin: Theme.prismTertiary
+    onThemeSkinChanged: if (root.sampleX >= 0) canvas.requestPaint()      // theme changed: re-mix the skin
 
     width: 96; height: 54
     visible: true
@@ -54,18 +58,18 @@ Item {
         Hypr.windowUsers += root.awake ? 1 : -1
     }
     Component.onDestruction: if (root.holdingWindows) Hypr.windowUsers -= 1
-    onWallpaperChanged: if (root.wallpaper) canvas.loadImage("file://" + root.wallpaper)
+    onWallpaperUrlChanged: if (root.wallpaperUrl) canvas.loadImage(root.wallpaperUrl)
 
     Canvas {
         id: canvas
         width: 96; height: 54
         renderStrategy: Canvas.Immediate
-        Component.onCompleted: if (root.wallpaper) canvas.loadImage("file://" + root.wallpaper)
+        Component.onCompleted: if (root.wallpaperUrl) canvas.loadImage(root.wallpaperUrl)
         onImageLoaded: canvas.requestPaint()
         onPaint: {
             if (root.sampleX < 0) return
-            const url = "file://" + root.wallpaper
-            if (!root.wallpaper || !canvas.isImageLoaded(url)) { root.apply(null); return }
+            const url = root.wallpaperUrl
+            if (!url || !canvas.isImageLoaded(url)) { root.apply(null); return }
             const ctx = canvas.getContext("2d")
             ctx.drawImage(url, 0, 0, 96, 54)
             const w = Math.max(1, root.pet.width), px = Math.max(0, Math.min(95, Math.floor((root.pet.margins.left + root.sampleX) / (root.scr ? root.scr.width : w) * 96)))

@@ -58,10 +58,19 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-pet"
     WlrLayershell.layer: root.layer
 
-    onWidthChanged: if (root.phys.x < 0 && root.width > 0) {
-        root.phys = Object.assign(PP.create(PF.hopTarget(0, root.width, 30, [], 0, true), PP.groundY(root.bounds)), { grounded: true })
-        senses.settledAt(root.phys.x)
+    // first size: start at home; later (bezel/resolution change): pull him and his hop target back onto the floor
+    function fitToWidth() {
+        if (root.width <= 0) return
+        if (root.phys.x < 0) {
+            root.phys = Object.assign(PP.create(PF.hopTarget(0, root.width, 30, [], 0, true), PP.groundY(root.bounds)), { grounded: true })
+            senses.settledAt(root.phys.x)
+            return
+        }
+        const lo = root.bounds.r, hi = root.width - root.bounds.r
+        if (root.phys.x > hi || root.phys.x < lo) root.phys = Object.assign({}, root.phys, { x: Math.max(lo, Math.min(hi, root.phys.x)), vx: 0 })
+        if (root.hopTo > hi) root.hopTo = hi
     }
+    onWidthChanged: root.fitToWidth()
 
     // ── events (the hit-box handlers, the senses and the QA harness call the same functions) ──
     function feed(type, extra) {
@@ -114,7 +123,7 @@ PanelWindow {
         const a = recent[0], b = recent[recent.length - 1]
         root.releaseWithSpeed(recent.length > 1 ? Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, now - a.t) * 1000 : 0)
     }
-    function cancelGrab() { root.releaseWithSpeed(0); root.pointerLeft() }   // compositor/Qt took the grab away
+    function cancelGrab() { if (root.brain.state === "held") root.releaseWithSpeed(0); root.pointerLeft() }   // compositor/Qt took the grab away
     function gate(on) { root.feed("gate", { blocked: on }) }
     function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random(), root.mood), { paused: root.brain.paused }); root.schedule() }
     function qaGeometry() { return Math.round(root.origin.x + hit.x - 23) + "," + Math.round(root.origin.y + hit.y - 23) + " 140x140" }
@@ -165,7 +174,8 @@ PanelWindow {
         else if (b.state === "curious" && p && !airborne) {
             // follow along the floor at a small distance; a slow pointer may rest over his head
             const side = root.phys.x > p.x ? 1 : -1
-            target = Qt.point(p.x + side * (root.pointerSpeed < 120 ? 0 : 36), 0)
+            // kept inside the walls, or the wall bounce never lets him come to rest
+            target = Qt.point(Math.max(root.bounds.r, Math.min(root.bounds.w - root.bounds.r, p.x + side * (root.pointerSpeed < 120 ? 0 : 36))), 0)
         } else if (b.state === "wander" && b.hopping && !airborne) target = Qt.point(root.hopTo, 0)
         root.phys = PP.step(root.phys, dt, { mode: mode, target: target, bounds: root.bounds })
         root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt)
@@ -228,7 +238,7 @@ PanelWindow {
             px: root.origin.x - (root.screen ? root.screen.x : 0) + root.hopTo
             edgeY: root.brain.peek ? root.brain.peek.bottom - (root.screen ? root.screen.y : 0) : 0
             skinColor: root.skinColor
-            onFinished: root.feed("peekDone")
+            onFinished: Qt.callLater(() => root.feed("peekDone"))   // not from inside its own animation
         }
     }
 
