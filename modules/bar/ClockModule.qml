@@ -24,9 +24,10 @@ Module {
     Keys.onReturnPressed: toggleDrawer()
     function toggleDrawer() {
         if (!bar || Ui.editMode) return
-        if (!bar.drawerOpen && bar.drawerHost !== undefined) bar.drawerHost = root.hostInfo()   // the drawer grows out of this island
+        if (bar.drawerOpener !== undefined) bar.drawerOpener = root   // the drawer grows out of this island
         bar.drawerOpen = !bar.drawerOpen
     }
+    Component.onCompleted: Qt.callLater(() => { if (typeof root.toggleDrawer === "function" && root.bar && root.bar.drawerOpener !== undefined && !root.bar.drawerOpener) root.bar.drawerOpener = root })
 
     SystemClock { id: clock; precision: root.format.indexOf("s") >= 0 ? SystemClock.Seconds : SystemClock.Minutes }
     BarWell {

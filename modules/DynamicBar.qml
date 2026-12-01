@@ -291,6 +291,11 @@ PanelWindow {
     property var bentoOpener: null                          // the module Bento grows out of (keyboard / IPC opens too)
     property var bentoHost: null                            // its island (Module.hostInfo) at open time
     property var drawerHost: null                           // the clock island the media drawer grows out of
+    property var drawerOpener: null                         // the clock module (keyboard / IPC opens grow out of it too)
+    onDrawerOpenChanged: {
+        if (drawerOpen && drawerOpener && drawerOpener.hostInfo) drawerHost = drawerOpener.hostInfo()
+        else if (!drawerOpen) drawerHost = null
+    }
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     function syncBentoHost() {
