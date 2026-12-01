@@ -11,7 +11,8 @@ FILE="$OUT_DIR/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
 
 case "$MODE" in
     region)
-        GEOM="$(slurp -b 11121499 -c ff4d29ff -s 11121422 -w 1 2>/dev/null || true)"
+        # slurp waits for stdin EOF before mapping its overlay: never give it an open pipe
+        GEOM="$(slurp -b 11121499 -c ff4d29ff -s 11121422 -w 1 </dev/null 2>/dev/null || true)"
         [[ -z "$GEOM" ]] && exit 1
         grim -g "$GEOM" "$FILE"
         ;;

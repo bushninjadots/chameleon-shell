@@ -25,6 +25,15 @@ function merge(base, over) {
     return out
 }
 
+// Palette settings belong to the desktop, even when a preset supplies its own theme.
+function mergePresetTheme(defaults, preset, current) {
+    const theme = merge(defaults, preset)
+    theme.source = current.source === "static" ? "static" : "matugen"
+    theme.matugenPath = current.matugenPath ?? defaults.matugenPath
+    theme.matugenScheme = current.matugenScheme ?? "auto"
+    return theme
+}
+
 // Old presets and copied setups can still contain the retired bar Media module.
 function stripRetiredMedia(layout) {
     let changed = false

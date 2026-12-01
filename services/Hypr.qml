@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "./hypr"
-// Hypr — full Hyprland .lua (0.55+/0.57+) & classic hyprlang configuration engine.
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -52,7 +51,7 @@ Singleton {
         const commands = lua ? [optionsCommand(opts)] : Object.keys(opts).map(k => optionsCommand({ [k]: opts[k] }))
         for (const command of commands) if (command.length) Quickshell.execDetached(command)
     }
-    function optionsCommand(opts) {
+    function optionsCommand(opts, strict = false) {
         if (lua) {
             const tree = {}
             for (const k in opts) {
@@ -61,7 +60,7 @@ Singleton {
                 for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}
                 o[parts[parts.length - 1]] = opts[k]
             }
-            return Object.keys(tree).length ? ["hyprctl", "eval", "pcall(hl.config, " + _toLua(tree) + ")"] : []
+            return Object.keys(tree).length ? ["hyprctl", "eval", strict ? "hl.config(" + _toLua(tree) + ")" : "pcall(hl.config, " + _toLua(tree) + ")"] : []
         } else {
             const keys = Object.keys(opts).filter(k => opts[k] !== undefined && opts[k] !== null)
             if (keys.length !== 1 || !/^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$/.test(keys[0])) return []
@@ -258,15 +257,17 @@ Singleton {
         interval: ShellState.saveDebounceMs
         onTriggered: {
             if (!root.gapKey || root.gapKey === root._appliedGapsKey || gapApply.running) return
-            root._appliedGapsKey = root.gapKey
-            gapApply.command = root.optionsCommand({ "general:gaps_out": root.effectiveGaps })
+            gapApply.requestKey = root.gapKey
+            gapApply.command = root.optionsCommand({ "general:gaps_out": root.effectiveGaps }, true)
             gapApply.running = true
-            runtimeWriteTimer.restart()
         }
     }
     Process {
-        id: gapApply
-        onExited: if (root.gapKey !== root._appliedGapsKey) root.syncBezelGaps()
+        id: gapApply; property string requestKey: ""
+        onExited: (code, status) => {
+            if (code === 0 && status === 0 && requestKey) { root._appliedGapsKey = requestKey; runtimeWriteTimer.restart() }
+            if (root.gapKey !== requestKey && root.gapKey !== root._appliedGapsKey) root.syncBezelGaps()
+        }
     }
     function colorRgba(c, alphaOverride) {
         const hex2 = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0")
@@ -409,7 +410,7 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
-            if (e.name === "configreloaded") { root._appliedGapsKey = ""; root.syncBezelGaps() }
+            if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps() }
             if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
                  "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
                 && root.windowsWanted) {

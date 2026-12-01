@@ -14,6 +14,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.modules
 import qs.modules.deck
+import qs.modules.lens
 import "services/state/StateValidator.js" as V
 
 ShellRoot {
@@ -88,6 +89,7 @@ ShellRoot {
     PrivacyPanel {}
     SetupsPanel {}
     CaptureToast { id: captureToast }
+    LensOverlay {}
     Osd { id: osdWin }
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
@@ -110,7 +112,7 @@ ShellRoot {
         function deckFind(query: string): void { Ui.openDeck("TOOLS", query) }
         // capture suite: `record screen|region` toggles; `lens` reads a region; `songid` names what is playing
         function record(mode: string): void { CaptureService.recordToggle(mode === "region" ? "region" : "screen") }
-        function lens(): void { Ui.launcherLensPending = true; CaptureService.lens("") }
+        function lens(): void { LensService.openLens() }
         function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
         // pending updates: "repo=<n> aur=<n> ok=<0|1>" (checks only run while something shows them)
         function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }

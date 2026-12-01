@@ -10,10 +10,9 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 16
     CustomizerCard {
-        title: "Surface and blur"
+        title: "Glass & blur"
         description: "Fill and opacity style the shell panels. Blur size applies to Hyprland blur wherever it is enabled."
         badge: (root.tab.ctx.g("fill") || "solid").toUpperCase()
-        open: false
         CustomizerPicker { options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "gradient", t: "GRADIENT" }, { v: "tinted", t: "TINTED" }, { v: "none", t: "NONE" } ]
                            current: root.tab.ctx.g("fill"); onChose: v => root.tab.ctx.setG("fill", v) }
         RowLayout {
@@ -33,9 +32,11 @@ ColumnLayout {
             // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
             TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
+        CustomizerLabel { text: "SCREEN-EDGE HUD"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "max", t: "MAX HUD" } ]
                            current: root.tab.ctx.g("hud") === "max" ? "max" : "off"
                            onChose: v => root.tab.ctx.setG("hud", v === "max" ? "max" : "off") }
+        CustomizerLabel { text: "LABEL DENSITY"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
                            current: root.tab.ctx.g("density"); onChose: v => root.tab.ctx.setG("density", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Hazard intensity"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
@@ -43,6 +44,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Stamps"
+        advanced: true
         description: "Style and label of the barcode stamp module and panel stamps."
         badge: ((ShellState.decals || {}).stampStyle || "code128").toUpperCase()
         open: false
@@ -53,7 +55,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 6
-            CustomizerLabel { text: "LABEL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { text: "LABEL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             Rectangle {
                 Layout.fillWidth: true; implicitHeight: 20
                 color: Theme.base; border.width: 1; border.color: stampInput.activeFocus ? Theme.signal : Theme.hairline
@@ -61,7 +63,7 @@ ColumnLayout {
                     id: stampInput; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
                     text: (ShellState.decals || {}).customLabel || ""
                     color: Theme.text; selectionColor: Theme.signal; clip: true
-                    font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                     onTextEdited: ShellState.set("decals", "customLabel", text)
                 }
             }
@@ -69,10 +71,9 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Audio visualizer"
+        title: "Visualiser"
         description: "Select a spectrum style and colour. Enable the visualiser below to put it on the top bar."
         badge: (root.tab.ctx.g("visStyle") || "strands").toUpperCase()
-        open: false
         GridLayout {
             Layout.fillWidth: true; columns: 4; rowSpacing: 4; columnSpacing: 4
             Repeater {
@@ -89,7 +90,7 @@ ColumnLayout {
                     Layout.fillWidth: true; implicitHeight: 40; color: Theme.base
                     border.width: 1; border.color: activeFocus ? Theme.text : on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.hairline)
                     SpectrumVis { x: 4; y: 4; width: parent.width - 8; height: 20; style: tile.modelData; preview: true; wanted: false; levels: root.tab.visSample }
-                    CustomizerLabel { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    CustomizerLabel { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.tab.ctx.setG("visStyle", tile.modelData) }
                 }
             }

@@ -54,6 +54,6 @@ Item {
             hint: missing ? qsTr("No recorder installed") : qsTr("Start or stop recording")
             onHit: { Ui.deckOpen = false; CaptureService.recordToggle("screen") }
         }
-        Act { text: "[LENS]"; hint: qsTr("Read text or a QR code from a region"); onHit: { Ui.deckOpen = false; Ui.launcherLensPending = true; CaptureService.lens("") } }
+        Act { text: "[LENS]"; hint: qsTr("Select a region, then copy, edit, read or search it"); onHit: { Ui.deckOpen = false; LensService.openLens() } }
     }
 }

@@ -7,6 +7,7 @@ import qs.components
 ColumnLayout {
     id: framesTab
     required property var ctx
+    readonly property string settingsTab: "frames"
     // the mode the shell actually draws (same fallback as ShellState.windowFocusStroke / WindowFocusOverlay)
     readonly property string frameMode: {
         const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
@@ -17,7 +18,7 @@ ColumnLayout {
 
     CustomizerCard {
         id: bezelCard
-        title: "Desktop bezel"
+        title: "Screen frame"
         description: "The bezel surrounds the desktop. Gap to Windows sets its minimum clearance; focus and corner geometry can require more."
         badge: (bezelCard.bz.mode || "off").toUpperCase()
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
@@ -44,7 +45,7 @@ ColumnLayout {
             ShellState.set("geometry", "bezel.innerRadius", style === "round" ? s : 0)
         }
 
-        CustomizerLabel { text: "HOUSING"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "HOUSING"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "HAIRLINE" }, { v: "solid", t: "SOLID" }, { v: "cockpit", t: "COCKPIT" } ]
             current: bezelCard.housed ? bezelCard.bz.mode : "off"
@@ -62,7 +63,7 @@ ColumnLayout {
             value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
             onMoved: v => ShellState.set("geometry", "bezel.width", v)
         }
-        CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             visible: bezelCard.housed
             options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
@@ -110,7 +111,7 @@ ColumnLayout {
             CustomizerLabel {
                 Layout.fillWidth: true
                 text: bezelCard.focusDrawn ? "Requested gap: " + bezelCard.gap + " px" : "Focus frame off"
-                color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeXs
+                color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeRead
             }
         }
         RowLayout {
@@ -120,7 +121,7 @@ ColumnLayout {
             CustomizerLabel {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: "[!] The compositor adds clearance for the focus frame."
-                color: Theme.warning; font.pixelSize: Theme.sizeXs
+                color: Theme.warning; font.pixelSize: Theme.sizeRead
             }
             CustomizerChoice {
                 Layout.fillWidth: false; implicitWidth: 66
@@ -139,8 +140,7 @@ ColumnLayout {
 
 
     CustomizerCard {
-        title: "Compositor geometry"
-        open: false
+        title: "Gaps"
         description: "Edit compositor values in Hypr. The bezel can add clearance."
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary
@@ -160,7 +160,7 @@ ColumnLayout {
         title: "Window frames"
         description: "These frames are drawn by Chameleon. Linked geometry follows the bezel or top bar. The bracket length applies in Brackets mode."
         badge: framesTab.frameMode.toUpperCase()
-        CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "brackets", t: "BRACK" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
             current: framesTab.frameMode
@@ -169,13 +169,13 @@ ColumnLayout {
                 ShellState.set("geometry", "windowFocus.mode", v === "brackets" ? "clamps" : v)
             }
         }
-        CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "ticks", t: "CORNER TICKS" } ]
             current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "ticks"
             onChose: v => { ShellState.set("geometry", "frame.unfocusedFrameMode", v); ShellState.set("hud", "multiWindow", v !== "none") }
         }
-        CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""

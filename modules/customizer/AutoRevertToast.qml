@@ -1,0 +1,42 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+
+// AutoRevertToast — the 10 s "LAYOUT UPDATED // AUTO-REVERT" strip shown after a risky SYS.CFG change.
+PanelWindow {
+    id: win
+    required property var targetScreen
+    property int countdown: 0
+    property string riskText: ""
+    signal keep()
+    signal revert()
+
+    visible: win.countdown > 0
+    screen: win.targetScreen
+    anchors.bottom: true
+    margins.bottom: ShellState.bottomBarReservedHeight + 40
+    implicitWidth: 520
+    implicitHeight: 38
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-toast"
+    WlrLayershell.layer: WlrLayer.Overlay
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.base
+        border.width: 1
+        border.color: Theme.signal
+        Column {
+            x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+            CustomizerLabel { text: "[LAYOUT UPDATED // AUTO-REVERT IN " + String(win.countdown).padStart(2, "0") + "s]"; font.pixelSize: Theme.sizeSm }
+            CustomizerLabel { text: win.riskText; color: Theme.muted; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium }
+        }
+        Row {
+            anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+            CustomizerChoice { width: 104; height: 22; text: "KEEP CHANGES"; active: true; onPicked: win.keep() }
+            CustomizerChoice { width: 60; height: 22; text: "REVERT"; onPicked: win.revert() }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../services/settings/Touched.js" as Touched
 
 // ParametricSlider — Figma "Control/Tactical_Slider": label + vermilion value badge, segmented track,
 // filled part vermilion (solid blocks, or diagonal stripes with `striped`), white pill thumb.
@@ -19,8 +20,20 @@ Item {
     property bool showHeader: label.length > 0
     property bool wheelRequiresControl: false
     property bool settingsRow: false
+    property bool resettable: false
+    property string settingFile: ""
+    property string settingPath: ""
+    readonly property bool showReset: resettable && settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
     readonly property bool inlineHeader: settingsRow && showHeader && width >= 230
     signal moved(real value)
+    signal resetRequested()
+
+    function emitMoved(v) {
+        Touched.begin(root)
+        root.moved(v)
+        Touched.end()
+        if (Touched.last) { root.settingFile = Touched.last.file; root.settingPath = Touched.last.path; Touched.last = null }
+    }
 
     activeFocusOnTab: enabled
     Accessible.role: Accessible.Slider
@@ -34,7 +47,7 @@ Item {
     Keys.onUpPressed: adjust(1)
     Keys.onPressed: e => {
         if (e.key !== Qt.Key_Home && e.key !== Qt.Key_End) return
-        moved(e.key === Qt.Key_Home ? from : to)
+        emitMoved(e.key === Qt.Key_Home ? from : to)
         e.accepted = true
     }
     opacity: enabled ? 1 : 0.5
@@ -50,7 +63,7 @@ Item {
 
     function commit(next) {
         const rounded = step > 0 ? from + Math.round((next - from) / step) * step : next
-        moved(Math.max(from, Math.min(to, Number(rounded.toFixed(8)))))
+        emitMoved(Math.max(from, Math.min(to, Number(rounded.toFixed(8)))))
     }
     function adjust(dir) { commit(value + dir * (step > 0 ? step : (to - from) / 50)) }
     function setFromX(x) {
@@ -68,6 +81,27 @@ Item {
             text: root.settingsRow ? root.label : root.label.toUpperCase()
             color: root.settingsRow ? Theme.textSecondary : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             font.letterSpacing: 0.8; anchors.verticalCenter: parent.verticalCenter
+        }
+        Text {
+            id: resetGlyph
+            visible: root.showReset
+            anchors.right: readout.left
+            anchors.rightMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            text: "↺"
+            color: Theme.signal
+            font.family: Theme.font
+            font.features: Theme.fontFeatures
+            font.pixelSize: Theme.sizeXs
+            font.weight: Font.Bold
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -4
+                cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Reset ") + root.label
+                onClicked: root.resetRequested()
+            }
         }
         Rectangle {
             id: readout

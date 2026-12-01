@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../services/settings/Touched.js" as Touched
 
 // TacticalToggle — compact labeled tactical switch (height 22, switch housing 28x12).
 // autoToggle defaults to false so declarative `checked: Service.prop` bindings stay intact;
@@ -20,6 +21,17 @@ Rectangle {
     signal toggled(bool nextChecked)
     signal clicked()
 
+    property string settingFile: ""
+    property string settingPath: ""
+    readonly property bool showReset: settingsRow && settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
+    function resetNow() { if (settingPath) ShellState.resetValue(settingFile, settingPath) }
+    function emitToggled(next) {
+        Touched.begin(root)
+        root.toggled(next)
+        Touched.end()
+        if (Touched.last) { root.settingFile = Touched.last.file; root.settingPath = Touched.last.path; Touched.last = null }
+    }
+
     activeFocusOnTab: enabled && interactive
     Accessible.role: Accessible.CheckBox
     Accessible.name: label
@@ -34,7 +46,7 @@ Rectangle {
         const next = !checked
         if (autoToggle) checked = next
         clicked()
-        toggled(next)
+        emitToggled(next)
     }
 
     implicitWidth: Math.max(76, Math.ceil(contentRow.implicitWidth) + paddingX * 2)
@@ -70,6 +82,26 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
 
                 Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+            }
+
+            Text {
+                id: resetText
+                visible: root.showReset
+                text: "↺"
+                color: Theme.signal
+                font.family: Theme.font
+                font.features: Theme.fontFeatures
+                font.pixelSize: Theme.sizeXs
+                font.weight: Font.Bold
+                anchors.verticalCenter: parent.verticalCenter
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Reset ") + root.label
+                    onClicked: root.resetNow()
+                }
             }
 
             Text {

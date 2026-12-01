@@ -25,10 +25,14 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    property double openedAt: 0             // a grab cleared right after (re)opening is swallowed
+    onVisibleChanged: if (visible) openedAt = Date.now()
+
     HyprlandFocusGrab {
         windows: [win]
         active: win.visible
-        onCleared: Ui.launcherOpen = false
+        // opening straight after slurp can clear the fresh grab: do not close the launcher for that
+        onCleared: if (Date.now() - win.openedAt > 250) Ui.launcherOpen = false
     }
 
     HudFrame {
@@ -164,6 +168,12 @@ PanelWindow {
                         }
                     }
                 }
+            }
+
+            // Lens: the still that was just captured, above its QR / OCR rows
+            LauncherLensPreview {
+                Layout.fillWidth: true
+                visible: !win.launcher.clipMode && CaptureService.rows.length > 0 && CaptureService.lensFile.length > 0
             }
 
             // Results list (max 8 visible rows = 208px)

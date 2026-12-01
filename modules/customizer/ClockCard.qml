@@ -9,7 +9,6 @@ CustomizerCard {
     id: card
     title: "Clock"
     description: "Format uses Qt tokens: hh/HH hours (12/24h), mm minutes, ss seconds, AP am/pm. Timezone is a zoneinfo name; empty = local time."
-    open: false
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property string tz: ShellState.layout.clockTimezone || ""
     badge: fmt.toUpperCase() + (tz ? " · " + tz.toUpperCase() : " · LOCAL")
@@ -25,14 +24,14 @@ CustomizerCard {
         color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.hairline
         TextInput {
             id: input; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
-            color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+            color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeRead
             Accessible.name: fieldBox.placeholder
             onAccepted: fieldBox.accepted(text.trim())
         }
-        CustomizerLabel { visible: !input.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: !input.text; x: 6; anchors.verticalCenter: parent.verticalCenter; text: fieldBox.placeholder; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     }
 
-    CustomizerLabel { text: "FORMAT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { text: "FORMAT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         options: [ { v: "hh:mm AP", t: "12H" }, { v: "HH:mm", t: "24H" }, { v: "HH:mm:ss", t: "24H + SEC" }, { v: "ddd hh:mm AP", t: "DAY 12H" } ]
         current: card.fmt
@@ -40,7 +39,7 @@ CustomizerCard {
     }
     Field { placeholder: "custom format, Enter to apply (now: " + card.fmt + ")"; onAccepted: v => { card.apply("clockFormat", v); if (!card.error) text = "" } }
 
-    CustomizerLabel { text: "TIMEZONE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { text: "TIMEZONE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         options: [ { v: "", t: "LOCAL" }, { v: "UTC", t: "UTC" } ]
         current: card.tz
@@ -50,7 +49,7 @@ CustomizerCard {
 
     CustomizerLabel {
         visible: card.error !== "" || !ChronoService.tzValid
-        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeXs; color: Theme.warning
+        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeRead; color: Theme.warning
         text: card.error !== "" ? "[!] " + card.error.replace(/^ERR: /, "") : "[!] UNKNOWN ZONE " + card.tz + " · SHOWING LOCAL TIME"
     }
 }

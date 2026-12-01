@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import "SettingsIndex.js" as SettingsIndex
 
 Item {
     id: card
@@ -8,8 +9,14 @@ Item {
     property string badge: ""
     property string description: ""
     property bool open: true
+    // advanced cards hide until "ADVANCED" is on (search turns it on when it lands on one)
+    property bool advanced: false
     default property alias body: controls.data
+    readonly property string settingsCard: card.title     // marker read by SettingsIndex consumers
+    property real flashAmount: 0
+    function flash() { flashAnim.restart() }
 
+    visible: !card.advanced || Ui.settingsAdvanced
     Layout.fillWidth: true
     implicitHeight: headerBar.height + (open ? cardBody.implicitHeight + 8 : 0)
     Rectangle { width: parent.width; height: 1; color: Theme.hairline }
@@ -34,9 +41,9 @@ Item {
             anchors.rightMargin: 4
             spacing: 6
             // Theme.signal is focus/selection only: card titles stay in text, so the selected chip is the one orange thing
-            CustomizerLabel { text: card.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { text: card.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerLabel { text: card.title; elide: Text.ElideRight; color: Theme.text; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
-            CustomizerLabel { visible: card.badge.length > 0; text: card.badge; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { visible: card.badge.length > 0; text: card.badge; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         }
         MouseArea {
             id: hm
@@ -45,6 +52,45 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: { headerBar.forceActiveFocus(Qt.MouseFocusReason); card.open = !card.open }
         }
+    }
+
+    // search-jump highlight
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        border.width: 1
+        border.color: Theme.signal
+        opacity: card.flashAmount
+        visible: card.flashAmount > 0.01
+        z: 40
+    }
+    NumberAnimation {
+        id: flashAnim
+        target: card; property: "flashAmount"
+        from: 1; to: 0
+        duration: Theme.animMs(1100)
+        easing.type: Easing.OutCubic
+    }
+
+    Component.onCompleted: {
+        let p = card.parent, tab = ""
+        while (p && !tab) {
+            if (p.settingsTab !== undefined) tab = p.settingsTab
+            p = p.parent
+        }
+        SettingsIndex.add({ tab: tab, card: card.title, label: card.title, kind: "card",
+                            keywords: card.title + " " + card.description, item: card, cardItem: card })
+        // toggles carry their own label; register them so "reduced motion" lands on the switch itself
+        function walk(item) {
+            for (let i = 0; i < item.children.length; i++) {
+                const c = item.children[i]
+                if (c && typeof c.label === "string" && c.label.length > 0 && c.checked !== undefined)
+                    SettingsIndex.add({ tab: tab, card: card.title, label: c.label, kind: "toggle",
+                                        keywords: card.title + " " + c.label, item: c, cardItem: card })
+                if (c && c.children) walk(c)
+            }
+        }
+        walk(card)
     }
 
     ColumnLayout {
