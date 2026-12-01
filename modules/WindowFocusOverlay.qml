@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -46,6 +47,8 @@ PanelWindow {
 
     // [{ addr, x, y, w, h, cls, focused }] in this screen's coordinates
     property var wins: []
+    // WF-06 / WF-17: where frames must not draw (floating windows above them, window sides past the screen edge)
+    readonly property var holes: WFR.frameHoles(wins, pad, width, height)
     readonly property var byAddr: { const m = {}; for (const w of wins) m[w.addr] = w; return m }
     // Hyprland's open special workspace (scratchpad) on this monitor by name, "" when closed (activespecialv2)
     property string specialName: ""
@@ -123,6 +126,24 @@ PanelWindow {
         opacity: win.settling ? 0 : 1
         // NumberAnimation, not OpacityAnimator: render-thread animators stall while this layer is unmapped (empty workspace)
         Behavior on opacity { NumberAnimation { duration: Theme.animMs(win.settling ? 60 : 140); easing.type: Easing.OutCubic } }
+        // masked only while there is a hole to cut (a floating window over a frame, or a window past the edge)
+        layer.enabled: win.holes.length > 0
+        layer.effect: MultiEffect { maskEnabled: true; maskInverted: true; maskSource: holeMask; maskThresholdMin: 0.5; maskSpreadAtMin: 0 }
+    }
+    Item {
+        id: holeMask
+        x: cutout.x; y: cutout.y; width: cutout.width; height: cutout.height
+        visible: false
+        layer.enabled: win.holes.length > 0
+        Repeater {
+            model: win.holes
+            Rectangle {
+                required property var modelData
+                x: modelData.x - cutout.x; y: modelData.y - cutout.y
+                width: modelData.w; height: modelData.h
+                color: "white"
+            }
+        }
     }
 
     Repeater {

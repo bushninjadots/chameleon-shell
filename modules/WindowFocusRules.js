@@ -91,3 +91,29 @@ function settleMs(eventName, animations) {
     var sp = Math.max(0.3, Math.min(2.0, Number(a.speed) || 1.0))
     return Math.max(1, Math.round(5 / sp)) * 100
 }
+
+// WF-06 / WF-17: rects (screen-local, like wins) the frame layer is masked with. A floating window that overlaps another
+// window's frame band is above it in Hyprland, so the frame must not draw over it; a window that runs past the screen
+// edge (scrolling layout) gets that side left open instead of a fake closed edge. Empty = no mask (zero cost).
+function frameHoles(wins, pad, screenW, screenH) {
+    var out = [], list = wins || [], edge = 4
+    for (var i = 0; i < list.length; i++) {
+        var f = list[i]
+        if (!f || !f.floating) continue
+        for (var j = 0; j < list.length; j++) {
+            var t = list[j]
+            if (!t || t === f || t.floating) continue
+            if (f.x < t.x + t.w + pad && f.x + f.w > t.x - pad && f.y < t.y + t.h + pad && f.y + f.h > t.y - pad) {
+                out.push({ x: f.x, y: f.y, w: f.w, h: f.h }); break
+            }
+        }
+    }
+    for (var k = 0; k < list.length; k++) {
+        var s = list[k]
+        if (!s) continue
+        var y0 = s.y - pad - 2, hh = s.h + 2 * pad + 4
+        if (s.x + s.w > screenW) out.push({ x: screenW - edge, y: y0, w: edge, h: hh })
+        if (s.x < 0) out.push({ x: 0, y: y0, w: edge, h: hh })
+    }
+    return out
+}
