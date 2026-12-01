@@ -84,3 +84,11 @@ Thin light borders (hairline, the outer double-bevel line) get a dark keyline 1 
 minimal-islands edge 2.30:1 → 4.47:1, glass-pills outer edge ≈2.3:1 → ≈3.9:1 (WCAG 1.4.11 asks 3:1); thin window focus
 frames gain the same dark edge. Accent/glow/stepped/brackets and the selected signal line are unchanged.
 Evidence: `two-tone-islands-light.png`, `two-tone-glass-light.png`, `two-tone-window-frame-light.png` (top = before).
+
+### WF-14 window groups themed (branch `fix/groupbar-theme`)
+`matugen/hypr-colors.lua` now sets `group.col.*` and `group.groupbar` (colours from theme roles, JetBrains Mono, on_surface
+text) instead of Hyprland's amber defaults (live: `66ffff00` / `66777700`, the fault hue). Verified: rendered hook-free and
+loaded in a nested Hyprland 0.57.2: every option reads back `set: true`. Applies at the next Matugen run (wallpaper change).
+Still open: with the Chameleon overlay drawing the focus ring, a *grouped* window keeps its group border (Hypr.qml would need to
+blank `group:col.border_active` alongside `general:col.active_border`; left alone while Hypr.qml has another agent's
+uncommitted edits).

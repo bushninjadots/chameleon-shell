@@ -25,7 +25,7 @@ const dir = mkdtempSync(join(tmpdir(), "cham-matugen-ink-"))
 let fails = 0
 try {
     mkdirSync(join(dir, "home"))
-    const out = join(dir, "chameleon.json"), kout = join(dir, "kitty.conf"), cfg = join(dir, "config.toml")
+    const out = join(dir, "chameleon.json"), kout = join(dir, "kitty.conf"), hout = join(dir, "hypr-colors.lua"), cfg = join(dir, "config.toml")
     writeFileSync(cfg, [
         "[config]", "reload_apps = false", "",
         "[config.custom_colors]",
@@ -34,6 +34,9 @@ try {
         "[templates.chameleon]",
         "input_path = " + JSON.stringify(join(root, "matugen/chameleon.json")),
         "output_path = " + JSON.stringify(out), "",
+        "[templates.hypr]",
+        "input_path = " + JSON.stringify(join(root, "matugen/hypr-colors.lua")),
+        "output_path = " + JSON.stringify(hout), "",
         "[templates.kitty]",
         "input_path = " + JSON.stringify(join(root, "matugen/kitty.conf")),
         "output_path = " + JSON.stringify(kout), ""].join("\n"))
@@ -46,6 +49,11 @@ try {
             const v = ratio(t[ink], t[bg])
             if (v < MIN) { fails++; console.log("FAIL " + seed + " " + ink + " " + t[ink] + " on " + bg + " " + t[bg] + ": " + v.toFixed(2) + ":1") }
         }
+        // WF-14: window groups use theme roles (Hyprland's default group colours are amber, the fault hue) and mono type
+        const hy = readFileSync(hout, "utf8")
+        for (const key of ["group", "groupbar", "border_active", "border_inactive", "text_color", "font_family"])
+            if (!new RegExp("\\b" + key + "\\b").test(hy)) { fails++; console.log("FAIL " + seed + " hypr-colors.lua lacks " + key) }
+        if (/66ffff00|66777700/i.test(hy)) { fails++; console.log("FAIL " + seed + " hypr-colors.lua keeps Hyprland's amber group default") }
         // kitty: ANSI green/yellow (and bright) are terminal text on the kitty background
         const k = {}
         for (const line of readFileSync(kout, "utf8").split("\n")) { const m = line.match(/^(\w+)\s+(#[0-9a-fA-F]{6})/); if (m) k[m[1]] = m[2] }
