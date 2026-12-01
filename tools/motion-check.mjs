@@ -8,7 +8,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const M = {}
 vm.runInNewContext(readFileSync(root + "components/MotionText.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus })", { M, Math, String, Number })
+    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection })", { M, Math, String, Number })
 let fails = 0
 const ok = (n, c, got) => { if (!c) { fails++; console.log("FAIL " + n + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 const zero = () => 0   // deterministic "random": always the first glyph
@@ -41,6 +41,17 @@ ok("busy shows a working mark in signal", s({ busy: true }).role === "signal" &&
 ok("ok result shows OK in nominal", s({ result: "ok", active: true }).text === "OK" && s({ result: "ok" }).role === "nominal")
 ok("fail result shows [!] FAIL in warning", s({ result: "fail" }).text === "[!] FAIL" && s({ result: "fail" }).role === "warning")
 ok("rest: LINKED / signal %", s({ active: true }).text === "LINKED" && s({}).text === "62%", [s({ active: true }), s({})])
+
+// R2 rolling digits: only changed digits roll; anything else (length change, letters) swaps instantly
+const p = M.rollPlan("10:59 AM", "11:00 AM")
+ok("changed digits roll, unchanged stay", p.map(c => c.roll ? 1 : 0).join("") === "01011000", p.map(c => c.roll ? 1 : 0).join(""))
+ok("plan carries the new characters", p.map(c => c.ch).join("") === "11:00 AM")
+ok("AM -> PM letters swap, no roll", !M.rollPlan("11:59 AM", "12:00 PM")[6].roll)
+ok("length change: nothing rolls", M.rollPlan("VOL 9%", "VOL 10%").every(c => !c.roll))
+ok("first value: nothing rolls", M.rollPlan("", "VOL 42%").every(c => !c.roll))
+ok("rightmost changed digit settles last (stagger grows to the right)", (() => { const q = M.rollPlan("VOL 19%", "VOL 20%"); return q[4].delay < q[5].delay })(), M.rollPlan("VOL 19%", "VOL 20%"))
+ok("direction: up when the number grows", M.rollDirection("VOL 19%", "VOL 20%") === 1 && M.rollDirection("VOL 20%", "VOL 19%") === -1)
+ok("direction: clock always counts up across midnight-style wraps", M.rollDirection("11:59", "12:00") === 1)
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)
