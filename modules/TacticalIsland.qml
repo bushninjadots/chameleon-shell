@@ -19,10 +19,10 @@ PopupWindow {
     required property var bar                                  // the DynamicBar window
     // island morph: the drawer and the clock's island are ONE outline (HerdrGeom.paths, like the Herdr drawer)
     readonly property var host: bar.drawerHost || null
-    readonly property bool morph: host !== null && host.kind !== "frameless" && !bar.isBottom
+    readonly property bool morph: host !== null && !bar.isBottom
     readonly property real gap: morph ? 0 : 6
     readonly property real panelW: 430
-    readonly property var st: morph ? Geom.style(host.kind, host.radius || 8, host.chamfer, host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
+    readonly property var st: morph ? Geom.style(host.kind === "frameless" ? "pill" : host.kind, host.radius || 8, host.chamfer, host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
     readonly property real margin: morph ? st.s + 2 : 0
     readonly property real topPad: morph ? st.s + st.hr + 3 : 0
     readonly property real dx1: {

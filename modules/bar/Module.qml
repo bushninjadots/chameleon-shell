@@ -45,7 +45,11 @@ Item {
             x1 = mid - half; x2 = mid + half
             const d = Number(n.depth) || 12
             T = b.isBottom ? b.height - (edgeGap + b.barH + d) : edgeGap + b.barH + d
-        } else if (kind === "island" || kind === "frameless") {
+        } else if (kind === "frameless") {
+            // frameless bars: the module's own pill well is the island; grow out of its edge, not the bar's
+            x1 = p.x; x2 = p.x + mod.width
+            T = b.isBottom ? p.y : p.y + mod.height
+        } else if (kind === "island") {
             x1 = p.x - 10; x2 = p.x + mod.width + 10
             for (let a = mod.parent, i = 0; a && i < 8; a = a.parent, i++) {
                 if (a.width >= mod.width + 8 && Math.abs(a.height - b.barH) <= 4) {

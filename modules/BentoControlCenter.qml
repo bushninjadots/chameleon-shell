@@ -27,9 +27,9 @@ PopupWindow {
     // island morph: away from the centre notch the slab and its opener island are ONE outline (the Herdr drawer's
     // HerdrGeom.paths: square where they meet, shoulders flaring into the island), not a panel on a connector
     readonly property var host: pop.bar.bentoHost || null
-    readonly property bool morph: !pop.centerAnchored && pop.host !== null && pop.host.kind !== "frameless"
+    readonly property bool morph: !pop.centerAnchored && pop.host !== null
     readonly property real gap: pop.centerAnchored ? 0 : pop.morph ? 0 : 6
-    readonly property var st: pop.morph ? Geom.style(pop.host.kind, pop.host.radius || 8, pop.host.chamfer, pop.host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
+    readonly property var st: pop.morph ? Geom.style(pop.host.kind === "frameless" ? "pill" : pop.host.kind, pop.host.radius || 8, pop.host.chamfer, pop.host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
     readonly property real margin: pop.morph ? pop.st.s + 2 : 0
     readonly property real topPad: pop.morph ? pop.st.s + pop.st.hr + 3 : 0
     readonly property real edgeMin: pop.morph && (pop.host.kind === "ruler" || pop.host.kind === "bezel" || pop.host.x1 <= 0) ? 0 : (pop.host ? pop.host.inset : 12)
