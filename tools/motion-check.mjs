@@ -8,7 +8,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const M = {}
 vm.runInNewContext(readFileSync(root + "components/MotionText.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection, lapDash })", { M, Math, String, Number })
+    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection, lapDash, revealCells })", { M, Math, String, Number })
 let fails = 0
 const ok = (n, c, got) => { if (!c) { fails++; console.log("FAIL " + n + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 const zero = () => 0   // deterministic "random": always the first glyph
@@ -59,6 +59,17 @@ ok("lap: one dash, gap fills the rest of the perimeter", d.pattern[0] === 12 && 
 ok("lap: travels one perimeter (in stroke units)", d.travel === 120, d)
 ok("lap: dash never longer than a quarter of the outline", M.lapDash(20, 10, 40, 1).pattern[0] <= 15, M.lapDash(20, 10, 40, 1))
 ok("lap: empty outline does nothing", M.lapDash(0, 0, 24, 2).travel === 0)
+
+// R4 pixel reveal: cells sweep away from the anchor edge, the panel's cut corners stay uncovered, the whole thing is short
+const rv = M.revealCells(160, 96, 16, 16, true, zero)
+ok("grid covers the panel", rv.cells.length > 0 && rv.cells.every(c => c.x >= 0 && c.y >= 0 && c.x < 160 && c.y < 96))
+ok("cut corners left uncovered", !rv.cells.some(c => c.x === 0 && c.y === 0) && !rv.cells.some(c => c.x === 144 && c.y === 80), rv.cells.slice(0, 3))
+ok("rows nearer the anchor edge go first (from top)", (() => { const a = rv.cells.find(c => c.y === 0), b = rv.cells.find(c => c.y === 80); return a.delay < b.delay })())
+const up = M.revealCells(160, 96, 16, 0, false, zero)
+ok("from bottom: bottom row first", up.cells.find(c => c.y === 80).delay < up.cells.find(c => c.y === 0).delay)
+ok("no cut: every cell present", up.cells.length === 60, up.cells.length)
+ok("whole reveal stays short (<= 360 ms) even for tall panels", M.revealCells(430, 900, 16, 8, true, Math.random).totalMs <= 360)
+ok("empty panel: nothing to do", M.revealCells(0, 0, 16, 0, true, zero).cells.length === 0)
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

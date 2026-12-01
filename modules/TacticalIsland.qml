@@ -31,7 +31,7 @@ PopupWindow {
     }
 
     // cava is held by the SpectrumVis below (spectrumUsers refcount, only while it is visible)
-    Component.onCompleted: { SystemStats.users++; BrightnessService.users++ }
+    Component.onCompleted: { SystemStats.users++; BrightnessService.users++; Qt.callLater(reveal.play) }
     Component.onDestruction: { SystemStats.users--; BrightnessService.users = Math.max(0, BrightnessService.users - 1) }
 
     // ── data ──
@@ -205,4 +205,7 @@ PopupWindow {
             }
         }
     }
+
+    // the drawer materialises as a dot-matrix sweep from the bar edge (inspiration R4)
+    PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: 8; fromTop: true }
 }

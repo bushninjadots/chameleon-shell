@@ -69,3 +69,23 @@ function lapDash(w, h, seg, stroke) {
     var dash = Math.min(seg, per / 4)
     return { pattern: [dash / s, (per - dash) / s], travel: per / s }
 }
+
+// R4: a dot-matrix cover over a popup that dissolves row by row from the edge it opened from. Cells inside a cut
+// corner (radius or chamfer, `cut` px) are left out so the cover never shows square corners. rnd() adds a little
+// per-cell jitter so the sweep reads as pixels, not a wipe. totalMs = when the last cell is gone.
+function revealCells(w, h, cell, cut, fromTop, rnd) {
+    var cols = Math.ceil(Math.max(0, w) / cell), rows = Math.ceil(Math.max(0, h) / cell), out = []
+    if (!cols || !rows) return { cells: out, totalMs: 0 }
+    var step = Math.min(18, 220 / rows), fade = 90, jit = 30, maxDelay = 0
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+        var x = c * cell, y = r * cell, x2 = Math.min(w, x + cell), y2 = Math.min(h, y + cell)
+        // inside a corner zone: the cell's outer corner is closer to the panel corner than the cut
+        var dx = Math.min(x, w - x2), dy = Math.min(y, h - y2)
+        if (cut > 0 && dx < cut && dy < cut && dx + dy < cut) continue
+        var fromEdge = fromTop ? r : rows - 1 - r
+        var d = Math.round(fromEdge * step + rnd() * jit)
+        if (d > maxDelay) maxDelay = d
+        out.push({ x: x, y: y, w: x2 - x, h: y2 - y, delay: d })
+    }
+    return { cells: out, totalMs: maxDelay + fade }
+}
