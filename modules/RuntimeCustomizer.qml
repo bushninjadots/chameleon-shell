@@ -228,12 +228,13 @@ Scope {
                     Layout.fillWidth: true; spacing: 5
                     ColumnLayout {
                         id: titleCol
-                        Layout.fillWidth: true; spacing: 1
+                        Layout.fillWidth: true; Layout.minimumWidth: 40; spacing: 1   // the subtitle elides; the chips keep their width
                         CustomizerLabel { text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
                         CustomizerLabel {
                             text: (root.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
                                   + (root.changedCount > 0 ? " · " + root.changedCount + " CHANGED" : "")
                             color: Theme.muted; font.pixelSize: Theme.sizeRead
+                            Layout.fillWidth: true; elide: Text.ElideRight   // "· 19 CHANGED" pushed the header (and every row under it) off the panel
                         }
 
                         // drag the whole panel by its header (the chassis moves inside a fixed full-screen layer)
