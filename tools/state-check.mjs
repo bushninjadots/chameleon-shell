@@ -39,12 +39,12 @@ const layout = {
             center: null,
             right: ["settings", "volume"],
             notches: [null, { modules: ["expander"] }],
-            unused: ["settings", "sysstatus", "expander", "volume"]
+            unused: ["settings", "barcode", "expander", "volume"]
         }
     }
 };
 eq(H.normalizeLayout(layout), true);
-eq(layout.bars.top.unused, ["sysstatus"]);
+eq(layout.bars.top.unused, ["barcode"]);
 
 // retired media is stripped from sections, bays and overrides
 const mediaLayout = {
@@ -56,6 +56,19 @@ eq(mediaLayout.bars.top.left, ["clock"]);
 eq(mediaLayout.bars.top.right, []);
 eq(mediaLayout.bars.top.notches[0].modules, ["expander"]);
 eq(mediaLayout.moduleOverrides, { "top.right.clock": { modules: [] } });
+
+// retired telemetry modules (CPU/MEM meters, CPU/MEM chip, SYS.STATUS) vanish from saved layouts and presets
+const telem = {
+    bars: { bottom: { left: ["cpumeter", "memmeter"], center: ["sysstatus"], right: ["notifications"], unused: ["cpumem", "net"],
+                      notches: [{ modules: ["cpumem", "clock"] }] } },
+    moduleOverrides: { "bottom.left.cpumeter": { split: true }, "bottom.right.notifications": { modules: ["sysstatus"] } }
+};
+eq(H.normalizeLayout(telem), true);
+eq(telem.bars.bottom.left, []);
+eq(telem.bars.bottom.center, []);
+eq(telem.bars.bottom.unused, ["net"]);
+eq(telem.bars.bottom.notches[0].modules, ["clock"]);
+eq(telem.moduleOverrides, { "bottom.right.notifications": { modules: [] } });
 
 // retired geometry key
 const geometry = { global: { cornerRadius: 8 }, cornerArc: { enabled: true } };

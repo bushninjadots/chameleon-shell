@@ -233,7 +233,7 @@ Singleton {
         const dst = (b[sec] || []).slice(); dst.push(key); b[sec] = dst
         const mk = bid + "." + sec + "." + key
         const mo = L.moduleOverrides || (L.moduleOverrides = {})
-        mo[mk] = { modules: ["tray", "cpumeter", "memmeter"], trigger: "hover+click", direction: sec === "left" ? "right" : "left",
+        mo[mk] = { modules: ["tray"], trigger: "hover+click", direction: sec === "left" ? "right" : "left",
                    openDelayMs: 80, closeDelayMs: 550, glyph: "chevrons", customLabel: "AUX", showCount: true,
                    panelStyle: "inherit", peekOnEvents: [], peekHoldMs: 2600 }
         layout = L; scheduleSave("layout")

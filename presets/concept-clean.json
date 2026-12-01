@@ -72,9 +72,7 @@
         "gapsOut": 6,
         "exclusiveZone": true,
         "left": [],
-        "center": [
-          "sysstatus"
-        ],
+        "center": [],
         "right": []
       }
     },

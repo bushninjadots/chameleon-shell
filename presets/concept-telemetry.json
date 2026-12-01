@@ -34,7 +34,7 @@
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
-        "conceptStyle": "telemetry",
+        "conceptStyle": "clean",
         "notches": [
           {
             "edge": "bottom",
@@ -51,10 +51,8 @@
           "herdr"
         ],
         "center": [
-          "cpumeter",
           "bento",
-          "clock",
-          "memmeter"
+          "clock"
         ],
         "right": [
           "tray",
@@ -72,12 +70,8 @@
         "height": 26,
         "gapsOut": 0,
         "exclusiveZone": true,
-        "left": [
-          "sysstatus"
-        ],
-        "center": [
-          "cpumem"
-        ],
+        "left": [],
+        "center": [],
         "right": [
           "barcode"
         ]

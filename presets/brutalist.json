@@ -46,15 +46,13 @@
         "exclusiveZone": true,
         "notches": [],
         "left": [
-          "workspaces",
-          "sysstatus"
+          "workspaces"
         ],
         "center": [
           "bento",
           "clock"
         ],
         "right": [
-          "cpumem",
           "net",
           "volume",
           "settings"

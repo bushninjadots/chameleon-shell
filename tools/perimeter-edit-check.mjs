@@ -66,7 +66,7 @@ ok(PDrag.hitTarget(960, 38, 1920, 1080, barRects, "DP-1").kind === "notch", "hit
 let layout = {
     bars: {
         top: { enabled: true, edge: "top", shape: "notch", notches: [{ edge: "bottom", pos: 0.5, width: 300, depth: 14, slope: 18 }], left: ["workspaces"], center: ["clock"], right: ["net"] },
-        bottom: { enabled: true, edge: "bottom", mode: "off", left: ["sysstatus"], center: ["visualizer"], right: ["barcode"] }
+        bottom: { enabled: true, edge: "bottom", mode: "off", left: ["clock"], center: ["visualizer"], right: ["barcode"] }
     },
     corners: { tl: [], tr: [], bl: [], br: [] },
     moduleOverrides: { "top.right.net": { accent: "nominal" } }

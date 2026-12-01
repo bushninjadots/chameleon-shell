@@ -48,8 +48,8 @@ Scope {
 
         readonly property var registry: ({
             workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
-            volume: "bar/VolumeModule.qml", sysstatus: "bar/SysStatusModule.qml", cpumem: "bar/CpuMemModule.qml",
-            settings: "bar/SettingsModule.qml", cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
+            volume: "bar/VolumeModule.qml",
+            settings: "bar/SettingsModule.qml",
             audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml", visualizer: "bar/VisualizerModule.qml",
             notifications: "bar/NotificationsModule.qml", tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml",
             herdr: "bar/HerdrModule.qml", updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml",

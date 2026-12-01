@@ -173,7 +173,6 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("dock divider stripes are not signal", !/variant: "signal"; intensity/.test(src("modules/DynamicBar.qml")))
     ok("tactical connector is not signal", !/height: pop\.gap; color: Theme\.signal/.test(src("modules/TacticalIsland.qml")))
     ok("Bento connector is not signal", !/color: Theme\.signal/.test(src("modules/BentoControlCenter.qml")))
-    ok("CPU/MEM meters at rest are not signal", ["CpuMeterModule", "MemMeterModule"].every(m => !/: Theme\.signal/.test(src("modules/bar/" + m + ".qml"))))
     ok("decor stripes exist for HazardBar", /variant === "decor"/.test(src("components/HazardBar.qml")))
 }
 
@@ -221,6 +220,15 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("rim: floating bar → thin rim", BG.rimFor("floating", true, 32, 20) === 4)
     ok("Hypr uses per-axis spacing", /bezelEdges\.gapY/.test(src("services/Hypr.qml")) && /bezelEdges\.gapX/.test(src("services/Hypr.qml")))
     ok("SYS.CFG has height and both spacing sliders", /bezel\.height/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapX/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapY/.test(src("modules/customizer/FramesTab.qml")))
+}
+
+// no telemetry readouts: CPU/MEM meters, the CPU/MEM chip and SYS.STATUS are gone from the bar, catalog and defaults
+{
+    let gone = true
+    for (const f of ["modules/bar/CpuMeterModule.qml", "modules/bar/MemMeterModule.qml", "modules/bar/CpuMemModule.qml", "modules/bar/SysStatusModule.qml"]) { try { src(f); gone = false } catch (e) {} }
+    ok("telemetry modules deleted", gone)
+    ok("no telemetry keys in the bar registry, catalog or default layout", !/cpumeter|memmeter|cpumem|sysstatus/.test(src("modules/DynamicBar.qml") + src("modules/SideRailBar.qml") + src("modules/CornerDock.qml") + src("modules/bar/ModuleCatalog.js") + src("services/state/LayoutState.qml") + src("services/ShellState.qml")))
+    ok("dock draws no decorative stripes", !/HazardBar/.test(src("modules/DynamicBar.qml")))
 }
 
 // no HUD: desktop widgets (HudFramesLayer, modules/hud) and MAX-HUD perimeter rails are gone from the shell

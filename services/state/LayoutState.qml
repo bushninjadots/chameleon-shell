@@ -18,7 +18,7 @@ QtObject {
                 left: ["workspaces"],
                 center: ["bento", "clock"],
                 right: ["net", "volume"],
-                unused: ["sysstatus", "cpumem", "settings"],
+                unused: ["settings"],
                 reveal: {
                     mode: "all",             // all | center | left | right | center-left | center-right | edges
                     trigger: "pinned",       // pinned | module | edge
@@ -54,9 +54,9 @@ QtObject {
                 notches: [
                     { edge: "top", pos: 0.5, width: 260, depth: 12, slope: 12, radius: 0 }
                 ],
-                left: ["sysstatus"],
+                left: [],
                 center: ["visualizer"],
-                right: ["cpumeter", "memmeter", "barcode"],
+                right: ["barcode"],
                 reveal: {
                     mode: "all",
                     trigger: "pinned",

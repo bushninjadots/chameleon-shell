@@ -383,9 +383,8 @@ PanelWindow {
 
     readonly property var registry: ({
         workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
-        volume: "bar/VolumeModule.qml", sysstatus: "bar/SysStatusModule.qml", cpumem: "bar/CpuMemModule.qml",
+        volume: "bar/VolumeModule.qml",
         settings: "bar/SettingsModule.qml",
-        cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
         audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
         visualizer: "bar/VisualizerModule.qml",
         notifications: "bar/NotificationsModule.qml",
@@ -520,14 +519,6 @@ PanelWindow {
             }
         }
 
-        // Optional tactical HazardBar divider accents in bottom dock mode
-        HazardBar {
-            parent: singleBody
-            visible: win.isBottom && win.barMode === "dock" && singleBox.width > 420
-            x: secL.x + secL.width + 10
-            anchors.verticalCenter: secL.verticalCenter
-            width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "decor"; intensity: 0.7
-        }
 
         // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)
         Repeater {

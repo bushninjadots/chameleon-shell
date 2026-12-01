@@ -139,12 +139,8 @@ ShellRoot {
                     }
                 }
                 WorkspacesModule { id: wsMod; bar: stubBar; moduleKey: "top.left.workspaces"; anchors.verticalCenter: parent.verticalCenter }
-                SysStatusModule { id: sysMod; bar: stubBar; moduleKey: "top.left.sysstatus"; anchors.verticalCenter: parent.verticalCenter }
                 BentoModule { id: bentoMod; bar: stubBar; moduleKey: "top.center.bento"; density: "full"; anchors.verticalCenter: parent.verticalCenter }
                 ClockModule { id: clockMod; bar: stubBar; moduleKey: "top.center.clock"; anchors.verticalCenter: parent.verticalCenter }
-                CpuMemModule { id: cmMod; bar: stubBar; moduleKey: "top.right.cpumem"; anchors.verticalCenter: parent.verticalCenter }
-                CpuMeterModule { id: cpuMMod; bar: stubBar; moduleKey: "top.right.cpumeter"; anchors.verticalCenter: parent.verticalCenter }
-                MemMeterModule { id: memMMod; bar: stubBar; moduleKey: "top.right.memmeter"; anchors.verticalCenter: parent.verticalCenter }
                 NetModule { id: netMod; bar: stubBar; moduleKey: "top.right.net"; density: "full"; anchors.verticalCenter: parent.verticalCenter }
                 VolumeModule { id: volMod; bar: stubBar; moduleKey: "top.right.volume"; anchors.verticalCenter: parent.verticalCenter }
                 NotificationsModule { id: ntfMod; bar: stubBar; moduleKey: "top.right.notifications"; anchors.verticalCenter: parent.verticalCenter }
@@ -164,10 +160,6 @@ ShellRoot {
                 if (netMod.implicitHeight !== 24) { root.fail("net height=" + netMod.implicitHeight); return }
                 if (volMod.implicitHeight !== 24) { root.fail("vol height=" + volMod.implicitHeight); return }
                 if (ntfMod.implicitHeight !== 24) { root.fail("ntf height=" + ntfMod.implicitHeight); return }
-                if (sysMod.implicitHeight !== 24) { root.fail("sys height=" + sysMod.implicitHeight); return }
-                if (cmMod.implicitHeight !== 24) { root.fail("cpumem height=" + cmMod.implicitHeight); return }
-                if (cpuMMod.implicitHeight !== 24) { root.fail("cpumeter height=" + cpuMMod.implicitHeight); return }
-                if (memMMod.implicitHeight !== 24) { root.fail("memmeter height=" + memMMod.implicitHeight); return }
                 if (trayMod.implicitHeight !== 24) { root.fail("tray height=" + trayMod.implicitHeight); return }
                 if (visMod.implicitHeight !== 24) { root.fail("vis height=" + visMod.implicitHeight); return }
                 if (cfgMod.implicitWidth !== 24 || cfgMod.implicitHeight !== 24) { root.fail("cfg size=" + cfgMod.implicitWidth + "x" + cfgMod.implicitHeight); return }
