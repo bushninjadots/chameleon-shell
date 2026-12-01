@@ -233,7 +233,11 @@ PanelWindow {
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     function openBento(view) { bentoView = BentoLogic.normalizeView(view) || "home" }
-    function toggleBento(view) { bentoView = BentoLogic.toggleView(bentoView, view) }
+    function toggleBento(view) {
+        const next = BentoLogic.toggleView(bentoView, view)
+        if (next === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
+        else bentoView = next
+    }
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
         const hadDrawer = drawerOpen

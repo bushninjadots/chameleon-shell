@@ -77,6 +77,7 @@
           "sysstatus"
         ],
         "center": [
+          "bento",
           "clock",
           "visualizer"
         ],
@@ -85,8 +86,7 @@
           "net",
           "barcode",
           "audiometer",
-          "settings",
-          "bento"
+          "settings"
         ],
         "unused": []
       },
@@ -112,7 +112,13 @@
         ]
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   },
   "theme": {},
   "hud": {

@@ -1,0 +1,166 @@
+.pragma library
+
+// ControlCenterLayout — pure layout normalization, drag-drop card moves, responsive slab sizing,
+// Monday-first month calendar grid, and note sorting for the 3-Bay Cockpit Slab.
+// Tested by tools/control-center-check.mjs.
+
+var ALL_CARDS = ["profile", "calendar", "media", "notes", "controls", "telemetry"]
+var DEFAULT_BAYS = [["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]]
+var CARD_META = {
+    profile:   { title: "IDENTITY",  short: "PROFILE" },
+    calendar:  { title: "SCHEDULE",  short: "CALENDAR" },
+    media:     { title: "MEDIA",     short: "MEDIA" },
+    notes:     { title: "NOTES",     short: "NOTES" },
+    controls:  { title: "CONTROLS",  short: "CONTROLS" },
+    telemetry: { title: "TELEMETRY", short: "TELEMETRY" }
+}
+
+function defaultBayOf(cardId) {
+    for (var b = 0; b < DEFAULT_BAYS.length; b++) {
+        if (DEFAULT_BAYS[b].indexOf(cardId) >= 0) return b
+    }
+    return 0
+}
+
+function normalizeLayout(rawBays, rawHidden) {
+    var seen = {}
+    var bays = [[], [], []]
+    if (Array.isArray(rawBays)) {
+        for (var b = 0; b < 3; b++) {
+            var src = Array.isArray(rawBays[b]) ? rawBays[b] : []
+            for (var i = 0; i < src.length; i++) {
+                var id = String(src[i] || "")
+                if (ALL_CARDS.indexOf(id) >= 0 && !seen[id]) {
+                    bays[b].push(id)
+                    seen[id] = true
+                }
+            }
+        }
+    }
+    var hidden = []
+    if (Array.isArray(rawHidden)) {
+        for (var h = 0; h < rawHidden.length; h++) {
+            var hid = String(rawHidden[h] || "")
+            if (ALL_CARDS.indexOf(hid) >= 0 && !seen[hid]) {
+                hidden.push(hid)
+                seen[hid] = true
+            }
+        }
+    }
+    for (var k = 0; k < ALL_CARDS.length; k++) {
+        var cid = ALL_CARDS[k]
+        if (!seen[cid]) {
+            bays[defaultBayOf(cid)].push(cid)
+            seen[cid] = true
+        }
+    }
+    return { bays: bays, hidden: hidden }
+}
+
+function cloneState(bays, hidden) {
+    var norm = normalizeLayout(bays, hidden)
+    return {
+        bays: [norm.bays[0].slice(), norm.bays[1].slice(), norm.bays[2].slice()],
+        hidden: norm.hidden.slice()
+    }
+}
+
+function moveCard(bays, hidden, cardId, targetBay, targetIndex) {
+    if (ALL_CARDS.indexOf(cardId) < 0) return cloneState(bays, hidden)
+    var st = cloneState(bays, hidden)
+    var tb = Math.max(0, Math.min(2, Math.round(Number(targetBay) || 0)))
+    var origBay = -1
+    var origIdx = -1
+    for (var b = 0; b < 3; b++) {
+        var idx = st.bays[b].indexOf(cardId)
+        if (idx >= 0) { origBay = b; origIdx = idx; st.bays[b].splice(idx, 1) }
+    }
+    var hi = st.hidden.indexOf(cardId)
+    if (hi >= 0) st.hidden.splice(hi, 1)
+    var ti = Number(targetIndex)
+    if (!Number.isFinite(ti)) ti = st.bays[tb].length
+    if (origBay === tb && origIdx >= 0 && origIdx < ti) ti = ti - 1
+    ti = Math.max(0, Math.min(st.bays[tb].length, Math.round(ti)))
+    st.bays[tb].splice(ti, 0, cardId)
+    return st
+}
+
+function moveCardByDelta(bays, hidden, cardId, dBay, dSlot) {
+    var st = cloneState(bays, hidden)
+    var curBay = -1
+    var curIdx = -1
+    for (var b = 0; b < 3; b++) {
+        var idx = st.bays[b].indexOf(cardId)
+        if (idx >= 0) { curBay = b; curIdx = idx; break }
+    }
+    if (curBay < 0) return st
+    var nb = Math.max(0, Math.min(2, curBay + (Number(dBay) || 0)))
+    if (nb !== curBay) {
+        return moveCard(st.bays, st.hidden, cardId, nb, Math.min(curIdx, st.bays[nb].length))
+    }
+    var ni = Math.max(0, Math.min(st.bays[curBay].length - 1, curIdx + (Number(dSlot) || 0)))
+    if (ni === curIdx) return st
+    st.bays[curBay].splice(curIdx, 1)
+    st.bays[curBay].splice(ni, 0, cardId)
+    return st
+}
+
+function hideCard(bays, hidden, cardId) {
+    if (ALL_CARDS.indexOf(cardId) < 0) return cloneState(bays, hidden)
+    var st = cloneState(bays, hidden)
+    for (var b = 0; b < 3; b++) {
+        var idx = st.bays[b].indexOf(cardId)
+        if (idx >= 0) st.bays[b].splice(idx, 1)
+    }
+    if (st.hidden.indexOf(cardId) < 0) st.hidden.push(cardId)
+    return st
+}
+
+function showCard(bays, hidden, cardId, targetBay) {
+    var tb = targetBay !== undefined ? targetBay : defaultBayOf(cardId)
+    return moveCard(bays, hidden, cardId, tb, 99)
+}
+
+function findCardBay(bays, cardId) {
+    if (!Array.isArray(bays)) return 2
+    for (var b = 0; b < 3; b++) {
+        if (Array.isArray(bays[b]) && bays[b].indexOf(cardId) >= 0) return b
+    }
+    return 2
+}
+
+function clampSlabWidth(barWidth) {
+    var w = Math.max(430, Number(barWidth) || 0)
+    var twoCol = w < 920
+    var cap = twoCol ? 600 : 820
+    return { twoCol: twoCol, panelW: Math.min(cap, Math.max(430, Math.round(w - 24))) }
+}
+
+function monthGrid(year, monthIndex, todayDate) {
+    var y = Number(year)
+    var m = Number(monthIndex)
+    var first = new Date(y, m, 1, 12, 0, 0)
+    var lead = (first.getDay() + 6) % 7
+    var start = new Date(y, m, 1 - lead, 12, 0, 0)
+    var ty = todayDate ? todayDate.getFullYear() : -1
+    var tm = todayDate ? todayDate.getMonth() : -1
+    var td = todayDate ? todayDate.getDate() : -1
+    var cells = []
+    for (var i = 0; i < 42; i++) {
+        var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12, 0, 0)
+        cells.push({
+            day: d.getDate(),
+            inMonth: d.getMonth() === m && d.getFullYear() === y,
+            isToday: d.getFullYear() === ty && d.getMonth() === tm && d.getDate() === td
+        })
+    }
+    return cells
+}
+
+function sortNotes(notes) {
+    if (!Array.isArray(notes)) return []
+    return notes.slice().sort(function (a, b) {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
+        return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
+    })
+}

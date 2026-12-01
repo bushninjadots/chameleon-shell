@@ -50,14 +50,14 @@
           "workspaces"
         ],
         "center": [
+          "bento",
           "clock"
         ],
         "right": [
           "notifications",
           "net",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ],
         "unused": [
           "sysstatus",
@@ -66,7 +66,13 @@
         ]
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   },
   "theme": {},
   "hud": {

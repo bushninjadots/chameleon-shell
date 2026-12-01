@@ -8,7 +8,7 @@
       "chamferSize": 0,
       "chamferAngle": 45,
       "borderSize": 1,
-      "opacity": 1.0,
+      "opacity": 1,
       "density": "full",
       "blur": 16,
       "decals": false,
@@ -51,6 +51,7 @@
           "sysstatus"
         ],
         "center": [
+          "bento",
           "clock"
         ],
         "right": [
@@ -58,13 +59,18 @@
           "cpumem",
           "net",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ],
         "unused": []
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   },
   "theme": {},
   "hud": {

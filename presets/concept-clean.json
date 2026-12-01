@@ -42,14 +42,14 @@
         ],
         "left": [],
         "center": [
+          "bento",
           "clock"
         ],
         "right": [
           "tray",
           "net",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ]
       },
       "bottom": {
@@ -60,6 +60,12 @@
         "conceptStyle": "instrument-ruler"
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   }
 }
