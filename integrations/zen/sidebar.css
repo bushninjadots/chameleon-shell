@@ -1,0 +1,70 @@
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root:not([zen-little-window]) #navigator-toolbox {
+    --cham-tab-hover: color-mix(in srgb, var(--cham-primary-container) 22%, var(--cham-elevated));
+    --cham-tab-active: color-mix(in srgb, var(--cham-primary-container) 38%, var(--cham-surface));
+    --zen-sidebar-themed-icon-fill: var(--cham-text) !important;
+    background: var(--zen-themed-toolbar-bg) !important;
+  }
+
+  :root:not([zen-little-window]) #navigator-toolbox #zen-sidebar-top-buttons {
+    background: transparent !important;
+  }
+
+  #navigator-toolbox #tabbrowser-tabs[orient="vertical"] {
+    --tab-text-color: var(--cham-text) !important;
+    --tab-text-color-hover: var(--cham-text) !important;
+    --tab-text-color-selected: var(--cham-text) !important;
+  }
+
+  #navigator-toolbox #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab {
+    --tab-min-height: 32px !important;
+
+    & > .tab-stack > .tab-background {
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      border-radius: var(--cham-radius) !important;
+      box-shadow: none !important;
+    }
+
+    &:is([pinned], [zen-essential="true"]) > .tab-stack > .tab-background {
+      background: var(--cham-surface) !important;
+      border-color: var(--cham-hairline) !important;
+    }
+
+    &:hover > .tab-stack > .tab-background {
+      background: var(--cham-tab-hover) !important;
+    }
+
+    &:is([selected="true"], [visuallyselected="true"], [multiselected="true"]) > .tab-stack > .tab-background {
+      background: var(--cham-tab-active) !important;
+      border-color: var(--cham-border) !important;
+      border-block-end: 2px solid var(--cham-primary) !important;
+    }
+
+    &:focus-visible > .tab-stack > .tab-background {
+      outline: 1px solid var(--cham-primary) !important;
+      outline-offset: -1px;
+    }
+
+    /* Zen can paint a second plate and a blurred favicon over the selected tile. */
+    &[zen-essential="true"] > .tab-stack > .tab-background {
+      &::before, &::after {
+        content: none !important;
+      }
+    }
+
+    & > .tab-stack > .tab-content {
+      color: var(--cham-text) !important;
+      font-size: 13px !important;
+      opacity: 1 !important;
+    }
+
+    & .tab-icon-image {
+      filter: none !important;
+    }
+  }
+
+  #navigator-toolbox :is(#tabs-newtab-button, #vertical-tabs-newtab-button) {
+    color: var(--cham-text) !important;
+  }
+}

@@ -53,6 +53,15 @@ async function refreshPalette() {
   }
 }
 
+try {
+  const sidebarSheet = Services.io.newURI("./sidebar.css", null, Services.io.newURI(import.meta.url));
+  if (!styleSheets.sheetRegistered(sidebarSheet, styleSheets.USER_SHEET)) {
+    styleSheets.loadAndRegisterSheet(sidebarSheet, styleSheets.USER_SHEET);
+  }
+} catch (error) {
+  console.warn("Chameleon sidebar:", error);
+}
+
 void installStartPage().catch(error => console.warn("Chameleon start page:", error));
 void refreshPalette();
 setInterval(refreshPalette, 2000);
