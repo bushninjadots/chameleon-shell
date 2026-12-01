@@ -21,12 +21,8 @@
       "top": {}
     },
     "bezel": {
-      "enabled": true,
-      "mode": "cockpit",
-      "width": 14,
-      "innerChamfer": 14,
-      "vernierTicks": true,
-      "mergeBarsWithBezel": true
+      "enabled": false,
+      "mode": "off"
     },
     "windowFocus": {
       "mode": "clamps",
@@ -48,8 +44,9 @@
         "enabled": true,
         "edge": "top",
         "shape": "notch",
-        "height": 30,
-        "gapsOut": 8,
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 6,
         "islandGap": 8,
         "exclusiveZone": true,
         "notches": [
@@ -57,18 +54,6 @@
             "edge": "bottom",
             "pos": 0.5,
             "width": 300,
-            "depth": 16,
-            "slope": 16,
-            "radius": 0,
-            "modules": [
-              "cpumeter",
-              "memmeter"
-            ]
-          },
-          {
-            "edge": "bottom",
-            "pos": 0.82,
-            "width": 200,
             "depth": 12,
             "slope": 12,
             "radius": 0
@@ -76,18 +61,17 @@
         ],
         "left": [
           "workspaces",
-          "sysstatus"
+          "herdr"
         ],
         "center": [
           "bento",
-          "clock",
-          "visualizer"
+          "clock"
         ],
         "right": [
-          "notifications",
           "net",
           "barcode",
           "volume",
+          "notifications",
           "settings"
         ],
         "unused": []
@@ -95,9 +79,7 @@
     },
     "moduleOverrides": {
       "top.center.bento": {
-        "split": true,
-        "attach": "notch",
-        "chamferSize": 10
+        "density": "full"
       }
     }
   },

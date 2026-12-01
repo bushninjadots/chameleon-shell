@@ -22,8 +22,12 @@
     "bezel": {
       "enabled": true,
       "mode": "solid",
-      "width": 12,
-      "mergeBarsWithBezel": true
+      "width": 6,
+      "mergeBarsWithBezel": true,
+      "frameModes": {
+        "top": "fused",
+        "bottom": "fused"
+      }
     },
     "windowFocus": {
       "mode": "clamps",
@@ -45,27 +49,16 @@
         "enabled": true,
         "edge": "top",
         "shape": "notch",
-        "height": 30,
-        "gapsOut": 8,
+        "attach": "flush",
+        "height": 34,
+        "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
         "notches": [
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 300,
-            "depth": 16,
-            "slope": 16,
-            "radius": 0,
-            "modules": [
-              "cpumeter",
-              "memmeter"
-            ]
-          },
-          {
-            "edge": "bottom",
-            "pos": 0.82,
-            "width": 200,
+            "width": 316,
             "depth": 12,
             "slope": 12,
             "radius": 0
@@ -81,10 +74,9 @@
           "visualizer"
         ],
         "right": [
-          "notifications",
           "net",
           "barcode",
-          "audiometer",
+          "volume",
           "settings"
         ],
         "unused": []
@@ -94,30 +86,23 @@
         "edge": "bottom",
         "mode": "dock",
         "attach": "flush",
-        "height": 34,
+        "height": 28,
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
         "left": [
-          "sysstatus"
+          "cpumeter",
+          "memmeter"
         ],
         "center": [
-          "visualizer"
+          "sysstatus"
         ],
         "right": [
-          "cpumeter",
-          "memmeter",
-          "barcode"
+          "notifications"
         ]
       }
     },
-    "moduleOverrides": {
-      "top.center.bento": {
-        "split": true,
-        "attach": "notch",
-        "chamferSize": 10
-      }
-    }
+    "moduleOverrides": {}
   },
   "theme": {},
   "hud": {

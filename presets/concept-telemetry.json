@@ -18,57 +18,70 @@
       "unfocusedFrameMode": "none",
       "showFrameTab": false,
       "showFrameCoords": false
+    },
+    "bars": {
+      "top": {}
     }
   },
   "layout": {
     "bars": {
       "top": {
         "enabled": true,
+        "edge": "top",
         "shape": "notch",
-        "height": 24,
-        "gapsOut": 0,
         "attach": "flush",
+        "height": 32,
+        "gapsOut": 0,
+        "islandGap": 8,
         "exclusiveZone": true,
         "conceptStyle": "telemetry",
         "notches": [
           {
             "edge": "bottom",
             "pos": 0.5,
-            "width": 150,
-            "depth": 10,
-            "slope": 10,
-            "radius": 0
+            "width": 440,
+            "depth": 12,
+            "slope": 22,
+            "radius": 12
           }
         ],
         "left": [
-          "workspaces"
+          "workspaces",
+          "herdr"
         ],
         "center": [
+          "cpumeter",
           "bento",
-          "clock"
+          "clock",
+          "memmeter"
         ],
         "right": [
           "tray",
-          "cpumeter",
-          "memmeter",
+          "net",
           "volume",
           "settings"
-        ]
+        ],
+        "unused": []
       },
       "bottom": {
         "enabled": true,
-        "mode": "ruler",
+        "edge": "bottom",
+        "mode": "dock",
+        "attach": "flush",
         "height": 26,
+        "gapsOut": 0,
         "exclusiveZone": true,
-        "conceptStyle": "instrument-ruler"
+        "left": [
+          "sysstatus"
+        ],
+        "center": [
+          "cpumem"
+        ],
+        "right": [
+          "barcode"
+        ]
       }
     },
-    "moduleOverrides": {
-      "top.center.bento": {
-        "split": true,
-        "attach": "notch",
-        "chamferSize": 10
-      }
-    }
+    "moduleOverrides": {}
   }
 }
