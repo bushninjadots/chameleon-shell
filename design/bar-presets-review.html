@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chameleon Bar Presets — Visual Redesign Review (11 Presets · 4 Families)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ui-bg: #0b0c0e;
+    --ui-surface: #131519;
+    --ui-elevated: #1b1e24;
+    --ui-border: rgba(242, 242, 240, 0.14);
+    --ui-text: #f2f2f0;
+    --ui-text-2: rgba(242, 242, 240, 0.72);
+    --ui-muted: #8b9099;
+
+    /* Active Chameleon Shell tokens (updated live by Palette switcher) */
+    --chassis-base: #111214;
+    --chassis-glass: rgba(16, 18, 22, 0.80);
+    --chassis-surface: #1c1e22;
+    --chassis-elevated: #25282e;
+    --stroke-hairline: rgba(229, 229, 229, 0.22);
+    --stroke-strong: rgba(242, 242, 240, 0.42);
+    --text-primary: #f2f2f0;
+    --text-secondary: rgba(242, 242, 240, 0.70);
+    --text-muted: #8d929b;
+    --accent-signal: #ff4d29;
+    --accent-signal-ink: #111214;
+    --accent-nominal: #b8ff2c;
+    --accent-warning: #ffb800;
+
+    --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+  ::selection { background: var(--accent-signal); color: var(--accent-signal-ink); }
+  *:focus-visible { outline: 2px solid var(--accent-signal); outline-offset: 2px; }
+
+  html {
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    scrollbar-color: rgba(242, 242, 240, 0.25) var(--ui-bg);
+    scrollbar-width: thin;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 540px at 15% -10%, rgba(255, 77, 41, 0.07), transparent 60%),
+      radial-gradient(1000px 520px at 85% -15%, rgba(184, 255, 44, 0.05), transparent 58%),
+      var(--ui-bg);
+  }
+
+  /* ── Sticky Review Toolbar ─────────────────────────────────────────────── */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 24px;
+    background: rgba(11, 12, 14, 0.90);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .toolbar h1 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ui-text);
+    white-space: nowrap;
+  }
+
+  .toolbar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    gap: 2px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+  }
+
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ui-text-2);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 5px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  .seg-btn:hover { color: var(--ui-text); background: rgba(255, 255, 255, 0.06); }
+  .seg-btn[aria-pressed="true"] {
+    background: var(--accent-signal);
+    color: var(--accent-signal-ink);
+    font-weight: 700;
+  }
+
+  .toggle-btn {
+    appearance: none;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-text-2);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .toggle-btn:hover { color: var(--ui-text); border-color: var(--stroke-strong); }
+  .toggle-btn[aria-pressed="true"] {
+    background: var(--ui-elevated);
+    color: var(--ui-text);
+    border-color: var(--accent-nominal);
+  }
+
+  /* ── Main Canvas ───────────────────────────────────────────────────────── */
+  .page {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 22px 24px 64px;
+  }
+
+  .figma-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    margin-bottom: 22px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--ui-text-2);
+  }
+  .figma-notice strong { color: var(--ui-text); font-weight: 600; }
+
+  .family-section {
+    margin-bottom: 34px;
+  }
+  .family-section.is-hidden { display: none; }
+
+  .family-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .family-header h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ui-text);
+  }
+  .family-header p {
+    margin: 0;
+    font-size: 11px;
+    color: var(--ui-text-2);
+  }
+
+  /* ── Preset Artboard Container ─────────────────────────────────────────── */
+  .preset-block {
+    margin-bottom: 24px;
+  }
+  .preset-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+  }
+  .preset-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .preset-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-text);
+    letter-spacing: 0.02em;
+  }
+  .preset-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--ui-elevated);
+    color: var(--ui-text-2);
+    border: 1px solid var(--ui-border);
+  }
+  .preset-source {
+    font-size: 10.5px;
+    color: var(--ui-muted);
+  }
+
+  /* Responsive wrapper that scales the exact 1440px artboard cleanly */
+  .viewport-scale-wrap {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid var(--ui-border);
+    background: #08090b;
+  }
+
+  body.figma-mode .toolbar { display: none; }
+  body.figma-mode .figma-notice { display: none; }
+  body.figma-mode .page { max-width: none; width: 1488px; padding: 24px; }
+  body.figma-mode .viewport-scale-wrap { overflow: visible; width: 1442px; }
+  body.figma-mode .artboard { transform: none !important; margin-bottom: 0 !important; }
+
+  /* ── Exact 1440px Logical Desktop Strip ────────────────────────────────── */
+  .artboard {
+    position: relative;
+    width: 1440px;
+    height: 196px;
+    transform-origin: top left;
+    overflow: hidden;
+    user-select: none;
+  }
+  .artboard.has-bottom { height: 224px; }
+  .artboard.bento-open { height: 274px; }
+  .artboard.has-bottom.bento-open { height: 296px; }
+
+  /* Dark vs Light Atmospheric Wallpapers */
+  .artboard[data-wall="dark"] {
+    background:
+      radial-gradient(640px 280px at 78% 12%, rgba(255, 77, 41, 0.22), transparent 64%),
+      radial-gradient(760px 320px at 22% 85%, rgba(46, 108, 164, 0.24), transparent 66%),
+      linear-gradient(155deg, #0b1017 0%, #121b26 48%, #0e131b 100%);
+  }
+  .artboard[data-wall="dark"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(168deg, transparent 58%, rgba(255, 255, 255, 0.03) 58.2%, transparent 64%),
+      linear-gradient(194deg, transparent 52%, rgba(0, 0, 0, 0.34) 52.3%, rgba(0, 0, 0, 0.50) 100%);
+    pointer-events: none;
+  }
+
+  .artboard[data-wall="light"] {
+    background:
+      radial-gradient(620px 260px at 80% 18%, rgba(255, 132, 82, 0.24), transparent 62%),
+      radial-gradient(720px 280px at 20% 25%, rgba(92, 162, 224, 0.26), transparent 64%),
+      linear-gradient(160deg, #dde6ef 0%, #eaf0f5 52%, #cfdbe6 100%);
+  }
+  .artboard[data-wall="light"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(170deg, transparent 56%, rgba(255, 255, 255, 0.45) 56.2%, transparent 66%),
+      linear-gradient(193deg, transparent 58%, rgba(44, 68, 92, 0.10) 58.3%, rgba(44, 68, 92, 0.16) 100%);
+    pointer-events: none;
+  }
+
+  /* Subtle Hyprland focused window preview below bar so gaps & clearance show honestly */
+  .mock-window {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 56px;
+    bottom: 14px;
+    border-radius: 6px;
+    background: rgba(15, 17, 21, 0.72);
+    border: 1px solid rgba(229, 229, 229, 0.16);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .artboard[data-wall="light"] .mock-window {
+    background: rgba(19, 22, 27, 0.78);
+    border-color: rgba(18, 22, 28, 0.28);
+  }
+  .artboard.has-bottom .mock-window { bottom: 44px; }
+  .artboard.bento-open .mock-window { opacity: 0.42; }
+  .artboard[data-preset="hud-max"] .mock-window {
+    left: 34px; right: 34px; top: 70px; bottom: 52px;
+    border-color: rgba(255, 77, 41, 0.55);
+  }
+
+  .win-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: rgba(242, 242, 240, 0.65);
+  }
+  .win-code {
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: rgba(242, 242, 240, 0.56);
+  }
+  .win-code b { color: var(--accent-nominal); font-weight: 500; }
+  .win-code em { font-style: normal; color: var(--accent-signal); }
+
+  /* ── Shared Icon & Micro-Module Primitives (10-11px type, SVG icons) ───── */
+  .svg-ic {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    display: block;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mod-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .mod-pill.is-pill { border-radius: 999px; }
+  .mod-pill.is-sharp { border-radius: 0; }
+  .mod-pill.is-flat {
+    background: transparent;
+    border-color: transparent;
+    padding: 0 6px;
+  }
+
+  .bento-trigger {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--stroke-hairline);
+    background: var(--chassis-elevated);
+    color: var(--text-primary);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+  }
+  .bento-trigger:hover, .bento-trigger[aria-expanded="true"] {
+    border-color: var(--accent-signal);
+    color: var(--accent-signal);
+  }
+  .bento-trigger.is-pill { border-radius: 999px; }
+  .bento-trigger.is-sharp { border-radius: 0; }
+  .bento-trigger.is-minimal {
+    background: transparent;
+    border-color: transparent;
+    padding: 0 4px;
+  }
+
+  /* Workspaces styles */
+  .ws-row { display: inline-flex; align-items: center; gap: 5px; }
+  .ws-pill-morph {
+    height: 16px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 9px;
+    background: var(--accent-signal);
+    color: var(--accent-signal-ink);
+  }
+  .ws-dot-occ {
+    width: 16px; height: 16px; border-radius: 999px;
+    background: rgba(242, 242, 240, 0.16);
+    color: var(--text-primary);
+    font-size: 9.5px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ws-dot-empty {
+    width: 7px; height: 7px; border-radius: 999px;
+    background: rgba(242, 242, 240, 0.25);
+    margin: 0 3px;
+  }
+
+  .ws-square {
+    width: 24px; height: 22px;
+    border-radius: 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10.5px; font-weight: 600;
+    background: var(--chassis-surface);
+    border: 1px solid var(--stroke-hairline);
+    color: var(--text-secondary);
+    position: relative;
+  }
+  .ws-square.is-active {
+    background: var(--accent-signal);
+    border-color: var(--accent-signal);
+    color: var(--accent-signal-ink);
+    font-weight: 700;
+  }
+  .ws-square.is-occ::after {
+    content: "";
+    position: absolute;
+    bottom: 2px; left: 7px; right: 7px; height: 1.5px;
+    border-radius: 1px;
+    background: var(--text-primary);
+    opacity: 0.72;
+  }
+  .ws-square.is-sharp { border-radius: 0; }
+  .ws-square.is-inverted.is-active {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: #0b0c0e;
+  }
+
+  /* Compact Spectrum Bars */
+  .spec-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 13px;
+  }
+  .spec-bars i {
+    display: block;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--accent-nominal);
+  }
+  .spec-bars i.hot { background: var(--accent-signal); }
+
+  /* Segmented Meters (12 segments crisp) */
+  .seg-meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+  .seg-meter .lbl { font-weight: 600; letter-spacing: 0.04em; color: var(--text-muted); }
+  .seg-meter .val { font-weight: 600; color: var(--text-primary); min-width: 24px; text-align: right; }
+  .seg-blocks { display: inline-flex; gap: 1.5px; height: 10px; align-items: center; }
+  .seg-blocks span {
+    width: 4px; height: 10px;
+    background: var(--chassis-elevated);
+    border-radius: 1px;
+  }
+  .seg-blocks span.on { background: var(--accent-signal); }
+  .seg-blocks span.nom { background: var(--accent-nominal); }
+  .seg-blocks.sharp span { border-radius: 0; }
+
+  /* Status dot */
+  .dot-nom {
+    width: 6px; height: 6px; border-radius: 999px;
+    background: var(--accent-nominal);
+    box-shadow: 0 0 0 2px rgba(184, 255, 44, 0.16);
+    flex: none;
+  }
+  .dot-sig {
+    width: 6px; height: 6px; border-radius: 999px;
+    background: var(--accent-signal);
+    flex: none;
+  }
+
+  /* Clock readout */
+  .clock-txt {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+  }
+  .date-txt {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  /* Barcode & Hazard Decals */
+  .barcode {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5px;
+    height: 14px;
+    opacity: 0.85;
+  }
+  .barcode i { display: block; height: 14px; background: var(--text-primary); }
+  .barcode i.sig { background: var(--accent-signal); }
+
+  .hazard-chip {
+    display: inline-block;
+    width: 34px;
+    height: 10px;
+    border-radius: 1px;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent-signal),
+      var(--accent-signal) 3px,
+      transparent 3px,
+      transparent 6px
+    );
+    opacity: 0.88;
+  }
+
+  /* ── Top Bar Containers ────────────────────────────────────────────────── */
+  .bar-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 4;
+  }
+
+  /* Family 1: Floating Islands / Pills */
+  .islands-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    margin-top: 8px;
+  }
+  .island {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    color: var(--text-primary);
+    border: 1px solid var(--stroke-hairline);
+    position: relative;
+  }
+  .island.glass-pill {
+    height: 36px;
+    border-radius: 999px;
+    background: var(--chassis-glass);
+    backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+  .island.rounded-card {
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(20, 22, 27, 0.90);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.24);
+  }
+  .island.minimal-card {
+    height: 32px;
+    border-radius: 7px;
+    background: var(--chassis-base);
+    padding: 0 10px;
+  }
+
+  /* Family 2 & 4: Full-Width SVG Notched / Chamfered Chassis */
+  .svg-bar-host {
+    position: relative;
+    width: 1440px;
+  }
+  .svg-bar-host.inset-6 {
+    width: 1424px;
+    margin: 6px 8px 0;
+  }
+  .svg-bar-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    pointer-events: none;
+    display: block;
+  }
+  .bar-overlay-row {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 14px;
+  }
+  .zone-l { display: flex; align-items: center; gap: 10px; justify-self: start; }
+  .zone-c { display: flex; align-items: center; gap: 8px; justify-self: center; }
+  .zone-r { display: flex; align-items: center; gap: 10px; justify-self: end; }
+
+  /* Center Notch content drop alignment */
+  .notch-pocket {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 16px;
+    height: 36px;
+    margin-top: 2px;
+  }
+
+  /* Family 2 Whisper Minimal frameless pills (high contrast on light/dark wall) */
+  .whisper-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    padding: 0 12px;
+  }
+  .whisper-scrim {
+    margin-top: 7px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(17, 18, 20, 0.68);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f2f2f0;
+  }
+  .artboard[data-wall="light"] .whisper-scrim {
+    background: rgba(17, 18, 20, 0.86);
+    border-color: rgba(17, 18, 20, 0.22);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  }
+  .whisper-notch-wrap {
+    position: relative;
+    width: 244px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Family 3 Brutalist & Monochrome Wireframe */
+  .brutalist-slab {
+    width: 100%;
+    height: 32px;
+    background: #0c0d0f;
+    border-bottom: 1px solid var(--stroke-strong);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+  }
+  .brut-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-right: 1px solid var(--stroke-hairline);
+    font-size: 10.5px;
+    color: var(--text-primary);
+  }
+  .brut-cell.r-div { border-right: 0; border-left: 1px solid var(--stroke-hairline); }
+
+  /* Right NET Bracket Bay on cyber-cockpit */
+  .net-bracket-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px;
+    background: rgba(255, 77, 41, 0.08);
+  }
+  .net-bracket-box::before,
+  .net-bracket-box::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; width: 6px;
+    border-top: 1.5px solid var(--accent-signal);
+    border-bottom: 1.5px solid var(--accent-signal);
+  }
+  .net-bracket-box::before { left: 0; border-left: 1.5px solid var(--accent-signal); }
+  .net-bracket-box::after { right: 0; border-right: 1.5px solid var(--accent-signal); }
+
+  /* ── Bottom Bars / Rulers / Unibody Bezel ──────────────────────────────── */
+  .bottom-ruler {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 10px;
+  }
+  .bottom-capsule-dock {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    height: 24px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--chassis-glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--stroke-hairline);
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    z-index: 4;
+  }
+  .horizon-line {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: rgba(255, 77, 41, 0.45);
+    z-index: 4;
+  }
+  .horizon-pill {
+    position: absolute;
+    left: 50%; bottom: 2px; transform: translateX(-50%);
+    height: 18px; padding: 0 10px;
+    background: #111214;
+    border: 1px solid var(--stroke-hairline);
+    border-radius: 4px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 9.5px; color: var(--text-primary);
+    z-index: 5;
+  }
+
+  /* Full Unibody Bezel (hud-max) */
+  .unibody-bezel {
+    position: absolute;
+    inset: 0;
+    border: 6px solid var(--chassis-base);
+    box-shadow: inset 0 0 0 1px var(--stroke-hairline);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* ── Interactive Bento Anchor Preview ──────────────────────────────────── */
+  .bento-preview {
+    display: none;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 780px;
+    padding: 10px 14px;
+    background: rgba(17, 18, 20, 0.94);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--stroke-strong);
+    border-top: 2px solid var(--accent-signal);
+    border-radius: 0 0 8px 8px;
+    z-index: 8;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48);
+  }
+  .artboard.bento-open .bento-preview { display: block; }
+  .bento-preview-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: var(--text-primary); font-weight: 600;
+    padding-bottom: 7px; margin-bottom: 8px;
+    border-bottom: 1px solid var(--stroke-hairline);
+  }
+  .bento-preview-bays {
+    display: grid;
+    grid-template-columns: 1fr 1.12fr 1.05fr;
+    gap: 10px;
+  }
+  .bento-bay-stub {
+    padding: 7px 9px;
+    background: var(--chassis-surface);
+    border: 1px solid var(--stroke-hairline);
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+  .bento-bay-stub strong { display: block; color: var(--text-primary); margin-bottom: 2px; }
+
+  /* ── Spec Strip under each Preset ──────────────────────────────────────── */
+  .spec-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    padding: 8px 12px;
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-border);
+    font-size: 10.5px;
+    color: var(--ui-text-2);
+  }
+  body.hide-specs .spec-strip { display: none; }
+  .spec-kv { display: inline-flex; align-items: center; gap: 6px; }
+  .spec-k { color: var(--ui-muted); }
+  .spec-v { color: var(--ui-text); font-weight: 600; }
+
+  /* ── Delta Summary Table ───────────────────────────────────────────────── */
+  .summary-section {
+    margin-top: 38px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ui-border);
+  }
+  .summary-section h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ui-text);
+  }
+  table.delta {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  table.delta th, table.delta td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--ui-border);
+    vertical-align: top;
+  }
+  table.delta th {
+    background: var(--ui-elevated);
+    color: var(--ui-text);
+    font-weight: 600;
+    font-size: 10.5px;
+  }
+  table.delta td { color: var(--ui-text-2); }
+  table.delta td strong { color: var(--ui-text); font-weight: 600; }
+  table.delta tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body>
+
+<header class="toolbar" role="region" aria-label="Review Controls">
+  <h1>Chameleon Bar Presets — Visual Redesign (11 Presets · 4 Families)</h1>
+  <div class="toolbar-controls">
+    <div class="seg-group" id="familyFilter" role="group" aria-label="Filter family">
+      <button class="seg-btn" data-fam="all" aria-pressed="true">All (11)</button>
+      <button class="seg-btn" data-fam="floating" aria-pressed="false">Floating Pills (3)</button>
+      <button class="seg-btn" data-fam="notch" aria-pressed="false">Sculpted Notch (3)</button>
+      <button class="seg-btn" data-fam="editorial" aria-pressed="false">Editorial / Brutal (2)</button>
+      <button class="seg-btn" data-fam="cockpit" aria-pressed="false">Cockpit / HUD (3)</button>
+    </div>
+
+    <div class="seg-group" id="wallSwitch" role="group" aria-label="Wallpaper contrast">
+      <button class="seg-btn" data-wall="dark" aria-pressed="true">Dark Wallpaper</button>
+      <button class="seg-btn" data-wall="light" aria-pressed="false">Light Wallpaper</button>
+    </div>
+
+    <div class="seg-group" id="palSwitch" role="group" aria-label="Matugen Palette">
+      <button class="seg-btn" data-pal="default" aria-pressed="true">Default</button>
+      <button class="seg-btn" data-pal="pine" aria-pressed="false">Matugen Pine</button>
+      <button class="seg-btn" data-pal="dusk" aria-pressed="false">Matugen Dusk</button>
+    </div>
+
+    <button class="toggle-btn" id="specToggle" aria-pressed="true">Spec Strip</button>
+    <button class="toggle-btn" id="figmaToggle" aria-pressed="false">Figma 1:1</button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="figma-notice">
+    <span><strong>Figma MCP Status:</strong> Returned <code>Unauthorized</code> during session init — each strip below carries a <code>data-figma-frame</code> 1440px spec artboard ready to import once Figma auth is reconnected.</span>
+    <span>Click any <strong>Bento</strong> icon on a bar to preview the anchored 3-Bay Cockpit Slab drop.</span>
+  </div>
+
+  <div id="familiesRoot"></div>
+
+  <section class="summary-section">
+    <h2>11-Preset Architecture &amp; Rice Inspiration Matrix</h2>
+    <table class="delta">
+      <thead>
+        <tr>
+          <th>Preset</th>
+          <th>Family</th>
+          <th>Top Bar</th>
+          <th>Bottom Bar</th>
+          <th>Key Visual Upgrade &amp; Rice Reference</th>
+        </tr>
+      </thead>
+      <tbody id="deltaBody"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+// ── Consistent 1.5px stroke SVG Icons (16x16 viewBox) ────────────────────────
+const IC = {
+  bento: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1"/><rect x="9" y="9" width="4.8" height="4.8" rx="1"/></svg>`,
+  wifi: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.2a8.5 8.5 0 0 1 12 0"/><path d="M4.6 9a5 5 0 0 1 6.8 0"/><circle cx="8" cy="12.2" r="1" fill="currentColor" stroke="none"/></svg>`,
+  vol: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2H5l3.5-3v9.6L5 9.8H2.5z"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8"/><path d="M13 3.8a6 6 0 0 1 0 8.4"/></svg>`,
+  bell: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5a4 4 0 0 1 8 0c0 3 1.3 4.2 1.8 4.7H2.2c.5-.5 1.8-1.7 1.8-4.7"/><path d="M6.6 13a1.5 1.5 0 0 0 2.8 0"/></svg>`,
+  gear: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.4M8 12.4v1.4M2.2 8h1.4M12.4 8h1.4M3.9 3.9l1 1M11.1 11.1l1 1M12.1 3.9l-1 1M4.9 11.1l-1 1"/></svg>`,
+  chevron: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>`,
+  play: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><polygon points="5,3.5 12.5,8 5,12.5" fill="currentColor" stroke="none"/></svg>`,
+  agents: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1.8"/><path d="M5.5 7h5M5.5 10h3.2"/></svg>`,
+  tray: `<svg class="svg-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.5" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>`
+};
+
+function spectrumHtml(count = 6) {
+  const heights = [5, 11, 8, 13, 6, 10, 12, 7];
+  let out = `<span class="spec-bars" aria-hidden="true">`;
+  for (let i = 0; i < count; i++) {
+    out += `<i class="${i % 4 === 3 ? "hot" : ""}" style="height:${heights[i % heights.length]}px"></i>`;
+  }
+  return out + `</span>`;
+}
+
+function segMeterHtml(label, valText, lit, total = 12, nominal = false, sharp = false) {
+  let blocks = "";
+  for (let i = 0; i < total; i++) {
+    blocks += `<span class="${i < lit ? (nominal ? "nom" : "on") : ""}"></span>`;
+  }
+  return `<span class="seg-meter"><span class="lbl">${label}</span><span class="seg-blocks${sharp ? " sharp" : ""}">${blocks}</span><span class="val">${valText}</span></span>`;
+}
+
+function barcodeHtml(sigIdx = 7) {
+  const widths = [2, 1, 3, 1, 2, 1, 1, 3, 1, 2, 1, 2];
+  return `<span class="barcode" aria-hidden="true">${widths.map((w, i) => `<i class="${i === sigIdx ? "sig" : ""}" style="width:${w}px"></i>`).join("")}</span>`;
+}
+
+function sqWorkspacesHtml(sharp = false, inverted = false, prefix = "") {
+  return `<div class="ws-row">
+    <span class="ws-square is-active${sharp ? " is-sharp" : ""}${inverted ? " is-inverted" : ""}">${prefix}1</span>
+    <span class="ws-square is-occ${sharp ? " is-sharp" : ""}">${prefix}2</span>
+    <span class="ws-square is-occ${sharp ? " is-sharp" : ""}">${prefix}3</span>
+    <span class="ws-square${sharp ? " is-sharp" : ""}">${prefix}4</span>
+  </div>`;
+}
+
+function pillWorkspacesHtml() {
+  return `<div class="ws-row">
+    <span class="ws-pill-morph">1 · code</span>
+    <span class="ws-dot-occ">2</span>
+    <span class="ws-dot-occ">3</span>
+    <span class="ws-dot-empty" aria-hidden="true"></span>
+  </div>`;
+}
+
+function bentoBtn(variant = "", label = "") {
+  return `<button class="bento-trigger ${variant}" data-bento-btn title="Toggle anchored 3-Bay Cockpit Slab preview" aria-expanded="false">${IC.bento}${label ? `<span>${label}</span>` : ""}</button>`;
+}
+
+// ── SVG Chassis Builders for Sculpted Notches & Chamfered Cockpit Bars ─────
+function concaveNotchBarSvg(w, barH, notchW, notchD, curveR, strokeVar, fillExpr) {
+  // Draws a flush top bar spanning full width w with smooth Caelestia-style concave shoulder curves
+  const cx = w / 2;
+  const hw = notchW / 2;
+  const lOut = cx - hw - curveR;
+  const lIn = cx - hw;
+  const rIn = cx + hw;
+  const rOut = cx + hw + curveR;
+  const bot = barH;
+  const deep = barH + notchD;
+
+  const pathD = [
+    `M 0,0 L ${w},0 L ${w},${bot}`,
+    `L ${rOut},${bot}`,
+    `C ${rIn + curveR * 0.42},${bot} ${rIn + curveR * 0.18},${deep} ${rIn - 2},${deep}`,
+    `L ${lIn + 2},${deep}`,
+    `C ${lIn - curveR * 0.18},${deep} ${lIn - curveR * 0.42},${bot} ${lOut},${bot}`,
+    `L 0,${bot} Z`
+  ].join(" ");
+
+  const svgH = deep + 6;
+  return `<svg class="svg-bar-bg" viewBox="0 0 ${w} ${svgH}" height="${svgH}" preserveAspectRatio="none">
+    <path d="${pathD}" fill="${fillExpr}" stroke="${strokeVar}" stroke-width="1"/>
+  </svg>`;
+}
+
+function whisperCenterNotchSvg(w = 244, h = 36, r = 16) {
+  const pathD = `M 0,0 L ${w},0 C ${w - 10},0 ${w - 14},${h} ${w - 28},${h} L 28,${h} C 14,${h} 10,0 0,0 Z`;
+  return `<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 ${w} ${h}">
+    <path d="${pathD}" fill="rgba(14,16,20,0.94)" stroke="rgba(229,229,229,0.22)" stroke-width="1"/>
+  </svg>`;
+}
+
+function chamferedNotchBarSvg(w, barH, ch, notchW, notchD, slope, strokeVar, fillExpr, doubleBevel = false, dualNotch = false, fused = false) {
+  const cx = w / 2;
+  const hw = notchW / 2;
+  const lOut = cx - hw - slope;
+  const lIn = cx - hw;
+  const rIn = cx + hw;
+  const rOut = cx + hw + slope;
+  const deep = barH + notchD;
+
+  let rightNotch = "";
+  if (dualNotch) {
+    // Center around right NET bracket bay (~146px wide, placed just left of VOL/CFG ~102px)
+    const nx1 = w - 252, nx2 = w - 102, nd = barH + 10, ns = 10;
+    rightNotch = `L ${nx2 + ns},${barH} L ${nx2},${nd} L ${nx1},${nd} L ${nx1 - ns},${barH}`;
+  }
+
+  const outerD = fused
+    ? [
+        `M 0,0`,
+        `L ${w},0`,
+        `L ${w},${barH}`,
+        rightNotch,
+        `L ${rOut},${barH}`,
+        `L ${rIn},${deep}`,
+        `L ${lIn},${deep}`,
+        `L ${lOut},${barH}`,
+        `L 0,${barH} Z`
+      ].join(" ")
+    : [
+        `M ${ch},0`,
+        `L ${w - ch},0`,
+        `L ${w},${ch}`,
+        `L ${w},${barH - ch}`,
+        `L ${w - ch},${barH}`,
+        rightNotch,
+        `L ${rOut},${barH}`,
+        `L ${rIn},${deep}`,
+        `L ${lIn},${deep}`,
+        `L ${lOut},${barH}`,
+        `L ${ch},${barH}`,
+        `L 0,${barH - ch}`,
+        `L 0,${ch} Z`
+      ].join(" ");
+
+  let innerStroke = "";
+  if (doubleBevel) {
+    const i = 3;
+    const innerD = fused
+      ? `M ${i},${barH - i} L ${lOut - 1},${barH - i} L ${lIn - 1},${deep - i} L ${rIn + 1},${deep - i} L ${rOut + 1},${barH - i} L ${w - i},${barH - i}`
+      : [
+          `M ${ch + 1},${i}`,
+          `L ${w - ch - 1},${i}`,
+          `L ${w - i},${ch + 1}`,
+          `L ${w - i},${barH - ch - 1}`,
+          `L ${w - ch - 1},${barH - i}`,
+          `L ${rOut + 1},${barH - i}`,
+          `L ${rIn + 1},${deep - i}`,
+          `L ${lIn - 1},${deep - i}`,
+          `L ${lOut - 1},${barH - i}`,
+          `L ${ch + 1},${barH - i}`,
+          `L ${i},${barH - ch - 1}`,
+          `L ${i},${ch + 1} Z`
+        ].join(" ");
+    innerStroke = `<path d="${innerD}" fill="none" stroke="rgba(242,242,240,0.18)" stroke-width="1"/>`;
+  }
+
+  const svgH = deep + 6;
+  return `<svg class="svg-bar-bg" viewBox="0 0 ${w} ${svgH}" height="${svgH}" preserveAspectRatio="none">
+    <path d="${outerD}" fill="${fillExpr}" stroke="${strokeVar}" stroke-width="1"/>
+    ${innerStroke}
+  </svg>`;
+}
+
+// ── All 11 Redesigned Presets Grouped into 4 Families ───────────────────────
+const FAMILIES = [
+  {
+    id: "floating",
+    title: "01 · Floating Pills & Glass",
+    desc: "Inspired by Noctalia, end-4, and Caelestia: 32–36px height, icon-first micro-pills, readable 10.5px type, clear elevation & silhouette separation."
+  },
+  {
+    id: "notch",
+    title: "02 · Sculpted Notch & Dynamic Island",
+    desc: "Inspired by Caelestia, Ukishima, and pocket-dots: concave inverted shoulder corners curving organically around active center telemetry & Bento."
+  },
+  {
+    id: "editorial",
+    title: "03 · Editorial Minimal & Brutalist",
+    desc: "Inspired by Ryoku and industrial instrumentation: zero-blur architectural slabs, hairline grid divisions, or monochrome ink-inversion hierarchy."
+  },
+  {
+    id: "cockpit",
+    title: "04 · Tactical Cockpit & HUD",
+    desc: "Chameleon's signature hardware aesthetics refined: 34–36px chamfered chassis, clean signal brackets, 12-segment meters, and unibody bezel."
+  }
+];
+
+const PRESETS = [
+  {
+    id: "glass-pills",
+    family: "floating",
+    tag: "DAILY GLASS",
+    source: "Noctalia + end-4",
+    topSpec: "islands · 36px · r:999",
+    bottomSpec: "disabled (desktop focus)",
+    borderSpec: "frosted glass + 1px top specular",
+    riceTake: "Morphing active workspace capsule + media pill",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="islands-row">
+            <div class="island glass-pill">
+              ${pillWorkspacesHtml()}
+              <span style="width:1px;height:14px;background:var(--stroke-hairline)"></span>
+              <span class="mod-pill is-pill is-flat">${IC.agents}<span>2 AGT</span></span>
+            </div>
+            <div class="island glass-pill">
+              ${bentoBtn("is-pill", "")}
+              <span class="clock-txt">16:25</span>
+              <span class="date-txt">TUE 01</span>
+              <span style="width:1px;height:14px;background:var(--stroke-hairline)"></span>
+              <span class="mod-pill is-pill" style="height:24px;padding:0 9px;background:rgba(255,255,255,0.07)">
+                ${IC.play}${spectrumHtml(5)}<span style="color:var(--text-secondary)">Midnight Loop</span>
+              </span>
+            </div>
+            <div class="island glass-pill" style="gap:7px">
+              <span class="mod-pill is-pill"><span class="dot-nom"></span>${IC.wifi}<span>5G</span></span>
+              <span class="mod-pill is-pill">${IC.vol}<span>74%</span></span>
+              <span class="mod-pill is-pill is-flat" title="Notifications">${IC.bell}<span>2</span></span>
+              <span class="mod-pill is-pill is-flat" title="SYS.CFG">${IC.gear}</span>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "focus-frame: none (glass daily driver)")}`;
+    }
+  },
+  {
+    id: "rounded-islands",
+    family: "floating",
+    tag: "SOFT CARDS",
+    source: "end-4 / Material 3 tonal sub-pills",
+    topSpec: "islands · 34px · r:11",
+    bottomSpec: "disabled",
+    borderSpec: "1px hairline + inner tonal wells",
+    riceTake: "Sub-pill grouping inside 3 balanced dark cards",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="islands-row">
+            <div class="island rounded-card" style="gap:8px">
+              ${sqWorkspacesHtml(false, false)}
+              <span style="width:1px;height:14px;background:var(--stroke-hairline)"></span>
+              <span class="date-txt">hypr // main</span>
+            </div>
+            <div class="island rounded-card" style="gap:9px">
+              ${bentoBtn("", "CTRL")}
+              <span class="clock-txt">16:25</span>
+              <span class="date-txt">DEC 01</span>
+              <span style="color:var(--text-muted)">${IC.chevron}</span>
+            </div>
+            <div class="island rounded-card" style="gap:6px;padding:0 10px">
+              <span class="mod-pill">${IC.bell}<span>2</span></span>
+              <span class="mod-pill"><span class="dot-nom"></span>${IC.wifi}<span>OK</span></span>
+              <span class="mod-pill">${IC.vol}<span>74%</span></span>
+              <span class="mod-pill is-flat">${IC.gear}</span>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "gapsOut: 6 · islandGap: 10")}`;
+    }
+  },
+  {
+    id: "minimal-islands",
+    family: "floating",
+    tag: "PRECISION DEFAULT",
+    source: "Chameleon v2 refined",
+    topSpec: "islands · 32px · r:7",
+    bottomSpec: "disabled",
+    borderSpec: "razor 1px hairline · solid fill chassis",
+    riceTake: "Tight Figma v2 islands relaxed to 32px / 10.5px type",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="islands-row">
+            <div class="island minimal-card">
+              ${sqWorkspacesHtml(false, false)}
+            </div>
+            <div class="island minimal-card" style="gap:8px;padding:0 11px">
+              ${bentoBtn("is-minimal", "")}
+              <span class="clock-txt">16:25</span>
+              <span style="color:var(--text-muted)">${IC.chevron}</span>
+            </div>
+            <div class="island minimal-card" style="gap:11px;padding:0 12px">
+              <span class="mod-pill is-flat"><span class="dot-nom"></span><span>NET // OK</span></span>
+              <span class="mod-pill is-flat">${IC.vol}<span>74%</span></span>
+              <span class="mod-pill is-flat">${IC.bell}</span>
+              <span class="mod-pill is-flat">${IC.gear}</span>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "sharp 7px islands · zero decorative noise")}`;
+    }
+  },
+  {
+    id: "concept-clean",
+    family: "notch",
+    tag: "INVERTED NOTCH",
+    source: "Caelestia + Ukishima",
+    topSpec: "notch (flush) · 30px + 12px curve",
+    bottomSpec: "floating capsule · 24px",
+    borderSpec: "concave inverted SVG shoulder",
+    riceTake: "Curved shoulder feeds Bento + clock + live media with zero dead chin",
+    hasBottom: true,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="svg-bar-host">
+            ${concaveNotchBarSvg(1440, 30, 300, 12, 22, "rgba(229,229,229,0.22)", "rgba(17,18,20,0.95)")}
+            <div class="bar-overlay-row" style="height:42px">
+              <div class="zone-l" style="padding-bottom:12px">
+                ${pillWorkspacesHtml()}
+              </div>
+              <div class="zone-c notch-pocket" style="height:40px;margin-top:1px">
+                ${bentoBtn("is-pill", "")}
+                <span class="clock-txt">16:25</span>
+                <span style="width:1px;height:13px;background:var(--stroke-hairline)"></span>
+                ${spectrumHtml(6)}
+                <span style="font-size:10px;color:var(--text-secondary)">MPRIS</span>
+              </div>
+              <div class="zone-r" style="padding-bottom:12px">
+                <span class="mod-pill is-pill is-flat">${IC.tray}</span>
+                <span class="mod-pill is-pill is-flat"><span class="dot-nom"></span>${IC.wifi}<span>OK</span></span>
+                <span class="mod-pill is-pill is-flat">${IC.vol}<span>74%</span></span>
+                <span class="mod-pill is-pill is-flat">${IC.gear}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "concave notch hugs clock + media · top=0 flush")}
+        <div class="bottom-capsule-dock">
+          <span>WS 01 · CODE</span>
+          <span style="color:var(--stroke-strong)">·</span>
+          <span>kitty</span>
+          <span style="color:var(--stroke-strong)">·</span>
+          <span style="color:var(--accent-nominal)">SYS.OK</span>
+        </div>`;
+    }
+  },
+  {
+    id: "concept-telemetry",
+    family: "notch",
+    tag: "TELEMETRY BAY",
+    source: "Concept 01 + Caelestia notch",
+    topSpec: "notch (flush) · 32px wide bay",
+    bottomSpec: "telemetry strip · 24px",
+    borderSpec: "concave wide center notch",
+    riceTake: "CPU & MEM micro-meters sit inside the sculpted notch shoulders flanking Bento",
+    hasBottom: true,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="svg-bar-host">
+            ${concaveNotchBarSvg(1440, 32, 438, 12, 22, "rgba(229,229,229,0.24)", "rgba(17,18,20,0.96)")}
+            <div class="bar-overlay-row" style="height:44px">
+              <div class="zone-l" style="padding-bottom:12px">
+                ${sqWorkspacesHtml(false, false)}
+                <span class="mod-pill" style="height:22px">${IC.agents}<span>HERDR · 2 RUN</span></span>
+              </div>
+              <div class="zone-c notch-pocket" style="height:41px;margin-top:2px;gap:12px">
+                ${segMeterHtml("CPU", "24%", 4, 8, false, false)}
+                <span style="width:1px;height:14px;background:var(--stroke-hairline)"></span>
+                ${bentoBtn("", "")}
+                <span class="clock-txt">16:25</span>
+                <span style="width:1px;height:14px;background:var(--stroke-hairline)"></span>
+                ${segMeterHtml("MEM", "48%", 5, 8, true, false)}
+              </div>
+              <div class="zone-r" style="padding-bottom:12px">
+                <span class="mod-pill is-flat">${IC.tray}</span>
+                <span class="mod-pill is-flat"><span class="dot-nom"></span><span>5G</span></span>
+                <span class="mod-pill is-flat">${IC.vol}<span>74%</span></span>
+                <span class="mod-pill is-flat">${IC.gear}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "wide center bay holds CPU/MEM meters without wing bloat")}
+        <div class="bottom-ruler" style="height:24px;background:rgba(17,18,20,0.92);border-top:1px solid var(--stroke-hairline)">
+          <div class="zone-l"><span class="dot-nom"></span><span style="color:var(--accent-nominal);font-weight:600">SYS.NOMINAL</span><span style="color:var(--text-muted)">// KERNEL 6.12</span></div>
+          <div class="zone-c" style="color:var(--text-secondary)">TX 1.4 MB/s · RX 18.2 MB/s · 48°C</div>
+          <div class="zone-r">${barcodeHtml(5)}</div>
+        </div>`;
+    }
+  },
+  {
+    id: "whisper-minimal",
+    family: "notch",
+    tag: "AMBIENT WHISPER",
+    source: "pocket-dots + Chameleon horizon",
+    topSpec: "frameless flanks + 36px dark center notch",
+    bottomSpec: "1px horizon + mini WS pill",
+    borderSpec: "localized contrast scrims on bright walls",
+    riceTake: "Bare desktop feel with guaranteed legibility on bright wallpapers",
+    hasBottom: true,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="whisper-row">
+            <div class="zone-l">
+              <div class="whisper-scrim">
+                <span class="ws-row">
+                  <span style="width:18px;height:18px;border-radius:4px;background:var(--accent-signal);color:#111214;font-weight:700;font-size:10px;display:inline-flex;align-items:center;justify-content:center">1</span>
+                  <span style="padding:0 4px;font-size:10px;color:#f2f2f0">2</span>
+                  <span style="padding:0 4px;font-size:10px;color:rgba(242,242,240,0.68)">3</span>
+                </span>
+              </div>
+            </div>
+            <div class="zone-c">
+              <div class="whisper-notch-wrap">
+                ${whisperCenterNotchSvg(244, 34)}
+                <div style="position:relative;z-index:2;display:inline-flex;align-items:center;gap:9px;margin-top:-2px">
+                  ${bentoBtn("is-pill", "")}
+                  <span class="clock-txt">16:25</span>
+                  <span class="dot-nom" title="System nominal"></span>
+                </div>
+              </div>
+            </div>
+            <div class="zone-r">
+              <div class="whisper-scrim">
+                <span class="dot-nom"></span>
+                <span style="font-size:10px;font-weight:600">NET</span>
+                <span style="font-size:10px;opacity:0.75">VOL 74%</span>
+                ${IC.gear}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "flanks auto-scrim over Alpine Daylight wallpaper")}
+        <div class="horizon-line"></div>
+        <div class="horizon-pill"><span>WS 1</span><span style="color:var(--text-muted)">//</span><span>KITTY</span></div>`;
+    }
+  },
+  {
+    id: "brutalist",
+    family: "editorial",
+    tag: "INDUSTRIAL GRID",
+    source: "Chameleon industrial hardware",
+    topSpec: "full flush · 32px · r:0 · 1px cell grid",
+    bottomSpec: "disabled",
+    borderSpec: "1px structural vertical dividers",
+    riceTake: "Architectural hardware console strip: clean grid cells, no cramped blobs",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="brutalist-slab">
+            <div class="zone-l" style="gap:0">
+              <div class="brut-cell">${sqWorkspacesHtml(true, false, "0")}</div>
+              <div class="brut-cell"><span class="dot-nom"></span><span style="color:var(--accent-nominal);font-weight:600">SYS.OK</span></div>
+              <div class="brut-cell" style="border-right:0;color:var(--text-muted)">[HYPR // 0.57]</div>
+            </div>
+            <div class="zone-c" style="gap:0">
+              <div class="brut-cell r-div" style="border-right:1px solid var(--stroke-hairline);padding:0 16px;gap:10px">
+                ${bentoBtn("is-sharp", "CTRL")}
+                <span class="clock-txt">16:25:08</span>
+              </div>
+            </div>
+            <div class="zone-r" style="gap:0">
+              <div class="brut-cell r-div"><span>CPU 24%</span><span style="color:var(--text-muted)">MEM 48%</span></div>
+              <div class="brut-cell r-div">${IC.wifi}<span>NET OK</span></div>
+              <div class="brut-cell r-div">${IC.vol}<span>74%</span></div>
+              <div class="brut-cell r-div" style="padding:0 10px">${IC.gear}</div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "0px brutalist slab · grid-divided hardware cells")}`;
+    }
+  },
+  {
+    id: "monochrome-wireframe",
+    family: "editorial",
+    tag: "INK INVERSION",
+    source: "Ryoku + wireframe HUD",
+    topSpec: "notch (inset) · 34px · ch:6",
+    bottomSpec: "disabled",
+    borderSpec: "bone-white hairline + solid ink inversion",
+    riceTake: "Editorial restraint: emphasis by bone-white solid fill rather than neon",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="svg-bar-host inset-6">
+            ${chamferedNotchBarSvg(1424, 32, 6, 236, 9, 9, "rgba(242,242,240,0.44)", "rgba(9,10,12,0.96)", false, false)}
+            <div class="bar-overlay-row" style="height:38px">
+              <div class="zone-l" style="padding-bottom:6px">
+                ${sqWorkspacesHtml(true, true, "")}
+                <span style="font-size:10px;letter-spacing:0.06em;color:var(--text-secondary)">SYS.STATUS // NOMINAL</span>
+              </div>
+              <div class="zone-c notch-pocket" style="height:36px;margin-top:2px">
+                ${bentoBtn("is-sharp", "")}
+                <span class="clock-txt" style="letter-spacing:0.04em">16:25</span>
+                <span style="font-size:10px;color:var(--text-muted)">TUE</span>
+              </div>
+              <div class="zone-r" style="padding-bottom:6px;gap:12px">
+                <span style="font-size:10px;font-weight:600;color:var(--text-primary)">NET // OK</span>
+                ${barcodeHtml(99)}
+                <span style="font-size:10px;color:var(--text-secondary)">VOL 74</span>
+                ${IC.gear}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "Ryoku ink-inversion hierarchy on 6px chamfer wireframe")}`;
+    }
+  },
+  {
+    id: "cyber-cockpit",
+    family: "cockpit",
+    tag: "DUAL-NOTCH SIGNATURE",
+    source: "Chameleon Figma v1 + v2 merged",
+    topSpec: "notch (inset) · 34px · ch:8 · 2 notches",
+    bottomSpec: "disabled",
+    borderSpec: "1px hairline + vermilion L-bracket NET bay",
+    riceTake: "Signature Figma dual-notch silhouette scaled up to crisp 34px proportions",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="svg-bar-host inset-6">
+            ${chamferedNotchBarSvg(1424, 32, 8, 286, 12, 12, "rgba(229,229,229,0.28)", "rgba(17,18,20,0.95)", false, true)}
+            <div class="bar-overlay-row" style="height:40px">
+              <div class="zone-l" style="padding-bottom:8px">
+                ${sqWorkspacesHtml(true, false, "")}
+                <span style="font-size:10px;font-weight:600;color:var(--accent-nominal);letter-spacing:0.04em">SYS.NOMINAL</span>
+                <span class="hazard-chip" aria-hidden="true"></span>
+              </div>
+              <div class="zone-c notch-pocket" style="height:38px;margin-top:3px">
+                ${bentoBtn("is-sharp", "")}
+                <span class="clock-txt">16:25</span>
+                <span style="width:1px;height:13px;background:var(--stroke-hairline)"></span>
+                ${spectrumHtml(7)}
+              </div>
+              <div class="zone-r" style="padding-bottom:6px;gap:14px">
+                <div class="net-bracket-box" style="margin-top:8px">
+                  <span class="dot-nom"></span>
+                  <span style="font-size:10px;font-weight:600;color:var(--text-primary)">NET // OK</span>
+                  <span style="font-size:9.5px;color:var(--text-secondary)">↓18M</span>
+                </div>
+                <div style="display:inline-flex;align-items:center;gap:8px;padding-bottom:2px">
+                  <span style="font-size:10px;color:var(--text-primary)">${IC.vol}</span>
+                  <span style="font-size:10px;font-weight:600">74%</span>
+                  ${IC.gear}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "vermilion focus corners + dual-notch cockpit bay")}`;
+    }
+  },
+  {
+    id: "tactical-cockpit",
+    family: "cockpit",
+    tag: "DOUBLE BEVEL",
+    source: "Figma Concept 03 + v2",
+    topSpec: "notch (inset) · 34px · ch:8 · double-bevel",
+    bottomSpec: "disabled",
+    borderSpec: "outer 1px + inner 1px concentric bevel contour",
+    riceTake: "Double-bevel rim catches light cleanly even on Alpine Daylight wallpapers",
+    hasBottom: false,
+    render() {
+      return `
+        <div class="bar-wrap">
+          <div class="svg-bar-host inset-6">
+            ${chamferedNotchBarSvg(1424, 34, 8, 300, 12, 12, "rgba(229,229,229,0.34)", "rgba(20,22,26,0.95)", true, false)}
+            <div class="bar-overlay-row" style="height:42px">
+              <div class="zone-l" style="padding-bottom:8px">
+                ${sqWorkspacesHtml(true, false, "")}
+                <span class="mod-pill is-sharp" style="height:22px">${IC.agents}<span>2 HERDR</span></span>
+              </div>
+              <div class="zone-c notch-pocket" style="height:40px;margin-top:3px">
+                ${bentoBtn("is-sharp", "CTRL")}
+                <span class="clock-txt">16:25</span>
+                <span style="font-size:10px;color:var(--text-secondary)">TUE 01</span>
+              </div>
+              <div class="zone-r" style="padding-bottom:8px;gap:10px">
+                <span class="mod-pill is-sharp" style="height:22px"><span class="dot-nom"></span><span>NET OK</span></span>
+                ${barcodeHtml(4)}
+                <span class="mod-pill is-sharp" style="height:22px">${IC.vol}<span>74%</span></span>
+                <span class="mod-pill is-sharp is-flat">${IC.bell}<span>2</span></span>
+                ${IC.gear}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "double-bevel frame contrast-safe on light + dark")}`;
+    }
+  },
+  {
+    id: "hud-max",
+    family: "cockpit",
+    tag: "UNIBODY BEZEL",
+    source: "Chameleon Unibody + Caelestia frame fusion",
+    topSpec: "fused unibody · 34px top + 6px rim",
+    bottomSpec: "fused 28px telemetry ruler",
+    borderSpec: "full-perimeter unibody bezel · 1px inner lip",
+    riceTake: "Top command notch + bottom 12-segment telemetry welded into one hardware frame",
+    hasBottom: true,
+    render() {
+      return `
+        <div class="unibody-bezel"></div>
+        <div class="bar-wrap" style="top:6px">
+          <div class="svg-bar-host" style="width:1428px;margin:0 6px">
+            ${chamferedNotchBarSvg(1428, 34, 0, 316, 12, 12, "rgba(229,229,229,0.28)", "rgba(17,18,20,0.97)", true, false, true)}
+            <div class="bar-overlay-row" style="height:44px">
+              <div class="zone-l" style="padding-bottom:10px">
+                ${sqWorkspacesHtml(true, false, "")}
+                <span style="font-size:10px;font-weight:600;color:var(--accent-nominal)">SYS.NOMINAL</span>
+              </div>
+              <div class="zone-c notch-pocket" style="height:40px;margin-top:4px">
+                ${bentoBtn("is-sharp", "")}
+                <span class="clock-txt">16:25</span>
+                ${spectrumHtml(6)}
+              </div>
+              <div class="zone-r" style="padding-bottom:10px;gap:10px">
+                <div class="net-bracket-box"><span class="dot-nom"></span><span style="font-size:10px;font-weight:600">NET // OK</span></div>
+                ${barcodeHtml(6)}
+                <span class="mod-pill is-sharp is-flat">${IC.vol}<span>74%</span></span>
+                ${IC.gear}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${mockWindow("kitty // ~/dev/chameleon-shell", "MAX HUD perimeter fused into 6px screen bezel")}
+        <div class="bottom-ruler" style="bottom:6px;left:6px;right:6px;height:28px;background:rgba(17,18,20,0.97);border-top:1px solid var(--stroke-hairline)">
+          <div class="zone-l" style="gap:14px">
+            ${segMeterHtml("CPU", "24%", 4, 10, false, true)}
+            ${segMeterHtml("MEM", "48%", 6, 10, true, true)}
+          </div>
+          <div class="zone-c" style="gap:10px;color:var(--text-secondary)">
+            <span style="color:var(--accent-signal)">[XP 0960 // CTR]</span>
+            <span>WS 01 · KITTY</span>
+          </div>
+          <div class="zone-r" style="gap:12px">
+            <span style="color:var(--text-secondary)">↑1.4M ↓18.2M · 48°C</span>
+            <span style="color:var(--accent-nominal);font-weight:600">ALL SYSTEMS OK</span>
+          </div>
+        </div>`;
+    }
+  }
+];
+
+// ── Render Families, Artboards & Delta Table ───────────────────────────────
+const PALETTES = {
+  default: { base: "#111214", glass: "rgba(16,18,22,0.80)", surface: "#1c1e22", elevated: "#25282e", sig: "#ff4d29", nom: "#b8ff2c" },
+  pine:    { base: "#101614", glass: "rgba(16,24,21,0.82)", surface: "#19221f", elevated: "#23302c", sig: "#5eead4", nom: "#a7f3d0" },
+  dusk:    { base: "#141118", glass: "rgba(22,18,28,0.82)", surface: "#201b27", elevated: "#2c2536", sig: "#fb923c", nom: "#bef264" }
+};
+const root = document.getElementById("familiesRoot");
+const deltaBody = document.getElementById("deltaBody");
+const params = new URLSearchParams(location.search);
+let state = {
+  family: params.get("fam") || "all",
+  wall: params.get("wall") === "light" ? "light" : "dark",
+  pal: PALETTES[params.get("pal")] ? params.get("pal") : "default",
+  specs: true,
+  figma: false
+};
+
+function buildAll() {
+  root.innerHTML = "";
+  deltaBody.innerHTML = "";
+  for (const fam of FAMILIES) {
+    const items = PRESETS.filter(p => p.family === fam.id);
+    const sec = document.createElement("section");
+    sec.className = "family-section";
+    sec.dataset.fam = fam.id;
+    sec.innerHTML = `
+      <div class="family-header">
+        <h2>${fam.title}</h2>
+        <p>${fam.desc}</p>
+      </div>`;
+
+    for (const p of items) {
+      const blk = document.createElement("article");
+      blk.className = "preset-block";
+      blk.innerHTML = `
+        <div class="preset-head">
+          <div class="preset-title-row">
+            <span class="preset-name">${p.id}</span>
+            <span class="preset-tag">${p.tag}</span>
+          </div>
+          <span class="preset-source">${p.source}</span>
+        </div>
+        <div class="viewport-scale-wrap">
+          <div class="artboard${p.hasBottom ? " has-bottom" : ""}" data-preset="${p.id}" data-wall="${state.wall}" data-figma-frame="BarPreset / ${p.id}">
+            ${p.render()}
+            <div class="bento-preview" style="top:${p.id.startsWith("concept") || p.family === "cockpit" ? "46px" : "48px"}">
+              <div class="bento-preview-head">
+                <span>SYSTEM // CONTROL — 3-Bay Cockpit Slab (anchored under center ${p.family === "notch" || p.family === "cockpit" ? "notch" : "island"})</span>
+                <span style="color:var(--accent-signal)">[ACTIVE ANCHOR]</span>
+              </div>
+              <div class="bento-preview-bays">
+                <div class="bento-bay-stub"><strong>Bay 0 · Identity &amp; Time</strong>Profile Banner · Calendar Grid · Quick Status</div>
+                <div class="bento-bay-stub"><strong>Bay 1 · Controls &amp; Drill-Down</strong>Brightness / Volume · Wi-Fi / BT / DND · Prism Glass</div>
+                <div class="bento-bay-stub"><strong>Bay 2 · Media &amp; Notes</strong>MPRIS Cover + Spectrum · Pinned Notes · Live Telemetry</div>
+              </div>
+            </div>
+          </div>
+          <div class="spec-strip">
+            <span class="spec-kv"><span class="spec-k">TOP</span><span class="spec-v">${p.topSpec}</span></span>
+            <span class="spec-kv"><span class="spec-k">BOTTOM</span><span class="spec-v">${p.bottomSpec}</span></span>
+            <span class="spec-kv"><span class="spec-k">BORDER</span><span class="spec-v">${p.borderSpec}</span></span>
+            <span class="spec-kv"><span class="spec-k">RICE</span><span class="spec-v">${p.riceTake}</span></span>
+          </div>
+        </div>`;
+      sec.appendChild(blk);
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${p.id}</strong></td>
+        <td>${fam.title.replace(/^\d+ · /, "")}</td>
+        <td>${p.topSpec}</td>
+        <td>${p.bottomSpec}</td>
+        <td>${p.riceTake}</td>`;
+      deltaBody.appendChild(tr);
+    }
+    root.appendChild(sec);
+  }
+  wireBentoButtons();
+  scaleArtboards();
+}
+
+function mockWindow(title, hint) {
+  return `<div class="mock-window">
+    <div class="win-head"><span>${title}</span><span>${hint}</span></div>
+    <div class="win-code"><b>quickshell</b> :: parametric bar silhouette · <em>Hyprland 0.57</em> · live Matugen token bindings active</div>
+  </div>`;
+}
+
+function wireBentoButtons() {
+  document.querySelectorAll("[data-bento-btn]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const board = btn.closest(".artboard");
+      const open = !board.classList.contains("bento-open");
+      board.classList.toggle("bento-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      scaleArtboards();
+    });
+  });
+}
+
+function scaleArtboards() {
+  document.querySelectorAll(".viewport-scale-wrap").forEach(wrap => {
+    const board = wrap.querySelector(".artboard");
+    if (!board) return;
+    if (state.figma) {
+      board.style.transform = "";
+      board.style.marginBottom = "";
+      return;
+    }
+    const avail = Math.max(320, wrap.clientWidth);
+    const scale = Math.min(1, avail / 1440);
+    const baseH = board.classList.contains("has-bottom")
+      ? (board.classList.contains("bento-open") ? 296 : 224)
+      : (board.classList.contains("bento-open") ? 274 : 196);
+    board.style.transform = `scale(${scale})`;
+    board.style.marginBottom = `${Math.round(baseH * scale - baseH)}px`;
+  });
+}
+
+function applyPalette(name) {
+  const p = PALETTES[name] || PALETTES.default;
+  const s = document.documentElement.style;
+  s.setProperty("--chassis-base", p.base);
+  s.setProperty("--chassis-glass", p.glass);
+  s.setProperty("--chassis-surface", p.surface);
+  s.setProperty("--chassis-elevated", p.elevated);
+  s.setProperty("--accent-signal", p.sig);
+  s.setProperty("--accent-nominal", p.nom);
+}
+
+// Toolbar event wiring
+document.querySelectorAll("#familyFilter .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.family = btn.dataset.fam;
+    document.querySelectorAll("#familyFilter .seg-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    document.querySelectorAll(".family-section").forEach(sec => {
+      sec.classList.toggle("is-hidden", state.family !== "all" && sec.dataset.fam !== state.family);
+    });
+    scaleArtboards();
+  });
+});
+
+document.querySelectorAll("#wallSwitch .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.wall = btn.dataset.wall;
+    document.querySelectorAll("#wallSwitch .seg-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    document.querySelectorAll(".artboard").forEach(a => a.setAttribute("data-wall", state.wall));
+  });
+});
+
+document.querySelectorAll("#palSwitch .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.pal = btn.dataset.pal;
+    document.querySelectorAll("#palSwitch .seg-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    applyPalette(state.pal);
+  });
+});
+
+document.getElementById("specToggle").addEventListener("click", e => {
+  state.specs = !state.specs;
+  e.currentTarget.setAttribute("aria-pressed", String(state.specs));
+  document.body.classList.toggle("hide-specs", !state.specs);
+});
+
+document.getElementById("figmaToggle").addEventListener("click", e => {
+  state.figma = !state.figma;
+  e.currentTarget.setAttribute("aria-pressed", String(state.figma));
+  document.body.classList.toggle("figma-mode", state.figma);
+  scaleArtboards();
+});
+
+window.addEventListener("resize", scaleArtboards);
+document.querySelectorAll("#wallSwitch .seg-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wall === state.wall)));
+document.querySelectorAll("#palSwitch .seg-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pal === state.pal)));
+applyPalette(state.pal);
+buildAll();
+</script>
+</body>
+</html>

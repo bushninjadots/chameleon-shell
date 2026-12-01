@@ -1,0 +1,37 @@
+# Chameleon extender and notch runtime review
+
+The copied shell ran in nested Hyprland on one 922 × 993 output at 1×. Captures used the static tactical palette, a dark solid background, and the cockpit's compact modules. Cursor movement was sent to the nested compositor. The original host shell and state were outside the test harness. The bar still showed the copied preset's desktop diagnostics, so visible overlaps with those diagnostics are also represented.
+
+## Extender
+
+| Setup | Observed result | Improvement |
+|---|---|---|
+| Top Islands center, left/panel inherited, CPU + MEM | Both meters fit on a shared baseline. The chip shifts from the center to the right end as the island grows, even though its collapsed hit target starts in the center. [Sequence](chameleon-visual-evidence/expander-left-2-strip.png) | Keep the trigger's screen position fixed where possible. If the island must recenter, keep the old trigger position within a connected hover target through the transition. |
+| Top Islands center, both/detached, seven children | The opened center island reaches both neighbors. Its border meets their double-bevels, the clock disappears beneath the right island, and the trigger ends up around x620 from x461. Normal-motion frames show modules being cut mid-label before the settled state. [Reduced-motion sequence](chameleon-visual-evidence/expander-both-7-strip.png) · [Normal-motion sequence](chameleon-visual-evidence/normal-expander-both.png) | Budget usable width after neighboring islands and their gaps. Prioritize visible modules, then move overflow to a shelf or shorten its presentation. Animate the reveal inside the settled width budget and avoid placing a second bright outline at shared borders. |
+| Top Islands center, detached shelf, seven children | All seven fit in a horizontal shelf. Moving from the trigger to x461/y49 keeps the shelf open, and leaving both regions closes it. This shelf straddles the bar diagnostics beneath the trigger and meets the trigger's bottom edge without an explicit visual join. [Shelf sequence](chameleon-visual-evidence/expander-shelf-7-strip.png) · [Hover into shelf](chameleon-visual-evidence/normal-shelf-hover.png) | Make shelf inset and attachment intentional. Keep a visually clear gap or explicit shoulder, and test the gap with a slow diagonal pointer path. Give the shelf a bounded width and overflow behavior for long labels or a narrower output. |
+
+The reduced-motion matrix also exercised a detached right pocket and an empty shelf. The empty shelf showed zero and stayed closed. The normal-motion strip is sampled at roughly 0.1, 0.2 and 0.7 seconds after cursor movement. It shows layout states but does not measure frame pacing.
+
+## Notches
+
+| Setup | Observed result | Improvement |
+|---|---|---|
+| Top 120 × 13 px bay, 20 px slopes, CPU/MEM/barcode | The row visibly extends through the shoulders in the resting state and remains too wide after the bay expands by the configured 140 px. [Narrow bay](chameleon-visual-evidence/notch-120-13-3-strip.png) | Measure the usable shape width at the baseline, subtract an inset, and compare the result with each module's minimum and preferred size. Use density fallback, then a smaller visible set or a drawer for overflow. |
+| Top 340 × 22 px bay, same three modules | Fit is clean fully open. At rest the shoulder still intersects the end modules. The notch height alone is an insufficient visibility condition. [Wide bay](chameleon-visual-evidence/notch-340-22-3-strip.png) | Gate module visibility and input on both width and depth. Move the modules on a stable baseline as the housing moves. |
+| Top 160 × 14 px bay with seven modules | The row remains wider than the housing in every captured state. In Floating it stays outside the shoulders, in Tabs it disappears, and in Fused it is visible near a much shallower bezel cut. [Crowded bay](chameleon-visual-evidence/notch-160-14-7-strip.png) · [Floating, Tabs, Fused](chameleon-visual-evidence/motion-frame-placement.png) | Have the content host consume the effective geometry drawn by the ownership layer. Surface a clear settings explanation if a placement cannot display a notch bay. |
+| Two 100 × 20 px bays with a sub-16 px gap | The chassis merges, but the CPU and MEM rows retain the original independent centers. Their content touches and extends through the combined shoulders. [Merged shoulders](chameleon-visual-evidence/merged-notch-detail.png) | Resolve merged housing and merged contents once, along with ordering, duplicate handling, and capacity. |
+| Bottom Notched, center bay with CPU/MEM | The row and border draw on different baselines, and the captured lower screen edge also cuts the bottom bar's side groups. The underlying body already applies `topDepth` through `AdaptiveContainer`'s default content slot. `DynamicBar` applied it again to its content host. [Bottom open and closed](chameleon-visual-evidence/motion-bottom-notch.png) | Apply the offset once and keep bay positions in chassis coordinates. Assert that the bounding boxes for both body and bay children remain inside the target output. |
+
+Fold-in with normal motion first renders the housing, then exposes a row wider than it. Fold-away retracts around the still-visible row before it drops out. Extend shows the same width problem during movement as at rest. The copied reduced-motion setting reached its expanded form by the first saved frame in the comparison. [Fold-in](chameleon-visual-evidence/normal-notch-fold-in.png) · [Extend](chameleon-visual-evidence/normal-notch-extend.png) · [Fold-away](chameleon-visual-evidence/normal-notch-fold-away.png)
+
+A separate before/after probe on a 12 px bottom bay and 22 px bar confirmed the duplicate offset. The module body began at y=24 before the correction and y=12 after explicitly parenting it to the chassis. The side group center moved from y=35 to y=23, the center of the painted body. The second image shows the prototype correction applied only in the copied shell. [Before and after](chameleon-visual-evidence/bottom-notch-offset-proof.png)
+
+## Coverage limits
+
+The cursor sequences exercised hover, departure, and one re-entry during normal-motion close. Further runtime coverage includes keyboard activation and focus return, clicks and pinning, notification and audio event triggers, long localized labels, dynamic theme swaps, mixed DPI, a second output, and frame-time measurements. This report recommends changes and records evidence from copied settings.
+
+## Implementation verification
+
+I copied OpenCode's `fix/extender-notch` implementation into a separate nested session at 922 × 489. The 300 × 16 px shipped preset kept both meters inside its shoulders. A 140 × 26 px crowded bay showed `+6`. A 250 × 30 px bay showed one whole CPU meter and a separate `+5` label. The crowded, two-sided detached expander showed whole modules and `+3` without reaching the neighboring islands. This repeat followed the deferred-width fix and emitted no binding-loop or delegate-index warnings. The captures use an unframed bar. [Verification crops](chameleon-visual-evidence/notch-fit-post-fix.png)
+
+A combined preview of final commit `fd0683c` confirmed the 12 px bottom-notch side modules sit within the housing. The narrow top bay showed `+6` at rest and one complete CPU meter plus `+5` when hovered with the centered expander in the copied layout. [Rest and expanded](chameleon-visual-evidence/notch-final-rest-and-expanded.png) · [Final bottom alignment](chameleon-visual-evidence/bottom-notch-final.png)

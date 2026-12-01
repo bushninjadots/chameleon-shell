@@ -1,0 +1,86 @@
+nested {'pid': 1388074, 'sig': '11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_1796092353_377377134', 'sock': 'wayland-2', 'live_sig_differs': True, 'sock_not_live': True, 'lock_pid_is_ours': True, 'ok': True}
+qs ipc up after 0.0 s; top shape "notch"
+hypr general int: 1
+set: true
+clients tiled [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 516], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [31, 56], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 0}]
+frame state {"activeFrameMode":"double-bevel","unfocusedFrameMode":"ticks","linkFrameGeometry":true,"frameChamfer":8,"frameRadius":0,"frameStrokeWidth":2,"bracketLength":16,"showFrameTab":true,"frameTabStyle":"clipped","showFrameCoords":true} {"mode":"clamps","padding":6} undefined
+shot 01-tiled-current
+shot 02-tiled-frame-none
+shot 02-tiled-frame-hairline
+shot 02-tiled-frame-brackets
+shot 02-tiled-frame-double-bevel
+shot 02-tiled-frame-stepped
+float ok
+clients float [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 56], 'size': [860, 906], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [25, 50], 'size': [872, 464], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 0}]
+shot 03-floating-active
+float back ok
+maximized ok
+clients maximized [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 516], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [31, 56], 'size': [860, 906], 'floating': False, 'fullscreen': 1, 'focusHistoryID': 0}]
+shot 04-maximized
+maximized-1 ok
+clients maximized-1 [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 516], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [31, 56], 'size': [860, 906], 'floating': False, 'fullscreen': 1, 'focusHistoryID': 0}]
+shot 04-maximized-1
+unmax [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 516], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [31, 56], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 0}]
+fullscreen ok
+clients fs [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 516], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [0, 0], 'size': [922, 993], 'floating': False, 'fullscreen': 2, 'focusHistoryID': 0}]
+shot 05-fullscreen
+shot 06-multiwindow
+shot 07-bezel-fused-tabs
+shot 07-bezel-tabs-floating
+shot 07-bezel-floating-fused
+shot 07-bezel-fused-fused
+clients bezel [{'class': 'hyprland-donate-screen', 'at': [-68, 332], 'size': [990, 330], 'floating': True, 'fullscreen': 0, 'focusHistoryID': 2}, {'class': 'auditA', 'at': [31, 516], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 1}, {'class': 'auditB', 'at': [31, 56], 'size': [860, 446], 'floating': False, 'fullscreen': 0, 'focusHistoryID': 0}]
+shot 08-static-palette
+shot 09-light-wallpaper
+layers {
+"WAYLAND-1": {
+    "levels": {
+
+        "0": [
+                {
+                    "address": "0x55cdf6d57aa0",
+                    "x": 0,
+                    "y": 0,
+                    "w": 922,
+                    "h": 993,
+                    "alpha": 1,
+                    "namespace": "awww-daemon",
+                    "pid": 1388126
+                }
+        ],
+        "1": [
+                {
+                    "address": "0x55cdf6fc2380",
+                    "x": 0,
+                    "y": 0,
+                    "w": 922,
+                    "h": 993,
+                    "alpha": 1,
+                    "namespace": "chameleon-hudframes",
+                    "pid": 1388174
+                },                {
+                    "address": "0x55cdf712c570",
+                    "x": 0,
+                    "y": 0,
+                    "w": 922,
+                    "h": 993,
+                    "alpha": 1,
+                    "namespace": "chameleon-decals",
+                    "pid": 1388174
+                },                {
+                    "address": "0x55cdf7131050",
+                    "x": 0,
+                    "y": 0,
+                    "w": 922,
+                    "h": 993,
+                    "alpha": 1,
+                    "namespace": "chameleon-bezel",
+                    "pid": 1388174
+                }
+        ],
+        "2": [
+                {
+                    "address": "0x55cdf712e840",
+                    "x": 0,
+                    "y"
+teardown: hyprland exit 0 instance dir still present: True

@@ -1,0 +1,5 @@
+-- frames-audit nested compositor: monitor + Chameleon's own Hyprland files only (no autostart, no user services)
+hl.monitor({ output = "", mode = "1920x1080@60", position = "auto", scale = 1 })
+hl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true }, input = { follow_mouse = 0 } })
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon-colors.lua")
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/chameleon-runtime.lua")
