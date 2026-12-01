@@ -73,6 +73,9 @@ const barRects = {
 ok(PDrag.hitTarget(18, 18, 1920, 1080, barRects, "DP-1").id === "tl", "hitTarget hits TL corner")
 ok(PDrag.hitTarget(1905, 1065, 1920, 1080, barRects, "DP-1").id === "br", "hitTarget hits BR corner")
 ok(PDrag.hitTarget(960, 1068, 1920, 1080, barRects, "DP-1").barId === "bottom", "hitTarget hits bottom bar")
+ok(PDrag.hitTarget(12, 540, 1920, 1080, barRects, "DP-1").barId === "left" && PDrag.hitTarget(12, 540, 1920, 1080, barRects, "DP-1").section === "center", "hitTarget hits left rail center")
+ok(PDrag.hitTarget(1908, 160, 1920, 1080, barRects, "DP-1").barId === "right" && PDrag.hitTarget(1908, 160, 1920, 1080, barRects, "DP-1").section === "top", "hitTarget hits right rail top")
+ok(PDrag.hitTarget(960, 540, 1920, 1080, barRects, "DP-1") === null, "hitTarget returns null in open desktop center")
 ok(PDrag.hitTarget(960, 38, 1920, 1080, barRects, "DP-1").kind === "notch", "hitTarget hits reported notch bay")
 
 let layout = {
@@ -101,6 +104,8 @@ const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, transferPos: 0.3
 ok(xfer.barId === "bottom" && layout.bars.top.notches.length === 0 && layout.bars.bottom.notches[0].edge === "top" && layout.bars.bottom.notches[0].pos === 0.35,
    "applyNotchEdit transfers notch cleanly across edges with mapped pos")
 ok(PDrag.detectNotchTransferEdge(960, 20, 1920, 1080, "bottom") === "top", "detectNotchTransferEdge switches bottom->top immediately at top screen edge")
+ok(PDrag.detectNotchTransferEdge(16, 540, 1920, 1080, "top") === "left", "detectNotchTransferEdge switches top->left at left edge")
+ok(PDrag.detectNotchTransferEdge(1904, 540, 1920, 1080, "top") === "right", "detectNotchTransferEdge switches top->right at right edge")
 ok(Math.abs(PDrag.transferPos(960, 540, 1920, 1080, "top", false) - 0.5) < 0.001, "transferPos maps & snaps X along the bar")
 
 // Wave 4: ModuleCatalog auto-depth & unified notchMotion detach
@@ -128,10 +133,13 @@ ok(reordered.bars.top.center[0] === "clock" && reordered.bars.top.center[1] === 
 // D-003 / D-001 helpers: collectNotchItems, notchGripPoint & formatNotchHud
 const collected = PDrag.collectNotchItems(barRects, null, "DP-1")
 ok(collected.length === 1 && collected[0].barId === "top", "collectNotchItems collects notches for active output", collected)
-const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 } })
-const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 } })
+const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { modules: [] } })
+const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 }, notch: { modules: [] } })
+const gpPopTop = PDrag.notchGripPoint({ edge: "top", vert: false, rect: { x: 810, y: 30, w: 300, h: 32 }, notch: { modules: ["volume"] } })
 ok(gpTop.x === 960 && gpTop.y === 37 && gpBot.y === 1043,
-   "notchGripPoint centers move grip inside notch across top/bottom edges (clear of outer depth handle)", { gpTop, gpBot })
+   "notchGripPoint centers move grip inside empty notch across top/bottom edges", { gpTop, gpBot })
+ok(gpPopTop.x === 960 && gpPopTop.y === 84,
+   "notchGripPoint offsets grip outside bay when bay holds modules", gpPopTop)
 const topHandles = PDrag.notchResizeHandles({ vert: false, edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { slope: 12 } }, gpTop)
 const topDepthH = topHandles.find(h => h.h === "depth")
 ok(topDepthH && topDepthH.bar === true && topDepthH.hy === 52, "depth resize handle is a wide pull bar separated from center grip", topDepthH)
@@ -196,7 +204,8 @@ ShellRoot {
     function applyTestLayout() {
         ShellState.layout = Object.assign({}, ShellState.layout, {
             bars: Object.assign({}, ShellState.layout.bars, {
-                top: { enabled: true, edge: "top", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "bottom", pos: 0.5, width: 260, depth: 14, slope: 16, modules: ["volume"] }], left: ["workspaces"], center: ["bento", "clock"], right: ["net"] }
+                top: { enabled: true, edge: "top", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "bottom", pos: 0.5, width: 260, depth: 14, slope: 16, modules: ["volume"], behavior: "extend", trigger: "hover+click" }], left: ["workspaces"], center: ["bento", "clock"], right: ["tray", "net"] },
+                left: { enabled: true, edge: "left", shape: "notch", attach: "floating", width: 38, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "right", pos: 0.5, width: 180, depth: 14, slope: 16 }], top: ["workspaces"], center: ["clock"], bottom: [] }
             }),
             corners: { tl: ["settings"], tr: ["bento", "notifications", "net"], bl: [], br: [] }
         })
@@ -216,7 +225,7 @@ ShellRoot {
             if (!Ui.barRects || Object.keys(Ui.barRects).length === 0) { r.fail("Ui.barRects empty in editMode"); return }
             if (!Ui.cornerSizes || !Ui.cornerSizes[Quickshell.screens[0].name + ":tl"]) { r.fail("D-005 Ui.cornerSizes missing tl"); return }
             if (!ed.overlay || !ed.toolbar || !ed.cornerToolbar) { r.fail("EditPerimeterOverlay, NotchToolbar or CornerToolbar alias missing"); return }
-            if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 1) { r.fail("notchItems missing top notch"); return }
+            if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 2) { r.fail("notchItems missing top/left notches"); return }
             if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2 || ed.overlay.maskRects.hnds.length < 6) {
                 r.fail("maskRects grips or unselected primary hnds missing"); return
             }

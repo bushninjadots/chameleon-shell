@@ -192,42 +192,15 @@ PanelWindow {
     readonly property int nmHoldMs: nmCfg.peekHoldMs !== undefined ? Math.max(500, Number(nmCfg.peekHoldMs)) : 3000
 
     property bool notchHovered: false
-    property bool notchHoverOpen: false
     property bool notchPinned: false
     property bool notchEventPeek: false
-    readonly property bool notchTriggered: notchHoverOpen || notchPinned || notchEventPeek || anyExpanderOpen
-                                        || (Ui.previewNotch && (!Ui.previewNotchBarId || Ui.previewNotchBarId === barId)) || Ui.editMode
-    property real notchProgress: notchTriggered ? 1.0 : 0.0
-    Behavior on notchProgress { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
-
-    onNotchHoveredChanged: {
-        if (nmBehavior === "static" || Ui.editMode) return
-        if (nmTrigger === "hover" || nmTrigger === "hover+click") {
-            if (notchHovered) {
-                notchCloseTimer.stop()
-                if (!notchHoverOpen) {
-                    if (nmOpenMs <= 0) notchHoverOpen = true
-                    else notchOpenTimer.restart()
-                }
-            } else {
-                notchOpenTimer.stop()
-                if (notchHoverOpen) notchCloseTimer.restart()
-            }
-        }
-    }
-    Timer { id: notchOpenTimer; interval: Math.max(1, win.nmOpenMs); onTriggered: if (win.notchHovered) win.notchHoverOpen = true }
-    Timer { id: notchCloseTimer; interval: win.nmCloseMs; onTriggered: if (!win.notchHovered) win.notchHoverOpen = false }
-    Timer { id: notchPeekTimer; interval: win.nmHoldMs; onTriggered: win.notchEventPeek = false }
+    readonly property real notchProgress: notchMotionHost.progressOf(0)
 
     function triggerBarEvent(kind) {
         if (!_motionReady) return
         if (revealMode !== "all" && revealEvents.indexOf(kind) >= 0) {
             revealEventPeek = true
             revealPeekTimer.restart()
-        }
-        if (nmBehavior !== "static" && nmEvents.indexOf(kind) >= 0) {
-            notchEventPeek = true
-            notchPeekTimer.restart()
         }
     }
     Connections {
@@ -248,16 +221,17 @@ PanelWindow {
         function onValuesChanged() { win.triggerBarEvent("music") }
     }
 
-    // effective (animated) bays come from NotchFit so the housing and its content use one geometry.
+    // effective (animated) bays come from NotchFit.effectiveBay so each notch can auto-hide or expand independently.
     readonly property var notchList: baseNotches.length === 0 ? []
-        : (dragTargetsHere ? baseNotches : NotchFit.effective(baseNotches, notchProgress, nmBehavior, nmExtDepth, nmExtWidth))
-    // FR-07: fused plate cuts the same bays the bar draws, but only while the motion changes their shape.
-    // Static bays already reach the plate from ShellState, so nothing is published and the fallback wins.
-    readonly property var plateBays: (frameMode === "fused" && (nmBehavior !== "static" || dragTargetsHere))
+        : (dragTargetsHere ? baseNotches : baseNotches.map((n, i) =>
+            NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i))))
+    // FR-07: fused plate cuts the same bays the bar draws, but only while per-bay motion or edit drag changes their shape.
+    readonly property var plateBays: (frameMode === "fused" && (notchMotionHost.anyDynamic || dragTargetsHere))
         ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-    readonly property real maxNotchDepth: baseNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-        + ((shape === "notch" && nmBehavior === "extend") ? nmExtDepth : 0)
+    readonly property real maxNotchDepth: baseNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0,
+        ((n.behavior || nmBehavior) === "extend" ? ((Number(n.depth) || 0) + (n.extendDepth !== undefined ? Number(n.extendDepth) : nmExtDepth)) : 0),
+        (Array.isArray(n.modules) && n.modules.length > 0 && (n.behavior || nmBehavior) === "fold-in" ? Math.max(Number(n.depth) || 0, 32) : 0)), 0)
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
@@ -514,20 +488,7 @@ PanelWindow {
             enabled: win.revealMode !== "all" && win.revealTrigger === "pinned"
             onHoveredChanged: win.setRevealZoneHover("single", hovered)
         }
-        Item {
-            id: notchHoverZone
-            parent: singleBox
-            readonly property var restBay: win.baseNotches.length > 0 ? NotchFit.bay(win.baseNotches[0], singleBox.width) : ({ x0: 0, width: 0 })
-            visible: win.shape === "notch" && win.nmBehavior !== "static" && win.baseNotches.length > 0
-            x: Math.max(0, restBay.x0 - 20)
-            y: win.isBottom ? Math.max(0, singleBox.height - win.barH - Math.max(18, win.maxNotchDepth)) : 0
-            width: Math.min(singleBox.width - x, restBay.width + 40)
-            height: win.barH + Math.max(18, win.maxNotchDepth)
-            HoverHandler {
-                enabled: win.shape === "notch" && win.nmBehavior !== "static" && (win.nmTrigger === "hover" || win.nmTrigger === "hover+click") && !Ui.editMode
-                onHoveredChanged: win.notchHovered = hovered
-            }
-        }
+        NotchMotionHost { id: notchMotionHost; bar: win; hostBox: singleBox }
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         BarSection {
@@ -562,46 +523,26 @@ PanelWindow {
             }
         }
 
-        // Subtle clickable notch morph handle along the active notch bay outer edge when trigger supports click
-        Rectangle {
-            parent: singleBox
-            readonly property var bayGeo: win.baseNotches.length > 0 ? NotchFit.bay(win.baseNotches[0], singleBox.width) : ({ cx: singleBox.width / 2 })
-            visible: win.baseNotches.length > 0 && win.nmBehavior !== "static" && (win.nmTrigger === "click" || win.nmTrigger === "hover+click") && !Ui.editMode
-            x: Math.round(Math.max(8, Math.min(singleBox.width - width - 8, bayGeo.cx - width / 2)))
-            y: win.isBottom ? 2 : (win.barH + Math.max(0, win.notchDepth) - 4)
-            width: 34; height: 3; radius: 1.5
-            color: win.notchPinned ? Theme.signal : (notchHandleMa.containsMouse ? Theme.text : Theme.hairline)
-            opacity: win.notchPinned || notchHandleMa.containsMouse ? 0.95 : 0.65
-            MouseArea {
-                id: notchHandleMa
-                anchors.fill: parent; anchors.margins: -6
-                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (win.notchPinned) { win.notchPinned = false; win.notchHoverOpen = false }
-                    else win.notchPinned = true
-                }
-            }
-        }
-
         // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)
         Repeater {
-            model: win.notchList
+            model: win.notchList.length
             Item {
                 id: tabWrap
-                required property var modelData
                 required property int index
+                readonly property var bayData: (index >= 0 && index < win.notchList.length) ? win.notchList[index] : ({})
                 readonly property var keys: {
                     const out = []
-                    const base = modelData.modules ? Array.from(modelData.modules) : []  // Repeater hands lists over as sequences: Array.isArray() is false
+                    const mods = tabWrap.bayData && tabWrap.bayData.modules
+                    const base = mods ? Array.from(mods) : []
                     for (const k of base) if (out.indexOf(k) < 0) out.push(k)
                     if (index === 0) {
                         for (const k of win.nmModules) if (out.indexOf(k) < 0) out.push(k)
                     }
                     return out
                 }
-                readonly property real liveD: Number(modelData.depth) || 0
+                readonly property real liveD: Number(tabWrap.bayData && tabWrap.bayData.depth) || 0
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
-                readonly property var fitData: NotchFit.content(modelData, singleBox.width, win.barH,
+                readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, win.barH,
                                                                  tabRow.implicitWidth, 22, win.isBottom)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
@@ -659,6 +600,7 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: tabWrap.gap
+                    onImplicitWidthChanged: if (implicitWidth > 0) notchMotionHost.noteContentWidth(tabWrap.index, implicitWidth)
                     Repeater {
                         model: tabWrap.visible ? tabWrap.shownKeys : []
                         ModuleSlot {
