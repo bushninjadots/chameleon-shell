@@ -22,7 +22,11 @@ Module {
     Accessible.onPressAction: toggleDrawer()
     Keys.onSpacePressed: toggleDrawer()
     Keys.onReturnPressed: toggleDrawer()
-    function toggleDrawer() { if (bar && !Ui.editMode) bar.drawerOpen = !bar.drawerOpen }
+    function toggleDrawer() {
+        if (!bar || Ui.editMode) return
+        if (!bar.drawerOpen && bar.drawerHost !== undefined) bar.drawerHost = root.hostInfo()   // the drawer grows out of this island
+        bar.drawerOpen = !bar.drawerOpen
+    }
 
     SystemClock { id: clock; precision: root.format.indexOf("s") >= 0 ? SystemClock.Seconds : SystemClock.Minutes }
     BarWell {

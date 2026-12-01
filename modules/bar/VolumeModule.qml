@@ -18,7 +18,8 @@ Module {
 
     function openPanel() {
         if (!root.bar || Ui.editMode) return
-        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x; if (root.bar.bentoAnchorW !== undefined) root.bar.bentoAnchorW = root.width + 16
+        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
+        if (root.bar.bentoHost !== undefined && !root.bar.bentoView) root.bar.bentoHost = root.hostInfo()   // grow out of this island
         root.bar.toggleBento("audio")
     }
 

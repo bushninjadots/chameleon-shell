@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
 const G = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stripTicks, stepWidth, neckPath })", { G, Math, Object, Number })
+    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, stripTicks, stepWidth })", { G, Math, Object, Number })
 
 // Parse M/L/Q/Z into a polygon; each Q is flattened to 4 segments.
 function poly(d) {
@@ -194,18 +194,6 @@ check("19 round tabs overlapping by 4px", W, Object.assign({ chamfer: 17, topTab
     eq(B.centerX(1000, 100, 480, 800, 8), 488, "center clears a crowded left group")
     fails += errs.length ? 1 : 0
     console.log((errs.length ? "FAIL " : "ok   ") + "17 frame modes: legacy migration, island attach, resting depth" + (errs.length ? "\n       " + errs.join("\n       ") : ""))
-}
-
-// island morph: the neck joining a bar island to the popup that grows out of it
-{
-    const n = G.neckPath(100, 160, 8, 6)
-    const okFill = n.fill.startsWith("M 100 0") && n.fill.includes("Q 160 8 166 8") && n.fill.includes("L 94 8") && n.fill.endsWith("Z")
-    const okStroke = n.stroke.includes("M 160 0") && n.stroke.includes("M 100 0") && !n.stroke.includes("Z")
-    const tiny = G.neckPath(100, 104, 3, 6)   // fillet clamps to the neck height and half its width
-    if (!okFill || !okStroke || /NaN/.test(tiny.fill) || !tiny.fill.includes("Q 104 3 106 3")) { fails++; console.log("FAIL neckPath", n, tiny) }
-    else console.log("ok   island neck: straight sides into concave shoulders, fillet clamped")
-    const cover = G.neckPath(100, 160, 8, 6, 2)
-    if (!cover.fill.includes("L 166 10")) { fails++; console.log("FAIL neckPath overlap", cover.fill) } else console.log("ok   island neck overlaps the panel edge it joins")
 }
 
 // helpers produce well-formed paths

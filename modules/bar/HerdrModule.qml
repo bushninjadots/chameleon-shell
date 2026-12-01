@@ -18,7 +18,6 @@ Module {
     readonly property string barStyle: ov.herdrBarStyle || "quiet"            // quiet | notch-ears | telemetry
     readonly property string drawerLayout: ov.herdrDrawerLayout || "flyout"   // flyout | split | compact | trace
     readonly property bool announceOn: ov.herdrAnnounce !== false
-    readonly property string section: moduleKey.split(".")[1] || ""
 
     readonly property bool up: HerdrService.available
     readonly property bool faulted: !up && (HerdrService.errorMessage || "") !== ""
@@ -58,52 +57,6 @@ Module {
         else announceLoader.source = ""
     }
 
-    // Host geometry in bar-window coordinates (top orientation: T = host bottom edge; bottom bars: host top edge).
-    function hostInfo() {
-        const b = root.bar
-        if (!b || !b.contentItem) return null
-        const p = root.mapToItem(b.contentItem, 0, 0)
-        const kind = b.isRuler ? "ruler" : b.frameMode === "tabs" ? "island" : b.bezelMerged ? "bezel"
-                   : b.shape === "notch" && root.section.indexOf("notch") === 0 ? "notch"
-                   : b.shape === "pill" ? "pill" : b.shape === "full" ? "square"
-                   : b.shape === "frameless" ? "frameless" : "island"
-        const edgeGap = (b.isRuler || b.attach === "flush") ? 0 : b.inset
-        const edge = b.isBottom ? b.height - (edgeGap + b.barH) : edgeGap + b.barH
-        let x1 = b.inset, x2 = b.width - b.inset, T = edge
-        if (kind === "ruler" || kind === "bezel" || (kind === "square" && b.attach === "flush")) { x1 = 0; x2 = b.width }
-        if (kind === "bezel") T = b.isBottom ? b.height - Math.max(edgeGap + b.barH, ShellState.bezelRimBottom) : Math.max(edge, ShellState.bezelRimTop)
-        if (kind === "notch") {
-            // the notch tab's flat bottom: live depth / width / slope from the bar, centred on this module
-            const n = (b.notchList || [])[Number(root.section.slice(5)) || 0] || {}
-            const half = Math.max(root.width / 2 + 8, (Number(n.width) || root.width + 40) / 2 - (Number(n.slope) || 12))
-            const mid = p.x + root.width / 2
-            x1 = mid - half; x2 = mid + half
-            const d = Number(n.depth) || 12
-            T = b.isBottom ? b.height - (edgeGap + b.barH + d) : edgeGap + b.barH + d
-        } else if (kind === "island" || kind === "frameless") {
-            x1 = p.x - 10; x2 = p.x + root.width + 10
-            for (let a = root.parent, i = 0; a && i < 8; a = a.parent, i++) {
-                if (a.width >= root.width + 8 && Math.abs(a.height - b.barH) <= 4) {
-                    const q = a.mapToItem(b.contentItem, 0, 0)
-                    x1 = q.x; x2 = q.x + a.width
-                    break
-                }
-            }
-            if (b.frameMode === "tabs") {
-                // CHAM-27: the island is a tab the bezel draws from the rim (6px wider than the island), or a float
-                // island hanging one gap below the rim; join the drawer to that bottom edge, not the rim
-                const floats = ((ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}).frameAttach === "float"
-                const d = floats ? b.frameRim + b.rawInset + b.barH : b.frameRim + Math.max(b.tabBase, b.barH)
-                T = b.isBottom ? b.height - d : d
-                if (!floats) { x1 -= 6; x2 += 6 }
-            }
-        }
-        return { kind: kind, x1: x1, x2: x2, T: T, mid: p.x + root.width / 2, bottom: b.isBottom, winW: b.width,
-                 inset: b.inset,
-                 radius: Number(ShellState.resolve(root.barId, root.moduleKey, "cornerRadius")) || 0,
-                 chamfer: Number(ShellState.resolve(root.barId, root.moduleKey, "chamferSize")) || 0,
-                 bezelChamfer: ShellState.bezelInnerChamfer }
-    }
 
     implicitWidth: content.implicitWidth
     implicitHeight: 20

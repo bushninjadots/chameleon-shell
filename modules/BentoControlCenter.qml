@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
@@ -7,6 +8,7 @@ import qs.components
 import qs.modules.bento
 import "bento/BentoLogic.js" as BentoLogic
 import "bento/ControlCenterLayout.js" as LayoutMath
+import "herdr/HerdrGeom.js" as Geom
 
 // BentoControlCenter — center-notch morphed PopupWindow hosting BentoSlab (3-Bay Cockpit Slab).
 PopupWindow {
@@ -21,12 +23,30 @@ PopupWindow {
     readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: 520
     readonly property bool centerAnchored: !pop.opensUp && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
-    // island morph: away from the centre notch the slab grows out of its opener island through a neck (IslandNeck)
-    readonly property real hostEdge: pop.bar.barH === undefined ? -1
-        : Math.max(((pop.bar.isRuler || pop.bar.attach === "flush") ? 0 : pop.bar.inset) + pop.bar.barH, pop.bar.bezelMerged ? (pop.opensUp ? ShellState.bezelRimBottom : ShellState.bezelRimTop) : 0)
-    readonly property bool morph: !pop.centerAnchored && pop.hostEdge >= 0
-    readonly property real gap: pop.centerAnchored ? 0 : pop.morph ? 8 : 6
-    readonly property real neckW: Math.min(Math.max(32, pop.bar.bentoAnchorW || 48), pop.panelW - 40)
+    // island morph: away from the centre notch the slab and its opener island are ONE outline (the Herdr drawer's
+    // HerdrGeom.paths: square where they meet, shoulders flaring into the island), not a panel on a connector
+    readonly property var host: pop.bar.bentoHost || null
+    readonly property bool morph: !pop.centerAnchored && pop.host !== null && pop.host.kind !== "frameless"
+    readonly property real gap: pop.centerAnchored ? 0 : pop.morph ? 0 : 6
+    readonly property var st: pop.morph ? Geom.style(pop.host.kind, pop.host.radius || 8, pop.host.chamfer, pop.host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
+    readonly property real margin: pop.morph ? pop.st.s + 2 : 0
+    readonly property real topPad: pop.morph ? pop.st.s + pop.st.hr + 3 : 0
+    readonly property real edgeMin: pop.morph && (pop.host.kind === "ruler" || pop.host.kind === "bezel" || pop.host.x1 <= 0) ? 0 : (pop.host ? pop.host.inset : 12)
+    readonly property real dx1: {   // centred on the module, kept on screen, snapped flush to a near island edge
+        if (!pop.morph) return 0
+        let a = Math.max(pop.edgeMin, Math.min(pop.host.mid - pop.panelW / 2, pop.bar.width - pop.edgeMin - pop.panelW))
+        if (Math.abs(a - pop.host.x1) < 24) a = pop.host.x1
+        else if (Math.abs(a + pop.panelW - pop.host.x2) < 24) a = pop.host.x2 - pop.panelW
+        return Math.round(a)
+    }
+    readonly property real x0: pop.dx1 - pop.margin
+    readonly property var outline: pop.morph
+        ? Geom.paths({ hx1: pop.host.x1 - pop.x0, hx2: pop.host.x2 - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad,
+                       d: slab.height, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
+    readonly property string barFill: ShellState.barValue(pop.bar.barId, "fill") || "solid"
+    readonly property color outlineFill: pop.barFill === "glass"
+        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92), 0.55))
+        : Theme.fill(pop.barFill === "none" ? "solid" : pop.barFill, Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92))
     readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays, "controls")
     readonly property alias boxItem: slab
     readonly property point prismOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
@@ -59,17 +79,17 @@ PopupWindow {
     signal changed()
     onChanged: panelGlint.trigger()
 
-    implicitWidth: pop.panelW
-    implicitHeight: slab.height + pop.gap
+    implicitWidth: pop.morph ? pop.panelW + pop.margin * 2 : pop.panelW
+    implicitHeight: pop.morph ? pop.topPad + slab.height + 2 : slab.height + pop.gap
     color: "transparent"
     visible: true
 
     anchor {
         window: pop.bar
-        rect.x: pop.centerAnchored
+        rect.x: pop.morph ? Math.round(pop.x0) : pop.centerAnchored
             ? Math.round((pop.bar.width - pop.panelW) / 2)
             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
-        rect.y: pop.morph ? (pop.opensUp ? pop.bar.height - pop.hostEdge - pop.implicitHeight : pop.hostEdge)
+        rect.y: pop.morph ? Math.round(pop.opensUp ? pop.host.T - pop.implicitHeight + pop.topPad : pop.host.T - pop.topPad)
               : pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
     }
 
@@ -177,18 +197,23 @@ PopupWindow {
         onCleared: pop.requestClose()
     }
 
-    IslandNeck {
+    Shape {                                             // the fused island + slab outline (morph)
         visible: pop.morph
-        readonly property real cx: Math.max(pop.neckW / 2 + 12, Math.min(pop.width - pop.neckW / 2 - 12, pop.bar.bentoAnchorX - pop.anchor.rect.x))
-        y: pop.opensUp ? slab.height : 0
-        width: pop.width; height: pop.gap
-        x1: cx - pop.neckW / 2; x2: cx + pop.neckW / 2
-        flip: pop.opensUp
-        fillColor: slab.fillColor
-        strokeColor: slab.lineColor
-        strokeWidth: slab.lineBorder ? slab.borderSize : 0
+        width: pop.implicitWidth; height: pop.implicitHeight
+        preferredRendererType: Shape.CurveRenderer
         opacity: pop.openT
-        z: 1
+        transform: Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 }
+        ShapePath {
+            fillColor: pop.outlineFill
+            strokeColor: "transparent"
+            PathSvg { path: pop.outline ? pop.outline.fill : "" }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: (ShellState.barValue(pop.bar.barId, "border") || "hairline") !== "none" ? Theme.hairline : "transparent"
+            strokeWidth: Number(ShellState.barValue(pop.bar.barId, "borderSize") ?? 1)
+            PathSvg { path: pop.outline ? pop.outline.stroke : "" }
+        }
     }
     Rectangle {                                         // bars without island metrics (side rails, corner docks)
         visible: pop.gap > 0 && !pop.morph
@@ -202,7 +227,11 @@ PopupWindow {
         id: slab
         panel: pop
         views: viewsObj
-        y: pop.opensUp ? 0 : pop.gap
+        x: pop.morph ? pop.margin : 0
+        y: pop.morph ? (pop.opensUp ? pop.implicitHeight - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
+        fillMode: pop.morph ? "none" : slab.inh("fill", "solid")      // morph: the outline above is the chassis
+        borderMode: pop.morph ? "none" : slab.inh("border", "hairline")
+        textFloor: 0
         opacity: pop.openT
         transform: [
             Scale { origin.x: slab.width / 2; origin.y: pop.opensUp ? slab.height : 0; xScale: 0.94 + 0.06 * pop.openT; yScale: 0.94 + 0.06 * pop.openT },
