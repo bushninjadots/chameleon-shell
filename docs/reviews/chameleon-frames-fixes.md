@@ -137,3 +137,17 @@ Your call: the bars and the screen frame stay, the frame's HUD decoration and th
   chips and decal scale are gone from SYS.CFG; presets no longer set `decals`. The stamp style and label stay (renamed card "Stamps")
   because the barcode module and panel stamps use them. Old `decals` keys in your saved state are now ignored.
 Verified: frames-check RED→GREEN (11 new guards), 16/16 node checks, changed QML parses, no new lint findings. Not runtime-captured.
+
+### Remaining items (branch `fix/remaining`)
+- **Grouped windows, one ring:** while the Chameleon overlay draws the focus ring, `chameleon-runtime.lua` also blanks
+  `group.col.border_active` (it already blanked `general.col.active_border`). frames-check guard.
+- **WF-10:** one clearance formula, `ShellState.focusOuterExtent(borderSize)` = max(focus padding, border size) (the stroke draws
+  inward). Hyprland's gaps and the SYS.CFG "[!] SET GAP" hint both use it, so they agree and no longer over-reserve 1–3 px.
+- **R6:** toggles' knob overshoots on arrival (OutBack) and widens while pressed (scale only; instant under reduced motion).
+- **R5 (SYS.CFG apply, NET):** the auto-revert toast's change text swaps in place (StatusMorph); the NET module's status word
+  drops in when it changes.
+- **Lens/capture (opencode, committed unreviewed earlier):** lint found style nits only; shell scripts parse.
+- **Service:** `~/.config/systemd/user/chameleon.service.d/keep-apps.conf` (`KillMode=process`, outside the repo): restarting the
+  shell no longer closes apps it launched (herdr-app).
+- **Still open (tracked in bd):** V-12 "grow the Bento popup from its tab", FR-10 "does a maximized window respect gaps_out against
+  a fused plate" (needs a live check), R10 (lock-screen wipe; lock/shell.qml is at its ceiling).

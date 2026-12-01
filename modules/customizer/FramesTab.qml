@@ -36,7 +36,7 @@ ColumnLayout {
         readonly property real focusStroke: ShellState.windowFocusStroke !== undefined ? ShellState.windowFocusStroke : Math.max(1, Number(wf.thickness) || 1)
         readonly property real clearance: ShellState.bezelHairlineClearance !== undefined ? ShellState.bezelHairlineClearance : 1
         readonly property real gap: ShellState.bezelInnerGap
-        readonly property real minGap: Math.ceil(focusPad + focusStroke + clearance)
+        readonly property real minGap: Math.ceil(ShellState.focusOuterExtent(Hypr.decorationValue("border_size", 1)) + clearance)   // WF-10: what Hyprland reserves
         readonly property bool gapConflict: housed && focusDrawn && gap < minGap
 
         function setCorner(style, size) {

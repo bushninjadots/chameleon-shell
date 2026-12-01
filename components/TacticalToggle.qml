@@ -171,8 +171,11 @@ Rectangle {
                 y: 2
                 x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted
+                // R6: the knob overshoots a touch on arrival and widens while pressed (scale only; instant under reduced motion)
+                transform: Scale { origin.x: thumb.width / 2; origin.y: thumb.height / 2; xScale: mouseArea.pressed && root.interactive ? 1.15 : 1
+                                   Behavior on xScale { NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } } }
 
-                Behavior on x { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
                 Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
             }
         }

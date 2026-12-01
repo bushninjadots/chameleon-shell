@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.components
 
 // AutoRevertToast — the 10 s "LAYOUT UPDATED // AUTO-REVERT" strip shown after a risky SYS.CFG change.
 PanelWindow {
@@ -31,7 +32,7 @@ PanelWindow {
         Column {
             x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
             CustomizerLabel { text: "[LAYOUT UPDATED // AUTO-REVERT IN " + String(win.countdown).padStart(2, "0") + "s]"; font.pixelSize: Theme.sizeSm }
-            CustomizerLabel { text: win.riskText; color: Theme.muted; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium }
+            StatusMorph { text: win.riskText; color: Theme.muted; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; width: implicitWidth }   // R5: the change swaps in place
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
