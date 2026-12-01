@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Hyprland
 import qs.services
+import "../../components/MotionText.js" as MT
 
 // Workspace pills 1–N. Active = solid vermilion square with dark text. Click to switch, scroll to step.
 Module {
@@ -17,11 +18,47 @@ Module {
     readonly property bool chevrons: (ShellState.layout.moduleOverrides || {})[moduleKey]?.workspaceStyle === "chevrons"
     implicitWidth: row.implicitWidth
 
+    // R3 (inspiration round 2): a selection line under the chips snaps to the active one — the edge in the direction
+    // of travel leads, the other trails, then it lands with a small overshoot. Translate + Scale only; still at rest.
+    Item {
+        id: snap
+        readonly property Item target: rep.count > 0 ? rep.itemAt(root.activeId - 1) : null
+        readonly property real tL: target ? row.x + target.x : 0
+        readonly property real tR: target ? tL + target.width : 0
+        property real l: 0
+        property real r: 0
+        function move() {
+            const e = MT.snapEdges(l, r, tL, tR, 220)
+            la.stop(); ra.stop()
+            if (!target || (l === 0 && r === 0)) { l = tL; r = tR; return }   // first placement: no travel
+            la.to = tL; la.duration = Theme.animMs(e.leftMs)
+            ra.to = tR; ra.duration = Theme.animMs(e.rightMs)
+            la.start(); ra.start()
+        }
+        onTLChanged: move()
+        onTRChanged: move()
+        NumberAnimation { id: la; target: snap; property: "l"; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.6, 0.0, 0.2, 1.18, 1, 1] }
+        NumberAnimation { id: ra; target: snap; property: "r"; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.6, 0.0, 0.2, 1.18, 1, 1] }
+        Rectangle {
+            id: snapRect
+            readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
+            width: restW
+            height: 2
+            y: snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0
+            color: Theme.signal   // selection
+            transform: [
+                Scale { xScale: Math.max(0.2, (snap.r - snap.l) / snapRect.restW) },
+                Translate { x: snap.l }
+            ]
+        }
+    }
+
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
         spacing: root.density === "full" ? 2 : 4
         Repeater {
+            id: rep
             model: root.count
             Rectangle {
                 id: pill

@@ -8,6 +8,7 @@ import Quickshell.Services.Mpris
 import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
+import "./bar/NotchFit.js" as NotchFit
 import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 
@@ -55,7 +56,7 @@ PanelWindow {
     readonly property point windowOrigin: screen ? Qt.point(screen.x, isBottom ? screen.y + screen.height - height : screen.y) : Qt.point(0, 0)
     readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
-    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRim,
+    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRimY,
                                                frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
     // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
     readonly property var revealCfg: cfg.reveal || ({})
@@ -194,31 +195,13 @@ PanelWindow {
         function onValuesChanged() { win.triggerBarEvent("music") }
     }
 
-    readonly property var notchList: {
-        if (baseNotches.length === 0) return []
-        const p = notchProgress
-        const beh = nmBehavior
-        return baseNotches.map(n => {
-            const baseD = n.depth
-            const baseW = n.width
-            const baseS = n.slope
-            let d = baseD, w = baseW, s = baseS
-            if (beh === "fold-in") {
-                d = baseD * p
-                s = baseS * p
-                w = baseW * (0.72 + 0.28 * p)
-            } else if (beh === "fold-away") {
-                const inv = 1.0 - p
-                d = baseD * inv
-                s = baseS * inv
-            } else if (beh === "extend") {
-                d = baseD + nmExtDepth * p
-                s = baseS + Math.min(nmExtDepth * 0.55, 14) * p
-                w = baseW + nmExtWidth * p
-            }
-            return Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s })
-        })
-    }
+    // effective (animated) bays come from NotchFit so the housing and its content use one geometry.
+    readonly property var notchList: baseNotches.length === 0 ? []
+        : NotchFit.effective(baseNotches, notchProgress, nmBehavior, nmExtDepth, nmExtWidth)
+    // FR-07: fused plate cuts the same bays the bar draws, but only while the motion changes their shape.
+    // Static bays already reach the plate from ShellState, so nothing is published and the fallback wins.
+    readonly property var plateBays: (frameMode === "fused" && nmBehavior !== "static")
+        ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
@@ -254,7 +237,11 @@ PanelWindow {
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     function openBento(view) { bentoView = BentoLogic.normalizeView(view) || "home" }
-    function toggleBento(view) { bentoView = BentoLogic.toggleView(bentoView, view) }
+    function toggleBento(view) {
+        const next = BentoLogic.toggleView(bentoView, view)
+        if (next === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
+        else bentoView = next
+    }
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
         const hadDrawer = drawerOpen
@@ -387,8 +374,9 @@ PanelWindow {
                                          Math.ceil(Math.min(Number(ShellState.barValue(barId, "cornerRadius")) || 0, barH / 2)))
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
-    readonly property real floatRim: frameMode === "floating" ? ShellState.bezelWidth : 0
-    readonly property real stripInset: frameMode === "tabs" ? ShellState.bezelBarX + 24 : bezelMerged ? ShellState.bezelBarX : inset + floatRim  // tabs clear the corner reach
+    readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
+    readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
+    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim)
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: win.stripInset }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - win.stripInset - width) }
@@ -404,8 +392,8 @@ PanelWindow {
         x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset) + win.floatRim
         height: win.barH + win.notchDepth
         y: win.frameMode === "tabs" ? (win.isBottom ? win.height - height - win.frameRim : win.frameRim)
-            : win.isBottom ? (win.height - height - (dockedEdge ? 0 : win.inset) - win.floatRim)
-            : (dockedEdge ? 0 : win.inset) + win.floatRim
+            : win.isBottom ? (win.height - height - (dockedEdge ? 0 : win.inset) - win.floatRimY)
+            : (dockedEdge ? 0 : win.inset) + win.floatRimY
         width: win.width - x * 2
         notches: win.notchList
         prismRim: win.prismRimOn
@@ -430,7 +418,7 @@ PanelWindow {
             onHoveredChanged: win.notchHovered = hovered
         }
 
-        Item { id: singleBody; y: singleBox.topDepth; width: singleBox.width; height: win.barH }
+        Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         BarSection {
             barWin: win; parent: singleBody
             id: secL; name: "left"; inSingleBar: true; x: win.pad; height: win.barH
@@ -465,6 +453,7 @@ PanelWindow {
 
         // Subtle clickable notch morph handle along the center edge when notchMotion is active
         Rectangle {
+            parent: singleBox
             visible: win.baseNotches.length > 0 && win.nmBehavior !== "static" && !Ui.editMode
             anchors.horizontalCenter: parent.horizontalCenter
             y: win.isBottom ? 1 : (win.barH + win.notchDepth - 4)
@@ -488,7 +477,7 @@ PanelWindow {
             visible: win.isBottom && win.barMode === "dock" && singleBox.width > 420
             x: secL.x + secL.width + 10
             anchors.verticalCenter: secL.verticalCenter
-            width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "signal"; intensity: 0.7
+            width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "decor"; intensity: 0.7
         }
 
         // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)
@@ -508,28 +497,85 @@ PanelWindow {
                     return out
                 }
                 readonly property real liveD: Number(modelData.depth) || 0
-                readonly property real cx: modelData.pos > 1 ? modelData.pos : modelData.pos * singleBox.width
-                visible: keys.length > 0 && liveD > 4
+                // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
+                readonly property var fitData: NotchFit.content(modelData, singleBox.width, win.barH,
+                                                                 tabRow.implicitWidth, 20, win.isBottom)
+                // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
+                // never re-enter the model that created it (the DelegateModel index loop).
+                property var widths: ({})
+                property var pendingWidths: ({})
+                property bool widthFlushQueued: false
+                property bool refitQueued: false
+                property var shownKeys: []
+                property int hiddenCount: 0
+                readonly property int gap: fitData.compact ? 6 : 10
+                readonly property real innerW: fitData.innerWidth
+                function noteWidth(k, w) {
+                    if (!k || w <= 0 || widths[k] === w || pendingWidths[k] === w) return
+                    const p = Object.assign({}, pendingWidths); p[k] = w; pendingWidths = p
+                    if (!widthFlushQueued) { widthFlushQueued = true; Qt.callLater(tabWrap.flushWidths) }
+                }
+                function flushWidths() {
+                    widthFlushQueued = false
+                    if (Object.keys(pendingWidths).length === 0) return
+                    widths = Object.assign({}, widths, pendingWidths)
+                    pendingWidths = ({})
+                    if (!refitQueued) { refitQueued = true; Qt.callLater(tabWrap.refit) }
+                }
+                function refit() {
+                    refitQueued = false
+                    const first = NotchFit.fittedKeys(keys, widths, innerW, gap, 0, 44)
+                    const over = first.length < keys.length
+                    // reserve the badge's own width plus the row gap so it never lands on the last module
+                    const next = over ? NotchFit.fittedKeys(keys, widths, innerW, gap, 20 + gap, 44) : first
+                    const same = next.length === shownKeys.length && next.every((k, i) => shownKeys[i] === k)
+                    if (!same) shownKeys = next
+                    if (hiddenCount !== keys.length - next.length) hiddenCount = keys.length - next.length
+                }
+                onKeysChanged: refit()
+                onInnerWChanged: refit()
+                onGapChanged: refit()
+                Component.onCompleted: refit()
+                parent: singleBox
+                visible: keys.length > 0 && fitData.visible
                 clip: true
-                x: Math.round(cx - tabRow.implicitWidth / 2)
-                y: win.isBottom
-                    ? Math.max(0, (liveD - height) / 2) + 1
-                    : win.barH + Math.max(0, (liveD - height) / 2) - 1
-                width: tabRow.implicitWidth
-                height: Math.min(22, Math.max(0, liveD - 2))
+                x: fitData.x
+                y: fitData.y
+                width: fitData.width
+                height: fitData.height
                 opacity: Math.min(1, Math.max(0, (liveD - 6) / 10))
                 Row {
                     id: tabRow
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
+                    spacing: tabWrap.gap
                     Repeater {
-                        model: tabWrap.visible ? tabWrap.keys : []
-                        ModuleSlot { required property string modelData; key: modelData; section: "notch" + tabWrap.index
-                                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+                        model: tabWrap.visible ? tabWrap.shownKeys : []
+                        ModuleSlot {
+                            required property string modelData
+                            key: modelData; section: "notch" + tabWrap.index
+                            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                            onImplicitWidthChanged: if (implicitWidth > 0) tabWrap.noteWidth(modelData, implicitWidth)
+                        }
+                    }
+                    BarLabel {
+                        visible: tabWrap.hiddenCount > 0
+                        text: "+" + tabWrap.hiddenCount
+                        baseColor: Theme.muted
+                        ignoreTextOverride: true
+                        font.pixelSize: Theme.sizeXs
+                        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     }
                 }
             }
         }
+    }
+
+    // publishes the live (animated) bays to this screen's bezel plate; see plateBays above
+    FrameNotchReporter {
+        barKey: win.outputName + ":" + win.barId
+        bays: win.plateBays
+        active: win.plateBays.length > 0
     }
 
     // ── edit-mode overlays: dashed drop zones with labels + drag ghost (top bar) ──
@@ -537,9 +583,11 @@ PanelWindow {
         id: dz
         required property Item target
         required property string label
-        readonly property point p: target.parent === singleBody
-            ? Qt.point(singleBox.x + target.x, singleBox.y + singleBody.y + target.y)
-            : Qt.point(target.x, target.y)
+        readonly property point p: {
+            const q = target.mapToItem(singleBox, 0, 0)
+            return Qt.point(q.x, q.y)
+        }
+        parent: singleBox
         visible: !win.isBottom && Ui.editMode && target.visible
         x: p.x - 4; y: p.y - 4; width: target.width + 8; height: target.height + 8
         readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()

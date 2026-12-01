@@ -175,8 +175,30 @@ function centerSeat(live, base, motionModules, boxWidth, rowWidth, bottom) {
 
 // Keep the center fixed until a side group reaches it. Only shift when the
 // three measured groups can still fit between the available boundaries.
+// where a bar's left/right section strips start (frames audit V-01): tabs clear the corner reach, fused bars start at
+// the bar box, floating bars keep their inset plus the bezel rim
+function stripInset(frameMode, merged, bezelBarX, inset, floatRim) {
+    if (frameMode === "tabs") return bezelBarX + 24
+    if (merged) return bezelBarX
+    return inset + floatRim
+}
+
+// FR-02: where a floating bar sits inside the bezel: x clears the side rim, y clears its own edge's rim
+function floatOffset(frameMode, bezelWidth, edgeRim) {
+    return frameMode === "floating" ? { x: bezelWidth, y: edgeRim } : { x: 0, y: 0 }
+}
+
 function centerX(width, centerWidth, leftEnd, rightStart, gap) {
     const ideal = Math.round((width - centerWidth) / 2)
     const min = leftEnd + gap, max = rightStart - centerWidth - gap
     return min <= max ? Math.round(Math.max(min, Math.min(max, ideal))) : ideal
+}
+
+// FR-09: a split island placed in the frame (tab / fused) draws on the bezel surface, so its own fill / border / opacity
+// overrides don't show; the inspector says so instead of ignoring them silently
+function surfaceNote(placement, ov) {
+    if (!placement || !placement.own || (placement.effective !== "tab" && placement.effective !== "fused")) return ""
+    const o = ov || {}
+    if (o.fill === undefined && o.border === undefined && o.opacity === undefined) return ""
+    return (placement.effective === "tab" ? "Tab" : "Fused") + " islands use the bezel surface; fill, border and opacity overrides apply to floating islands."
 }

@@ -11,7 +11,6 @@
       "opacity": 0.94,
       "density": "compact",
       "blur": 16,
-      "decals": true,
       "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
@@ -31,6 +30,13 @@
     "windowFocus": {
       "mode": "clamps",
       "padding": 6
+    },
+    "frame": {
+      "activeFrameMode": "brackets",
+      "unfocusedFrameMode": "ticks",
+      "showFrameTab": true,
+      "frameTabStyle": "clipped",
+      "showFrameCoords": false
     }
   },
   "layout": {
@@ -70,6 +76,7 @@
           "sysstatus"
         ],
         "center": [
+          "bento",
           "clock",
           "visualizer"
         ],
@@ -78,13 +85,18 @@
           "net",
           "barcode",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ],
         "unused": []
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   },
   "theme": {},
   "hud": {

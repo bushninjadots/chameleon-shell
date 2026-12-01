@@ -55,6 +55,13 @@ ColumnLayout {
         text: sec.placement.reason
         color: Theme.textSecondary
     }
+    EditorLabel {   // FR-09: overrides that the frame surface hides are explained, not silently ignored
+        readonly property string note: BarGeometry.surfaceNote(sec.placement, sec.ov)
+        visible: note.length > 0
+        Layout.fillWidth: true; wrapMode: Text.Wrap
+        text: note
+        color: Theme.textSecondary
+    }
     EditorChip {
         visible: sec.placement.bar.single
         text: "USE ISLANDS"
@@ -82,7 +89,10 @@ ColumnLayout {
     }
     CustomizerSlider {
         visible: sec.isTab
-        Layout.fillWidth: true; label: "Tab depth"; from: Math.min(64, Math.max(12, Math.ceil(Number(sec.placement?.bar?.height) || 12))); to: 64;   // tabs never go shallower than the bar step: 1; unit: "px"; displayScale: 1
+        // tabs never go shallower than the bar
+        label: "Tab depth"; from: Math.min(64, Math.max(12, Math.ceil(Number(sec.placement?.bar?.height) || 12))); to: 64
+        step: 1; unit: "px"; displayScale: 1
+        Layout.fillWidth: true
         value: sec.depth
         onMoved: v => ShellState.setModule(sec.mk, "tabDepth", v)
     }

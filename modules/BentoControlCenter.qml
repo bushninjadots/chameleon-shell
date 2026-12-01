@@ -1,57 +1,143 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bento
 import "bento/BentoLogic.js" as BentoLogic
+import "bento/ControlCenterLayout.js" as LayoutMath
 
-// BentoControlCenter — the one system panel (docs/superpowers/specs/2026-11-30-bento-control-center-design.md):
-// home face (media, sliders, tiles, telemetry) and Wi-Fi / Bluetooth / audio views sliding in place.
-// Opened per bar through bar.bentoView; closes on outside click, Esc (back first) or the header ×.
-// Exposes the list components' `drawer` contract: cockpit, pwTargetSsid.
+// BentoControlCenter — center-notch morphed PopupWindow hosting BentoSlab (3-Bay Cockpit Slab).
 PopupWindow {
     id: pop
     required property var bar
+
     readonly property string view: pop.bar.bentoView
     readonly property bool opensUp: pop.bar.isBottom
     readonly property bool cockpit: (ShellState.bar(pop.bar.barId).shape || "") === "notch"
-    property string pwTargetSsid: ""
-    readonly property real gap: 8
-    readonly property real panelW: 430
+    readonly property var slabSize: LayoutMath.clampSlabWidth(pop.bar.width)
+    readonly property bool twoCol: pop.slabSize.twoCol
+    readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: 520
-    readonly property alias content: body
-    readonly property var home: homePage.item
-    // slide state for BentoPage: prevView slides out, view slides in (slideT 0 -> 1)
+    readonly property bool centerAnchored: !pop.opensUp && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
+    readonly property real gap: pop.centerAnchored ? 0 : 6
+    readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays, "controls")
+    readonly property alias boxItem: slab
+    readonly property point prismOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
+
+    property string pwTargetSsid: ""
     property string prevView: ""
     property string _lastView: ""
     property real slideT: 1
     property int slideDir: 1
     readonly property bool sliding: slideAnim.running
-    signal changed()                                   // a setting flipped inside the panel (one glint)
-    onChanged: panelGlint.trigger()
-    GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
+    property real openT: Theme.reducedMotion ? 1 : 0
+    property bool closing: false
+    property bool editLayout: false
+    property int textFocusCount: 0
+
+    property string dragCardId: ""
+    property real dragX: 0
+    property real dragY: 0
+    property int dropBay: -1
+    property int dropIndex: 0
+
+    readonly property bool glassChassis: slab.prismRim && slab.prismBevel
     readonly property real glintValue: panelGlint.value
-    // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
-    readonly property bool glassChassis: box.prismRim && box.prismBevel
-    // keyboard: 1-4 toggle NET/BT/DND/GLASS, W/B/A open a view, Space plays/pauses (Esc is back())
+    readonly property var home: ({
+        mediaRow: slab.findCardControl("mediaRow"),
+        lumRow: slab.findCardControl("lumRow"),
+        glassTile: slab.findCardControl("glassTile")
+    })
+
+    signal changed()
+    onChanged: panelGlint.trigger()
+
+    implicitWidth: pop.panelW
+    implicitHeight: slab.height + pop.gap
+    color: "transparent"
+    visible: true
+
+    anchor {
+        window: pop.bar
+        rect.x: pop.centerAnchored
+            ? Math.round((pop.bar.width - pop.panelW) / 2)
+            : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
+        rect.y: pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
+    }
+
+    function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }
+    function openSubView(v) { pop.editLayout = false; pop.bar.openBento(v) }
+    function findCardControl(propName) { return slab.findCardControl(propName) }
+    function pageItem(n) { return n === "home" ? pop.home : slab.pageItem(n) }
+
     function handleKey(text) {
+        if (pop.textFocusCount > 0) return ""
+        const lower = String(text || "").toLowerCase()
+        if (lower === "e") {
+            pop.editLayout = !pop.editLayout
+            if (pop.editLayout && pop.view !== "home") pop.bar.openBento("home")
+            return "toggle-edit"
+        }
         const action = BentoLogic.keyAction(text)
         if (action === "toggle-net") NetworkService.setWifi(!NetworkService.wifiOn)
         else if (action === "toggle-bt") NetworkService.setBt(!NetworkService.btOn)
         else if (action === "toggle-dnd") NotificationService.setDnd(!NotificationService.dnd)
-        else if (action === "toggle-glass" && pop.home) pop.home.setGlass(!pop.home.glassOn)
-        else if (action.indexOf("view-") === 0) pop.bar.openBento(action.slice(5))
+        else if (action === "toggle-glass") {
+            const scope = ShellState.sourceOf(pop.bar.barId, "", "prismRim") === "bar" ? "bars." + pop.bar.barId : "global"
+            ShellState.set("geometry", scope + ".prismRim", !(ShellState.barValue(pop.bar.barId, "prismRim") === true))
+        } else if (action.indexOf("view-") === 0) pop.openSubView(action.slice(5))
         else if (action === "play-pause") MprisService.togglePlay()
         if (action.indexOf("toggle-") === 0) pop.changed()
         return action
     }
-    // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
-    function pageItem(n) { return ({ home: homePage, wifi: wifiPage, bt: btPage, audio: audioPage })[n] || null }
+
+    function back() {
+        if (pop.editLayout) pop.editLayout = false
+        else if (pop.view !== "home") pop.bar.openBento("home")
+        else pop.requestClose()
+    }
+
+    function requestClose() {
+        if (pop.closing) return
+        if (Theme.reducedMotion) { pop.bar.bentoView = ""; return }
+        pop.closing = true
+        openAnim.stop()
+        closeAnim.restart()
+    }
+
+    function beginDrag(cardId, pt) {
+        pop.dragCardId = cardId
+        pop.dragX = pt.x; pop.dragY = pt.y
+        const t = slab.dropTargetAt(pt)
+        pop.dropBay = t.bay; pop.dropIndex = t.index
+    }
+
+    function updateDrag(pt) {
+        if (!pop.dragCardId) return
+        pop.dragX = pt.x; pop.dragY = pt.y
+        const t = slab.dropTargetAt(pt)
+        pop.dropBay = t.bay; pop.dropIndex = t.index
+    }
+
+    function endDrag() {
+        if (pop.dragCardId && pop.dropBay >= 0) {
+            ControlCenterService.moveCard(pop.dragCardId, pop.dropBay, pop.dropIndex)
+            pop.changed()
+        }
+        pop.cancelDrag()
+    }
+
+    function cancelDrag() {
+        pop.dragCardId = ""
+        pop.dropBay = -1
+        pop.dropIndex = 0
+    }
+
     onViewChanged: {
         if (!pop.view) return
+        if (pop.view !== "home") pop.editLayout = false
         pop.prevView = pop._lastView
         pop._lastView = pop.view
         if (!pop.prevView || pop.prevView === pop.view) return
@@ -59,96 +145,52 @@ PopupWindow {
         panelGlint.trigger()
         if (Theme.reducedMotion) { slideAnim.stop(); pop.slideT = 1 } else slideAnim.restart()
     }
-    Component.onCompleted: pop._lastView = pop.view
-    NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
-    BentoViews { id: views; panel: pop }
-    readonly property var titles: ({ home: "SYSTEM // CONTROL", wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO" })
+    Component.onCompleted: {
+        SystemStats.users++; BrightnessService.users++; MprisService.users++
+        NetworkService.refreshStatus()
+        pop._lastView = pop.view
+        if (!Theme.reducedMotion) openAnim.restart()
+        else pop.openT = 1
+        Qt.callLater(reveal.play)
+    }
+    Component.onDestruction: {
+        SystemStats.users = Math.max(0, SystemStats.users - 1)
+        BrightnessService.users = Math.max(0, BrightnessService.users - 1)
+        MprisService.users = Math.max(0, MprisService.users - 1)
+    }
 
-    implicitWidth: pop.panelW
-    implicitHeight: box.height + pop.gap
-    color: "transparent"
-    visible: true
-    anchor.window: pop.bar
-    anchor.rect.x: Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
-    anchor.rect.y: pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - 2
+    GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
+    NumberAnimation { id: openAnim; target: pop; property: "openT"; from: 0; to: 1; duration: Theme.animMs(190); easing.type: Easing.OutCubic }
+    NumberAnimation { id: closeAnim; target: pop; property: "openT"; from: pop.openT; to: 0; duration: Theme.animMs(140); easing.type: Easing.InCubic; onFinished: pop.bar.bentoView = "" }
+    NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
+    BentoViews { id: viewsObj; panel: pop }
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
-        active: pop.visible
-        onCleared: pop.bar.bentoView = ""
+        active: pop.visible && !ControlCenterService.pickingImage
+        onCleared: pop.requestClose()
     }
 
-    function back() { if (pop.view !== "home") pop.bar.openBento("home"); else pop.bar.bentoView = "" }
-
-    // 1px vermilion connector toward the bar
     Rectangle {
+        visible: pop.gap > 0
         x: Math.round(Math.max(16, Math.min(pop.width - 16, pop.bar.bentoAnchorX - pop.anchor.rect.x)))
-        y: pop.opensUp ? box.height : 0
+        y: pop.opensUp ? slab.height : 0
         width: 1; height: pop.gap
-        color: Theme.signal
+        color: Theme.decor
     }
 
-    AdaptiveContainer {
-        id: box
-        chassisProfile: "panel"
-        focus: true
-        Keys.onEscapePressed: pop.back()
-        Keys.onPressed: e => { if (pop.handleKey(e.text)) e.accepted = true }
-        barId: pop.bar.barId
+    BentoSlab {
+        id: slab
+        panel: pop
+        views: viewsObj
         y: pop.opensUp ? 0 : pop.gap
-        width: pop.panelW
-        height: Math.min(pop.maxH, col.implicitHeight + 24)
-        radius: Math.min(inh("cornerRadius", 8), 8)
-        chamfer: Math.min(inh("chamferSize", 0), 18)
-        prismRim: pop.bar.prismRimOn
-        prismBevel: pop.bar.prismRimOn
-        prismGlint: panelGlint.value
-        prismWindowOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
-
-        ColumnLayout {
-            id: col
-            x: 12; y: 12
-            width: parent.width - 24
-            spacing: 6
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                BentoLabel {
-                    visible: pop.view !== "home"
-                    text: "‹"
-                    font.pixelSize: Theme.sizeLg
-                    PanelAction { label: qsTr("Back"); anchors.fill: parent; anchors.margins: -4; onActivated: pop.back() }
-                }
-                BentoLabel { text: pop.titles[pop.view] || pop.titles.home; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
-                BentoLabel {
-                    text: "⏻"
-                    color: Theme.textSecondary
-                    PanelAction { label: qsTr("Power menu"); anchors.fill: parent; anchors.margins: -4
-                                  onActivated: { Ui.powerOpen = true; pop.bar.bentoView = "" } }
-                }
-                BentoLabel {
-                    text: "×"
-                    color: Theme.textSecondary
-                    PanelAction { label: qsTr("Close"); anchors.fill: parent; anchors.margins: -4; onActivated: pop.bar.bentoView = "" }
-                }
-            }
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
-
-            Flickable {
-                id: body
-                readonly property real pagesH: Math.max(homePage.visible ? homePage.implicitHeight : 0, wifiPage.visible ? wifiPage.implicitHeight : 0,
-                                                        btPage.visible ? btPage.implicitHeight : 0, audioPage.visible ? audioPage.implicitHeight : 0)
-                Layout.fillWidth: true
-                implicitHeight: Math.min(body.pagesH, pop.maxH - 60)
-                contentHeight: body.pagesH
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                BentoPage { id: homePage; panel: pop; name: "home"; keep: true; face: Component { BentoHome { panel: pop; onChanged: pop.changed() } } }
-                BentoPage { id: wifiPage; panel: pop; name: "wifi"; face: views.wifi }
-                BentoPage { id: btPage; panel: pop; name: "bt"; face: views.bt }
-                BentoPage { id: audioPage; panel: pop; name: "audio"; face: views.audio }
-            }
-        }
+        opacity: pop.openT
+        transform: [
+            Scale { origin.x: slab.width / 2; origin.y: pop.opensUp ? slab.height : 0; xScale: 0.94 + 0.06 * pop.openT; yScale: 0.94 + 0.06 * pop.openT },
+            Translate { y: (pop.opensUp ? 8 : -8) * (1 - pop.openT) }
+        ]
     }
+
+    // the panel materialises as a dot-matrix sweep from the bar edge it opens from (inspiration R4)
+    PixelReveal { id: reveal; x: slab.x; y: slab.y; width: slab.width; height: slab.height; z: 10; cut: Math.max(slab.radius, slab.chamfer); fromTop: !pop.opensUp }
 }

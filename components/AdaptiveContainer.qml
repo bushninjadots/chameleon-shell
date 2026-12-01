@@ -51,7 +51,7 @@ Item {
     property string borderMode: inh("border", "hairline")
     property string accentName: inh("accent", "")
     property string borderColorName: inh("borderColor", "")
-    readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.signal)
+    readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.decor)
     property real panelOpacity: inh("opacity", 0.92)
     property real borderSize: inh("borderSize", 1)
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
@@ -108,6 +108,16 @@ Item {
             strokeWidth: Math.max(1, root.borderSize) + 3
             PathSvg { path: root.borderMode === "glow" ? root.pathFor(root.borderSize / 2) : "" }
         }
+        // two-tone hairline: dark keyline 1px past each side of a thin light border, under it (G.keyline;
+        // V-07 / WF-19): holds the edge on cream wallpapers, disappears on dark ones
+        ShapePath {
+            readonly property var k: G.keyline(root.borderMode, root.borderSize, root.selected)
+            fillColor: "transparent"
+            strokeColor: k.width > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, k.alpha) : "transparent"
+            strokeWidth: Math.max(0.01, k.width)
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: G.keyline(root.borderMode, root.borderSize, root.selected).width > 0 ? root.pathFor(root.borderSize / 2) : "" }
+        }
         // body
         ShapePath {
             fillColor: root.fillMode === "gradient" ? "transparent" : root.fillColor
@@ -137,7 +147,7 @@ Item {
         // double-bevel: 45° corner bridge ticks linking outer & inner bevels
         ShapePath {
             fillColor: "transparent"
-            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.resolvedAccent : "transparent"
+            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.lineColor : "transparent"
             strokeWidth: 1
             PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
         }
@@ -156,16 +166,14 @@ Item {
         }
     }
 
-    // Stepped industrial accent hazard strip along top center recessed bay
-    HazardBar {
-        visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24
+    // Stepped: a solid accent line along the recessed top bay (hazard stripes stay reserved for faults)
+    Rectangle {
+        visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24 && root.topDepth <= 0   // FR-11: not in a notch mouth
         x: Math.round((root.width - width) * 0.5)
         y: root.topDepth + 1
         width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))
-        height: 3
-        stripeWidth: 3; stripeGap: 3
-        variant: "signal"
-        intensity: 0.8
+        height: 2
+        color: root.lineColor
     }
 
     LinearGradient {

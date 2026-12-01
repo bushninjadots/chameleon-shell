@@ -31,7 +31,7 @@ PopupWindow {
     }
 
     // cava is held by the SpectrumVis below (spectrumUsers refcount, only while it is visible)
-    Component.onCompleted: { SystemStats.users++; BrightnessService.users++ }
+    Component.onCompleted: { SystemStats.users++; BrightnessService.users++; Qt.callLater(reveal.play) }
     Component.onDestruction: { SystemStats.users--; BrightnessService.users = Math.max(0, BrightnessService.users - 1) }
 
     // ── data ──
@@ -42,11 +42,14 @@ PopupWindow {
     readonly property var batt: UPower.displayDevice
     readonly property real battPct: batt && batt.isPresent ? (batt.percentage > 1 ? batt.percentage / 100 : batt.percentage) : -1
     readonly property bool charging: batt && batt.state === UPowerDeviceState.Charging
+    readonly property bool fullyCharged: batt && batt.state === UPowerDeviceState.FullyCharged
+    readonly property bool limitedLink: NetworkService.state === "limited"
     readonly property bool cockpit: (ShellState.bar(bar.barId).shape || "") === "notch"
     readonly property string fault: {
         if (!NetworkService.connected) return "[!] NET // OFFLINE — no connection"
         if (SystemStats.cpuTemp > 85) return "[!] THERMAL // " + Math.round(SystemStats.cpuTemp) + "°C — throttling likely"
         if (battPct >= 0 && battPct < 0.15 && !charging) return "[!] BAT // " + Math.round(battPct * 100) + "% — plug in"
+        if (limitedLink) return "[!] NET // LIMITED — check connection"
         return ""
     }
     Timer { interval: 1000; running: pop.player && pop.player.isPlaying; repeat: true; onTriggered: pop.player.positionChanged() }
@@ -69,7 +72,7 @@ PopupWindow {
     }
 
     // 2px vermilion connector from the clock notch to the island
-    Rectangle { x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.signal }
+    Rectangle { x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.decor }
 
     AdaptiveContainer {
         id: box
@@ -92,7 +95,12 @@ PopupWindow {
                 Layout.fillWidth: true
                 Label { text: "SYSTEM CONTROLS"; font.pixelSize: Theme.sizeMd }
                 Item { Layout.fillWidth: true }
-                Label { text: NetworkService.connected ? "LINK CONNECTED" : "NO ACTIVE LINK"; color: NetworkService.connected ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                Label {
+                    text: !NetworkService.connected ? "NO ACTIVE LINK"
+                          : pop.limitedLink ? "[!] LINK LIMITED" : "LINK CONNECTED"
+                    color: !NetworkService.connected ? Theme.textSecondary : pop.limitedLink ? Theme.warning : Theme.nominal
+                    font.pixelSize: Theme.sizeXs
+                }
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
@@ -109,7 +117,13 @@ PopupWindow {
                     x: 124; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 124 - 78; spacing: 2
                     Label { text: "NOW PLAYING // " + (pop.player ? (pop.player.identity || "PLAYER").toUpperCase() : "—"); color: Theme.signal; font.pixelSize: Theme.sizeXs }
-                    Label { width: parent.width; elide: Text.ElideRight; text: pop.player ? (pop.player.trackTitle || "Unknown track").toUpperCase() : "NOTHING PLAYING"; font.pixelSize: Theme.sizeSm }
+                    // the title swaps on a shared vertical axis when the track changes (inspiration R7)
+                    StatusMorph {
+                        width: parent.width; elide: Text.ElideRight; direction: -1
+                        text: pop.player ? (pop.player.trackTitle || "Unknown track").toUpperCase() : "NOTHING PLAYING"
+                        color: Theme.text
+                        font { pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.8 }
+                    }
                     Label { width: parent.width; elide: Text.ElideRight; color: Theme.textSecondary; font.weight: Font.Medium
                             text: pop.player ? (pop.player.trackArtist || "") + "   " + pop.mmss(pop.player.position) + " / " + pop.mmss(pop.player.length) : "" }
                 }
@@ -170,7 +184,8 @@ PopupWindow {
                 Cell { title: "DOWN // RX"; value: pop.mbs(NetworkService.rxRate) }
                 Cell { title: "CPU TEMP"; value: SystemStats.cpuTemp > 0 ? SystemStats.cpuTemp.toFixed(1) + " °C" : "—"
                        valueColor: SystemStats.cpuTemp > 85 ? Theme.warning : Theme.text }
-                Cell { title: "BAT // " + (pop.charging ? "CHG" : "DIS"); value: pop.battPct >= 0 ? Math.round(pop.battPct * 100) + "%" + (pop.charging ? " [AC]" : "") : "AC"
+                Cell { title: pop.battPct < 0 ? "BAT" : "BAT // " + (pop.charging ? "CHG" : pop.fullyCharged ? "FULL" : "DIS")
+                       value: pop.battPct >= 0 ? Math.round(pop.battPct * 100) + "%" + (pop.charging ? " [AC]" : "") : "AC"
                        valueColor: pop.battPct >= 0 && pop.battPct < 0.15 ? Theme.warning : Theme.nominal }
             }
 
@@ -190,4 +205,7 @@ PopupWindow {
             }
         }
     }
+
+    // the drawer materialises as a dot-matrix sweep from the bar edge (inspiration R4)
+    PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: 8; fromTop: true }
 }

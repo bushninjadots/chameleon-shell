@@ -6,8 +6,8 @@
   "textPrimary": "{{colors.on_surface.dark.hex}}",
   "textMuted": "{{colors.on_surface_variant.dark.hex | set_lightness: 52.0}}",
   "accentSignal": "{{colors.primary.dark.hex}}",
-  "accentNominal": "{{colors.nominal_container.dark.hex}}",
-  "accentWarning": "{{colors.warning_container.dark.hex}}",
+  "accentNominal": "{{colors.nominal.dark.hex}}",
+  "accentWarning": "{{colors.warning.dark.hex}}",
   "prismPrimary": "{{colors.primary.dark.hex}}",
   "prismTertiary": "{{colors.tertiary.dark.hex}}",
   "prismSecondary": "{{colors.secondary.dark.hex}}"

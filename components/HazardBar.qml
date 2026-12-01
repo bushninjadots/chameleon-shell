@@ -3,13 +3,14 @@ import QtQuick.Shapes
 import qs.services
 
 // HazardBar — 45-degree diagonal tactical hazard stripes (compact default 84x8).
-// Variants: "signal" (vermilion), "nominal" (lime), "warning" (amber).
+// Variants: "signal" (vermilion), "nominal" (lime), "warning" (amber), "decor" (neutral ink: decoration, never a state).
 Item {
     id: root
 
-    property string variant: "signal"          // "signal" | "nominal" | "warning"
+    property string variant: "signal"          // "signal" | "nominal" | "warning" | "decor"
     property color stripeColor: variant === "nominal" ? Theme.nominal
                               : variant === "warning" ? Theme.warning
+                              : variant === "decor" ? Theme.decor
                               : Theme.signal
     property color backgroundColor: "transparent"
     property real stripeWidth: 5

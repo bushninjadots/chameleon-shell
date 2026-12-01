@@ -50,22 +50,42 @@ Module {
     readonly property bool previewOn: Ui.previewExpanderKey === exp.moduleKey || Ui.previewExpanderKey === "*"
     readonly property bool isOpen: (childModules.length > 0) && (pinned || hoverOpen || eventPeek || previewOn)
 
-    property real slideFrac: isOpen && !isShelf ? 1.0 : 0.0
-    Behavior on slideFrac { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    // Layout is applied once (width snaps); only the content reveals. This keeps a 220 ms width animation
+    // out of the bar's Row/layout pass. Reduced motion collapses the reveal to the settled state.
+    property real reveal: 0
+    property bool closing: false
+    readonly property bool expanded: isOpen || closing
+    Behavior on reveal { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+
+    // Width budget for the inline pockets: leaves room for neighbouring chassis and falls back to a clipped
+    // row with an overflow marker instead of painting under the right/left section.
+    readonly property real budget: {
+        const override = Number((ov.maxWidth !== undefined ? ov.maxWidth : 0)) || 0
+        if (override > 0) return Math.max(120, override)
+        const w = exp.bar && Number(exp.bar.width) > 0 ? Number(exp.bar.width) : 1920
+        const frac = isShelf ? 0.9 : direction === "both" ? 0.34 : 0.44
+        return Math.max(140, Math.min(520, w * frac))
+    }
 
     function togglePin() {
         if (Ui.editMode || childModules.length === 0) return
         if (pinned) {
             pinned = false
-            hoverOpen = false
             closeTimer.stop()
+            // unpinning while hovered must not leave a hover-triggered expander closed until re-entry
+            if ((trigger === "hover" || trigger === "hover+click") && pointerInside) {
+                if (openDelayMs <= 0) hoverOpen = true
+                else openTimer.restart()
+            } else if (trigger === "click" || trigger === "event") {
+                hoverOpen = false
+            }
         } else {
             pinned = true
         }
     }
 
     onPointerInsideChanged: {
-        if (Ui.editMode) return
+        if (Ui.editMode) { hoverOpen = false; eventPeek = false; openTimer.stop(); closeTimer.stop(); return }
         if (trigger === "hover" || trigger === "hover+click") {
             if (pointerInside) {
                 closeTimer.stop()
@@ -80,8 +100,20 @@ Module {
         }
     }
     onIsOpenChanged: {
+        if (isOpen) { closing = false; reveal = 1 }
+        else { closing = true; reveal = 0; closeLayout.restart() }
         if (exp.bar && typeof exp.bar.notifyExpander === "function")
             exp.bar.notifyExpander(exp.moduleKey, isOpen)
+    }
+    Timer { id: closeLayout; interval: Theme.animMs(160); onTriggered: exp.closing = false }
+    Component.onCompleted: if (isOpen) { closing = false; reveal = 1 }
+    Connections {
+        target: Ui
+        function onEditModeChanged() {
+            if (!Ui.editMode) return
+            exp.pinned = false; exp.hoverOpen = false; exp.eventPeek = false
+            exp.openTimer.stop(); exp.closeTimer.stop()
+        }
     }
     Component.onDestruction: {
         if (exp.bar && typeof exp.bar.notifyExpander === "function")
@@ -93,7 +125,7 @@ Module {
     Timer { id: peekTimer; interval: exp.peekHoldMs; onTriggered: exp.eventPeek = false }
 
     function triggerEventPeek(kind) {
-        if (!_ready || childModules.length === 0) return
+        if (Ui.editMode || !_ready || childModules.length === 0) return
         if (peekEvents.indexOf(kind) < 0) return
         eventPeek = true
         peekTimer.restart()
@@ -133,67 +165,6 @@ Module {
     implicitWidth: mainRow.implicitWidth
     implicitHeight: 20
 
-    component ChildStrip: Item {
-        id: cs
-        required property var keys
-        required property bool slideFromRight
-        readonly property real naturalW: innerRow.implicitWidth + (innerRow.implicitWidth > 0 ? padX * 2 : 0)
-        readonly property real padX: exp.panelStyle === "detached" ? 6 : 2
-        readonly property bool shown: keys.length > 0 && exp.slideFrac > 0.005
-
-        visible: keys.length > 0 && (exp.slideFrac > 0.005 || width > 0.5)
-        clip: true
-        implicitWidth: Math.round(naturalW * exp.slideFrac)
-        width: implicitWidth
-        implicitHeight: 20
-        height: 20
-        opacity: Math.min(1, exp.slideFrac * 1.35)
-
-        Rectangle {
-            visible: exp.panelStyle === "detached" && cs.width > 4
-            anchors.fill: parent
-            color: Theme.elevated
-            border.width: 1
-            border.color: exp.pinned ? exp.accentColor : Theme.hairline
-        }
-
-        Row {
-            id: innerRow
-            height: parent.height
-            spacing: 12
-            x: cs.slideFromRight
-                ? cs.padX
-                : Math.round(cs.width - implicitWidth - cs.padX)
-
-            Repeater {
-                model: cs.keys
-                Item {
-                    id: cSlot
-                    required property string modelData
-                    readonly property string src: exp.bar && typeof exp.bar.resolveModuleSource === "function"
-                        ? exp.bar.resolveModuleSource(modelData) : ""
-                    implicitWidth: cLoader.item ? cLoader.item.implicitWidth : 0
-                    implicitHeight: cLoader.item ? cLoader.item.implicitHeight : 20
-                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                    Loader {
-                        id: cLoader
-                        active: cs.shown && cSlot.src !== ""
-                        source: active ? Qt.resolvedUrl("../" + cSlot.src) : ""
-                        anchors.verticalCenter: parent.verticalCenter
-                        onLoaded: {
-                            if (!item) return
-                            item.barId = exp.barId
-                            item.moduleKey = exp.barId + ".exp." + cSlot.modelData
-                            item.density = Qt.binding(() => exp.density)
-                            item.bar = exp.bar
-                            item.accentName = Qt.binding(() => exp.accentName)
-                            item.textRole = Qt.binding(() => exp.textRole)
-                        }
-                    }
-                }
-            }
-        }
-    }
 
     Row {
         id: mainRow
@@ -201,10 +172,12 @@ Module {
         spacing: 0
 
         // Left-expanding pocket
-        ChildStrip {
+        ExpanderStrip {
             id: leftStrip
+            host: exp
             keys: exp.leftChildren
             slideFromRight: false
+            maxW: exp.budget * (exp.direction === "both" ? 0.5 : 1)
             HoverHandler { id: leftHover }
         }
 
@@ -221,6 +194,9 @@ Module {
             Accessible.onPressAction: exp.togglePin()
             Keys.onSpacePressed: exp.togglePin()
             Keys.onReturnPressed: exp.togglePin()
+            Keys.onEscapePressed: {
+                exp.pinned = false; exp.hoverOpen = false; exp.eventPeek = false
+            }
 
             Rectangle {
                 anchors.fill: parent
@@ -270,17 +246,17 @@ Module {
                 enabled: !Ui.editMode
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: mouse => {
-                    if (mouse.button === Qt.MiddleButton || exp.trigger !== "event") exp.togglePin()
-                }
+                onClicked: mouse => exp.togglePin()
             }
         }
 
         // Right-expanding pocket
-        ChildStrip {
+        ExpanderStrip {
             id: rightStrip
+            host: exp
             keys: exp.rightChildren
             slideFromRight: true
+            maxW: exp.budget * (exp.direction === "both" ? 0.5 : 1)
             HoverHandler { id: rightHover }
         }
     }

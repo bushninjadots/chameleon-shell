@@ -12,6 +12,12 @@
     "bezel": {
       "enabled": false,
       "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false,
+      "showFrameCoords": false
     }
   },
   "layout": {
@@ -38,6 +44,7 @@
           "workspaces"
         ],
         "center": [
+          "bento",
           "clock"
         ],
         "right": [
@@ -45,8 +52,7 @@
           "cpumeter",
           "memmeter",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ]
       },
       "bottom": {
@@ -55,6 +61,13 @@
         "height": 26,
         "exclusiveZone": true,
         "conceptStyle": "instrument-ruler"
+      }
+    },
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
       }
     }
   }

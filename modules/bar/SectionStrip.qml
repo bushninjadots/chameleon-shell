@@ -50,7 +50,7 @@ Item {
     opacity: pinned ? 1.0 : strip.barWin.revealFrac
     transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
     y: strip.barWin.isBottom ? (strip.barWin.height - height) : 0
-    height: Math.max(strip.barWin.floatRim + strip.barWin.barH + strip.barWin.rawInset
+    height: Math.max(strip.barWin.floatRimY + strip.barWin.barH + strip.barWin.rawInset
                      + ((strip.barWin.centerFlush && name === "center" && strip.barWin.nmBehavior !== "static") ? strip.barWin.nmExtDepth : 0),
                      strip.barWin.frameReach > 0 ? strip.barWin.frameRim + strip.barWin.frameReach : 0)
     width: Math.max((clusters.length <= 1 ? (strip.barWin.minW[name] || 0) : 0), clusterRow.implicitWidth, (!strip.barWin.isBottom && Ui.editMode ? 72 : 0))
@@ -112,7 +112,7 @@ Item {
                                                       : (isSplit && ov.shapeOverride === "parallelogram" ? 14 : win.pad),
                                                       pillShape ? Math.ceil(win.barH / 2) : 0)   // clear the capsule's end caps
                 // CH-A12: frame-relative edge offset (0 unless FLOATING frame mode); CH-A13: no stub for an all-folded island
-                readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRim
+                readonly property real edgeY: (dockedEdge ? 0 : win.rawInset) + win.floatRimY
 
                 visible: clSec.shown > 0 || showNotchExtraMods || Ui.editMode
                 edge: win.edge
@@ -133,7 +133,8 @@ Item {
                        : inh("chamferSize", 0)
                 readonly property bool chassisless: isTab || (win.bezelMerged && placement.effective !== "float") || (!isSplit && win.shape === "frameless")
                 fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
-                textFloor: chassisless || win.shape === "frameless" ? 0 : 0.5
+                // frameless strips have no plate: on bright wallpapers they get the HUD contrast floor (0 on dark ones), V-08
+                textFloor: (isTab || (win.bezelMerged && placement.effective !== "float")) ? 0 : win.shape === "frameless" ? Theme.glassFloor : 0.5
                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
                 prismRim: win.prismRimOn && !chassisless
                 prismBevel: win.prismRimOn && !chassisless
@@ -144,7 +145,9 @@ Item {
                     barKey: cl.win.outputName + ":" + cl.win.barId; ov: cl.ov; eventPeek: cl.win.notchEventPeek
                     partId: strip.name + ":" + (cl.isSplit ? cl.splitKey : (cl.modelData ? cl.modelData.keys.join(",") : ""))
                     active: cl.isTab && strip.visible && cl.visible; restDepth: cl.tabRest
-                    x0: strip.x + clusterRow.x + cl.x - 6; x1: strip.x + clusterRow.x + cl.x + cl.width + 6
+                    // pad ≤ (islandGap − 4) / 2 so neighbouring tabs keep a gap (FR-08; Geometry also separates overlaps)
+                    readonly property real pad: Math.min(6, Math.max(0, (cl.win.islandGap - 4) / 2))
+                    x0: strip.x + clusterRow.x + cl.x - pad; x1: strip.x + clusterRow.x + cl.x + cl.width + pad
                 }
 
                 HoverHandler {

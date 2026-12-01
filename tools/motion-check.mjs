@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// motion-check — pure motion rules in components/MotionText.js (docs/reviews/chameleon-inspiration-brief.md round 2:
+// R1 decode labels, R3 snap line, R5 in-place status). Run: node tools/motion-check.mjs  (exit 1 on failure)
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import vm from "node:vm"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const M = {}
+vm.runInNewContext(readFileSync(root + "components/MotionText.js", "utf8").replace(/^\.pragma library\s*$/m, "")
+    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection, lapDash, revealCells })", { M, Math, String, Number })
+let fails = 0
+const ok = (n, c, got) => { if (!c) { fails++; console.log("FAIL " + n + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
+const zero = () => 0   // deterministic "random": always the first glyph
+
+// R1 decode: resolves left to right, keeps separators, same length as the target at every frame
+const T = "SYS.STATUS // LOAD"
+ok("start: nothing resolved, separators kept", M.decodeFrame(T, 0, zero) === "AAA.AAAAAA // AAAA", M.decodeFrame(T, 0, zero))
+ok("end: fully resolved", M.decodeFrame(T, M.decodeDurationMs(T), zero) === T)
+ok("length never changes", [0, 50, 120, 300].every(t => M.decodeFrame(T, t, Math.random).length === T.length))
+const mid = M.decodeFrame(T, M.decodeDurationMs(T) / 2, zero)
+ok("midway: a resolved prefix, a scrambled tail", mid.startsWith("SYS") && mid.endsWith("AAAA"), mid)
+ok("whole decode stays short (<= 420 ms)", M.decodeDurationMs("[!] SYS.STATUS // LOAD AND A VERY LONG LABEL") <= 420)
+ok("empty text is instant", M.decodeDurationMs("") === 0 && M.decodeFrame("", 0, zero) === "")
+
+// R3 snap line: the edge in the direction of travel leads, the other trails
+const r = M.snapEdges(0, 20, 48, 68, 200)
+ok("moving right: right edge leads", r.rightMs < r.leftMs && r.leftMs === 200, r)
+const l = M.snapEdges(48, 68, 0, 20, 200)
+ok("moving left: left edge leads", l.leftMs < l.rightMs && l.rightMs === 200, l)
+ok("no move: no animation", M.snapEdges(0, 20, 0, 20, 200).leftMs === 0)
+
+// R5 in-place status for the Wi-Fi row
+// nmcli's exit code decides (NetworkService sets lastError right after clearing connectingSsid; the row reads it after)
+ok("busy -> done, no error = ok", M.connectResult(true, false, "") === "ok")
+ok("busy -> error = fail", M.connectResult(true, false, "Failed to connect") === "fail")
+ok("still busy = no result", M.connectResult(true, true, "") === "")
+ok("not a transition = no result", M.connectResult(false, false, "") === "")
+const s = (o) => M.wifiStatus(Object.assign({ busy: false, active: false, signal: 62, result: "" }, o))
+ok("busy shows a working mark in signal", s({ busy: true }).role === "signal" && s({ busy: true }).text.length > 0, s({ busy: true }))
+ok("ok result shows OK in nominal", s({ result: "ok", active: true }).text === "OK" && s({ result: "ok" }).role === "nominal")
+ok("fail result shows [!] FAIL in warning", s({ result: "fail" }).text === "[!] FAIL" && s({ result: "fail" }).role === "warning")
+ok("rest: LINKED / signal %", s({ active: true }).text === "LINKED" && s({}).text === "62%", [s({ active: true }), s({})])
+
+// R2 rolling digits: only changed digits roll; anything else (length change, letters) swaps instantly
+const p = M.rollPlan("10:59 AM", "11:00 AM")
+ok("changed digits roll, unchanged stay", p.map(c => c.roll ? 1 : 0).join("") === "01011000", p.map(c => c.roll ? 1 : 0).join(""))
+ok("plan carries the new characters", p.map(c => c.ch).join("") === "11:00 AM")
+ok("AM -> PM letters swap, no roll", !M.rollPlan("11:59 AM", "12:00 PM")[6].roll)
+ok("length change: nothing rolls", M.rollPlan("VOL 9%", "VOL 10%").every(c => !c.roll))
+ok("first value: nothing rolls", M.rollPlan("", "VOL 42%").every(c => !c.roll))
+ok("rightmost changed digit settles last (stagger grows to the right)", (() => { const q = M.rollPlan("VOL 19%", "VOL 20%"); return q[4].delay < q[5].delay })(), M.rollPlan("VOL 19%", "VOL 20%"))
+ok("direction: up when the number grows", M.rollDirection("VOL 19%", "VOL 20%") === 1 && M.rollDirection("VOL 20%", "VOL 19%") === -1)
+ok("direction: clock always counts up across midnight-style wraps", M.rollDirection("11:59", "12:00") === 1)
+
+// R9 one lap of light: a single dash travels exactly once around the outline
+const d = M.lapDash(100, 20, 24, 2)
+ok("lap: one dash, gap fills the rest of the perimeter", d.pattern[0] === 12 && d.pattern[0] + d.pattern[1] === 120, d)
+ok("lap: travels one perimeter (in stroke units)", d.travel === 120, d)
+ok("lap: dash never longer than a quarter of the outline", M.lapDash(20, 10, 40, 1).pattern[0] <= 15, M.lapDash(20, 10, 40, 1))
+ok("lap: empty outline does nothing", M.lapDash(0, 0, 24, 2).travel === 0)
+
+// R4 pixel reveal: cells sweep away from the anchor edge, the panel's cut corners stay uncovered, the whole thing is short
+const rv = M.revealCells(160, 96, 16, 16, true, zero)
+ok("grid covers the panel", rv.cells.length > 0 && rv.cells.every(c => c.x >= 0 && c.y >= 0 && c.x < 160 && c.y < 96))
+ok("cut corners left uncovered", !rv.cells.some(c => c.x === 0 && c.y === 0) && !rv.cells.some(c => c.x === 144 && c.y === 80), rv.cells.slice(0, 3))
+ok("rows nearer the anchor edge go first (from top)", (() => { const a = rv.cells.find(c => c.y === 0), b = rv.cells.find(c => c.y === 80); return a.delay < b.delay })())
+const up = M.revealCells(160, 96, 16, 0, false, zero)
+ok("from bottom: bottom row first", up.cells.find(c => c.y === 80).delay < up.cells.find(c => c.y === 0).delay)
+ok("no cut: every cell present", up.cells.length === 60, up.cells.length)
+ok("whole reveal stays short (<= 360 ms) even for tall panels", M.revealCells(430, 900, 16, 8, true, Math.random).totalMs <= 360)
+ok("empty panel: nothing to do", M.revealCells(0, 0, 16, 0, true, zero).cells.length === 0)
+
+console.log(fails ? fails + " failing" : "all cases pass")
+process.exit(fails ? 1 : 0)

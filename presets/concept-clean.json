@@ -12,6 +12,12 @@
     "bezel": {
       "enabled": false,
       "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false,
+      "showFrameCoords": false
     }
   },
   "layout": {
@@ -36,14 +42,14 @@
         ],
         "left": [],
         "center": [
+          "bento",
           "clock"
         ],
         "right": [
           "tray",
           "net",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ]
       },
       "bottom": {
@@ -54,6 +60,12 @@
         "conceptStyle": "instrument-ruler"
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   }
 }

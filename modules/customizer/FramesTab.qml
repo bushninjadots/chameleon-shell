@@ -131,12 +131,6 @@ ColumnLayout {
         }
 
         TacticalToggle { settingsRow: true;
-            visible: bezelCard.housed
-            label: "Vernier ticks"
-            checked: bezelCard.bz.vernierTicks !== false
-            onToggled: on => ShellState.set("geometry", "bezel.vernierTicks", on)
-        }
-        TacticalToggle { settingsRow: true;
             label: "Keep bezel on preset load"
             checked: bezelCard.bz.lockAcrossPresets === true
             onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)
@@ -183,7 +177,7 @@ ColumnLayout {
         }
         CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
-            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
+            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""
             onChose: v => ShellState.set("geometry", "windowFocus.color", v)
         }

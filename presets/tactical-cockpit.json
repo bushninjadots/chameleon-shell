@@ -12,7 +12,6 @@
       "opacity": 0.95,
       "density": "compact",
       "blur": 16,
-      "decals": true,
       "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
@@ -39,7 +38,7 @@
       "linkFrameGeometry": true,
       "showFrameTab": true,
       "frameTabStyle": "clipped",
-      "showFrameCoords": true
+      "showFrameCoords": false
     },
     "hudLayout": "overlay"
   },
@@ -80,6 +79,7 @@
           "sysstatus"
         ],
         "center": [
+          "bento",
           "clock",
           "visualizer"
         ],
@@ -88,13 +88,18 @@
           "net",
           "barcode",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ],
         "unused": []
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   },
   "hud": {
     "multiWindow": true,

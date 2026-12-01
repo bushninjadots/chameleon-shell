@@ -12,7 +12,6 @@
       "opacity": 0.85,
       "density": "icon",
       "blur": 16,
-      "decals": false,
       "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
@@ -37,7 +36,7 @@
       "activeFrameMode": "hairline",
       "unfocusedFrameMode": "none",
       "linkFrameGeometry": true,
-      "showFrameTab": true,
+      "showFrameTab": false,
       "frameTabStyle": "minimal",
       "showFrameCoords": false
     },
@@ -67,14 +66,14 @@
           "workspaces"
         ],
         "center": [
+          "bento",
           "clock"
         ],
         "right": [
           "notifications",
           "net",
           "volume",
-          "settings",
-          "bento"
+          "settings"
         ],
         "unused": []
       },
@@ -86,7 +85,13 @@
         "exclusiveZone": true
       }
     },
-    "moduleOverrides": {}
+    "moduleOverrides": {
+      "top.center.bento": {
+        "split": true,
+        "attach": "notch",
+        "chamferSize": 10
+      }
+    }
   },
   "hud": {
     "multiWindow": true,

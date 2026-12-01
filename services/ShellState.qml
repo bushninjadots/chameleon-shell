@@ -54,7 +54,7 @@ Singleton {
     // frame modes (CHAM-27): fused | tabs | floating per bar — see BarGeometry.frameMode
     function frameModeOf(id) { return BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
     function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }
-    function floatRim(id) { return frameModeOf(id) === "floating" ? bezelWidth : 0 }   // CH-A12: floating bars sit inside the rim
+    function floatRim(id) { return BarGeometry.floatOffset(frameModeOf(id), bezelWidth, bezelRim(id)).y }   // CH-A12/FR-02: vertical gap from this edge's own rim
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
     function frameTabRestDepth(id) { return bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
     readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0

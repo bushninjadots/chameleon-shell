@@ -39,6 +39,11 @@ Module {
     readonly property color machineInk: offline > 0 ? Theme.warning : Theme.muted
     readonly property color machineEdge: offline > 0 ? Theme.warning : Theme.hairline
 
+    // one lap of light around the module when an agent finishes (inspiration R9); nothing at rest
+    property int _seen: -1   // set in onCompleted; a plain binding would already equal the new count inside the handler
+    onUnseenChanged: { if (_seen >= 0 && unseen > _seen) lapTrail.play(); _seen = unseen }
+    LapTrail { id: lapTrail; anchors.fill: parent; anchors.margins: -2 }
+
     property bool pinned: false
     property bool hoverDrawer: false
     property bool isOpen: false
@@ -105,7 +110,7 @@ Module {
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Herdr agents: %1 need you, %2 working, %3 finished").arg(needs).arg(working).arg(unseen)
 
-    Component.onCompleted: { HerdrService.users++; HerdrService.claimIpc(root) }
+    Component.onCompleted: { HerdrService.users++; HerdrService.claimIpc(root); root._seen = root.unseen }
     Component.onDestruction: { HerdrService.releaseIpc(root); HerdrService.users-- }
     onAnnounceWantedChanged: syncAnnounce()
     onWantOpenChanged: {

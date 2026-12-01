@@ -51,6 +51,17 @@ Singleton {
         frameTabs = next
     }
 
+    // Live fused-notch bays ("<output>:<barId>" → [{ pos, width, depth, slope, radius }]), reported only while
+    // a bar's notch motion is non-static. The bezel morphs its cutout from these; its reserved depth stays put.
+    property var frameNotches: ({})
+    function setFrameNotches(barKey, list) {
+        const next = list || []
+        if (JSON.stringify(next) === JSON.stringify(frameNotches[barKey] || [])) return
+        const map = Object.assign({}, frameNotches)
+        if (next.length) map[barKey] = next; else delete map[barKey]
+        frameNotches = map
+    }
+
     onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }

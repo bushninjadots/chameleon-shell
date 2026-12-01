@@ -70,14 +70,13 @@ Singleton {
     }
     function ensureLayerRules() {
         if (lua) {
-            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toast)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
+            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
         } else {
-            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
+            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
         }
         rules.running = true
     }
     Process { id: rules }
-    function readBlur() { readLiveState() }
     function readLiveState() { liveQuery.running = true }
     Process {
         id: liveQuery
@@ -195,6 +194,7 @@ Singleton {
             : ["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
+    readonly property bool overlayRing: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "none") !== "none"; onOverlayRingChanged: { if (ShellState.bezelGapsReady) _reloadAfterSave = true; runtimeWriteTimer.restart() }   // one focus ring (frames audit RW-1): the overlay draws it, Hyprland's active border goes transparent
     readonly property var decoration: cfg.decoration || {}
     function decorationValue(name, fallback) {
         const path = (["gaps_in", "gaps_out", "border_size"].includes(name) ? "general:" : "decoration:") + name
@@ -346,6 +346,7 @@ Singleton {
             for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
             o[parts[parts.length - 1]] = extra[k]
         }
+        if (overlayRing && extra["general:col.active_border"] === undefined) tree.general.col = { active_border: "rgba(00000000)" }
         tree.general.gaps_out = effectiveGaps
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",

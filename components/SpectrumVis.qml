@@ -47,7 +47,8 @@ Canvas {
     Connections { target: Theme; function onSignalChanged() { root.requestPaint() } }
     Timer {                                        // waves / strands sway even between audio frames
         interval: 33; repeat: true
-        running: root.live && (root.style === "waves" || root.style === "strands") && root.visible
+        running: root.visible && root.live && !Theme.reducedMotion
+                 && (root.style === "waves" || root.style === "strands")
         onTriggered: { root.t += 0.033; root.requestPaint() }
     }
 
