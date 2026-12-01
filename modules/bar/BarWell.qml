@@ -5,9 +5,9 @@ import qs.services
 // Inside islands/pills it drops redundant inner borders and uses tonal tint shifts (border appears only on
 // active/focused/fault states). On notch/full/frameless bars it draws crisp 1px hairlines.
 Rectangle {
-    id: well
+    id: root
 
-    property var mod: null
+    property Module mod: null
     property bool active: false
     property bool fault: false
     property bool hovered: false
@@ -16,24 +16,24 @@ Rectangle {
     property real padX: 8
     default property alias content: inner.data
 
-    readonly property bool inIsland: well.mod && well.mod.bar
-        ? (well.mod.bar.shape === "islands" || well.mod.bar.shape === "pill") : false
-    readonly property color accent: well.mod && well.mod.accentName ? well.mod.accentColor : Theme.signal
+    readonly property bool inIsland: root.mod && root.mod.bar
+        ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
+    readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
     readonly property real contentW: inner.children.length > 0
         ? Math.max(0, Number(inner.children[0].implicitWidth) || Number(inner.children[0].width) || 0) : 0
 
     height: 24
     implicitHeight: 24
-    implicitWidth: well.contentW > 0 ? Math.max(24, well.contentW + well.padX * 2) : 24
-    radius: well.mod ? well.mod.wellRadius : 6
-    scale: well.pressed && !Theme.reducedMotion ? 0.97 : 1.0
-    color: well.pressed
-        ? (well.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Theme.elevated)
-        : (well.active || well.hovered)
-        ? (well.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Theme.elevated)
-        : (well.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065) : Theme.surface)
-    border.width: (well.fault || well.active || well.focused || !well.inIsland) ? 1 : 0
-    border.color: well.fault ? Theme.warning : (well.active || well.focused) ? well.accent : Theme.hairline
+    implicitWidth: root.contentW > 0 ? Math.max(24, root.contentW + root.padX * 2) : 24
+    radius: root.mod ? root.mod.wellRadius : 6
+    scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
+    color: root.pressed
+        ? (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Theme.elevated)
+        : (root.active || root.hovered)
+        ? (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Theme.elevated)
+        : (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065) : Theme.surface)
+    border.width: (root.fault || root.active || root.focused || !root.inIsland) ? 1 : 0
+    border.color: root.fault ? Theme.warning : (root.active || root.focused) ? root.accent : Theme.hairline
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
@@ -42,7 +42,7 @@ Rectangle {
     Item {
         id: inner
         anchors.centerIn: parent
-        width: well.contentW
+        width: root.contentW
         height: 24
     }
 }
