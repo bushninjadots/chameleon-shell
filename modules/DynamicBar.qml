@@ -254,6 +254,7 @@ PanelWindow {
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
     property real bentoAnchorX: width - 230                 // the opener's centre x in bar coords
+    property real bentoAnchorW: 48                          // the opener island's width (the popup's neck)
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     function openBento(view) { bentoView = BentoLogic.normalizeView(view) || "home" }

@@ -21,7 +21,12 @@ PopupWindow {
     readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: 520
     readonly property bool centerAnchored: !pop.opensUp && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
-    readonly property real gap: pop.centerAnchored ? 0 : 6
+    // island morph: away from the centre notch the slab grows out of its opener island through a neck (IslandNeck)
+    readonly property real hostEdge: pop.bar.barH === undefined ? -1
+        : Math.max(((pop.bar.isRuler || pop.bar.attach === "flush") ? 0 : pop.bar.inset) + pop.bar.barH, pop.bar.bezelMerged ? (pop.opensUp ? ShellState.bezelRimBottom : ShellState.bezelRimTop) : 0)
+    readonly property bool morph: !pop.centerAnchored && pop.hostEdge >= 0
+    readonly property real gap: pop.centerAnchored ? 0 : pop.morph ? 8 : 6
+    readonly property real neckW: Math.min(Math.max(32, pop.bar.bentoAnchorW || 48), pop.panelW - 40)
     readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays, "controls")
     readonly property alias boxItem: slab
     readonly property point prismOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
@@ -64,7 +69,8 @@ PopupWindow {
         rect.x: pop.centerAnchored
             ? Math.round((pop.bar.width - pop.panelW) / 2)
             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
-        rect.y: pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
+        rect.y: pop.morph ? (pop.opensUp ? pop.bar.height - pop.hostEdge - pop.implicitHeight : pop.hostEdge)
+              : pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
     }
 
     function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }
@@ -171,8 +177,21 @@ PopupWindow {
         onCleared: pop.requestClose()
     }
 
-    Rectangle {
-        visible: pop.gap > 0
+    IslandNeck {
+        visible: pop.morph
+        readonly property real cx: Math.max(pop.neckW / 2 + 12, Math.min(pop.width - pop.neckW / 2 - 12, pop.bar.bentoAnchorX - pop.anchor.rect.x))
+        y: pop.opensUp ? slab.height : 0
+        width: pop.width; height: pop.gap
+        x1: cx - pop.neckW / 2; x2: cx + pop.neckW / 2
+        flip: pop.opensUp
+        fillColor: slab.fillColor
+        strokeColor: slab.lineColor
+        strokeWidth: slab.lineBorder ? slab.borderSize : 0
+        opacity: pop.openT
+        z: 1
+    }
+    Rectangle {                                         // bars without island metrics (side rails, corner docks)
+        visible: pop.gap > 0 && !pop.morph
         x: Math.round(Math.max(16, Math.min(pop.width - 16, pop.bar.bentoAnchorX - pop.anchor.rect.x)))
         y: pop.opensUp ? slab.height : 0
         width: 1; height: pop.gap

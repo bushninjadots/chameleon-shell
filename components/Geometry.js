@@ -426,3 +426,19 @@ function bezelFinish(cfg, bar) {
         accent: pick("accent") || ""
     }
 }
+
+// island morph: the neck that joins a bar island (x1..x2 at y 0) to the popup growing out of it (its edge at y h).
+// Straight sides that flare into concave shoulders of radius r (clamped to h and half the neck), so island, neck
+// and panel read as one surface. overlap extends the fill past the panel edge to hide its border under the mouth.
+// stroke = the two side lines only (no top or bottom edge). Draw it flipped for popups that open upwards.
+function neckPath(x1, x2, h, r, overlap) {
+    const rr = Math.max(0, Math.min(r, h, (x2 - x1) / 2)), ov = Math.max(0, overlap || 0)
+    const n = v => Math.round(v * 100) / 100
+    const yb = n(h - rr)
+    const fill = "M " + n(x1) + " 0 L " + n(x2) + " 0 L " + n(x2) + " " + yb + " Q " + n(x2) + " " + n(h) + " " + n(x2 + rr) + " " + n(h)
+        + (ov > 0 ? " L " + n(x2 + rr) + " " + n(h + ov) + " L " + n(x1 - rr) + " " + n(h + ov) : "")
+        + " L " + n(x1 - rr) + " " + n(h) + " Q " + n(x1) + " " + n(h) + " " + n(x1) + " " + yb + " Z"
+    const stroke = "M " + n(x2) + " 0 L " + n(x2) + " " + yb + " Q " + n(x2) + " " + n(h) + " " + n(x2 + rr) + " " + n(h)
+        + " M " + n(x1) + " 0 L " + n(x1) + " " + yb + " Q " + n(x1) + " " + n(h) + " " + n(x1 - rr) + " " + n(h)
+    return { fill: fill, stroke: stroke }
+}

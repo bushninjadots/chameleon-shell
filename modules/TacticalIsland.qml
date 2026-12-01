@@ -15,14 +15,18 @@ PopupWindow {
     id: pop
     NetDemand { rates: true }   // loaded only while the drawer is open
     required property var bar                                  // the DynamicBar window
-    readonly property real gap: 6
+    // island morph: the drawer grows out of the clock's island through a neck (IslandNeck), not a connector line
+    readonly property real hostEdge: bar.barH === undefined ? -1
+        : Math.max(((bar.isRuler || bar.attach === "flush") ? 0 : bar.inset) + bar.barH, bar.bezelMerged ? ShellState.bezelRimTop : 0)
+    readonly property bool morph: hostEdge >= 0 && !bar.isBottom
+    readonly property real gap: morph ? 8 : 6
     implicitWidth: 430
     implicitHeight: box.height + gap
     color: "transparent"
     visible: true
     anchor.window: bar
     anchor.rect.x: (bar.width - implicitWidth) / 2
-    anchor.rect.y: bar.implicitHeight - 4
+    anchor.rect.y: morph ? hostEdge : bar.implicitHeight - 4
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -71,8 +75,16 @@ PopupWindow {
         Label { x: 6; y: 14; text: cell.value; color: cell.valueColor; font.pixelSize: Theme.sizeSm }
     }
 
-    // 2px vermilion connector from the clock notch to the island
-    Rectangle { x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.decor }
+    IslandNeck {
+        visible: pop.morph
+        width: pop.width; height: pop.gap
+        x1: pop.width / 2 - 48; x2: pop.width / 2 + 48
+        fillColor: box.fillColor
+        strokeColor: box.lineColor
+        strokeWidth: box.lineBorder ? box.borderSize : 0
+        z: 1
+    }
+    Rectangle { visible: !pop.morph; x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.decor }
 
     AdaptiveContainer {
         id: box
