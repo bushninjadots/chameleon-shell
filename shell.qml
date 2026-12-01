@@ -167,7 +167,8 @@ ShellRoot {
         function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function pet(): string { const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
-        function bento(view: string): string { const b = shell.focusedBar(); if (!b) return "ERR: no bar"; b.toggleBento(view); return "OK" }
+        // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
+        function bento(view: string): string { const b = shell.focusedBar(); if (!b) return "ERR: no bar"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
     function focusedBar() {
         const m = Hyprland.focusedMonitor
