@@ -63,8 +63,7 @@
           }
         ],
         "left": [
-          "workspaces",
-          "sysstatus"
+          "workspaces"
         ],
         "center": [
           "bento",
@@ -88,13 +87,8 @@
         "gapsOut": 0,
         "islandGap": 8,
         "exclusiveZone": true,
-        "left": [
-          "cpumeter",
-          "memmeter"
-        ],
-        "center": [
-          "sysstatus"
-        ],
+        "left": [],
+        "center": [],
         "right": [
           "notifications"
         ]

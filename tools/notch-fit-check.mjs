@@ -71,8 +71,8 @@ for (const beh of ["fold-in", "fold-away", "extend"]) {
 // 7. whole-module fit: 300x16 preset bays keep both CPU and MEM; crowded lists hide whole modules
 const preset = F.content({ pos: .5, width: 300, depth: 16, slope: 16 }, 922, BAR, 240, CONTENT_H, false);
 ok(preset.visible && preset.compact, "300x16 preset bay is visible/compact");
-const two = F.fittedKeys(["cpumeter", "memmeter"], { cpumeter: 110, memmeter: 110 }, preset.innerWidth, 6, 0, 44);
-ok(two.length === 2, "300x16 fits cpumeter+memmeter", JSON.stringify({ inner: preset.innerWidth, fit: two }));
+const two = F.fittedKeys(["net", "volume"], { net: 110, volume: 110 }, preset.innerWidth, 6, 0, 44);
+ok(two.length === 2, "300x16 fits net+volume", JSON.stringify({ inner: preset.innerWidth, fit: two }));
 const seven = ["a", "b", "c", "d", "e", "f", "g"];
 const widths = { a: 90, b: 90, c: 90, d: 90, e: 90, f: 90, g: 90 };
 const some = F.fittedKeys(seven, widths, 300, 10, 18, 44);

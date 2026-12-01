@@ -34,14 +34,16 @@ function mergePresetTheme(defaults, preset, current) {
     return theme
 }
 
-// Old presets and copied setups can still contain the retired bar Media module.
+// Retired bar modules: Media, and the telemetry readouts (CPU/MEM meters, CPU/MEM chip, SYS.STATUS; removed
+// 2026-12-01). Old presets, saved layouts and copied setups drop them silently instead of showing [!] tags.
+const RETIRED_MODULES = ["media", "cpumeter", "memmeter", "cpumem", "sysstatus"]
 function stripRetiredMedia(layout) {
     let changed = false
     if (!layout || typeof layout !== "object") return false
     function filter(owner, key) {
         const values = owner?.[key]
-        if (!Array.isArray(values) || !values.includes("media")) return
-        owner[key] = values.filter(value => value !== "media")
+        if (!Array.isArray(values) || !values.some(value => RETIRED_MODULES.includes(value))) return
+        owner[key] = values.filter(value => !RETIRED_MODULES.includes(value))
         changed = true
     }
     for (const bar of Object.values(layout.bars || {})) {
@@ -51,7 +53,7 @@ function stripRetiredMedia(layout) {
     }
     const overrides = layout.moduleOverrides || {}
     for (const key of Object.keys(overrides)) {
-        if (key.endsWith(".media")) {
+        if (RETIRED_MODULES.some(r => key.endsWith("." + r))) {
             delete overrides[key]
             changed = true
         } else {

@@ -74,8 +74,7 @@
           }
         ],
         "left": [
-          "workspaces",
-          "sysstatus"
+          "workspaces"
         ],
         "center": [
           "bento",

@@ -44,7 +44,7 @@ ColumnLayout {
             Repeater {
                 model: [ { v: "whisper-minimal", t: "WHISPER" }, { v: "rounded-islands", t: "ROUNDED" },
                          { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" },
-                         { v: "concept-clean", t: "CLOCK RAIL" }, { v: "concept-telemetry", t: "STATUS RAIL" } ]
+                         { v: "concept-clean", t: "CLOCK RAIL" }, { v: "concept-telemetry", t: "NOTCH RAIL" } ]
                 CustomizerChoice {
                     required property var modelData
                     text: modelData.t
