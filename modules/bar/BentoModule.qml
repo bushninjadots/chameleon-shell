@@ -18,7 +18,9 @@ Module {
 
     function toggle() {
         if (!root.bar || Ui.editMode) return
-        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x; if (root.bar.bentoAnchorW !== undefined) root.bar.bentoAnchorW = root.width + 16
+        if (root.bar.bentoOpener !== undefined) root.bar.bentoOpener = root
+        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
+        if (root.bar.bentoHost !== undefined && !root.bar.bentoView) root.bar.bentoHost = root.hostInfo()
         root.bar.toggleBento("")
     }
 
@@ -26,9 +28,14 @@ Module {
     // hands the anchor back to this trigger.
     Connections {
         target: root.bar
-        function onBentoViewChanged() { if (root.bar.bentoView === "") { root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x; if (root.bar.bentoAnchorW !== undefined) root.bar.bentoAnchorW = root.width + 16 } }
+        function onBentoViewChanged() { if (root.bar.bentoView === "") root.claim() }
     }
-    Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.bentoView === "") { root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x; if (root.bar.bentoAnchorW !== undefined) root.bar.bentoAnchorW = root.width + 16 } })
+    Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.bentoView === "") root.claim() })
+    // keyboard / IPC opens grow out of this module wherever it sits (DynamicBar.syncBentoHost)
+    function claim() {
+        if (root.bar.bentoOpener !== undefined) root.bar.bentoOpener = root
+        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
+    }
 
     BarWell {
         id: well

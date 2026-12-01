@@ -254,10 +254,18 @@ PanelWindow {
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
     property real bentoAnchorX: width - 230                 // the opener's centre x in bar coords
-    property real bentoAnchorW: 48                          // the opener island's width (the popup's neck)
+    property real bentoAnchorW: 48                          // the opener island's width
+    property var bentoOpener: null                          // the module Bento grows out of (keyboard / IPC opens too)
+    property var bentoHost: null                            // its island (Module.hostInfo) at open time
+    property var drawerHost: null                           // the clock island the media drawer grows out of
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
-    function openBento(view) { bentoView = BentoLogic.normalizeView(view) || "home" }
+    function syncBentoHost() {
+        if (!bentoOpener || !bentoOpener.hostInfo) return
+        bentoHost = bentoOpener.hostInfo()
+        if (bentoHost) bentoAnchorX = bentoHost.mid
+    }
+    function openBento(view) { if (!bentoView) syncBentoHost(); bentoView = BentoLogic.normalizeView(view) || "home" }
     function toggleBento(view) {
         const next = BentoLogic.toggleView(bentoView, view)
         if (next === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()

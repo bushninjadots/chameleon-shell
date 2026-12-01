@@ -7,6 +7,8 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import qs.services
 import qs.components
+import QtQuick.Shapes
+import "herdr/HerdrGeom.js" as Geom
 
 // TacticalIsland — the media & telemetry drawer that drops from the clock (Figma slice 02 / screen 02).
 // The controls use a bounded panel chassis and retain their connector to the bar.
@@ -15,18 +17,36 @@ PopupWindow {
     id: pop
     NetDemand { rates: true }   // loaded only while the drawer is open
     required property var bar                                  // the DynamicBar window
-    // island morph: the drawer grows out of the clock's island through a neck (IslandNeck), not a connector line
-    readonly property real hostEdge: bar.barH === undefined ? -1
-        : Math.max(((bar.isRuler || bar.attach === "flush") ? 0 : bar.inset) + bar.barH, bar.bezelMerged ? ShellState.bezelRimTop : 0)
-    readonly property bool morph: hostEdge >= 0 && !bar.isBottom
-    readonly property real gap: morph ? 8 : 6
-    implicitWidth: 430
-    implicitHeight: box.height + gap
+    // island morph: the drawer and the clock's island are ONE outline (HerdrGeom.paths, like the Herdr drawer)
+    readonly property var host: bar.drawerHost || null
+    readonly property bool morph: host !== null && host.kind !== "frameless" && !bar.isBottom
+    readonly property real gap: morph ? 0 : 6
+    readonly property real panelW: 430
+    readonly property var st: morph ? Geom.style(host.kind, host.radius || 8, host.chamfer, host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
+    readonly property real margin: morph ? st.s + 2 : 0
+    readonly property real topPad: morph ? st.s + st.hr + 3 : 0
+    readonly property real dx1: {
+        if (!morph) return 0
+        const edge = (host.kind === "ruler" || host.kind === "bezel" || host.x1 <= 0) ? 0 : host.inset
+        let a = Math.max(edge, Math.min(host.mid - panelW / 2, bar.width - edge - panelW))
+        if (Math.abs(a - host.x1) < 24) a = host.x1
+        else if (Math.abs(a + panelW - host.x2) < 24) a = host.x2 - panelW
+        return Math.round(a)
+    }
+    readonly property var outline: morph
+        ? Geom.paths({ hx1: host.x1 - dx1 + margin, hx2: host.x2 - dx1 + margin, dx1: margin, dx2: margin + panelW, T: topPad,
+                       d: box.height, s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst }) : null
+    readonly property string barFill: ShellState.barValue(bar.barId, "fill") || "solid"
+    readonly property color outlineFill: barFill === "glass"
+        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92), 0.55))
+        : Theme.fill(barFill === "none" ? "solid" : barFill, Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92))
+    implicitWidth: morph ? panelW + margin * 2 : panelW
+    implicitHeight: morph ? topPad + box.height + 2 : box.height + gap
     color: "transparent"
     visible: true
     anchor.window: bar
-    anchor.rect.x: (bar.width - implicitWidth) / 2
-    anchor.rect.y: morph ? hostEdge : bar.implicitHeight - 4
+    anchor.rect.x: morph ? Math.round(dx1 - margin) : (bar.width - implicitWidth) / 2
+    anchor.rect.y: morph ? Math.round(host.T - topPad) : bar.implicitHeight - 4
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -75,14 +95,21 @@ PopupWindow {
         Label { x: 6; y: 14; text: cell.value; color: cell.valueColor; font.pixelSize: Theme.sizeSm }
     }
 
-    IslandNeck {
+    Shape {                                             // the fused island + drawer outline (morph)
         visible: pop.morph
-        width: pop.width; height: pop.gap
-        x1: pop.width / 2 - 48; x2: pop.width / 2 + 48
-        fillColor: box.fillColor
-        strokeColor: box.lineColor
-        strokeWidth: box.lineBorder ? box.borderSize : 0
-        z: 1
+        width: pop.implicitWidth; height: pop.implicitHeight
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: pop.outlineFill
+            strokeColor: "transparent"
+            PathSvg { path: pop.outline ? pop.outline.fill : "" }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: (ShellState.barValue(pop.bar.barId, "border") || "hairline") !== "none" ? Theme.hairline : "transparent"
+            strokeWidth: Number(ShellState.barValue(pop.bar.barId, "borderSize") ?? 1)
+            PathSvg { path: pop.outline ? pop.outline.stroke : "" }
+        }
     }
     Rectangle { visible: !pop.morph; x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.decor }
 
@@ -90,8 +117,13 @@ PopupWindow {
         id: box
         chassisProfile: "panel"
         barId: pop.bar.barId
-        y: pop.gap
-        width: pop.width
+        x: pop.margin
+        y: pop.morph ? pop.topPad : pop.gap
+        width: pop.panelW
+        visible: true
+        fillMode: pop.morph ? "none" : box.inh("fill", "solid")      // morph: the outline is the chassis
+        borderMode: pop.morph ? "none" : box.inh("border", "hairline")
+        textFloor: 0
         height: col.implicitHeight + 20
         corners: ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
         focus: true
