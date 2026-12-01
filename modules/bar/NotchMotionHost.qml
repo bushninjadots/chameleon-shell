@@ -16,6 +16,8 @@ Item {
 
     property var progressMap: ({})
     property var contentWidths: ({})
+    property var _pendingWidths: ({})
+    property bool _widthFlushQueued: false
     property bool _ready: false
     Timer { interval: 1500; running: true; onTriggered: host._ready = true }
 
@@ -42,10 +44,20 @@ Item {
         return Number(contentWidths[idx] || 0)
     }
     function noteContentWidth(idx, w) {
-        const nw = Math.max(0, Number(w) || 0)
-        if (Math.abs(contentWidthOf(idx) - nw) < 1) return
-        const next = Object.assign({}, contentWidths)
+        const nw = Math.ceil(Math.max(0, Number(w) || 0))
+        if (Math.abs(contentWidthOf(idx) - nw) < 2 && _pendingWidths[idx] === undefined) return
+        if (_pendingWidths[idx] !== undefined && Math.abs(_pendingWidths[idx] - nw) < 2) return
+        const next = Object.assign({}, _pendingWidths)
         next[idx] = nw
+        _pendingWidths = next
+        if (!_widthFlushQueued) { _widthFlushQueued = true; Qt.callLater(host.flushContentWidths) }
+    }
+    function flushContentWidths() {
+        _widthFlushQueued = false
+        const keys = Object.keys(_pendingWidths)
+        if (keys.length === 0) return
+        const next = Object.assign({}, contentWidths, _pendingWidths)
+        _pendingWidths = ({})
         contentWidths = next
     }
 
@@ -141,8 +153,13 @@ Item {
             }
 
             readonly property var restBay: cfg ? NotchFit.bay(cfg, host.hostBox.width) : ({ x0: 0, width: 0, cx: 0, depth: 0 })
-            readonly property var liveBay: (cfg && host.bar && index < host.bar.notchList.length)
-                ? NotchFit.bay(host.bar.notchList[index], host.hostBox.width) : restBay
+            readonly property var liveBay: cfg
+                ? NotchFit.bay(NotchFit.effectiveBay(cfg, baySlot.progress,
+                    host.bar ? host.bar.nmBehavior : "static",
+                    host.bar ? host.bar.nmExtDepth : 22,
+                    host.bar ? host.bar.nmExtWidth : 140,
+                    host.contentWidthOf(index)), host.hostBox.width)
+                : restBay
 
             anchors.fill: parent
             visible: baySlot.cfg !== null && baySlot.isDyn

@@ -58,13 +58,13 @@ Item {
         }
         Rectangle {
             visible: slot.isSelected || editMa.containsMouse || Ui.editMode
-            anchors.fill: parent; anchors.margins: -4; radius: 4
+            anchors.fill: parent; anchors.margins: -2; radius: 4
             color: slot.isSelected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
                  : editMa.containsMouse ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
                  : "transparent"
             border.width: slot.isSelected ? 1.5 : 1
             border.color: (slot.isSelected || editMa.containsMouse) ? Theme.signal : Theme.hairline
-            opacity: (slot.isSelected || editMa.containsMouse) ? 1 : 0.45
+            opacity: (slot.isSelected || editMa.containsMouse) ? 1 : 0.25
         }
         Loader {
             id: loader
@@ -106,7 +106,7 @@ Item {
         MouseArea {
             id: editMa
             z: 20
-            anchors.fill: parent; anchors.margins: -4
+            anchors.fill: parent; anchors.margins: -3
             visible: Ui.editMode
             hoverEnabled: true
             preventStealing: true

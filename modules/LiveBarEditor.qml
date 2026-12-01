@@ -43,7 +43,8 @@ Scope {
             if (tgt && tgt.kind === "bar") {
                 const br = (Ui.barRects || {})[out + ":" + tgt.barId]
                 const slots = (br && br.slots && br.slots[tgt.section]) ? br.slots[tgt.section] : []
-                insertIdx = PDrag.computeInsertIndex(slots, info.key, info.x)
+                const vert = tgt.barId === "left" || tgt.barId === "right"
+                insertIdx = PDrag.computeInsertIndex(slots, info.key, vert ? info.y : info.x)
             }
             const L = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), info.key, tgt, insertIdx)
             ShellState.layout = L

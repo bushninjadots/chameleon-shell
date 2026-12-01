@@ -78,7 +78,7 @@ PanelWindow {
         if (sel.barId === "left" || sel.barId === "right") return Math.max(12, Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h / 2 - implicitHeight / 2)))
         return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 38))
     }
-    implicitWidth: Math.max(388, row.implicitWidth + 16)
+    implicitWidth: Math.min(430, Math.max(352, row.implicitWidth + 16))
     implicitHeight: row.implicitHeight + 16
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
@@ -132,21 +132,25 @@ PanelWindow {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
                     model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "AUTO-HIDE" }, { id: "extend", label: "EXPAND" }]
                     EditorChip { required property var modelData; text: modelData.label; active: tb.curBehavior === modelData.id; onPicked: tb.patchNotch({ behavior: modelData.id }) }
                 }
-                Rectangle { visible: tb.curBehavior !== "static"; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline }
+            }
+            RowLayout {
+                visible: tb.curBehavior !== "static"
+                Layout.fillWidth: true; spacing: 4
+                EditorLabel { text: "TRIGGER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
-                    model: tb.curBehavior !== "static" ? [{ id: "hover", label: "HOVER" }, { id: "click", label: "CLICK" }, { id: "hover+click", label: "HOV+PIN" }, { id: "event", label: "EVENTS" }] : []
+                    model: [{ id: "hover", label: "HOVER" }, { id: "click", label: "CLICK" }, { id: "hover+click", label: "HOV+PIN" }, { id: "event", label: "EVENTS" }]
                     EditorChip { required property var modelData; text: modelData.label; active: tb.curTrigger === modelData.id; onPicked: tb.patchNotch({ trigger: modelData.id }) }
                 }
             }
             RowLayout {
                 visible: tb.curBehavior !== "static"
                 Layout.fillWidth: true; spacing: 4
-                EditorLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                EditorLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
                     model: [
                         { id: "music", label: "MUSIC" },

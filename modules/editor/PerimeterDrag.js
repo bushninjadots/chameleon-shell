@@ -1,7 +1,7 @@
 .pragma library
 
 // PerimeterDrag — pure drop-zone hit-testing, edge/corner targeting, and direct-manipulation notch math
-// across the top/bottom bars and all 4 screen corners (TL/TR/BL/BR). Zero QML imports.
+// across top, bottom, left, right rails and all 4 screen corners (TL/TR/BL/BR). Zero QML imports.
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
@@ -74,15 +74,33 @@ function hitTarget(x, y, sw, sh, barRects, outputName) {
     }
 
     const band = 92
-    const dTop = y, dBot = h - y
-    const edge = dTop <= band ? "top" : dBot <= band ? "bottom" : (dTop <= dBot ? "top" : "bottom")
-    const sec = x < w * 0.33 ? "left" : x > w * 0.67 ? "right" : "center"
-    const pw = Math.round(w * 0.24)
-    const px = sec === "left" ? 16 : sec === "right" ? (w - pw - 16) : Math.round((w - pw) / 2)
-    const py = edge === "top" ? 8 : (h - 42)
+    const dTop = y, dBot = h - y, dLeft = x, dRight = w - x
+    let edge = "top"
+    if (dTop <= band && dTop <= dBot) edge = "top"
+    else if (dBot <= band) edge = "bottom"
+    else if (dLeft <= band && dLeft <= dRight) edge = "left"
+    else if (dRight <= band) edge = "right"
+    else {
+        const minD = Math.min(dTop, dBot, dLeft, dRight)
+        edge = minD === dBot ? "bottom" : minD === dLeft ? "left" : minD === dRight ? "right" : "top"
+    }
+
+    if (edge === "top" || edge === "bottom") {
+        const sec = x < w * 0.33 ? "left" : x > w * 0.67 ? "right" : "center"
+        const pw = Math.round(w * 0.24)
+        const px = sec === "left" ? 16 : sec === "right" ? (w - pw - 16) : Math.round((w - pw) / 2)
+        const py = edge === "top" ? 8 : (h - 42)
+        return { kind: "bar", barId: edge, section: sec,
+                 label: edge.toUpperCase() + " BAR · " + sec.toUpperCase(),
+                 previewRect: { x: px, y: py, w: pw, h: 34 } }
+    }
+    const sec = y < h * 0.33 ? "top" : y > h * 0.67 ? "bottom" : "center"
+    const ph = Math.round(h * 0.22)
+    const py = sec === "top" ? 54 : sec === "bottom" ? (h - ph - 54) : Math.round((h - ph) / 2)
+    const px = edge === "left" ? 8 : (w - 44)
     return { kind: "bar", barId: edge, section: sec,
-             label: edge.toUpperCase() + " BAR · " + sec.toUpperCase(),
-             previewRect: { x: px, y: py, w: pw, h: 34 } }
+             label: edge.toUpperCase() + " RAIL · " + sec.toUpperCase(),
+             previewRect: { x: px, y: py, w: 36, h: ph } }
 }
 
 function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove, safeMargin) {
@@ -137,22 +155,37 @@ function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove, safeMar
 }
 
 function detectNotchTransferEdge(sx, sy, sw, sh, currentEdge) {
-    const h = Math.max(240, Number(sh) || 1080)
-    const cur = currentEdge === "bottom" ? "bottom" : "top"
+    const w = Math.max(320, Number(sw) || 1920), h = Math.max(240, Number(sh) || 1080)
+    const cur = currentEdge || "top"
     const hardEdge = 44, escapeAway = 96, softEdge = 88
+    if (cur === "top" || cur === "bottom") {
+        if (sx <= hardEdge) return "left"
+        if (sx >= w - hardEdge) return "right"
+        const away = cur === "top" ? sy : (h - sy)
+        if (away > escapeAway) {
+            if (cur !== "top" && sy <= softEdge) return "top"
+            if (cur !== "bottom" && sy >= h - softEdge) return "bottom"
+            if (sx <= softEdge) return "left"
+            if (sx >= w - softEdge) return "right"
+        }
+        return cur
+    }
     if (sy <= hardEdge) return "top"
     if (sy >= h - hardEdge) return "bottom"
-    const away = cur === "top" ? sy : (h - sy)
+    const away = cur === "left" ? sx : (w - sx)
     if (away > escapeAway) {
         if (sy <= softEdge) return "top"
         if (sy >= h - softEdge) return "bottom"
+        if (cur !== "left" && sx <= softEdge) return "left"
+        if (cur !== "right" && sx >= w - softEdge) return "right"
     }
     return cur
 }
 
 function transferPos(sx, sy, sw, sh, destEdge, freeMove) {
     const w = Math.max(320, Number(sw) || 1920), h = Math.max(240, Number(sh) || 1080)
-    let p = clamp(sx / w, 0.14, 0.86)
+    const vert = destEdge === "left" || destEdge === "right"
+    let p = clamp(vert ? (sy / h) : (sx / w), 0.14, 0.86)
     if (!freeMove) {
         for (const s of [0.25, 0.5, 0.75]) {
             if (Math.abs(p - s) <= 0.025) { p = s; break }
@@ -162,13 +195,16 @@ function transferPos(sx, sy, sw, sh, destEdge, freeMove) {
 }
 
 function canonicalNotchEdge(barId) {
-    return barId === "bottom" ? "top" : "bottom"
+    return barId === "bottom" ? "top" : barId === "left" ? "right" : barId === "right" ? "left" : "bottom"
 }
 
 function _ensureBar(L, barId) {
     const bars = L.bars || (L.bars = {})
     if (!bars[barId]) {
-        bars[barId] = { enabled: true, edge: barId, mode: barId === "bottom" ? "notched" : "normal", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [], left: [], center: [], right: [] }
+        const vert = barId === "left" || barId === "right"
+        bars[barId] = vert
+            ? { enabled: true, edge: barId, shape: "notch", attach: "floating", width: 38, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [], top: [], center: [], bottom: [] }
+            : { enabled: true, edge: barId, mode: barId === "bottom" ? "notched" : "normal", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [], left: [], center: [], right: [] }
     }
     return bars[barId]
 }
@@ -200,7 +236,7 @@ function applyNotchEdit(L, fromBarId, index, patch, toBarId) {
     dst.shape = "notch"
     if (destId === "bottom") dst.mode = "notched"
     nextN.pos = (patch.transferPos !== undefined && Number.isFinite(Number(patch.transferPos))) ? Number(patch.transferPos) : 0.5
-    nextN.width = Math.round(clamp(nextN.width, 100, 600))
+    nextN.width = Math.round(clamp(nextN.width, 100, (destId === "left" || destId === "right") ? 340 : 600))
     nextN.slope = Math.round(clamp(nextN.slope, 0, Math.floor(nextN.width * 0.45)))
     nextN.edge = canonicalNotchEdge(destId)
     const dstNotches = Array.isArray(dst.notches) ? dst.notches.slice() : []
@@ -288,7 +324,12 @@ function collectNotchItems(rects, drag, outputName) {
 
 function notchGripPoint(it) {
     const r = it.rect
-    return { x: r.x + r.w / 2, y: r.y + r.h / 2 }
+    const hasMods = Boolean(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)
+    if (!hasMods) return { x: r.x + r.w / 2, y: r.y + r.h / 2 }
+    if (it.vert) {
+        return { x: it.edge === "left" ? (r.x + r.w + 22) : (r.x - 22), y: r.y + r.h / 2 }
+    }
+    return { x: r.x + r.w / 2, y: it.edge === "bottom" ? (r.y - 22) : (r.y + r.h + 22) }
 }
 
 function formatNotchHud(d) {

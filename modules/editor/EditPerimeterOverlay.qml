@@ -71,7 +71,9 @@ PanelWindow {
         Repeater {
             model: [
                 { id: "top",    x: 96, y: 4, w: ov.width - 192, h: 36, label: "TOP" },
-                { id: "bottom", x: 96, y: ov.height - 40, w: ov.width - 192, h: 36, label: "BOTTOM" }
+                { id: "bottom", x: 96, y: ov.height - 40, w: ov.width - 192, h: 36, label: "BOTTOM" },
+                { id: "left",   x: 4,  y: 96, w: 36, h: ov.height - 192, label: "LEFT" },
+                { id: "right",  x: ov.width - 40, y: 96, w: 36, h: ov.height - 192, label: "RIGHT" }
             ]
             Rectangle {
                 required property var modelData

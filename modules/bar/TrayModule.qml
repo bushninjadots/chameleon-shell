@@ -27,7 +27,6 @@ Module {
 
             BarLabel {
                 visible: root.trayItems.length === 0 && Ui.editMode
-                anchors.verticalCenter: parent.verticalCenter
                 text: "TRAY"
                 baseColor: Theme.muted
                 font.pixelSize: Theme.sizeSm
