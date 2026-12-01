@@ -33,7 +33,7 @@ function normalizeNotches(w, list, edge, invert) {
         const cx = n.pos > 1 ? n.pos : n.pos * w
         const half = n.width / 2
         return { x0: clamp(cx - half, 0, w), x1: clamp(cx + half, 0, w), depth: n.depth,
-                 slope: n.slope !== undefined ? n.slope : n.depth, radius: n.radius || 0 }
+                 slope: n.slope !== undefined ? n.slope : n.depth, radius: n.radius || 0, curve: n.curve || "" }
     }).sort((a, b) => a.x0 - b.x0)
     const out = []
     for (const n of ns) {
@@ -43,6 +43,7 @@ function normalizeNotches(w, list, edge, invert) {
             last.depth = Math.max(last.depth, n.depth)
             last.slope = Math.max(last.slope, n.slope)
             last.radius = Math.max(last.radius, n.radius)
+            last.curve = last.curve || n.curve
         } else out.push(Object.assign({}, n))
     }
     for (const n of out) n.slope = clamp(n.slope, 0, (n.x1 - n.x0) * 0.45)
@@ -100,8 +101,17 @@ function path(w, h, opts) {
     pts.push(...corner("tl", tlX, y0, 1, 1))
     if (top.length > 0) {
         for (const n of top) {
-            pts.push({ x: n.x0 + s, y: y0, r: n.radius }, { x: n.x0 + s + n.slope, y: y0 - n.depth, r: n.radius },
-                     { x: n.x1 - s - n.slope, y: y0 - n.depth, r: n.radius }, { x: n.x1 - s, y: y0, r: n.radius })
+            if (n.curve === "concave" && n.slope >= 2) {
+                pts.push(
+                    { x: n.x0 + s, y: y0, r: 0, cubic: { c1x: n.x0 + s + n.slope * 0.45, c1y: y0, c2x: n.x0 + s + n.slope * 0.55, c2y: y0 - n.depth } },
+                    { x: n.x0 + s + n.slope, y: y0 - n.depth, r: 0, skipStart: true },
+                    { x: n.x1 - s - n.slope, y: y0 - n.depth, r: 0, cubic: { c1x: n.x1 - s - n.slope * 0.55, c1y: y0 - n.depth, c2x: n.x1 - s - n.slope * 0.45, c2y: y0 } },
+                    { x: n.x1 - s, y: y0, r: 0, skipStart: true }
+                )
+            } else {
+                pts.push({ x: n.x0 + s, y: y0, r: n.radius }, { x: n.x0 + s + n.slope, y: y0 - n.depth, r: n.radius },
+                         { x: n.x1 - s - n.slope, y: y0 - n.depth, r: n.radius }, { x: n.x1 - s, y: y0, r: n.radius })
+            }
         }
     } else if (stepped) {
         pts.push({ x: scx - stepW * 0.5, y: y0, r: 0 }, { x: scx - stepW * 0.5 + stepS, y: y0 + stepD, r: 0 },
@@ -112,8 +122,17 @@ function path(w, h, opts) {
     if (bottom.length > 0) {
         for (let i = bottom.length - 1; i >= 0; i--) {
             const n = bottom[i]
-            pts.push({ x: n.x1 - s, y: y1, r: n.radius }, { x: n.x1 - s - n.slope, y: y1 + n.depth, r: n.radius },
-                     { x: n.x0 + s + n.slope, y: y1 + n.depth, r: n.radius }, { x: n.x0 + s, y: y1, r: n.radius })
+            if (n.curve === "concave" && n.slope >= 2) {
+                pts.push(
+                    { x: n.x1 - s, y: y1, r: 0, cubic: { c1x: n.x1 - s - n.slope * 0.45, c1y: y1, c2x: n.x1 - s - n.slope * 0.55, c2y: y1 + n.depth } },
+                    { x: n.x1 - s - n.slope, y: y1 + n.depth, r: 0, skipStart: true },
+                    { x: n.x0 + s + n.slope, y: y1 + n.depth, r: 0, cubic: { c1x: n.x0 + s + n.slope * 0.55, c1y: y1 + n.depth, c2x: n.x0 + s + n.slope * 0.45, c2y: y1 } },
+                    { x: n.x0 + s, y: y1, r: 0, skipStart: true }
+                )
+            } else {
+                pts.push({ x: n.x1 - s, y: y1, r: n.radius }, { x: n.x1 - s - n.slope, y: y1 + n.depth, r: n.radius },
+                         { x: n.x0 + s + n.slope, y: y1 + n.depth, r: n.radius }, { x: n.x0 + s, y: y1, r: n.radius })
+            }
         }
     } else if (stepped) {
         pts.push({ x: scx + stepW * 0.5, y: y1, r: 0 }, { x: scx + stepW * 0.5 - stepS, y: y1 - stepD, r: 0 },
@@ -124,7 +143,7 @@ function path(w, h, opts) {
     return filleted(pts)
 }
 
-// Emit a closed path through vertices { x, y, r } with a quadratic fillet of radius r at each vertex.
+// Emit a closed path through vertices { x, y, r } with quadratic fillets or cubic S-curve shoulders.
 function filleted(pts) {
     const P = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return Math.abs(p.x - q.x) > 0.01 || Math.abs(p.y - q.y) > 0.01 })
     const n = P.length
@@ -133,6 +152,12 @@ function filleted(pts) {
     let d = ""
     for (let i = 0; i < n; i++) {
         const p = P[i], a = P[(i + n - 1) % n], b = P[(i + 1) % n]
+        if (p.cubic) {
+            d += (p.skipStart ? "" : (i === 0 ? "M " : " L ") + f(p.x) + " " + f(p.y))
+                + " C " + f(p.cubic.c1x) + " " + f(p.cubic.c1y) + " " + f(p.cubic.c2x) + " " + f(p.cubic.c2y) + " " + f(b.x) + " " + f(b.y)
+            continue
+        }
+        if (p.skipStart) continue
         const la = Math.hypot(p.x - a.x, p.y - a.y), lb = Math.hypot(b.x - p.x, b.y - p.y)
         const r = Math.min(p.r || 0, la / 2, lb / 2)
         if (r < 0.5) { d += (i === 0 ? "M " : " L ") + f(p.x) + " " + f(p.y); continue }

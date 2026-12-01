@@ -22,20 +22,20 @@ Module {
     implicitWidth: row.implicitWidth
     implicitHeight: 24
 
-    // R3 (inspiration round 2): a selection line under the chips snaps to the active one — the edge in the direction
-    // of travel leads, the other trails, then it lands with a small overshoot. Translate + Scale only; still at rest.
+    // R3 (inspiration round 2): a selection line (or pill capsule in pills mode) snaps to the active item —
+    // the leading edge arrives first, trailing edge catches up with a slight overshoot. Translate + Scale only; still at rest.
     Item {
         id: snap
-        visible: !root.pillStyle
         readonly property Item target: rep.count > 0 ? rep.itemAt(root.activeId - 1) : null
         readonly property real tL: target ? row.x + target.x : 0
         readonly property real tR: target ? tL + target.width : 0
         property real l: 0
         property real r: 0
+        visible: !root.chevrons
         function move() {
             const e = MT.snapEdges(l, r, tL, tR, 220)
             la.stop(); ra.stop()
-            if (!target || (l === 0 && r === 0)) { l = tL; r = tR; return }   // first placement: no travel
+            if (!target || Theme.reducedMotion || (l === 0 && r === 0)) { l = tL; r = tR; return }
             la.to = tL; la.duration = Theme.animMs(e.leftMs)
             ra.to = tR; ra.duration = Theme.animMs(e.rightMs)
             la.start(); ra.start()
@@ -45,12 +45,27 @@ Module {
         NumberAnimation { id: la; target: snap; property: "l"; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.6, 0.0, 0.2, 1.18, 1, 1] }
         NumberAnimation { id: ra; target: snap; property: "r"; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.6, 0.0, 0.2, 1.18, 1, 1] }
         Rectangle {
+            id: snapPill
+            visible: root.pillStyle && snap.target !== null
+            readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
+            width: restW
+            height: 20
+            radius: 10
+            y: (root.height - height) / 2
+            color: root.accentColor
+            transform: [
+                Scale { xScale: Math.max(0.2, (snap.r - snap.l) / snapPill.restW) },
+                Translate { x: snap.l }
+            ]
+        }
+        Rectangle {
             id: snapRect
+            visible: !root.pillStyle
             readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
             width: restW
             height: 2
             y: snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0
-            color: root.invertedStyle ? Theme.text : Theme.signal   // selection
+            color: root.invertedStyle ? Theme.text : Theme.signal
             transform: [
                 Scale { xScale: Math.max(0.2, (snap.r - snap.l) / snapRect.restW) },
                 Translate { x: snap.l }
@@ -60,6 +75,7 @@ Module {
 
     Row {
         id: row
+        z: 1
         anchors.verticalCenter: parent.verticalCenter
         spacing: root.density === "full" ? 3 : 5
         Repeater {
@@ -81,7 +97,7 @@ Module {
                       : (root.density === "full" ? 18 : 22)
                 Rectangle {
                     id: pillBg
-                    visible: !root.chevrons
+                    visible: !root.chevrons && !(root.pillStyle && pill.active)
                     anchors.fill: parent
                     radius: (root.pillStyle || root.concept) ? pill.height / 2
                           : (root.barCh > 0 || root.density === "full") ? 0
