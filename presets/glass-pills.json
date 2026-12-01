@@ -12,7 +12,6 @@
       "density": "compact",
       "blur": 16,
       "prismRim": true,
-      "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
       "visColour": "gradient"
@@ -73,38 +72,6 @@
   },
   "theme": {},
   "hud": {
-    "multiWindow": false,
-    "frames": {
-      "sys_diag": {
-        "visible": false,
-        "x": 64,
-        "y": 140,
-        "style": "cockpit"
-      },
-      "net_link": {
-        "visible": false,
-        "x": 64,
-        "y": 420,
-        "style": "double-bevel"
-      },
-      "audio_spec": {
-        "visible": false,
-        "x": 1500,
-        "y": 140,
-        "style": "brackets"
-      },
-      "optical_gauge": {
-        "visible": false,
-        "x": 1500,
-        "y": 420,
-        "style": "cockpit"
-      },
-      "workspace_matrix": {
-        "visible": false,
-        "x": 1500,
-        "y": 700,
-        "style": "hairline"
-      }
-    }
+    "multiWindow": false
   }
 }

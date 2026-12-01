@@ -19,10 +19,10 @@ ColumnLayout {
         columnSpacing: 4
         Repeater {
             model: [ { v: "minimal-islands", t: "MINIMAL", h: "Islands, low density, no HUD" },
-                     { v: "cyber-cockpit", t: "COCKPIT", h: "Notch chassis, telemetry, decals" },
+                     { v: "cyber-cockpit", t: "COCKPIT", h: "Notch chassis, chamfered islands" },
                      { v: "glass-pills", t: "GLASS PILLS", h: "Pill islands with glass fill" },
                      { v: "brutalist", t: "BRUTALIST", h: "24px bar, square edges, dense labels" },
-                     { v: "hud-max", t: "HUD MAX", h: "Perimeter HUD, maximum decals" } ]
+                     { v: "hud-max", t: "HUD MAX", h: "Gradient fill, glow borders, dense" } ]
             CustomizerChoice {
                 required property var modelData
                 Layout.fillWidth: true

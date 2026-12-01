@@ -12,7 +12,6 @@
       "opacity": 0.95,
       "density": "compact",
       "blur": 16,
-      "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
       "visColour": "gradient"
@@ -35,8 +34,7 @@
       "showFrameTab": true,
       "frameTabStyle": "clipped",
       "showFrameCoords": false
-    },
-    "hudLayout": "overlay"
+    }
   },
   "layout": {
     "bars": {
@@ -84,38 +82,6 @@
     }
   },
   "hud": {
-    "multiWindow": true,
-    "frames": {
-      "sys_diag": {
-        "visible": true,
-        "x": 64,
-        "y": 140,
-        "style": "cockpit"
-      },
-      "net_link": {
-        "visible": true,
-        "x": 64,
-        "y": 420,
-        "style": "double-bevel"
-      },
-      "audio_spec": {
-        "visible": false,
-        "x": 1500,
-        "y": 140,
-        "style": "brackets"
-      },
-      "optical_gauge": {
-        "visible": false,
-        "x": 1500,
-        "y": 420,
-        "style": "cockpit"
-      },
-      "workspace_matrix": {
-        "visible": false,
-        "x": 1500,
-        "y": 700,
-        "style": "hairline"
-      }
-    }
+    "multiWindow": true
   }
 }

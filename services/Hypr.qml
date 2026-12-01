@@ -204,13 +204,12 @@ Singleton {
         if (lua) { _reloadAfterSave = true; runtimeWriteTimer.restart() }
         else Quickshell.execDetached(["hyprctl", "reload"])
     }
-    readonly property bool perimeterManaged: ShellState.bezelWidth > 0 || hudPerimeter
-    property bool hudPerimeter: false
+    readonly property bool perimeterManaged: ShellState.bezelWidth > 0
     property string _appliedGapsKey: ""
     // Earlier versions persisted the computed edge tuple. Scalar overrides are user baselines.
     readonly property int baselineGaps: Math.max(0, Math.round(Number(typeof perimeterOverrides["general:gaps_out"] === "object"
         ? decoration.gaps_out ?? 12 : perimeterOverrides["general:gaps_out"] ?? decoration.gaps_out ?? 12) || 0))
-    readonly property var effectiveGaps: perimeterGaps()
+    readonly property var effectiveGaps: bezelGaps() || baselineGaps
     readonly property string gapKey: ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
     onGapKeyChanged: syncBezelGaps()
     function cssValue(value) {
@@ -240,17 +239,7 @@ Singleton {
                  bottom: gap("bottom", sw.bezelCutBottom, reserve("bottom")),
                  left: gap("left", sw.bezelWidth, horizontal ? edgeValue(gi, "left") : 0) }
     }
-    function perimeterGaps() {
-        const bezel = bezelGaps()
-        if (!hudPerimeter) return bezel || baselineGaps
-        const base = bezel || { top: 0, right: 0, bottom: 0, left: 0 }
-        return { top: Math.max(base.top, edgeValue(baselineGaps, "top")),
-                 right: Math.max(base.right, edgeValue(baselineGaps, "right"), 28),
-                 bottom: Math.max(base.bottom, edgeValue(baselineGaps, "bottom"), ShellState.bottomBarReservedHeight > 0 ? 14 : 22),
-                 left: Math.max(base.left, edgeValue(baselineGaps, "left"), 28) }
-    }
     function syncBezelGaps() { if (gapKey) gapSync.restart() }
-    function hudGaps(on) { hudPerimeter = on; syncBezelGaps() }
     Timer {
         id: gapSync
         interval: ShellState.saveDebounceMs

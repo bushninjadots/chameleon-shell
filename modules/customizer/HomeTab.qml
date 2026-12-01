@@ -16,8 +16,6 @@ ColumnLayout {
         const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
         return fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : (wf.mode || "hairline"))
     }
-    readonly property var hudIds: Object.keys((ShellState.hud || {}).frames || {})
-    readonly property int hudShown: root.hudIds.filter(k => ((ShellState.hud.frames || {})[k] || {}).visible === true).length
     readonly property bool visOn: ["left", "center", "right"].some(sec => (root.ctx.bar()[sec] || []).indexOf("visualizer") !== -1)
 
     Layout.fillWidth: true
@@ -70,10 +68,6 @@ ColumnLayout {
                         root.ctx.setBar(sec, arr)
                     }
                 } }
-            TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "HUD widgets"
-                labelOn: root.hudShown + "/" + root.hudIds.length
-                checked: root.hudShown > 0
-                onToggled: on => { for (const id of root.hudIds) ShellState.set("hud", "frames." + id + ".visible", on) } }
             TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "Reduced motion"
                 checked: Theme.reducedMotion
                 onToggled: on => ShellState.set("theme", "reducedMotion", on) }

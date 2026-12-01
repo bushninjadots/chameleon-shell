@@ -32,7 +32,6 @@ QtObject {
             frameTabStyle: "clipped",       // clipped | minimal | pill
             showFrameCoords: false          // W×H / XP readout (opt-in; hud-max only)
         },
-        hudLayout: "overlay",               // overlay | docked-perimeter
         bezel: {
             enabled: false,
             mode: "off",                    // off | hairline | solid | cockpit

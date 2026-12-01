@@ -29,12 +29,7 @@ Item {
     opacity: 0                              // paints its sample canvas, never shows it
 
     // HUD cards that sit on the floor, in floor x (desktop decals are gone, so no decal card)
-    function keepOuts() {
-        if (!root.scr) return []
-        const left = root.pet.margins.left
-        return PF.keepOuts((ShellState.hud || {}).frames || {}, { w: root.scr.width, h: root.scr.height }, { top: root.floorTop, h: root.pet.floorH }, false)
-            .map(k => ({ x0: k.x0 - left, x1: k.x1 - left }))
-    }
+    function keepOuts() { return [] }      // nothing sits on the floor any more (the HUD widgets are gone)
     // the window over floor x on the focused workspace, in global px (null: bare floor)
     function coveredAt(x) {
         if (!root.scr || !root.holdingWindows) return null

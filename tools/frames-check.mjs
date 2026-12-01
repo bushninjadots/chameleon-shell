@@ -223,5 +223,18 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("SYS.CFG has height and both spacing sliders", /bezel\.height/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapX/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapY/.test(src("modules/customizer/FramesTab.qml")))
 }
 
+// no HUD: desktop widgets (HudFramesLayer, modules/hud) and MAX-HUD perimeter rails are gone from the shell
+{
+    let gone = true
+    for (const f of ["modules/HudFramesLayer.qml", "modules/hud/SysDiagWidget.qml", "modules/hud/HudText.qml"]) { try { src(f); gone = false } catch (e) {} }
+    ok("HUD widget layer and modules/hud deleted", gone)
+    ok("shell creates no HUD layer and no perimeter mode", !/HudFramesLayer|hudPerimeter|hudGaps/.test(src("shell.qml")))
+    ok("Hypr has no HUD perimeter gaps", !/hudPerimeter|hudGaps/.test(src("services/Hypr.qml")))
+    ok("SYS.CFG offers no HUD widgets or MAX HUD", !/HUD widgets|MAX HUD|SCREEN-EDGE HUD|hudLayout/.test(src("modules/customizer/FramesTab.qml") + src("modules/customizer/HomeTab.qml") + src("modules/customizer/DecalsFxCard.qml")))
+    ok("defaults carry no HUD frames or hud layout", !/sys_diag|hudLayout/.test(src("services/state/HudState.qml") + src("services/state/GeometryState.qml")))
+    const presets = ["brutalist", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
+    ok("presets set no HUD mode, layout or widget frames", presets.every(p => { const j = JSON.parse(src("presets/" + p + ".json")); return !((j.geometry || {}).global || {}).hud && !(j.geometry || {}).hudLayout && !((j.hud || {}).frames) }))
+}
+
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

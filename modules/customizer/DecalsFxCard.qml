@@ -32,10 +32,6 @@ ColumnLayout {
             // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
             TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
-        CustomizerLabel { text: "SCREEN-EDGE HUD"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "max", t: "MAX HUD" } ]
-                           current: root.tab.ctx.g("hud") === "max" ? "max" : "off"
-                           onChose: v => root.tab.ctx.setG("hud", v === "max" ? "max" : "off") }
         CustomizerLabel { text: "LABEL DENSITY"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
                            current: root.tab.ctx.g("density"); onChose: v => root.tab.ctx.setG("density", v) }

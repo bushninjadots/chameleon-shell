@@ -46,13 +46,6 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
-        HudFramesLayer {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    Variants {
-        model: Quickshell.screens
         WindowFocusOverlay {
             required property var modelData
             screen: modelData
@@ -70,17 +63,13 @@ ShellRoot {
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
         Hypr.lua
-        if (hudPerimeter) Qt.callLater(() => Hypr.hudGaps(true))
-        else if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
+        if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
     }
-    readonly property bool hudPerimeter: ShellState.barValue("top", "hud") === "max" || (ShellState.geometry && ShellState.geometry.hudLayout === "docked-perimeter")
     // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)
     readonly property string bezelGapKey: [ShellState.bezelWidth, ShellState.bezelCutTop, ShellState.bezelCutBottom,
                                            ShellState.bezelInnerGap, ShellState.frameModeOf("top"), ShellState.frameModeOf("bottom")].join(",")
     onBezelGapKeyChanged: bezelGapTimer.restart()
-    Timer { id: bezelGapTimer; interval: 200; onTriggered: shell.hudPerimeter ? Hypr.hudGaps(true) : Hypr.syncBezelGaps() }
-    onHudPerimeterChanged: Qt.callLater(() => { Hypr.hudGaps(shell.hudPerimeter); if (!shell.hudPerimeter) bezelGapTimer.restart() })
-    Component.onDestruction: Hypr.hudGaps(false)
+    Timer { id: bezelGapTimer; interval: 200; onTriggered: Hypr.syncBezelGaps() }
     LiveBarEditor {}
     WallpaperSwitcher {}
     CommandDeck {}
@@ -140,14 +129,10 @@ ShellRoot {
             Hypr.setOptions(options); Hypr.persist(options)
             return "OK"
         }
-        // hud <frame-id|all|multi|max|off> <on|off> — e.g. `hud sys_diag on`, `hud all off`, `hud max on`
+        // hud multi <on|off> — frame every window on the workspace (the HUD widgets and MAX-HUD rails are gone)
         function hud(what: string, state: string): void {
             const on = state === "on" || state === "true" || state === "1"
-            const ids = ["sys_diag", "net_link", "audio_spec", "optical_gauge", "workspace_matrix"]
-            if (what === "all") ids.forEach(i => ShellState.set("hud", "frames." + i + ".visible", on))
-            else if (what === "multi") ShellState.set("hud", "multiWindow", on)
-            else if (what === "max") ShellState.set("geometry", "global.hud", on ? "max" : "off")
-            else if (ids.indexOf(what) !== -1) ShellState.set("hud", "frames." + what + ".visible", on)
+            if (what === "multi") ShellState.set("hud", "multiWindow", on)
         }
         // set / setb64 / unset reply "OK" or "ERR: …" and never mutate state on a bad file, path, payload or value.
         // set takes JSON, or a bare word kept as a string (`set layout bars.top.shape notch`).
