@@ -43,3 +43,20 @@ function wifiStatus(s) {
     if (s.result === "fail") return { text: "[!] FAIL", role: "warning" }
     return s.active ? { text: "LINKED", role: "nominal" } : { text: s.signal + "%", role: "secondary" }
 }
+
+// R2: which characters roll when a readout changes (clock, VOL %): only digits that changed, and only when the
+// string keeps its length (a width change would make the row jump); the stagger grows to the right, so the
+// least significant digit lands last, like a mechanical counter
+function rollPlan(oldS, newS) {
+    var a = String(oldS || ""), b = String(newS || ""), same = a.length === b.length, out = [], k = 0
+    for (var i = 0; i < b.length; i++) {
+        var c = b.charAt(i), roll = same && c !== a.charAt(i) && /[0-9]/.test(c) && /[0-9]/.test(a.charAt(i))
+        out.push({ ch: c, roll: roll, delay: roll ? (k++) * 40 : 0 })
+    }
+    return out
+}
+// +1 rolls the new digit up from below (counting up), -1 down from above; compares the digits as one number
+function rollDirection(oldS, newS) {
+    var a = Number(String(oldS || "").replace(/[^0-9]/g, "")), b = Number(String(newS || "").replace(/[^0-9]/g, ""))
+    return b >= a ? 1 : -1
+}

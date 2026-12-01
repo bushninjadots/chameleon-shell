@@ -31,10 +31,10 @@ Module {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
         Item { visible: root.balanced; width: chev.implicitWidth; height: 1 }
-        BarLabel {
+        RollingLabel {   // changed digits roll on the minute (inspiration R2)
             text: root.timeText
             strong: true
-            font.pixelSize: Theme.sizeLg
+            pixelSize: Theme.sizeLg
         }
         BarLabel {
             id: chev

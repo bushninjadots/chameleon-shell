@@ -12,7 +12,7 @@ Module {
         root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
         root.bar.toggleBento("audio")
     }
-    BarLabel {
+    RollingLabel {   // the percentage rolls as you scroll (inspiration R2)
         id: label
         anchors.verticalCenter: parent.verticalCenter
         text: !root.hasOutput ? "NO OUTPUT"

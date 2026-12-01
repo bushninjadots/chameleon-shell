@@ -14,7 +14,12 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: toastWin.drawer.topClearance; right: 14 }
     implicitWidth: 320
-    implicitHeight: Math.max(1, toastCol.implicitHeight + 8)
+    // the surface keeps its old height until the cards below a dismissed one have glided up: shrinking it at once
+    // makes Hyprland squash the buffer mid-move (R8)
+    property real _hold: 0
+    property real _lastH: 0
+    implicitHeight: Math.max(1, Math.max(toastCol.implicitHeight, _hold) + 8)
+    Timer { id: holdTimer; interval: Theme.animMs(240); onTriggered: toastWin._hold = 0 }
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-toasts"
@@ -23,18 +28,33 @@ PanelWindow {
 
     // Toast rows keyed by notification id: activeToasts is a fresh JS array on every change, and handing that
     // to the Repeater would rebuild every card (restarting countdowns, wiping reply drafts). Sync by id instead.
+    // A dismissed row is marked `leaving` first (the card fades and slides out), then removed, so the cards
+    // below glide up into its place instead of jumping (inspiration round 2, R8).
     ListModel { id: toastModel }
+    function liveIndex(j) {   // model index of the j-th row that is not leaving (count when there are fewer)
+        let n = -1
+        for (let i = 0; i < toastModel.count; i++) if (!toastModel.get(i).leaving && ++n === j) return i
+        return toastModel.count
+    }
     function syncToasts() {
         const ids = NotificationService.activeToasts.map(t => t.id)
-        for (let i = toastModel.count - 1; i >= 0; i--)
-            if (ids.indexOf(toastModel.get(i).nid) < 0) toastModel.remove(i)
+        let marked = false
+        for (let i = 0; i < toastModel.count; i++)
+            if (!toastModel.get(i).leaving && ids.indexOf(toastModel.get(i).nid) < 0) { toastModel.setProperty(i, "leaving", true); marked = true }
+        if (marked) leaveTimer.restart()
         for (let j = 0; j < ids.length; j++) {
-            if (j < toastModel.count && toastModel.get(j).nid === ids[j]) continue
+            const pos = liveIndex(j)
+            if (pos < toastModel.count && toastModel.get(pos).nid === ids[j]) continue
             let k = -1
-            for (let m = j + 1; m < toastModel.count; m++) if (toastModel.get(m).nid === ids[j]) { k = m; break }
-            if (k >= 0) toastModel.move(k, j, 1)
-            else toastModel.insert(j, { nid: ids[j] })
+            for (let m = 0; m < toastModel.count; m++) if (!toastModel.get(m).leaving && toastModel.get(m).nid === ids[j]) { k = m; break }
+            if (k >= 0) toastModel.move(k, pos, 1)
+            else toastModel.insert(pos, { nid: ids[j], leaving: false })
         }
+    }
+    Timer {
+        id: leaveTimer
+        interval: Theme.animMs(160)
+        onTriggered: { for (let i = toastModel.count - 1; i >= 0; i--) if (toastModel.get(i).leaving) toastModel.remove(i) }
     }
     function entryFor(id) {
         const list = NotificationService.activeToasts
@@ -52,6 +72,13 @@ PanelWindow {
         id: toastCol
         width: parent.width
         spacing: 8
+        onImplicitHeightChanged: {
+            if (implicitHeight < toastWin._lastH && !Theme.reducedMotion) { toastWin._hold = toastWin._lastH; holdTimer.restart() }
+            toastWin._lastH = implicitHeight
+        }
+        // followers glide into the gap; new toasts slide in from the edge (Column moves positions only, never size)
+        move: Transition { NumberAnimation { property: "y"; duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+        add: Transition { NumberAnimation { property: "x"; from: 24; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
 
         Repeater {
             model: toastModel
@@ -59,7 +86,15 @@ PanelWindow {
             HudFrame {
                 id: toastCard
                 required property int nid
-                readonly property var modelData: toastWin.entryFor(nid)
+                required property bool leaving
+                // the service drops the entry before the card has left: keep showing the last real one
+                readonly property var live: toastWin.entryFor(nid)
+                property var last: null
+                readonly property var modelData: live.timestamp > 0 ? live : (last || live)
+                opacity: leaving ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+                transform: Translate { x: toastCard.leaving ? 24 : 0; Behavior on x { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.InCubic } } }
+                onLiveChanged: if (live.timestamp > 0) last = live
                 readonly property real stamp: modelData.timestamp
                 readonly property bool isCritical: modelData.urgency === "critical"
                 readonly property int durationMs: isCritical ? 8000 : 5000
