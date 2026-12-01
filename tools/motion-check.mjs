@@ -8,7 +8,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const M = {}
 vm.runInNewContext(readFileSync(root + "components/MotionText.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection })", { M, Math, String, Number })
+    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection, lapDash })", { M, Math, String, Number })
 let fails = 0
 const ok = (n, c, got) => { if (!c) { fails++; console.log("FAIL " + n + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 const zero = () => 0   // deterministic "random": always the first glyph
@@ -52,6 +52,13 @@ ok("first value: nothing rolls", M.rollPlan("", "VOL 42%").every(c => !c.roll))
 ok("rightmost changed digit settles last (stagger grows to the right)", (() => { const q = M.rollPlan("VOL 19%", "VOL 20%"); return q[4].delay < q[5].delay })(), M.rollPlan("VOL 19%", "VOL 20%"))
 ok("direction: up when the number grows", M.rollDirection("VOL 19%", "VOL 20%") === 1 && M.rollDirection("VOL 20%", "VOL 19%") === -1)
 ok("direction: clock always counts up across midnight-style wraps", M.rollDirection("11:59", "12:00") === 1)
+
+// R9 one lap of light: a single dash travels exactly once around the outline
+const d = M.lapDash(100, 20, 24, 2)
+ok("lap: one dash, gap fills the rest of the perimeter", d.pattern[0] === 12 && d.pattern[0] + d.pattern[1] === 120, d)
+ok("lap: travels one perimeter (in stroke units)", d.travel === 120, d)
+ok("lap: dash never longer than a quarter of the outline", M.lapDash(20, 10, 40, 1).pattern[0] <= 15, M.lapDash(20, 10, 40, 1))
+ok("lap: empty outline does nothing", M.lapDash(0, 0, 24, 2).travel === 0)
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)
