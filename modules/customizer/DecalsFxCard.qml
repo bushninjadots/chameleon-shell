@@ -10,10 +10,9 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 16
     CustomizerCard {
-        title: "Surface and blur"
+        title: "Glass & blur"
         description: "Fill and opacity style the shell panels. Blur size applies to Hyprland blur wherever it is enabled."
         badge: (root.tab.ctx.g("fill") || "solid").toUpperCase()
-        open: false
         CustomizerPicker { options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "gradient", t: "GRADIENT" }, { v: "tinted", t: "TINTED" }, { v: "none", t: "NONE" } ]
                            current: root.tab.ctx.g("fill"); onChose: v => root.tab.ctx.setG("fill", v) }
         RowLayout {
@@ -33,9 +32,11 @@ ColumnLayout {
             // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
             TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
+        CustomizerLabel { text: "SCREEN-EDGE HUD"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "max", t: "MAX HUD" } ]
                            current: root.tab.ctx.g("hud") === "max" ? "max" : "off"
                            onChose: v => root.tab.ctx.setG("hud", v === "max" ? "max" : "off") }
+        CustomizerLabel { text: "LABEL DENSITY"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
                            current: root.tab.ctx.g("density"); onChose: v => root.tab.ctx.setG("density", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Hazard intensity"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
@@ -43,6 +44,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Stamps"
+        advanced: true
         description: "Style and label of the barcode stamp module and panel stamps."
         badge: ((ShellState.decals || {}).stampStyle || "code128").toUpperCase()
         open: false
@@ -69,10 +71,9 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Audio visualizer"
+        title: "Visualiser"
         description: "Select a spectrum style and colour. Enable the visualiser below to put it on the top bar."
         badge: (root.tab.ctx.g("visStyle") || "strands").toUpperCase()
-        open: false
         GridLayout {
             Layout.fillWidth: true; columns: 4; rowSpacing: 4; columnSpacing: 4
             Repeater {

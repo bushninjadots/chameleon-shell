@@ -19,7 +19,8 @@ ColumnLayout {
 
     CustomizerCard {
         id: revCard
-        title: "Bar reveal"
+        title: "Auto-hide"
+        advanced: true
         description: "Choose what stays visible, then set what reveals the other sections. Linger is how long they stay open after you leave."
         badge: ((root.tab.motionBar().reveal || {}).mode || "all").toUpperCase()
         open: false
@@ -105,6 +106,7 @@ ColumnLayout {
     CustomizerCard {
         id: nmCard
         title: "Notch motion"
+        advanced: true
         description: "Choose a notch shape or attachment first. Depth and width control how far a bay expands; peek events open it temporarily."
         badge: ((root.tab.motionBar().notchMotion || {}).behavior || "static").toUpperCase()
         open: false

@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property bool drawsBays: bezelMode !== "tabs" && topMetrics.single && topMetrics.shape === "notch"
 
     CustomizerCard {
-        title: "Corner shape"
+        title: "Corners"
         description: "Radius rounds corners. Chamfer cuts them diagonally. Their angle changes the cut direction."
         badge: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0; return c > 0 && r > 0 ? "FILLET" : c > 0 ? "CHAMFER " + c : r >= 99 ? "PILL" : "R" + r }
         CustomizerPicker {
@@ -42,7 +42,7 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Border style"
+        title: "Borders"
         description: "Choose the shell border style, colour, and thickness. Fused bars use the bezel finish in Frames."
         badge: (tab.ctx.g("border") || "hairline").toUpperCase() + " · " + (tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1) + "PX"
         CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -78,6 +78,7 @@ ColumnLayout {
     CustomizerCard {
         visible: tab.ctx.bar().shape === "notch"
         title: "Notches"
+        advanced: true
         description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "Tabs draws separate bezel projections. Choose Fused or Floating in Frames to use notch bays." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
         badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " BAYS" : ""
         RowLayout {

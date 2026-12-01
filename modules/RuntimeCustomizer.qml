@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.customizer
+import "../services/state/StateDiff.js" as SD
 
 // RuntimeCustomizer — slim host for "SYS.CFG // LIVE CUSTOMIZER".
 // Sub-tabs live in modules/customizer/: BarDecalsTab, GeometryTab, ThemeTab, FramesTab, HyprTab.
@@ -43,7 +44,7 @@ Scope {
         }
         apply()
         let n = 0
-        for (const d of ["theme", "geometry", "layout"]) n += ShellState.countDiff(snapshot[d], ShellState[d])
+        for (const d of ["theme", "geometry", "layout"]) n += SD.count(snapshot[d], ShellState[d])
         riskText = text + (n > 0 ? " · " + n + " VALUES" : "")
         countdown = 10; tick.restart()
     }
@@ -112,13 +113,14 @@ Scope {
     readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout")
     function resetDomain(file, label) { risky("Reset " + label, () => ShellState.resetDomain(file)) }
 
+    // five plain tabs; old names (and search entries from the sub-tabs) map onto them
     readonly property string activeTab: {
-        const t = Ui.settingsTab || "bar"
-        if (t === "modules" || t === "decals" || t === "bar") return "bar"
-        if (t === "hyprland" || t === "hypr") return "hypr"
+        const t = Ui.settingsTab || "home"
+        if (t === "modules" || t === "bar") return "bar"
+        if (t === "geometry" || t === "theme" || t === "look" || t === "decals") return "look"
+        if (t === "hyprland" || t === "hypr" || t === "windows") return "hypr"
         if (t === "hud" || t === "frames") return "frames"
-        if (t === "geometry" || t === "theme") return t
-        return "bar"
+        return "home"
     }
 
     IpcHandler {
@@ -247,7 +249,7 @@ Scope {
                         }
                         HoverHandler { cursorShape: Qt.SizeAllCursor }
                     }
-                    CustomizerChoice { text: "ADV"; active: Ui.settingsAdvanced; hint: "Show advanced Hyprland and geometry options"; Layout.fillWidth: false; implicitWidth: 34; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+                    CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Show every option (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
                     CustomizerChoice { text: "HOME"; hint: "Reset the panel position and size"; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 20; onPicked: panel.resetPos() }
                     CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
                     CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
@@ -257,7 +259,7 @@ Scope {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
                     Repeater {
-                        model: [ { v: "bar", t: "BAR" }, { v: "geometry", t: "SHAPE" }, { v: "theme", t: "THEME" },
+                        model: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" },
                                  { v: "frames", t: "FRAMES" }, { v: "hypr", t: "WINDOWS" } ]
                         CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
                                            active: root.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
@@ -298,12 +300,21 @@ Scope {
                     spacing: 16
 
                     FirstRunTips {}
-                    SettingsPresets { onPreview: (n, l) => root.previewPreset(n, l) }
 
                     // Sub-tabs (loaded modularly from modules/customizer/)
+                    HomeTab      { visible: root.activeTab === "home";     ctx: root }
                     BarDecalsTab { visible: root.activeTab === "bar";      ctx: root }
-                    GeometryTab  { visible: root.activeTab === "geometry"; ctx: root }
-                    ThemeTab     { visible: root.activeTab === "theme";    ctx: root }
+                    ColumnLayout {                                  // LOOK: colours, glass, motion, corners, borders
+                        id: lookTab
+                        readonly property var ctx: root
+                        readonly property string settingsTab: "look"
+                        visible: root.activeTab === "look"
+                        Layout.fillWidth: true
+                        spacing: 16
+                        ThemeTab     { ctx: root }
+                        DecalsFxCard { tab: lookTab }
+                        GeometryTab  { ctx: root }
+                    }
                     FramesTab    { visible: root.activeTab === "frames";   ctx: root }
                     HyprTab      { visible: root.activeTab === "hypr";     ctx: root }
 

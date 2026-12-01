@@ -7,7 +7,7 @@ import qs.components
 CustomizerCard {
     id: card
     required property var tab
-    title: "Modules and islands"
+    title: "Bar modules"
     description: "Split gives a module its own island and switches a continuous bar to Islands. Stash removes it from the bar. Click a stashed module to add it on the right."
     badge: card.tab.activeMods.length + " ACTIVE"
         RowLayout {

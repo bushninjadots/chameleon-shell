@@ -13,7 +13,7 @@ Singleton {
     property int settingsIndex: 0
     property bool settingsAdvanced: false   // reveal raw Hyprland / niche geometry
     property bool settingsTipsSeen: false   // first-run tips dismissed
-    property string settingsTab: "modules"      // modules | geometry | decals | theme | hyprland | hud
+    property string settingsTab: "home"         // home | bar | look | frames | hypr (old names still map: modules, geometry, theme, hud…)
     property bool editMode: false
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null

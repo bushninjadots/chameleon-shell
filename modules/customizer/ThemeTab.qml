@@ -12,7 +12,7 @@ ColumnLayout {
     spacing: 16
 
     CustomizerCard {
-        title: "Wallpaper palette"
+        title: "Colours"
         description: "Generate colours from the current wallpaper. Scheme changes apply while Autogen Palette is on."
         badge: WallpaperService.activeScheme.replace("scheme-", "").toUpperCase()
         TacticalToggle { settingsRow: true;
@@ -50,6 +50,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "HUD readability"
+        advanced: true
         description: "Auto adapts ink to the wallpaper. Scrim adds a contrast layer; Dark Ink and Light Ink force the text tone."
         badge: "BG LUMA " + Math.round(WallpaperService.bgLuminance * 100) + "%"
         CustomizerPicker {
@@ -60,7 +61,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Color adjustments"
+        title: "Colour fine-tuning"
+        advanced: true
         description: "Shift the resulting palette without changing the wallpaper or the selected scheme."
         open: false
         CustomizerSlider { Layout.fillWidth: true; label: "Saturation"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).saturation || 0
@@ -73,7 +75,7 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Motion and accessibility"
+        title: "Motion"
         description: "Reduced motion shortens Chameleon transitions. Hyprland window animations are controlled in Hypr."
         badge: Theme.reducedMotion ? "REDUCED" : "NORMAL"
         TacticalToggle { settingsRow: true;

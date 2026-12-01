@@ -9,11 +9,14 @@ Item {
     property string badge: ""
     property string description: ""
     property bool open: true
+    // advanced cards hide until "ADVANCED" is on (search turns it on when it lands on one)
+    property bool advanced: false
     default property alias body: controls.data
     readonly property string settingsCard: card.title     // marker read by SettingsIndex consumers
     property real flashAmount: 0
     function flash() { flashAnim.restart() }
 
+    visible: !card.advanced || Ui.settingsAdvanced
     Layout.fillWidth: true
     implicitHeight: headerBar.height + (open ? cardBody.implicitHeight + 8 : 0)
     Rectangle { width: parent.width; height: 1; color: Theme.hairline }

@@ -9,7 +9,6 @@ CustomizerCard {
     id: card
     title: "Clock"
     description: "Format uses Qt tokens: hh/HH hours (12/24h), mm minutes, ss seconds, AP am/pm. Timezone is a zoneinfo name; empty = local time."
-    open: false
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property string tz: ShellState.layout.clockTimezone || ""
     badge: fmt.toUpperCase() + (tz ? " · " + tz.toUpperCase() : " · LOCAL")

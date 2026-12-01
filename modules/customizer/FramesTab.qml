@@ -18,7 +18,7 @@ ColumnLayout {
 
     CustomizerCard {
         id: bezelCard
-        title: "Desktop bezel"
+        title: "Screen frame"
         description: "The bezel surrounds the desktop. Gap to Windows sets its minimum clearance; focus and corner geometry can require more."
         badge: (bezelCard.bz.mode || "off").toUpperCase()
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
@@ -140,8 +140,7 @@ ColumnLayout {
 
 
     CustomizerCard {
-        title: "Compositor geometry"
-        open: false
+        title: "Gaps"
         description: "Edit compositor values in Hypr. The bezel can add clearance."
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary

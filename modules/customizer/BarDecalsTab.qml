@@ -97,6 +97,8 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
+    ModuleListCard { tab: barTab }               // what is in the bar comes first: the most-changed thing here
+
     CustomizerCard {
         title: "Top bar"
         description: "Choose one continuous bar or separate islands. Use Frames → Viewport Bezel to change how the bar joins the bezel."
@@ -169,6 +171,4 @@ ColumnLayout {
 
     ClockCard      {}
     BarMotionCard  { tab: barTab }
-    ModuleListCard { tab: barTab }
-    DecalsFxCard   { tab: barTab }
 }

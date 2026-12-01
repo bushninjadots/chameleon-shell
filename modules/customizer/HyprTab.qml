@@ -31,8 +31,7 @@ ColumnLayout {
     readonly property string liveLayout: Hypr.focusedLayout
 
     CustomizerCard {
-        title: "Layout engine"
-        visible: Ui.settingsAdvanced
+        title: "Window layout"
         description: "Choose the default tiling layout. The scrolling buttons act on the current workspace and focused column."
         badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" // " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
 
@@ -72,7 +71,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Scrolling layout"
-        visible: Ui.settingsAdvanced
+        advanced: true
         description: "Column width sets the starting size. Focus fit controls how the next column comes into view; the step widths are used by COL + and COL −."
         badge: (tab.sc.direction || "right").toUpperCase() + " · " + Math.round((Number(tab.sc.column_width) || 0.65) * 100) + "%"
         open: (tab.h.layout || "dwindle") === "scrolling"
@@ -112,8 +111,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Dwindle and Master"
-        visible: Ui.settingsAdvanced
+        title: "Dwindle and master"
+        advanced: true
         description: "Preserve Split keeps Dwindle’s split direction. The master share and position apply to Master workspaces."
         badge: "MFACT " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
         open: false
@@ -136,7 +135,7 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Compositor effects"
+        title: "Window effects"
         description: "Inner gaps separate tiled windows. The bezel or docked HUD manages outer gaps when active. Blur, dimming, and speed controls follow their corresponding toggles."
         badge: (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
 
@@ -207,8 +206,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Advanced window borders"
-        visible: Ui.settingsAdvanced
+        title: "Window borders"
+        advanced: true
         open: false
         CustomizerSlider { Layout.fillWidth: true; label: "Corner power"; enabled: tab.ctx.rounding > 0; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: tab.ctx.roundingPower
                            onMoved: v => Hypr.setHyprOption("decoration.rounding_power", v) }
@@ -230,8 +229,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Workspace layouts"
-        visible: Ui.settingsAdvanced
+        title: "Per-workspace layouts"
+        advanced: true
         description: "Override the default tiling layout for a workspace. Default removes the override."
         badge: Object.keys(tab.wl).length + " RULES"
         open: false
