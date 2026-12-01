@@ -109,6 +109,7 @@ QtObject {
             }
         },
         corners: { tl: [], tr: [], bl: [], br: [] },
+        cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"
         moduleOverrides: {},            // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }

@@ -21,11 +21,12 @@ Singleton {
     // perimeter drag & direct-manipulation notch state (transient, edit-mode only)
     property var drag: null             // { key, fromBar, fromSection, screen, x, y, w, h }
     property var selectedNotch: null    // { barId, index, screen }
+    property var selectedCorner: null   // { cornerId, screen, x, y, w, h }
     property var notchDrag: null        // { barId, index, pos, width, depth, slope, radius, curve, targetEdge }
     property var barRects: ({})         // "<output>:<barId>" → { x, y, w, h, edge, barH, notches }
     property var cornerSizes: ({})      // "<output>:<cornerId>" → { w, h }
     signal dragFinished(var dragInfo)
-    function startDrag(info) { selected = null; selectedNotch = null; drag = info }
+    function startDrag(info) { selected = null; selectedNotch = null; selectedCorner = null; drag = info }
     function updateDrag(sx, sy) { if (drag) drag = Object.assign({}, drag, { x: sx, y: sy }) }
     function finishDrag() { const d = drag; drag = null; if (d) dragFinished(d) }
     function clearDrag() { drag = null }
@@ -103,6 +104,6 @@ Singleton {
         frameNotches = map
     }
 
-    onEditModeChanged: if (!editMode) { selected = null; selectedNotch = null; drag = null; notchDrag = null; addOpen = false }
+    onEditModeChanged: if (!editMode) { selected = null; selectedNotch = null; selectedCorner = null; drag = null; notchDrag = null; addOpen = false }
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }

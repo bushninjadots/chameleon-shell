@@ -253,9 +253,11 @@ PanelWindow {
         : (dragTargetsHere ? baseNotches : NotchFit.effective(baseNotches, notchProgress, nmBehavior, nmExtDepth, nmExtWidth))
     // FR-07: fused plate cuts the same bays the bar draws, but only while the motion changes their shape.
     // Static bays already reach the plate from ShellState, so nothing is published and the fallback wins.
-    readonly property var plateBays: (frameMode === "fused" && nmBehavior !== "static")
+    readonly property var plateBays: (frameMode === "fused" && (nmBehavior !== "static" || dragTargetsHere))
         ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+    readonly property real maxNotchDepth: baseNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+        + ((shape === "notch" && nmBehavior === "extend") ? nmExtDepth : 0)
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
@@ -325,7 +327,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
+    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
     color: "transparent"
@@ -508,9 +510,19 @@ PanelWindow {
             enabled: win.revealMode !== "all" && win.revealTrigger === "pinned"
             onHoveredChanged: win.setRevealZoneHover("single", hovered)
         }
-        HoverHandler {
-            enabled: win.shape === "notch" && win.nmBehavior !== "static"
-            onHoveredChanged: win.notchHovered = hovered
+        Item {
+            id: notchHoverZone
+            parent: singleBox
+            readonly property var restBay: win.baseNotches.length > 0 ? NotchFit.bay(win.baseNotches[0], singleBox.width) : ({ x0: 0, width: 0 })
+            visible: win.shape === "notch" && win.nmBehavior !== "static" && win.baseNotches.length > 0
+            x: Math.max(0, restBay.x0 - 20)
+            y: win.isBottom ? Math.max(0, singleBox.height - win.barH - Math.max(18, win.maxNotchDepth)) : 0
+            width: Math.min(singleBox.width - x, restBay.width + 40)
+            height: win.barH + Math.max(18, win.maxNotchDepth)
+            HoverHandler {
+                enabled: win.shape === "notch" && win.nmBehavior !== "static" && (win.nmTrigger === "hover" || win.nmTrigger === "hover+click") && !Ui.editMode
+                onHoveredChanged: win.notchHovered = hovered
+            }
         }
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
@@ -546,12 +558,13 @@ PanelWindow {
             }
         }
 
-        // Subtle clickable notch morph handle along the center edge when notchMotion is active
+        // Subtle clickable notch morph handle along the active notch bay outer edge when trigger supports click
         Rectangle {
             parent: singleBox
-            visible: win.baseNotches.length > 0 && win.nmBehavior !== "static" && !Ui.editMode
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: win.isBottom ? 1 : (win.barH + win.notchDepth - 4)
+            readonly property var bayGeo: win.baseNotches.length > 0 ? NotchFit.bay(win.baseNotches[0], singleBox.width) : ({ cx: singleBox.width / 2 })
+            visible: win.baseNotches.length > 0 && win.nmBehavior !== "static" && (win.nmTrigger === "click" || win.nmTrigger === "hover+click") && !Ui.editMode
+            x: Math.round(Math.max(8, Math.min(singleBox.width - width - 8, bayGeo.cx - width / 2)))
+            y: win.isBottom ? 2 : (win.barH + Math.max(0, win.notchDepth) - 4)
             width: 34; height: 3; radius: 1.5
             color: win.notchPinned ? Theme.signal : (notchHandleMa.containsMouse ? Theme.text : Theme.hairline)
             opacity: win.notchPinned || notchHandleMa.containsMouse ? 0.95 : 0.65
@@ -565,7 +578,6 @@ PanelWindow {
                 }
             }
         }
-
 
         // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)
         Repeater {
@@ -586,7 +598,7 @@ PanelWindow {
                 readonly property real liveD: Number(modelData.depth) || 0
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
                 readonly property var fitData: NotchFit.content(modelData, singleBox.width, win.barH,
-                                                                 tabRow.implicitWidth, 20, win.isBottom)
+                                                                 tabRow.implicitWidth, 22, win.isBottom)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
                 property var widths: ({})
@@ -630,7 +642,14 @@ PanelWindow {
                 y: fitData.y
                 width: fitData.width
                 height: fitData.height
-                opacity: Math.min(1, Math.max(0, (liveD - 6) / 10))
+                opacity: Math.min(1, Math.max(0, (liveD - 12) / 10))
+                Rectangle {
+                    visible: tabWrap.liveD >= 24 && tabWrap.fitData.innerWidth > 16
+                    x: Math.round((parent.width - width) / 2)
+                    y: win.isBottom ? parent.height - 1 : 0
+                    width: Math.max(12, Math.min(tabWrap.fitData.innerWidth - 8, tabRow.implicitWidth + 12))
+                    height: 1; color: Theme.hairline; opacity: 0.45
+                }
                 Row {
                     id: tabRow
                     anchors.horizontalCenter: parent.horizontalCenter

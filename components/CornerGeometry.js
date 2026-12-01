@@ -8,18 +8,25 @@ function cornerMorphSpec(cornerId, moduleCount, geom) {
     geom = geom || {}
     const ch = Math.max(Number(geom.bezelChamfer) || 0, Number(geom.chamfer) || 0)
     const r = Math.max(Number(geom.bezelRadius) || 0, Number(geom.radius) || 0)
+    const cs = geom.cornerStyle || {}
     const flush = geom.flush === true
     const concave = geom.concave === true
-    const mode = ch > 0 ? "chamfer"
+    const explicitStyle = cs.style && cs.style !== "auto" ? String(cs.style) : ""
+    const autoMode = ch > 0 ? "chamfer"
                : r >= 99 ? "pill"
                : concave ? "concave"
                : r > 0 ? "round" : "cut"
+    const mode = explicitStyle || autoMode
+    const hasCustomR = cs.radius !== undefined && cs.radius !== null && Number.isFinite(Number(cs.radius))
+    const innerRadius = hasCustomR ? G.clamp(Number(cs.radius), 0, 120)
+                      : mode === "semicircle" ? 999
+                      : (r >= 99 ? 20 : r > 0 ? G.clamp(r * 1.4, 12, 22) : 0)
     return {
         corner: cornerId || "tl",
         mode: mode,
         flush: flush,
         innerChamfer: ch > 0 ? G.clamp(ch * 1.35, 10, 24) : 10,
-        innerRadius: r >= 99 ? 20 : r > 0 ? G.clamp(r * 1.4, 12, 22) : 0,
+        innerRadius: innerRadius,
         outerChamfer: flush ? 0 : ch,
         outerRadius: flush ? 0 : (r >= 99 ? 14 : r),
         chamferAngle: G.clamp(Number(geom.chamferAngle) || 45, 15, 75),
@@ -52,17 +59,19 @@ function _transformPts(pts, w, h, corner) {
     const n = mapped.length
     const rev = new Array(n)
     for (let i = 0; i < n; i++) {
-        const src = mapped[n - 1 - i]
-        const prevSrc = mapped[(n - i) % n]
+        const idx = n - 1 - i, fwdIdx = (idx - 1 + n) % n
+        const src = mapped[idx], fwdSrc = mapped[fwdIdx]
         const pt = { x: src.x, y: src.y, r: src.r }
-        rev[i] = pt
-        if (prevSrc && prevSrc.cubic) {
-            // Segment prevSrc -> src becomes src -> prevSrc in reversed order.
+        if (fwdSrc && fwdSrc.cubic) {
             pt.cubic = {
-                c1x: prevSrc.cubic.c2x, c1y: prevSrc.cubic.c2y,
-                c2x: prevSrc.cubic.c1x, c2y: prevSrc.cubic.c1y
+                c1x: fwdSrc.cubic.c2x, c1y: fwdSrc.cubic.c2y,
+                c2x: fwdSrc.cubic.c1x, c2y: fwdSrc.cubic.c1y
             }
         }
+        rev[i] = pt
+    }
+    for (let i = 0; i < n; i++) {
+        if (rev[i].cubic) rev[(i + 1) % n].skipStart = true
     }
     return rev
 }
@@ -82,6 +91,7 @@ function cornerPath(w, h, opts) {
     const outR = flush ? 0 : G.clamp(Number(opts.outerRadius) || 0, 0, lim * 0.4)
     const outCh = flush ? 0 : G.clamp(Number(opts.outerChamfer) || 0, 0, lim * 0.4)
     const wingR = mode === "pill" ? Math.min(14, lim * 0.35)
+                : mode === "semicircle" ? (flush ? 0 : 4)
                 : (mode === "chamfer" || mode === "cut") ? 0
                 : G.clamp(Number(opts.outerRadius) || 8, 4, 12)
 
@@ -95,15 +105,32 @@ function cornerPath(w, h, opts) {
     if (lShape) {
         const ax = Number(opts.armX) + s * 0.25
         const ay = Number(opts.armY) + s * 0.25
-        const cap = mode === "pill" ? Math.min(ay - y0, (x1 - ax)) * 0.45 : wingR
+        const cap = mode === "semicircle" ? Math.min(ay - y0, x1 - ax) * 0.48
+                  : mode === "pill" ? Math.min(ay - y0, (x1 - ax)) * 0.45 : wingR
         const innerCh = (mode === "chamfer" || mode === "cut") ? G.clamp(Number(opts.innerChamfer) || 10, 6, 16) : 0
-        const innerR = innerCh > 0 ? 0 : G.clamp(Number(opts.innerRadius) || 12, 6, 18)
+        const innerR = innerCh > 0 ? 0
+                     : mode === "semicircle" ? G.clamp(Number(opts.innerRadius) || 24, 10, Math.max(10, Math.min(x1 - ax, y1 - ay) * 0.9))
+                     : G.clamp(Number(opts.innerRadius) || 12, 0, Math.max(12, Math.min(x1 - ax, y1 - ay) * 0.75))
         pts.push({ x: x1, y: y0, r: flush ? 0 : cap })
         pts.push({ x: x1, y: ay, r: cap })
         if (innerCh > 0) pts.push({ x: ax + innerCh, y: ay, r: 0 }, { x: ax, y: ay + innerCh, r: 0 })
         else pts.push({ x: ax, y: ay, r: innerR })
         pts.push({ x: ax, y: y1, r: cap })
         pts.push({ x: x0, y: y1, r: flush ? 0 : cap })
+    } else if (mode === "semicircle") {
+        const K = 0.5522847
+        const maxRx = bw - (flush ? 0 : wingR * 0.5), maxRy = bh - (flush ? 0 : wingR * 0.5)
+        const reqR = (opts.innerRadius !== undefined && Number(opts.innerRadius) > 0) ? Number(opts.innerRadius) : 999
+        const rx = G.clamp(reqR, 14, maxRx), ry = G.clamp(reqR, 14, maxRy)
+        if (rx >= bw - 2 && ry >= bh - 2) {
+            pts.push({ x: x1, y: y0, r: 0, cubic: { c1x: x1, c1y: y0 + bh * K, c2x: x0 + bw * K, c2y: y1 } })
+            pts.push({ x: x0, y: y1, r: 0, skipStart: true })
+        } else {
+            pts.push({ x: x1, y: y0, r: flush ? 0 : wingR })
+            pts.push({ x: x1, y: y1 - ry, r: 0, cubic: { c1x: x1, c1y: y1 - ry * (1 - K), c2x: x1 - rx * (1 - K), c2y: y1 } })
+            pts.push({ x: x1 - rx, y: y1, r: 0, skipStart: true })
+            pts.push({ x: x0, y: y1, r: flush ? 0 : wingR })
+        }
     } else if (mode === "concave") {
         const d = G.clamp(lim * 0.48, 12, 26)
         pts.push({ x: x1, y: y0, r: flush ? 0 : wingR })
@@ -117,8 +144,9 @@ function cornerPath(w, h, opts) {
         pts.push({ x: x1, y: y1 - cy, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
         pts.push({ x: x0, y: y1, r: flush ? 0 : wingR })
     } else {
+        const req = opts.innerRadius !== undefined ? Number(opts.innerRadius) : 14
         const inR = mode === "pill" ? G.clamp(lim * 0.72, 14, 24)
-                  : G.clamp(Number(opts.innerRadius) || 14, 10, lim * 0.65)
+                  : G.clamp(Number.isFinite(req) ? req : 14, 0, lim * 0.95)
         pts.push({ x: x1, y: y0, r: flush ? 0 : wingR })
         pts.push({ x: x1, y: y1, r: inR })
         pts.push({ x: x0, y: y1, r: flush ? 0 : wingR })

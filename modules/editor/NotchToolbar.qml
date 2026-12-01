@@ -57,16 +57,16 @@ PanelWindow {
     margins.left: {
         const sw = screen ? screen.width : 1920, r = anchorRect
         if (!sel || !r) return 16
-        if (sel.barId === "left") return Math.min(sw - implicitWidth - 12, Math.round(r.x + r.w + 18))
-        if (sel.barId === "right") return Math.max(12, Math.round(r.x - implicitWidth - 18))
+        if (sel.barId === "left") return Math.min(sw - implicitWidth - 12, Math.round(r.x + r.w + 38))
+        if (sel.barId === "right") return Math.max(12, Math.round(r.x - implicitWidth - 38))
         return Math.max(12, Math.min(sw - implicitWidth - 12, Math.round(r.x + r.w / 2 - implicitWidth / 2)))
     }
     margins.top: {
         const sh = screen ? screen.height : 1080, r = anchorRect
         if (!sel || !r) return 56
-        if (sel.barId === "bottom") return Math.max(12, Math.round(r.y - implicitHeight - 18))
+        if (sel.barId === "bottom") return Math.max(12, Math.round(r.y - implicitHeight - 38))
         if (sel.barId === "left" || sel.barId === "right") return Math.max(12, Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h / 2 - implicitHeight / 2)))
-        return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 18))
+        return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 38))
     }
     implicitWidth: Math.max(380, row.implicitWidth + 16)
     implicitHeight: 58

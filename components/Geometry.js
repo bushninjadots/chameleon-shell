@@ -241,45 +241,48 @@ function sanitizeBays(bays, safeL, safeR) {
     for (const b of bays) {
         const x0 = Math.max(b.x0, safeL), x1 = Math.min(b.x1, safeR), w = x1 - x0
         if (w < 16) continue
-        out.push({ x0: x0, x1: x1, depth: b.depth, radius: b.radius,
+        out.push({ x0: x0, x1: x1, depth: b.depth, radius: b.radius, curve: b.curve || "",
                    slope: clamp(b.slope, 0, Math.min(w * 0.45, (w - 12) / 2)) })
     }
     return out
 }
 
 // Miter-offset a clockwise (screen coords) polygon outward by g. Fillet radii grow on convex vertices
-// and shrink on concave ones. Very sharp turns (> ~138°) are beveled instead of mitred.
+// and shrink on concave ones. Preserves cubic S-curve bay descriptors; sharp turns (> ~138°) bevel instead.
 function offsetPolygon(pts, g) {
     const n = pts.length
     if (!g || n < 3) return pts.map(p => Object.assign({}, p))
-    const out = []
-    for (let i = 0; i < n; i++) {
-        const a = pts[(i + n - 1) % n], p = pts[i], b = pts[(i + 1) % n]
-        const l1 = Math.hypot(p.x - a.x, p.y - a.y) || 1, l2 = Math.hypot(b.x - p.x, b.y - p.y) || 1
-        const d1x = (p.x - a.x) / l1, d1y = (p.y - a.y) / l1, d2x = (b.x - p.x) / l2, d2y = (b.y - p.y) / l2
-        const n1x = d1y, n1y = -d1x, n2x = d2y, n2y = -d2x          // outward normals (clockwise, y down)
-        const cross = d1x * d2y - d1y * d2x
-        const r0 = p.r || 0
-        const r = r0 > 0 ? Math.max(0, cross >= 0 ? r0 + g : r0 - g) : 0
-        const k = 1 + n1x * n2x + n1y * n2y
-        if (k < 0.25) {
-            out.push({ x: p.x + g * n1x, y: p.y + g * n1y, r: 0 }, { x: p.x + g * n2x, y: p.y + g * n2y, r: 0 })
-        } else {
-            out.push({ x: p.x + g * (n1x + n2x) / k, y: p.y + g * (n1y + n2y) / k, r: r })
-        }
+    const shift = (ax, ay, bx, by) => {
+        const l = Math.hypot(bx - ax, by - ay) || 1
+        return { x: g * (by - ay) / l, y: g * -(bx - ax) / l }
     }
-    return out
+    const base = pts.map((p, i) => {
+        const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]
+        const n1 = shift(a.x, a.y, p.x, p.y), n2 = shift(p.x, p.y, b.x, b.y)
+        const cross = (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)
+        const r0 = p.r || 0, r = r0 > 0 ? Math.max(0, cross >= 0 ? r0 + g : r0 - g) : 0
+        const k = 1 + (n1.x * n2.x + n1.y * n2.y) / (g * g)
+        const out = k < 0.25 ? [{ x: p.x + n1.x, y: p.y + n1.y, r: 0 }, { x: p.x + n2.x, y: p.y + n2.y, r: 0 }]
+                             : [{ x: p.x + (n1.x + n2.x) / k, y: p.y + (n1.y + n2.y) / k, r: r }]
+        if (p.cubic) {
+            out[out.length - 1].cubic = { c1x: p.cubic.c1x + n2.x, c1y: p.cubic.c1y + n2.y, c2x: p.cubic.c2x + n2.x, c2y: p.cubic.c2y + n2.y }
+        }
+        if (p.skipStart) out[0].skipStart = true
+        return out
+    })
+    return [].concat(...base)
 }
 
-// Drop repeated and collinear vertices (keeps fillet-bearing vertices).
+// Drop repeated and collinear vertices (keeps fillet-bearing and cubic vertices).
 function simplify(pts) {
-    let P = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return Math.hypot(p.x - q.x, p.y - q.y) > 0.01 })
+    let P = pts.filter((p, i) => { const q = pts[(i + pts.length - 1) % pts.length]; return p.cubic || p.skipStart || Math.hypot(p.x - q.x, p.y - q.y) > 0.01 })
     let changed = true
     while (changed && P.length > 3) {
         changed = false
         for (let i = 0; i < P.length; i++) {
             const a = P[(i + P.length - 1) % P.length], p = P[i], b = P[(i + 1) % P.length]
-            if ((p.r || 0) === 0 && Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) < 1e-6) {
+            if (!p.cubic && !p.skipStart && !a.cubic && !b.cubic && (p.r || 0) === 0
+                    && Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) < 1e-6) {
                 P.splice(i, 1); changed = true; break
             }
         }
@@ -287,49 +290,76 @@ function simplify(pts) {
     return P
 }
 
-// Inner window cutout of the unibody bezel: rectangle x0,y0 → x1,y1 with bezelCorner-style corners and
-// bar bays extruded INTO the cutout from the top / bottom rim.
-//   opts.radius / opts.chamfer   corner size (chamfer wins, see bezelCorner)
-//   opts.grow                    offset outward into the frame (fractional ok: 0.5 crisp rim, 2.5 lip, 3.5 bevel)
-//   opts.barX / opts.barW        bar box that notch `pos` is relative to
-//   opts.topNotches / opts.bottomNotches   per-bar notch lists (edge field ignored)
-//   opts.shoulder                fillet for bay shoulders whose own radius is 0 (default 0)
+function _cutoutBay(edge, b, ec, r) {
+    const conc = b.curve === "concave" && b.slope >= 2
+    if (edge === "top") {
+        if (!conc) return [{ x: b.x0, y: ec, r: r }, { x: b.x0 + b.slope, y: ec + b.depth, r: r },
+                           { x: b.x1 - b.slope, y: ec + b.depth, r: r }, { x: b.x1, y: ec, r: r }]
+        return [{ x: b.x0, y: ec, r: 0, cubic: { c1x: b.x0 + b.slope * 0.45, c1y: ec, c2x: b.x0 + b.slope * 0.55, c2y: ec + b.depth } },
+                { x: b.x0 + b.slope, y: ec + b.depth, r: 0, skipStart: true },
+                { x: b.x1 - b.slope, y: ec + b.depth, r: 0, cubic: { c1x: b.x1 - b.slope * 0.55, c1y: ec + b.depth, c2x: b.x1 - b.slope * 0.45, c2y: ec } },
+                { x: b.x1, y: ec, r: 0, skipStart: true }]
+    }
+    if (edge === "bottom") {
+        if (!conc) return [{ x: b.x1, y: ec, r: r }, { x: b.x1 - b.slope, y: ec - b.depth, r: r },
+                           { x: b.x0 + b.slope, y: ec - b.depth, r: r }, { x: b.x0, y: ec, r: r }]
+        return [{ x: b.x1, y: ec, r: 0, cubic: { c1x: b.x1 - b.slope * 0.45, c1y: ec, c2x: b.x1 - b.slope * 0.55, c2y: ec - b.depth } },
+                { x: b.x1 - b.slope, y: ec - b.depth, r: 0, skipStart: true },
+                { x: b.x0 + b.slope, y: ec - b.depth, r: 0, cubic: { c1x: b.x0 + b.slope * 0.55, c1y: ec - b.depth, c2x: b.x0 + b.slope * 0.45, c2y: ec } },
+                { x: b.x0, y: ec, r: 0, skipStart: true }]
+    }
+    if (edge === "right") {
+        if (!conc) return [{ x: ec, y: b.x0, r: r }, { x: ec - b.depth, y: b.x0 + b.slope, r: r },
+                           { x: ec - b.depth, y: b.x1 - b.slope, r: r }, { x: ec, y: b.x1, r: r }]
+        return [{ x: ec, y: b.x0, r: 0, cubic: { c1x: ec, c1y: b.x0 + b.slope * 0.45, c2x: ec - b.depth, c2y: b.x0 + b.slope * 0.55 } },
+                { x: ec - b.depth, y: b.x0 + b.slope, r: 0, skipStart: true },
+                { x: ec - b.depth, y: b.x1 - b.slope, r: 0, cubic: { c1x: ec - b.depth, c1y: b.x1 - b.slope * 0.55, c2x: ec, c2y: b.x1 - b.slope * 0.45 } },
+                { x: ec, y: b.x1, r: 0, skipStart: true }]
+    }
+    if (!conc) return [{ x: ec, y: b.x1, r: r }, { x: ec + b.depth, y: b.x1 - b.slope, r: r },
+                       { x: ec + b.depth, y: b.x0 + b.slope, r: r }, { x: ec, y: b.x0, r: r }]
+    return [{ x: ec, y: b.x1, r: 0, cubic: { c1x: ec, c1y: b.x1 - b.slope * 0.45, c2x: ec + b.depth, c2y: b.x1 - b.slope * 0.55 } },
+            { x: ec + b.depth, y: b.x1 - b.slope, r: 0, skipStart: true },
+            { x: ec + b.depth, y: b.x0 + b.slope, r: 0, cubic: { c1x: ec + b.depth, c1y: b.x0 + b.slope * 0.55, c2x: ec, c2y: b.x0 + b.slope * 0.45 } },
+            { x: ec, y: b.x0, r: 0, skipStart: true }]
+}
+
+// Inner window cutout of the unibody bezel with top/bottom/left/right bar bays extruded into the cutout rim.
 function cutoutBase(x0, y0, x1, y1, opts) {
     opts = opts || {}
     const iw = x1 - x0, ih = y1 - y0
     if (iw <= 20 || ih <= 20) return []
     const c = bezelCorner({ innerChamfer: opts.chamfer, innerRadius: opts.radius }, iw, ih)
     const bx = opts.barX || 0, bw = opts.barW || 0
-    const safeL = x0 + c.reach + 2, safeR = x1 - c.reach - 2
-    const shift = b => ({ x0: bx + b.x0, x1: bx + b.x1, depth: b.depth, slope: b.slope, radius: b.radius })
-    // TAB islands (CHAM-27) arrive as absolute bays and are never merged with neighbours, unlike notches
+    const ry = opts.railY !== undefined ? opts.railY : y0, rh = opts.railH !== undefined ? opts.railH : ih
+    const safeL = x0 + c.reach + 2, safeR = x1 - c.reach - 2, safeT = y0 + c.reach + 2, safeB = y1 - c.reach - 2
+    const shiftX = b => ({ x0: bx + b.x0, x1: bx + b.x1, depth: b.depth, slope: b.slope, radius: b.radius, curve: b.curve || "" })
+    const shiftY = b => ({ x0: ry + b.x0, x1: ry + b.x1, depth: b.depth, slope: b.slope, radius: b.radius, curve: b.curve || "" })
     const withTabs = (bays, tabs) => bays.concat(sanitizeBays(separateTabs((tabs || []).slice().sort((a, b) => a.x0 - b.x0)
         .filter(t => !bays.some(b => t.x0 < b.x1 && t.x1 > b.x0))), safeL, safeR)).sort((a, b) => a.x0 - b.x0)
-    const top = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.topNotches).map(shift), safeL, safeR) : [], opts.topTabs)
-    const bot = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.bottomNotches).map(shift), safeL, safeR) : [], opts.bottomTabs)
-    // depth budget: each side ≤ 35% of the height, and the two sides never meet (≥ 20px between them)
-    const cap = ih * 0.35
-    for (const b of top.concat(bot)) b.depth = Math.min(b.depth, cap)
+    const top = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.topNotches).map(shiftX), safeL, safeR) : [], opts.topTabs)
+    const bot = withTabs(bw > 0 ? sanitizeBays(bayList(bw, opts.bottomNotches).map(shiftX), safeL, safeR) : [], opts.bottomTabs)
+    const leftB = rh > 0 && opts.leftNotches ? sanitizeBays(bayList(rh, opts.leftNotches).map(shiftY), safeT, safeB) : []
+    const rightB = rh > 0 && opts.rightNotches ? sanitizeBays(bayList(rh, opts.rightNotches).map(shiftY), safeT, safeB) : []
+    const capH = ih * 0.35, capW = iw * 0.35
+    for (const b of top.concat(bot)) b.depth = Math.min(b.depth, capH)
+    for (const b of leftB.concat(rightB)) b.depth = Math.min(b.depth, capW)
     const dT = top.reduce((m, b) => Math.max(m, b.depth), 0), dB = bot.reduce((m, b) => Math.max(m, b.depth), 0)
     if (dT + dB > ih - 20) { const f = (ih - 20) / (dT + dB); for (const b of top.concat(bot)) b.depth *= f }
-    const sh = Math.max(0, opts.shoulder || 0)
-    const br = b => b.radius > 0 ? b.radius : sh
-    const ch = c.chamfer, r = c.radius
-    const pts = []
-    if (ch > 0) pts.push({ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 })
-    else pts.push({ x: x0, y: y0, r: r })
-    for (const b of top)
-        pts.push({ x: b.x0, y: y0, r: br(b) }, { x: b.x0 + b.slope, y: y0 + b.depth, r: br(b) },
-                 { x: b.x1 - b.slope, y: y0 + b.depth, r: br(b) }, { x: b.x1, y: y0, r: br(b) })
-    if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 }, { x: x1, y: y1 - ch, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
-    else pts.push({ x: x1, y: y0, r: r }, { x: x1, y: y1, r: r })
-    for (let i = bot.length - 1; i >= 0; i--) {
-        const b = bot[i]
-        pts.push({ x: b.x1, y: y1, r: br(b) }, { x: b.x1 - b.slope, y: y1 - b.depth, r: br(b) },
-                 { x: b.x0 + b.slope, y: y1 - b.depth, r: br(b) }, { x: b.x0, y: y1, r: br(b) })
-    }
+    const dL = leftB.reduce((m, b) => Math.max(m, b.depth), 0), dR = rightB.reduce((m, b) => Math.max(m, b.depth), 0)
+    if (dL + dR > iw - 20) { const f = (iw - 20) / (dL + dR); for (const b of leftB.concat(rightB)) b.depth *= f }
+    const sh = Math.max(0, opts.shoulder || 0), br = b => b.radius > 0 ? b.radius : sh, ch = c.chamfer, r = c.radius
+    const pts = ch > 0 ? [{ x: x0, y: y0 + ch, r: 0 }, { x: x0 + ch, y: y0, r: 0 }] : [{ x: x0, y: y0, r: r }]
+    for (const b of top) pts.push(..._cutoutBay("top", b, y0, br(b)))
+    if (ch > 0) pts.push({ x: x1 - ch, y: y0, r: 0 }, { x: x1, y: y0 + ch, r: 0 })
+    else pts.push({ x: x1, y: y0, r: r })
+    for (const b of rightB) pts.push(..._cutoutBay("right", b, x1, br(b)))
+    if (ch > 0) pts.push({ x: x1, y: y1 - ch, r: 0 }, { x: x1 - ch, y: y1, r: 0 })
+    else pts.push({ x: x1, y: y1, r: r })
+    for (let i = bot.length - 1; i >= 0; i--) pts.push(..._cutoutBay("bottom", bot[i], y1, br(bot[i])))
     if (ch > 0) pts.push({ x: x0 + ch, y: y1, r: 0 }, { x: x0, y: y1 - ch, r: 0 })
     else pts.push({ x: x0, y: y1, r: r })
+    for (let i = leftB.length - 1; i >= 0; i--) pts.push(..._cutoutBay("left", leftB[i], x0, br(leftB[i])))
     return simplify(pts)
 }
 

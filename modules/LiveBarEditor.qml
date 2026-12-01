@@ -23,6 +23,7 @@ Scope {
     readonly property var screenNow: {
         if (Ui.selected && Ui.selected.screen) return Ui.selected.screen
         if (Ui.selectedNotch && Ui.selectedNotch.screen) return Ui.selectedNotch.screen
+        if (Ui.selectedCorner && Ui.selectedCorner.screen) return Ui.selectedCorner.screen
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
@@ -108,6 +109,7 @@ Scope {
             Keys.onEscapePressed: {
                 if (Ui.addOpen) Ui.addOpen = false
                 else if (Ui.selectedNotch) Ui.selectedNotch = null
+                else if (Ui.selectedCorner) Ui.selectedCorner = null
                 else if (Ui.selected) Ui.selected = null
                 else Ui.editMode = false
             }
@@ -172,7 +174,9 @@ Scope {
     // ── full-perimeter drag overlay, notch editor & per-module inspector ───────────────────────────
     readonly property alias overlay: perimeterOverlay
     readonly property alias toolbar: notchToolbar
+    readonly property alias cornerToolbar: cornerStyleToolbar
     EditPerimeterOverlay { id: perimeterOverlay; editor: root }
     NotchToolbar { id: notchToolbar; editor: root }
+    CornerToolbar { id: cornerStyleToolbar; editor: root }
     ModuleInspector { id: moduleInspector; editor: root }
 }

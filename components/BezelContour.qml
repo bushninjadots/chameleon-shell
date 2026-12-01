@@ -20,14 +20,19 @@ QtObject {
     readonly property var bottomTabs: Ui.frameTabs[outputName + ":bottom"] || []
     readonly property var topBays: Ui.frameNotches[outputName + ":top"] || []
     readonly property var bottomBays: Ui.frameNotches[outputName + ":bottom"] || []
+    readonly property var leftBays: Ui.frameNotches[outputName + ":left"] || []
+    readonly property var rightBays: Ui.frameNotches[outputName + ":right"] || []
 
     function cut(grow) {
         return G.cutoutPath(x0, y0, x1, y1, {
             radius: corner.radius, chamfer: corner.chamfer, grow: grow,
             shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
             barX: barX, barW: width - barX * 2,
+            railY: y0, railH: Math.max(0, y1 - y0),
             topNotches: topBays.length ? topBays : ShellState.bezelTopNotches,
             bottomNotches: bottomBays.length ? bottomBays : ShellState.bezelBottomNotches,
+            leftNotches: leftBays,
+            rightNotches: rightBays,
             topTabs: topTabs, bottomTabs: bottomTabs
         })
     }

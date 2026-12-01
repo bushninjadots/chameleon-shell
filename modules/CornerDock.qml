@@ -34,10 +34,19 @@ Scope {
         readonly property var keys: (ShellState.layout.corners || {})[cornerId] || []
         readonly property bool lMode: keys.length >= 3
 
-        readonly property bool topFlush: ShellState.bezelMerged || ShellState.bar("top").attach === "flush" || ShellState.bar("top").shape === "full"
-        readonly property real edgeGap: topFlush ? (ShellState.bezelWidth > 0 ? ShellState.bezelWidth : 0) : rawInset
-        readonly property real screenOriginX: screen ? (isRight ? screen.width - width - edgeGap : edgeGap) : 0
-        readonly property real screenOriginY: screen ? (isBottom ? screen.height - height - edgeGap : edgeGap) : 0
+        readonly property var cornerStyle: (ShellState.layout.cornerStyles || {})[cornerId] || ({})
+        readonly property bool bezelOn: ShellState.bezelWidth > 0
+        readonly property string vBarId: isBottom ? "bottom" : "top"
+        readonly property bool bezelFusedCorner: bezelOn && ShellState.frameModeOf(vBarId) === "fused"
+        readonly property bool topFlush: bezelFusedCorner || ShellState.bar(vBarId).attach === "flush" || ShellState.bar(vBarId).shape === "full"
+        readonly property real marginX: bezelOn ? ShellState.bezelWidth : (topFlush ? 0 : rawInset)
+        readonly property real marginY: bezelFusedCorner
+            ? (isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop)
+            : bezelOn ? ((isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop) + rawInset)
+            : (topFlush ? 0 : rawInset)
+        readonly property real edgeGap: marginX
+        readonly property real screenOriginX: screen ? (isRight ? screen.width - width - marginX : marginX) : 0
+        readonly property real screenOriginY: screen ? (isBottom ? screen.height - height - marginY : marginY) : 0
 
         property string bentoView: ""
         property real bentoAnchorX: isRight && screen ? screen.width - 40 : 40
@@ -68,6 +77,7 @@ Scope {
             chamferAngle: Number(ShellState.barValue("top", "chamferAngle")) || 45,
             flush: topFlush,
             concave: concaveBar,
+            cornerStyle: cornerStyle,
             bezelChamfer: ShellState.bezelWidth > 0 ? ShellState.bezelInnerChamfer : 0,
             bezelRadius: ShellState.bezelWidth > 0 ? ShellState.bezelInnerRadius : 0
         })
@@ -85,6 +95,7 @@ Scope {
         readonly property real armH: Math.max(36, Math.max(hRow.implicitHeight, hubBox.implicitHeight) + 14)
         readonly property real armW: Math.max(44, Math.max(vCol.implicitWidth, hubBox.implicitWidth) + 16)
         readonly property real padCut: (morphSpec.mode === "chamfer" || morphSpec.mode === "cut") ? 14 : 12
+        readonly property bool arcMode: !lMode && morphSpec.mode === "semicircle"
 
         visible: ShellState.barGeometryReady && keys.length > 0
         screen: scope.screen
@@ -93,13 +104,13 @@ Scope {
             left: !isRight; right: isRight
         }
         margins {
-            top: !isBottom ? edgeGap : 0
-            bottom: isBottom ? edgeGap : 0
-            left: !isRight ? edgeGap : 0
-            right: isRight ? edgeGap : 0
+            top: !isBottom ? marginY : 0
+            bottom: isBottom ? marginY : 0
+            left: !isRight ? marginX : 0
+            right: isRight ? marginX : 0
         }
-        implicitWidth: Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (singleBox.implicitWidth + padCut * 2))
-        implicitHeight: Math.ceil(lMode ? (armH + vCol.implicitHeight + 16) : (singleBox.implicitHeight + 16))
+        implicitWidth: Math.ceil(lMode ? (armW + hRow.implicitWidth + 18) : (arcMode ? Math.max(singleBox.implicitWidth + 28, singleBox.implicitHeight + 28, 56) : (singleBox.implicitWidth + padCut * 2)))
+        implicitHeight: Math.ceil(lMode ? (armH + vCol.implicitHeight + 16) : (arcMode ? Math.max(singleBox.implicitHeight + 24, 52) : (singleBox.implicitHeight + 16)))
         exclusionMode: ExclusionMode.Ignore
         exclusiveZone: 0
         color: "transparent"
@@ -108,7 +119,7 @@ Scope {
 
         function syncCornerReport() {
             const k = (scope.screen ? scope.screen.name : "") + ":" + cornerId
-            if (visible && keys.length > 0) Ui.reportCornerSize(k, width + edgeGap, height + edgeGap)
+            if (visible && keys.length > 0 && !bezelFusedCorner) Ui.reportCornerSize(k, width + marginX, height + marginY)
             else Ui.reportCornerSize(k, 0, 0)
         }
         onVisibleChanged: Qt.callLater(syncCornerReport)
@@ -186,11 +197,43 @@ Scope {
             id: singleBox
             visible: !pod.lMode && pod.keys.length > 0
             spacing: 6
-            x: pod.isRight ? Math.round((pod.width - width) / 2 + 2) : Math.round((pod.width - width) / 2 - 2)
-            y: pod.isBottom ? Math.round((pod.height - height) / 2 + 2) : Math.round((pod.height - height) / 2 - 2)
+            x: pod.arcMode ? Math.round((pod.width - width) * (pod.isRight ? 0.66 : 0.34))
+                           : (pod.isRight ? Math.round((pod.width - width) / 2 + 2) : Math.round((pod.width - width) / 2 - 2))
+            y: pod.arcMode ? Math.round((pod.height - height) * (pod.isBottom ? 0.66 : 0.34))
+                           : (pod.isBottom ? Math.round((pod.height - height) / 2 + 2) : Math.round((pod.height - height) / 2 - 2))
             Repeater {
                 model: !pod.lMode ? pod.keys : []
                 BarModuleSlot { required property string modelData; barWin: pod; key: modelData; section: pod.cornerId; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+            }
+        }
+
+        // Edit-mode corner shape / arc selector pill
+        Rectangle {
+            id: cornerStyleBtn
+            objectName: "cornerStyleBtn"
+            z: 5
+            readonly property bool selCorner: Ui.selectedCorner !== null && Ui.selectedCorner.cornerId === pod.cornerId
+            visible: Ui.editMode && pod.keys.length > 0
+            x: pod.isRight ? 3 : Math.max(2, pod.width - width - 3)
+            y: pod.isBottom ? 3 : Math.max(2, pod.height - height - 3)
+            width: 14; height: 14; radius: 7
+            color: selCorner ? Theme.signal : cBtnMa.containsMouse ? Theme.elevated : Theme.surface
+            border.width: 1; border.color: selCorner ? Theme.signal : Theme.hairline
+            Text {
+                anchors.centerIn: parent; text: "◈"
+                color: cornerStyleBtn.selCorner ? Theme.base : Theme.signal
+                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            }
+            MouseArea {
+                id: cBtnMa
+                anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    Ui.selected = null; Ui.selectedNotch = null
+                    Ui.selectedCorner = cornerStyleBtn.selCorner ? null : {
+                        cornerId: pod.cornerId, screen: scope.screen,
+                        x: pod.screenOriginX, y: pod.screenOriginY, w: pod.width, h: pod.height
+                    }
+                }
             }
         }
 

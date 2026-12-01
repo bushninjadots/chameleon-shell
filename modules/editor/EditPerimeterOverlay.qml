@@ -18,6 +18,7 @@ PanelWindow {
     readonly property var hotTarget: draggingModule ? PDrag.hitTarget(Ui.drag.x, Ui.drag.y, width, height, Ui.barRects, outputName) : null
 
     readonly property var notchItems: PDrag.collectNotchItems(Ui.barRects, Ui.notchDrag, ov.outputName)
+    readonly property real frameSafeMargin: ShellState.bezelWidth > 0 ? (ShellState.bezelWidth + Math.max(ShellState.bezelInnerChamfer, ShellState.bezelInnerRadius) + 8) : 12
 
     visible: Ui.editMode
     screen: ov.editor.screenNow
@@ -45,9 +46,11 @@ PanelWindow {
     function moveHandle(screenPt, modifiers) {
         const d = Ui.notchDrag
         if (!d) return
-        const next = PDrag.notchHandleUpdate(d.base, d.handle, screenPt.x - d.startPt.x, screenPt.y - d.startPt.y, d.barLen, d.edge, Boolean(modifiers & Qt.ShiftModifier))
+        const free = Boolean(modifiers & Qt.ShiftModifier)
+        const next = PDrag.notchHandleUpdate(d.base, d.handle, screenPt.x - d.startPt.x, screenPt.y - d.startPt.y, d.barLen, d.edge, free, ov.frameSafeMargin)
         const dst = d.handle === "body" ? PDrag.detectNotchTransferEdge(screenPt.x, screenPt.y, ov.width, ov.height, d.edge) : d.barId
-        Ui.notchDrag = Object.assign({}, d, next, { targetEdge: dst })
+        const tPos = dst !== d.barId ? PDrag.transferPos(screenPt.x, screenPt.y, ov.width, ov.height, dst, free) : undefined
+        Ui.notchDrag = Object.assign({}, d, next, { targetEdge: dst, transferPos: tPos })
     }
     function commitHandle() {
         const d = Ui.notchDrag
@@ -126,7 +129,8 @@ PanelWindow {
                     radius: Number(ShellState.barValue("top", "cornerRadius")) || 0,
                     chamfer: Number(ShellState.barValue("top", "chamferSize")) || 0,
                     chamferAngle: Number(ShellState.barValue("top", "chamferAngle")) || 45,
-                    flush: ShellState.bar("top").attach === "flush"
+                    flush: ShellState.bar("top").attach === "flush",
+                    cornerStyle: (ShellState.layout.cornerStyles || {})[modelData] || null
                 })
                 x: isR ? ov.width - width - 6 : 6
                 y: isB ? ov.height - height - 6 : 6
@@ -204,10 +208,11 @@ PanelWindow {
     Rectangle {
         visible: Ui.notchDrag !== null && Ui.notchDrag.targetEdge !== Ui.notchDrag.barId
         readonly property string dst: Ui.notchDrag ? Ui.notchDrag.targetEdge : "top"
-        readonly property real nw: Ui.notchDrag ? Ui.notchDrag.width : 180
+        readonly property real nw: Ui.notchDrag ? Math.min((dst === "left" || dst === "right") ? 340 : 600, Ui.notchDrag.width) : 180
         readonly property real nd: Ui.notchDrag ? Ui.notchDrag.depth : 14
-        x: dst === "left" ? 36 : dst === "right" ? (ov.width - 36 - nd) : Math.round((ov.width - nw) / 2)
-        y: dst === "top" ? 32 : dst === "bottom" ? (ov.height - 32 - nd) : Math.round((ov.height - nw) / 2)
+        readonly property real tp: (Ui.notchDrag && Ui.notchDrag.transferPos !== undefined) ? Ui.notchDrag.transferPos : 0.5
+        x: dst === "left" ? 36 : dst === "right" ? (ov.width - 36 - nd) : Math.round(ov.width * tp - nw / 2)
+        y: dst === "top" ? 32 : dst === "bottom" ? (ov.height - 32 - nd) : Math.round(ov.height * tp - nw / 2)
         width: (dst === "left" || dst === "right") ? nd : nw
         height: (dst === "left" || dst === "right") ? nw : nd
         radius: 4; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
@@ -296,10 +301,12 @@ PanelWindow {
                     Rectangle {
                         required property int index
                         readonly property var hd: index < nCtrl.handleSpecs.length ? nCtrl.handleSpecs[index] : null
+                        readonly property bool isBar: Boolean(hd && hd.bar)
                         visible: hd !== null
-                        x: hd ? Math.round(hd.hx - 6) : 0; y: hd ? Math.round(hd.hy - 6) : 0
-                        width: 12; height: 12
-                        radius: hd && hd.diamond ? 1 : 2
+                        width: isBar ? (nCtrl.it && nCtrl.it.vert ? 8 : 28) : 12
+                        height: isBar ? (nCtrl.it && nCtrl.it.vert ? 28 : 8) : 12
+                        x: hd ? Math.round(hd.hx - width / 2) : 0; y: hd ? Math.round(hd.hy - height / 2) : 0
+                        radius: isBar ? 4 : (hd && hd.diamond ? 1 : 2)
                         rotation: hd && hd.diamond ? 45 : 0
                         color: hMa.containsMouse || hMa.pressed ? Theme.text : Theme.signal
                         border.width: 1; border.color: Theme.base

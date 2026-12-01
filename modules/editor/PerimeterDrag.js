@@ -103,22 +103,23 @@ function hitTarget(x, y, sw, sh, barRects, outputName) {
              previewRect: { x: px, y: py, w: 36, h: ph } }
 }
 
-function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove) {
+function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove, safeMargin) {
     const len = Math.max(240, Number(barLen) || 1920)
+    const margin = Math.max(12, Number(safeMargin) || 12)
     const isVert = edge === "left" || edge === "right"
     const along = isVert ? dy : dx
     const outward = edge === "top" ? dy : edge === "bottom" ? -dy : edge === "left" ? dx : -dx
     const bPos = Number(base.pos)
     const bCx = (bPos > 1 ? bPos : (Number.isFinite(bPos) ? bPos : 0.5) * len)
-    const bW = clamp(Number(base.width) || 260, 80, len - 32)
+    const maxW = Math.max(80, Math.min(len * 0.88, len - margin * 2))
+    const bW = clamp(Number(base.width) || 260, 80, maxW)
     const bD = clamp(Number(base.depth) || 16, 8, 96)
     const bS = clamp(Number(base.slope !== undefined ? base.slope : bD) || 0, 0, bW * 0.45)
 
     let cx = bCx, width = bW, depth = bD, slope = bS, snapped = false
-    const maxW = Math.min(len * 0.88, len - 32)
 
     if (handle === "body") {
-        cx = clamp(bCx + along, width / 2 + 12, len - width / 2 - 12)
+        cx = clamp(bCx + along, width / 2 + margin, len - width / 2 - margin)
         if (!freeMove) {
             const p = cx / len
             for (const snap of [0.25, 0.5, 0.75]) {
@@ -127,13 +128,13 @@ function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove) {
         }
     } else if (handle === "start" || handle === "cornerStart") {
         const rightEdge = bCx + bW / 2
-        const newLeft = clamp(bCx - bW / 2 + along, 12, rightEdge - 80)
+        const newLeft = clamp(bCx - bW / 2 + along, margin, rightEdge - 80)
         width = clamp(Math.round(rightEdge - newLeft), 80, maxW)
         cx = rightEdge - width / 2
         if (handle === "cornerStart") depth = clamp(Math.round(bD + outward), 8, 96)
     } else if (handle === "end" || handle === "cornerEnd") {
         const leftEdge = bCx - bW / 2
-        const newRight = clamp(bCx + bW / 2 + along, leftEdge + 80, len - 12)
+        const newRight = clamp(bCx + bW / 2 + along, leftEdge + 80, len - margin)
         width = clamp(Math.round(newRight - leftEdge), 80, maxW)
         cx = leftEdge + width / 2
         if (handle === "cornerEnd") depth = clamp(Math.round(bD + outward), 8, 96)
@@ -156,13 +157,41 @@ function notchHandleUpdate(base, handle, dx, dy, barLen, edge, freeMove) {
 function detectNotchTransferEdge(sx, sy, sw, sh, currentEdge) {
     const w = Math.max(320, Number(sw) || 1920), h = Math.max(240, Number(sh) || 1080)
     const cur = currentEdge || "top"
-    const away = cur === "top" ? sy : cur === "bottom" ? (h - sy) : cur === "left" ? sx : (w - sx)
-    if (away <= 120) return cur
-    if (sy <= 96 && cur !== "top") return "top"
-    if (sy >= h - 96 && cur !== "bottom") return "bottom"
-    if (sx <= 96 && cur !== "left") return "left"
-    if (sx >= w - 96 && cur !== "right") return "right"
+    const hardEdge = 44, escapeAway = 96, softEdge = 88
+    if (cur === "top" || cur === "bottom") {
+        if (sx <= hardEdge) return "left"
+        if (sx >= w - hardEdge) return "right"
+        const away = cur === "top" ? sy : (h - sy)
+        if (away > escapeAway) {
+            if (cur !== "top" && sy <= softEdge) return "top"
+            if (cur !== "bottom" && sy >= h - softEdge) return "bottom"
+            if (sx <= softEdge) return "left"
+            if (sx >= w - softEdge) return "right"
+        }
+        return cur
+    }
+    if (sy <= hardEdge) return "top"
+    if (sy >= h - hardEdge) return "bottom"
+    const away = cur === "left" ? sx : (w - sx)
+    if (away > escapeAway) {
+        if (sy <= softEdge) return "top"
+        if (sy >= h - softEdge) return "bottom"
+        if (cur !== "left" && sx <= softEdge) return "left"
+        if (cur !== "right" && sx >= w - softEdge) return "right"
+    }
     return cur
+}
+
+function transferPos(sx, sy, sw, sh, destEdge, freeMove) {
+    const w = Math.max(320, Number(sw) || 1920), h = Math.max(240, Number(sh) || 1080)
+    const vert = destEdge === "left" || destEdge === "right"
+    let p = clamp(vert ? (sy / h) : (sx / w), 0.14, 0.86)
+    if (!freeMove) {
+        for (const s of [0.25, 0.5, 0.75]) {
+            if (Math.abs(p - s) <= 0.025) { p = s; break }
+        }
+    }
+    return Math.round(p * 10000) / 10000
 }
 
 function canonicalNotchEdge(barId) {
@@ -199,10 +228,18 @@ function applyNotchEdit(L, fromBarId, index, patch, toBarId) {
     const removed = src.notches.slice()
     removed.splice(index, 1)
     src.notches = removed
+    if ((fromBarId === "left" || fromBarId === "right") && src.notches.length === 0
+        && !((src.top || []).length || (src.center || []).length || (src.bottom || []).length)) {
+        src.shape = "islands"
+    }
     const dst = _ensureBar(L, destId)
     dst.enabled = true
     dst.shape = "notch"
     if (destId === "bottom") dst.mode = "notched"
+    const destVert = destId === "left" || destId === "right"
+    nextN.pos = (patch.transferPos !== undefined && Number.isFinite(Number(patch.transferPos))) ? Number(patch.transferPos) : 0.5
+    nextN.width = Math.round(clamp(nextN.width, 100, destVert ? 340 : 600))
+    nextN.slope = Math.round(clamp(nextN.slope, 0, Math.floor(nextN.width * 0.45)))
     nextN.edge = canonicalNotchEdge(destId)
     const dstNotches = Array.isArray(dst.notches) ? dst.notches.slice() : []
     dstNotches.push(nextN)
@@ -238,24 +275,24 @@ function deleteNotchFromBar(L, barId, index) {
 }
 
 function notchResizeHandles(it, gp) {
-    const nr = it.rect, slopeOff = Math.min((it.vert ? nr.h : nr.w) * 0.4, (Number(it.notch.slope) || 12) + 8)
+    const nr = it.rect, slopeOff = Math.min((it.vert ? nr.h : nr.w) * 0.36, (Number(it.notch.slope) || 12) + 8)
     if (it.vert) {
         return [
-            { h: "start",       hx: nr.x + nr.w / 2,                        hy: nr.y,            diamond: false },
-            { h: "end",         hx: nr.x + nr.w / 2,                        hy: nr.y + nr.h,     diamond: false },
-            { h: "depth",       hx: gp.x + (it.edge === "left" ? 12 : -12), hy: gp.y,            diamond: false },
-            { h: "cornerStart", hx: it.edge === "left" ? nr.x + nr.w : nr.x, hy: nr.y,           diamond: false },
-            { h: "cornerEnd",   hx: it.edge === "right" ? nr.x : nr.x + nr.w, hy: nr.y + nr.h,   diamond: false },
-            { h: "slope",       hx: nr.x + nr.w / 2,                        hy: nr.y + slopeOff, diamond: true }
+            { h: "start",       hx: nr.x + nr.w / 2,                        hy: nr.y,            diamond: false, bar: false },
+            { h: "end",         hx: nr.x + nr.w / 2,                        hy: nr.y + nr.h,     diamond: false, bar: false },
+            { h: "depth",       hx: it.edge === "left" ? (nr.x + nr.w + 8) : (nr.x - 8), hy: nr.y + nr.h / 2, diamond: false, bar: true },
+            { h: "cornerStart", hx: it.edge === "left" ? nr.x + nr.w : nr.x, hy: nr.y,           diamond: false, bar: false },
+            { h: "cornerEnd",   hx: it.edge === "right" ? nr.x : nr.x + nr.w, hy: nr.y + nr.h,   diamond: false, bar: false },
+            { h: "slope",       hx: nr.x + nr.w / 2,                        hy: nr.y + slopeOff, diamond: true,  bar: false }
         ]
     }
     return [
-        { h: "start",       hx: nr.x,                                     hy: nr.y + nr.h / 2, diamond: false },
-        { h: "end",         hx: nr.x + nr.w,                              hy: nr.y + nr.h / 2, diamond: false },
-        { h: "depth",       hx: gp.x,                                     hy: gp.y + (it.edge === "top" ? 12 : -12), diamond: false },
-        { h: "cornerStart", hx: nr.x,                                     hy: it.edge === "bottom" ? nr.y : nr.y + nr.h, diamond: false },
-        { h: "cornerEnd",   hx: nr.x + nr.w,                              hy: it.edge === "top" ? nr.y + nr.h : nr.y, diamond: false },
-        { h: "slope",       hx: nr.x + slopeOff,                          hy: gp.y,            diamond: true }
+        { h: "start",       hx: nr.x,                                     hy: nr.y + nr.h / 2, diamond: false, bar: false },
+        { h: "end",         hx: nr.x + nr.w,                              hy: nr.y + nr.h / 2, diamond: false, bar: false },
+        { h: "depth",       hx: nr.x + nr.w / 2,                          hy: it.edge === "top" ? (nr.y + nr.h + 8) : (nr.y - 8), diamond: false, bar: true },
+        { h: "cornerStart", hx: nr.x,                                     hy: it.edge === "bottom" ? nr.y : nr.y + nr.h, diamond: false, bar: false },
+        { h: "cornerEnd",   hx: nr.x + nr.w,                              hy: it.edge === "top" ? nr.y + nr.h : nr.y, diamond: false, bar: false },
+        { h: "slope",       hx: nr.x + slopeOff,                          hy: gp.y,            diamond: true,  bar: false }
     ]
 }
 
@@ -290,10 +327,7 @@ function collectNotchItems(rects, drag, outputName) {
 
 function notchGripPoint(it) {
     const r = it.rect
-    if (it.edge === "top") return { x: r.x + r.w / 2, y: r.y + r.h + 1 }
-    if (it.edge === "bottom") return { x: r.x + r.w / 2, y: r.y - 1 }
-    if (it.edge === "left") return { x: r.x + r.w + 1, y: r.y + r.h / 2 }
-    return { x: r.x - 1, y: r.y + r.h / 2 }
+    return { x: r.x + r.w / 2, y: r.y + r.h / 2 }
 }
 
 function formatNotchHud(d) {
@@ -335,7 +369,15 @@ function buildEditMaskRects(notchItems, selectedNotch, gripPointFn) {
         }
         if (selectedNotch && selectedNotch.barId === it.barId && selectedNotch.index === it.index) {
             const pts = notchResizeHandles(it, gp)
-            for (let j = 0; j < pts.length; j++) hnds.push({ x: Math.round(pts[j].hx - 12), y: Math.round(pts[j].hy - 12), w: 24, h: 24 })
+            for (let j = 0; j < pts.length; j++) {
+                const pt = pts[j]
+                if (pt.bar) {
+                    const bw = it.vert ? 22 : 38, bh = it.vert ? 38 : 22
+                    hnds.push({ x: Math.round(pt.hx - bw / 2), y: Math.round(pt.hy - bh / 2), w: bw, h: bh })
+                } else {
+                    hnds.push({ x: Math.round(pt.hx - 12), y: Math.round(pt.hy - 12), w: 24, h: 24 })
+                }
+            }
         }
     }
     return { grips: grips, bays: bays, hnds: hnds }

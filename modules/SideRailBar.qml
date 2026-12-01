@@ -22,10 +22,13 @@ PanelWindow {
     readonly property string outputName: screen ? screen.name : ""
 
     function inh(k, fb) { const v = ShellState.barValue(barId, k); return v === undefined ? fb : v }
+    readonly property string frameMode: ShellState.frameModeOf(barId)
+    readonly property bool bezelMerged: frameMode === "fused"
+    readonly property real floatOffX: frameMode === "floating" ? ShellState.bezelWidth : 0
     readonly property string shape: cfg.shape || ShellState.barValue(barId, "shape") || "islands"
-    readonly property string attach: cfg.attach || (shape === "full" ? "flush" : "floating")
+    readonly property string attach: bezelMerged ? "flush" : (cfg.attach || (shape === "full" ? "flush" : "floating"))
     readonly property bool single: ["pill", "notch", "full"].indexOf(shape) >= 0
-    readonly property real inset: (shape === "full" && attach === "flush") ? 0 : Math.max(0, BarGeometry.numberOr(cfg.gapsOut, 6))
+    readonly property real inset: ((shape === "full" && attach === "flush") || bezelMerged) ? 0 : Math.max(0, BarGeometry.numberOr(cfg.gapsOut, 6))
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
     readonly property real barW: Math.max(32, Math.min(72, BarGeometry.numberOr(cfg.width, 38)))
     readonly property real barH: barW
@@ -52,12 +55,12 @@ PanelWindow {
 
     readonly property var _cTop: Ui.cornerSizes[outputName + ":" + (isRight ? "tr" : "tl")] || null
     readonly property var _cBot: Ui.cornerSizes[outputName + ":" + (isRight ? "br" : "bl")] || null
-    readonly property real topClear: Math.max(ShellState.topBarReservedHeight, (_cTop && _cTop.h > 0) ? (_cTop.h + islandGap) : 0)
-    readonly property real botClear: Math.max(ShellState.bottomBarReservedHeight, (_cBot && _cBot.h > 0) ? (_cBot.h + islandGap) : 0)
+    readonly property real topClear: Math.max(ShellState.topBarReservedHeight, ShellState.bezelWidth > 0 ? ShellState.bezelRimTop : 0, (_cTop && _cTop.h > 0) ? (_cTop.h + islandGap) : 0)
+    readonly property real botClear: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelWidth > 0 ? ShellState.bezelRimBottom : 0, (_cBot && _cBot.h > 0) ? (_cBot.h + islandGap) : 0)
 
     readonly property int modCount: (cfg.top || []).length + (cfg.center || []).length + (cfg.bottom || []).length
     readonly property bool activeRail: cfg.enabled !== false && (modCount > 0 || notchList.length > 0)
-    readonly property real screenOriginX: screen ? (isRight ? screen.width - width : 0) : 0
+    readonly property real screenOriginX: screen ? (isRight ? screen.width - width - floatOffX : floatOffX) : 0
     readonly property real screenOriginY: topClear
 
     property string bentoView: ""
@@ -89,9 +92,11 @@ PanelWindow {
     anchors { left: !isRight; right: isRight; top: true; bottom: true }
     margins.top: topClear
     margins.bottom: botClear
+    margins.left: !isRight ? floatOffX : 0
+    margins.right: isRight ? floatOffX : 0
     implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4
-    exclusionMode: cfg.exclusiveZone !== false ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: activeRail && cfg.exclusiveZone !== false ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset)) : 0
+    exclusionMode: cfg.exclusiveZone !== false && !bezelMerged ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: activeRail && cfg.exclusiveZone !== false && !bezelMerged ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset) + floatOffX) : 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-" + barId + "-rail"
     WlrLayershell.layer: WlrLayer.Top
@@ -170,8 +175,8 @@ PanelWindow {
         notches: win.notchList
         corners: win.attach === "flush" ? win.flatEdgeCorners : null
         radius: (win.shape === "full" && win.attach === "flush") ? 0 : inh("cornerRadius", 8)
-        fillMode: inh("fill", "solid"); textFloor: 0.5
-        borderMode: inh("border", "hairline")
+        fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
+        borderMode: win.bezelMerged ? "none" : inh("border", "hairline")
 
         Column {
             id: sColTop
@@ -205,6 +210,38 @@ PanelWindow {
                 BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "bottom"; inSingleBar: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
             }
         }
+        Repeater {
+            model: win.notchList
+            Item {
+                id: railTabWrap
+                required property var modelData
+                required property int index
+                readonly property var keys: Array.isArray(modelData.modules) ? modelData.modules : (modelData.modules ? Array.from(modelData.modules) : [])
+                readonly property real posY: (Number(modelData.pos) > 1 ? Number(modelData.pos) : (Number(modelData.pos) || 0.5) * railSingle.height)
+                readonly property real liveD: Number(modelData.depth) || 0
+                visible: keys.length > 0 && liveD >= 22
+                clip: true
+                x: win.isRight ? Math.round((Math.max(24, liveD) - width) / 2) : (win.barW + Math.round((Math.max(24, liveD) - width) / 2))
+                y: Math.round(posY - height / 2)
+                width: Math.min(Math.max(24, liveD - 4), colBay.implicitWidth + 4)
+                height: Math.min(Math.max(24, (Number(modelData.width) || 120) - 24), colBay.implicitHeight + 4)
+                Column {
+                    id: colBay
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Repeater {
+                        model: railTabWrap.visible ? railTabWrap.keys : []
+                        BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "notch" + railTabWrap.index; forceVertical: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+                    }
+                }
+            }
+        }
+    }
+
+    FrameNotchReporter {
+        barKey: win.outputName + ":" + win.barId
+        bays: win.bezelMerged ? win.notchList.map(n => ({ pos: Number(n.pos), width: Number(n.width), depth: Number(n.depth), slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0, curve: n.curve || "" })) : []
+        active: win.bezelMerged && win.notchList.length > 0
     }
 
     component RailIsland: AdaptiveContainer {

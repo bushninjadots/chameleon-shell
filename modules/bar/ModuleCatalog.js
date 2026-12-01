@@ -41,6 +41,8 @@ function locate(bar, key, barId) {
     var bays = bar.notches || []
     for (var b = 0; b < bays.length; b++)
         if ((bays[b].modules || []).indexOf(key) >= 0) return { bay: b }
+    if (bar.notchMotion && Array.isArray(bar.notchMotion.modules) && bar.notchMotion.modules.indexOf(key) >= 0)
+        return { bay: 0 }
     return null
 }
 
@@ -68,10 +70,15 @@ function _renameOverride(L, from, to) {
     delete L.moduleOverrides[from]
 }
 function _detach(L, barId, key) {
-    var bar = L.bars[barId], at = locate(bar, key)
+    var bar = L.bars[barId], at = locate(bar, key, barId)
     if (!at) return ""
+    if (bar.notchMotion && Array.isArray(bar.notchMotion.modules) && bar.notchMotion.modules.indexOf(key) >= 0) {
+        bar.notchMotion.modules = bar.notchMotion.modules.filter(function (k) { return k !== key })
+    }
     if (at.section) { bar[at.section] = bar[at.section].filter(function (k) { return k !== key }); return at.section }
-    bar.notches[at.bay].modules = bar.notches[at.bay].modules.filter(function (k) { return k !== key })
+    if (bar.notches && bar.notches[at.bay]) {
+        bar.notches[at.bay].modules = (bar.notches[at.bay].modules || []).filter(function (k) { return k !== key })
+    }
     return "notch" + at.bay
 }
 
@@ -80,9 +87,12 @@ function placeInBay(L, barId, key, bayIndex) {
     var bar = L.bars[barId], bays = bar.notches || []
     if (!bays[bayIndex]) return L
     var from = _detach(L, barId, key)
-    var mods = (bays[bayIndex].modules || []).slice()
+    var bay = bays[bayIndex]
+    var mods = (bay.modules || []).slice()
     if (mods.indexOf(key) < 0) mods.push(key)
-    bays[bayIndex].modules = mods
+    bay.modules = mods
+    bay.depth = Math.max(Number(bay.depth) || 0, 32)
+    bay.width = Math.max(Number(bay.width) || 0, 140)
     if (from) _renameOverride(L, barId + "." + from + "." + key, barId + "." + "notch" + bayIndex + "." + key)
     return L
 }
@@ -117,8 +127,14 @@ function _detachAnywhere(L, key) {
             var mods = bays[n].modules || []
             if (mods.indexOf(key) >= 0) {
                 bays[n].modules = mods.filter(function (k) { return k !== key })
+                if (b.notchMotion && Array.isArray(b.notchMotion.modules))
+                    b.notchMotion.modules = b.notchMotion.modules.filter(function (k) { return k !== key })
                 return bid + ".notch" + n + "." + key
             }
+        }
+        if (b.notchMotion && Array.isArray(b.notchMotion.modules) && b.notchMotion.modules.indexOf(key) >= 0) {
+            b.notchMotion.modules = b.notchMotion.modules.filter(function (k) { return k !== key })
+            return bid + ".notch0." + key
         }
     }
     var cs = L.corners || (L.corners = { tl: [], tr: [], bl: [], br: [] })
@@ -170,9 +186,12 @@ function moveModuleAnywhere(L, key, target, insertIdx) {
         var nb = _ensureTargetBar(L, target.barId)
         var bays = nb.notches || []
         if (bays[target.bayIndex]) {
-            var mods = (bays[target.bayIndex].modules || []).filter(function (k) { return k !== key })
+            var tBay = bays[target.bayIndex]
+            var mods = (tBay.modules || []).filter(function (k) { return k !== key })
             mods.push(key)
-            bays[target.bayIndex].modules = mods
+            tBay.modules = mods
+            tBay.depth = Math.max(Number(tBay.depth) || 0, 32)
+            tBay.width = Math.max(Number(tBay.width) || 0, 140)
             newKey = target.barId + ".notch" + target.bayIndex + "." + key
         }
     } else if (target.kind === "bar" && barIds.indexOf(target.barId) >= 0) {

@@ -156,13 +156,18 @@ function extent(cfg, id, bar, overrides) {
 }
 
 function centerSeat(live, base, motionModules, boxWidth, rowWidth, bottom) {
-    if (!(rowWidth > 0 && boxWidth > 0) || motionModules.length
-            || base.some(n => Array.isArray(n.modules) && n.modules.length)) return 0
+    if (!(rowWidth > 0 && boxWidth > 0) || motionModules.length) return 0
     const center = boxWidth / 2
     const edge = bottom ? "top" : "bottom"
     const liveBays = Geometry.normalizeNotches(boxWidth, live, edge, bottom)
     const baseBays = base === live ? liveBays : Geometry.normalizeNotches(boxWidth, base, edge, bottom)
-    const fits = bay => Math.abs((bay.x0 + bay.x1) / 2 - center) <= boxWidth * 0.05
+    const occupied = (bays, bay) => (bays || []).some(src => {
+        if (!Array.isArray(src.modules) || src.modules.length === 0) return false
+        const cx = (Number(src.pos) > 1 ? Number(src.pos) : (Number(src.pos) || 0.5) * boxWidth)
+        return cx >= bay.x0 - 4 && cx <= bay.x1 + 4
+    })
+    const fits = bay => !occupied(base, bay)
+        && Math.abs((bay.x0 + bay.x1) / 2 - center) <= boxWidth * 0.05
         && center - rowWidth / 2 >= bay.x0 + bay.slope + bay.radius + 2
         && center + rowWidth / 2 <= bay.x1 - bay.slope - bay.radius - 2
     const depth = bays => {

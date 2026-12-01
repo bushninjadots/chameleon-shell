@@ -17,7 +17,7 @@ const ok = (cond, name, extra) => {
 }
 
 const geomSrc = readFileSync(join(root, "components/Geometry.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const geom = vm.runInNewContext(geomSrc + "\n;({ path, normalizeNotches, maxDepth, clamp, filleted })", { Math, Object, Number, Array })
+const geom = vm.runInNewContext(geomSrc + "\n;({ path, cutoutPath, normalizeNotches, maxDepth, clamp, filleted })", { Math, Object, Number, Array })
 
 const cornerSrc = readFileSync(join(root, "components/CornerGeometry.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "")
@@ -25,10 +25,10 @@ const cornerSrc = readFileSync(join(root, "components/CornerGeometry.js"), "utf8
 const cornerGeo = vm.runInNewContext(cornerSrc + "\n;({ cornerMorphSpec, cornerPath })", { G: geom, Math, Object, Number, Array })
 
 const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locateAnywhere, moveModuleAnywhere, sectionsFor })", { Math, Object, Number, Array, String })
+const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor })", { Math, Object, Number, Array, String })
 
 const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String })
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String })
 
 // 1. Vertical notches in Geometry.js
 for (const edge of ["left", "right"]) {
@@ -38,15 +38,26 @@ for (const edge of ["left", "right"]) {
     }
 }
 
-// 2. CornerGeometry across all 4 corners × 5 morph modes × single/L-shape
+// 2. CornerGeometry across all 4 corners × 6 morph modes (incl. semicircle arc) × single/L-shape
 for (const corner of ["tl", "tr", "bl", "br"]) {
-    for (const mode of ["chamfer", "pill", "round", "concave", "cut"]) {
-        const single = cornerGeo.cornerPath(84, 52, { corner, mode, innerChamfer: 14, innerRadius: 16, outerRadius: 8, chamferAngle: 45, lShape: false })
+    for (const mode of ["chamfer", "pill", "round", "semicircle", "concave", "cut"]) {
+        const single = cornerGeo.cornerPath(84, 68, { corner, mode, innerChamfer: 14, innerRadius: mode === "semicircle" ? 999 : 16, outerRadius: 8, chamferAngle: 45, lShape: false })
         ok(/^M .* Z$/.test(single) && !/NaN/.test(single), `CornerGeometry single (${corner}, ${mode})`, single.slice(0, 80))
-        const lpath = cornerGeo.cornerPath(150, 120, { corner, mode, innerChamfer: 12, innerRadius: 14, armX: 52, armY: 42, lShape: true })
+        const lpath = cornerGeo.cornerPath(150, 120, { corner, mode, innerChamfer: 12, innerRadius: mode === "semicircle" ? 36 : 14, armX: 52, armY: 42, lShape: true })
         ok(/^M .* Z$/.test(lpath) && !/NaN/.test(lpath), `CornerGeometry L-elbow (${corner}, ${mode})`, lpath.slice(0, 80))
     }
 }
+const trArc = cornerGeo.cornerPath(84, 68, { corner: "tr", mode: "semicircle", innerRadius: 999, flush: false, lShape: false })
+ok(/^M 84 68 C .* L 84 0 Z$/.test(trArc), "CornerGeometry tr semicircle arc follows clean clockwise contour without bow-tie", trArc)
+ok(cornerGeo.cornerMorphSpec("tl", 1, { cornerStyle: { style: "semicircle", radius: 96 } }).mode === "semicircle", "cornerMorphSpec honors explicit semicircle style")
+const bezelConcaveLeft = geom.cutoutPath(12, 34, 1908, 1068, {
+    radius: 10, chamfer: 0, grow: 0.5, barX: 14, barW: 1892, railY: 34, railH: 1034,
+    topNotches: [{ pos: 0.5, width: 260, depth: 24, slope: 20, curve: "concave" }],
+    leftNotches: [{ pos: 0.5, width: 180, depth: 20, slope: 16, curve: "" }],
+    rightNotches: [{ pos: 0.5, width: 180, depth: 20, slope: 16, curve: "concave" }]
+})
+ok(/^M .* Z$/.test(bezelConcaveLeft) && bezelConcaveLeft.includes(" C ") && !/NaN/.test(bezelConcaveLeft),
+   "Geometry.cutoutPath supports concave top/side notches and miter grow offset")
 ok(cornerGeo.cornerMorphSpec("tl", 3, { chamfer: 8 }).lShape === true, "cornerMorphSpec enables L-shape at >=3 modules")
 ok(cornerGeo.cornerMorphSpec("tl", 2, { chamfer: 8 }).lShape === false, "cornerMorphSpec keeps gusset for 1-2 modules (no empty vertical stub)")
 ok(cornerGeo.cornerMorphSpec("br", 1, { radius: 999 }).mode === "pill", "cornerMorphSpec maps 999 radius to pill")
@@ -85,9 +96,24 @@ ok(Math.abs(snapped.pos - 0.5) < 0.001 && snapped.snapped === true, "notch drag 
 const resized = PDrag.notchHandleUpdate({ pos: 0.5, width: 260, depth: 14, slope: 16 }, "depth", 0, 12, 1920, "top", false)
 ok(resized.depth === 26, "notch depth handle increases depth cleanly", resized)
 ok(PDrag.detectNotchTransferEdge(24, 540, 1920, 1080, "top") === "left", "detectNotchTransferEdge detects top->left pull")
-const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, width: 220, depth: 18, slope: 16, radius: 0, curve: "concave" }, "left")
-ok(xfer.barId === "left" && layout.bars.top.notches.length === 0 && layout.bars.left.notches[0].edge === "right",
-   "applyNotchEdit transfers notch cleanly across edges")
+const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, transferPos: 0.35, width: 220, depth: 18, slope: 16, radius: 0, curve: "concave" }, "left")
+ok(xfer.barId === "left" && layout.bars.top.notches.length === 0 && layout.bars.left.notches[0].edge === "right" && layout.bars.left.notches[0].pos === 0.35,
+   "applyNotchEdit transfers notch cleanly across edges with mapped pos")
+ok(PDrag.detectNotchTransferEdge(20, 40, 1920, 1080, "top") === "left", "detectNotchTransferEdge switches top->left immediately at left screen edge")
+ok(PDrag.detectNotchTransferEdge(30, 20, 1920, 1080, "left") === "top", "detectNotchTransferEdge switches left->top immediately at top screen edge")
+ok(Math.abs(PDrag.transferPos(120, 540, 1920, 1080, "left", false) - 0.5) < 0.001, "transferPos maps & snaps Y along left rail")
+
+// Wave 4: ModuleCatalog auto-depth & unified notchMotion detach
+let bayLayout = {
+    bars: { top: { enabled: true, edge: "top", shape: "notch", notches: [{ edge: "bottom", pos: 0.5, width: 120, depth: 12, slope: 12 }], left: ["workspaces"], center: ["clock"], right: ["net"], notchMotion: { modules: ["volume"] } } },
+    corners: { tl: [], tr: [], bl: [], br: [] }
+}
+bayLayout = Catalog.moveModuleAnywhere(bayLayout, "net", { kind: "notch", barId: "top", bayIndex: 0 })
+ok(bayLayout.bars.top.notches[0].depth >= 32 && bayLayout.bars.top.notches[0].width >= 140,
+   "moveModuleAnywhere into notch bay auto-deepens bay to >= 32px")
+bayLayout = Catalog.moveModuleAnywhere(bayLayout, "volume", { kind: "bar", barId: "top", section: "right" })
+ok(!bayLayout.bars.top.notchMotion.modules.includes("volume") && bayLayout.bars.top.right.includes("volume"),
+   "moveModuleAnywhere detaches legacy notchMotion.modules cleanly without duplicating")
 
 // D-004: intra-section insert index calculation
 const centerSlots = [{ key: "bento", mid: 920 }, { key: "clock", mid: 1000 }]
@@ -106,8 +132,11 @@ const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300,
 const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 } })
 const gpLeft = PDrag.notchGripPoint({ edge: "left", rect: { x: 38, y: 400, w: 14, h: 200 } })
 const gpRight = PDrag.notchGripPoint({ edge: "right", rect: { x: 1868, y: 400, w: 14, h: 200 } })
-ok(gpTop.x === 960 && gpTop.y === 45 && gpBot.y === 1035 && gpLeft.x === 53 && gpRight.x === 1867,
-   "notchGripPoint places grip outside notch across all 4 edges", { gpTop, gpBot, gpLeft, gpRight })
+ok(gpTop.x === 960 && gpTop.y === 37 && gpBot.y === 1043 && gpLeft.x === 45 && gpRight.x === 1875,
+   "notchGripPoint centers move grip inside notch across all 4 edges (clear of outer depth handle)", { gpTop, gpBot, gpLeft, gpRight })
+const topHandles = PDrag.notchResizeHandles({ vert: false, edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { slope: 12 } }, gpTop)
+const topDepthH = topHandles.find(h => h.h === "depth")
+ok(topDepthH && topDepthH.bar === true && topDepthH.hy === 52, "depth resize handle is a wide pull bar separated from center grip", topDepthH)
 ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "top", width: 260, depth: 22, slope: 16, pos: 0.5, snapped: true }) === "W 260 · D 22 · S 16 · 50% [SNAP]",
    "formatNotchHud formats normal snapped resize")
 ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "left" }) === "MOVE NOTCH → LEFT",
@@ -176,11 +205,19 @@ ShellRoot {
         onTriggered: {
             if (!Ui.barRects || Object.keys(Ui.barRects).length === 0) { r.fail("Ui.barRects empty in editMode"); return }
             if (!Ui.cornerSizes || !Ui.cornerSizes[Quickshell.screens[0].name + ":tl"]) { r.fail("D-005 Ui.cornerSizes missing tl"); return }
-            if (!ed.overlay || !ed.toolbar) { r.fail("EditPerimeterOverlay or NotchToolbar alias missing"); return }
+            if (!ed.overlay || !ed.toolbar || !ed.cornerToolbar) { r.fail("EditPerimeterOverlay, NotchToolbar or CornerToolbar alias missing"); return }
             if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 2) { r.fail("notchItems missing top/left notches"); return }
             if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2) { r.fail("maskRects grips missing"); return }
+            Ui.selectedCorner = { cornerId: "tl", screen: Quickshell.screens[0], x: 6, y: 6, w: 80, h: 52 }
+            const arcChip = r.findObj(ed.cornerToolbar, o => o.text === "ARC")
+            const fullChip = r.findObj(ed.cornerToolbar, o => o.text === "FULL")
+            if (!arcChip || !fullChip || !ed.cornerToolbar.anchorRect) { r.fail("CornerToolbar ARC/FULL chips or anchorRect missing"); return }
+            Ui.selectedCorner = null
             Ui.selectedNotch = { barId: "top", index: 0, screen: Quickshell.screens[0] }
             if (!ed.toolbar.anchorRect) { r.fail("D-006 NotchToolbar anchorRect missing"); return }
+            if (ed.toolbar.margins.top - (ed.toolbar.anchorRect.y + ed.toolbar.anchorRect.h) < 34) {
+                r.fail("NotchToolbar does not clear outer depth handle by >= 34px"); return
+            }
             const sharpChip = r.findObj(ed.toolbar, o => o.text === "SHARP")
             const roundChip = r.findObj(ed.toolbar, o => o.text === "ROUND")
             const legacyChip = r.findObj(ed.toolbar, o => o.text === "R0" || o.text === "R8" || o.text === "R14")

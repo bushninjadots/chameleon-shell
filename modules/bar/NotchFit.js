@@ -65,8 +65,8 @@ function content(notch, boxWidth, barH, contentW, contentH, bottom) {
         ? Math.max(left, Math.min(right - w, b.x0 + (b.x1 - b.x0 - w) / 2))
         : left
     const y = bottom
-        ? Math.max(0, (b.depth - ch) / 2) + 1
-        : barH + Math.max(0, (b.depth - ch) / 2) - 1
+        ? Math.max(0, (b.depth - ch) / 2)
+        : barH + Math.max(0, (b.depth - ch) / 2)
     const compact = b.depth < ch + 2
     return {
         x: x, y: y, width: w, height: Math.max(0, Math.min(ch, b.depth - 2)),
@@ -108,7 +108,7 @@ function plateBays(notches, edge) {
         if (edge && n.edge !== edge) continue
         if (!(Number(n.width) > 0) || !(Number(n.depth) > 0)) continue
         out.push({ edge: "bottom", pos: Number(n.pos), width: Number(n.width), depth: Number(n.depth),
-                   slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0 })
+                   slope: Number(n.slope !== undefined ? n.slope : n.depth), radius: Number(n.radius) || 0, curve: n.curve || "" })
     }
     return out
 }
