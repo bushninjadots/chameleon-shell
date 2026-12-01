@@ -62,6 +62,35 @@ const e2 = P.eyes([0, 0], { x: 0, y: 0 }, null, 1); ok("one eye drifts", Math.ab
     ok("airborne is never at rest on the floor", P.atRest(Object.assign(P.create(300, 40), { grounded: false }), { onFloor: true }) === false)
 }
 
+// ── v2: floor geometry and colour ──
+if (existsSync(fileURLToPath(new URL("../modules/pet/PetFloor.js", import.meta.url)))) {
+    const L = load("PetFloor.js", ["keepOuts", "hopTarget", "nearCorner", "covered"])
+    const C = load("PetColor.js", ["readable", "camo", "hsl"])
+    const scr = { w: 1920, h: 1080 }, floor = { top: 920, h: 120 }
+    const fr = { a: { visible: true, x: 100, y: 900 }, b: { visible: false, x: 900, y: 900 }, c: { visible: true, x: 1500, y: 200 }, d: { visible: true, x: 300, y: 880 } }
+    const ko = L.keepOuts(fr, scr, floor, false)
+    ok("keep-outs: hidden and off-floor frames ignored, overlaps merged", ko.length === 1 && ko[0].x0 === 88 && ko[0].x1 === 556, ko)
+    ok("keep-outs: decal card on the left", L.keepOuts({}, scr, floor, true).some(k => k.x0 === 0 && k.x1 === 260))
+    let bad = 0
+    for (let i = 0; i < 200; i++) { const t = L.hopTarget(600 + (i % 7) * 150, 1920, 30, ko, i / 200, false); if (t < 30 || t > 1890 || ko.some(k => t > k.x0 && t < k.x1)) bad++ }
+    ok("hop targets stay on the floor and out of keep-outs", bad === 0, bad)
+    const d = L.hopTarget(1000, 1920, 30, [], 0.3, false); ok("hops are 60–220px", Math.abs(d - 1000) >= 60 && Math.abs(d - 1000) <= 220, d)
+    ok("home target", L.hopTarget(500, 1920, 30, [], 0.5, true) === 1920 - 30 - 24)
+    ok("near corner", L.nearCorner(1700, 1920) === true && L.nearCorner(1500, 1920) === false)
+    const cl = [{ at: [0, 40], size: [960, 1000], workspace: { id: 1 } }, { at: [960, 40], size: [960, 500], workspace: { id: 1 } }, { at: [0, 0], size: [1920, 1080], workspace: { id: 2 } }]
+    const cv = L.covered(400, cl, floor, 1); ok("covered: the window over the floor point", cv && cv.bottom === 1040 && cv.x0 === 0 && cv.x1 === 960, cv)
+    ok("covered: bare floor → null", L.covered(1400, cl, floor, 1) === null)
+    ok("covered: other workspaces ignored", L.covered(1400, cl, floor, 2) !== null && L.covered(1400, [cl[2]], floor, 1) === null)
+    const lime = { r: 0.72, g: 1, b: 0.17 }, band = c => { const h = C.hsl(c); return h.l >= 0.4 && h.l <= 0.78 && h.s >= 0.35 }
+    const rb = C.readable({ r: 0, g: 0, b: 0 }, lime), rw = C.readable({ r: 1, g: 1, b: 1 }, lime)
+    ok("readable(black) is in the band", band(rb), C.hsl(rb)); ok("readable(white) is in the band", band(rw), C.hsl(rw))
+    ok("grey wallpaper keeps the theme hue", Math.abs(C.hsl(rb).h - C.hsl(lime).h) < 15, [C.hsl(rb).h, C.hsl(lime).h])
+    const teal = C.readable({ r: 0.1, g: 0.45, b: 0.42 }, lime); ok("teal stays teal-ish", Math.abs(C.hsl(teal).h - 170) < 30, C.hsl(teal))
+    ok("readable(lime) stays lime", Math.abs(C.hsl(C.readable(lime, lime)).h - C.hsl(lime).h) < 10)
+    const sur = { r: 0.11, g: 0.12, b: 0.13 }
+    ok("night camouflage is deeper", C.hsl(C.camo(lime, sur, true)).l < C.hsl(C.camo(lime, sur, false)).l || C.hsl(C.camo(lime, sur, true)).s < C.hsl(C.camo(lime, sur, false)).s)
+}
+
 // ── behaviour ──
 if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.url)))) {
     const R = load("PetBrain.js", ["initial", "next", "wantsFrames"])
