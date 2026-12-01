@@ -29,6 +29,8 @@ AdaptiveContainer {
     prismGlint: root.panel.glintValue
     prismWindowOrigin: root.panel.prismOrigin
     focus: true
+    Keys.onEscapePressed: root.panel.back()
+    Keys.onPressed: e => { if (root.panel.handleKey(e.text)) e.accepted = true }
 
     function findCardControl(propName) {
         const list = [bay0, bay1, bay2]
@@ -54,9 +56,6 @@ AdaptiveContainer {
         }
         return { bay: -1, index: 0 }
     }
-
-    Keys.onEscapePressed: root.panel.back()
-    Keys.onPressed: e => { if (root.panel.handleKey(e.text)) e.accepted = true }
 
     ColumnLayout {
         id: col

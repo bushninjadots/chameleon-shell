@@ -51,18 +51,21 @@ PopupWindow {
         glassTile: slab.findCardControl("glassTile")
     })
 
+    signal changed()
+    onChanged: panelGlint.trigger()
+
     implicitWidth: pop.panelW
     implicitHeight: slab.height + pop.gap
     color: "transparent"
     visible: true
-    anchor.window: pop.bar
-    anchor.rect.x: pop.centerAnchored
-        ? Math.round((pop.bar.width - pop.panelW) / 2)
-        : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
-    anchor.rect.y: pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
 
-    signal changed()
-    onChanged: panelGlint.trigger()
+    anchor {
+        window: pop.bar
+        rect.x: pop.centerAnchored
+            ? Math.round((pop.bar.width - pop.panelW) / 2)
+            : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
+        rect.y: pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
+    }
 
     function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }
     function openSubView(v) { pop.editLayout = false; pop.bar.openBento(v) }

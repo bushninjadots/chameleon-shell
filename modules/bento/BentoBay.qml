@@ -51,7 +51,7 @@ Item {
     function findControl(propName) {
         for (let i = 0; i < cardRep.count; i++) {
             const slot = cardRep.itemAt(i)
-            const ld = slot && slot.cardItem
+            const ld = slot ? slot["cardItem"] : null
             if (ld && ld[propName] !== undefined) return ld[propName]
         }
         return null
@@ -65,15 +65,15 @@ Item {
     Rectangle {
         visible: root.showLeftDivider
         width: 1
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         color: Theme.hairline
+        anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
     }
 
     Item {
         id: homeWrap
-        anchors { fill: parent; leftMargin: root.showLeftDivider ? 10 : 0 }
         visible: root.homeCurrent || root.homeLeaving
         opacity: !root.isDrillBay ? 1.0 : (root.homeCurrent ? root.panel.slideT : Math.max(0, 1 - root.panel.slideT / 0.4))
+        anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
         transform: Translate { x: root.isDrillBay && root.homeCurrent ? (1 - root.panel.slideT) * 24 * root.panel.slideDir : 0 }
 
         Flickable {
@@ -123,16 +123,16 @@ Item {
 
                             RowLayout {
                                 spacing: 6
-                                anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                                anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
 
                                 BentoLabel {
                                     text: "::"
                                     color: Theme.signal
                                     font.pixelSize: Theme.sizeMd
                                     MouseArea {
-                                        anchors { fill: parent; margins: -4 }
                                         preventStealing: true
                                         cursorShape: Qt.OpenHandCursor
+                                        anchors.fill: parent; anchors.margins: -4
                                         onPressed: e => root.panel.beginDrag(slot.modelData, mapToItem(root.panel.boxItem, e.x, e.y))
                                         onPositionChanged: e => root.panel.updateDrag(mapToItem(root.panel.boxItem, e.x, e.y))
                                         onReleased: root.panel.endDrag()
@@ -153,10 +153,10 @@ Item {
                                     color: hideHit.containsMouse ? Theme.warning : Theme.textSecondary
                                     PanelAction {
                                         id: hideHit
-                                        anchors { fill: parent; margins: -4 }
                                         hoverEnabled: true
                                         label: qsTr("Hide %1").arg(slot.meta.title)
                                         cursorShape: Qt.PointingHandCursor
+                                        anchors.fill: parent; anchors.margins: -4
                                         onActivated: { ControlCenterService.hideCard(slot.modelData); root.panel.changed() }
                                     }
                                 }
@@ -208,7 +208,7 @@ Item {
                     height: Math.max(180, homeFlick.height)
                     visible: root.cards.length === 0
                     radius: 4
-                    color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.elevated : "transparent"
+                    color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.elevated : Theme.surface
                     border.width: 1
                     border.color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.signal : Theme.hairline
 
@@ -225,9 +225,9 @@ Item {
 
     ColumnLayout {
         id: drillWrap
-        anchors { fill: parent; leftMargin: root.showLeftDivider ? 10 : 0 }
         visible: root.isDrillBay && (root.panel.view !== "home" || root.panel.sliding)
         spacing: 6
+        anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
 
         RowLayout {
             spacing: 6
