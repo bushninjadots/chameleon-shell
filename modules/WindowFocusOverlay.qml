@@ -46,6 +46,11 @@ PanelWindow {
 
     // [{ addr, x, y, w, h, cls, focused }] in this screen's coordinates
     property var wins: []
+    readonly property var byAddr: { const m = {}; for (const w of wins) m[w.addr] = w; return m }
+    // Hyprland's open special workspace (scratchpad) on this monitor by name, "" when closed (activespecialv2)
+    property string specialName: ""
+    readonly property real gapsIn: Number(Hypr.edgeValue(Hypr.decorationValue("gaps_in", 6), "top"))
+    readonly property real hyprRounding: Number(Hypr.decorationValue("rounding", 4))
 
     visible: ShellState.barGeometryReady && (win.activeMode !== "none" || win.showUnfocused) && win.wins.length > 0
     anchors { top: true; bottom: true; left: true; right: true }
@@ -59,7 +64,7 @@ PanelWindow {
         if (!win.mon) { win.wins = []; return }
         const act = Hypr.activeWindow
         const clients = Hypr.clients || []
-        const ws = win.mon.activeWorkspace ? win.mon.activeWorkspace.id : -1
+        const ws = WFR.frameWorkspace(win.mon.activeWorkspace ? win.mon.activeWorkspace.id : -1, win.specialName)
         const sx = win.mon.x, sy = win.mon.y
         if (WFR.hidesFrames(clients, ws)) { win.wins = []; return }   // true fullscreen only; maximized keeps its frame
         win.wins = WFR.framedClients(clients, ws)
@@ -71,6 +76,16 @@ PanelWindow {
         target: Hypr
         function onWindowsUpdated() { win.syncFromHypr() }
     }
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) {
+            if (e.name !== "activespecialv2" || !win.mon) return
+            const f = String(e.data).split(",")   // "special:x,special:x,MONITOR"; empty names when it closes
+            if (f[f.length - 1] !== win.mon.name) return
+            win.specialName = f.length >= 3 ? f[1] : ""
+            win.syncFromHypr(); Hypr.refreshWindows()
+        }
+    }
     Timer { interval: 500; repeat: true; running: WFR.needsPolling(win.wins) && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
     // hold a Hypr window-feed ref only while a frame mode is on
     readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
@@ -81,7 +96,11 @@ PanelWindow {
     }
     onWantsWindowsChanged: holdFeed(wantsWindows)
     onShowUnfocusedChanged: Hypr.refreshWindows()
-    Component.onCompleted: { holdFeed(wantsWindows); syncFromHypr(); Hypr.refreshWindows() }
+    Component.onCompleted: {
+        const sp = win.mon && win.mon.lastIpcObject ? win.mon.lastIpcObject.specialWorkspace : null
+        win.specialName = sp && sp.name ? String(sp.name) : ""
+        holdFeed(wantsWindows); syncFromHypr(); Hypr.refreshWindows()
+    }
     Component.onDestruction: holdFeed(false)
 
     component Mono: Text {
@@ -100,26 +119,29 @@ PanelWindow {
 
     Repeater {
         parent: cutout
-        model: win.wins.length
+        // keyed by window address (WF-16): a closing window takes its own delegate, the others stay put
+        model: ScriptModel { values: win.wins.map(w => w.addr) }
         Item {
             id: frame
-            required property int index
-            readonly property var modelData: win.wins[index] || ({ x: 0, y: 0, w: 0, h: 0, cls: "", focused: false })
-            readonly property bool focused: modelData.focused
+            required property string modelData   // window address
+            readonly property var w: win.byAddr[modelData] || ({ x: 0, y: 0, w: 0, h: 0, cls: "", focused: false })
+            readonly property bool focused: w.focused
             readonly property bool show: focused ? win.activeMode !== "none" : win.showUnfocused
             readonly property bool heavy: focused && (win.activeMode === "brackets" || win.activeMode === "double-bevel" || win.activeMode === "stepped")
-            readonly property real p: focused ? win.pad : 2
+            // a tiled frame stays inside its half of the gap (WF-09); floating windows keep the full pad
+            readonly property real p: focused ? WFR.effectivePad(win.pad, win.gapsIn, w.floating === true) : 2
             readonly property real strokeInset: win.bezelActive ? (focused ? win.thickness : 1) / 2 : 0
-            readonly property real x0: Math.max(strokeInset, modelData.x - p - cutout.x)
-            readonly property real y0: Math.max(strokeInset, modelData.y - p - cutout.y)
-            readonly property real x1: Math.min(cutout.width - strokeInset, modelData.x + modelData.w + p - cutout.x)
-            readonly property real y1: Math.min(cutout.height - strokeInset, modelData.y + modelData.h + p - cutout.y)
+            readonly property real x0: Math.max(strokeInset, w.x - p - cutout.x)
+            readonly property real y0: Math.max(strokeInset, w.y - p - cutout.y)
+            readonly property real x1: Math.min(cutout.width - strokeInset, w.x + w.w + p - cutout.x)
+            readonly property real y1: Math.min(cutout.height - strokeInset, w.y + w.h + p - cutout.y)
             readonly property real cornerLimit: Math.min(width, height) * 0.45
             // chips hang above the frame in the free space (bar or the window above); never inside the window over its content
-            readonly property real obstacle: WFR.obstacleAbove(modelData, win.wins, win.barBottom)
-            readonly property bool chipsAbove: WFR.chipPlacement(modelData.y - p, obstacle, 14) === "above"
+            readonly property real obstacle: WFR.obstacleAbove(w, win.wins, win.barBottom)
+            readonly property bool chipsAbove: WFR.chipPlacement(w.y - p, obstacle, 14) === "above"
             readonly property real chamfer: Math.max(0, Math.min(win.focusChamfer, cornerLimit))
-            readonly property real radius: Math.max(0, Math.min(win.focusRadius, cornerLimit))
+            // concentric with Hyprland's rounded window corner when the frame is round (WF-04)
+            readonly property real radius: Math.max(0, Math.min(WFR.frameRadius(win.hyprRounding, p, win.linkGeo, win.focusChamfer, win.focusRadius), cornerLimit))
             // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
             // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
             property real lock: 1
@@ -163,7 +185,7 @@ PanelWindow {
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
                 border.width: 1; border.color: Theme.hairline
-                Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.modelData.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.w.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             }
 
             NumberAnimation { id: lockAnim; target: frame; property: "lock"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
@@ -196,7 +218,7 @@ PanelWindow {
                 border.color: win.focusColor
                 Mono {
                     id: tab; anchors.centerIn: parent
-                    text: win.tabStyle === "minimal" ? frame.modelData.cls : "[SYS.CHECK // ACTIVE_WINDOW]"
+                    text: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]"
                     color: win.tabStyle === "pill" ? Theme.base : win.focusColor
                     font.pixelSize: Theme.sizeXs
                 }
@@ -208,12 +230,12 @@ PanelWindow {
                 height: 12; width: tag.implicitWidth + 10
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary
-                Mono { id: tag; anchors.centerIn: parent; text: frame.modelData.cls; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                Mono { id: tag; anchors.centerIn: parent; text: frame.w.cls; color: Theme.base; font.pixelSize: Theme.sizeXs }
             }
             Mono {
                 visible: frame.heavy && win.showCoords && frame.width >= implicitWidth + 10 && frame.height >= implicitHeight + 5
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                text: frame.modelData.w + "×" + frame.modelData.h + "   XP " + Math.round(frame.modelData.x) + " / Y " + Math.round(frame.modelData.y)
+                text: frame.w.w + "×" + frame.w.h + "   XP " + Math.round(frame.w.x) + " / Y " + Math.round(frame.w.y)
                 color: Theme.hudMuted; font.pixelSize: Theme.sizeXs
             }
         }

@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
-const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling"])
+const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
 
@@ -35,6 +35,29 @@ for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) 
     if (quiet.has(name)) ok(name + ": quiet (no tag, no coords)", !m.showTab && !m.showCoords, [m.showTab, m.showCoords])
     ok(name + ": explicit frame block", !!(p.geometry && p.geometry.frame && p.geometry.frame.activeFrameMode))
 }
+// WF-06: an open special workspace (scratchpad) is what's on screen, so its windows get the frames
+ok("special workspace wins", W.frameWorkspace(3, "special:scratch") === "special:scratch", W.frameWorkspace(3, "special:scratch"))
+ok("no special: regular workspace", W.frameWorkspace(3, "") === 3 && W.frameWorkspace(3, undefined) === 3)
+// Hyprland 0.57 (captured): special workspaces have no id, only address/name
+const sc = [{ class: "a", workspace: { address: "1", id: 1, type: "normal", name: "1" } },
+            { class: "s", workspace: { address: "special:scratch", type: "special", name: "special:scratch" } }]
+ok("special: only the scratchpad window is framed", W.framedClients(sc, "special:scratch").map(c => c.class).join() === "s", W.framedClients(sc, "special:scratch").map(c => c.class))
+ok("regular: special window not framed", W.framedClients(sc, 1).map(c => c.class).join() === "a", W.framedClients(sc, 1).map(c => c.class))
+ok("name '1' never matches id 1 the wrong way", W.framedClients([{ class: "x", workspace: { name: "special:1" } }], 1).length === 0)
+// WF-09: a tiled window's frame stays inside its half of the gap (gaps_in 6 -> 5); floating keeps the full pad
+ok("tiled pad clamps to gaps_in - 1", W.effectivePad(12, 6, false) === 5, W.effectivePad(12, 6, false))
+ok("small pad untouched", W.effectivePad(3, 6, false) === 3)
+ok("floating keeps its pad", W.effectivePad(12, 6, true) === 12)
+ok("pad never below 1 when gaps_in is 0/1", W.effectivePad(6, 0, false) === 1 && W.effectivePad(6, 1, false) === 1, [W.effectivePad(6, 0, false), W.effectivePad(6, 1, false)])
+// WF-04: round frames are concentric with Hyprland's window corners (rounding + pad); chamfer frames and unlinked keep theirs
+ok("round: concentric rounding + pad", W.frameRadius(4, 6, true, 0, 10) === 10, W.frameRadius(4, 6, true, 0, 10))
+ok("square windows -> square frame", W.frameRadius(0, 6, true, 0, 10) === 0)
+ok("chamfer style keeps given radius", W.frameRadius(4, 6, true, 8, 10) === 10)
+ok("unlinked keeps given radius", W.frameRadius(4, 6, false, 0, 3) === 3)
+ok("concentric radius capped at 24", W.frameRadius(20, 12, true, 0, 0) === 24)
+// WF-16: delegates are keyed by window address, so closing one window doesn't re-target the others' frames
+const ovsrc = readFileSync(root + "modules/WindowFocusOverlay.qml", "utf8")
+ok("overlay delegates keyed by addr", /ScriptModel\s*\{[^}]*values:\s*win\.wins\.map\(/.test(ovsrc) && !/model:\s*win\.wins\.length/.test(ovsrc))
 // defaults on their own are quiet
 const d = W.modes(defaults, {})
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)

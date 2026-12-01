@@ -22,7 +22,7 @@ function modes(geometry, hud) {
 function hidesFrames(clients, wsId) {
     for (var i = 0; i < (clients || []).length; i++) {
         var c = clients[i]
-        if (c && c.workspace && c.workspace.id === wsId && (c.fullscreen || 0) >= 2) return true
+        if (onWorkspace(c, wsId) && (c.fullscreen || 0) >= 2) return true
     }
     return false
 }
@@ -42,7 +42,7 @@ function obstacleAbove(r, wins, barBottom) {
 // windows on the workspace that get a frame: while one is maximized, the tiled windows behind it are covered,
 // so only the maximized window and floating windows (above it) are framed
 function framedClients(clients, wsId) {
-    var on = (clients || []).filter(function (c) { return c && c.workspace && c.workspace.id === wsId })
+    var on = (clients || []).filter(function (c) { return onWorkspace(c, wsId) })
     var maxed = on.some(function (c) { return (c.fullscreen || 0) === 1 })
     return maxed ? on.filter(function (c) { return (c.fullscreen || 0) === 1 || c.floating === true }) : on
 }
@@ -54,4 +54,29 @@ function needsPolling(wins) { return (wins || []).some(function (w) { return w &
 // never drawn inside the window over its content
 function chipPlacement(frameTop, barBottom, chipH) {
     return frameTop - barBottom >= chipH + 3 ? "above" : "hidden"
+}
+
+// WF-06: Hyprland's special workspace (scratchpad, negative id) covers the regular one while open
+// (0.57 identifies a special workspace by name, "special:<name>", with no id)
+function frameWorkspace(regularId, specialName) { return specialName ? specialName : regularId }
+
+// a client's workspace is the framed one: normal workspaces by id, special ones by name
+function onWorkspace(c, key) {
+    var w = c && c.workspace
+    if (!w) return false
+    return typeof key === "string" ? w.name === key : w.id === key
+}
+
+// WF-09: a tiled window's frame stays in its own half of the gap; floating windows have room for the full pad
+function effectivePad(pad, gapsIn, floating) {
+    if (floating) return pad
+    return Math.min(pad, Math.max(1, (Number(gapsIn) || 0) - 1))
+}
+
+// WF-04: a round frame is concentric with Hyprland's window corner (rounding + pad, capped);
+// chamfered or unlinked frames keep the radius they were given
+function frameRadius(hyprRounding, pad, linked, chamfer, given) {
+    if (!linked || chamfer > 0) return given
+    var r = Number(hyprRounding) || 0
+    return r > 0 ? Math.min(r + pad, 24) : 0
 }

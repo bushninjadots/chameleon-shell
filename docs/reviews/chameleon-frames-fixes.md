@@ -30,6 +30,18 @@ Branch `fix/frames` in `.worktrees/frames-fixes`, cut from `main` at 1f69166. **
 | 0d5441b | V-08 | Frameless bars stay legible on bright wallpapers: their strips use `Theme.glassFloor` (0 on dark wallpapers, so frameless looks the same). | `V08s-before/after.png` (hudContrast scrim, #e8e4db) |
 | 9d46b58 | review | Hypr reload only after the shell is ready (defensive; not reproduced); ORD-1 nits. | — |
 
+### Wave 2 (branch `fix/frames-2`, 2026-12-01 morning)
+
+| Finding | Change | Evidence |
+|---|---|---|
+| WF-16 | Frame delegates are keyed by window address (`ScriptModel` of addresses), so closing a window no longer re-targets the other frames. | `wf16-after-close.png` (0.15 s after closing B: C keeps its own frame) |
+| WF-09 | A tiled window's focus padding is capped at `gaps_in − 1` (stays in its own half of the gap); floating windows keep the full pad. | `wf09-tiled-pad.png`; frames-check cases |
+| WF-04 | Round frames are concentric with Hyprland's window corners (`rounding + pad`, max 24); chamfered or unlinked frames are unchanged (so the cockpit look is unchanged). | frames-check cases |
+| WF-06 (part) | The open special workspace (scratchpad) gets the frames instead of the regular workspace behind it. Hyprland 0.57 names special workspaces (`special:x`) with no id; captured event: `activespecialv2>>special:scratch,special:scratch,WAYLAND-1`. | `wf06-special-framed.png` (before: no frame, native border only) |
+
+Still open from WF-06: frames of tiled windows still draw over a floating window that covers them.
+WF-07 (frame arrives at the goal geometry before Hyprland's ~400 ms move animation) is visible in `wf16-after-close.png` and still open.
+
 Behaviour notes for you:
 - Your live state sets its own frame block (double-bevel + ticks), so your current look keeps its frames; the tag/
   coordinates now need `showFrameTab`/`showFrameCoords` true (your state has them true — unchanged).
