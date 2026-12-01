@@ -1,0 +1,62 @@
+# Chameleon frames — overnight fixes (branch `fix/frames`)
+
+Date: 2026-12-01 (night) · Author: Claude (Concord `frames-fixes`, bd `chameleon-kd6`) · Source audit:
+`docs/reviews/chameleon-frames-audit.md` (written in the main working tree, uncommitted, per Codex's audit-only brief).
+Branch `fix/frames` in `.worktrees/frames-fixes`, cut from `main` at 1f69166. **Not merged, not pushed.**
+
+## How every fix was verified
+
+- A failing check first, then green: `tools/frames-check.mjs` (new; window-frame rules, preset frame contract,
+  blur coverage, bar strip/rim geometry, semantic-colour guards) and `tools/qml-comment-check.mjs` (new).
+- In a **separate nested Hyprland 0.57.2** I started myself (ownership proven by the instance lock-file PID; never the
+  live compositor, never Codex's), running a copy of the branch with a copy of your state. Before/after captures are in
+  `docs/reviews/chameleon-frames-evidence/fixes/`.
+- All 10 node checks pass; `qmlformat` parses every changed file; `qmllint` shows no new warnings against `main`;
+  the qt-qml-review linter reports 0 findings on the branch diff; every file is within its ARCHITECTURE.md ceiling
+  (`Hypr.qml` exactly 420, `ShellState.qml` 350).
+- `tools/smoke.sh` was **not** run (it restarts the live shell; needs your go-ahead).
+
+## What changed
+
+| Commit | Finding(s) | Change | Evidence |
+|---|---|---|---|
+| 699e5b8 | FR-03 | Tab depth slider: a trailing `//` comment from my own Tier 2 fix (f72e3a6) swallowed `step/unit/displayScale` ("3000%"). Fixed; new `qml-comment-check` guards the pattern repo-wide. | check RED→GREEN |
+| e9afcb8 | WF-01, RW-1/WF-02, RW-2/WF-05, RW-3/WF-18, WF-15, V-09 | **Window frames.** Quiet defaults (hairline, no unfocused frames, tag/coords opt-in) and an explicit frame block in all 11 presets; **one focus ring** (Hyprland's active border goes transparent while Chameleon draws the frame; mode *none* restores it); chips hang above the frame or hide, never over app content; maximized keeps its frame and covered windows aren't framed; no WARN as a focus colour; *stepped* draws a solid line instead of hazard stripes; double-bevel ticks follow the line colour. Pure rules in `modules/WindowFocusRules.js`. | `one-ring-brackets.png`, `quiet-preset-minimal-islands.png`; `hyprctl getoption` 0 ↔ ee99ccfa |
+| 418c5a0 | FR-04 | Hyprland blur rule now covers every glass panel (it matched `chameleon-toast`; the window is `chameleon-toasts`; launcher, notifications, deck, OSD, power, privacy, setups, capture, wallpaper were missing). Full-screen click-through layers stay unblurred. | `hl.layer_rule` accepted without pcall |
+| 0aa2326 | WF-08 | Window frames no longer poll Hyprland (bash + 3 hyprctl every 500 ms) unless a floating window is framed. | nested count over 6 s: tiled 0 calls, floating 12 |
+| 725d92d | V-01 | Fused bars start their section strips past the cockpit bezel's corner caps. | `V01-before/after.png` |
+| 618ec11 | FR-02 | Floating bars sit at the same gap from the rim on every side (vertical offset uses that edge's 4 px rim, not the 14 px side rim). | `FR02-before/after-wide.png` |
+| b3fbfaa | inspiration #1 | Focus brackets "lock on" once (6 px → 0, fade, 180 ms OutCubic via `Theme.animMs`, instant with reduced motion; nothing at rest). End state verified; mid-animation not captured. | `lock-on-settled.png` |
+| 0d5441b | V-08 | Frameless bars stay legible on bright wallpapers: their strips use `Theme.glassFloor` (0 on dark wallpapers, so frameless looks the same). | `V08s-before/after.png` (hudContrast scrim, #e8e4db) |
+| 9d46b58 | review | Hypr reload only after the shell is ready (defensive; not reproduced); ORD-1 nits. | — |
+
+Behaviour notes for you:
+- Your live state sets its own frame block (double-bevel + ticks), so your current look keeps its frames; the tag/
+  coordinates now need `showFrameTab`/`showFrameCoords` true (your state has them true — unchanged).
+- After merging, the **first frame-mode change** (or next login) makes Hyprland's border transparent while the overlay
+  draws. Matugen's post-hook still re-applies `chameleon-colors.lua` on a wallpaper change until the next runtime write
+  (WF-03, not fixed tonight).
+
+## Merge notes
+
+- `main` has another agent's **uncommitted** edits to `services/Hypr.qml` (gap-sync rework around lines 6, 54–63,
+  260–270, 410). This branch touches `Hypr.qml` at ~79 (removes unused `readBlur`), ~197 (`overlayRing`), the blur
+  rule lines 73/75 and ~348 — no overlapping hunks, but commit or stash their work before merging.
+- Suggested: `git -C ~/.config/quickshell/chameleon merge --no-ff fix/frames`, then `tools/smoke.sh`.
+
+## Still open (from the audit, ranked)
+
+1. **FR-01** fused/tabs bars drop their own fill/border (hud-max, tactical, monochrome lose their finish) — needs a
+   design call: should the bezel plate take the preset's fill/border?
+2. **V-02 / V-03 / V-04 / V-05 / V-06** bottom notched labels below the bar, ruler ticks across tabs, empty-island tab
+   bump, frame jump in edit mode, identical plates in tabs/fused — one "single body rectangle per bar" refactor.
+3. **V-07 / WF-19** light wallpapers: hairline 1.06:1 on glass, hairline focus colour contrast — the two-tone hairline idea.
+4. **FR-05 / FR-06 / V-10** signal vermilion as decoration (accent/glow borders, corner caps, dock stripes, CPU/MEM
+   meters) — design decision on what stays vermilion.
+5. **WF-03 / WF-11 / WF-12 / WF-13** Hyprland settings: store roles not baked colours, write only changed keys, keep
+   overrides across presets, no full reload for AUTO.
+6. **WF-04 / WF-06 / WF-07 / WF-09 / WF-14 / WF-16 / WF-17** concentric corners, frames over floating/special
+   workspaces, frame lag during animations, padding clamp, groupbar theme, keyed delegates, scrolling edges.
+7. **FR-07 … FR-12, V-12** fused notch motion, tab overlap at 8 px gaps, module fill only when split, layer order,
+   stepped dent, three popup frame styles, Wi-Fi connector offset.
+8. HUD-card accent/border pickers still offer WARN (FramesTab lines ~277/279) — widgets agent's area.
