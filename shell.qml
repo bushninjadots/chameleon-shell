@@ -45,13 +45,6 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
-        DecalLayer {
-            required property var modelData
-            screen: modelData
-        }
-    }
-    Variants {
-        model: Quickshell.screens
         HudFramesLayer {
             required property var modelData
             screen: modelData

@@ -376,8 +376,7 @@ PanelWindow {
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
     readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
     readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
-    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim,
-                                                              BarGeometry.capReach(ShellState.bezelCfg.mode === "cockpit", ShellState.bezelInnerChamfer, ShellState.bezelInnerRadius))
+    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim)
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: win.stripInset }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - win.stripInset - width) }

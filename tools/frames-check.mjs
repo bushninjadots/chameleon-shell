@@ -137,11 +137,8 @@ for (const ns of ["bar", "bottom-bar", "cfg", "edit", "inspector", "toast", "toa
 for (const ns of ["bezel", "decals", "focus", "hudframes"]) ok("no blur on full-screen layer chameleon-" + ns, !new RegExp(luaRule).test("chameleon-" + ns))
 
 // V-01: bar section strips clear the bezel's cockpit corner caps (fused) and corner reach (tabs)
-const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "capReach", "floatOffset"])
-ok("no caps without cockpit", BG.capReach(false, 14, 0) === 0)
-ok("cockpit caps reach corner + arm + grow + margin (cut)", BG.capReach(true, 14, 6) === 14 + 14)
-ok("cockpit caps reach corner + arm + grow + margin (round)", BG.capReach(true, 0, 10) === 10 + 14)
-ok("fused strips start past the caps", BG.stripInset("fused", true, 16, 8, 0, BG.capReach(true, 14, 0)) === 16 + 28)
+const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "floatOffset"])
+ok("fused strips start at the bar box (no corner caps to clear)", BG.stripInset("fused", true, 16, 8, 0) === 16)
 ok("fused without cockpit: at the rim", BG.stripInset("fused", true, 16, 8, 0, 0) === 16)
 ok("tabs keep their 24px corner clearance", BG.stripInset("tabs", false, 16, 8, 0, 0) === 40)
 ok("floating: inset + rim", BG.stripInset("floating", false, 16, 8, 14, 0) === 22)
@@ -178,6 +175,26 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("Bento connector is not signal", !/color: Theme\.signal/.test(src("modules/BentoControlCenter.qml")))
     ok("CPU/MEM meters at rest are not signal", ["CpuMeterModule", "MemMeterModule"].every(m => !/: Theme\.signal/.test(src("modules/bar/" + m + ".qml"))))
     ok("decor stripes exist for HazardBar", /variant === "decor"/.test(src("components/HazardBar.qml")))
+}
+
+// plain bezel: the screen frame is a plate and one rim line; no caps, vernier ticks, bevel/bridges or lip.
+// Desktop decals (DecalLayer, modules/decals) are gone.
+{
+    const bz = src("modules/ScreenBezelLayer.qml")
+    ok("bezel draws no corner caps", !/cornerCaps/.test(bz))
+    ok("bezel draws no vernier ticks", !/railTicks|tickSvg/.test(bz))
+    ok("bezel draws no bevel or corner bridges", !/cutoutBridges|showBevel/.test(bz))
+    ok("bezel draws no machined lip", !/showLip/.test(bz))
+    ok("no vernier ticks setting", !/vernierTicks/.test(src("services/state/GeometryState.qml") + src("modules/customizer/FramesTab.qml")))
+    ok("no cap reach left in the bar", !/capReach/.test(src("modules/DynamicBar.qml") + src("modules/bar/BarGeometry.js")))
+    let gone = true
+    try { src("modules/DecalLayer.qml"); gone = false } catch (e) {}
+    try { src("modules/decals/DecalText.qml"); gone = false } catch (e) {}
+    ok("desktop decal layer deleted", gone)
+    ok("shell no longer creates decals", !/DecalLayer/.test(src("shell.qml")))
+    ok("no decals switch in SYS.CFG", !/label: "Decals"|"DECALS"|showCrosshairs|Decal scale/.test(src("modules/customizer/DecalsFxCard.qml")))
+    const presets = ["brutalist", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
+    ok("presets no longer set decals", presets.every(p => !/"decals"/.test(src("presets/" + p + ".json"))))
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")

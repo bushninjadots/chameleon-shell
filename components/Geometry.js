@@ -287,19 +287,6 @@ function tickGrid(a, b, pitch, majorEvery) {
     return out
 }
 
-// Side-rail vernier ticks, 1px, pixel-snapped. They grow outward from the rim pixel (xl-1 / xr) into the
-// rail. major = 0 → every tick is minor.
-function railTicks(xl, xr, a, b, pitch, majorEvery, minor, major) {
-    const f = v => Math.round(v * 100) / 100
-    let d = ""
-    for (const t of tickGrid(a, b, pitch, majorEvery)) {
-        const len = t.major && major > 0 ? major : minor
-        if (len < 1) continue
-        const y = f(t.pos + 0.5)
-        d += "M " + f(xl - 1 - len) + " " + y + " H " + f(xl - 1) + " M " + f(xr + 1) + " " + y + " H " + f(xr + 1 + len) + " "
-    }
-    return d.trim()
-}
 
 // Horizontal strip ticks hanging down from y (the rim row above it). skip: [[x0, x1], …] intervals to avoid.
 function stripTicks(a, b, y, pitch, majorEvery, minor, major, skip) {
@@ -313,36 +300,8 @@ function stripTicks(a, b, y, pitch, majorEvery, minor, major, skip) {
     return d.trim()
 }
 
-// Corner unit outward normal and the point on the grow-0 corner where it leaves the cutout.
-function cornerAnchors(x0, y0, x1, y1, c) {
-    const k = c.style === "cut" ? c.chamfer / 2 : c.style === "round" ? c.radius * (1 - Math.SQRT1_2) : 0
-    const s = c.style === "square" ? Math.SQRT2 : 1            // square corner: miter distance
-    return [[x0 + k, y0 + k, -1, -1], [x1 - k, y0 + k, 1, -1], [x1 - k, y1 - k, 1, 1], [x0 + k, y1 - k, -1, 1]]
-        .map(a => ({ x: a[0], y: a[1], nx: a[2] * Math.SQRT1_2, ny: a[3] * Math.SQRT1_2, s: s }))
-}
 
-// 45° bridges from the rim line (grow gIn) to the bevel line (grow gOut) at each corner's midpoint.
-function cutoutBridges(x0, y0, x1, y1, c, gIn, gOut) {
-    const f = v => Math.round(v * 100) / 100
-    return cornerAnchors(x0, y0, x1, y1, c).map(a =>
-        "M " + f(a.x + a.nx * gIn * a.s) + " " + f(a.y + a.ny * gIn * a.s) +
-        " L " + f(a.x + a.nx * gOut * a.s) + " " + f(a.y + a.ny * gOut * a.s)).join(" ")
-}
 
-// Corner caps that hug the real (offset) corner: arm px along the rail → chamfer / arc / square → arm px along the edge.
-function cornerCaps(x0, y0, x1, y1, c, arm, grow) {
-    const f = v => Math.round(v * 100) / 100
-    const g = grow || 0
-    const X0 = x0 - g, Y0 = y0 - g, X1 = x1 + g, Y1 = y1 + g
-    const k = c.style === "cut" ? c.chamfer + g * (2 - Math.SQRT2) : c.style === "round" ? c.radius + g : 0
-    return [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X1, Y1, -1, -1], [X0, Y1, 1, -1]].map(q => {
-        const cx = q[0], cy = q[1], dx = q[2], dy = q[3]
-        let d = "M " + f(cx) + " " + f(cy + dy * (k + arm)) + " L " + f(cx) + " " + f(cy + dy * k)
-        if (c.style === "round" && k > 0) d += " A " + f(k) + " " + f(k) + " 0 0 " + (dx * dy > 0 ? 1 : 0) + " " + f(cx + dx * k) + " " + f(cy)
-        else if (k > 0) d += " L " + f(cx + dx * k) + " " + f(cy)
-        return d + " L " + f(cx + dx * (k + arm)) + " " + f(cy)
-    }).join(" ")
-}
 
 // 45° diagonal corner bridge ticks connecting outer double-bevel stroke to the inner bevel
 function bevelBridgePath(w, h, outerInset, innerInset, opts) {

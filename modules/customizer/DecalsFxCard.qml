@@ -25,7 +25,6 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { settingsRow: true; label: "Hyprland blur"; checked: Hypr.blurEnabled; onToggled: on => Hypr.setBlur(on) }
-            TacticalToggle { settingsRow: true; label: "Decals"; checked: root.tab.ctx.g("decals") === true; onToggled: on => root.tab.ctx.setG("decals", on) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
@@ -34,31 +33,19 @@ ColumnLayout {
             // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
             TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
-        CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "edges", t: "DECALS" }, { v: "max", t: "MAX HUD" } ]
-                           current: root.tab.ctx.g("hud") === "max" ? "max" : root.tab.ctx.g("decals") === true ? "edges" : "off"
-                           onChose: v => { root.tab.ctx.setG("decals", v !== "off"); root.tab.ctx.setG("hud", v === "max" ? "max" : "off") } }
+        CustomizerPicker { options: [ { v: "off", t: "HUD OFF" }, { v: "max", t: "MAX HUD" } ]
+                           current: root.tab.ctx.g("hud") === "max" ? "max" : "off"
+                           onChose: v => root.tab.ctx.setG("hud", v === "max" ? "max" : "off") }
         CustomizerPicker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
                            current: root.tab.ctx.g("density"); onChose: v => root.tab.ctx.setG("density", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Hazard intensity"; value: root.tab.ctx.g("hazardIntensity") !== undefined ? root.tab.ctx.g("hazardIntensity") : 1; onMoved: v => root.tab.ctx.setG("hazardIntensity", v) }
     }
 
     CustomizerCard {
-        title: "Desktop decals"
-        description: "Enable Decals above to show the grid, crosshairs, ruler, and selected corner stamps."
+        title: "Stamps"
+        description: "Style and label of the barcode stamp module and panel stamps."
         badge: ((ShellState.decals || {}).stampStyle || "code128").toUpperCase()
         open: false
-        GridLayout {
-            Layout.fillWidth: true; columns: 4; rowSpacing: 3; columnSpacing: 3
-            Repeater {
-                model: [ { k: "showGrid", t: "GRID" }, { k: "showCrosshairs", t: "CROSS" }, { k: "showRuler", t: "RULER" }, { k: "showTopLeft", t: "TL" },
-                         { k: "showTopRight", t: "TR" }, { k: "showBottomLeft", t: "BL" }, { k: "showBottomRight", t: "BR" } ]
-                CustomizerChoice {
-                    required property var modelData; text: modelData.t
-                    active: (ShellState.decals || {})[modelData.k] !== false
-                    onPicked: ShellState.set("decals", modelData.k, !active)
-                }
-            }
-        }
         CustomizerPicker {
             options: [ { v: "code128", t: "BARCODE" }, { v: "datamatrix", t: "MATRIX" }, { v: "serial-tag", t: "SERIAL" }, { v: "reticle", t: "RETICLE" }, { v: "custom-text", t: "TEXT" } ]
             current: (ShellState.decals || {}).stampStyle || "code128"
@@ -79,8 +66,6 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "Decal scale"; from: 0.7; to: 1.4; step: 0.05; unit: "x"; displayScale: 1
-                           value: (ShellState.decals || {}).scale || 1.0; onMoved: v => ShellState.set("decals", "scale", v) }
     }
 
     CustomizerCard {

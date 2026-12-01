@@ -12,7 +12,6 @@
       "opacity": 0.95,
       "density": "compact",
       "blur": 16,
-      "decals": true,
       "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
