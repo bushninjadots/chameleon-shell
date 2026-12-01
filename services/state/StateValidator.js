@@ -9,7 +9,7 @@ var files = ["layout", "geometry", "theme", "hud", "hypr", "decals"]
 // numeric keys: [min, max] inclusive; NaN / Infinity / non-numbers are rejected
 var ranges = {
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], opacity: [0, 1],
-    chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
+    chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
     padX: [0, 200]
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)

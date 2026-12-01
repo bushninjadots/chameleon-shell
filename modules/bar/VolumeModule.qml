@@ -8,7 +8,7 @@ Module {
     readonly property bool hasOutput: Boolean(AudioService.sink && AudioService.sink.audio)
     readonly property bool open: root.bar ? root.bar.bentoView === "audio" : false
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: !root.hasOutput ? "No audio output" : AudioService.muted ? "Volume muted" : ("Volume " + Math.round(AudioService.volume * 100) + " percent")
@@ -30,21 +30,23 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
-        Row {
-            spacing: 6
+        Grid {
+            columns: root.vertical ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 6
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
             LineIcon {
                 name: (!root.hasOutput || AudioService.muted) ? "volMute" : "vol"
                 width: 13; height: 13
-                anchors.verticalCenter: parent.verticalCenter
                 color: (!root.hasOutput || AudioService.muted) ? Theme.muted : Theme.text
             }
             RollingLabel {
                 visible: root.density !== "icon"
-                anchors.verticalCenter: parent.verticalCenter
-                text: !root.hasOutput ? "NO OUT"
+                text: !root.hasOutput ? (root.vertical ? "--" : "NO OUT")
                       : AudioService.muted ? "MUTE" : Math.round(AudioService.volume * 100) + "%"
                 baseColor: AudioService.muted ? Theme.muted : Theme.text
-                pixelSize: Theme.sizeMd
+                pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true
             }
         }

@@ -45,10 +45,11 @@ function stripRetiredMedia(layout) {
         changed = true
     }
     for (const bar of Object.values(layout.bars || {})) {
-        for (const key of ["left", "center", "right", "unused"]) filter(bar, key)
+        for (const key of ["left", "center", "right", "top", "bottom", "unused"]) filter(bar, key)
         for (const bay of Array.isArray(bar?.notches) ? bar.notches : []) filter(bay, "modules")
         filter(bar?.notchMotion, "modules")
     }
+    for (const cid of ["tl", "tr", "bl", "br"]) filter(layout.corners, cid)
     const overrides = layout.moduleOverrides || {}
     for (const key of Object.keys(overrides)) {
         if (key.endsWith(".media")) {
@@ -69,8 +70,10 @@ function normalizeUnused(layout) {
     for (const bar of Object.values(layout.bars || {})) {
         if (!bar || typeof bar !== "object" || !Array.isArray(bar.unused)) continue
         const placed = new Set()
-        for (const section of ["left", "center", "right"])
+        for (const section of ["left", "center", "right", "top", "bottom"])
             if (Array.isArray(bar[section])) for (const key of bar[section]) placed.add(key)
+        for (const cid of ["tl", "tr", "bl", "br"])
+            if (Array.isArray((layout.corners || {})[cid])) for (const key of layout.corners[cid]) placed.add(key)
         if (Array.isArray(bar.notches)) for (const bay of bar.notches)
             if (bay && Array.isArray(bay.modules)) for (const key of bay.modules) placed.add(key)
         const next = bar.unused.filter(key => !placed.has(key))

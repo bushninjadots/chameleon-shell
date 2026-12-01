@@ -10,17 +10,40 @@ var names = {
     tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER"
 }
 var sections = ["left", "center", "right"]
+var verticalSections = ["top", "center", "bottom"]
+var cornerIds = ["tl", "tr", "bl", "br"]
+var barIds = ["top", "bottom", "left", "right"]
 
 function keys() { return Object.keys(names).filter(function (k) { return k !== "expander" }) }
 function label(k) { return names[k] || String(k).toUpperCase() }
+function sectionsFor(barId) { return (barId === "left" || barId === "right") ? verticalSections : sections }
 
 // Where a module currently lives on one bar: { section: "right" } | { bay: 1 } | null
-function locate(bar, key) {
-    for (var i = 0; i < sections.length; i++)
-        if ((bar[sections[i]] || []).indexOf(key) >= 0) return { section: sections[i] }
+function locate(bar, key, barId) {
+    var secs = sectionsFor(barId)
+    for (var i = 0; i < secs.length; i++)
+        if ((bar[secs[i]] || []).indexOf(key) >= 0) return { section: secs[i] }
     var bays = bar.notches || []
     for (var b = 0; b < bays.length; b++)
         if ((bays[b].modules || []).indexOf(key) >= 0) return { bay: b }
+    return null
+}
+
+// Where a module currently lives across all 4 bars (sections + notch bays) and all 4 corners.
+function locateAnywhere(L, key) {
+    if (!L || typeof L !== "object") return null
+    var bars = L.bars || {}
+    for (var i = 0; i < barIds.length; i++) {
+        var bid = barIds[i], b = bars[bid]
+        if (!b) continue
+        var hit = locate(b, key, bid)
+        if (hit) { hit.barId = bid; return hit }
+    }
+    var cs = L.corners || {}
+    for (var c = 0; c < cornerIds.length; c++) {
+        var cid = cornerIds[c]
+        if ((cs[cid] || []).indexOf(key) >= 0) return { corner: cid }
+    }
     return null
 }
 
@@ -58,5 +81,95 @@ function removeFromBay(L, barId, key, toSection) {
         bar[toSection] = arr
         if (from) _renameOverride(L, barId + "." + from + "." + key, barId + "." + toSection + "." + key)
     }
+    return L
+}
+
+function _detachAnywhere(L, key) {
+    var bars = L.bars || (L.bars = {})
+    for (var i = 0; i < barIds.length; i++) {
+        var bid = barIds[i], b = bars[bid]
+        if (!b) continue
+        var secs = sectionsFor(bid)
+        for (var s = 0; s < secs.length; s++) {
+            var arr = b[secs[s]] || []
+            if (arr.indexOf(key) >= 0) {
+                b[secs[s]] = arr.filter(function (k) { return k !== key })
+                return bid + "." + secs[s] + "." + key
+            }
+        }
+        var bays = b.notches || []
+        for (var n = 0; n < bays.length; n++) {
+            var mods = bays[n].modules || []
+            if (mods.indexOf(key) >= 0) {
+                bays[n].modules = mods.filter(function (k) { return k !== key })
+                return bid + ".notch" + n + "." + key
+            }
+        }
+    }
+    var cs = L.corners || (L.corners = { tl: [], tr: [], bl: [], br: [] })
+    for (var c = 0; c < cornerIds.length; c++) {
+        var cid = cornerIds[c], carr = cs[cid] || []
+        if (carr.indexOf(key) >= 0) {
+            cs[cid] = carr.filter(function (k) { return k !== key })
+            return "corner." + cid + "." + key
+        }
+    }
+    return ""
+}
+
+function _ensureTargetBar(L, bid) {
+    var bars = L.bars || (L.bars = {})
+    if (!bars[bid]) {
+        var vert = bid === "left" || bid === "right"
+        bars[bid] = vert
+            ? { enabled: true, edge: bid, shape: "islands", attach: "floating", width: 38, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [], top: [], center: [], bottom: [] }
+            : { enabled: true, edge: bid, mode: bid === "bottom" ? "islands" : "normal", shape: "islands", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [], left: [], center: [], right: [] }
+    }
+    if (bid === "bottom" && (bars.bottom.mode === "off" || !bars.bottom.mode)) {
+        bars.bottom.mode = "islands"
+        bars.bottom.enabled = true
+        bars.bottom.left = []
+        bars.bottom.center = []
+        bars.bottom.right = []
+    }
+    return bars[bid]
+}
+
+// Move `key` anywhere across all 4 bars (left/center/right or top/center/bottom), notch bays, or 4 corners.
+function moveModuleAnywhere(L, key, target, insertIdx) {
+    if (!L || !key) return L
+    var oldKey = _detachAnywhere(L, key)
+    if (!target) {
+        if (oldKey && L.moduleOverrides && L.moduleOverrides[oldKey]) delete L.moduleOverrides[oldKey]
+        return L
+    }
+    var newKey = ""
+    if (target.kind === "corner" && cornerIds.indexOf(target.id) >= 0) {
+        var cs = L.corners || (L.corners = { tl: [], tr: [], bl: [], br: [] })
+        var list = (cs[target.id] || []).filter(function (k) { return k !== key })
+        var idx = insertIdx !== undefined && insertIdx >= 0 ? Math.min(insertIdx, list.length) : list.length
+        list.splice(idx, 0, key)
+        cs[target.id] = list
+        newKey = "corner." + target.id + "." + key
+    } else if (target.kind === "notch" && barIds.indexOf(target.barId) >= 0) {
+        var nb = _ensureTargetBar(L, target.barId)
+        var bays = nb.notches || []
+        if (bays[target.bayIndex]) {
+            var mods = (bays[target.bayIndex].modules || []).filter(function (k) { return k !== key })
+            mods.push(key)
+            bays[target.bayIndex].modules = mods
+            newKey = target.barId + ".notch" + target.bayIndex + "." + key
+        }
+    } else if (target.kind === "bar" && barIds.indexOf(target.barId) >= 0) {
+        var b = _ensureTargetBar(L, target.barId)
+        var validSecs = sectionsFor(target.barId)
+        var sec = validSecs.indexOf(target.section) >= 0 ? target.section : validSecs[0]
+        var arr = (b[sec] || []).filter(function (k) { return k !== key })
+        var sidx = insertIdx !== undefined && insertIdx >= 0 ? Math.min(insertIdx, arr.length) : arr.length
+        arr.splice(sidx, 0, key)
+        b[sec] = arr
+        newKey = target.barId + "." + sec + "." + key
+    }
+    if (oldKey && newKey && oldKey !== newKey) _renameOverride(L, oldKey, newKey)
     return L
 }

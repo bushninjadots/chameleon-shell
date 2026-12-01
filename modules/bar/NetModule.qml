@@ -12,7 +12,7 @@ Module {
     readonly property string rates: "↑" + mbs(NetworkService.txRate) + " ↓" + mbs(NetworkService.rxRate)
     readonly property bool open: root.bar ? root.bar.bentoView === "wifi" : false
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: !root.connected ? "Network offline, open Wi-Fi" : root.limited ? "Network limited, open Wi-Fi" : "Network connected, open Wi-Fi"
@@ -37,37 +37,37 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
-        Row {
-            spacing: 6
+        Grid {
+            columns: root.vertical ? 1 : 4
+            rowSpacing: 3
+            columnSpacing: 6
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
             Rectangle {
                 width: 6; height: 6; radius: 3
-                anchors.verticalCenter: parent.verticalCenter
                 color: root.accentName ? root.accentColor : Theme.nominal
                 visible: root.healthy
             }
             LineIcon {
                 name: "wifi"
                 width: 13; height: 13
-                anchors.verticalCenter: parent.verticalCenter
                 color: root.healthy ? Theme.text : Theme.warning
             }
             BarLabel {
                 id: netWord
                 visible: root.density !== "icon"
-                text: !root.connected ? "[!] OFF" : root.limited ? "[!] LIM" : (root.density === "compact" || root.compactPressure) ? "OK" : "NET // OK"
+                text: !root.connected ? (root.vertical ? "OFF" : "[!] OFF") : root.limited ? "LIM" : (root.vertical || root.density === "compact" || root.compactPressure) ? "OK" : "NET // OK"
                 ignoreTextOverride: !root.healthy
                 baseColor: root.healthy ? Theme.text : Theme.warning
-                font.pixelSize: Theme.sizeMd
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true
-                anchors.verticalCenter: parent.verticalCenter
                 // R5: a status change drops the new word in where you look (no toast); instant under reduced motion
                 transform: Translate { id: netDrop }
                 onTextChanged: netMorph.restart()
                 NumberAnimation { id: netMorph; target: netDrop; property: "y"; from: -5; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutBack }
             }
             BarLabel {
-                visible: root.full && root.connected
-                anchors.verticalCenter: parent.verticalCenter
+                visible: !root.vertical && root.full && root.connected
                 text: root.rates
                 baseColor: Theme.textSecondary
                 font.pixelSize: Theme.sizeSm

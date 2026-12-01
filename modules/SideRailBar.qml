@@ -1,0 +1,211 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+import qs.components
+import "./bar/BarGeometry.js" as BarGeometry
+import qs.modules.bar
+
+// SideRailBar — vertical left/right screen-edge bar with islands, pill, notch (left/right bays), and full topologies.
+PanelWindow {
+    id: win
+
+    property string barId: "left"
+    property string edge: barId === "right" ? "right" : "left"
+    readonly property bool isRight: edge === "right"
+    readonly property bool isBottom: false
+    readonly property bool vertical: true
+    readonly property bool isCorner: false
+    readonly property var cfg: ShellState.bar(barId)
+    readonly property string outputName: screen ? screen.name : ""
+
+    function inh(k, fb) { const v = ShellState.barValue(barId, k); return v === undefined ? fb : v }
+    readonly property string shape: cfg.shape || ShellState.barValue(barId, "shape") || "islands"
+    readonly property string attach: cfg.attach || (shape === "full" ? "flush" : "floating")
+    readonly property bool single: ["pill", "notch", "full"].indexOf(shape) >= 0
+    readonly property real inset: (shape === "full" && attach === "flush") ? 0 : Math.max(0, BarGeometry.numberOr(cfg.gapsOut, 6))
+    readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
+    readonly property real barW: Math.max(32, Math.min(72, BarGeometry.numberOr(cfg.width, 38)))
+    readonly property real barH: barW
+    readonly property real rawInset: inset
+    readonly property bool compactPressure: true
+    readonly property string density: ShellState.barValue(barId, "density") || "compact"
+
+    readonly property var baseNotches: {
+        const list = Array.isArray(cfg.notches) ? cfg.notches : []
+        const drag = Ui.notchDrag
+        if (drag && drag.barId === barId && drag.targetEdge === barId) {
+            return list.map((n, i) => i === drag.index ? Object.assign({}, n, {
+                edge: isRight ? "left" : "right", pos: drag.pos, width: drag.width, depth: drag.depth, slope: drag.slope, radius: drag.radius, curve: drag.curve
+            }) : n)
+        }
+        if (drag && drag.targetEdge === barId && drag.barId !== barId) {
+            return list.concat([{ edge: isRight ? "left" : "right", pos: drag.pos, width: drag.width, depth: drag.depth, slope: drag.slope, radius: drag.radius, curve: drag.curve }])
+        }
+        return list.map(n => Object.assign({}, n, { edge: isRight ? "left" : "right" }))
+    }
+    readonly property var notchList: (shape === "notch" || (Ui.notchDrag && Ui.notchDrag.targetEdge === barId)) ? baseNotches : []
+    readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
+    readonly property real dragNotchExtra: (Ui.notchDrag && Ui.notchDrag.targetEdge === barId) ? 56 : (Ui.editMode ? 48 : 0)
+
+    readonly property var _cTop: Ui.cornerSizes[outputName + ":" + (isRight ? "tr" : "tl")] || null
+    readonly property var _cBot: Ui.cornerSizes[outputName + ":" + (isRight ? "br" : "bl")] || null
+    readonly property real topClear: Math.max(ShellState.topBarReservedHeight, (_cTop && _cTop.h > 0) ? (_cTop.h + islandGap) : 0)
+    readonly property real botClear: Math.max(ShellState.bottomBarReservedHeight, (_cBot && _cBot.h > 0) ? (_cBot.h + islandGap) : 0)
+
+    readonly property int modCount: (cfg.top || []).length + (cfg.center || []).length + (cfg.bottom || []).length
+    readonly property bool activeRail: cfg.enabled !== false && (modCount > 0 || notchList.length > 0)
+    readonly property real screenOriginX: screen ? (isRight ? screen.width - width : 0) : 0
+    readonly property real screenOriginY: topClear
+
+    property string bentoView: ""
+    property real bentoAnchorX: isRight && screen ? screen.width - barW - inset : barW + inset
+    property bool drawerOpen: false
+    property string dragKey: ""
+    property real dragX: 0
+    property real dragY: 0
+    signal settingsRequested()
+    onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
+    function toggleBento(v) { bentoView = bentoView === (v || "home") ? "" : (v || "home") }
+    function openBento(v) { bentoView = v || "home" }
+
+    readonly property var registry: ({
+        workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
+        volume: "bar/VolumeModule.qml", sysstatus: "bar/SysStatusModule.qml", cpumem: "bar/CpuMemModule.qml",
+        settings: "bar/SettingsModule.qml", cpumeter: "bar/CpuMeterModule.qml", memmeter: "bar/MemMeterModule.qml",
+        audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml", visualizer: "bar/VisualizerModule.qml",
+        notifications: "bar/NotificationsModule.qml", tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml",
+        herdr: "bar/HerdrModule.qml", updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml",
+        record: "bar/RecordModule.qml", bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml"
+    })
+    function resolveModuleSource(k) {
+        if (!k) return ""
+        if (registry[k]) return registry[k]
+        if (ShellState.isExpanderKey(k)) return "bar/ExpanderModule.qml"
+        return ""
+    }
+
+    Loader { id: bentoLoader }
+    onBentoViewChanged: {
+        if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win })
+        else if (!bentoView) bentoLoader.source = ""
+    }
+
+    visible: ShellState.barGeometryReady && activeRail
+    anchors { left: !isRight; right: isRight; top: true; bottom: true }
+    margins.top: topClear
+    margins.bottom: botClear
+    implicitWidth: Math.ceil(barW + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4
+    exclusionMode: cfg.exclusiveZone !== false ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: activeRail && cfg.exclusiveZone !== false ? Math.round(barW + notchDepth + (attach === "flush" ? 0 : inset)) : 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-" + barId + "-rail"
+    WlrLayershell.layer: WlrLayer.Top
+    mask: Ui.editMode ? null : railMask
+
+    Region {
+        id: railMask
+        Region { item: win.single ? railSingle : null }
+        Region { item: !win.single ? colTop : null }
+        Region { item: !win.single ? colMid : null }
+        Region { item: !win.single ? colBot : null }
+    }
+
+    function syncRectReport() {
+        const key = outputName + ":" + barId
+        if (!Ui.editMode || !visible) { Ui.reportBarRect(key, null); return }
+        const off = attach === "flush" ? 0 : inset
+        const bx = isRight ? (screenOriginX + width - barW - off) : (screenOriginX + off)
+        Ui.reportBarRect(key, {
+            barId: barId, edge: edge, x: bx, y: screenOriginY, w: barW, h: height,
+            bodyX: bx, bodyY: screenOriginY, bodyW: barW, bodyH: height,
+            notches: baseNotches
+        })
+    }
+    onVisibleChanged: Qt.callLater(syncRectReport)
+    onWidthChanged: Qt.callLater(syncRectReport)
+    onHeightChanged: Qt.callLater(syncRectReport)
+    onBarWChanged: Qt.callLater(syncRectReport)
+    onNotchListChanged: Qt.callLater(syncRectReport)
+    Connections { target: Ui; function onEditModeChanged() { Qt.callLater(win.syncRectReport) } }
+
+    readonly property var flatEdgeCorners: isRight
+        ? ({ tr: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
+        : ({ tl: { radius: 0, chamfer: 0 }, bl: { radius: 0, chamfer: 0 } })
+    readonly property real padY: Math.max(8, (Number(inh("chamferSize", 0)) || 0) + 4, Math.min(Number(inh("cornerRadius", 8)) || 8, 12))
+
+    AdaptiveContainer {
+        id: railSingle
+        visible: win.single
+        edge: win.edge
+        barId: win.barId
+        chassisProfile: win.shape === "pill" ? "inherit" : "island"
+        x: win.isRight ? (win.width - width - (win.attach === "flush" ? 0 : win.inset)) : (win.attach === "flush" ? 0 : win.inset)
+        y: win.attach === "flush" ? 0 : 4
+        width: win.barW + win.notchDepth
+        height: Math.max(48, win.height - y * 2)
+        notches: win.notchList
+        corners: win.attach === "flush" ? win.flatEdgeCorners : null
+        radius: (win.shape === "full" && win.attach === "flush") ? 0 : inh("cornerRadius", 8)
+        fillMode: inh("fill", "solid"); textFloor: 0.5
+        borderMode: inh("border", "hairline")
+
+        Column {
+            x: win.isRight ? 0 : 0
+            y: win.padY
+            width: win.barW
+            spacing: win.islandGap
+            anchors.horizontalCenter: parent.horizontalCenter
+            Repeater {
+                model: win.cfg.top || []
+                BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "top"; inSingleBar: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+            }
+        }
+        Column {
+            width: win.barW
+            spacing: win.islandGap
+            anchors.centerIn: parent
+            Repeater {
+                model: win.cfg.center || []
+                BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "center"; inSingleBar: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+            }
+        }
+        Column {
+            width: win.barW
+            spacing: win.islandGap
+            anchors.bottom: parent.bottom; anchors.bottomMargin: win.padY
+            anchors.horizontalCenter: parent.horizontalCenter
+            Repeater {
+                model: win.cfg.bottom || []
+                BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "bottom"; inSingleBar: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+            }
+        }
+    }
+
+    component RailIsland: AdaptiveContainer {
+        id: rIsl
+        required property string secName
+        readonly property var keys: win.cfg[secName] || []
+        visible: !win.single && keys.length > 0
+        barId: win.barId
+        chassisProfile: Number(inh("cornerRadius", 0)) >= 99 ? "inherit" : "island"
+        x: win.isRight ? (win.width - width - (win.attach === "flush" ? 0 : win.inset)) : (win.attach === "flush" ? 0 : win.inset)
+        width: Math.max(win.barW, rCol.implicitWidth + 10)
+        height: Math.max(win.barW, rCol.implicitHeight + 16)
+        corners: win.attach === "flush" ? win.flatEdgeCorners : null
+        Column {
+            id: rCol
+            anchors.centerIn: parent
+            spacing: win.islandGap
+            Repeater {
+                model: rIsl.keys
+                BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: rIsl.secName; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+            }
+        }
+    }
+
+    RailIsland { id: colTop; secName: "top"; y: 4 }
+    RailIsland { id: colMid; secName: "center"; y: Math.round((win.height - height) / 2) }
+    RailIsland { id: colBot; secName: "bottom"; y: Math.max(0, win.height - height - 4) }
+}

@@ -78,8 +78,37 @@ QtObject {
                     peekOnEvents: ["notifications", "volume", "music"],
                     peekHoldMs: 3000
                 }
+            },
+            left: {
+                enabled: true,
+                edge: "left",
+                shape: "islands",
+                attach: "floating",
+                width: 38,
+                gapsOut: 6,
+                islandGap: 8,
+                exclusiveZone: true,
+                notches: [],
+                top: [],
+                center: [],
+                bottom: []
+            },
+            right: {
+                enabled: true,
+                edge: "right",
+                shape: "islands",
+                attach: "floating",
+                width: 38,
+                gapsOut: 6,
+                islandGap: 8,
+                exclusiveZone: true,
+                notches: [],
+                top: [],
+                center: [],
+                bottom: []
             }
         },
+        corners: { tl: [], tr: [], bl: [], br: [] },
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"
         moduleOverrides: {},            // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }

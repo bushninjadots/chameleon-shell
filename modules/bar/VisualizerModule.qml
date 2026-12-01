@@ -10,9 +10,9 @@ Module {
     id: root
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
     readonly property bool shown: root.playing || Ui.editMode
-    readonly property real visW: density === "icon" ? 56 : density === "full" ? 112 : 76
+    readonly property real visW: root.vertical ? 20 : density === "icon" ? 56 : density === "full" ? 112 : 76
     implicitWidth: root.shown ? well.implicitWidth : 0
-    implicitHeight: 24
+    implicitHeight: root.vertical ? (root.shown ? well.implicitHeight : 0) : 24
     visible: root.shown
 
     BarWell {

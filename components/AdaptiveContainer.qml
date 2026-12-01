@@ -30,6 +30,7 @@ Item {
     property real skewAngle: inh("skewAngle", 0)
     property var corners: null                           // { tl:{radius,chamfer}, … } per-corner overrides
     property var notches: []                             // see Geometry.js
+    property real bodyWidth: width - leftDepth - rightDepth
     property real bodyHeight: height - topDepth - bottomDepth
 
     readonly property real boundedRadius: chassisProfile === "inherit" ? radius : chassisProfile === "island" ? Math.min(14, radius) : Math.min(8, radius)
@@ -82,6 +83,8 @@ Item {
     readonly property bool invertNotches: edge === "bottom"
     readonly property real topDepth: G.maxDepth(width, notches, "top", invertNotches)
     readonly property real bottomDepth: G.maxDepth(width, notches, "bottom", invertNotches)
+    readonly property real leftDepth: G.maxDepth(height, notches, "left", false)
+    readonly property real rightDepth: G.maxDepth(height, notches, "right", false)
     readonly property alias body: bodyItem
     default property alias content: bodyItem.data
 
@@ -90,7 +93,7 @@ Item {
         skewAngle: effSkew, corners: corners, notches: notches,
         edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped"
     })
-    function pathFor(inset) { return G.path(width, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
+    function pathFor(inset) { return G.path(bodyWidth, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
 
     Shape {
         anchors.fill: parent
@@ -149,7 +152,7 @@ Item {
             fillColor: "transparent"
             strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.lineColor : "transparent"
             strokeWidth: 1
-            PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
+            PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.bodyWidth, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
         }
     }
 
@@ -194,9 +197,9 @@ Item {
     // brackets: parametric corner clamps following borderSize, chamfer, chamferAngle, and bracketColor
     CornerBrackets {
         visible: root.borderMode === "brackets" && root.borderSize > 0
-        x: -2
+        x: root.leftDepth - 2
         y: root.topDepth - 2
-        width: root.width + 4
+        width: root.bodyWidth + 4
         height: root.bodyHeight + 4
         bracketSize: root.bracketSize
         strokeWidth: Math.max(1, root.borderSize)
@@ -207,8 +210,8 @@ Item {
 
     Item {
         id: bodyItem
-        x: 0; y: root.topDepth
-        width: root.width; height: root.bodyHeight
+        x: root.leftDepth; y: root.topDepth
+        width: root.bodyWidth; height: root.bodyHeight
     }
 
     Loader {

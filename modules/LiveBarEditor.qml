@@ -8,44 +8,71 @@ import qs.services
 import qs.components
 import qs.modules.editor
 import "bar/ModuleCatalog.js" as Catalog
+import "editor/PerimeterDrag.js" as PDrag
 
 // LiveBarEditor — edit mode:
-//   • bottom dock: edge attach + SPLIT ALL / MERGE ALL + SYS.CFG shortcut + ADD MODULE + DONE
+//   • full-perimeter drag & drop across top/bottom/left/right bars, notch bays & 4 corners (EditPerimeterOverlay)
+//   • direct click/drag/resize notches + floating NotchToolbar
+//   • bottom dock: edge attach + SPLIT ALL / MERGE ALL + + NOTCH + SYS.CFG + ADD MODULE + DONE
 //   • tabbed per-module inspector under the selected module:
 //     always-visible SPLIT / ATTACH (INHERIT | FLOAT | FLUSH | NOTCH) + 1-click quick templates,
 //     plus SURFACE / SHAPE / COLORS sub-tabs, section move, STASH, and ↺ reset.
-// Drag & drop between Left / Center / Right lives in DynamicBar.
 Scope {
     id: root
-    readonly property string barId: Ui.selected ? Ui.selected.barId : "top"
+    readonly property string barId: Ui.selected && Ui.selected.barId && Ui.selected.barId.indexOf("corner.") !== 0 ? Ui.selected.barId : "top"
     readonly property var screenNow: {
         if (Ui.selected && Ui.selected.screen) return Ui.selected.screen
+        if (Ui.selectedNotch && Ui.selectedNotch.screen) return Ui.selectedNotch.screen
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property var allKeys: Catalog.keys()
     readonly property var bar: ShellState.bar(root.barId)        // the dock acts on the selected module's bar
-    readonly property var unused: allKeys.filter(k => !Catalog.locate(bar, k))
+    readonly property var unused: allKeys.filter(k => !Catalog.locateAnywhere(ShellState.layout, k))
+
+    Connections {
+        target: Ui
+        function onDragFinished(info) {
+            if (!info || !info.key) return
+            const scr = info.screen || root.screenNow
+            const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080
+            const out = scr ? scr.name : ""
+            const tgt = PDrag.hitTarget(info.x, info.y, sw, sh, Ui.barRects, out)
+            const L = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), info.key, tgt)
+            ShellState.layout = L
+            ShellState.scheduleSave("layout")
+            Ui.selected = null
+        }
+    }
 
     function labelOf(k) {
         if (k !== "expander" && ShellState.isExpanderKey(k)) return "EXPANDER #" + k.split("_")[1]
         return Catalog.label(k || "")
     }
     function addModule(k) {
-        if (Catalog.locate(bar, k)) return
+        if (Catalog.locateAnywhere(ShellState.layout, k)) return
         ShellState.set("layout", "bars." + root.barId + ".right", [k].concat(bar.right || []))
         Ui.addOpen = false
     }
+    function addNotch() {
+        const res = PDrag.addNotchToBar(ShellState.clone(ShellState.layout), root.barId)
+        ShellState.layout = res.layout
+        ShellState.scheduleSave("layout")
+        Ui.selected = null
+        Ui.selectedNotch = { barId: res.barId, index: res.index, screen: root.screenNow }
+    }
     function stash(sel) {
-        ShellState.layout = Catalog.removeFromBay(ShellState.clone(ShellState.layout), sel.barId, sel.key)
+        ShellState.layout = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), sel.key, null)
         ShellState.scheduleSave("layout")
         Ui.selected = null
     }
     function moveToSection(sel, toSec) {
         if (!sel || sel.section === toSec) return
-        ShellState.layout = Catalog.removeFromBay(ShellState.clone(ShellState.layout), sel.barId, sel.key, toSec)
+        const target = toSec.indexOf("corner.") === 0 ? { kind: "corner", id: toSec.slice(7) } : { kind: "bar", barId: root.barId, section: toSec }
+        ShellState.layout = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), sel.key, target)
         ShellState.scheduleSave("layout")
-        Ui.selected = Object.assign({}, sel, { section: toSec, moduleKey: sel.barId + "." + toSec + "." + sel.key })
+        const mk = target.kind === "corner" ? ("corner." + target.id + "." + sel.key) : (root.barId + "." + toSec + "." + sel.key)
+        Ui.selected = Object.assign({}, sel, { section: target.kind === "corner" ? target.id : toSec, moduleKey: mk })
     }
 
     // ── dock ───────────────────────────────────────────────────────────────────────────────────────
@@ -110,6 +137,7 @@ Scope {
                     Rectangle { width: 1; height: 14; color: Theme.hairline; Layout.leftMargin: 2; Layout.rightMargin: 2 }
                     EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
                     EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
+                    EditorChip { text: "+ NOTCH"; onPicked: root.addNotch() }
                     EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
@@ -129,6 +157,8 @@ Scope {
         }
     }
 
-    // ── per-module inspector ───────────────────────────────────────────────────────────────────────
+    // ── full-perimeter drag overlay, notch editor & per-module inspector ───────────────────────────
+    EditPerimeterOverlay { editor: root }
+    NotchToolbar { editor: root }
     ModuleInspector { editor: root }
 }

@@ -20,15 +20,15 @@ Module {
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: root.wsStyle === "chevrons"
     implicitWidth: row.implicitWidth
-    implicitHeight: 24
+    implicitHeight: root.vertical ? row.implicitHeight : 24
 
     // R3 (inspiration round 2): a selection line (or pill capsule in pills mode) snaps to the active item —
     // the leading edge arrives first, trailing edge catches up with a slight overshoot. Translate + Scale only; still at rest.
     Item {
         id: snap
         readonly property Item target: rep.count > 0 ? rep.itemAt(root.activeId - 1) : null
-        readonly property real tL: target ? row.x + target.x : 0
-        readonly property real tR: target ? tL + target.width : 0
+        readonly property real tL: target ? (root.vertical ? row.y + target.y : row.x + target.x) : 0
+        readonly property real tR: target ? tL + (root.vertical ? target.height : target.width) : 0
         property real l: 0
         property real r: 0
         visible: !root.chevrons
@@ -48,35 +48,49 @@ Module {
             id: snapPill
             visible: root.pillStyle && snap.target !== null
             readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
+            readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
             width: restW
-            height: 20
+            height: root.vertical ? restH : 20
             radius: 10
-            y: (root.height - height) / 2
+            x: root.vertical && snap.target ? Math.round((root.width - width) / 2) : 0
+            y: root.vertical ? 0 : (root.height - height) / 2
             color: root.accentColor
             transform: [
-                Scale { xScale: Math.max(0.2, (snap.r - snap.l) / snapPill.restW) },
-                Translate { x: snap.l }
+                Scale {
+                    xScale: root.vertical ? 1 : Math.max(0.2, (snap.r - snap.l) / snapPill.restW)
+                    yScale: root.vertical ? Math.max(0.2, (snap.r - snap.l) / snapPill.restH) : 1
+                },
+                Translate { x: root.vertical ? 0 : snap.l; y: root.vertical ? snap.l : 0 }
             ]
         }
         Rectangle {
             id: snapRect
             visible: !root.pillStyle
             readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
-            width: restW
-            height: 2
-            y: snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0
+            readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
+            width: root.vertical ? 2 : restW
+            height: root.vertical ? restH : 2
+            x: root.vertical && snap.target ? Math.min(root.width - 2, row.x + snap.target.x + snap.target.width + 2) : 0
+            y: root.vertical ? 0 : (snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0)
             color: root.invertedStyle ? Theme.text : Theme.signal
             transform: [
-                Scale { xScale: Math.max(0.2, (snap.r - snap.l) / snapRect.restW) },
-                Translate { x: snap.l }
+                Scale {
+                    xScale: root.vertical ? 1 : Math.max(0.2, (snap.r - snap.l) / snapRect.restW)
+                    yScale: root.vertical ? Math.max(0.2, (snap.r - snap.l) / snapRect.restH) : 1
+                },
+                Translate { x: root.vertical ? 0 : snap.l; y: root.vertical ? snap.l : 0 }
             ]
         }
     }
 
-    Row {
+    Grid {
         id: row
         z: 1
-        anchors.verticalCenter: parent.verticalCenter
+        columns: root.vertical ? 1 : Math.max(1, root.count)
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
+        anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
+        anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
         spacing: root.density === "full" ? 3 : 5
         Repeater {
             id: rep
@@ -88,13 +102,12 @@ Module {
                 readonly property bool active: wsId === root.activeId
                 readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
                 readonly property bool isEmptyDot: !root.chevrons && root.pillStyle && !active && !occupied
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                visible: root.chevrons || !root.concept || active || occupied
                 width: root.chevrons ? 24
+                     : root.vertical ? (pill.isEmptyDot ? 8 : 22)
                      : root.pillStyle ? (active ? 28 : occupied ? 20 : 8)
                      : (root.concept && active ? 32 : root.density === "full" ? 20 : 24)
-                height: root.pillStyle ? (pill.isEmptyDot ? 8 : 20)
-                      : (root.density === "full" ? 18 : 22)
+                height: root.vertical ? (root.pillStyle ? (pill.isEmptyDot ? 8 : active ? 26 : 20) : 20)
+                      : (root.pillStyle ? (pill.isEmptyDot ? 8 : 20) : (root.density === "full" ? 18 : 22))
                 Rectangle {
                     id: pillBg
                     visible: !root.chevrons && !(root.pillStyle && pill.active)

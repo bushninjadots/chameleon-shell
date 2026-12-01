@@ -11,7 +11,7 @@ Module {
 
     readonly property var trayItems: SystemTray.items.values
     implicitWidth: trayItems.length > 0 || Ui.editMode ? well.implicitWidth : 0
-    implicitHeight: 24
+    implicitHeight: root.vertical ? (trayItems.length > 0 || Ui.editMode ? well.implicitHeight : 0) : 24
 
     BarWell {
         id: well
@@ -19,7 +19,10 @@ Module {
         padX: 6
         visible: root.trayItems.length > 0 || Ui.editMode
 
-        Row {
+        Grid {
+            columns: root.vertical ? 1 : Math.max(1, root.trayItems.length + (Ui.editMode ? 1 : 0))
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
             spacing: root.density === "full" ? 6 : 4
 
             BarLabel {
@@ -39,7 +42,6 @@ Module {
                     required property SystemTrayItem modelData
                     width: 20
                     height: 20
-                    anchors.verticalCenter: parent.verticalCenter
 
                     Rectangle {
                         visible: mouse.containsMouse

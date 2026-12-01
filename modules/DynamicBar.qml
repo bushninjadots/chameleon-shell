@@ -21,6 +21,10 @@ PanelWindow {
     property string barId: "top"
     property string edge: barId === "bottom" ? "bottom" : "top"
     readonly property bool isBottom: edge === "bottom"
+    readonly property bool vertical: false
+    readonly property bool isCorner: false
+    readonly property real screenOriginX: 0
+    readonly property real screenOriginY: isBottom && screen ? (screen.height - height) : 0
     readonly property var cfg: ShellState.bar(barId)
     readonly property string outputName: screen ? screen.name : ""
     // CHAM-27 frame mode for this bar: fused | tabs | floating | none. "In frame" (fused, tabs) = no own chassis or zone.
@@ -31,7 +35,7 @@ PanelWindow {
     readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, ShellState.screenProfile(outputName))
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, ShellState.screenProfile(outputName), bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
-    readonly property bool activeBar: barMetrics.active
+    readonly property bool activeBar: barMetrics.active || dragTargetsHere
     readonly property string shape: barMetrics.shape
     readonly property string barMode: barMetrics.mode
     readonly property string attach: barMetrics.attach
@@ -41,6 +45,8 @@ PanelWindow {
     readonly property real inset: bezelMerged ? ShellState.bezelWidth + 12 : ((shape === "full" && attach === "flush") ? 0 : rawInset)
     readonly property real islandGap: BarGeometry.numberOr(cfg.islandGap, 8)
     readonly property real barH: barMetrics.height
+    readonly property bool dragTargetsHere: Boolean(Ui.notchDrag && Ui.notchDrag.targetEdge === barId)
+    readonly property real dragNotchExtra: dragTargetsHere ? 64 : 0
     readonly property bool compactPressure: width > 0 && (width < 1360 || (width < 1480 && ((cfg.left || []).length + (cfg.center || []).length + (cfg.right || []).length) >= 9))
     // Wave 1 prismatic rim: opt-in per bar/preset (geometry "prismRim"); never on ruler, frameless or bezel-merged bars.
     readonly property bool prismRimOn: ShellState.barValue(barId, "prismRim") === true && !isRuler && shape !== "frameless" && !bezelMerged
@@ -55,7 +61,20 @@ PanelWindow {
         function onConnectedChanged() { if (NetworkService.connected) barGlint.trigger() }   // device connect
     }
     readonly property point windowOrigin: screen ? Qt.point(screen.x, isBottom ? screen.y + screen.height - height : screen.y) : Qt.point(0, 0)
-    readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
+    readonly property var rawNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
+    readonly property var baseNotches: {
+        const d = Ui.notchDrag
+        if (!d || frameMode === "tabs") return rawNotches
+        if (d.barId === barId && d.targetEdge === barId) {
+            return rawNotches.map((n, i) => i === d.index ? Object.assign({}, n, {
+                edge: isBottom ? "top" : "bottom", pos: d.pos, width: d.width, depth: d.depth, slope: d.slope, radius: d.radius, curve: d.curve
+            }) : n)
+        }
+        if (d.targetEdge === barId && d.barId !== barId) {
+            return rawNotches.concat([{ edge: isBottom ? "top" : "bottom", pos: d.pos, width: d.width, depth: d.depth, slope: d.slope, radius: d.radius, curve: d.curve }])
+        }
+        return rawNotches
+    }
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
     readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRimY,
                                                frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
@@ -99,7 +118,7 @@ PanelWindow {
     property bool revealPinned: false
     property bool revealEventPeek: false
     readonly property bool revealActive: revealMode === "all" || revealHoverOpen || revealPinned || revealEventPeek
-                                      || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || (!isBottom && Ui.editMode)
+                                      || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
                                       || drawerOpen || bentoView !== ""
     property real revealFrac: revealActive ? 1.0 : 0.0
     Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
@@ -144,7 +163,7 @@ PanelWindow {
     property bool notchPinned: false
     property bool notchEventPeek: false
     readonly property bool notchTriggered: notchHoverOpen || notchPinned || notchEventPeek || anyExpanderOpen
-                                        || (Ui.previewNotch && (!Ui.previewNotchBarId || Ui.previewNotchBarId === barId)) || (!isBottom && Ui.editMode)
+                                        || (Ui.previewNotch && (!Ui.previewNotchBarId || Ui.previewNotchBarId === barId)) || Ui.editMode
     property real notchProgress: notchTriggered ? 1.0 : 0.0
     Behavior on notchProgress { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
 
@@ -198,7 +217,7 @@ PanelWindow {
 
     // effective (animated) bays come from NotchFit so the housing and its content use one geometry.
     readonly property var notchList: baseNotches.length === 0 ? []
-        : NotchFit.effective(baseNotches, notchProgress, nmBehavior, nmExtDepth, nmExtWidth)
+        : (dragTargetsHere ? baseNotches : NotchFit.effective(baseNotches, notchProgress, nmBehavior, nmExtDepth, nmExtWidth))
     // FR-07: fused plate cuts the same bays the bar draws, but only while the motion changes their shape.
     // Static bays already reach the plate from ShellState, so nothing is published and the fallback wins.
     readonly property var plateBays: (frameMode === "fused" && nmBehavior !== "static")
@@ -264,12 +283,31 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : barExtent + 4 + (!isBottom && Ui.editMode ? 30 : 0)
+    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + notchDepth + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
+
+    function syncRectReport() {
+        const key = outputName + ":" + barId
+        if (!Ui.editMode || !visible) { Ui.reportBarRect(key, null); return }
+        const bx = win.single ? singleBox.x : win.stripInset
+        const bw = win.single ? singleBox.width : Math.max(200, win.width - win.stripInset * 2)
+        const by = win.single ? (screenOriginY + singleBox.y) : (win.isBottom ? screenOriginY + win.height - win.barH - win.rawInset : screenOriginY + win.rawInset)
+        const bh = win.single ? singleBox.height : win.barH
+        Ui.reportBarRect(key, {
+            barId: win.barId, edge: win.edge, x: bx, y: by, w: bw, h: bh,
+            bodyX: bx, bodyY: by + (win.single && win.isBottom ? singleBox.topDepth : 0),
+            bodyW: bw, bodyH: win.barH, notches: win.notchList
+        })
+    }
+    onVisibleChanged: Qt.callLater(syncRectReport)
+    onWidthChanged: Qt.callLater(syncRectReport)
+    onHeightChanged: Qt.callLater(syncRectReport)
+    onNotchListChanged: Qt.callLater(syncRectReport)
+    Connections { target: Ui; function onEditModeChanged() { Qt.callLater(win.syncRectReport) } }
 
     // only the drawn / visible boxes take input; collapsed hover-reveal wings and folded notches stay click-through
     property Region normalMask: Region {
@@ -280,7 +318,7 @@ PanelWindow {
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
     }
-    mask: (!isBottom && Ui.editMode) ? null : normalMask
+    mask: Ui.editMode ? null : normalMask
 
     // Screen-edge hotspot strip when bar reveal trigger === "edge"
     Item {
@@ -382,9 +420,13 @@ PanelWindow {
     readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
     readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
     readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim)
-    SectionStrip { id: leftBox; barWin: win; name: "left"; x: win.stripInset }
-    SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
-    SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - win.stripInset - width) }
+    readonly property var _cL: Ui.cornerSizes[outputName + ":" + (isBottom ? "bl" : "tl")] || null
+    readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
+    readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0
+    readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
+    SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
+    SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
+    SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
 
     ConceptTopDetails { anchors.fill: parent; bar: win; z: 1 }
     AdaptiveContainer {
@@ -394,12 +436,14 @@ PanelWindow {
         visible: win.single
         edge: win.edge
         barId: win.barId
-        x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset) + win.floatRim
+        readonly property real baseX: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset) + win.floatRim
+        readonly property real baseEndX: win.width - baseX
+        x: Math.max(baseX, win.cornerClearL)
         height: win.barH + win.notchDepth
         y: win.frameMode === "tabs" ? (win.isBottom ? win.height - height - win.frameRim : win.frameRim)
             : win.isBottom ? (win.height - height - (dockedEdge ? 0 : win.inset) - win.floatRimY)
             : (dockedEdge ? 0 : win.inset) + win.floatRimY
-        width: win.width - x * 2
+        width: Math.max(120, Math.min(baseEndX, win.width - win.cornerClearR) - x)
         notches: win.notchList
         prismRim: win.prismRimOn
         prismBevel: win.prismRimOn
@@ -581,44 +625,5 @@ PanelWindow {
         barKey: win.outputName + ":" + win.barId
         bays: win.plateBays
         active: win.plateBays.length > 0
-    }
-
-    // ── edit-mode overlays: dashed drop zones with labels + drag ghost (top bar) ──
-    component DropZone: Item {
-        id: dz
-        required property Item target
-        required property string label
-        readonly property point p: {
-            const q = target.mapToItem(singleBox, 0, 0)
-            return Qt.point(q.x, q.y)
-        }
-        parent: singleBox
-        visible: !win.isBottom && Ui.editMode && target.visible
-        x: p.x - 4; y: p.y - 4; width: target.width + 8; height: target.height + 8
-        readonly property bool hot: win.dragKey !== "" && win.sectionAt(win.dragX) === label.toLowerCase()
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: dz.hot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08) : "transparent"
-                strokeColor: dz.hot ? Theme.signal : Theme.muted; strokeWidth: 1
-                strokeStyle: ShapePath.DashLine; dashPattern: [4, 3]
-                startX: 0; startY: 0
-                PathLine { x: dz.width; y: 0 } PathLine { x: dz.width; y: dz.height } PathLine { x: 0; y: dz.height } PathLine { x: 0; y: 0 }
-            }
-        }
-        Text { x: 4; y: dz.height + 3; text: dz.label; color: dz.hot ? Theme.signal : Theme.textSecondary
-               font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1 }
-    }
-    DropZone { target: win.single ? secL : leftBox; label: "LEFT" }
-    DropZone { target: win.single ? secC : centerBox; label: "CENTER" }
-    DropZone { target: win.single ? secR : rightBox; label: "RIGHT" }
-    Rectangle {
-        visible: !win.isBottom && win.dragKey !== ""
-        x: win.dragX - width / 2; y: win.dragY - height / 2
-        width: ghost.implicitWidth + 14; height: 18
-        color: Theme.signal
-        Text { id: ghost; anchors.centerIn: parent; text: ":: " + win.dragKey.toUpperCase(); color: Theme.base
-               font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
     }
 }

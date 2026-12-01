@@ -5,7 +5,7 @@ import qs.services
 Module {
     id: root
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "CPU and memory usage"
@@ -26,10 +26,13 @@ Module {
         focused: root.activeFocus
 
         BarLabel {
-            text: root.compactPressure
+            text: root.vertical
+                  ? (Math.round(SystemStats.cpu * 100) + "%\n" + Math.round(SystemStats.mem * 100) + "%")
+                  : root.compactPressure
                   ? ("C " + Math.round(SystemStats.cpu * 100) + "% · M " + Math.round(SystemStats.mem * 100) + "%")
                   : ("CPU " + Math.round(SystemStats.cpu * 100) + "% · MEM " + Math.round(SystemStats.mem * 100) + "%")
-            font.pixelSize: Theme.sizeMd
+            font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
+            horizontalAlignment: root.vertical ? Text.AlignHCenter : Text.AlignLeft
             strong: true
         }
     }

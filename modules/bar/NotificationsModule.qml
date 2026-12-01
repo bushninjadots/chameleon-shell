@@ -12,7 +12,7 @@ Module {
     readonly property string badgeText: String(Math.min(99, count))
 
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: root.dnd ? "Notifications, Do Not Disturb" : ("Notifications, " + root.count + " unread")
@@ -33,12 +33,15 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
-        Row {
-            spacing: 5
+        Grid {
+            columns: root.vertical ? 1 : 3
+            rowSpacing: 3
+            columnSpacing: 5
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
             LineIcon {
                 name: "bell"
                 width: 13; height: 13
-                anchors.verticalCenter: parent.verticalCenter
                 color: root.dnd ? Theme.muted : (root.count > 0 ? Theme.text : Theme.textSecondary)
             }
             Rectangle {
@@ -47,7 +50,6 @@ Module {
                 height: 15
                 radius: root.barCh > 0 ? 0 : 7.5
                 color: root.accentColor
-                anchors.verticalCenter: parent.verticalCenter
 
                 BarLabel {
                     id: countLbl
@@ -66,7 +68,6 @@ Module {
                 font.pixelSize: Theme.sizeSm
                 font.strikeout: true
                 strong: true
-                anchors.verticalCenter: parent.verticalCenter
             }
         }
     }

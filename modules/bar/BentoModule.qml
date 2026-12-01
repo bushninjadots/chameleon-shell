@@ -8,7 +8,7 @@ Module {
     id: root
     readonly property bool open: root.bar ? root.bar.bentoView !== "" : false
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "System control center"
@@ -47,7 +47,7 @@ Module {
                 color: root.open || root.activeFocus ? Theme.signal : (mouse.containsMouse ? Theme.text : Theme.textSecondary)
             }
             BarLabel {
-                visible: root.density === "full" && !root.compactPressure
+                visible: !root.vertical && root.density === "full" && !root.compactPressure
                 text: "CTRL"
                 font.pixelSize: Theme.sizeSm
                 strong: true

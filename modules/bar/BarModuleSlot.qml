@@ -22,15 +22,17 @@ Item {
     readonly property string dens: slot.ov.density || slot.barWin.density
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
     readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
-    readonly property real handleW: !slot.barWin.isBottom && Ui.editMode && slot.section.indexOf("notch") !== 0 ? 12 : 0
+    readonly property bool vertical: Boolean(slot.barWin && slot.barWin.vertical)
+    readonly property real handleW: Ui.editMode && slot.section.indexOf("notch") !== 0 ? (slot.vertical ? 0 : 12) : 0
+    readonly property real handleH: Ui.editMode && slot.vertical && slot.section.indexOf("notch") !== 0 ? 10 : 0
     // failed or unknown key; kept off failTag.visible, which reads false while the slot itself is hidden (0-width loop)
     readonly property bool failed: loader.status === Loader.Error || loader.modSrc === ""
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
-    opacity: slot.barWin.dragKey === slot.key ? 0.35 : 1
-    // a module that folds to zero width (idle visualiser) leaves the Row entirely, so no orphan spacing remains
-    visible: slot.implicitWidth > 0.5 || Ui.editMode
+    opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
+    // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
+    visible: slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode)
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
-    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : 0) + (slot.boxed ? 6 : 0))
+    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : 0) + (slot.boxed ? 6 : 0) + slot.handleH)
         AdaptiveContainer {
             chassisProfile: slot.pillBox ? "inherit" : "island"
             visible: slot.boxed
@@ -47,9 +49,11 @@ Item {
             chamfer: (slot.modNotch && slot.ov.chamferSize === undefined && slot.ov.cornerRadius === undefined) ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
         }
         Text {
-            visible: slot.handleW > 0
-            anchors.verticalCenter: parent.verticalCenter
-            text: "::"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
+            visible: slot.handleW > 0 || slot.handleH > 0
+            anchors.verticalCenter: slot.vertical ? undefined : parent.verticalCenter
+            anchors.horizontalCenter: slot.vertical ? parent.horizontalCenter : undefined
+            y: slot.vertical ? -1 : 0
+            text: slot.vertical ? "··" : "::"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
         }
         Rectangle {
             visible: slot.isSelected
@@ -59,8 +63,8 @@ Item {
         Loader {
             id: loader
             readonly property string modSrc: slot.barWin.resolveModuleSource(slot.key)
-            x: slot.pad + slot.handleW
-            anchors.verticalCenter: parent.verticalCenter
+            x: slot.vertical ? Math.round((slot.width - width) / 2) : (slot.pad + slot.handleW)
+            y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((slot.height - height) / 2)
             source: modSrc !== "" ? Qt.resolvedUrl("../" + modSrc) : ""
             onStatusChanged: if (status === Loader.Error) console.warn("chameleon: module failed:", slot.key, String(source))
             onLoaded: {
@@ -84,31 +88,55 @@ Item {
         }
         // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
         HoverHandler {
-            enabled: slot.barWin.revealMode !== "all" && slot.barWin.revealTrigger === "module" && slot.key === slot.barWin.revealTriggerMod
-            onHoveredChanged: slot.barWin.setRevealZoneHover("mod:" + slot.key, hovered)
+            enabled: Boolean(slot.barWin && slot.barWin.revealMode !== undefined && slot.barWin.revealMode !== "all" && slot.barWin.revealTrigger === "module" && slot.key === slot.barWin.revealTriggerMod)
+            onHoveredChanged: if (slot.barWin && slot.barWin.setRevealZoneHover) slot.barWin.setRevealZoneHover("mod:" + slot.key, hovered)
         }
         TapHandler {
-            enabled: slot.barWin.revealMode !== "all" && slot.barWin.revealClickPin && slot.barWin.revealTrigger === "module" && slot.key === slot.barWin.revealTriggerMod && !Ui.editMode
+            enabled: Boolean(slot.barWin && slot.barWin.revealMode !== undefined && slot.barWin.revealMode !== "all" && slot.barWin.revealClickPin && slot.barWin.revealTrigger === "module" && slot.key === slot.barWin.revealTriggerMod && !Ui.editMode)
             acceptedButtons: Qt.MiddleButton
-            onTapped: slot.barWin.revealPinned = !slot.barWin.revealPinned
+            onTapped: if (slot.barWin) slot.barWin.revealPinned = !slot.barWin.revealPinned
         }
         MouseArea {
             anchors.fill: parent; anchors.margins: -4
-            visible: !slot.barWin.isBottom && Ui.editMode && slot.handleW > 0
+            visible: Ui.editMode && slot.section.indexOf("notch") !== 0
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             property bool moved: false
             property real sx: 0
-            onPressed: e => { moved = false; sx = e.x }
+            property real sy: 0
+            function screenPt(lx, ly) {
+                const p = mapToItem(null, lx, ly)
+                const ox = slot.barWin && slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
+                const oy = slot.barWin && slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0
+                return { x: ox + p.x, y: oy + p.y }
+            }
+            onPressed: e => { moved = false; sx = e.x; sy = e.y }
             onPositionChanged: e => {
-                if (!moved && Math.abs(e.x - sx) > 6) { moved = true; slot.barWin.dragKey = slot.key }
-                if (moved) { const p = mapToItem(null, e.x, e.y); slot.barWin.dragX = p.x; slot.barWin.dragY = p.y }
+                if (!moved && Math.hypot(e.x - sx, e.y - sy) > 6) {
+                    moved = true
+                    const pt = screenPt(e.x, e.y)
+                    if (slot.barWin.dragKey !== undefined) slot.barWin.dragKey = slot.key
+                    Ui.startDrag({ key: slot.key, fromBar: slot.barWin.barId, fromSection: slot.section,
+                                   screen: slot.barWin.screen, x: pt.x, y: pt.y, w: slot.width, h: slot.height })
+                }
+                if (moved) {
+                    const pt = screenPt(e.x, e.y)
+                    if (slot.barWin.dragX !== undefined) { slot.barWin.dragX = pt.x; slot.barWin.dragY = pt.y }
+                    Ui.updateDrag(pt.x, pt.y)
+                }
             }
             onReleased: e => {
-                if (moved) { const p = mapToItem(null, e.x, e.y); slot.barWin.dragKey = ""; slot.barWin.moveModule(slot.key, slot.section, slot.barWin.sectionAt(p.x), p.x) }
-                else {
+                if (moved) {
+                    const pt = screenPt(e.x, e.y)
+                    if (slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
+                    Ui.updateDrag(pt.x, pt.y)
+                    Ui.finishDrag()
+                } else {
                     const p = slot.mapToItem(null, 0, 0)
+                    const ox = slot.barWin && slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
+                    const oy = slot.barWin && slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0
+                    Ui.selectedNotch = null
                     Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId,
-                                                             x: p.x, w: slot.width, y: p.y + slot.height, screen: slot.barWin.screen }
+                                                             x: ox + p.x, w: slot.width, y: oy + p.y + slot.height, h: slot.height, screen: slot.barWin.screen }
                 }
             }
         }

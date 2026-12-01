@@ -19,10 +19,12 @@ PanelWindow {
     visible: Ui.editMode && sel !== null
     screen: insp.editor.screenNow
     anchors { top: true; left: true }
-    margins.top: sel ? sel.y + 10 : 0
+    margins.top: sel ? Math.max(16, Math.min((screen ? screen.height : 1080) - implicitHeight - 16,
+        sel.y > (screen ? screen.height : 1080) * 0.55 ? (sel.y - (sel.h || 28) - implicitHeight - 12) : sel.y + 10)) : 0
     margins.left: sel ? Math.max(16, Math.min((screen ? screen.width : 1920) - implicitWidth - 16, sel.x + sel.w / 2 - implicitWidth / 2)) : 0
     implicitWidth: 400
     implicitHeight: Math.min(540, col.implicitHeight + 24)
+    exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-inspector"

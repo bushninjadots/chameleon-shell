@@ -16,16 +16,24 @@ Rectangle {
     property real padX: 8
     default property alias content: inner.data
 
+    readonly property bool vertical: root.mod ? root.mod.vertical : false
     readonly property bool inIsland: root.mod && root.mod.bar
         ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
-    readonly property Item _child: inner.children.length > 0 ? inner.children[0] : null
+    readonly property Item _child: {
+        for (let i = 0; i < inner.children.length; i++) {
+            if (inner.children[i] && inner.children[i].visible) return inner.children[i]
+        }
+        return inner.children.length > 0 ? inner.children[0] : null
+    }
     readonly property real contentW: _child ? Math.max(0, Number(_child.width > 0 ? _child.width : _child.implicitWidth) || 0) : 0
     readonly property real contentH: _child ? Math.max(0, Number(_child.height > 0 ? _child.height : _child.implicitHeight) || 0) : 0
 
-    height: 24
-    implicitHeight: 24
-    implicitWidth: Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.padX * 2) : 24)
+    height: root.vertical ? implicitHeight : 24
+    implicitHeight: root.vertical ? Math.round(root.contentH > 0 ? Math.max(26, root.contentH + 10) : 26) : 24
+    implicitWidth: root.vertical
+        ? Math.round(root.contentW > 0 ? Math.max(26, root.contentW + 8) : 26)
+        : Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.padX * 2) : 24)
     radius: root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
     color: root.pressed
@@ -35,7 +43,8 @@ Rectangle {
         : (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065) : Theme.surface)
     border.width: (root.fault || root.active || root.focused || !root.inIsland) ? 1 : 0
     border.color: root.fault ? Theme.warning : (root.active || root.focused) ? root.accent : Theme.hairline
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    anchors.verticalCenter: !root.vertical && parent ? parent.verticalCenter : undefined
+    anchors.horizontalCenter: root.vertical && parent ? parent.horizontalCenter : undefined
 
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }

@@ -18,6 +18,38 @@ Singleton {
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
+    // perimeter drag & direct-manipulation notch state (transient, edit-mode only)
+    property var drag: null             // { key, fromBar, fromSection, screen, x, y, w, h }
+    property var selectedNotch: null    // { barId, index, screen }
+    property var notchDrag: null        // { barId, index, pos, width, depth, slope, radius, curve, targetEdge }
+    property var barRects: ({})         // "<output>:<barId>" → { x, y, w, h, edge, barH, notches }
+    property var cornerSizes: ({})      // "<output>:<cornerId>" → { w, h }
+    signal dragFinished(var dragInfo)
+    function startDrag(info) { selected = null; selectedNotch = null; drag = info }
+    function updateDrag(sx, sy) { if (drag) drag = Object.assign({}, drag, { x: sx, y: sy }) }
+    function finishDrag() { const d = drag; drag = null; if (d) dragFinished(d) }
+    function clearDrag() { drag = null }
+    function reportBarRect(key, rect) {
+        if (!key) return
+        if (!rect) {
+            if (!barRects[key]) return
+            const next = Object.assign({}, barRects); delete next[key]; barRects = next
+            return
+        }
+        if (JSON.stringify(barRects[key]) === JSON.stringify(rect)) return
+        const next = Object.assign({}, barRects); next[key] = rect; barRects = next
+    }
+    function reportCornerSize(key, w, h) {
+        if (!key) return
+        if (!(w > 0 && h > 0)) {
+            if (!cornerSizes[key]) return
+            const next = Object.assign({}, cornerSizes); delete next[key]; cornerSizes = next
+            return
+        }
+        const cur = cornerSizes[key]
+        if (cur && Math.abs(cur.w - w) < 0.5 && Math.abs(cur.h - h) < 0.5) return
+        const next = Object.assign({}, cornerSizes); next[key] = { w: w, h: h }; cornerSizes = next
+    }
     property bool wallpaperOpen: false
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
     property bool deckOpen: false
@@ -71,6 +103,6 @@ Singleton {
         frameNotches = map
     }
 
-    onEditModeChanged: if (!editMode) { selected = null; addOpen = false }
+    onEditModeChanged: if (!editMode) { selected = null; selectedNotch = null; drag = null; notchDrag = null; addOpen = false }
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }

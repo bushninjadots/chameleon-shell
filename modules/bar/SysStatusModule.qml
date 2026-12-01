@@ -7,7 +7,7 @@ Module {
     id: root
     readonly property bool hot: SystemStats.cpu > 0.9
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     Component.onCompleted: SystemStats.users++
     Component.onDestruction: SystemStats.users--
 
@@ -17,22 +17,24 @@ Module {
         mod: root
         fault: root.hot
 
-        Row {
-            spacing: 6
+        Grid {
+            columns: root.vertical ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 6
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
             Rectangle {
                 visible: !root.hot
                 width: 6; height: 6; radius: 3
-                anchors.verticalCenter: parent.verticalCenter
                 color: root.accentName ? root.accentColor : Theme.nominal
             }
             BarLabel {
                 visible: root.density !== "icon"
-                anchors.verticalCenter: parent.verticalCenter
-                text: (root.density === "compact" || root.compactPressure)
-                      ? (root.hot ? "[!] LOAD" : "SYS.OK") : status.shown
+                text: (root.vertical || root.density === "compact" || root.compactPressure)
+                      ? (root.hot ? "LOAD" : "OK") : status.shown
                 ignoreTextOverride: root.hot
                 baseColor: root.hot ? Theme.warning : (root.accentName ? root.accentColor : Theme.nominal)
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true
             }
         }

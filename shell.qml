@@ -71,6 +71,7 @@ ShellRoot {
     onBezelGapKeyChanged: bezelGapTimer.restart()
     Timer { id: bezelGapTimer; interval: 200; onTriggered: Hypr.syncBezelGaps() }
     LiveBarEditor {}
+    PerimeterHost {}
     WallpaperSwitcher {}
     CommandDeck {}
     Launcher {}

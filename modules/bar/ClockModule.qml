@@ -15,7 +15,7 @@ Module {
     readonly property bool open: bar ? bar.drawerOpen : false
     readonly property string timeText: Qt.formatDateTime(ChronoService.zoned(clock.date), format)
     implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    implicitHeight: well.implicitHeight
     activeFocusOnTab: bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: timeText + (open ? ", close media panel" : ", open media panel")
@@ -35,6 +35,7 @@ Module {
         focused: root.activeFocus
 
         Row {
+            visible: !root.vertical
             spacing: 7
             Item { visible: root.balanced; width: chevWrap.width; height: 1 }
             RollingLabel {
@@ -61,6 +62,20 @@ Module {
                     width: 8; height: 2; radius: 1
                     color: root.accentColor
                 }
+            }
+        }
+        Column {
+            visible: root.vertical
+            spacing: 1
+            BarLabel {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDateTime(ChronoService.zoned(clock.date), "HH")
+                strong: true; font.pixelSize: Theme.sizeMd
+            }
+            BarLabel {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatDateTime(ChronoService.zoned(clock.date), "mm")
+                strong: true; baseColor: Theme.textSecondary; font.pixelSize: Theme.sizeSm
             }
         }
     }
