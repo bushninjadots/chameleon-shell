@@ -1,0 +1,230 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../modules/bento/ControlCenterLayout.js" as LayoutMath
+
+// ControlCenterService — owns 3-bay card layout, profile/banner preferences, scratchpad notes,
+// and image-picker Process state (~/.local/state/chameleon/control-center.json & notes.json).
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property string stateDir: home + "/.local/state/chameleon"
+    readonly property string configPath: stateDir + "/control-center.json"
+    readonly property string notesPath: stateDir + "/notes.json"
+    readonly property string userName: Quickshell.env("USER") || "user"
+    readonly property string hostName: Quickshell.env("HOSTNAME") || ""
+    readonly property string userLabel: hostName ? (userName + "@" + hostName) : userName
+
+    property var bays: ([["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]])
+    property var hidden: []
+    property string avatarPath: ""
+    property string bannerPath: ""
+    property bool syncBannerWithWallpaper: true
+    property var notes: []
+    property bool faceExists: false
+    property bool pickingImage: false
+    property string pickError: ""
+    property string _pickKind: ""
+    property bool _dirReady: false
+    property bool _layoutDirty: false
+    property bool _notesDirty: false
+
+    readonly property string effectiveAvatarUrl: toFileUrl(avatarPath) || (faceExists ? toFileUrl(home + "/.face") : "")
+    readonly property string effectiveBannerUrl: toFileUrl(bannerPath)
+
+    function toFileUrl(raw) {
+        const s = String(raw || "").trim()
+        if (!s) return ""
+        return s.indexOf("file://") === 0 ? s : ("file://" + s)
+    }
+
+    function applyLayoutState(st) {
+        bays = st.bays
+        hidden = st.hidden
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function moveCard(cardId, targetBay, targetIndex) {
+        applyLayoutState(LayoutMath.moveCard(bays, hidden, cardId, targetBay, targetIndex))
+    }
+
+    function moveCardByDelta(cardId, dBay, dSlot) {
+        applyLayoutState(LayoutMath.moveCardByDelta(bays, hidden, cardId, dBay, dSlot))
+    }
+
+    function hideCard(cardId) {
+        applyLayoutState(LayoutMath.hideCard(bays, hidden, cardId))
+    }
+
+    function showCard(cardId, targetBay) {
+        applyLayoutState(LayoutMath.showCard(bays, hidden, cardId, targetBay))
+    }
+
+    function resetLayout() {
+        applyLayoutState(LayoutMath.normalizeLayout(LayoutMath.DEFAULT_BAYS, []))
+    }
+
+    function setSyncBanner(on) {
+        root.syncBannerWithWallpaper = Boolean(on)
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function setAvatarPath(path) {
+        root.avatarPath = String(path || "").trim()
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function setBannerPath(path) {
+        const clean = String(path || "").trim()
+        root.bannerPath = clean
+        if (clean) root.syncBannerWithWallpaper = false
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function pickImage(kind) {
+        if (pickingImage || pickerProc.running) return
+        _pickKind = kind === "avatar" ? "avatar" : "banner"
+        pickError = ""
+        pickingImage = true
+        pickerProc.command = [Quickshell.shellDir + "/tools/pick-image.sh", _pickKind]
+        pickerProc.running = true
+    }
+
+    function _commitNotes(nextList) {
+        notes = LayoutMath.sortNotes(nextList).slice(0, 50)
+        _notesDirty = true
+        flushTimer.restart()
+    }
+
+    function addNote(text) {
+        const clean = String(text || "").trim()
+        if (!clean) return
+        const id = "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000)
+        const next = notes.slice()
+        next.unshift({ id: id, text: clean, pinned: false, done: false, updatedAt: Date.now() })
+        _commitNotes(next)
+    }
+
+    function updateNote(id, text) {
+        const clean = String(text || "").trim()
+        if (!clean) { deleteNote(id); return }
+        _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { text: clean, updatedAt: Date.now() }) : n))
+    }
+
+    function toggleNotePin(id) {
+        _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { pinned: !n.pinned, updatedAt: Date.now() }) : n))
+    }
+
+    function toggleNoteDone(id) {
+        _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { done: !n.done, updatedAt: Date.now() }) : n))
+    }
+
+    function deleteNote(id) {
+        _commitNotes(notes.filter(n => n.id !== id))
+    }
+
+    function _writePending() {
+        if (!_dirReady) {
+            if (!mkdirProc.running) {
+                mkdirProc.command = ["mkdir", "-p", root.stateDir]
+                mkdirProc.running = true
+            }
+            return
+        }
+        if (_layoutDirty) {
+            _layoutDirty = false
+            layoutFile.setText(JSON.stringify({
+                "version": 1,
+                "bays": root.bays,
+                "hidden": root.hidden,
+                "avatarPath": root.avatarPath,
+                "bannerPath": root.bannerPath,
+                "syncBannerWithWallpaper": root.syncBannerWithWallpaper
+            }, null, 2) + "\n")
+        }
+        if (_notesDirty) {
+            _notesDirty = false
+            notesFile.setText(JSON.stringify({ version: 1, notes: root.notes }, null, 2) + "\n")
+        }
+    }
+
+    Timer {
+        id: flushTimer
+        interval: 200
+        onTriggered: root._writePending()
+    }
+
+    Process {
+        id: mkdirProc
+        onExited: code => {
+            if (code === 0) {
+                root._dirReady = true
+                root._writePending()
+            }
+        }
+    }
+
+    FileView {
+        id: faceProbe
+        path: root.home + "/.face"
+        printErrors: false
+        onLoaded: root.faceExists = true
+        onLoadFailed: root.faceExists = false
+    }
+
+    FileView {
+        id: layoutFile
+        path: root.configPath
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            try {
+                const j = JSON.parse(text())
+                const norm = LayoutMath.normalizeLayout(j.bays, j.hidden)
+                root.bays = norm.bays
+                root.hidden = norm.hidden
+                if (typeof j.avatarPath === "string") root.avatarPath = j.avatarPath
+                if (typeof j.bannerPath === "string") root.bannerPath = j.bannerPath
+                if (typeof j.syncBannerWithWallpaper === "boolean") root.syncBannerWithWallpaper = j.syncBannerWithWallpaper
+            } catch (e) {}
+        }
+    }
+
+    FileView {
+        id: notesFile
+        path: root.notesPath
+        printErrors: false
+        atomicWrites: true
+        onLoaded: {
+            try {
+                const j = JSON.parse(text())
+                if (Array.isArray(j.notes)) {
+                    root.notes = LayoutMath.sortNotes(j.notes.filter(n => n && typeof n.id === "string" && typeof n.text === "string"))
+                }
+            } catch (e) {}
+        }
+    }
+
+    Process {
+        id: pickerProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const picked = text.trim()
+                if (picked) {
+                    if (root._pickKind === "avatar") root.setAvatarPath(picked)
+                    else root.setBannerPath(picked)
+                }
+            }
+        }
+        onExited: code => {
+            if (code === 3) root.pickError = "Install zenity or kdialog to pick images"
+            root.pickingImage = false
+        }
+    }
+}
