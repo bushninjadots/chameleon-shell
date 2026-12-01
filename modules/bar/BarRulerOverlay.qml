@@ -17,6 +17,7 @@ Item {
     width: parent.width
     height: barWin.barH
     readonly property bool concept: barWin.cfg.conceptStyle === "instrument-ruler"
+    readonly property bool limitedLink: NetworkService.state === "limited"
     ConceptRuler { anchors.fill: parent; bar: rulerBar.barWin; visible: rulerBar.concept; fused: rulerBar.fused; edgeInset: rulerBar.textInset; z: 1 }
     readonly property var mon: rulerBar.barWin.screen ? Hyprland.monitorFor(rulerBar.barWin.screen) : null
 
@@ -105,8 +106,9 @@ Item {
         anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2
         spacing: 10
         Text {
-            text: NetworkService.connected ? "SYS.DIAGNOSTIC" : "[!] NET // OFFLINE"
-            color: NetworkService.connected ? Theme.nominal : Theme.warning
+            text: !NetworkService.connected ? "[!] NET // OFFLINE"
+                  : rulerBar.limitedLink ? "[!] NET // LIMITED" : "SYS.DIAGNOSTIC"
+            color: !NetworkService.connected || rulerBar.limitedLink ? Theme.warning : Theme.nominal
             font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.7
         }
         Text {

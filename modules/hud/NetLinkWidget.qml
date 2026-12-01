@@ -11,7 +11,8 @@ Item {
     property bool active: true
     property string accentName: ""
     property color accentColor: Theme.signal
-    readonly property bool isAlert: !NetworkService.connected
+    readonly property bool limitedLink: NetworkService.state === "limited"
+    readonly property bool isAlert: !NetworkService.connected || limitedLink
 
     width: 216
     height: col.implicitHeight
@@ -45,17 +46,14 @@ Item {
                 height: 6
                 stripeWidth: 4
                 stripeGap: 4
-                variant: NetworkService.connected ? (NetworkService.state === "limited" ? "warning" : "nominal") : "warning"
-                intensity: NetworkService.connected ? 0.85 : 1.0
+                variant: root.isAlert ? "warning" : "nominal"
+                intensity: root.isAlert ? 1.0 : 0.85
             }
             Item { Layout.fillWidth: true }
             Mono {
-                text: NetworkService.connected
-                    ? ("LINK // " + NetworkService.state.toUpperCase())
-                    : "[!] OFFLINE"
-                color: NetworkService.connected
-                     ? (NetworkService.state === "limited" ? Theme.warning : Theme.nominal)
-                     : Theme.warning
+                text: !NetworkService.connected ? "[!] OFFLINE"
+                      : root.limitedLink ? "[!] LINK // LIMITED" : "LINK // OK"
+                color: root.isAlert ? Theme.warning : Theme.nominal
                 font.pixelSize: Theme.sizeXs
             }
         }

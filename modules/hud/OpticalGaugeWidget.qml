@@ -34,7 +34,7 @@ Item {
     readonly property var batt: UPower.displayDevice
     readonly property real battPct: batt && batt.isPresent
                                   ? Math.max(0, Math.min(1, batt.percentage > 1 ? batt.percentage / 100 : batt.percentage))
-                                  : 1.0
+                                  : -1
     readonly property real heat: Math.max(0, Math.min(1, (Math.max(SystemStats.cpu, SystemStats.mem) - 0.75) / 0.25))
 
     // Log-normalized network activity 0..1 (1 KB/s .. 10 MB/s)
@@ -73,8 +73,9 @@ Item {
             if (n.length > root.maxSamples) n.shift()
             root.netHist = n
 
-            // Advance aperture angle proportional to live activity
-            root.apertureRot = (root.apertureRot + 0.08 + root.combinedLoad * 0.35) % (Math.PI * 2)
+            // Sampling continues when motion is reduced. The aperture stays fixed.
+            if (!Theme.reducedMotion)
+                root.apertureRot = (root.apertureRot + 0.08 + root.combinedLoad * 0.35) % (Math.PI * 2)
 
             vernierCanvas.requestPaint()
             scopeCanvas.requestPaint()
@@ -152,7 +153,7 @@ Item {
 
                         // Band 3: Lower [0.69..0.97] — BAT (left) + NET (right)
                         const b3Top = Math.round(h * 0.69), b3Bot = Math.round(h * 0.97)
-                        drawSegCol(3, b3Top, b3Bot, 4, bat, bat < 0.15 ? Theme.warning : Theme.nominal, 3)
+                        if (bat >= 0) drawSegCol(3, b3Top, b3Bot, 4, bat, bat < 0.15 ? Theme.warning : Theme.nominal, 3)
                         drawSegCol(8, b3Top, b3Bot, 4, net, Theme.nominal, 3)
                     }
                 }
@@ -275,6 +276,12 @@ Item {
                 text: "MEM " + Math.round(SystemStats.mem * 100) + "%"
                 color: Theme.muted
                 font.weight: Font.Medium
+            }
+
+            GaugeMono {
+                visible: root.battPct < 0
+                text: "BAT —"
+                color: Theme.textSecondary
             }
 
             Item { Layout.fillWidth: true }
