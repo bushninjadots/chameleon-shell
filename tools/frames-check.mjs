@@ -9,6 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
+const G = lib("components/Geometry.js", ["keyline"])
 const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
@@ -64,6 +65,13 @@ ok("faster animations settle sooner", W.settleMs("movewindowv2", { enabled: true
 ok("open/close/float/fullscreen settle", ["openwindow", "closewindow", "changefloatingmode", "fullscreen"].every(e => W.settleMs(e, {}) > 0))
 ok("focus change does not hide frames", W.settleMs("activewindowv2", { enabled: true }) === 0)
 ok("animations off: never hide", W.settleMs("workspacev2", { enabled: false, speed: 1 }) === 0)
+// two-tone hairline (inspiration #2, V-07, WF-19): a dark keyline 1px past each side of thin light borders,
+// so they hold on cream wallpapers as well as dark ones; not on coloured or decorative borders
+ok("hairline gets a keyline 1px past each side", G.keyline("hairline", 1, false).width === 3 && G.keyline("hairline", 1, false).alpha > 0.3, G.keyline("hairline", 1, false))
+ok("double-bevel outer line gets one too", G.keyline("double-bevel", 1.5, false).width === 3.5)
+ok("accent/glow/brackets/none: no keyline", ["accent", "glow", "brackets", "none", "stepped", "dashed"].every(m => G.keyline(m, 1, false).width === 0))
+ok("zero-width border: no keyline", G.keyline("hairline", 0, false).width === 0)
+ok("selected (signal) line: no keyline", G.keyline("hairline", 1, true).width === 0)
 // defaults on their own are quiet
 const d = W.modes(defaults, {})
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)

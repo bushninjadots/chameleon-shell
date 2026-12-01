@@ -108,6 +108,16 @@ Item {
             strokeWidth: Math.max(1, root.borderSize) + 3
             PathSvg { path: root.borderMode === "glow" ? root.pathFor(root.borderSize / 2) : "" }
         }
+        // two-tone hairline: dark keyline 1px past each side of a thin light border, under it (G.keyline;
+        // V-07 / WF-19): holds the edge on cream wallpapers, disappears on dark ones
+        ShapePath {
+            readonly property var k: G.keyline(root.borderMode, root.borderSize, root.selected)
+            fillColor: "transparent"
+            strokeColor: k.width > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, k.alpha) : "transparent"
+            strokeWidth: Math.max(0.01, k.width)
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: G.keyline(root.borderMode, root.borderSize, root.selected).width > 0 ? root.pathFor(root.borderSize / 2) : "" }
+        }
         // body
         ShapePath {
             fillColor: root.fillMode === "gradient" ? "transparent" : root.fillColor
