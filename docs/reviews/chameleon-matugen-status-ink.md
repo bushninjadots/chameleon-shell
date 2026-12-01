@@ -27,6 +27,6 @@ After, per seed (nominal / warning / chassisElevated):
    seeds nominal lands on olive-yellow (`c8cc78`) next to an amber warning (`e9c16c`), so "healthy" and "fault" differ mostly
    by lightness. This predates the fix (containers were `474a01` vs `5c4300`). Options: `blend = false` for warning (Theme.qml
    already says warnings are never hue-shifted), or a hue-distance guard in this check.
-2. **Kitty has the same container roles as ANSI green/yellow** (`matugen/kitty.conf` color2/3/10/11), i.e. low-contrast terminal
-   text. Same one-line fix there; left out to keep this change scoped.
+2. **Kitty** (`matugen/kitty.conf` color2/3/10/11, ANSI green/yellow) had the same container roles: 2.03–2.09:1 on the kitty
+   background. Fixed in a second commit with the same foreground roles; the check now also renders kitty.conf (RED 20 → GREEN).
 3. Takes effect at the next Matugen run (wallpaper change); merge decides when.

@@ -2,7 +2,8 @@
 // matugen-ink-check — status ink (accentNominal / accentWarning) stays readable on the chassis
 // (bd chameleon-9tv.2; docs/reviews/chameleon-widgets-audit.md). Renders matugen/chameleon.json with a
 // hook-free temporary Matugen config into a temp dir (no post hooks, no other templates, isolated HOME),
-// for several seed colours, and checks WCAG contrast against chassisElevated and chassisBase.
+// for several seed colours, and checks WCAG contrast against chassisElevated and chassisBase;
+// also kitty.conf ANSI green/yellow against the kitty background.
 // Never touches live colours. Run: node tools/matugen-ink-check.mjs  (exit 1 on failure, 3 if matugen is missing)
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -24,7 +25,7 @@ const dir = mkdtempSync(join(tmpdir(), "cham-matugen-ink-"))
 let fails = 0
 try {
     mkdirSync(join(dir, "home"))
-    const out = join(dir, "chameleon.json"), cfg = join(dir, "config.toml")
+    const out = join(dir, "chameleon.json"), kout = join(dir, "kitty.conf"), cfg = join(dir, "config.toml")
     writeFileSync(cfg, [
         "[config]", "reload_apps = false", "",
         "[config.custom_colors]",
@@ -32,7 +33,10 @@ try {
         'warning = { color = "#FFB800", blend = true }', "",
         "[templates.chameleon]",
         "input_path = " + JSON.stringify(join(root, "matugen/chameleon.json")),
-        "output_path = " + JSON.stringify(out), ""].join("\n"))
+        "output_path = " + JSON.stringify(out), "",
+        "[templates.kitty]",
+        "input_path = " + JSON.stringify(join(root, "matugen/kitty.conf")),
+        "output_path = " + JSON.stringify(kout), ""].join("\n"))
     for (const seed of seeds) {
         const r = spawnSync("matugen", ["-c", cfg, "-m", "dark", "-q", "color", "hex", seed],
             { env: { ...process.env, HOME: join(dir, "home"), XDG_CONFIG_HOME: join(dir, "home/.config"), XDG_CACHE_HOME: join(dir, "home/.cache") }, encoding: "utf8" })
@@ -41,6 +45,13 @@ try {
         for (const ink of ["accentNominal", "accentWarning"]) for (const bg of ["chassisElevated", "chassisBase"]) {
             const v = ratio(t[ink], t[bg])
             if (v < MIN) { fails++; console.log("FAIL " + seed + " " + ink + " " + t[ink] + " on " + bg + " " + t[bg] + ": " + v.toFixed(2) + ":1") }
+        }
+        // kitty: ANSI green/yellow (and bright) are terminal text on the kitty background
+        const k = {}
+        for (const line of readFileSync(kout, "utf8").split("\n")) { const m = line.match(/^(\w+)\s+(#[0-9a-fA-F]{6})/); if (m) k[m[1]] = m[2] }
+        for (const c of ["color2", "color3", "color10", "color11"]) {
+            const v = ratio(k[c], k.background)
+            if (v < MIN) { fails++; console.log("FAIL " + seed + " kitty " + c + " " + k[c] + " on " + k.background + ": " + v.toFixed(2) + ":1") }
         }
     }
 } finally { rmSync(dir, { recursive: true, force: true }) }
