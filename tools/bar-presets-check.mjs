@@ -55,6 +55,9 @@ ok(missingIcons.length === 0, "LineIcon defines all 11 icons", missingIcons)
 const containerSrc = readFileSync(join(root, "components", "AdaptiveContainer.qml"), "utf8")
 ok(/chassisProfile\s*===\s*"island"\s*\?\s*Math\.min\(14,\s*radius\)/.test(containerSrc), "AdaptiveContainer island clamp relaxed to 14")
 
+const layoutStateSrc = readFileSync(join(root, "services", "state", "LayoutState.qml"), "utf8")
+ok(/\bmoduleOverrides:\s*\{\}/.test(layoutStateSrc), "LayoutState defaults keep moduleOverrides empty")
+
 // 3. Offscreen Quickshell smoke test mounting LineIcon + all upgraded bar modules
 const dir = mkdtempSync(join(tmpdir(), "bar-presets-smoke-"))
 try {
