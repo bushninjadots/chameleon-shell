@@ -20,7 +20,7 @@ ColumnLayout {
         id: bezelCard
         title: "Screen frame"
         description: "The bezel surrounds the desktop. Gap to Windows sets its minimum clearance; focus and corner geometry can require more."
-        badge: (bezelCard.bz.mode || "off").toUpperCase()
+        badge: !bezelCard.housed ? "OFF" : ({ hairline: "THIN", solid: "MEDIUM", cockpit: "THICK" })[bezelCard.bz.mode] || "ON"
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
         readonly property bool housed: ShellState.bezelWidth > 0
         // corner style is derived from which size is non-zero; setCorner always zeroes the other one
@@ -45,15 +45,16 @@ ColumnLayout {
             ShellState.set("geometry", "bezel.innerRadius", style === "round" ? s : 0)
         }
 
-        CustomizerLabel { text: "HOUSING"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        // the frame is a plain plate + rim now, so the only visible difference is its width: pick it directly
+        // (stored as the old mode names so presets and saved state keep working)
+        CustomizerLabel { text: "FRAME"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "HAIRLINE" }, { v: "solid", t: "SOLID" }, { v: "cockpit", t: "COCKPIT" } ]
+            options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "THIN 6" }, { v: "solid", t: "MEDIUM 12" }, { v: "cockpit", t: "THICK 18" } ]
             current: bezelCard.housed ? bezelCard.bz.mode : "off"
             onChose: v => {
-                const seed = !(Number(bezelCard.bz.width) > 0)   // keep a tuned width across modes
                 ShellState.set("geometry", "bezel.mode", v)
                 ShellState.set("geometry", "bezel.enabled", v !== "off")
-                if (seed && v !== "off") ShellState.set("geometry", "bezel.width", v === "hairline" ? 8 : v === "solid" ? 12 : 18)
+                if (v !== "off") ShellState.set("geometry", "bezel.width", v === "hairline" ? 6 : v === "solid" ? 12 : 18)
             }
         }
         FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
