@@ -67,5 +67,15 @@ ok("Hyprland active border picker doesn't offer WARN", !/v: "warning"/.test(src(
 ok("stepped border draws no hazard stripes", !/HazardBar\s*\{[^}]*borderMode === "stepped"/.test(src("components/AdaptiveContainer.qml")))
 ok("double-bevel corner ticks follow the line colour", !/double-bevel" && root.borderSize > 0 && root.effSkew === 0 \? root.resolvedAccent/.test(src("components/AdaptiveContainer.qml")))
 
+// FR-04: every glass panel/popup layer is blurred by Hyprland (full-screen click-through layers are not)
+const hyprSrc = src("services/Hypr.qml")
+const luaRule = (hyprSrc.match(/namespace = \\"(\^chameleon-[^"\\]+)\\"/) || [])[1] || ""
+const keyRule = (hyprSrc.match(/keyword layerrule blur, (\^\(chameleon-[^ ]+\)\$)/) || [])[1] || ""
+for (const ns of ["bar", "bottom-bar", "cfg", "edit", "inspector", "toast", "toasts", "launcher", "notifications", "deck", "osd", "power", "privacy", "setups", "capture", "wallpaper"]) {
+    ok("blur rule (lua) covers chameleon-" + ns, new RegExp(luaRule).test("chameleon-" + ns), luaRule)
+    ok("blur rule (classic) covers chameleon-" + ns, new RegExp(keyRule).test("chameleon-" + ns), keyRule)
+}
+for (const ns of ["bezel", "decals", "focus", "hudframes"]) ok("no blur on full-screen layer chameleon-" + ns, !new RegExp(luaRule).test("chameleon-" + ns))
+
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

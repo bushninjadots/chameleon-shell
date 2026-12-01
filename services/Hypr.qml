@@ -70,9 +70,9 @@ Singleton {
     }
     function ensureLayerRules() {
         if (lua) {
-            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toast)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
+            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
         } else {
-            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toast))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
+            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
         }
         rules.running = true
     }
