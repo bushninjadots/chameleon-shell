@@ -1,0 +1,45 @@
+.pragma library
+// MotionText — pure rules for the round-2 motion ideas (docs/reviews/chameleon-inspiration-brief.md R1, R3, R5).
+// Checked by tools/motion-check.mjs. Durations here are design values; QML passes them through Theme.animMs().
+
+var GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+var KEEP = " /.:[]!-_|·%×"          // separators keep their place so the label's shape reads while it decodes
+
+// R1: per-character stagger, capped so a long label still settles inside ~420 ms
+function _stagger(n) { return n > 0 ? Math.min(28, 340 / n) : 0 }
+function decodeDurationMs(text) {
+    var n = String(text || "").length
+    return n ? Math.round(n * _stagger(n) + 80) : 0
+}
+// the label at time t: characters before the resolve front are final, the rest show random glyphs (rnd() in [0,1))
+function decodeFrame(text, t, rnd) {
+    var s = String(text || ""), n = s.length, st = _stagger(n), out = ""
+    for (var i = 0; i < n; i++) {
+        var c = s.charAt(i)
+        if (KEEP.indexOf(c) !== -1 || t >= (i + 1) * st + 80 * (i + 1) / n) out += c
+        else out += GLYPHS.charAt(Math.floor(rnd() * GLYPHS.length) % GLYPHS.length)
+    }
+    return out
+}
+
+// R3: a highlight travelling from [fromL, fromR] to [toL, toR]: the edge in the travel direction leads, the other trails,
+// so the line stretches toward its target and contracts as it lands
+function snapEdges(fromL, fromR, toL, toR, base) {
+    if (fromL === toL && fromR === toR) return { leftMs: 0, rightMs: 0 }
+    var lead = Math.round(base * 0.6)
+    return toL > fromL ? { leftMs: base, rightMs: lead } : { leftMs: lead, rightMs: base }
+}
+
+// R5: what a finished connect attempt means for its row
+// (nmcli exited 0 = connected; the active flag arrives later with the next status poll)
+function connectResult(wasBusy, nowBusy, error) {
+    if (!wasBusy || nowBusy) return ""
+    return error ? "fail" : "ok"
+}
+// the row's status chip; result lingers briefly (QML clears it), rest shows LINKED / signal %
+function wifiStatus(s) {
+    if (s.busy) return { text: "[··]", role: "signal" }
+    if (s.result === "ok") return { text: "OK", role: "nominal" }
+    if (s.result === "fail") return { text: "[!] FAIL", role: "warning" }
+    return s.active ? { text: "LINKED", role: "nominal" } : { text: s.signal + "%", role: "secondary" }
+}
