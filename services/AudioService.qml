@@ -102,6 +102,12 @@ Singleton {
         node.audio.muted = !node.audio.muted
     }
 
+    function _clearSpectrum() {
+        if (root.spectrum && root.spectrum.length === root.spectrumBins
+                && !root.spectrum.some(v => v !== 0)) return
+        root.spectrum = new Array(root.spectrumBins).fill(0)
+    }
+
     // Track all PipeWire nodes (default sink + all sinks + all streams) so audio properties bind live
     PwObjectTracker {
         objects: {
@@ -116,9 +122,7 @@ Singleton {
     onSpectrumActiveChanged: {
         cavaRetries = 0; cavaRetry.stop()
         cavaProc.running = spectrumActive
-        if (!spectrumActive) {
-            root.spectrum = new Array(root.spectrumBins).fill(0)
-        }
+        if (!spectrumActive) root._clearSpectrum()
     }
 
     // raw ASCII cava stream (spectrumBins bars); runs while spectrumUsers > 0
@@ -126,11 +130,10 @@ Singleton {
     Process {
         id: cavaProc
         running: false                       // driven by onSpectrumActiveChanged + cavaRetry (no binding to break)
-        // crash or missing binary while wanted → backoff retry (3s, 6s, 12s…, cap 5); intentional stops clear spectrumActive first
-        onRunningChanged: if (!running && root.spectrumActive && root.cavaRetries < 5) cavaRetry.start()
         command: [Quickshell.shellDir + "/tools/pdeath-exec.sh", "cava", "-p", Quickshell.shellDir + "/tools/cava-raw.conf"]   // keep bars = spectrumBins
         stdout: SplitParser {
             onRead: (line) => {
+                if (!root.spectrumActive || !cavaProc.running) return
                 const raw = line.trim()
                 if (!raw) return
                 root.cavaRetries = 0
@@ -142,6 +145,12 @@ Singleton {
                 }
                 root.spectrum = bins
             }
+        }
+        // crash or missing binary while wanted → clear stale frames + backoff retry (3s, 6s, 12s…, cap 5); intentional stops clear spectrumActive first
+        onRunningChanged: {
+            if (running) return
+            root._clearSpectrum()
+            if (root.spectrumActive && root.cavaRetries < 5) cavaRetry.start()
         }
     }
 
