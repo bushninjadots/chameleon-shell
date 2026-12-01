@@ -49,7 +49,7 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "HUD readability"
+        title: "Panel readability"
         advanced: true
         description: "Auto adapts ink to the wallpaper. Scrim adds a contrast layer; Dark Ink and Light Ink force the text tone."
         badge: "BG LUMA " + Math.round(WallpaperService.bgLuminance * 100) + "%"

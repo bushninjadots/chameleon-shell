@@ -4,27 +4,7 @@ QtObject {
     id: root
 
     readonly property var defaultHud: ({
-        multiWindow: false,           // frame every window on the workspace, not just the focused one
         pet: { enabled: false }       // desk pet (modules/DeskPet.qml), off by default
-    })
-
-    readonly property var defaultDecals: ({
-        showGrid: true,
-        showCrosshairs: true,
-        showTopLeft: true,
-        showTopRight: true,
-        showBottomLeft: true,
-        showBottomRight: true,
-        showRuler: true,
-        stampStyle: "code128",         // code128 | datamatrix | serial-tag | reticle | custom-text
-        customLabel: "CHAMELEON // 01",
-        scale: 1.0,
-        offsets: {
-            topLeft: { dx: 0, dy: 0 },
-            topRight: { dx: 0, dy: 0 },
-            bottomLeft: { dx: 0, dy: 0 },
-            bottomRight: { dx: 0, dy: 0 }
-        }
     })
 
     readonly property var defaultHypr: ({
@@ -68,6 +48,5 @@ QtObject {
     })
 
     property var hud: defaultHud
-    property var decals: defaultDecals
     property var hypr: defaultHypr
 }

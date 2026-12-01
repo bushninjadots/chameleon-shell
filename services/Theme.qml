@@ -56,7 +56,7 @@ Singleton {
     readonly property color glassSheenMid: Qt.rgba(1, 1, 1, 0.025)
     readonly property color glassSheenEdge: Qt.rgba(1, 1, 1, 0)
 
-    // named token resolver for per-widget & per-module overrides
+    // named token resolver for per-panel & per-module overrides
     function namedColor(name, fallback) {
         if (!name || name === "inherit" || name === "auto") return fallback
         if (name === "signal") return signal
@@ -74,9 +74,9 @@ Singleton {
         return fallback
     }
 
-    // Background-adaptive HUD readability tokens ("auto" | "scrim" | "dark" | "light")
+    // Background-adaptive panel readability tokens ("auto" | "scrim" | "dark" | "light")
     //   auto:  adds a dark translucent scrim automatically on bright wallpapers (bgLuma > 0.28)
-    //   scrim: always backs edge HUD/decals/transparent frames with a dark scrim
+    //   scrim: always backs panels/transparent frames with a dark scrim
     //   dark:  dark ink (Theme.base) directly on bright wallpapers (no scrim)
     //   light: light ink (Theme.text) directly on dark wallpapers (no scrim)
     readonly property string hudContrast: (ShellState.theme || {}).hudContrast || "auto"

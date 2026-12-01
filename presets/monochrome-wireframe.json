@@ -81,7 +81,6 @@
         ],
         "right": [
           "net",
-          "barcode",
           "volume",
           "settings"
         ],
@@ -93,8 +92,5 @@
         "workspaceStyle": "inverted"
       }
     }
-  },
-  "hud": {
-    "multiWindow": true
   }
 }

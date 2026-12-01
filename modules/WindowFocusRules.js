@@ -2,13 +2,13 @@
 // WindowFocusRules — what WindowFocusOverlay draws (docs/reviews/chameleon-frames-audit.md WF-01, RW-2, RW-3).
 // Pure, checked by tools/frames-check.mjs.
 
-// geometry = ShellState.geometry, hud = ShellState.hud
-function modes(geometry, hud) {
+// geometry = ShellState.geometry
+function modes(geometry) {
     var fc = (geometry && geometry.frame) || {}, wf = (geometry && geometry.windowFocus) || {}
     var leg = wf.mode || "hairline"
     var active = fc.activeFrameMode || (leg === "clamps" ? "brackets" : leg)
-    // one switch for unfocused windows: the frame block's own mode; legacy multiWindow only when the block has none
-    var unfocused = fc.unfocusedFrameMode !== undefined ? fc.unfocusedFrameMode : ((hud && hud.multiWindow === true) ? "ticks" : "none")
+    // one switch for unfocused windows: the frame block's own mode
+    var unfocused = fc.unfocusedFrameMode !== undefined ? fc.unfocusedFrameMode : "none"
     return {
         active: active,
         unfocused: unfocused,

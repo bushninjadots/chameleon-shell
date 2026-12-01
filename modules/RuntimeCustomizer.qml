@@ -27,7 +27,7 @@ Scope {
         const scope = ShellState.sourceOf(barId, "", key) === "bar" ? "bars." + barId : "global"
         ShellState.set("geometry", scope + "." + key, v)
     }
-    readonly property var resetDomains: ["theme", "geometry", "layout", "hud", "decals", "hypr"]
+    readonly property var resetDomains: ["theme", "geometry", "layout", "hud", "hypr"]
     function previewPreset(name, label) { risky("Apply " + label + " preset", () => ShellState.applyPreset(name)) }
     function bar() { return ShellState.bar(barId) }
     function setBar(key, v) { ShellState.set("layout", "bars." + barId + "." + key, v) }
@@ -117,7 +117,7 @@ Scope {
     readonly property string activeTab: {
         const t = Ui.settingsTab || "home"
         if (t === "modules" || t === "bar") return "bar"
-        if (t === "geometry" || t === "theme" || t === "look" || t === "decals") return "look"
+        if (t === "geometry" || t === "theme" || t === "look") return "look"
         if (t === "hyprland" || t === "hypr" || t === "windows") return "hypr"
         if (t === "hud" || t === "frames") return "frames"
         return "home"

@@ -27,7 +27,7 @@ const intent = {
 const quiet = new Set(["brutalist", "concept-clean", "concept-telemetry", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
     const name = f.replace(/\.json$/, ""), p = JSON.parse(readFileSync(root + "presets/" + f, "utf8"))
-    const g = H.merge(defaults, p.geometry || {}), m = W.modes(g, p.hud || {})
+    const g = H.merge(defaults, p.geometry || {}), m = W.modes(g)
     const want = intent[name]
     ok(name + ": known preset", !!want)
     if (!want) continue
@@ -91,11 +91,11 @@ ok("dashed / glow / accent pass through", ["dashed", "glow", "accent"].every(b =
 ok("stepped never dents a panel", G.panelBorder("stepped") === "hairline")
 ok("none / unknown -> hairline", G.panelBorder("none") === "hairline" && G.panelBorder(undefined) === "hairline")
 // defaults on their own are quiet
-const d = W.modes(defaults, {})
+const d = W.modes(defaults)
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)
-ok("unfocused frames follow one switch (multiWindow alone no longer adds ticks)", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "none" } }), { multiWindow: true }).showUnfocused === false)
-ok("unfocused ticks when asked", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "ticks" } }), {}).showUnfocused === true)
-ok("legacy clamps still maps to brackets when no frame mode is set", W.modes({ windowFocus: { mode: "clamps" }, frame: {} }, {}).active === "brackets")
+ok("unfocused frames follow the frame block only", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "none" } })).showUnfocused === false)
+ok("unfocused ticks when asked", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "ticks" } })).showUnfocused === true)
+ok("legacy clamps still maps to brackets when no frame mode is set", W.modes({ windowFocus: { mode: "clamps" }, frame: {} }).active === "brackets")
 // fullscreen vs maximized (Hyprland 0.57 clients[].fullscreen: 1 maximized, 2 fullscreen)
 const cl = fs => [{ workspace: { id: 1 }, fullscreen: fs }, { workspace: { id: 1 }, fullscreen: 0 }]
 ok("maximized keeps frames", W.hidesFrames(cl(1), 1) === false)
@@ -196,6 +196,18 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("presets no longer set decals", presets.every(p => !/"decals"/.test(src("presets/" + p + ".json"))))
 }
 
+// no stamps: the barcode module, stamp renderer, decals slice and preset entries are gone
+{
+    let gone = true
+    for (const f of ["components/BarcodeStamp.qml", "modules/bar/BarcodeModule.qml"]) { try { src(f); gone = false } catch (e) {} }
+    ok("stamp renderer and barcode module deleted", gone)
+    ok("catalog and defaults carry no barcode", !/barcode/i.test(src("modules/bar/ModuleCatalog.js") + src("services/state/LayoutState.qml")))
+    ok("ShellState has no decals slice", !/defaultDecals|decalsFile|alias decals/.test(src("services/ShellState.qml")))
+    ok("SYS.CFG offers no Stamps card", !/title: "Stamps"|stampStyle|customLabel/.test(src("modules/customizer/DecalsFxCard.qml")))
+    const all = readdirSync(root + "presets").filter(f => f.endsWith(".json"))
+    ok("presets carry no barcode", all.every(f => !/"barcode"/.test(src("presets/" + f))))
+}
+
 // grouped windows: with the overlay drawing the focus ring, Hyprland's group border goes transparent too (one ring)
 {
     const hy = src("services/Hypr.qml")
@@ -242,6 +254,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("defaults carry no HUD frames or hud layout", !/sys_diag|hudLayout/.test(src("services/state/HudState.qml") + src("services/state/GeometryState.qml")))
     const presets = ["brutalist", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
     ok("presets set no HUD mode, layout or widget frames", presets.every(p => { const j = JSON.parse(src("presets/" + p + ".json")); return !((j.geometry || {}).global || {}).hud && !(j.geometry || {}).hudLayout && !((j.hud || {}).frames) }))
+    ok("presets carry no hud block", readdirSync(root + "presets").filter(f => f.endsWith(".json")).every(f => !("hud" in JSON.parse(src("presets/" + f)))))
 }
 
 // no coordinate readouts (W×H / XP / Y numbers) on window frames, panels or the ruler

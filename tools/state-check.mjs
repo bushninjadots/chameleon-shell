@@ -39,17 +39,17 @@ const layout = {
             center: null,
             right: ["settings", "volume"],
             notches: [null, { modules: ["expander"] }],
-            unused: ["settings", "barcode", "expander", "volume"]
+            unused: ["settings", "herdr", "expander", "volume"]
         }
     }
 };
 eq(H.normalizeLayout(layout), true);
-eq(layout.bars.top.unused, ["barcode"]);
+eq(layout.bars.top.unused, ["herdr"]);
 
 // retired media is stripped from sections, bays and overrides
 const mediaLayout = {
-    bars: { top: { left: ["media", "clock"], right: ["media"], notches: [{ modules: ["media", "expander"] }] } },
-    moduleOverrides: { "top.left.media": { a: 1 }, "top.right.clock": { modules: ["media"] } }
+    bars: { top: { left: ["media", "barcode", "clock"], right: ["media", "barcode"], notches: [{ modules: ["media", "barcode", "expander"] }] } },
+    moduleOverrides: { "top.left.media": { a: 1 }, "top.left.barcode": { a: 2 }, "top.right.clock": { modules: ["media", "barcode"] } }
 };
 eq(H.normalizeLayout(mediaLayout), true);
 eq(mediaLayout.bars.top.left, ["clock"]);

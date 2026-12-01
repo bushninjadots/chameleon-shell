@@ -34,9 +34,9 @@ function mergePresetTheme(defaults, preset, current) {
     return theme
 }
 
-// Retired bar modules: Media, and the telemetry readouts (CPU/MEM meters, CPU/MEM chip, SYS.STATUS; removed
-// 2026-12-01). Old presets, saved layouts and copied setups drop them silently instead of showing [!] tags.
-const RETIRED_MODULES = ["media", "cpumeter", "memmeter", "cpumem", "sysstatus"]
+// Retired bar modules: Media, the barcode stamp, and the telemetry readouts (CPU/MEM meters, CPU/MEM chip,
+// SYS.STATUS; removed 2026-12-01). Old presets, saved layouts and copied setups drop them silently.
+const RETIRED_MODULES = ["media", "cpumeter", "memmeter", "cpumem", "sysstatus", "barcode"]
 function stripRetiredMedia(layout) {
     let changed = false
     if (!layout || typeof layout !== "object") return false

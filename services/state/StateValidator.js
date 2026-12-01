@@ -4,7 +4,7 @@
 // `undefined` (and `null`, setModuleMany's delete marker) always passes: unset / resetModule, so module → bar → global inheritance falls back.
 // Renderer clamps (components/Geometry.js) stay as a second layer; this layer keeps bad values out of state/*.json.
 
-var files = ["layout", "geometry", "theme", "hud", "hypr", "decals"]
+var files = ["layout", "geometry", "theme", "hud", "hypr"]
 
 // numeric keys: [min, max] inclusive; NaN / Infinity / non-numbers are rejected
 var ranges = {

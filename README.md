@@ -11,14 +11,14 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **Media & Telemetry drawer** (`TacticalIsland`): MPRIS playback, 16-bin `cava` audio spectrum, PipeWire volume & display brightness sliders, Wi-Fi/BT/DND/Cockpit toggles, and live TX/RX, CPU temp, and battery readouts.
 - **Live Customizer** (`SYS.CFG`) & **Live Bar Editor**: real-time theme/HSL shifts, geometry morphing, Hyprland gaps/rounding, and drag/module inspection with 10s safety auto-revert.
 - **Looks**: fills `solid · glass · gradient · tinted · none`, borders `hairline · double-bevel · brackets · accent · glow · dashed · none`, corners `square · soft · pill · chamfer · filleted`, optional real Hyprland blur.
-- **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate + W×H / XP·Y on the focused window, optional hairline frames with corner ticks on every other window.
+- **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate on the focused window, optional hairline frames with corner ticks on every other window.
 - **No desktop HUD** (removed 2026-12-01): the desktop decals, the five HUD widget cards and the MAX-HUD edge rails are gone; panels keep their framed look.
 - **Drawers**: connections (Wi-Fi scan/connect, Bluetooth, VPN — click NET) and audio mixer (per-app streams, output device — click VOL; right-click mutes).
 - **Wallpaper switcher** (`WallpaperSwitcher` + `WallpaperService`, Super+W): bottom slanted filmstrip over `~/Pictures/Wallpapers` — mouse wheel / touchpad or `h`/`l`, `⏎` apply, sort **NAME · NEWEST · COLOR** (`1`/`2`/`3`; colour = dominant hue from a cached background index, `tools/wall-index.sh`), **RANDOM** (`r` jump, `Shift+R` apply), 5-colour swatch ticks, vernier scrub ruler; applies with `awww` and a preset-aware `matugen` scheme.
 - **Hyprland persistence**: SYS.CFG → Hyprland writes `~/.config/hypr/chameleon-runtime.lua` (load it last from `hyprland.lua` with `pcall(dofile, …)`).
-- **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; HUD.04 is a vernier telemetry scale ported from its shaders. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
-- **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → Decals → 03b) drives the bar module, the clock drawer and the HUD.03 card. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
-- **9 presets**: Minimal Islands, Whisper Minimal, Rounded Islands, Glass Pills, Cyber Cockpit, Tactical Cockpit, Brutalist, HUD Max, Monochrome Wireframe.
+- **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; its vernier telemetry scale informs the bar ruler. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
+- **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → LOOK → Visualiser) drives the bar module and the clock drawer. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
+- **9 presets**: Minimal Islands, Whisper Minimal, Rounded Islands, Glass Pills, Cyber Cockpit, Tactical Cockpit, Brutalist, Dense Max, Monochrome Wireframe.
 
 ## Requirements
 
@@ -49,10 +49,9 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset tactical-cockpit
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset monochrome-wireframe
 
-# Short preset names, wallpaper switcher, HUD cards, persistent Hyprland option
+# Short preset names, wallpaper switcher, persistent Hyprland option
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cockpit      # whisper | islands | cockpit | monochrome
 qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
-qs ipc -p ~/.config/quickshell/chameleon call chameleon hud all on          # <frame-id|all|multi|max> <on|off>
 qs ipc -p ~/.config/quickshell/chameleon call chameleon hypr general:gaps_in 4
 
 # Toggle customizer, edit mode, or media drawer
@@ -68,9 +67,9 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe
 ## Structure
 
 - `shell.qml` — Entry point and IPC handlers
-- `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`)
-- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `DecalLayer`, `HudFramesLayer` (incl. the MAX HUD rails), `Launcher`, `NotificationsDrawer`
-  - sub-folders hold each host's parts: `bar/`, `hud/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`, `decals/`
+- `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`)
+- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `Launcher`, `NotificationsDrawer`
+  - sub-folders hold each host's parts: `bar/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`
 - `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
 - `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts

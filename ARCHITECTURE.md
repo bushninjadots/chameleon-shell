@@ -28,7 +28,7 @@
    - `pragma Singleton` state stores, hardware bridges, and compositor IPC only. **Never** import UI components (`qs.modules`, `QtQuick.Controls`).
    - State schemas live in `services/state/*.qml` and are composed solely through `services/ShellState.qml`.
 2. **`components/` (`≤ 250 lines` per QML file; pure `.mjs` math/renderers `≤ 480 lines`):**
-   - Reusable, stateless visual primitives (`AdaptiveContainer`, `HudFrame`, `ParametricSlider`, `HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `BarcodeStamp`, `SpectrumVis`).
+   - Reusable, stateless visual primitives (`AdaptiveContainer`, `HudFrame`, `ParametricSlider`, `HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`, `SpectrumVis`).
    - Must read colors/typography exclusively from `Theme` (`qs.services`).
 3. **`modules/` (`≤ 350 lines` per file; complex multi-layer hosts `≤ 720 lines`):**
    - Top-level Wayland `PanelWindow` overlays, bars, drawers, and sub-directories (`modules/bar/`, `modules/customizer/`, `modules/editor/`, `modules/notif/`, `modules/launcher/`, `modules/connections/`, `modules/mixer/`, `modules/decals/`).

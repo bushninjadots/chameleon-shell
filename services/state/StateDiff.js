@@ -5,7 +5,7 @@
 
 function defaultsFor(shell) {
     return { theme: shell.defaultTheme, geometry: shell.defaultGeometry, layout: shell.defaultLayout,
-             hud: shell.defaultHud, decals: shell.defaultDecals, hypr: shell.defaultHypr }
+             hud: shell.defaultHud, hypr: shell.defaultHypr }
 }
 
 function count(a, b) {

@@ -30,14 +30,12 @@ Singleton {
     readonly property var defaultGeometry: geometrySlice.defaults
     readonly property var defaultLayout:   layoutSlice.defaults
     readonly property var defaultHud:      hudSlice.defaultHud
-    readonly property var defaultDecals:   hudSlice.defaultDecals
     readonly property var defaultHypr:     hudSlice.defaultHypr
 
     property alias theme:    themeSlice.data
     property alias geometry: geometrySlice.data
     property alias layout:   layoutSlice.data
     property alias hud:      hudSlice.hud
-    property alias decals:   hudSlice.decals
     property alias hypr:     hudSlice.hypr
 
     property bool loaded: false
@@ -285,7 +283,6 @@ Singleton {
         if (p.layout) { const next = root.merge(root.defaultLayout, p.layout); H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout") }
         if (p.theme) { root.theme = H.mergePresetTheme(root.defaultTheme, p.theme, root.theme); root.scheduleSave("theme") }
         if (p.hud) { root.hud = root.merge(root.defaultHud, p.hud); root.scheduleSave("hud") }
-        if (p.decals) { root.decals = root.merge(root.defaultDecals, p.decals); root.scheduleSave("decals") }
     }
     // ── factory-default comparison (helpers live in state/StateDiff.js) ───────────────────────────
     function diffCount(file) { const d = SD.defaultsFor(root)[file]; return d === undefined ? 0 : SD.count(root[file], d) }
@@ -300,8 +297,8 @@ Singleton {
     }
 
     function resetSafe() {
-        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; hypr = defaultHypr
-        for (const k of ["hud", "decals", "hypr", "theme", "geometry", "layout"]) scheduleSave(k)
+        theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; hypr = defaultHypr
+        for (const k of ["hud", "hypr", "theme", "geometry", "layout"]) scheduleSave(k)
     }
 
     // ── internals ───────────────────────────────────────────────────────────────────────────────────
@@ -317,7 +314,7 @@ Singleton {
         id: saveTimer
         interval: root.saveDebounceMs
         onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, hypr: hyprFile }
+            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile }
             root.writing = true
             for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(Object.assign({ version: root.schemaVersion }, root[f]), null, 2) + "\n")
             root.dirty = ({})
@@ -336,8 +333,6 @@ Singleton {
     StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
     StateFile { id: geometryFile; name: "geometry"; onLoaded: { const g = root.parse(this, root.defaultGeometry); if (H.stripRetiredGeometry(g)) root.scheduleSave("geometry"); root.geometry = g; root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
-    StateFile { id: decalsFile;   name: "decals";   onLoaded: root.decals = root.parse(this, root.defaultDecals);     onLoadFailed: root.decals = root.defaultDecals }
-    // state/radial.json (retired radial hub) is no longer read; a leftover file is simply ignored
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 

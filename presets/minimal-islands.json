@@ -63,8 +63,5 @@
     },
     "moduleOverrides": {}
   },
-  "theme": {},
-  "hud": {
-    "multiWindow": false
-  }
+  "theme": {}
 }

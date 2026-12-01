@@ -5,7 +5,7 @@ import "Geometry.js" as G
 
 // HudFrame — the universal wrapper for floating HUD cards, drawers and panels.
 // Reads the unified ShellState.geometry.frame contract (linkFrameGeometry, frameChamfer, frameRadius,
-// frameStrokeWidth, bracketLength, showFrameTab, frameTabStyle) while honoring per-widget overrides.
+// frameStrokeWidth, bracketLength, showFrameTab, frameTabStyle) while honoring per-panel overrides.
 Item {
     id: root
     readonly property var fc: (ShellState.geometry && ShellState.geometry.frame) || {}

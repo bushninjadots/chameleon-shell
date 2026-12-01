@@ -185,7 +185,7 @@ ColumnLayout {
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "ticks", t: "CORNER TICKS" } ]
             current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "ticks"
-            onChose: v => { ShellState.set("geometry", "frame.unfocusedFrameMode", v); ShellState.set("hud", "multiWindow", v !== "none") }
+            onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
         }
         CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {

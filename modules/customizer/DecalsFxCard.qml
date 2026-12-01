@@ -40,34 +40,6 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Stamps"
-        advanced: true
-        description: "Style and label of the barcode stamp module and panel stamps."
-        badge: ((ShellState.decals || {}).stampStyle || "code128").toUpperCase()
-        open: false
-        CustomizerPicker {
-            options: [ { v: "code128", t: "BARCODE" }, { v: "datamatrix", t: "MATRIX" }, { v: "serial-tag", t: "SERIAL" }, { v: "reticle", t: "RETICLE" }, { v: "custom-text", t: "TEXT" } ]
-            current: (ShellState.decals || {}).stampStyle || "code128"
-            onChose: v => ShellState.set("decals", "stampStyle", v)
-        }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 6
-            CustomizerLabel { text: "LABEL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            Rectangle {
-                Layout.fillWidth: true; implicitHeight: 20
-                color: Theme.base; border.width: 1; border.color: stampInput.activeFocus ? Theme.signal : Theme.hairline
-                TextInput {
-                    id: stampInput; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
-                    text: (ShellState.decals || {}).customLabel || ""
-                    color: Theme.text; selectionColor: Theme.signal; clip: true
-                    font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
-                    onTextEdited: ShellState.set("decals", "customLabel", text)
-                }
-            }
-        }
-    }
-
-    CustomizerCard {
         title: "Visualiser"
         description: "Select a spectrum style and colour. Enable the visualiser below to put it on the top bar."
         badge: (root.tab.ctx.g("visStyle") || "strands").toUpperCase()

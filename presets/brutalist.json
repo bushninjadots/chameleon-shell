@@ -68,8 +68,5 @@
       }
     }
   },
-  "theme": {},
-  "hud": {
-    "multiWindow": false
-  }
+  "theme": {}
 }

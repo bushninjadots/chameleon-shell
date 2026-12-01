@@ -5,7 +5,7 @@
 
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
-    audiometer: "AUDIO METER", barcode: "BARCODE", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
+    audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
     tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER"
 }
 var sections = ["left", "center", "right"]
@@ -16,7 +16,7 @@ var barIds = ["top", "bottom", "left", "right"]
 var registry = {
     workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
     volume: "bar/VolumeModule.qml", settings: "bar/SettingsModule.qml",
-    audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
+    audiometer: "bar/AudioMeterModule.qml",
     visualizer: "bar/VisualizerModule.qml", notifications: "bar/NotificationsModule.qml",
     tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml", herdr: "bar/HerdrModule.qml",
     updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",

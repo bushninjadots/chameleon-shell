@@ -136,7 +136,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Window effects"
-        description: "Inner gaps separate tiled windows. The bezel or docked HUD manages outer gaps when active. Blur, dimming, and speed controls follow their corresponding toggles."
+        description: "Inner gaps separate tiled windows. The bezel manages outer gaps when active. Blur, dimming, and speed controls follow their corresponding toggles."
         badge: (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
 
         RowLayout {

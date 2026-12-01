@@ -83,8 +83,5 @@
         "density": "compact"
       }
     }
-  },
-  "hud": {
-    "multiWindow": true
   }
 }

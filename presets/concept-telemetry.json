@@ -71,9 +71,7 @@
         "exclusiveZone": true,
         "left": [],
         "center": [],
-        "right": [
-          "barcode"
-        ]
+        "right": []
       }
     },
     "moduleOverrides": {}

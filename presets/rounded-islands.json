@@ -67,8 +67,5 @@
         "density": "full"
       }
     }
-  },
-  "hud": {
-    "multiWindow": false
   }
 }

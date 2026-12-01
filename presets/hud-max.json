@@ -1,5 +1,5 @@
 {
-  "name": "HUD Max",
+  "name": "Dense Max",
   "geometry": {
     "global": {
       "fill": "gradient",
@@ -71,7 +71,6 @@
         ],
         "right": [
           "net",
-          "barcode",
           "volume",
           "settings"
         ],
@@ -95,8 +94,5 @@
     },
     "moduleOverrides": {}
   },
-  "theme": {},
-  "hud": {
-    "multiWindow": true
-  }
+  "theme": {}
 }

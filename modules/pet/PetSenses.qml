@@ -28,8 +28,8 @@ Item {
     visible: true
     opacity: 0                              // paints its sample canvas, never shows it
 
-    // HUD cards that sit on the floor, in floor x (desktop decals are gone, so no decal card)
-    function keepOuts() { return [] }      // nothing sits on the floor any more (the HUD widgets are gone)
+    // nothing sits on the floor any more
+    function keepOuts() { return [] }
     // the window over floor x on the focused workspace, in global px (null: bare floor)
     function coveredAt(x) {
         if (!root.scr || !root.holdingWindows) return null

@@ -130,11 +130,6 @@ ShellRoot {
             Hypr.setOptions(options); Hypr.persist(options)
             return "OK"
         }
-        // hud multi <on|off> — frame every window on the workspace (the HUD widgets and MAX-HUD rails are gone)
-        function hud(what: string, state: string): void {
-            const on = state === "on" || state === "true" || state === "1"
-            if (what === "multi") ShellState.set("hud", "multiWindow", on)
-        }
         // set / setb64 / unset reply "OK" or "ERR: …" and never mutate state on a bad file, path, payload or value.
         // set takes JSON, or a bare word kept as a string (`set layout bars.top.shape notch`).
         function set(file: string, path: string, json: string): string {
