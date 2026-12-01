@@ -53,9 +53,9 @@ the 160×14 crowded bay, an oversized module, `extendWidth = 0`, and a containme
 | Shell load in an isolated 922×993 nested Hyprland (`qs -p` copy) | `Configuration Loaded`, no QML errors, no `Binding loop`, no `DelegateModel`/`TypeError` lines |
 | Independent preview by Codex (`t4z`) at 922 px | 300×16 bay: CPU and MEM both inside the shoulders; 140×26: `+6` with no chopped item; 250×30: CPU meter then `+5` with clearance; both-direction expander shows whole modules + its own `+3` without colliding with the bar; no binding-loop or `DelegateModel` warnings after the deferred collector |
 
-The nested screencopy path (`grim` inside the nested compositor) stalled in this session because the nested
-window was not on the active live workspace, so pixel captures were **not** produced here. State checks above
-and `t4z`'s independent before/after preview are the runtime evidence for this branch.
+The nested screencopy path (`grim` inside the nested compositor) stalled in this session. `t4y` saw the same
+timeouts on unchanged `main`, so it is a harness issue rather than this branch, and pixel captures were **not**
+produced here. State checks above and `t4z`'s independent before/after preview are the runtime evidence.
 
 ## Remaining / not in this branch
 - **Fused bezel cutout (audit N5)** is deliberately untouched: `ScreenBezelLayer.qml` / `ShellState.qml` belong
