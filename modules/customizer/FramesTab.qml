@@ -35,7 +35,7 @@ ColumnLayout {
         readonly property real focusPad: ShellState.windowFocusPadding !== undefined ? ShellState.windowFocusPadding : (wf.padding !== undefined ? Number(wf.padding) : 6)
         readonly property real focusStroke: ShellState.windowFocusStroke !== undefined ? ShellState.windowFocusStroke : Math.max(1, Number(wf.thickness) || 1)
         readonly property real clearance: ShellState.bezelHairlineClearance !== undefined ? ShellState.bezelHairlineClearance : 1
-        readonly property real gap: ShellState.bezelInnerGap
+        readonly property real gap: Math.min(ShellState.bezelEdges.gapX, ShellState.bezelEdges.gapY)
         readonly property real minGap: Math.ceil(ShellState.focusOuterExtent(Hypr.decorationValue("border_size", 1)) + clearance)   // WF-10: what Hyprland reserves
         readonly property bool gapConflict: housed && focusDrawn && gap < minGap
 
@@ -59,9 +59,15 @@ ColumnLayout {
         FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "Width"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Width (sides)"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
             value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
             onMoved: v => ShellState.set("geometry", "bezel.width", v)
+        }
+        CustomizerSlider {                                  // top & bottom thickness; a bar merged into that edge sets its own
+            visible: bezelCard.housed
+            Layout.fillWidth: true; label: "Height (top & bottom)"; from: 2; to: 48; step: 1; unit: "px"; displayScale: 1
+            value: ShellState.bezelEdges.height
+            onMoved: v => ShellState.set("geometry", "bezel.height", v)
         }
         CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
@@ -78,9 +84,15 @@ ColumnLayout {
         }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "Gap to windows"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
-            value: bezelCard.gap
-            onMoved: v => ShellState.set("geometry", "bezel.innerGap", v)
+            Layout.fillWidth: true; label: "Window spacing (sides)"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            value: ShellState.bezelEdges.gapX
+            onMoved: v => ShellState.set("geometry", "bezel.innerGapX", v)
+        }
+        CustomizerSlider {
+            visible: bezelCard.housed
+            Layout.fillWidth: true; label: "Window spacing (top & bottom)"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            value: ShellState.bezelEdges.gapY
+            onMoved: v => ShellState.set("geometry", "bezel.innerGapY", v)
         }
 
         // Section gauge at 2×: plate | rim | gap (focus line inside it) | window
@@ -127,7 +139,7 @@ ColumnLayout {
                 Layout.fillWidth: false; implicitWidth: 66
                 enabled: bezelCard.minGap <= 32
                 text: "SET GAP " + bezelCard.minGap
-                onPicked: ShellState.set("geometry", "bezel.innerGap", bezelCard.minGap)
+                onPicked: { ShellState.set("geometry", "bezel.innerGapX", Math.max(bezelCard.minGap, ShellState.bezelEdges.gapX)); ShellState.set("geometry", "bezel.innerGapY", Math.max(bezelCard.minGap, ShellState.bezelEdges.gapY)) }
             }
         }
 

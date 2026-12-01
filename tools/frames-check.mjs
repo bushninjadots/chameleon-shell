@@ -137,7 +137,7 @@ for (const ns of ["bar", "bottom-bar", "cfg", "edit", "inspector", "toast", "toa
 for (const ns of ["bezel", "decals", "focus", "hudframes"]) ok("no blur on full-screen layer chameleon-" + ns, !new RegExp(luaRule).test("chameleon-" + ns))
 
 // V-01: bar section strips clear the bezel's cockpit corner caps (fused) and corner reach (tabs)
-const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "floatOffset"])
+const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "floatOffset", "frameEdges", "rimFor"])
 ok("fused strips start at the bar box (no corner caps to clear)", BG.stripInset("fused", true, 16, 8, 0) === 16)
 ok("fused without cockpit: at the rim", BG.stripInset("fused", true, 16, 8, 0, 0) === 16)
 ok("tabs keep their 24px corner clearance", BG.stripInset("tabs", false, 16, 8, 0, 0) === 40)
@@ -205,6 +205,22 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("ShellState has focusOuterExtent", /function focusOuterExtent\(/.test(src("services/ShellState.qml")))
     ok("Hypr reserves with focusOuterExtent", /focusOuterExtent\(/.test(hy))
     ok("FramesTab warns with focusOuterExtent", /focusOuterExtent\(/.test(src("modules/customizer/FramesTab.qml")))
+}
+
+// frame height (top/bottom thickness) and window spacing per axis
+{
+    const e = BG.frameEdges({}, 10)
+    ok("height defaults to the width; spacing to the old single gap", e.height === 10 && e.gapX === 6 && e.gapY === 6, e)
+    ok("legacy innerGap still applies to both axes", BG.frameEdges({ innerGap: 9 }, 10).gapX === 9 && BG.frameEdges({ innerGap: 9 }, 10).gapY === 9)
+    const f = BG.frameEdges({ height: 30, innerGapX: 4, innerGapY: 14 }, 10)
+    ok("own height and per-axis spacing", f.height === 30 && f.gapX === 4 && f.gapY === 14, f)
+    ok("frame off: no height", BG.frameEdges({ height: 30 }, 0).height === 0)
+    ok("values clamp", BG.frameEdges({ height: 999, innerGapX: -5, innerGapY: 99 }, 10).height === 48 && BG.frameEdges({ innerGapX: -5 }, 10).gapX === 0 && BG.frameEdges({ innerGapY: 99 }, 10).gapY === 32)
+    ok("rim: no bar or tabs → frame height", BG.rimFor("fused", false, 32, 20) === 20 && BG.rimFor("tabs", true, 32, 20) === 20)
+    ok("rim: fused bar → at least the bar", BG.rimFor("fused", true, 32, 20) === 32 && BG.rimFor("fused", true, 32, 40) === 40)
+    ok("rim: floating bar → thin rim", BG.rimFor("floating", true, 32, 20) === 4)
+    ok("Hypr uses per-axis spacing", /bezelEdges\.gapY/.test(src("services/Hypr.qml")) && /bezelEdges\.gapX/.test(src("services/Hypr.qml")))
+    ok("SYS.CFG has height and both spacing sliders", /bezel\.height/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapX/.test(src("modules/customizer/FramesTab.qml")) && /bezel\.innerGapY/.test(src("modules/customizer/FramesTab.qml")))
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")

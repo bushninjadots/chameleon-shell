@@ -234,7 +234,7 @@ Singleton {
             && ["left", "right", "horizontal"].includes(direction)
             && Object.values(cfg.workspaceLayouts || {}).every(layout => !layout || layout === "scrolling")
         const reserve = id => Quickshell.screens.length ? Math.min(...Quickshell.screens.map(screen => sw.barExclusiveExtent(id, screen.name))) : 0
-        const gap = (edge, cut, occupied) => Math.max(0, Math.ceil(Math.max(cut + sw.bezelInnerGap, safe[edge] + pad) - occupied))
+        const gap = (edge, cut, occupied) => Math.max(0, Math.ceil(Math.max(cut + (edge === "top" || edge === "bottom" ? sw.bezelEdges.gapY : sw.bezelEdges.gapX), safe[edge] + pad) - occupied))
         return { top: gap("top", sw.bezelCutTop, reserve("top")),
                  right: gap("right", sw.bezelWidth, horizontal ? edgeValue(gi, "right") : 0),
                  bottom: gap("bottom", sw.bezelCutBottom, reserve("bottom")),

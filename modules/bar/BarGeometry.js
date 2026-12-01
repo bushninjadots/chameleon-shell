@@ -202,3 +202,23 @@ function surfaceNote(placement, ov) {
     if (o.fill === undefined && o.border === undefined && o.opacity === undefined) return ""
     return (placement.effective === "tab" ? "Tab" : "Fused") + " islands use the bezel surface; fill, border and opacity overrides apply to floating islands."
 }
+
+// screen frame edges: top/bottom thickness (own "height", else the side width) and window spacing per axis
+// (innerGapX sides, innerGapY top/bottom; the old single innerGap still applies to both)
+function frameEdges(cfg, width) {
+    cfg = cfg || {}
+    var clampN = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+    var gap = numberOr(cfg.innerGap, 6)
+    return {
+        height: width > 0 ? (Number(cfg.height) > 0 ? clampN(Number(cfg.height), 2, 48) : width) : 0,
+        gapX: clampN(numberOr(cfg.innerGapX, gap), 0, 32),
+        gapY: clampN(numberOr(cfg.innerGapY, gap), 0, 32)
+    }
+}
+
+// thickness of the frame's top/bottom rim: no bar or tabs → the frame height; a fused bar → at least the bar;
+// a floating bar → a thin 4px rim so the bar floats over the plate
+function rimFor(mode, barActive, barHeight, frameHeight) {
+    if (!barActive || mode === "tabs") return frameHeight
+    return mode === "fused" ? Math.max(frameHeight, barHeight) : Math.min(frameHeight, 4)
+}

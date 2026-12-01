@@ -61,7 +61,8 @@ Singleton {
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
     function frameTabRestDepth(id) { return bezelWidth > 0 ? BarGeometry.tabRestDepth(bar(id), id, frameModeOf(id), bezelCfg, layout.moduleOverrides || {}) : 0 }
     readonly property real bezelBarX: bezelWidth > 0 ? bezelWidth + 2 : 0
-    readonly property real bezelInnerGap: Math.max(0, Math.min(32, BarGeometry.numberOr(bezelCfg.innerGap, 6)))
+    readonly property var bezelEdges: BarGeometry.frameEdges(bezelCfg, bezelWidth)   // top/bottom height, window spacing x (sides) / y
+    readonly property real bezelInnerGap: bezelEdges.gapX
     readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
     readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
     readonly property real bezelHairlineClearance: 1
@@ -100,8 +101,7 @@ Singleton {
     readonly property real bezelCutBottom: bezelRimBottom + Math.max(bezelBottomNotchDepth, frameTabRestDepth("bottom"))
     function bezelRim(id) {
         const mode = frameModeOf(id), metrics = BarGeometry.metrics(bar(id), id === "bottom", {}, barInFrame(id))
-        if (!metrics.active || mode === "tabs") return bezelWidth
-        return mode === "fused" ? Math.max(bezelWidth, metrics.height) : Math.min(bezelWidth, 4)
+        return BarGeometry.rimFor(mode, metrics.active, metrics.height, bezelEdges.height)
     }
     function barNotches(id) {
         const cfg = bar(id), bottom = id === "bottom"
