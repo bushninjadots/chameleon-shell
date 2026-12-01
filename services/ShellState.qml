@@ -66,6 +66,7 @@ Singleton {
     readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
     readonly property real bezelHairlineClearance: 1
     readonly property real windowFocusPadding: Math.max(0, BarGeometry.numberOr((geometry.windowFocus || {}).padding, 6))
+    function focusOuterExtent(borderSize) { return Math.max(windowFocusPadding, Math.max(0, Number(borderSize) || 0)) }   // WF-10: the focus frame's outer edge past the window (stroke draws inward); Hypr gaps and SYS.CFG's hint both use it
     readonly property real windowFocusStroke: {
         const wf = geometry.windowFocus || {}, fc = geometry.frame || {}
         const mode = fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : wf.mode)

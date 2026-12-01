@@ -197,5 +197,15 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("presets no longer set decals", presets.every(p => !/"decals"/.test(src("presets/" + p + ".json"))))
 }
 
+// grouped windows: with the overlay drawing the focus ring, Hyprland's group border goes transparent too (one ring)
+{
+    const hy = src("services/Hypr.qml")
+    ok("overlay ring blanks the group border as well", /border_active: "rgba\(00000000\)"[^\n]*group[^\n]*border_active/.test(hy) || /group[^\n]*border_active: "rgba\(00000000\)"/.test(hy))
+    // WF-10: one clearance formula — the UI hint and the compositor reservation both use ShellState.focusOuterExtent
+    ok("ShellState has focusOuterExtent", /function focusOuterExtent\(/.test(src("services/ShellState.qml")))
+    ok("Hypr reserves with focusOuterExtent", /focusOuterExtent\(/.test(hy))
+    ok("FramesTab warns with focusOuterExtent", /focusOuterExtent\(/.test(src("modules/customizer/FramesTab.qml")))
+}
+
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

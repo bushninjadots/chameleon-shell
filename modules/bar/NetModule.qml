@@ -50,8 +50,13 @@ Module {
             }
             BarLabel {
                 visible: root.density !== "icon"
+                id: netWord
                 text: !root.connected ? "[!] OFF" : root.limited ? "[!] LIM" : root.density === "compact" ? "OK" : "NET // OK"
                 ignoreTextOverride: !root.healthy
+                // R5: a status change drops the new word in where you look (no toast); instant under reduced motion
+                transform: Translate { id: netDrop }
+                onTextChanged: netMorph.restart()
+                NumberAnimation { id: netMorph; target: netDrop; property: "y"; from: -5; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutBack }
                 baseColor: root.healthy ? Theme.text : Theme.warning
                 font.pixelSize: Theme.sizeMd
                 strong: true

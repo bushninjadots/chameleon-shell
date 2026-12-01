@@ -227,8 +227,7 @@ Singleton {
         const sw = ShellState
         if (sw.bezelWidth <= 0) return null
         const safe = sw.bezelFocusInsets(Infinity, Infinity)
-        const pad = Math.max(sw.windowFocusPadding, 2) + sw.windowFocusStroke / 2
-            + Math.max(0, Number(perimeterOverrides["general:border_size"] ?? decoration.border_size ?? 1) || 0)
+        const pad = sw.focusOuterExtent(perimeterOverrides["general:border_size"] ?? decoration.border_size ?? 1)   // WF-10: same as SYS.CFG's hint
         const gi = perimeterOverrides["general:gaps_in"] ?? decoration.gaps_in ?? 6
         const direction = perimeterOverrides["scrolling:direction"] ?? (cfg.scrolling || {}).direction ?? "right"
         const horizontal = (perimeterOverrides["general:layout"] ?? currentLayout) === "scrolling"
@@ -347,7 +346,7 @@ Singleton {
             for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
             o[parts[parts.length - 1]] = extra[k]
         }
-        if (overlayRing && extra["general:col.active_border"] === undefined) tree.general.col = { active_border: "rgba(00000000)" }
+        if (overlayRing && extra["general:col.active_border"] === undefined) { tree.general.col = { active_border: "rgba(00000000)" }; tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
         tree.general.gaps_out = effectiveGaps
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
