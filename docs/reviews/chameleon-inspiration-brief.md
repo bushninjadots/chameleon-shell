@@ -177,6 +177,10 @@ notification toasts (dismissed card fades/slides out, followers glide up; the su
 since shrinking it mid-move made Hyprland squash the buffer).
 Also built (branch `feat/motion-round2c`): R9 as `components/LapTrail.qml`, one lap around the Herdr module when an agent
 finishes; R7 on the Tactical Island track title (StatusMorph with `direction: -1`).
+Also built (branch `feat/motion-round2d`): R4 as `components/PixelReveal.qml` on the Tactical Island drawer and the Bento panel
+(dot-matrix cover dissolving from the bar edge, ~300 ms, cut corners respected).
+R10 deferred: `lock/shell.qml` is at its 280-line ceiling, a session-lock surface cannot show the desktop through itself (so the
+wipe could only dissolve into chassis colour), and testing needs `tools/smoke.sh --lock`, which restarts the live shell.
 Not yet: SYS.CFG APPLY and the NET module (another agent has uncommitted edits there).
 
 **Suggested first three:** R3 (workspace/tab line), R1 (decode labels) and R5 (in-place status). All are small, use only the

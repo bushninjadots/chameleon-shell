@@ -59,7 +59,7 @@ PopupWindow {
         panelGlint.trigger()
         if (Theme.reducedMotion) { slideAnim.stop(); pop.slideT = 1 } else slideAnim.restart()
     }
-    Component.onCompleted: pop._lastView = pop.view
+    Component.onCompleted: { pop._lastView = pop.view; Qt.callLater(reveal.play) }
     NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
     BentoViews { id: views; panel: pop }
     readonly property var titles: ({ home: "SYSTEM // CONTROL", wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO" })
@@ -151,4 +151,7 @@ PopupWindow {
             }
         }
     }
+
+    // the panel materialises as a dot-matrix sweep from the bar edge it opens from (inspiration R4)
+    PixelReveal { id: reveal; x: box.x; y: box.y; width: box.width; height: box.height; z: 10; cut: Math.max(box.radius, box.chamfer); fromTop: !pop.opensUp }
 }
