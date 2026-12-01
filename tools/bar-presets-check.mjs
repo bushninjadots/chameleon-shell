@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+// bar-presets-check — validates the 11 redesigned bar presets (4 families), LineIcon coverage,
+// AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+let failed = 0
+const ok = (cond, name, extra) => {
+    if (cond) console.log("PASS " + name)
+    else { failed++; console.log("FAIL " + name + (extra === undefined ? "" : " :: " + JSON.stringify(extra))) }
+}
+
+// 1. Preset matrix checks across all 11 files
+const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
+ok(files.length === 11, "11 preset JSON files exist", files.length)
+
+const signatures = new Set()
+for (const f of files) {
+    const p = JSON.parse(readFileSync(join(root, "presets", f), "utf8"))
+    const top = p.layout?.bars?.top || {}
+    const bot = p.layout?.bars?.bottom || {}
+    const g = p.geometry?.global || {}
+    const ov = p.layout?.moduleOverrides || {}
+    ok(top.height >= 30 && top.height <= 36, f + " height in 30..36", top.height)
+    ok(Array.isArray(top.center) && top.center.includes("bento"), f + " places bento in top.center", top.center)
+    ok(!("decals" in (p.geometry || {})), f + " has zero decals block")
+
+    const sig = JSON.stringify([
+        top.shape || "islands",
+        top.attach || (top.shape === "full" ? "flush" : "floating"),
+        top.height,
+        g.cornerRadius || 0,
+        g.chamferSize || 0,
+        g.border || "hairline",
+        g.fill || "solid",
+        (top.notches || []).length,
+        Boolean(bot.enabled),
+        ov["top.left.workspaces"]?.workspaceStyle || "",
+        (p.geometry?.bezel?.width || 0) > 0
+    ])
+    signatures.add(sig)
+}
+ok(signatures.size === 11, "all 11 presets have distinct bar signatures", signatures.size)
+
+// 2. LineIcon & AdaptiveContainer contract checks
+const lineIconSrc = readFileSync(join(root, "components", "LineIcon.qml"), "utf8")
+const requiredIcons = ["region", "lens", "bento", "note", "wifi", "vol", "volMute", "bell", "gear", "chevron", "agents"]
+const missingIcons = requiredIcons.filter(k => !new RegExp(`\\b${k}:\\s*"`).test(lineIconSrc))
+ok(missingIcons.length === 0, "LineIcon defines all 11 icons", missingIcons)
+
+const containerSrc = readFileSync(join(root, "components", "AdaptiveContainer.qml"), "utf8")
+ok(/chassisProfile\s*===\s*"island"\s*\?\s*Math\.min\(14,\s*radius\)/.test(containerSrc), "AdaptiveContainer island clamp relaxed to 14")
+
+// 3. Offscreen Quickshell smoke test mounting LineIcon + all upgraded bar modules
+const dir = mkdtempSync(join(tmpdir(), "bar-presets-smoke-"))
+try {
+    const shellDir = join(dir, "shell")
+    const runtimeDir = join(dir, "runtime")
+    const stateDir = join(dir, "state")
+    const fs = await import("node:fs")
+    fs.mkdirSync(shellDir, { recursive: true })
+    fs.mkdirSync(runtimeDir, { recursive: true })
+    fs.mkdirSync(stateDir, { recursive: true })
+    for (const sub of ["services", "components", "modules", "presets", "tools"]) {
+        symlinkSync(join(root, sub), join(shellDir, sub))
+    }
+
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import qs.services
+import qs.components
+import qs.modules.bar
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+
+    FloatingWindow {
+        id: win
+        implicitWidth: 960
+        implicitHeight: 96
+        visible: true
+
+        QtObject {
+            id: stubBar
+            property var screen: null
+            property string barId: "top"
+            property bool isBottom: false
+            property string drawerOpen: ""
+            property bool drawerOpenBool: false
+            property string bentoView: ""
+            property real bentoAnchorX: 480
+            property real barH: 34
+            property var cfg: ({ center: ["bento", "clock"] })
+            signal settingsRequested()
+            function toggleBento(v) { bentoView = bentoView ? "" : (v || "home") }
+            function openBento(v) { bentoView = v || "home" }
+        }
+
+        AdaptiveContainer {
+            id: barBox
+            chassisProfile: "island"
+            barId: "top"
+            width: 940; height: 34
+            anchors.centerIn: parent
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 8
+                Repeater {
+                    model: ["region", "lens", "bento", "note", "wifi", "vol", "volMute", "bell", "gear", "chevron", "agents"]
+                    LineIcon {
+                        required property string modelData
+                        name: modelData
+                        width: 13; height: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                WorkspacesModule { id: wsMod; bar: stubBar; moduleKey: "top.left.workspaces"; anchors.verticalCenter: parent.verticalCenter }
+                BentoModule { id: bentoMod; bar: stubBar; moduleKey: "top.center.bento"; density: "full"; anchors.verticalCenter: parent.verticalCenter }
+                ClockModule { id: clockMod; bar: stubBar; moduleKey: "top.center.clock"; anchors.verticalCenter: parent.verticalCenter }
+                NetModule { id: netMod; bar: stubBar; moduleKey: "top.right.net"; density: "full"; anchors.verticalCenter: parent.verticalCenter }
+                VolumeModule { id: volMod; bar: stubBar; moduleKey: "top.right.volume"; anchors.verticalCenter: parent.verticalCenter }
+                NotificationsModule { id: ntfMod; bar: stubBar; moduleKey: "top.right.notifications"; anchors.verticalCenter: parent.verticalCenter }
+                SettingsModule { id: cfgMod; bar: stubBar; moduleKey: "top.right.settings"; anchors.verticalCenter: parent.verticalCenter }
+            }
+        }
+
+        Timer {
+            interval: 600
+            running: true
+            onTriggered: {
+                if (bentoMod.implicitHeight !== 24) { root.fail("bento height=" + bentoMod.implicitHeight); return }
+                if (netMod.implicitHeight !== 24) { root.fail("net height=" + netMod.implicitHeight); return }
+                if (volMod.implicitHeight !== 24) { root.fail("vol height=" + volMod.implicitHeight); return }
+                if (ntfMod.implicitHeight !== 24) { root.fail("ntf height=" + ntfMod.implicitHeight); return }
+                if (cfgMod.implicitWidth !== 24 || cfgMod.implicitHeight !== 24) { root.fail("cfg size=" + cfgMod.implicitWidth + "x" + cfgMod.implicitHeight); return }
+                if (clockMod.implicitWidth <= 0) { root.fail("clock width=" + clockMod.implicitWidth); return }
+                console.log("CHECK_OK bar-modules-offscreen")
+                Qt.quit()
+            }
+        }
+    }
+}
+`)
+
+    const env = Object.assign({}, process.env, {
+        QT_QPA_PLATFORM: "offscreen",
+        XDG_RUNTIME_DIR: runtimeDir,
+        XDG_STATE_HOME: stateDir,
+        HOME: dir
+    })
+    delete env.WAYLAND_DISPLAY
+    delete env.DBUS_SESSION_BUS_ADDRESS
+
+    const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 15000 })
+    const out = (res.stdout || "") + "\n" + (res.stderr || "")
+    const hasOk = out.includes("CHECK_OK bar-modules-offscreen")
+    const hasCheckFail = out.includes("CHECK_FAIL")
+    const badWarn = out.split("\n").filter(l =>
+        !/(Unable to find hyprland socket|quickshell\.service\.(pipewire|mpris|notifications)|setting window masks)/.test(l)
+        && /WARN.*(TypeError|ReferenceError|Cannot|Unable|module failed|Required property)|WARN scene:/i.test(l)
+    )
+    ok(res.status === 0 && hasOk && !hasCheckFail && badWarn.length === 0, "offscreen bar modules smoke test", {
+        status: res.status, hasOk, badWarn, tail: out.split("\n").slice(-20)
+    })
+} finally {
+    rmSync(dir, { recursive: true, force: true })
+}
+
+console.log(failed ? failed + " failing" : "all cases pass")
+process.exit(failed ? 1 : 0)

@@ -6,12 +6,13 @@ import qs.components
 // Full density includes inline ↑ tx  ↓ rx inside the well so everything stays single-line crisp.
 Module {
     id: root
-    NetDemand { rates: root.density === "full" }   // rates shown only in full density
     readonly property bool connected: NetworkService.connected
     readonly property bool limited: NetworkService.state === "limited"
     readonly property bool healthy: connected && !limited
     readonly property bool full: density === "full"
     readonly property string rates: "↑" + mbs(NetworkService.txRate) + " ↓" + mbs(NetworkService.rxRate)
+    implicitWidth: well.implicitWidth
+    implicitHeight: 24
     // click: the Bento panel's Wi-Fi view, under this module
     function openPanel() {
         if (!root.bar || Ui.editMode) return
@@ -19,8 +20,7 @@ Module {
         root.bar.toggleBento("wifi")
     }
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : (b / 1024).toFixed(0) + "K" }
-    implicitWidth: well.implicitWidth
-    implicitHeight: 24
+    NetDemand { rates: root.density === "full" }   // rates shown only in full density
     Rectangle {
         id: well
         anchors.verticalCenter: parent.verticalCenter

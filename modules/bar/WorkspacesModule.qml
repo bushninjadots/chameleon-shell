@@ -65,7 +65,7 @@ Module {
         Repeater {
             id: rep
             model: root.count
-            Rectangle {
+            Item {
                 id: pill
                 required property int index
                 readonly property int wsId: index + 1
@@ -79,17 +79,21 @@ Module {
                      : (root.concept && active ? 32 : root.density === "full" ? 20 : 24)
                 height: root.pillStyle ? (pill.isEmptyDot ? 8 : 20)
                       : (root.density === "full" ? 18 : 22)
-                radius: root.chevrons ? 0
-                      : (root.pillStyle || root.concept) ? height / 2
-                      : (root.barCh > 0 || root.density === "full") ? 0
-                      : Math.min(Math.round(root.barCr * 0.5), 6)
-                color: root.chevrons ? "transparent"
-                     : pill.active ? (root.invertedStyle ? Theme.text : root.accentColor)
-                     : pill.isEmptyDot ? Theme.hairline
-                     : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
-                     : (mouse.containsMouse ? Theme.elevated : Theme.surface)
-                border.width: root.chevrons || active || pill.isEmptyDot ? 0 : 1
-                border.color: mouse.activeFocus ? Theme.signal : Theme.hairline
+                Rectangle {
+                    id: pillBg
+                    visible: !root.chevrons
+                    anchors.fill: parent
+                    radius: (root.pillStyle || root.concept) ? pill.height / 2
+                          : (root.barCh > 0 || root.density === "full") ? 0
+                          : Math.min(Math.round(root.barCr * 0.5), 6)
+                    color: pill.active ? (root.invertedStyle ? Theme.text : root.accentColor)
+                         : pill.isEmptyDot ? Theme.hairline
+                         : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
+                         : (mouse.containsMouse ? Theme.elevated : Theme.surface)
+                    border.width: pill.active || pill.isEmptyDot ? 0 : 1
+                    border.color: mouse.activeFocus ? Theme.signal : Theme.hairline
+                    Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                }
                 Shape {
                     visible: root.chevrons
                     anchors.fill: parent
@@ -119,10 +123,8 @@ Module {
                 Rectangle {
                     visible: !root.chevrons && !root.pillStyle && !pill.active && pill.occupied
                     width: 8; height: 1.5; radius: 1
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 2
                     color: Theme.textSecondary
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
                 }
                 MouseArea {
                     id: mouse
@@ -136,7 +138,6 @@ Module {
                     Keys.onSpacePressed: Hypr.focusWorkspace(pill.wsId)
                     onClicked: Hypr.focusWorkspace(pill.wsId)
                 }
-                Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
         }
     }
