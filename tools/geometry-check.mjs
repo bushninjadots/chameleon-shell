@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../components/Geometry.js", import.meta.url)), "utf8")
 const G = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, railTicks, stripTicks, cornerCaps, cutoutBridges })", { G, Math, Object, Number })
+    "\n;Object.assign(G, { cutoutPath, cutoutBase, bezelCorner, railTicks, stripTicks, cornerCaps, cutoutBridges, stepWidth })", { G, Math, Object, Number })
 
 // Parse M/L/Q/Z into a polygon; each Q is flattened to 4 segments.
 function poly(d) {
@@ -121,7 +121,7 @@ check("12 shallow wide slope (40 over 8)", W, Object.assign({ chamfer: 8, topNot
 const B = { Geometry: G }
 vm.runInNewContext(readFileSync(fileURLToPath(new URL("../modules/bar/BarGeometry.js", import.meta.url)), "utf8")
     .replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/m, "") +
-    "\n;Object.assign(B, { frameMode, islandAttach, tabRestDepth, tabReach, tabBay, metrics, resolveAttach, centerX })", { B, Geometry: G, Math, Object, Number })
+    "\n;Object.assign(B, { frameMode, islandAttach, tabRestDepth, tabReach, tabBay, metrics, resolveAttach, centerX, surfaceNote })", { B, Geometry: G, Math, Object, Number })
 const tabs3 = [B.tabBay(40, 200, 30, "chamfer"), B.tabBay(208, 400, 30, "round"), B.tabBay(408, 600, 30, "square")]
 check("13 three tabs 8px apart stay three bays", W, Object.assign({ chamfer: 17, topTabs: tabs3 }, bar),
       (P, b) => bays(b) !== 3 ? `expected 3 separate tab bays, got ${bays(b)}` : null)
@@ -131,6 +131,20 @@ check("15 tab overlapping a notch is dropped", W, Object.assign({ chamfer: 8, to
 check("16 deep tabs top + bottom in a short box never meet", [0, 0, 400, 80], { chamfer: 4, barX: 0, barW: 400,
       topTabs: [B.tabBay(60, 340, 60, "round")], bottomTabs: [B.tabBay(60, 340, 60, "chamfer")] },
       (P, b) => { const ys = b.map(p => p.y); const top = Math.max(...ys.filter(y => y < 40)), bot = Math.min(...ys.filter(y => y > 40)); return bot - top < 20 ? "tabs meet" : null })
+// FR-08: the strip reports each tab 6px past its island; at the default 8px island gap neighbours overlap by 4px,
+// which crossed their shoulders (self-intersection → a hole in the OddEvenFill plate)
+const touching = [B.tabBay(40, 306, 30, "chamfer"), B.tabBay(302, 560, 30, "chamfer")]
+check("18 tabs overlapping by 4px stay two clean bays", W, Object.assign({ chamfer: 17, topTabs: touching }, bar),
+      (P, b) => bays(b) !== 2 ? `expected 2 bays, got ${bays(b)}` : null)
+check("19 round tabs overlapping by 4px", W, Object.assign({ chamfer: 17, topTabs: [B.tabBay(40, 306, 30, "round"), B.tabBay(302, 560, 30, "round")] }, bar),
+      (P, b) => bays(b) !== 2 ? `expected 2 bays, got ${bays(b)}` : null)
+// FR-11: the stepped border's centre recess stays a detail, not half the screen
+{
+    const sw = [G.stepWidth(1900), G.stepWidth(400), G.stepWidth(80)]
+    const bad = sw[0] > 160 || sw[1] !== Math.min(160, Math.max(36, 400 * 0.28)) || sw[2] < 0
+    fails += bad ? 1 : 0
+    console.log((bad ? "FAIL " : "ok   ") + "20 stepped recess capped at 160px on wide bars" + (bad ? "  got " + sw : ""))
+}
 {
     const errs = []
     const eq = (got, want, what) => { if (got !== want) errs.push(`${what}: got ${got}, want ${want}`) }
@@ -159,6 +173,11 @@ check("16 deep tabs top + bottom in a short box never meet", [0, 0, 400, 80], { 
     eq(B.tabRestDepth({ ...top, enabled: false }, "top", "tabs", {}, {}), 0, "hidden bar reserves no tabs")
     eq(B.resolveAttach(top, "top", "tabs", { attach: "floating", frameAttach: "float" }, {}).effective, "float", "old split override still works")
     eq(B.resolveAttach(top, "top", "tabs", { split: true, frameAttach: "fused" }, {}).reason, "Fused placement requires a fused bar.", "fallback explained")
+    // FR-09: in-frame islands use the bezel surface; the inspector says so instead of silently ignoring overrides
+    eq(B.surfaceNote({ own: true, effective: "tab" }, { fill: "glass" }), "Tab islands use the bezel surface; fill, border and opacity overrides apply to floating islands.", "tab island with an override explains")
+    eq(B.surfaceNote({ own: true, effective: "fused" }, { border: "brackets" }).length > 0, true, "fused island with an override explains")
+    eq(B.surfaceNote({ own: true, effective: "float" }, { fill: "glass" }), "", "floating island: overrides apply, no note")
+    eq(B.surfaceNote({ own: true, effective: "tab" }, {}), "", "no override, no note")
     eq(B.centerX(1000, 100, 200, 800, 8), 450, "center stays fixed when clear")
     eq(B.centerX(1000, 100, 480, 800, 8), 488, "center clears a crowded left group")
     fails += errs.length ? 1 : 0

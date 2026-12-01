@@ -145,7 +145,9 @@ Item {
                     barKey: cl.win.outputName + ":" + cl.win.barId; ov: cl.ov; eventPeek: cl.win.notchEventPeek
                     partId: strip.name + ":" + (cl.isSplit ? cl.splitKey : (cl.modelData ? cl.modelData.keys.join(",") : ""))
                     active: cl.isTab && strip.visible && cl.visible; restDepth: cl.tabRest
-                    x0: strip.x + clusterRow.x + cl.x - 6; x1: strip.x + clusterRow.x + cl.x + cl.width + 6
+                    // pad ≤ (islandGap − 4) / 2 so neighbouring tabs keep a gap (FR-08; Geometry also separates overlaps)
+                    readonly property real pad: Math.min(6, Math.max(0, (cl.win.islandGap - 4) / 2))
+                    x0: strip.x + clusterRow.x + cl.x - pad; x1: strip.x + clusterRow.x + cl.x + cl.width + pad
                 }
 
                 HoverHandler {

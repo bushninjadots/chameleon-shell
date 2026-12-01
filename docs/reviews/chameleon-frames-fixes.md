@@ -100,3 +100,18 @@ those rects (`MultiEffect` inverted mask); the layer and mask exist only while t
 Evidence: `wf06-floating-occlusion.png` (left before: the focused column's vermilion frame crosses the floating window; right
 after: it stops at the floating window, which keeps its own frame). WF-17 is covered by frames-check cases; the nested run's
 off-screen columns gave no visible edge to capture.
+
+### Bar & panel items (branch `fix/frames-5`)
+| Finding | Change | Verified by |
+|---|---|---|
+| FR-08 | Tabs that touch/overlap are split at the midpoint with a 2px gap (`G.separateTabs`), and the strip's tab pad is ≤ (islandGap − 4)/2, so neighbouring tabs keep a gap and their shoulders never cross (the crossing made a hole in the OddEvenFill plate). | geometry-check 18/19 (RED: bays merged/crossed → GREEN) |
+| FR-11 | Stepped border's centre recess capped at 160px (`G.stepWidth`); the stepped accent line is skipped when the top edge carries notches. | geometry-check 20 |
+| FR-12 | HudFrame (launcher, notifications, toasts) maps the preset border through `G.panelBorder`: double-bevel stays double-bevel like Bento / SYS.CFG; brackets get a hairline chassis (HudFrame adds the brackets); stepped never dents a panel. | frames-check cases |
+| FR-10 | The bezel always sits on the Bottom layer (under windows) instead of flipping with the other bar's mode. Your live setup (bars merged) was already Bottom: no visible change for it. | source; FR-10's exclusive-zone half not changed |
+| FR-09 | The inspector's bezel-placement section now says when a tab/fused island's fill/border/opacity overrides don't show (`BarGeometry.surfaceNote`). | geometry-check case 17 additions |
+| V-12 | Bento opened from the keyboard/IPC anchors its connector at the SYS trigger (the trigger hands the anchor back on every close) instead of a fixed `width − 230` (the audit's 180px offset). | source |
+
+Not runtime-captured: the nested Hyprland stopped rendering mid-session (grim timed out even for main's code and for a
+harness that had worked an hour earlier; no compositor error logged), so these rely on the checks above.
+FR-07 (fused notch motion) is in DynamicBar's notch block, which opencode is editing on `fix/extender-notch`: handed to them.
+V-12's "grow from the owning tab" and FR-10's exclusive zone for fused bars are left open.

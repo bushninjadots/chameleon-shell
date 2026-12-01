@@ -69,8 +69,9 @@ PanelWindow {
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-bezel"
-    // in-frame bars or any tab: sit under the bars (Top) so their modules draw on the frame; windows stay inside via gaps_out
-    WlrLayershell.layer: merged || hasTabs ? WlrLayer.Bottom : WlrLayer.Top
+    // always under windows (FR-10): one rule in every bar mode, so changing the *other* bar's mode no longer flips whether
+    // floating windows pass over the rails; bars (Top) draw on the frame and windows stay inside via gaps_out
+    WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
 

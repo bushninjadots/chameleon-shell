@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.services
+import "Geometry.js" as G
 
 // HudFrame — the universal wrapper for floating HUD cards, drawers and panels.
 // Reads the unified ShellState.geometry.frame contract (linkFrameGeometry, frameChamfer, frameRadius,
@@ -71,7 +72,7 @@ Item {
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
                   : root.frameStyle === "stepped" ? "stepped"
                   : root.frameStyle === "hairline" || root.frameStyle === "cockpit"
-                    ? (["dashed", "glow", "accent"].indexOf(ShellState.barValue("top", "border")) !== -1 ? ShellState.barValue("top", "border") : "hairline")
+                    ? G.panelBorder(ShellState.barValue("top", "border"))   // one border language with Bento / SYS.CFG (FR-12)
                   : "none"
         strokeColor: root.isAlert ? Theme.warning : (root.resolvedBorderColor ? Theme.namedColor(root.resolvedBorderColor, Theme.hairline) : Theme.hairline)
         panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.85, ShellState.barValue("top", "opacity") || 0.92)
