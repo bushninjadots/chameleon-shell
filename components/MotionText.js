@@ -60,3 +60,12 @@ function rollDirection(oldS, newS) {
     var a = Number(String(oldS || "").replace(/[^0-9]/g, "")), b = Number(String(newS || "").replace(/[^0-9]/g, ""))
     return b >= a ? 1 : -1
 }
+
+// R9: one bright dash running once around a w×h outline. Qt's dashPattern/dashOffset are in stroke-width units;
+// the gap is the rest of the perimeter so only one dash is ever on the outline
+function lapDash(w, h, seg, stroke) {
+    var per = 2 * (Math.max(0, w) + Math.max(0, h)), s = Math.max(0.5, stroke)
+    if (per <= 0) return { pattern: [0, 1], travel: 0 }
+    var dash = Math.min(seg, per / 4)
+    return { pattern: [dash / s, (per - dash) / s], travel: per / s }
+}

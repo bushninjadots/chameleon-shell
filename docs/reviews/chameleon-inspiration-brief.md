@@ -175,6 +175,8 @@ nameplate/class chip, R5 on the Wi-Fi connect row (`[··]` → `OK` / `[!] FAIL
 Also built (branch `feat/motion-round2b`): R2 as `modules/bar/RollingLabel.qml` on the clock and VOL readout; R8 on the
 notification toasts (dismissed card fades/slides out, followers glide up; the surface holds its height until the glide ends,
 since shrinking it mid-move made Hyprland squash the buffer).
+Also built (branch `feat/motion-round2c`): R9 as `components/LapTrail.qml`, one lap around the Herdr module when an agent
+finishes; R7 on the Tactical Island track title (StatusMorph with `direction: -1`).
 Not yet: SYS.CFG APPLY and the NET module (another agent has uncommitted edits there).
 
 **Suggested first three:** R3 (workspace/tab line), R1 (decode labels) and R5 (in-place status). All are small, use only the
