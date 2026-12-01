@@ -1,0 +1,93 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Hyprland
+import qs.services
+import "PetFloor.js" as PF
+import "PetColor.js" as PC
+
+// PetSenses — what the desk pet notices (spec: docs/superpowers/specs/2026-12-01-desk-pet-v2-design.md): HUD cards on
+// the floor (keep-outs), windows over the floor (peeks; holds Hypr.windowUsers only while he is awake), the wallpaper
+// colour under his feet (sampled once per settle from a 96×54 copy, never per frame) and new toasts/captures (snacks).
+Item {
+    id: root
+    required property var pet
+
+    readonly property var scr: root.pet.screen
+    readonly property real floorTop: scr ? scr.height - ShellState.bottomBarReservedHeight - root.pet.floorH : 0
+    readonly property bool awake: root.pet.visible && root.pet.brain.state !== "sleep"
+    property bool holdingWindows: false
+    property int toastCount: NotificationService.activeToasts.length
+    property real sampleX: -1
+    readonly property string wallpaper: WallpaperService.current || ""
+    // file URL with every path segment encoded (#, %, ?, spaces)
+    readonly property string wallpaperUrl: root.wallpaper ? "file://" + root.wallpaper.split("/").map(s => encodeURIComponent(s)).join("/") : ""
+    readonly property color themeSkin: Theme.prismTertiary
+    onThemeSkinChanged: if (root.sampleX >= 0) canvas.requestPaint()      // theme changed: re-mix the skin
+
+    width: 96; height: 54
+    visible: true
+    opacity: 0                              // paints its sample canvas, never shows it
+
+    // HUD cards that sit on the floor, in floor x (desktop decals are gone, so no decal card)
+    function keepOuts() {
+        if (!root.scr) return []
+        const left = root.pet.margins.left
+        return PF.keepOuts((ShellState.hud || {}).frames || {}, { w: root.scr.width, h: root.scr.height }, { top: root.floorTop, h: root.pet.floorH }, false)
+            .map(k => ({ x0: k.x0 - left, x1: k.x1 - left }))
+    }
+    // the window over floor x on the focused workspace, in global px (null: bare floor)
+    function coveredAt(x) {
+        if (!root.scr || !root.holdingWindows) return null
+        const ws = Hyprland.monitorFor(root.scr)?.activeWorkspace?.id ?? -1
+        const gx = root.scr.x + root.pet.margins.left + x
+        return PF.covered(gx, Hypr.clients, { top: root.scr.y + root.floorTop, h: root.pet.floorH }, ws)
+    }
+    function settledAt(x) {
+        root.sampleX = x; canvas.requestPaint()
+        Ui.petNearCorner = PF.nearCorner(x, root.pet.width)     // corner neighbours lift only while he is near
+    }
+    function tertiary() { return { r: Theme.prismTertiary.r, g: Theme.prismTertiary.g, b: Theme.prismTertiary.b } }
+    function apply(rgb) {
+        const c = rgb ? PC.readable(rgb, root.tertiary()) : root.tertiary()
+        root.pet.skinColor = Qt.rgba(c.r, c.g, c.b, 1)
+    }
+
+    onAwakeChanged: {
+        if (root.awake === root.holdingWindows) return
+        root.holdingWindows = root.awake
+        Hypr.windowUsers += root.awake ? 1 : -1
+    }
+    Component.onDestruction: if (root.holdingWindows) Hypr.windowUsers -= 1
+    onWallpaperUrlChanged: if (root.wallpaperUrl) canvas.loadImage(root.wallpaperUrl)
+
+    Canvas {
+        id: canvas
+        width: 96; height: 54
+        renderStrategy: Canvas.Immediate
+        Component.onCompleted: if (root.wallpaperUrl) canvas.loadImage(root.wallpaperUrl)
+        onImageLoaded: canvas.requestPaint()
+        onPaint: {
+            if (root.sampleX < 0) return
+            const url = root.wallpaperUrl
+            if (!url || !canvas.isImageLoaded(url)) { root.apply(null); return }
+            const ctx = canvas.getContext("2d")
+            ctx.drawImage(url, 0, 0, 96, 54)
+            const w = Math.max(1, root.pet.width), px = Math.max(0, Math.min(95, Math.floor((root.pet.margins.left + root.sampleX) / (root.scr ? root.scr.width : w) * 96)))
+            const row = Math.max(0, Math.min(53, Math.floor((root.floorTop + root.pet.floorH - 20) / (root.scr ? root.scr.height : 1080) * 54)))
+            const d = ctx.getImageData(px, row, 1, 1).data
+            root.apply({ r: d[0] / 255, g: d[1] / 255, b: d[2] / 255 })
+        }
+    }
+
+    // snacks: a new toast (aim top-right) or a finished capture (aim bottom-right), while awake
+    onToastCountChanged: {
+        if (root.toastCount > (root.lastToasts || 0) && root.awake) root.pet.snack(-Math.PI / 3)
+        root.lastToasts = root.toastCount
+    }
+    property int lastToasts: 0
+    Component.onCompleted: root.lastToasts = root.toastCount
+    Connections {
+        target: CaptureService
+        function onSaved(kind, path) { if (root.awake) root.pet.snack(0) }
+    }
+}

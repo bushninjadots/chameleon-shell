@@ -14,10 +14,10 @@ const load = (rel, names) => {
 }
 
 let fails = 0
-const ok = (name, cond) => { if (!cond) { fails++; console.log("FAIL " + name) } }
+const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + name + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 
 // ── physics ──
-const P = load("PetPhysics.js", ["create", "step", "deform", "eyes", "atRest"])
+const P = load("PetPhysics.js", ["create", "step", "deform", "eyes", "atRest", "hop", "groundY"])
 const B = { w: 280, h: 180, r: 22 }
 // spring settles on its target within 2 s at 60 fps
 let s = P.create(20, 20); for (let i = 0; i < 120; i++) s = P.step(s, 1/60, { mode: "spring", target: { x: 140, y: 90 }, bounds: B })
@@ -39,6 +39,57 @@ const d2 = P.deform(Object.assign(P.create(0, 0), { vy: 450 })); ok("stretch fol
 const e1 = P.eyes([0, 0], { x: 0, y: 0 }, { x: 100, y: 0 }, 1); ok("eyes turn to pointer", Math.abs(e1[0]) < 0.05 && Math.abs(e1[1]) < 0.05)
 const e3 = P.eyes([0, 0], { x: 0, y: 0 }, { x: 0, y: 100 }, 1/60); ok("left eye leads right", e3[0] > e3[1] && e3[1] > 0)
 const e2 = P.eyes([0, 0], { x: 0, y: 0 }, null, 1); ok("one eye drifts", Math.abs(e2[0] - e2[1]) > 0.3)
+
+// ── v2: gravity and the floor ──
+{
+    const F = { w: 1920, h: 120, r: 30 }, G = P.groundY(F), run = (s, mode, secs, target) => { for (let i = 0; i < secs * 60; i++) s = P.step(s, 1/60, { mode, target: target || null, bounds: F }); return s }
+    ok("groundY is h - r", G === 90)
+    let a = run(P.create(400, 30), "air", 2)
+    ok("dropped from the top lands on the ground and rests", Math.abs(a.y - G) < 0.5 && a.grounded === true && P.atRest(a, { onFloor: true }))
+    let up = run(Object.assign(P.create(1880, 80), { vx: 900, vy: -1400 }), "air", 3)
+    ok("fling up near a wall lands inside and stops", up.grounded && Math.abs(up.vy) < 1 && up.x <= F.w - F.r && up.x >= F.r && Math.abs(up.y - G) < 0.5)
+    let land = Object.assign(P.create(500, G - 1), { vy: 600 }); land = P.step(land, 1/60, { mode: "air", target: null, bounds: F })
+    ok("landing squashes", land.squashV > 0 && land.y <= G)
+    let h = P.hop(Object.assign(P.create(300, G), { grounded: true }), 420, 24, 1400)
+    ok("hop leaves the ground upward", h.vy < 0 && h.grounded === false)
+    h = run(h, "air", 0.45); ok("hop lands near its target", h.grounded && Math.abs(h.x - 420) < 40, [h.x, h.grounded])
+    h = run(h, "ground", 1.5, { x: 420, y: 0 }); ok("…then settles on it", Math.abs(h.x - 420) < 3 && P.atRest(h, { onFloor: true }))
+    let held = run(P.create(300, 30), "held", 1, { x: 300, y: 30 }); ok("held ignores gravity", Math.abs(held.y - 30) < 2)
+    let walk = run(Object.assign(P.create(300, G), { grounded: true }), "ground", 3, { x: 700, y: 0 })
+    ok("ground mode settles at target.x on the ground", Math.abs(walk.x - 700) < 1.5 && Math.abs(walk.y - G) < 0.5)
+    let stand = run(Object.assign(P.create(300, G), { grounded: true }), "ground", 1)
+    ok("standing adds no squash", Math.abs(stand.squash) < 1e-6 && Math.abs(stand.squashV) < 1e-6 && stand.grounded, [stand.squash, stand.squashV])
+    ok("airborne is never at rest on the floor", P.atRest(Object.assign(P.create(300, 40), { grounded: false }), { onFloor: true }) === false)
+}
+
+// ── v2: floor geometry and colour ──
+if (existsSync(fileURLToPath(new URL("../modules/pet/PetFloor.js", import.meta.url)))) {
+    const L = load("PetFloor.js", ["keepOuts", "hopTarget", "nearCorner", "covered"])
+    const C = load("PetColor.js", ["readable", "camo", "hsl"])
+    const scr = { w: 1920, h: 1080 }, floor = { top: 920, h: 120 }
+    const fr = { a: { visible: true, x: 100, y: 900 }, b: { visible: false, x: 900, y: 900 }, c: { visible: true, x: 1500, y: 200 }, d: { visible: true, x: 300, y: 880 } }
+    const ko = L.keepOuts(fr, scr, floor, false)
+    ok("keep-outs: hidden and off-floor frames ignored, overlaps merged", ko.length === 1 && ko[0].x0 === 88 && ko[0].x1 === 556, ko)
+    ok("keep-outs: decal card on the left", L.keepOuts({}, scr, floor, true).some(k => k.x0 === 0 && k.x1 === 260))
+    let bad = 0
+    for (let i = 0; i < 200; i++) { const t = L.hopTarget(600 + (i % 7) * 150, 1920, 30, ko, i / 200, false); if (t < 30 || t > 1890 || ko.some(k => t > k.x0 && t < k.x1)) bad++ }
+    ok("hop targets stay on the floor and out of keep-outs", bad === 0, bad)
+    const d = L.hopTarget(1000, 1920, 30, [], 0.3, false); ok("hops are 60–220px", Math.abs(d - 1000) >= 60 && Math.abs(d - 1000) <= 220, d)
+    ok("home target", L.hopTarget(500, 1920, 30, [], 0.5, true) === 1920 - 30 - 24)
+    ok("near corner", L.nearCorner(1700, 1920) === true && L.nearCorner(1500, 1920) === false)
+    const cl = [{ at: [0, 40], size: [960, 1000], workspace: { id: 1 } }, { at: [960, 40], size: [960, 500], workspace: { id: 1 } }, { at: [0, 0], size: [1920, 1080], workspace: { id: 2 } }]
+    const cv = L.covered(400, cl, floor, 1); ok("covered: the window over the floor point", cv && cv.bottom === 1040 && cv.x0 === 0 && cv.x1 === 960, cv)
+    ok("covered: bare floor → null", L.covered(1400, cl, floor, 1) === null)
+    ok("covered: other workspaces ignored", L.covered(1400, cl, floor, 2) !== null && L.covered(1400, [cl[2]], floor, 1) === null)
+    const lime = { r: 0.72, g: 1, b: 0.17 }, band = c => { const h = C.hsl(c); return h.l >= 0.4 && h.l <= 0.78 && h.s >= 0.35 }
+    const rb = C.readable({ r: 0, g: 0, b: 0 }, lime), rw = C.readable({ r: 1, g: 1, b: 1 }, lime)
+    ok("readable(black) is in the band", band(rb), C.hsl(rb)); ok("readable(white) is in the band", band(rw), C.hsl(rw))
+    ok("grey wallpaper keeps the theme hue", Math.abs(C.hsl(rb).h - C.hsl(lime).h) < 15, [C.hsl(rb).h, C.hsl(lime).h])
+    const teal = C.readable({ r: 0.1, g: 0.45, b: 0.42 }, lime); ok("teal stays teal-ish", Math.abs(C.hsl(teal).h - 170) < 30, C.hsl(teal))
+    ok("readable(lime) stays lime", Math.abs(C.hsl(C.readable(lime, lime)).h - C.hsl(lime).h) < 10)
+    const sur = { r: 0.11, g: 0.12, b: 0.13 }
+    ok("night camouflage is deeper", C.hsl(C.camo(lime, sur, true)).l < C.hsl(C.camo(lime, sur, false)).l || C.hsl(C.camo(lime, sur, true)).s < C.hsl(C.camo(lime, sur, false)).s)
+}
 
 // ── behaviour ──
 if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.url)))) {
@@ -101,6 +152,46 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     let rl = go(gl, "release", 2100, { speed: 10 })
     ok("release with pointer gone starts the watch", rl.state === "curious" && rl.watchUntil === 2100 + 2000)
     ok("…and then wanders", go(rl, "tick", 4100).state === "wander")
+
+    // ── v2 personality ──
+    const R2 = load("PetBrain.js", ["initial", "next", "wantsFrames", "mood"])
+    const day = R2.mood(14), night = R2.mood(23), morning = R2.mood(8)
+    ok("moods by hour", day.name === "day" && night.name === "night" && morning.name === "morning" && R2.mood(5).name === "night" && R2.mood(11).name === "day")
+    ok("night wakes 2.5× later", R2.initial(0, 0.5, night).nextWakeAt === 2.5 * R2.initial(0, 0.5, day).nextWakeAt)
+    ok("night: one hop", R2.next(R2.initial(0, 0.9, night), { type: "tick" }, 200000, 0.9, { mood: night }).hops === 1)
+    ok("morning: up to 4 hops", R2.next(R2.initial(0, 0.99, morning), { type: "tick" }, 200000, 0.99, { mood: morning }).hops === 4)
+    ok("camouflage values", night.camoMix === 0.92 && night.camoOpacity === 0.35 && day.camoMix === 0.85 && day.camoOpacity === 0.45)
+    const g2 = (b, type, now, extra, opts) => R2.next(b, Object.assign({ type }, extra || {}), now, 0.5, opts || O)
+    let cu = g2(R2.initial(0, 0.5), "pointerEnter", 1000)
+    // petting: slow over the head for 600 ms
+    let pe = g2(cu, "slowOver", 2000); ok("slow over head starts counting", pe.state === "curious" && pe.slowSince === 2000)
+    ok("not petted before 600 ms", g2(pe, "slowOver", 2599).state === "curious")
+    pe = g2(pe, "slowOver", 2600); ok("petted after 600 ms", pe.state === "petted" && R2.wantsFrames(pe, O))
+    ok("petted under reduced motion wants no frames", R2.wantsFrames(pe, RM) === false)
+    ok("fast pointer ends petting", g2(pe, "fastOrAway", 2700).state === "curious" && g2(pe, "fastOrAway", 2700).slowSince === -1)
+    ok("petDone → curious", g2(pe, "petDone", 3600).state === "curious")
+    ok("fast pointer resets the count", g2(g2(g2(cu, "slowOver", 2000), "fastOrAway", 2300), "slowOver", 2700).state === "curious")
+    // snacks: one flick per 20 s
+    let sn = cu, flicks = 0, prevT = sn.tongueAt
+    for (let i = 0; i < 5; i++) { sn = g2(sn, "snack", 30000 + i * 400); if (sn.tongueAt !== prevT) { flicks++; prevT = sn.tongueAt } }
+    ok("toast burst → one flick", flicks === 1, flicks)
+    ok("snack again after 20 s", g2(sn, "snack", 50001).tongueAt === 50001)
+    ok("no snack asleep", g2(R2.initial(0, 0.5), "snack", 30000).tongueAt === -1)
+    ok("no snack under reduced motion", g2(cu, "snack", 30000, null, RM).tongueAt === cu.tongueAt)
+    // peeks
+    const cov = { bottom: 1040, x0: 0, x1: 960 }
+    let wa = g2(R2.initial(0, 0.5), "tick", 100000)
+    const peekAt = (b, now, rand, opts) => R2.next(b, { type: "peekStart", covered: cov }, now, rand, opts || O)
+    let pk = peekAt(wa, 100100, 0.1); ok("peek from wander", pk.state === "peek" && pk.lastPeekAt === 100100 && pk.peek.bottom === 1040)
+    ok("peek wants no frames (the peek window animates)", R2.wantsFrames(pk, O) === false)
+    ok("peekDone → wander", g2(pk, "peekDone", 101700).state === "wander")
+    ok("peek only ~30%", peekAt(wa, 100100, 0.3).state === "wander")
+    ok("no second peek within 45 s", peekAt(g2(pk, "peekDone", 101700), 120000, 0.1).state === "wander")
+    ok("peek again after 45 s", peekAt(g2(pk, "peekDone", 101700), 145200, 0.1).state === "peek")
+    ok("no peek asleep / paused / reduced motion", peekAt(R2.initial(0, 0.5), 100100, 0.1).state === "sleep" && peekAt(g2(wa, "gate", 100050, { blocked: true }), 100100, 0.1).state === "wander" && peekAt(wa, 100100, 0.1, RM).state === "wander")
+    // homeward: the last hop of a wander goes home
+    let hw = g2(R2.initial(0, 0.5), "tick", 100000); ok("multi-hop wander not homeward yet", hw.hops === 2 && hw.homeward === false)
+    hw = g2(g2(hw, "hopStart", 100100), "hopDone", 100600); ok("last hop is homeward", hw.hops === 1 && hw.homeward === true)
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")
