@@ -98,3 +98,76 @@ How the sources were read: pixlpin list page + 12 detail pages fetched (pixlpin 
 - "Liquid Glass Edge Vertical Carousel": continuous scroll + edge refraction on images.
 - uiverse/codefronts conic-gradient rotating border glow: continuous animation; also Hyprland `borderangle` looping — same reason.
 - CRT scanlines / phosphor glow from the industrial-brutalist skill: noise at rest, fights hairline discipline.
+
+
+---
+
+## Round 2 — animation ideas from Uiverse, Animata and Codrops (2026-12-01)
+
+Read from each project's public source (codse/animata, uiverse-io/galaxy, codrops/*), so timings below are the originals'.
+Nothing is copied; each idea is re-cut for Chameleon's rules: animate opacity / Translate / scale only, every duration through
+`Theme.animMs()`, instant under reduced motion, **nothing moves at rest** (looping originals become one-shot, event-driven).
+Ideas already in round 1 (#5 dot-matrix glyphs, #8 rolling count) are refined here, not repeated.
+
+### R1. Decode-scramble labels  · value ★★★★★ · cost S
+- **Source:** Codrops *LineTextHoverAnimations* ("terminal-like look"), Animata *gibberish-text*. Each character flickers random
+  glyphs (~30 ms per swap) and resolves left→right, ~60–70 ms stagger.
+- **Chameleon:** our mono type makes this native. Use when a label *changes meaning*: NET // status, the active-window nameplate,
+  SYS.CFG tab title, launcher's selected row. Cap at ~400 ms total; glyph set = A–Z 0–9 / \ _ so width never jumps.
+- **Rest:** static text. Reduced motion: swap instantly.
+
+### R2. Per-digit spring ticker (upgrade of #8)  · value ★★★★☆ · cost S
+- **Source:** Animata *ticker*: each digit is its own vertical column on a spring (stiffness 150 − 2×index, damping 15), so the
+  rightmost digits settle a beat after the left ones.
+- **Chameleon:** clock minutes, VOL %, CPU/MEM %, notification count. A `Translate.y` per digit column clipped to one line.
+
+### R3. Line indicator that snaps between items  · value ★★★★★ · cost S
+- **Source:** Codrops *LineMenuStyles*: one line travels to the chosen item with `cubic-bezier(1, 0.01, 0, 1.22)` over 0.5 s —
+  a held start, a fast travel and a small overshoot.
+- **Chameleon:** the workspace-chip underline and the SYS.CFG tab strip. One shared Rectangle moved by `Translate.x` + `scale.x`
+  (stretches toward the target, then contracts), signal colour = selection, which is exactly what signal is for.
+
+### R4. Pixel-fragment popup reveal  · value ★★★★☆ · cost M
+- **Source:** Codrops *PixelGooeyTooltip*: the tooltip is a grid of cells that appear in a sweep or scatter order, 0.1 s each, expo
+  ease, 40 ms show/hide intent delay.
+- **Chameleon:** bar tooltips and the Wi-Fi / Bento popups open as a dot-matrix sweep from the anchor edge (ties into round-1 #5).
+  A Repeater of cells with staggered opacity, removed once open (no cost at rest).
+
+### R5. In-place status morph for actions  · value ★★★★☆ · cost S
+- **Source:** Animata *status-button*: the label exits downward (75 ms), a spinner pops in on a spring, then the result.
+- **Chameleon:** APPLY in SYS.CFG, Wi-Fi CONNECT, capture SAVE: `APPLY` → `[··]` → `OK` (nominal) or `[!] FAIL` (warning)
+  inside the same chip, so feedback lives where you clicked instead of in a toast.
+
+### R6. Drawn check + overshoot knob for toggles  · value ★★★☆☆ · cost S
+- **Source:** Uiverse checkboxes/switches (galaxy: mrpumps31232/heavy-bear-50, Nawsome/witty-emu-55, sabin-koju/spicy-robin-42):
+  the tick is drawn by animating the stroke dash offset (0.3 s), and the knob travels on
+  `cubic-bezier(0.175, 0.885, 0.32, 1.175)` over 0.35 s, widening slightly while pressed.
+- **Chameleon:** TacticalToggle: knob overshoot + press squash (`scale.x` 1.15 while held); checkbox rows draw their tick
+  (`ShapePath.dashOffset`).
+
+### R7. Shared-axis text swap  · value ★★★☆☆ · cost S
+- **Source:** Animata *shared-axis-y*: outgoing text fades up and out (140 ms), incoming rises in (180 ms), 78 ms stagger.
+- **Chameleon:** media title/artist changes, clock date rollover, launcher mode label. Cheaper and calmer than R1; use R1 for
+  status, R7 for content.
+
+### R8. Close-the-gap list removal  · value ★★★☆☆ · cost S–M
+- **Source:** Animata *transition-list*: a removed row scales to 0 while its slot collapses (0.5 s).
+- **Chameleon:** notification history and toasts: the dismissed card fades/scales out, followers glide up with `Translate.y`
+  (not height, per the motion rules), so the list never jumps.
+
+### R9. One-lap border trail on completion  · value ★★★☆☆ · cost S
+- **Source:** Animata *animated-border-trail*: a bright segment runs around the border (10 s, linear, infinite).
+- **Chameleon:** never infinite. One 600 ms lap around an island when a long job finishes (capture saved, agent done,
+  update applied), then gone. A signal-coloured dash along the island's own outline path.
+
+### R10. Column-wipe screen transition  · value ★★★☆☆ · cost M
+- **Source:** Animata *vertical-tiles*: the screen is cut into columns that slide away with a 50 ms stagger,
+  `cubic-bezier(0.45, 0, 0.55, 1)`, 0.5 s.
+- **Chameleon:** unlock (lock screen → desktop) and the wallpaper-change hand-off: chassis-coloured columns slide out, echoing
+  the bottom ruler's ticks.
+
+Also seen, not recommended: LED-board random twinkle (constant motion at rest), focus-blur-resolve (a blur per frame is
+too costly for bar text), speed-dial / flower menus (no matching surface yet).
+
+**Suggested first three:** R3 (workspace/tab line), R1 (decode labels) and R5 (in-place status). All are small, use only the
+cheap properties and touch the surfaces you look at most.
