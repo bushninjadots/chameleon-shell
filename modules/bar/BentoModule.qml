@@ -7,8 +7,8 @@ import qs.components
 Module {
     id: root
     readonly property bool open: root.bar ? root.bar.bentoView !== "" : false
-    implicitWidth: row.implicitWidth
-    implicitHeight: 20
+    implicitWidth: well.implicitWidth
+    implicitHeight: 24
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "System control center"
@@ -30,21 +30,35 @@ Module {
     }
     Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.bentoView === "") root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x })
 
-    Row {
-        id: row
-        spacing: 5
+    Rectangle {
+        id: well
         anchors.verticalCenter: parent.verticalCenter
-        LineIcon {
-            name: "bento"
-            width: 12; height: 12
-            anchors.verticalCenter: parent.verticalCenter
-            color: root.open || root.activeFocus ? Theme.signal : (mouse.containsMouse ? Theme.text : Theme.textSecondary)
-        }
-        BarLabel {
-            visible: root.density !== "icon"
-            text: root.density === "full" ? "SYS // CTRL" : "SYS"
-            baseColor: root.open || root.activeFocus ? Theme.signal : Theme.text
-            anchors.verticalCenter: parent.verticalCenter
+        implicitWidth: row.implicitWidth + 16
+        height: 24
+        radius: root.wellRadius
+        color: root.open || mouse.containsMouse ? Theme.elevated : Theme.surface
+        border.width: 1
+        border.color: root.open || root.activeFocus ? Theme.signal : Theme.hairline
+        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+
+        Row {
+            id: row
+            spacing: 6
+            anchors.centerIn: parent
+            LineIcon {
+                name: "bento"
+                width: 13; height: 13
+                anchors.verticalCenter: parent.verticalCenter
+                color: root.open || root.activeFocus ? Theme.signal : (mouse.containsMouse ? Theme.text : Theme.textSecondary)
+            }
+            BarLabel {
+                visible: root.density === "full"
+                text: "CTRL"
+                font.pixelSize: Theme.sizeSm
+                strong: true
+                baseColor: root.open || root.activeFocus ? Theme.signal : Theme.text
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
     Rectangle {

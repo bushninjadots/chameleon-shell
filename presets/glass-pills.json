@@ -8,7 +8,7 @@
       "chamferSize": 0,
       "chamferAngle": 45,
       "borderSize": 1,
-      "opacity": 0.6,
+      "opacity": 0.78,
       "density": "compact",
       "blur": 16,
       "prismRim": true,
@@ -41,32 +41,33 @@
         "enabled": true,
         "edge": "top",
         "shape": "islands",
-        "height": 28,
-        "gapsOut": 6,
-        "islandGap": 8,
+        "attach": "floating",
+        "height": 36,
+        "gapsOut": 8,
+        "islandGap": 10,
         "exclusiveZone": true,
         "notches": [],
         "left": [
-          "workspaces"
+          "workspaces",
+          "herdr"
         ],
         "center": [
           "bento",
-          "clock"
+          "clock",
+          "visualizer"
         ],
         "right": [
-          "notifications",
           "net",
           "volume",
+          "notifications",
           "settings"
         ],
         "unused": []
       }
     },
     "moduleOverrides": {
-      "top.center.bento": {
-        "split": true,
-        "attach": "notch",
-        "chamferSize": 10
+      "top.left.workspaces": {
+        "workspaceStyle": "pills"
       }
     }
   },

@@ -3,19 +3,20 @@
   "theme": {},
   "geometry": {
     "global": {
-      "fill": "glass",
+      "fill": "solid",
       "border": "hairline",
-      "cornerRadius": 10,
+      "cornerRadius": 11,
       "chamferSize": 0,
       "chamferAngle": 45,
       "borderSize": 1,
-      "opacity": 0.62,
+      "opacity": 0.92,
       "density": "compact",
       "blur": 16,
       "hud": "off",
       "hazardIntensity": 1,
       "visStyle": "strands",
-      "visColour": "gradient"
+      "visColour": "gradient",
+      "prismRim": false
     },
     "bars": {
       "top": {}
@@ -41,9 +42,10 @@
         "enabled": true,
         "edge": "top",
         "shape": "islands",
-        "height": 28,
-        "gapsOut": 6,
-        "islandGap": 8,
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 8,
+        "islandGap": 10,
         "exclusiveZone": true,
         "notches": [],
         "left": [
@@ -64,9 +66,7 @@
     },
     "moduleOverrides": {
       "top.center.bento": {
-        "split": true,
-        "attach": "notch",
-        "chamferSize": 10
+        "density": "full"
       }
     }
   },

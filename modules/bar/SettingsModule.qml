@@ -1,19 +1,27 @@
 import QtQuick
 import qs.services
+import qs.components
 
 // Gear button → toggles SYS.CFG (RuntimeCustomizer). Also bound to Super+I.
-// The drawn square stays 18px; the hit area reaches 4px past it so the target is 26px.
+// The drawn well sits 24×24 matching sibling modules; the hit area reaches 4px past it.
 Module {
     id: root
-    implicitWidth: 18; implicitHeight: 18
+    implicitWidth: 24; implicitHeight: 24
     Accessible.role: Accessible.Button
     Accessible.name: "Settings (SYS.CFG, Super+I)"
     Accessible.onPressAction: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
     Rectangle {
         anchors.fill: parent
-        color: mouse.containsMouse || Ui.settingsOpen ? Theme.elevated : "transparent"
-        border.width: 1; border.color: root.accentName ? root.accentColor : (mouse.containsMouse ? Theme.text : Theme.hairline)
-        BarLabel { anchors.centerIn: parent; text: "⚙"; font.pixelSize: Theme.sizeMd; baseColor: Theme.text }
+        radius: root.wellRadius
+        color: mouse.containsMouse || Ui.settingsOpen ? Theme.elevated : Theme.surface
+        border.width: 1; border.color: root.accentName ? root.accentColor : (mouse.containsMouse || Ui.settingsOpen ? Theme.signal : Theme.hairline)
+        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+        LineIcon {
+            anchors.centerIn: parent
+            name: "gear"
+            width: 13; height: 13
+            color: mouse.containsMouse || Ui.settingsOpen ? Theme.signal : Theme.textSecondary
+        }
     }
     MouseArea {
         id: mouse

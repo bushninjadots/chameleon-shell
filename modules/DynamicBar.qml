@@ -370,7 +370,7 @@ PanelWindow {
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     // clear the end chamfer's diagonal, and a pill's rounded end caps (cornerRadius 999 → barH / 2)
-    readonly property real pad: Math.max(10, (Number(ShellState.barValue(barId, "chamferSize")) || 0) + 4,
+    readonly property real pad: Math.max(12, (Number(ShellState.barValue(barId, "chamferSize")) || 0) + 4,
                                          Math.ceil(Math.min(Number(ShellState.barValue(barId, "cornerRadius")) || 0, barH / 2)))
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
