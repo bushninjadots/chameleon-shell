@@ -136,7 +136,8 @@ Singleton {
 
     function updateNote(id, text) {
         const clean = String(text || "").trim()
-        if (!clean) return
+        const note = notes.find(item => item.id === id)
+        if (!clean || !note || note.text === clean) return
         _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { text: clean, updatedAt: Date.now() }) : n))
     }
 
