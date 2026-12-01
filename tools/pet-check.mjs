@@ -14,10 +14,10 @@ const load = (rel, names) => {
 }
 
 let fails = 0
-const ok = (name, cond) => { if (!cond) { fails++; console.log("FAIL " + name) } }
+const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + name + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 
 // ── physics ──
-const P = load("PetPhysics.js", ["create", "step", "deform", "eyes", "atRest"])
+const P = load("PetPhysics.js", ["create", "step", "deform", "eyes", "atRest", "hop", "groundY"])
 const B = { w: 280, h: 180, r: 22 }
 // spring settles on its target within 2 s at 60 fps
 let s = P.create(20, 20); for (let i = 0; i < 120; i++) s = P.step(s, 1/60, { mode: "spring", target: { x: 140, y: 90 }, bounds: B })
@@ -39,6 +39,28 @@ const d2 = P.deform(Object.assign(P.create(0, 0), { vy: 450 })); ok("stretch fol
 const e1 = P.eyes([0, 0], { x: 0, y: 0 }, { x: 100, y: 0 }, 1); ok("eyes turn to pointer", Math.abs(e1[0]) < 0.05 && Math.abs(e1[1]) < 0.05)
 const e3 = P.eyes([0, 0], { x: 0, y: 0 }, { x: 0, y: 100 }, 1/60); ok("left eye leads right", e3[0] > e3[1] && e3[1] > 0)
 const e2 = P.eyes([0, 0], { x: 0, y: 0 }, null, 1); ok("one eye drifts", Math.abs(e2[0] - e2[1]) > 0.3)
+
+// ── v2: gravity and the floor ──
+{
+    const F = { w: 1920, h: 120, r: 30 }, G = P.groundY(F), run = (s, mode, secs, target) => { for (let i = 0; i < secs * 60; i++) s = P.step(s, 1/60, { mode, target: target || null, bounds: F }); return s }
+    ok("groundY is h - r", G === 90)
+    let a = run(P.create(400, 30), "air", 2)
+    ok("dropped from the top lands on the ground and rests", Math.abs(a.y - G) < 0.5 && a.grounded === true && P.atRest(a, { onFloor: true }))
+    let up = run(Object.assign(P.create(1880, 80), { vx: 900, vy: -1400 }), "air", 3)
+    ok("fling up near a wall lands inside and stops", up.grounded && Math.abs(up.vy) < 1 && up.x <= F.w - F.r && up.x >= F.r && Math.abs(up.y - G) < 0.5)
+    let land = Object.assign(P.create(500, G - 1), { vy: 600 }); land = P.step(land, 1/60, { mode: "air", target: null, bounds: F })
+    ok("landing squashes", land.squashV > 0 && land.y <= G)
+    let h = P.hop(Object.assign(P.create(300, G), { grounded: true }), 420, 24, 1400)
+    ok("hop leaves the ground upward", h.vy < 0 && h.grounded === false)
+    h = run(h, "air", 0.45); ok("hop lands near its target", h.grounded && Math.abs(h.x - 420) < 40, [h.x, h.grounded])
+    h = run(h, "ground", 1.5, { x: 420, y: 0 }); ok("…then settles on it", Math.abs(h.x - 420) < 3 && P.atRest(h, { onFloor: true }))
+    let held = run(P.create(300, 30), "held", 1, { x: 300, y: 30 }); ok("held ignores gravity", Math.abs(held.y - 30) < 2)
+    let walk = run(Object.assign(P.create(300, G), { grounded: true }), "ground", 3, { x: 700, y: 0 })
+    ok("ground mode settles at target.x on the ground", Math.abs(walk.x - 700) < 1.5 && Math.abs(walk.y - G) < 0.5)
+    let stand = run(Object.assign(P.create(300, G), { grounded: true }), "ground", 1)
+    ok("standing adds no squash", Math.abs(stand.squash) < 1e-6 && Math.abs(stand.squashV) < 1e-6 && stand.grounded, [stand.squash, stand.squashV])
+    ok("airborne is never at rest on the floor", P.atRest(Object.assign(P.create(300, 40), { grounded: false }), { onFloor: true }) === false)
+}
 
 // ── behaviour ──
 if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.url)))) {
