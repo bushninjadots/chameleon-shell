@@ -115,6 +115,8 @@ Singleton {
     readonly property int sizeMd: 11
     readonly property int sizeLg: 12
     readonly property int sizeXl: 18
+    // settings surfaces read at arm's length, not from the bar: a 10px floor (end-4 stops at 10, Caelestia at 11)
+    readonly property int sizeRead: 10
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null

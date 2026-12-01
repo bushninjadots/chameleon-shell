@@ -14,6 +14,14 @@ function eq(actual, expected) {
 eq(H.merge({ a: { b: 1, c: 2 }, list: [1, 2] }, { a: { c: 3 }, list: [9] }), { a: { b: 1, c: 3 }, list: [9] });
 eq(H.clone({ a: [1, { b: 2 }] }), { a: [1, { b: 2 }] });
 
+// A preset can style the shell without changing the saved wallpaper palette preference.
+const themeDefaults = { source: "matugen", matugenPath: "default.json", tokens: { textPrimary: "#FFFFFF" } };
+const oldPreset = { source: "static", tokens: { textPrimary: "#EEEEEE" } };
+eq(H.mergePresetTheme(themeDefaults, oldPreset, { source: "matugen", matugenPath: "custom.json", matugenScheme: "scheme-vibrant" }),
+    { source: "matugen", matugenPath: "custom.json", matugenScheme: "scheme-vibrant", tokens: { textPrimary: "#EEEEEE" } });
+eq(H.mergePresetTheme(themeDefaults, {}, { source: "static" }).source, "static");
+eq(H.mergePresetTheme(themeDefaults, oldPreset, {}).source, "matugen");
+
 // unset pruning: empty ancestors go, siblings stay
 const doc = { moduleOverrides: { top: { right: { settings: { cornerRadius: 0 } } }, keep: { radius: 4 } } };
 delete doc.moduleOverrides.top.right.settings.cornerRadius;

@@ -7,6 +7,7 @@ import qs.components
 ColumnLayout {
     id: tab
     required property var ctx
+    readonly property string settingsTab: "theme"
     Layout.fillWidth: true
     spacing: 16
 
@@ -21,10 +22,10 @@ ColumnLayout {
         }
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !Theme.matugenData
-            color: Theme.warning; font.pixelSize: Theme.sizeXs
+            color: Theme.warning; font.pixelSize: Theme.sizeRead
             text: "[!] no Matugen output at " + ShellState.theme.matugenPath + " — using static tokens"
         }
-        CustomizerLabel { visible: ShellState.theme.source === "matugen"; text: "Wallpaper scheme"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: ShellState.theme.source === "matugen"; text: "Wallpaper scheme"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             visible: ShellState.theme.source === "matugen"
             options: [ { v: "auto", t: "AUTO" }, { v: "scheme-fidelity", t: "FIDELITY" }, { v: "scheme-tonal-spot", t: "TONAL" },
@@ -41,7 +42,7 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 3
                     Rectangle { Layout.fillWidth: true; implicitHeight: 14; color: parent.modelData.c; border.width: 1; border.color: Theme.hairline }
-                    CustomizerLabel { text: parent.modelData.n; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    CustomizerLabel { text: parent.modelData.n; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 }
             }
         }

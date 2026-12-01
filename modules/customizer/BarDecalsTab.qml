@@ -9,6 +9,7 @@ import "../bar/ModuleCatalog.js" as Catalog
 ColumnLayout {
     id: barTab
     required property var ctx
+    readonly property string settingsTab: "bar"
     Layout.fillWidth: true
     spacing: 16
 
@@ -100,7 +101,7 @@ ColumnLayout {
         title: "Top bar"
         description: "Choose one continuous bar or separate islands. Use Frames → Viewport Bezel to change how the bar joins the bezel."
         badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
-        CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
             current: barTab.topMetrics.shape
@@ -110,7 +111,7 @@ ColumnLayout {
                 barTab.ctx.setBar("shape", v)
             }
         }
-        CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             enabled: !ShellState.barInFrame("top")
             options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]

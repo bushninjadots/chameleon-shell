@@ -7,6 +7,8 @@ import "./state"
 import "./state/StateHelpers.js" as H
 import "./state/StateValidator.js" as V
 import "../modules/bar/BarGeometry.js" as BarGeometry
+import "./settings/Touched.js" as Touched
+import "./state/StateDiff.js" as SD
 
 // ShellState — the single source of truth for every setting.
 // Composes focused state slices (ThemeState, GeometryState, LayoutState, HudState)
@@ -16,6 +18,7 @@ Singleton {
 
     readonly property string dir: Quickshell.shellDir + "/state"
     readonly property int saveDebounceMs: 200
+    readonly property int schemaVersion: 1
 
     ThemeState    { id: themeSlice }
     GeometryState { id: geometrySlice }
@@ -156,6 +159,7 @@ Singleton {
     // returns "" on success or an "ERR: …" string; a rejected write leaves state and state/*.json untouched
     function set(file, path, value) {
         const err = V.checkPath(file, path) || V.checkValue(file, path, value); if (err) return err
+        Touched.note(file, path)
         const obj = clone(root[file])
         const parts = path.split(".")
         let o = obj
@@ -266,9 +270,34 @@ Singleton {
 
     function applyPreset(name) {
         if (!V.isPresetId(name)) return "ERR: invalid preset ID"
-        presetFile.pending = name; presetFile.path = Quickshell.shellDir + "/presets/" + name + ".json"; presetFile.reload()
+        presetFile.load(name)
         return "OK"
     }
+    function applyPresetData(p) {
+        if (p.geometry) {
+            const keep = (root.geometry.bezel || {}).lockAcrossPresets === true ? root.clone(root.geometry.bezel) : null
+            const g = root.merge(root.defaultGeometry, p.geometry)
+            if (keep) g.bezel = keep
+            H.stripRetiredGeometry(g)
+            root.geometry = g; root.scheduleSave("geometry")
+        }
+        if (p.layout) { const next = root.merge(root.defaultLayout, p.layout); H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout") }
+        if (p.theme) { root.theme = H.mergePresetTheme(root.defaultTheme, p.theme, root.theme); root.scheduleSave("theme") }
+        if (p.hud) { root.hud = root.merge(root.defaultHud, p.hud); root.scheduleSave("hud") }
+        if (p.decals) { root.decals = root.merge(root.defaultDecals, p.decals); root.scheduleSave("decals") }
+    }
+    // ── factory-default comparison (helpers live in state/StateDiff.js) ───────────────────────────
+    function diffCount(file) { const d = SD.defaultsFor(root)[file]; return d === undefined ? 0 : SD.count(root[file], d) }
+    function defaultOf(file, path) { return SD.defaultOf(root, file, path) }
+    function isDefault(file, path) { return SD.isDefault(root, file, path) }
+    function resetValue(file, path) { if (file && path) return set(file, path, defaultOf(file, path)) }
+    function resetDomain(file) {
+        const def = SD.defaultsFor(root)[file]
+        if (def === undefined) return
+        root[file] = clone(def)
+        scheduleSave(file)
+    }
+
     function resetSafe() {
         theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; decals = defaultDecals; hypr = defaultHypr
         for (const k of ["hud", "decals", "hypr", "theme", "geometry", "layout"]) scheduleSave(k)
@@ -277,20 +306,8 @@ Singleton {
     // ── internals ───────────────────────────────────────────────────────────────────────────────────
     function clone(o) { return H.clone(o) }
     function merge(base, over) { return H.merge(base, over) }
-    function parse(fv, def) {
-        const t = fv.text()
-        if (!t || !t.trim()) return def
-        try { return merge(def, JSON.parse(t)) } catch (e) {
-            console.warn("chameleon: bad JSON in", fv.path, e)
-            const backupPath = fv.path + ".bad." + Math.floor(Date.now() / 1000)
-            const baseName = fv.path.split("/").pop()
-            Quickshell.execDetached(["cp", "-f", fv.path, backupPath])
-            Quickshell.execDetached(["notify-send", "-a", "Chameleon", "-u", "critical",
-                "Settings file was unreadable",
-                "Started " + baseName + " from defaults. The broken copy is " + backupPath])
-            return def
-        }
-    }
+    StateParser { id: stateParser }
+    function parse(fv, def) { return stateParser.parse(fv, def, root) }
 
     property var dirty: ({})
     property bool writing: false
@@ -301,7 +318,7 @@ Singleton {
         onTriggered: {
             const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, decals: decalsFile, hypr: hyprFile }
             root.writing = true
-            for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(root[f], null, 2) + "\n")
+            for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(Object.assign({ version: root.schemaVersion }, root[f]), null, 2) + "\n")
             root.dirty = ({})
             writeGuard.restart()
         }
@@ -323,28 +340,10 @@ Singleton {
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
-    FileView {
+    PresetLoader {
         id: presetFile
-        property string pending: ""
-        printErrors: false
-        onLoaded: {
-            if (!pending) return
-            try {
-                const p = JSON.parse(text())
-                if (p.geometry) {
-                    const keep = (root.geometry.bezel || {}).lockAcrossPresets === true ? root.clone(root.geometry.bezel) : null
-                    const g = root.merge(root.defaultGeometry, p.geometry)
-                    if (keep) g.bezel = keep   // KEEP BEZEL ON PRESET LOAD
-                    H.stripRetiredGeometry(g)
-                    root.geometry = g; root.scheduleSave("geometry")
-                }
-                if (p.layout)   { const next = root.merge(root.defaultLayout, p.layout); H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout") }
-                if (p.theme)    { root.theme = root.merge(root.defaultTheme, p.theme);          root.scheduleSave("theme") }
-                if (p.hud)      { root.hud = root.merge(root.defaultHud, p.hud);                root.scheduleSave("hud") }
-                if (p.decals)   { root.decals = root.merge(root.defaultDecals, p.decals);       root.scheduleSave("decals") }
-            } catch (e) { console.warn("chameleon: bad preset", pending, e) }
-            pending = ""
-        }
-        onLoadFailed: { console.warn("chameleon: preset not found:", pending); pending = "" }
+        onPresetLoaded: (p) => root.applyPresetData(p)
+        onPresetFailed: (n) => console.warn("chameleon: preset not found:", n)
     }
+
 }

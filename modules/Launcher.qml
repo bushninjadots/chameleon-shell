@@ -228,18 +228,22 @@ Scope {
     function smart(n) {
         if (root.clipMode) switchMode("apps")
         if (n === 1) { Ui.launcherOpen = false; CaptureService.shot("region", 150) }
-        else if (n === 2) { Ui.launcherLensPending = true; CaptureService.lens(""); Ui.launcherOpen = false }
+        else if (n === 2) { LensService.openLens(); Ui.launcherOpen = false }
         else if (n === 3) { root.query = ""; CaptureService.songId() }
     }
     Connections {
         target: CaptureService
+        // the still exists: open the launcher now so the image and the rows fill in together
+        function onLensCaptured(path) { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
+        // the read is done (the launcher is already open from onLensCaptured; a dismissed one stays dismissed)
         function onReadingChanged() {
-            if (CaptureService.reading || !Ui.launcherLensPending) return
+            if (CaptureService.reading) return
             Ui.launcherLensPending = false
-            if (CaptureService.rows.length) { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
+            // after the rows are assigned by CaptureService, so a dismissed read leaves nothing stale
+            Qt.callLater(() => { if (!Ui.launcherOpen) CaptureService.clearRows() })
         }
     }
-    // ENTER on a result row: URLs open, text is copied, WEB hands the capture to Lens in the browser
+    // ENTER on a result row: URLs open, text is copied, GOOGLE uploads the capture and opens Lens in the browser
     // A URL handed to zen-browser is an external link, which Zen opens in Little Zen
     function openWeb(url) {
         if (!url) return
@@ -255,7 +259,7 @@ Scope {
         if (item.web) { openWeb(item.url); return }
         if (item.kind === "INFO" || item.kind === "WARN") return
         Ui.launcherOpen = false
-        if (item.kind === "WEB") CaptureService.webLens(CaptureService.lastShot)
+        if (item.kind === "GOOGLE") CaptureService.webLens(CaptureService.lastShot)
         else if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached(["xdg-open", item.name])
         else Quickshell.execDetached(["wl-copy", "--", item.name])
     }

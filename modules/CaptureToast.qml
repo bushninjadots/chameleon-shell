@@ -8,8 +8,8 @@ import qs.services
 import qs.components
 
 // CaptureToast — bottom-right result toast for CaptureService: screenshots (thumbnail, W×H, ANNOTATE · COPY ·
-// FOLDER · LENS · WEB LENS), finished recordings (OPEN · FOLDER · COPY PATH), Song ID results when the launcher
-// is closed, and amber errors (no recorder, capture failed). 6 s, paused while hovered.
+// FOLDER · LENS · GOOGLE LENS), finished recordings (OPEN · FOLDER · COPY PATH), Song ID results when the launcher
+// is closed, and amber errors (no recorder, capture failed, lens upload failed). 6 s, paused while hovered.
 // shell.qml IPC keeps `capture(mode)`, which forwards to CaptureService.shot(mode).
 Scope {
     id: root
@@ -42,6 +42,10 @@ Scope {
         function onSaved(k, path) { root.show(k, path, k === "rec" ? qsTr("RECORDING SAVED") : qsTr("COPIED TO CLIPBOARD")) }
         function onFailed(message) { root.show("error", "", message, "", 4500) }
         function onSong(title, artist) { if (!Ui.launcherOpen) root.show("song", "", title, artist) }
+    }
+    Connections {
+        target: LensService
+        function onFailed(message) { root.show("error", "", message, "", 4500) }
     }
 
     component Label: Text {
@@ -152,7 +156,7 @@ Scope {
                                 Act { visible: root.kind !== "song"; text: "FOLDER"; onHit: { Quickshell.execDetached(["xdg-open", root.folderOf(root.filePath)]); root.dismiss() } }
                                 Act { visible: root.kind === "shot" && CaptureService.hasLens; text: "LENS"
                                       onHit: { root.dismiss(); Ui.launcherLensPending = true; CaptureService.lens(root.filePath) } }
-                                Act { visible: root.kind === "shot"; text: "WEB LENS"
+                                Act { visible: root.kind === "shot"; text: "GOOGLE LENS"
                                       onHit: { CaptureService.webLens(root.filePath); root.dismiss() } }
                             }
                         }

@@ -11,6 +11,7 @@ import qs.components
 ColumnLayout {
     id: tab
     required property var ctx
+    readonly property string settingsTab: "hypr"
     Layout.fillWidth: true
     spacing: 16
 
@@ -31,6 +32,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Layout engine"
+        visible: Ui.settingsAdvanced
         description: "Choose the default tiling layout. The scrolling buttons act on the current workspace and focused column."
         badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" // " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
 
@@ -52,7 +54,7 @@ ColumnLayout {
         CustomizerLabel {
             visible: tab.liveLayout === "scrolling"
             text: "ACTIONS FOR THE FOCUSED SCROLLING WORKSPACE"
-            color: Theme.muted; font.pixelSize: Theme.sizeXs
+            color: Theme.muted; font.pixelSize: Theme.sizeRead
         }
         GridLayout {
             visible: tab.liveLayout === "scrolling"
@@ -70,11 +72,12 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Scrolling layout"
+        visible: Ui.settingsAdvanced
         description: "Column width sets the starting size. Focus fit controls how the next column comes into view; the step widths are used by COL + and COL −."
         badge: (tab.sc.direction || "right").toUpperCase() + " · " + Math.round((Number(tab.sc.column_width) || 0.65) * 100) + "%"
         open: (tab.h.layout || "dwindle") === "scrolling"
 
-        CustomizerLabel { text: "TAPE DIRECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "TAPE DIRECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "right", t: "RIGHT →" }, { v: "left", t: "← LEFT" }, { v: "down", t: "DOWN ↓" }, { v: "up", t: "↑ UP" } ]
             current: tab.sc.direction || "right"
@@ -85,7 +88,7 @@ ColumnLayout {
             value: tab.sc.column_width !== undefined ? Number(tab.sc.column_width) : 0.65
             onMoved: v => Hypr.setHyprOption("scrolling.column_width", Math.round(v * 100) / 100)
         }
-        CustomizerLabel { text: "FOCUS FIT & EXPLICIT STEP WIDTHS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "FOCUS FIT & EXPLICIT STEP WIDTHS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             CustomizerChoice { text: "FIT: CENTER"; active: Number(tab.sc.focus_fit_method || 0) === 0; onPicked: Hypr.setHyprOption("scrolling.focus_fit_method", 0) }
@@ -110,6 +113,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Dwindle and Master"
+        visible: Ui.settingsAdvanced
         description: "Preserve Split keeps Dwindle’s split direction. The master share and position apply to Master workspaces."
         badge: "MFACT " + Math.round((Number(tab.ma.mfact) || 0.55) * 100) + "%"
         open: false
@@ -163,7 +167,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 4
-            CustomizerLabel { text: "VRR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 32 }
+            CustomizerLabel { text: "VRR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 32 }
             CustomizerChoice { text: "OFF"; active: Number(tab.h.vrr || 0) === 0; onPicked: Hypr.setHyprOption("vrr", 0) }
             CustomizerChoice { text: "ALWAYS"; active: Number(tab.h.vrr || 0) === 1; onPicked: Hypr.setHyprOption("vrr", 1) }
             CustomizerChoice { text: "FULLSCREEN"; active: Number(tab.h.vrr || 0) === 2; onPicked: Hypr.setHyprOption("vrr", 2) }
@@ -204,19 +208,20 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Advanced window borders"
+        visible: Ui.settingsAdvanced
         open: false
         CustomizerSlider { Layout.fillWidth: true; label: "Corner power"; enabled: tab.ctx.rounding > 0; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: tab.ctx.roundingPower
                            onMoved: v => Hypr.setHyprOption("decoration.rounding_power", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Border angle"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole); from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
                            onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
-        CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
                        { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.activeBorderRole
             onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
         }
-        CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" }, { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.inactiveBorderRole
@@ -226,6 +231,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Workspace layouts"
+        visible: Ui.settingsAdvanced
         description: "Override the default tiling layout for a workspace. Default removes the override."
         badge: Object.keys(tab.wl).length + " RULES"
         open: false
@@ -237,7 +243,7 @@ ColumnLayout {
                 required property int modelData
                 readonly property string cur: tab.wl[String(modelData)] || "default"
                 Layout.fillWidth: true; spacing: 4
-                CustomizerLabel { text: "WS " + String(wsRow.modelData).padStart(2, "0"); color: wsRow.cur === "default" ? Theme.muted : Theme.signal; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 44 }
+                CustomizerLabel { text: "WS " + String(wsRow.modelData).padStart(2, "0"); color: wsRow.cur === "default" ? Theme.muted : Theme.signal; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 44 }
                 CustomizerChoice { text: "DEFAULT"; active: wsRow.cur === "default"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
                 CustomizerChoice { text: "SCROLL"; active: wsRow.cur === "scrolling"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
                 CustomizerChoice { text: "DWINDLE"; active: wsRow.cur === "dwindle"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }

@@ -41,7 +41,11 @@ Scope {
             for (const domain of resetDomains) before[domain] = ShellState.clone(ShellState[domain])
             snapshot = before
         }
-        apply(); riskText = text; countdown = 10; tick.restart()
+        apply()
+        let n = 0
+        for (const d of ["theme", "geometry", "layout"]) n += ShellState.countDiff(snapshot[d], ShellState[d])
+        riskText = text + (n > 0 ? " · " + n + " VALUES" : "")
+        countdown = 10; tick.restart()
     }
     function keep() { snapshot = null; countdown = 0; tick.stop() }
     function revert() {
@@ -105,6 +109,9 @@ Scope {
     }
 
     // Normalize legacy tab names seamlessly
+    readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout")
+    function resetDomain(file, label) { risky("Reset " + label, () => ShellState.resetDomain(file)) }
+
     readonly property string activeTab: {
         const t = Ui.settingsTab || "bar"
         if (t === "modules" || t === "decals" || t === "bar") return "bar"
@@ -122,32 +129,81 @@ Scope {
             Ui.settingsOpen = true
         }
         function close(): void { Ui.settingsOpen = false }
+        function find(q: string): void { Ui.settingsOpen = true; Ui.settingsQuery = q; settingsSearch.focusInput() }
     }
 
     PanelWindow {
         id: panel
         visible: Ui.settingsOpen
         screen: root.screenNow
-        anchors { top: true; left: true; bottom: true }
+        // full-screen transparent layer; the chassis is what moves, so dragging never fights the compositor
+        anchors { top: true; bottom: true; left: true; right: true }
         readonly property string outputName: screen ? screen.name : ""
-        margins {
-            top: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
-            left: Math.ceil(ShellState.bezelWidth) + 8
-            bottom: Math.max(ShellState.barExclusiveExtent("bottom", panel.outputName), ShellState.bezelCutBottom, ShellState.barInFrame("bottom") ? 0 : ShellState.bottomBarReservedHeight) + 6
+        readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
+        readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
+        readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
+        readonly property real maxY: Math.max(4, panel.height - 160)
+        function targetX() { return Math.max(4, Math.min(panel.maxX, Ui.settingsX >= 0 ? Ui.settingsX : panel.homeX)) }
+        function targetY() { return Math.max(4, Math.min(panel.maxY, Ui.settingsY >= 0 ? Ui.settingsY : panel.homeY)) }
+        function moveTo(x, y) {
+            Ui.settingsX = Math.max(4, Math.min(panel.maxX, x))
+            Ui.settingsY = Math.max(4, Math.min(panel.maxY, y))
+            posSave.restart()
         }
-        implicitWidth: Math.max(220, Math.min(416, (screen ? screen.width : 432) - 24 - 2 * ShellState.bezelWidth))
+        function resetPos() { Ui.settingsX = -1; Ui.settingsY = -1; Ui.settingsW = -1; Ui.settingsH = -1; posSave.restart() }
+        function resizeTo(w, h) {
+            if (w > 0) Ui.settingsW = Math.max(320, Math.min(560, w, panel.width - 16))
+            if (h > 0) Ui.settingsH = Math.max(160, Math.min(h, panel.height - panel.targetY() - 8))
+            posSave.restart()
+        }
         exclusionMode: ExclusionMode.Ignore
-        mask: Region { item: chassis }
+        mask: Region { x: chassis.x; y: chassis.y; width: chassis.width; height: chassis.height }
         color: "transparent"
         WlrLayershell.namespace: "chameleon-cfg"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+        FileView {
+            id: posFile
+            path: Quickshell.env("HOME") + "/.local/state/chameleon/settings-window.json"
+            atomicWrites: true
+            printErrors: false
+            onLoaded: {
+                try {
+                    const j = JSON.parse(posFile.text())
+                    if (Number.isFinite(j.x) && Number.isFinite(j.y)) { Ui.settingsX = j.x; Ui.settingsY = j.y }
+                    if (Number.isFinite(j.w)) Ui.settingsW = j.w
+                    if (Number.isFinite(j.h)) Ui.settingsH = j.h
+                    Ui.settingsAdvanced = j.adv === true
+                    Ui.settingsTipsSeen = j.tips === true
+                } catch (e) {}
+            }
+        }
+        Connections {
+            target: Ui
+            function onSettingsAdvancedChanged() { posSave.restart() }
+            function onSettingsTipsSeenChanged() { posSave.restart() }
+        }
+        Timer {
+            id: posSave; interval: 400
+            onTriggered: posFile.setText(JSON.stringify({
+                x: Math.round(Ui.settingsX), y: Math.round(Ui.settingsY),
+                w: Math.round(Ui.settingsW), h: Math.round(Ui.settingsH),
+                adv: Ui.settingsAdvanced, tips: Ui.settingsTipsSeen
+            }) + "\n")
+        }
+
         AdaptiveContainer {
             id: chassis
             barId: root.barId
-            width: parent.width
-            height: Math.min(parent.height, navigation.implicitHeight + content.implicitHeight + 32)
+            x: panel.targetX()
+            y: panel.targetY()
+            width: Ui.settingsW > 0
+                 ? Math.max(320, Math.min(560, Ui.settingsW, panel.width - 16))
+                 : Math.max(220, Math.min(416, panel.width - 24 - 2 * ShellState.bezelWidth))
+            height: Ui.settingsH > 0
+                  ? Math.max(160, Math.min(Ui.settingsH, panel.height - y - 8))
+                  : Math.min(panel.height - y - 8, navigation.implicitHeight + content.implicitHeight + 32)
             chamfer: Math.min(ShellState.barValue(root.barId, "chamferSize") || 0, 16)
             radius: Math.min(inh("cornerRadius", 8), 12)   // a pill bar (radius 999) must not turn the panel into a capsule
             panelOpacity: 0.97
@@ -155,6 +211,7 @@ Scope {
             focus: true
             onVisibleChanged: if (visible) forceActiveFocus()
             Keys.onEscapePressed: Ui.settingsOpen = false
+            Keys.onPressed: (event) => { if (event.key === Qt.Key_K && (event.modifiers & Qt.ControlModifier)) { settingsSearch.focusInput(); event.accepted = true } }
 
             ColumnLayout {
                 id: navigation
@@ -168,10 +225,30 @@ Scope {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 5
                     ColumnLayout {
+                        id: titleCol
                         Layout.fillWidth: true; spacing: 1
-                        CustomizerLabel { text: "SYS.CFG"; font.pixelSize: Theme.sizeLg }
-                        CustomizerLabel { text: (root.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase(); color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                        CustomizerLabel { text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
+                        CustomizerLabel {
+                            text: (root.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
+                                  + (root.changedCount > 0 ? " · " + root.changedCount + " CHANGED" : "")
+                            color: Theme.muted; font.pixelSize: Theme.sizeRead
+                        }
+
+                        // drag the whole panel by its header (the chassis moves inside a fixed full-screen layer)
+                        DragHandler {
+                            target: null
+                            property real startX: 0
+                            property real startY: 0
+                            onActiveChanged: {
+                                if (active) { startX = chassis.x; startY = chassis.y }
+                                else posSave.restart()
+                            }
+                            onTranslationChanged: if (active) panel.moveTo(startX + translation.x, startY + translation.y)
+                        }
+                        HoverHandler { cursorShape: Qt.SizeAllCursor }
                     }
+                    CustomizerChoice { text: "ADV"; active: Ui.settingsAdvanced; hint: "Show advanced Hyprland and geometry options"; Layout.fillWidth: false; implicitWidth: 34; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+                    CustomizerChoice { text: "HOME"; hint: "Reset the panel position and size"; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 20; onPicked: panel.resetPos() }
                     CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
                     CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
                 }
@@ -181,12 +258,12 @@ Scope {
                     Layout.fillWidth: true; spacing: 3
                     Repeater {
                         model: [ { v: "bar", t: "BAR" }, { v: "geometry", t: "SHAPE" }, { v: "theme", t: "THEME" },
-                                 { v: "frames", t: "FRAMES" }, { v: "hypr", t: "HYPR" } ]
+                                 { v: "frames", t: "FRAMES" }, { v: "hypr", t: "WINDOWS" } ]
                         CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
                                            active: root.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
                     }
                 }
-
+                SettingsSearchField { id: settingsSearch; onAccepted: searchPopup.jumpCurrent() }
             }
 
             Flickable {
@@ -220,29 +297,8 @@ Scope {
                     width: flick.width - 6
                     spacing: 16
 
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 4
-                        Repeater {
-                            model: [ { v: "minimal-islands", t: "MINIMAL" }, { v: "cyber-cockpit", t: "COCKPIT" }, { v: "glass-pills", t: "GLASS PILLS" } ]
-                            CustomizerChoice { required property var modelData; text: modelData.t; onPicked: root.previewPreset(modelData.v, modelData.t) }
-                        }
-                    }
-                    CustomizerCard {
-                        title: "More presets"
-                        open: false
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: 3
-                            rowSpacing: 4
-                            columnSpacing: 4
-                            Repeater {
-                                model: [ { v: "brutalist", t: "BRUTALIST" }, { v: "hud-max", t: "HUD MAX" }, { v: "whisper-minimal", t: "WHISPER" },
-                                         { v: "rounded-islands", t: "ROUNDED" }, { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" },
-                                         { v: "concept-clean", t: "CLOCK RAIL" }, { v: "concept-telemetry", t: "STATUS RAIL" } ]
-                                CustomizerChoice { required property var modelData; text: modelData.t; onPicked: root.previewPreset(modelData.v, modelData.t) }
-                            }
-                        }
-                    }
+                    FirstRunTips {}
+                    SettingsPresets { onPreview: (n, l) => root.previewPreset(n, l) }
 
                     // Sub-tabs (loaded modularly from modules/customizer/)
                     BarDecalsTab { visible: root.activeTab === "bar";      ctx: root }
@@ -253,39 +309,30 @@ Scope {
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                     RowLayout {
+                        Layout.fillWidth: true; spacing: 4
+                        CustomizerChoice { text: "↺ THEME"; hint: "Reset colours, contrast and motion to factory defaults"; onPicked: root.resetDomain("theme", "theme") }
+                        CustomizerChoice { text: "↺ SHAPE"; hint: "Reset corner, border and notch geometry"; onPicked: root.resetDomain("geometry", "shape") }
+                        CustomizerChoice { text: "↺ LAYOUT"; hint: "Reset bar modules, shapes and presets"; onPicked: root.resetDomain("layout", "layout") }
+                    }
+                    RowLayout {
                         Layout.fillWidth: true; spacing: 6
-                        CustomizerChoice { text: "↺ SAFE RESET"; hint: "Restore shell defaults. You have 10 seconds to undo."; onPicked: root.risky("Reset to safe defaults", () => { ShellState.resetSafe(); Hypr.refreshRuntime() }) }
+                        CustomizerChoice { text: "↺ SAFE RESET"; hint: "Restore all shell defaults. You have 10 seconds to undo."; onPicked: root.risky("Reset to safe defaults", () => { ShellState.resetSafe(); Hypr.refreshRuntime() }) }
+                        CustomizerChoice { text: "CONFIG"; hint: "Open the state folder"; onPicked: Quickshell.execDetached(["xdg-open", ShellState.dir]) }
                         CustomizerChoice { text: "CLOSE  [ESC]"; onPicked: Ui.settingsOpen = false }
                     }
                 }
             }
+
+            PanelResizeGrips { panel: panel }
+            SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: navigation }
         }
     }
 
-    // 10s auto-revert safety toast
-    PanelWindow {
-        visible: root.countdown > 0
-        screen: root.screenNow
-        anchors.bottom: true
-        margins.bottom: ShellState.bottomBarReservedHeight + 40
-        implicitWidth: 520; implicitHeight: 38
-        exclusiveZone: 0
-        color: "transparent"
-        WlrLayershell.namespace: "chameleon-toast"
-        WlrLayershell.layer: WlrLayer.Overlay
-        Rectangle {
-            anchors.fill: parent
-            color: Theme.base; border.width: 1; border.color: Theme.signal
-            Column {
-                x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                CustomizerLabel { text: "[LAYOUT UPDATED // AUTO-REVERT IN " + String(root.countdown).padStart(2, "0") + "s]"; font.pixelSize: Theme.sizeSm }
-                CustomizerLabel { text: root.riskText; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
-            }
-            Row {
-                anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                CustomizerChoice { width: 104; height: 22; text: "KEEP CHANGES"; active: true; onPicked: root.keep() }
-                CustomizerChoice { width: 60; height: 22; text: "REVERT"; onPicked: root.revert() }
-            }
-        }
+    AutoRevertToast {
+        targetScreen: root.screenNow
+        countdown: root.countdown
+        riskText: root.riskText
+        onKeep: root.keep()
+        onRevert: root.revert()
     }
 }

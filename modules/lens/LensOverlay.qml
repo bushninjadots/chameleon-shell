@@ -1,0 +1,237 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+import qs.components
+
+// LensOverlay — the selection surface behind LensService (end-4-style, but drawn in Chameleon tokens).
+// The focused output is frozen to a PNG first, then this fullscreen layer draws that still and takes the drag,
+// so there is no helper process to go invisible. On release the action strip picks what happens to the crop.
+Scope {
+    id: root
+
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            id: win
+            required property var modelData
+            screen: modelData
+            visible: LensService.open && LensService.output === modelData.name
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "black"
+            exclusiveZone: -1
+            WlrLayershell.namespace: "chameleon-lens"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+            // ── state ───────────────────────────────────────────────────────────────────────────────
+            property bool dragging: false
+            property bool chosen: false
+            property real startX: 0
+            property real startY: 0
+            property real curX: 0
+            property real curY: 0
+            property real mouseX: 0
+            property real mouseY: 0
+
+            readonly property real selX: Math.min(startX, curX)
+            readonly property real selY: Math.min(startY, curY)
+            readonly property real selW: Math.abs(curX - startX)
+            readonly property real selH: Math.abs(curY - startY)
+            readonly property bool hasRegion: chosen && selW >= 4 && selH >= 4
+
+            readonly property var hitClient: {
+                if (win.dragging || win.chosen) return null
+                const ax = win.mouseX + LensService.originX, ay = win.mouseY + LensService.originY
+                const ws = Hypr.activeWorkspace ? Hypr.activeWorkspace.id : -1
+                return (Hypr.clients || []).find(c => {
+                    if (!c || !c.at || !c.size) return false
+                    const wid = c.workspace ? c.workspace.id : -1
+                    return wid === ws && ax >= c.at[0] && ax <= c.at[0] + c.size[0] && ay >= c.at[1] && ay <= c.at[1] + c.size[1]
+                }) || null
+            }
+
+            function pickWindow() {
+                const c = win.hitClient
+                if (!c) return false
+                const x = c.at[0] - LensService.originX, y = c.at[1] - LensService.originY
+                win.startX = x; win.startY = y
+                win.curX = x + c.size[0]; win.curY = y + c.size[1]
+                win.chosen = true
+                return true
+            }
+
+            function act(action) {
+                if (!win.hasRegion) return
+                LensService.commit(win.selX, win.selY, win.selW, win.selH, action)
+            }
+
+            onVisibleChanged: if (visible) { canvas.forceActiveFocus(); dragging = false; chosen = false }
+
+            // ── frozen output ───────────────────────────────────────────────────────────────────────
+            Image {
+                anchors.fill: parent
+                source: LensService.shotFile ? "file://" + LensService.shotFile : ""
+                fillMode: Image.Stretch
+                sourceSize: Qt.size(width, height)
+                asynchronous: false
+                cache: false
+            }
+
+            // Dim everything except the region being picked (four bands, no shader needed)
+            Rectangle { x: 0; y: 0; width: win.width; height: win.dragging || win.chosen ? win.selY : win.height; color: "#99000000" }
+            Rectangle { x: 0; y: win.dragging || win.chosen ? win.selY + win.selH : 0
+                        width: win.width; height: win.height - y; color: "#99000000" }
+            Rectangle { visible: win.dragging || win.chosen; x: 0; y: win.selY
+                        width: win.selX; height: win.selH; color: "#99000000" }
+            Rectangle { visible: win.dragging || win.chosen; x: win.selX + win.selW; y: win.selY
+                        width: win.width - x; height: win.selH; color: "#99000000" }
+
+            // Window under the pointer (click it to select the whole window)
+            Rectangle {
+                visible: win.hitClient !== null
+                x: win.hitClient ? win.hitClient.at[0] - LensService.originX : 0
+                y: win.hitClient ? win.hitClient.at[1] - LensService.originY : 0
+                width: win.hitClient ? win.hitClient.size[0] : 0
+                height: win.hitClient ? win.hitClient.size[1] : 0
+                color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
+                border.width: 1
+                border.color: Theme.signal
+            }
+
+            // Region border + clamps
+            Item {
+                x: win.selX; y: win.selY
+                width: win.selW; height: win.selH
+                visible: (win.dragging || win.chosen) && win.selW >= 4 && win.selH >= 4
+                Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Theme.signal }
+                CornerBrackets { anchors.fill: parent; bracketSize: 14; chamfer: 0; strokeWidth: 1.5; color: Theme.signal }
+                Text {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 6
+                    text: Math.round(win.selW) + " × " + Math.round(win.selH)
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.features: Theme.fontFeatures
+                    font.pixelSize: Theme.sizeXs
+                    font.weight: Font.Bold
+                }
+            }
+
+            // Hint / tag while nothing is picked yet
+            Text {
+                visible: !win.chosen
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: 14
+                text: "LENS // DRAG A REGION OR CLICK A WINDOW   ·   ESC CANCEL"
+                color: Theme.text
+                font.family: Theme.font
+                font.features: Theme.fontFeatures
+                font.pixelSize: Theme.sizeXs
+                font.weight: Font.Bold
+                font.letterSpacing: 0.6
+            }
+
+            // ── action strip ────────────────────────────────────────────────────────────────────────
+            Rectangle {
+                id: strip
+                visible: win.hasRegion
+                x: Math.max(8, Math.min(win.selX + win.selW - width, win.width - width - 8))
+                y: (win.selY + win.selH + 8 + height <= win.height) ? win.selY + win.selH + 8 : Math.max(8, win.selY - height - 8)
+                width: acts.implicitWidth + 12
+                height: 26
+                color: Theme.base
+                border.width: 1
+                border.color: Theme.hairline
+                z: 20
+
+                Row {
+                    id: acts
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    component Act: Rectangle {
+                        id: act
+                        property string text: ""
+                        property string key: ""
+                        property bool primary: false
+                        signal hit()
+                        width: label.implicitWidth + 12; height: 18
+                        color: hitArea.containsMouse || primary ? Theme.signal : "transparent"
+                        border.width: 1
+                        border.color: hitArea.containsMouse ? Theme.signal : Theme.hairline
+                        Text {
+                            id: label
+                            anchors.centerIn: parent
+                            text: act.text + (act.key ? "  " + act.key : "")
+                            color: hitArea.containsMouse || act.primary ? Theme.base : Theme.textSecondary
+                            font.family: Theme.font
+                            font.features: Theme.fontFeatures
+                            font.pixelSize: Theme.sizeXs
+                            font.weight: Font.Bold
+                            font.letterSpacing: 0.4
+                        }
+                        MouseArea {
+                            id: hitArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            Accessible.role: Accessible.Button
+                            Accessible.name: act.text
+                            onClicked: act.hit()
+                        }
+                    }
+
+                    Act { text: "COPY"; key: "C"; onHit: win.act("copy") }
+                    Act { text: "EDIT"; key: "E"; onHit: win.act("edit") }
+                    Act { text: "TEXT"; key: "T"; onHit: win.act("text") }
+                    Act { text: "GOOGLE LENS"; key: "↵"; primary: true; onHit: win.act("search") }
+                }
+            }
+
+            // ── pointer ─────────────────────────────────────────────────────────────────────────────
+            Item {
+                id: canvas
+                anchors.fill: parent
+                focus: true
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Escape) { LensService.close(); event.accepted = true; return }
+                    if (!win.hasRegion) return
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { win.act("search"); event.accepted = true }
+                    else if (event.key === Qt.Key_C) { win.act("copy"); event.accepted = true }
+                    else if (event.key === Qt.Key_E) { win.act("edit"); event.accepted = true }
+                    else if (event.key === Qt.Key_T) { win.act("text"); event.accepted = true }
+                    else if (event.key === Qt.Key_G) { win.act("search"); event.accepted = true }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.CrossCursor
+                    acceptedButtons: Qt.LeftButton
+
+                    onPressed: mouse => {
+                        win.chosen = false
+                        win.dragging = true
+                        win.startX = mouse.x; win.startY = mouse.y
+                        win.curX = mouse.x; win.curY = mouse.y
+                    }
+                    onPositionChanged: mouse => {
+                        win.mouseX = mouse.x; win.mouseY = mouse.y
+                        if (!win.dragging) return
+                        win.curX = mouse.x; win.curY = mouse.y
+                    }
+                    onReleased: mouse => {
+                        win.dragging = false
+                        if (win.selW < 8 || win.selH < 8) { if (!win.pickWindow()) win.chosen = false }
+                        else win.chosen = true
+                    }
+                }
+            }
+        }
+    }
+}

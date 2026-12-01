@@ -8,6 +8,7 @@ import "../bar/BarGeometry.js" as BarGeometry
 ColumnLayout {
     id: tab
     required property var ctx
+    readonly property string settingsTab: "geometry"
     Layout.fillWidth: true
     spacing: 16
     readonly property string bezelMode: ShellState.frameModeOf("top")
@@ -44,23 +45,34 @@ ColumnLayout {
         title: "Border style"
         description: "Choose the shell border style, colour, and thickness. Fused bars use the bezel finish in Frames."
         badge: (tab.ctx.g("border") || "hairline").toUpperCase() + " · " + (tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1) + "PX"
-        CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-        CustomizerPicker {
-            options: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "stepped", t: "STEPPED" } ]
-            current: tab.ctx.g("border"); onChose: v => tab.ctx.setG("border", v)
+        CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        // one enum, eight values: four structural forms and four finishes, in one 4×2 block
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            rowSpacing: 3
+            columnSpacing: 3
+            Repeater {
+                model: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "stepped", t: "STEPPED" },
+                         { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" }, { v: "none", t: "NONE" } ]
+                CustomizerChoice {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: modelData.t
+                    active: (tab.ctx.g("border") || "hairline") === modelData.v
+                    onPicked: tab.ctx.setG("border", modelData.v)
+                }
+            }
         }
+        CustomizerLabel { text: "BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            options: [ { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" }, { v: "none", t: "NONE" } ]
-            current: tab.ctx.g("border"); onChose: v => tab.ctx.setG("border", v)
-        }
-        CustomizerLabel { text: "BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-        CustomizerPicker {
+            enabled: (tab.ctx.g("border") || "hairline") !== "none"
             options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
                        { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
             current: tab.ctx.g("borderColor") || ""
             onChose: v => tab.ctx.setG("borderColor", v)
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "Border size"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1; onMoved: v => tab.ctx.setG("borderSize", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.ctx.g("border") || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1; onMoved: v => tab.ctx.setG("borderSize", v) }
     }
 
     CustomizerCard {
@@ -71,7 +83,7 @@ ColumnLayout {
         RowLayout {
             visible: tab.drawsBays
             Layout.fillWidth: true
-            CustomizerLabel { text: "COUNT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+            CustomizerLabel { text: "COUNT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
             CustomizerChoice { text: "−"; hint: "Remove the last notch"; enabled: (tab.ctx.bar().notches || []).length > 0; Layout.fillWidth: false; implicitWidth: 26
                                onPicked: tab.ctx.setBar("notches", (tab.ctx.bar().notches || []).slice(0, -1)) }
             CustomizerLabel { text: (tab.ctx.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }

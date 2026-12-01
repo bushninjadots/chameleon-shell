@@ -36,14 +36,14 @@ ColumnLayout {
             CustomizerChoice { text: "BOT BAR"; active: root.tab.motionBarId === "bottom"; onPicked: root.selectBar("bottom") }
             CustomizerChoice { text: Ui.previewBarReveal ? "● PREVIEWING" : "PREVIEW"; active: Ui.previewBarReveal; enabled: (revCard.rev.mode || "all") !== "all"; onPicked: { Ui.previewRevealBarId = root.tab.motionBarId; Ui.previewBarReveal = !Ui.previewBarReveal } }
         }
-        CustomizerLabel { text: "VISIBLE AT REST"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "VISIBLE AT REST"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "all", t: "ALL" }, { v: "center", t: "CENTER" }, { v: "left", t: "LEFT" }, { v: "right", t: "RIGHT" },
                        { v: "center-left", t: "C+L" }, { v: "center-right", t: "C+R" }, { v: "edges", t: "EDGES" } ]
             current: revCard.rev.mode || "all"
             onChose: v => root.tab.setMotionBar("reveal", "mode", v)
         }
-        CustomizerLabel { visible: (revCard.rev.mode || "all") !== "all"; text: "REVEAL TRIGGER & SLIDE ORIGIN"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { visible: (revCard.rev.mode || "all") !== "all"; text: "REVEAL TRIGGER & SLIDE ORIGIN"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             visible: (revCard.rev.mode || "all") !== "all"
             options: [ { v: "pinned", t: "HOVER PINNED" }, { v: "module", t: "HOVER MODULE" }, { v: "edge", t: "SCREEN EDGE" } ]
@@ -130,7 +130,7 @@ ColumnLayout {
             text: nmCard.canMorph ? "Notch behavior" : nmCard.edgeMode === "tabs"
                 ? "Tabs extend through bezel settings in the module inspector. Choose Floating or Fused for notch morphing."
                 : "Enable the bar and choose a Notch shape or Center Notch edge placement to preview this motion."
-            color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         CustomizerPicker {
             options: [ { v: "static", t: "STATIC" }, { v: "fold-in", t: "FOLD-IN" }, { v: "extend", t: "EXTEND" }, { v: "fold-away", t: "FOLD-AWAY" } ]
@@ -174,7 +174,7 @@ ColumnLayout {
         RowLayout {
             visible: (nmCard.nm.behavior || "static") !== "static"
             Layout.fillWidth: true; spacing: 3
-            CustomizerLabel { text: "EVENTS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { text: "EVENTS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             Repeater {
                 model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]
                 CustomizerChoice {
@@ -185,7 +185,7 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerLabel { text: "NOTCH BAY MODULES (CLICK TO MOVE IN/OUT)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+        CustomizerLabel { text: "NOTCH BAY MODULES (CLICK TO MOVE IN/OUT)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         Flow {
             Layout.fillWidth: true; spacing: 3
             Repeater {

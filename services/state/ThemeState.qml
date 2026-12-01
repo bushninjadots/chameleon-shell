@@ -4,7 +4,7 @@ QtObject {
     id: root
 
     readonly property var defaults: ({
-        source: "static",              // "static" | "matugen"
+        source: "matugen",             // "static" | "matugen"
         matugenPath: "~/.cache/matugen/chameleon.json",
         reducedMotion: false,
         hsl: { hue: 0, saturation: 0, contrast: 0 },

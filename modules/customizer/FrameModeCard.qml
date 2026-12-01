@@ -27,7 +27,7 @@ ColumnLayout {
         return BarGeometry.frameIslands(ShellState.bar(id), id, ShellState.frameModeOf(id), bz, ShellState.layout.moduleOverrides || {})
     }
 
-    CustomizerLabel { text: "Bar attachment"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { text: "Bar attachment"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     Repeater {
         model: [{ id: "top", t: "TOP BAR" }, { id: "bottom", t: "BOTTOM BAR" }]
         delegate: ColumnLayout {
@@ -37,7 +37,7 @@ ColumnLayout {
             spacing: 4
             RowLayout {
                 Layout.fillWidth: true
-                CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 72 }
+                CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 72 }
                 CustomizerPicker {
                     options: card.modes
                     current: ShellState.frameModeOf(barRow.modelData.id)
@@ -62,11 +62,11 @@ ColumnLayout {
                     return tabs.length + (tabs.length === 1 ? " attached tab" : " attached tabs")
                         + " · deepest " + Math.max(...tabs.map(island => island.depth)) + " px"
                 }
-                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
         }
     }
-    CustomizerLabel { visible: card.anyTabs; text: "Tab shoulder"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    CustomizerLabel { visible: card.anyTabs; text: "Tab shoulder"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         visible: card.anyTabs
         options: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
@@ -83,6 +83,6 @@ ColumnLayout {
         visible: card.anyTabs
         Layout.fillWidth: true; wrapMode: Text.Wrap
         text: Number(card.bz.tabDepth) > 0 ? "Requested depth: " + card.bz.tabDepth + " px. Tabs also fit the full bar height." : "0 makes each tab as deep as its bar."
-        color: Theme.muted; font.pixelSize: Theme.sizeXs
+        color: Theme.muted; font.pixelSize: Theme.sizeRead
     }
 }

@@ -53,7 +53,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 6
-            CustomizerLabel { text: "LABEL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+            CustomizerLabel { text: "LABEL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             Rectangle {
                 Layout.fillWidth: true; implicitHeight: 20
                 color: Theme.base; border.width: 1; border.color: stampInput.activeFocus ? Theme.signal : Theme.hairline
@@ -61,7 +61,7 @@ ColumnLayout {
                     id: stampInput; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
                     text: (ShellState.decals || {}).customLabel || ""
                     color: Theme.text; selectionColor: Theme.signal; clip: true
-                    font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                     onTextEdited: ShellState.set("decals", "customLabel", text)
                 }
             }
@@ -89,7 +89,7 @@ ColumnLayout {
                     Layout.fillWidth: true; implicitHeight: 40; color: Theme.base
                     border.width: 1; border.color: activeFocus ? Theme.text : on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.hairline)
                     SpectrumVis { x: 4; y: 4; width: parent.width - 8; height: 20; style: tile.modelData; preview: true; wanted: false; levels: root.tab.visSample }
-                    CustomizerLabel { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    CustomizerLabel { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.tab.ctx.setG("visStyle", tile.modelData) }
                 }
             }

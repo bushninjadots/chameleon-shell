@@ -35,12 +35,12 @@ CustomizerCard {
                     Layout.fillWidth: true; spacing: 3
                     Rectangle {
                         Layout.preferredWidth: 15; Layout.preferredHeight: 17; color: Theme.base; border.width: 1; border.color: Theme.hairline
-                        CustomizerLabel { anchors.centerIn: parent; text: mrow.modelData.section.charAt(0).toUpperCase(); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                        CustomizerLabel { anchors.centerIn: parent; text: mrow.modelData.section.charAt(0).toUpperCase(); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     }
                     CustomizerLabel {
                         text: card.tab.modLabel(mrow.modelData.key) + (mrow.hasOv ? "*" : "")
                         color: mrow.isSplit ? Theme.text : Theme.textSecondary
-                        font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight
+                        font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
                     }
                     CustomizerChoice {
                         text: "SPLIT"; active: mrow.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 17
@@ -68,7 +68,7 @@ CustomizerCard {
                             readonly property var expEvents: Array.isArray(mrow.ov.peekOnEvents) ? mrow.ov.peekOnEvents : []
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 4
-                                CustomizerLabel { text: "EXPANDER // " + expCol.expMods.length + " MODS"; color: Theme.text; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+                                CustomizerLabel { text: "EXPANDER // " + expCol.expMods.length + " MODS"; color: Theme.text; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
                                 CustomizerChoice {
                                     text: Ui.previewExpanderKey === mrow.mk ? "● PREVIEWING" : "PREVIEW OPEN"
                                     active: Ui.previewExpanderKey === mrow.mk
@@ -108,7 +108,7 @@ CustomizerCard {
                             }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 3
-                                CustomizerLabel { text: "EVENTS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                                CustomizerLabel { text: "EVENTS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 Repeater {
                                     model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]
                                     CustomizerChoice {
@@ -119,7 +119,7 @@ CustomizerCard {
                                     }
                                 }
                             }
-                            CustomizerLabel { text: "MODULES INSIDE EXPANDER (CLICK TO TOGGLE)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                            CustomizerLabel { text: "MODULES INSIDE EXPANDER (CLICK TO TOGGLE)"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                             Flow {
                                 Layout.fillWidth: true; spacing: 3
                                 Repeater {
