@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import vm from "node:vm"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
@@ -58,7 +59,15 @@ ok(/chassisProfile\s*===\s*"island"\s*\?\s*Math\.min\(14,\s*radius\)/.test(conta
 const layoutStateSrc = readFileSync(join(root, "services", "state", "LayoutState.qml"), "utf8")
 ok(/\bmoduleOverrides:\s*\{\}/.test(layoutStateSrc), "LayoutState defaults keep moduleOverrides empty")
 
-// 3. Offscreen Quickshell smoke test mounting LineIcon + all upgraded bar modules
+const geomObj = {}
+vm.runInNewContext(readFileSync(join(root, "components", "Geometry.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
+    + "\n;Object.assign(geomObj, { path })", { geomObj, Math, Object, Number, Array })
+const concaveTop = geomObj.path(1440, 32, { notches: [{ edge: "bottom", pos: 0.5, width: 300, depth: 12, slope: 22, curve: "concave" }] })
+ok(/^M .* C .* Z$/.test(concaveTop) && !/NaN/.test(concaveTop), "Geometry.path emits cubic Bézier concave notch on top bar", concaveTop.slice(0, 120))
+const concaveBot = geomObj.path(1440, 30, { edge: "bottom", notches: [{ edge: "bottom", pos: 0.5, width: 300, depth: 12, slope: 22, curve: "concave" }] })
+ok(/^M .* C .* Z$/.test(concaveBot) && !/NaN/.test(concaveBot), "Geometry.path emits mirrored concave notch on bottom bar", concaveBot.slice(0, 120))
+
+// 3. Offscreen Quickshell smoke test mounting LineIcon + all upgraded bar modules + BarRulerOverlay
 const dir = mkdtempSync(join(tmpdir(), "bar-presets-smoke-"))
 try {
     const shellDir = join(dir, "shell")
@@ -93,11 +102,17 @@ ShellRoot {
             property var screen: null
             property string barId: "top"
             property bool isBottom: false
+            property string shape: "islands"
+            property string frameMode: "none"
+            property bool isRuler: false
+            property bool compactPressure: false
             property string drawerOpen: ""
             property bool drawerOpenBool: false
             property string bentoView: ""
             property real bentoAnchorX: 480
             property real barH: 34
+            property real width: 1200
+            property real height: 48
             property var cfg: ({ center: ["bento", "clock"] })
             signal settingsRequested()
             function toggleBento(v) { bentoView = bentoView ? "" : (v || "home") }
@@ -108,12 +123,12 @@ ShellRoot {
             id: barBox
             chassisProfile: "island"
             barId: "top"
-            width: 940; height: 34
+            width: 1180; height: 34
             anchors.centerIn: parent
 
             Row {
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 6
                 Repeater {
                     model: ["region", "lens", "bento", "note", "wifi", "vol", "volMute", "bell", "gear", "chevron", "agents"]
                     LineIcon {
@@ -124,14 +139,22 @@ ShellRoot {
                     }
                 }
                 WorkspacesModule { id: wsMod; bar: stubBar; moduleKey: "top.left.workspaces"; anchors.verticalCenter: parent.verticalCenter }
+                SysStatusModule { id: sysMod; bar: stubBar; moduleKey: "top.left.sysstatus"; anchors.verticalCenter: parent.verticalCenter }
                 BentoModule { id: bentoMod; bar: stubBar; moduleKey: "top.center.bento"; density: "full"; anchors.verticalCenter: parent.verticalCenter }
                 ClockModule { id: clockMod; bar: stubBar; moduleKey: "top.center.clock"; anchors.verticalCenter: parent.verticalCenter }
+                CpuMemModule { id: cmMod; bar: stubBar; moduleKey: "top.right.cpumem"; anchors.verticalCenter: parent.verticalCenter }
+                CpuMeterModule { id: cpuMMod; bar: stubBar; moduleKey: "top.right.cpumeter"; anchors.verticalCenter: parent.verticalCenter }
+                MemMeterModule { id: memMMod; bar: stubBar; moduleKey: "top.right.memmeter"; anchors.verticalCenter: parent.verticalCenter }
                 NetModule { id: netMod; bar: stubBar; moduleKey: "top.right.net"; density: "full"; anchors.verticalCenter: parent.verticalCenter }
                 VolumeModule { id: volMod; bar: stubBar; moduleKey: "top.right.volume"; anchors.verticalCenter: parent.verticalCenter }
                 NotificationsModule { id: ntfMod; bar: stubBar; moduleKey: "top.right.notifications"; anchors.verticalCenter: parent.verticalCenter }
+                TrayModule { id: trayMod; bar: stubBar; moduleKey: "top.right.tray"; anchors.verticalCenter: parent.verticalCenter }
+                VisualizerModule { id: visMod; bar: stubBar; moduleKey: "top.center.visualizer"; anchors.verticalCenter: parent.verticalCenter }
                 SettingsModule { id: cfgMod; bar: stubBar; moduleKey: "top.right.settings"; anchors.verticalCenter: parent.verticalCenter }
             }
         }
+
+        BarRulerOverlay { id: rulerMod; barWin: stubBar; anchors.bottom: parent.bottom }
 
         Timer {
             interval: 600
@@ -141,6 +164,12 @@ ShellRoot {
                 if (netMod.implicitHeight !== 24) { root.fail("net height=" + netMod.implicitHeight); return }
                 if (volMod.implicitHeight !== 24) { root.fail("vol height=" + volMod.implicitHeight); return }
                 if (ntfMod.implicitHeight !== 24) { root.fail("ntf height=" + ntfMod.implicitHeight); return }
+                if (sysMod.implicitHeight !== 24) { root.fail("sys height=" + sysMod.implicitHeight); return }
+                if (cmMod.implicitHeight !== 24) { root.fail("cpumem height=" + cmMod.implicitHeight); return }
+                if (cpuMMod.implicitHeight !== 24) { root.fail("cpumeter height=" + cpuMMod.implicitHeight); return }
+                if (memMMod.implicitHeight !== 24) { root.fail("memmeter height=" + memMMod.implicitHeight); return }
+                if (trayMod.implicitHeight !== 24) { root.fail("tray height=" + trayMod.implicitHeight); return }
+                if (visMod.implicitHeight !== 24) { root.fail("vis height=" + visMod.implicitHeight); return }
                 if (cfgMod.implicitWidth !== 24 || cfgMod.implicitHeight !== 24) { root.fail("cfg size=" + cfgMod.implicitWidth + "x" + cfgMod.implicitHeight); return }
                 if (clockMod.implicitHeight !== 24) { root.fail("clock height=" + clockMod.implicitHeight); return }
                 if (clockMod.implicitWidth <= 0) { root.fail("clock width=" + clockMod.implicitWidth); return }
