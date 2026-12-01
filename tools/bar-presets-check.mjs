@@ -142,6 +142,7 @@ ShellRoot {
                 if (volMod.implicitHeight !== 24) { root.fail("vol height=" + volMod.implicitHeight); return }
                 if (ntfMod.implicitHeight !== 24) { root.fail("ntf height=" + ntfMod.implicitHeight); return }
                 if (cfgMod.implicitWidth !== 24 || cfgMod.implicitHeight !== 24) { root.fail("cfg size=" + cfgMod.implicitWidth + "x" + cfgMod.implicitHeight); return }
+                if (clockMod.implicitHeight !== 24) { root.fail("clock height=" + clockMod.implicitHeight); return }
                 if (clockMod.implicitWidth <= 0) { root.fail("clock width=" + clockMod.implicitWidth); return }
                 console.log("CHECK_OK bar-modules-offscreen")
                 Qt.quit()
