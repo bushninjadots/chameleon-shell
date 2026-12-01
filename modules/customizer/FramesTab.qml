@@ -20,7 +20,7 @@ ColumnLayout {
         id: bezelCard
         title: "Screen frame"
         description: "The bezel surrounds the desktop. Gap to Windows sets its minimum clearance; focus and corner geometry can require more."
-        badge: !bezelCard.housed ? "OFF" : ({ hairline: "THIN", solid: "MEDIUM", cockpit: "THICK" })[bezelCard.bz.mode] || "ON"
+        badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
         readonly property bool housed: ShellState.bezelWidth > 0
         // corner style is derived from which size is non-zero; setCorner always zeroes the other one
@@ -45,16 +45,15 @@ ColumnLayout {
             ShellState.set("geometry", "bezel.innerRadius", style === "round" ? s : 0)
         }
 
-        // the frame is a plain plate + rim now, so the only visible difference is its width: pick it directly
-        // (stored as the old mode names so presets and saved state keep working)
-        CustomizerLabel { text: "FRAME"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker {
-            options: [ { v: "off", t: "OFF" }, { v: "hairline", t: "THIN 6" }, { v: "solid", t: "MEDIUM 12" }, { v: "cockpit", t: "THICK 18" } ]
-            current: bezelCard.housed ? bezelCard.bz.mode : "off"
-            onChose: v => {
-                ShellState.set("geometry", "bezel.mode", v)
-                ShellState.set("geometry", "bezel.enabled", v !== "off")
-                if (v !== "off") ShellState.set("geometry", "bezel.width", v === "hairline" ? 6 : v === "solid" ? 12 : 18)
+        // the frame is a plain plate + rim: one switch, and the Width slider below sets how thick it is
+        // (the old mode names stay in the state so presets keep working)
+        TacticalToggle { settingsRow: true
+            label: "Screen frame"
+            checked: bezelCard.housed
+            onToggled: on => {
+                ShellState.set("geometry", "bezel.mode", on ? (bezelCard.bz.mode && bezelCard.bz.mode !== "off" ? bezelCard.bz.mode : "solid") : "off")
+                ShellState.set("geometry", "bezel.enabled", on)
+                if (on && !(Number(bezelCard.bz.width) > 0)) ShellState.set("geometry", "bezel.width", 12)
             }
         }
         FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
