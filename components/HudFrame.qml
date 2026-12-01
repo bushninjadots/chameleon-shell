@@ -42,7 +42,7 @@ Item {
     property real padding: frameStyle === "frameless" ? 0 : 8
     default property alias content: bodySlot.data
 
-    readonly property color accent: isAlert ? Theme.warning : Theme.namedColor(accentName, Theme.signal)
+    readonly property color accent: isAlert ? Theme.warning : Theme.namedColor(accentName, Theme.decor)
     readonly property string resolvedBorderColor: isAlert ? "warning" : (borderColorName || ShellState.barValue("top", "borderColor") || "")
     readonly property bool isTransparentBg: frameStyle === "brackets" || frameStyle === "frameless" || fillOverride === "none"
     readonly property real headerH: showHeaderTag ? 15 : 0

@@ -41,6 +41,9 @@ Singleton {
     readonly property color muted: tok("textMuted")
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
     readonly property color signal: tok("accentSignal", true)
+    // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
+    // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
+    readonly property color decor: textSecondary
     readonly property color nominal: tok("accentNominal", true)
     readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
@@ -62,6 +65,7 @@ Singleton {
         if (name === "text" || name === "primary") return text
         if (name === "secondary") return textSecondary
         if (name === "muted") return muted
+        if (name === "decor") return decor
         if (name === "base") return base
         if (name === "surface") return surface
         if (name === "elevated") return elevated

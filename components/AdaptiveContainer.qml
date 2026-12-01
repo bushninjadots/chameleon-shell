@@ -51,7 +51,7 @@ Item {
     property string borderMode: inh("border", "hairline")
     property string accentName: inh("accent", "")
     property string borderColorName: inh("borderColor", "")
-    readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.signal)
+    readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.decor)
     property real panelOpacity: inh("opacity", 0.92)
     property real borderSize: inh("borderSize", 1)
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much

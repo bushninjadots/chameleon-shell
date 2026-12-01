@@ -176,7 +176,7 @@ PopupWindow {
         x: Math.round(Math.max(16, Math.min(pop.width - 16, pop.bar.bentoAnchorX - pop.anchor.rect.x)))
         y: pop.opensUp ? slab.height : 0
         width: 1; height: pop.gap
-        color: Theme.signal
+        color: Theme.decor
     }
 
     BentoSlab {

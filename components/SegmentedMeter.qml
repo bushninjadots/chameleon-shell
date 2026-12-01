@@ -8,9 +8,10 @@ Rectangle {
 
     property real value: 0                     // 0..1
     property int segments: 16
-    property string variant: "signal"          // "signal" | "nominal" | "warning"
+    property string variant: "signal"          // "signal" | "nominal" | "warning" | "decor"
     property color activeColor: variant === "nominal" ? Theme.nominal
                               : variant === "warning" ? Theme.warning
+                              : variant === "decor" ? Theme.decor
                               : Theme.signal
     property color inactiveColor: Theme.elevated
     property color backgroundColor: Theme.base

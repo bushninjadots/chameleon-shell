@@ -474,7 +474,7 @@ PanelWindow {
             visible: win.isBottom && win.barMode === "dock" && singleBox.width > 420
             x: secL.x + secL.width + 10
             anchors.verticalCenter: secL.verticalCenter
-            width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "signal"; intensity: 0.7
+            width: 24; height: 6; stripeWidth: 3; stripeGap: 3; variant: "decor"; intensity: 0.7
         }
 
         // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)

@@ -72,7 +72,7 @@ PopupWindow {
     }
 
     // 2px vermilion connector from the clock notch to the island
-    Rectangle { x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.signal }
+    Rectangle { x: pop.width / 2 - 1; y: 0; width: 2; height: pop.gap; color: Theme.decor }
 
     AdaptiveContainer {
         id: box

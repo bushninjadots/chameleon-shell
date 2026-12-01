@@ -390,3 +390,19 @@ function panelBorder(barBorder) {
     if (barBorder === "double-bevel" || barBorder === "dashed" || barBorder === "glow" || barBorder === "accent") return barBorder
     return "hairline"
 }
+
+// FR-01: the bezel plate's finish. A fused/tabbed bar has no chassis of its own, so the plate wears the bar's fill,
+// opacity and border; the bezel block's own keys win. Island-only borders (brackets, stepped, dashed) become a rim.
+function bezelFinish(cfg, bar) {
+    cfg = cfg || {}; bar = bar || {}
+    const pick = k => cfg[k] !== undefined && cfg[k] !== "" ? cfg[k] : bar[k]
+    const border = pick("border") || "hairline"
+    const op = Number(pick("opacity"))
+    return {
+        fill: pick("fill") || "solid",
+        opacity: isFinite(op) && pick("opacity") !== undefined ? clamp(op, 0, 1) : 1,
+        border: ["hairline", "double-bevel", "accent", "glow", "none"].indexOf(border) !== -1 ? border : "hairline",
+        borderColor: pick("borderColor") || "",
+        accent: pick("accent") || ""
+    }
+}

@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
-const G = lib("components/Geometry.js", ["keyline", "panelBorder"])
+const G = lib("components/Geometry.js", ["keyline", "panelBorder", "bezelFinish"])
 const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
@@ -149,6 +149,36 @@ ok("floating: inset + rim", BG.stripInset("floating", false, 16, 8, 14, 0) === 2
 // vertically that edge's own rim (4px in floating), not the side rim
 ok("floating offsets follow each rim", JSON.stringify(BG.floatOffset("floating", 14, 4)) === JSON.stringify({ x: 14, y: 4 }))
 ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) === JSON.stringify({ x: 0, y: 0 }))
+
+
+// FR-01: the bezel plate takes the bar's finish (fill/opacity/border) unless the bezel block sets its own
+{
+    const F = G.bezelFinish
+    const hud = F({}, { fill: "gradient", border: "glow", opacity: 0.95 })
+    ok("FR-01 hud-max plate is a gradient with a glow rim", hud.fill === "gradient" && hud.border === "glow" && hud.opacity === 0.95, hud)
+    ok("FR-01 wireframe plate stays empty", F({}, { fill: "none", border: "hairline" }).fill === "none")
+    ok("FR-01 tactical double-bevel reaches the plate", F({}, { fill: "solid", border: "double-bevel" }).border === "double-bevel")
+    ok("FR-01 bezel block overrides the bar", F({ fill: "solid", border: "hairline", opacity: 1 }, { fill: "gradient", border: "glow" }).fill === "solid")
+    ok("FR-01 island-only borders fall back to a rim", ["brackets", "stepped", "dashed"].every(b => F({}, { border: b }).border === "hairline"))
+    const d = F({}, {})
+    ok("FR-01 nothing set: opaque solid plate with a hairline rim (old look)", d.fill === "solid" && d.border === "hairline" && d.opacity === 1, d)
+    ok("FR-01 border colour and accent carry over", F({}, { borderColor: "muted", accent: "nominal" }).borderColor === "muted" && F({}, { accent: "nominal" }).accent === "nominal")
+}
+
+// FR-05 / FR-06 / V-10: vermilion (Theme.signal) is for focus and selection; decoration uses Theme.decor
+{
+    const th = src("services/Theme.qml")
+    ok("decor token exists", /readonly property color decor:/.test(th))
+    ok("decor is a named colour", /name === "decor"\) return decor/.test(th))
+    ok("accent/glow borders and brackets default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/AdaptiveContainer.qml")))
+    ok("panel brackets and header tab default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/HudFrame.qml")))
+    ok("bezel corner caps are not signal", !/Theme\.signal/.test(src("modules/ScreenBezelLayer.qml")))
+    ok("dock divider stripes are not signal", !/variant: "signal"; intensity/.test(src("modules/DynamicBar.qml")))
+    ok("tactical connector is not signal", !/height: pop\.gap; color: Theme\.signal/.test(src("modules/TacticalIsland.qml")))
+    ok("Bento connector is not signal", !/color: Theme\.signal/.test(src("modules/BentoControlCenter.qml")))
+    ok("CPU/MEM meters at rest are not signal", ["CpuMeterModule", "MemMeterModule"].every(m => !/: Theme\.signal/.test(src("modules/bar/" + m + ".qml"))))
+    ok("decor stripes exist for HazardBar", /variant === "decor"/.test(src("components/HazardBar.qml")))
+}
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)
