@@ -10,8 +10,7 @@ import qs.components
 //   h / l / ← / →  move      Shift+h/l  jump 10      Home / End     first / last
 //   Enter / click  apply     Esc         close        wheel          scroll (mouse or touchpad)
 //   1 / 2 / 3      sort NAME / NEWEST / COLOR         r  jump to a random one   Shift+R  apply a random one
-// The selected card gets signal clamps, an index tag and
-// five colour ticks; the bottom vernier ruler shows where you are in the whole folder.
+// The selected card gets signal clamps and an index tag above the vernier ruler.
 PanelWindow {
     id: win
     visible: Ui.wallpaperOpen
@@ -21,7 +20,7 @@ PanelWindow {
     }
     anchors { left: true; right: true; bottom: true }
     margins.bottom: ShellState.bottomBarReservedHeight + 4
-    implicitHeight: 132
+    implicitHeight: 148 + (colorRow.visible ? 34 : 0)
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-wallpaper"
@@ -34,28 +33,57 @@ PanelWindow {
     readonly property int cardW: 150
     readonly property int cardH: 84
 
-    // the card you're on, by path: re-sorting (or the colour index filling in) keeps you on it
     property string selectedPath: ""
     function selectPath(p) {
+        filmstripScroll.cancel()
         const i = items.indexOf(p)
-        strip.currentIndex = i >= 0 ? i : 0
-        strip.positionViewAtIndex(strip.currentIndex, ListView.Center)
+        const index = i >= 0 ? i : (items.length ? 0 : -1)
+        strip.currentIndex = index
+        selectedPath = items[index] || ""
+        if (index >= 0) {
+            strip.positionViewAtIndex(index, ListView.Center)
+            WallpaperService.requestSwatch(selectedPath)
+        }
     }
-    function step(n) { strip.currentIndex = Math.max(0, Math.min(strip.count - 1, strip.currentIndex + n)) }
+    function chooseSort(mode) {
+        WallpaperService.setSort(mode)
+        if (mode === "newest" || (mode === "color" && WallpaperService.colorChoice >= 0))
+            selectPath("")
+        if (mode === "newest")
+            WallpaperService.scan(true)
+    }
+    function chooseColor(index) {
+        WallpaperService.colorChoice = index
+        selectPath("")
+        strip.forceActiveFocus()
+    }
     function jumpRandom() { selectPath(WallpaperService.randomPath()) }
     onVisibleChanged: if (visible) {
-        WallpaperService.scan()                              // cheap; also tops up the colour index
-        selectPath(WallpaperService.current)
+        selectPath(followsFirstResult() ? "" : WallpaperService.current)
+        WallpaperService.scan()
         strip.forceActiveFocus()
+    }
+    Timer {
+        interval: 5000
+        repeat: true
+        running: win.visible
+        onTriggered: WallpaperService.scan(true)
     }
     Connections {
         target: WallpaperService
         function onFilesChanged() { win.syncItems() }
     }
+    function followsFirstResult() {
+        return WallpaperService.sortMode === "newest"
+            || (WallpaperService.sortMode === "color" && WallpaperService.colorChoice >= 0)
+    }
     function syncItems() {
-        const keep = win.selectedPath || WallpaperService.current
+        const files = WallpaperService.files
+        if (files.length === items.length && files.every((path, i) => path === items[i])) return
+        const followFirst = followsFirstResult() && strip.currentIndex <= 0
+        const keep = followFirst ? "" : (win.selectedPath || WallpaperService.current)
         win._swapping = true
-        win.items = WallpaperService.files
+        win.items = files
         win._swapping = false
         win.selectPath(keep)
     }
@@ -73,7 +101,6 @@ PanelWindow {
         radius: Math.min(inh("cornerRadius", 0), 16)
         chamfer: Math.min(inh("chamferSize", 0), 14)
 
-        // header
         Row {
             x: 10; y: 5; spacing: 10
             Text { text: "WALLPAPER // VERNIER"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
@@ -104,7 +131,7 @@ PanelWindow {
                     border.width: on ? 0 : 1; border.color: Theme.hairline
                     Text { id: chipT; anchors.centerIn: parent; text: chip.modelData.t; color: chip.on ? Theme.base : Theme.muted
                            font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: WallpaperService.setSort(chip.modelData.v) }
+                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: win.chooseSort(chip.modelData.v) }
                 }
             }
             Rectangle {
@@ -122,22 +149,75 @@ PanelWindow {
             }
         }
 
+        Row {
+            id: colorRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 20
+            spacing: 4
+            visible: WallpaperService.sortMode === "color"
+
+            Repeater {
+                model: [{ name: "All colors" }].concat(WallpaperService.colorSamples)
+                Rectangle {
+                    id: swatchButton
+                    required property int index
+                    required property var modelData
+                    readonly property bool selected: WallpaperService.colorChoice === index - 1
+                    width: 30
+                    height: 23
+                    radius: 4
+                    color: Theme.elevated
+                    border.width: selected ? 2 : 1
+                    border.color: selected ? Theme.signal : Theme.hairline
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: swatchButton.index === 0
+                        text: "ALL"
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: Theme.sizeMd
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        visible: swatchButton.index !== 0
+                        radius: 2
+                        // The fill is a colour sample, like the image's preview swatches.
+                        color: swatchButton.modelData.hue >= 0
+                            ? Qt.hsla(swatchButton.modelData.hue, 0.8, 0.55, 1)
+                            : Qt.hsla(0, 0, 0.5, 1)
+                    }
+                    PanelAction {
+                        anchors.fill: parent
+                        label: swatchButton.modelData.name
+                        Accessible.description: swatchButton.selected ? "Selected" : ""
+                        onActivated: win.chooseColor(swatchButton.index - 1)
+                        Keys.onEscapePressed: Ui.wallpaperOpen = false
+                    }
+                }
+            }
+        }
+
         ListView {
             id: strip
-            x: 0; y: 18; width: parent.width; height: win.cardH + 8
+            x: 0; y: colorRow.visible ? 52 : 18; width: parent.width; height: win.cardH + 8
             orientation: ListView.Horizontal
             spacing: -14                                   // parallelograms interlock
             leftMargin: (width - win.cardW) / 2; rightMargin: leftMargin
-            highlightRangeMode: ListView.StrictlyEnforceRange
+            highlightRangeMode: filmstripScroll.scrolling ? ListView.NoHighlightRange : ListView.StrictlyEnforceRange
             preferredHighlightBegin: (width - win.cardW) / 2; preferredHighlightEnd: preferredHighlightBegin + win.cardW
-            highlightMoveDuration: 120
+            highlightMoveVelocity: -1
+            highlightMoveDuration: Theme.animMs(180)
             interactive: false                             // the wheel area below drives it (a Flickable eats wheel events)
-            cacheBuffer: 600
+            cacheBuffer: 1200
+            reuseItems: true
             model: win.items
             focus: true
             onCurrentIndexChanged: { if (win._swapping) return; const p = win.items[currentIndex]; if (p) { win.selectedPath = p; WallpaperService.requestSwatch(p) } }
 
             Keys.onPressed: e => {
+                filmstripScroll.finish()
                 const step = (e.modifiers & Qt.ShiftModifier) ? 10 : 1
                 if (e.key === Qt.Key_L || e.key === Qt.Key_Right) { currentIndex = Math.min(count - 1, currentIndex + step); e.accepted = true }
                 else if (e.key === Qt.Key_H || e.key === Qt.Key_Left) { currentIndex = Math.max(0, currentIndex - step); e.accepted = true }
@@ -145,9 +225,9 @@ PanelWindow {
                 else if (e.key === Qt.Key_End) { currentIndex = count - 1; e.accepted = true }
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { WallpaperService.apply(win.items[currentIndex]); e.accepted = true }
                 else if (e.key === Qt.Key_Escape) { Ui.wallpaperOpen = false; e.accepted = true }
-                else if (e.key === Qt.Key_1) { WallpaperService.setSort("name"); e.accepted = true }
-                else if (e.key === Qt.Key_2) { WallpaperService.setSort("newest"); e.accepted = true }
-                else if (e.key === Qt.Key_3) { WallpaperService.setSort("color"); e.accepted = true }
+                else if (e.key === Qt.Key_1) { win.chooseSort("name"); e.accepted = true }
+                else if (e.key === Qt.Key_2) { win.chooseSort("newest"); e.accepted = true }
+                else if (e.key === Qt.Key_3) { win.chooseSort("color"); e.accepted = true }
                 else if (e.key === Qt.Key_R) { if (e.modifiers & Qt.ShiftModifier) WallpaperService.applyRandom(); else win.jumpRandom(); e.accepted = true }
             }
 
@@ -175,7 +255,7 @@ PanelWindow {
                         x: -20; width: parent.width + 40; height: parent.height
                         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -win.skew, 0, win.skew * card.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                         source: card.modelData === "horizon" ? "" : "file://" + card.modelData
-                        sourceSize.width: 220
+                        sourceSize.width: 192
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         cache: true
@@ -189,31 +269,24 @@ PanelWindow {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: { if (card.sel) WallpaperService.apply(card.modelData); else strip.currentIndex = card.index }
+                    onClicked: { filmstripScroll.finish(); if (card.sel) WallpaperService.apply(card.modelData); else strip.currentIndex = card.index }
                 }
                 // applied marker
                 Rectangle { visible: card.applied; x: 10; y: card.height - 6; width: 18; height: 2; color: Theme.nominal }
             }
         }
 
-        // mouse wheel / touchpad over the whole panel: one notch (120) = one card; touchpads accumulate pixels
-        MouseArea {
+        FilmstripWheel {
+            id: filmstripScroll
             anchors.fill: parent
-            acceptedButtons: Qt.NoButton                   // clicks fall through to the cards and chips
-            property real acc: 0
-            onWheel: w => {
-                const d = (w.pixelDelta.x || w.pixelDelta.y) ? -(w.pixelDelta.y || w.pixelDelta.x) * 3 : -(w.angleDelta.y || w.angleDelta.x)
-                acc += d
-                while (acc >= 120) { win.step(1); acc -= 120 }
-                while (acc <= -120) { win.step(-1); acc += 120 }
-            }
+            view: strip
+            cardWidth: win.cardW
         }
 
-        // instrumentation for the selected card (outside the clip so it stays crisp)
         Item {
             id: inst
             readonly property var cur: strip.currentItem
-            visible: !!cur
+            visible: !!cur && !filmstripScroll.scrolling
             x: (strip.width - win.cardW) / 2; y: strip.y + 4
             width: win.cardW; height: win.cardH
             CornerBrackets { anchors.fill: parent; anchors.margins: -4; bracketSize: 10; strokeWidth: 2; chamfer: 0; color: Theme.signal }
@@ -227,14 +300,17 @@ PanelWindow {
                     elide: Text.ElideRight; width: Math.min(implicitWidth, 260)
                 }
             }
-            // 5 colour ticks, 4×14, tucked into the right edge
-            Column {
-                anchors.right: parent.right; anchors.rightMargin: -10; y: 6; spacing: 1
-                visible: WallpaperService.swatchFor === win.items[strip.currentIndex]
-                Repeater {
-                    model: WallpaperService.swatch
-                    Rectangle { required property var modelData; width: 4; height: 14; color: modelData }
-                }
+        }
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: strip.bottom
+            anchors.topMargin: 2
+            spacing: 3
+            visible: !filmstripScroll.scrolling && win.selectedPath !== "" && WallpaperService.swatchFor === win.selectedPath
+            Repeater {
+                model: WallpaperService.swatch
+                Rectangle { required property var modelData; width: 14; height: 4; radius: 1; color: modelData }
             }
         }
 
@@ -262,7 +338,7 @@ PanelWindow {
             }
             MouseArea {
                 anchors.fill: parent; anchors.topMargin: -4
-                onPressed: e => strip.currentIndex = Math.round(e.x / width * (strip.count - 1))
+                onPressed: e => { filmstripScroll.finish(); strip.currentIndex = Math.round(e.x / width * (strip.count - 1)) }
                 onPositionChanged: e => { if (pressed) strip.currentIndex = Math.max(0, Math.min(strip.count - 1, Math.round(e.x / width * (strip.count - 1)))) }
             }
         }

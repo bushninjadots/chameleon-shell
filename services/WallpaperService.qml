@@ -17,24 +17,44 @@ Singleton {
     readonly property string dir: home + "/Pictures/Wallpapers"
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     property string sortMode: "name"
+    property int colorChoice: -1
+    // Sample colours for wallpaper matching, independent of the current UI palette.
+    readonly property var colorSamples: [
+        { name: "Red", hue: 0 }, { name: "Orange", hue: 1 / 12 },
+        { name: "Yellow", hue: 1 / 6 }, { name: "Green", hue: 1 / 3 },
+        { name: "Cyan", hue: 1 / 2 }, { name: "Blue", hue: 2 / 3 },
+        { name: "Purple", hue: 3 / 4 }, { name: "Pink", hue: 11 / 12 },
+        { name: "Neutrals", hue: -1 }
+    ]
     property var entries: []
+    property string _scanSnapshot: ""
     property var hsl: ({})
     property bool scanning: false
     property bool indexing: false
     property int indexDone: 0
     property int indexTotal: 0
 
-    function colorKey(p) {
-        const c = hsl[p]
-        if (!c) return 3
-        if (c[1] < 0.12 || c[2] < 0.08 || c[2] > 0.92) return 2 + c[2] * 0.5
+    function colorKey(c, sample) {
+        if (!c) return 4
+        const neutral = c[1] < 0.12 || c[2] < 0.08 || c[2] > 0.92
+        if (sample?.hue === -1) return neutral ? c[2] : 1 + c[1]
+        if (neutral) return 2 + c[2] * 0.5
+        if (sample) {
+            const distance = Math.abs(c[0] - sample.hue)
+            return Math.min(distance, 1 - distance)
+        }
         return c[0] + c[2] * 0.001
     }
 
     readonly property var files: {
         const e = entries.slice()
         if (sortMode === "newest") e.sort((a, b) => b.t - a.t)
-        else if (sortMode === "color") { const k = {}; for (const x of e) k[x.p] = colorKey(x.p); e.sort((a, b) => k[a.p] - k[b.p]) }
+        else if (sortMode === "color") {
+            const sample = colorSamples[colorChoice]
+            const keys = new Map()
+            for (const entry of e) keys.set(entry.p, colorKey(hsl[entry.p], sample))
+            e.sort((a, b) => keys.get(a.p) - keys.get(b.p))
+        }
         else e.sort((a, b) => a.p < b.p ? -1 : a.p > b.p ? 1 : 0)
         return e.map(x => x.p)
     }
@@ -68,9 +88,9 @@ Singleton {
         return "scheme-tonal-spot"
     }
 
-    function scan() {
+    function scan(quiet) {
         if (lister.running) return
-        scanning = true
+        scanning = quiet !== true
         lister.command = [root.toolDir + "/wall-probe.sh", "scan", root.dir]
         lister.running = true
     }
@@ -79,12 +99,15 @@ Singleton {
         id: lister
         stdout: StdioCollector {
             onStreamFinished: {
-                root.entries = text.split("\n").filter(s => s.length).map(l => {
-                    const i = l.indexOf("\t")
-                    return { t: Number(l.slice(0, i)), p: l.slice(i + 1) }
-                })
+                if (text !== root._scanSnapshot) {
+                    root._scanSnapshot = text
+                    root.entries = text.split("\n").filter(s => s.length).map(l => {
+                        const i = l.indexOf("\t")
+                        return { t: Number(l.slice(0, i)), p: l.slice(i + 1) }
+                    })
+                    root.index()
+                }
                 root.scanning = false
-                root.index()
             }
         }
     }
