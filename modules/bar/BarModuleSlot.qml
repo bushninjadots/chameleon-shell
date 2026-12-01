@@ -122,10 +122,12 @@ Item {
             }
             onPressed: e => { moved = false; sx = e.x; sy = e.y }
             onPositionChanged: e => {
-                if (moved && !(e.buttons & Qt.LeftButton)) {
-                    moved = false
-                    if (slot.barWin && slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
-                    Ui.clearDrag()
+                if (!pressed || !(e.buttons & Qt.LeftButton)) {
+                    if (moved) {
+                        moved = false
+                        if (slot.barWin && slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
+                        Ui.clearDrag()
+                    }
                     return
                 }
                 if (!moved && Math.hypot(e.x - sx, e.y - sy) > 4) {
