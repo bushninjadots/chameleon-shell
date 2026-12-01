@@ -14,7 +14,6 @@ function modes(geometry, hud) {
         unfocused: unfocused,
         showUnfocused: unfocused !== "none",
         showTab: fc.showFrameTab === true,             // nameplate + class chip: opt-in
-        showCoords: fc.showFrameCoords === true        // W×H / XP readout: opt-in
     }
 }
 

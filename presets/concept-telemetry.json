@@ -16,8 +16,7 @@
     "frame": {
       "activeFrameMode": "hairline",
       "unfocusedFrameMode": "none",
-      "showFrameTab": false,
-      "showFrameCoords": false
+      "showFrameTab": false
     },
     "bars": {
       "top": {}

@@ -98,22 +98,4 @@ Item {
         }
     }
 
-    // Right: SYS.DIAGNOSTIC + live XP / Y coordinates
-    Row {
-        id: rightRow
-        visible: !rulerBar.concept
-        anchors.right: parent.right; anchors.rightMargin: rulerBar.textInset
-        anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2
-        spacing: 10
-        Text {
-            text: !NetworkService.connected ? "[!] NET // OFFLINE"
-                  : rulerBar.limitedLink ? "[!] NET // LIMITED" : "SYS.DIAGNOSTIC"
-            color: !NetworkService.connected || rulerBar.limitedLink ? Theme.warning : Theme.nominal
-            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.7
-        }
-        Text {
-            text: "XP " + (rulerBar.mon ? Math.round(rulerBar.mon.x) : 0) + " / Y " + Math.round(rulerBar.barWin.height)
-            color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
-        }
-    }
 }

@@ -12,9 +12,6 @@ Item {
     property real chamfer: 4                   // 0 = sharp 90° L-bracket; >0 = chamfered corner
     property real chamferAngle: 45             // degrees, 15..75 (45 = equal cut)
     property color color: Theme.signal
-    property string coordText: ""              // e.g. "XP -19 / Y -847"
-    property string coordAlign: "right"        // "right" | "left"
-    property color coordColor: Theme.muted
     property bool showHairlines: false
     property color hairlineColor: Theme.hairline
 
@@ -74,18 +71,4 @@ Item {
         }
     }
 
-    Text {
-        visible: root.coordText.length > 0
-        text: root.coordText
-        color: root.coordColor
-        font.family: Theme.font
-        font.pixelSize: Theme.sizeXs
-        font.features: Theme.fontFeatures
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 3
-        anchors.right: root.coordAlign === "left" ? undefined : parent.right
-        anchors.rightMargin: root.coordAlign === "left" ? 0 : Math.min(root.s + 4, root.width * 0.25)
-        anchors.left: root.coordAlign === "left" ? parent.left : undefined
-        anchors.leftMargin: root.coordAlign === "left" ? Math.min(root.s + 4, root.width * 0.25) : 0
-    }
 }

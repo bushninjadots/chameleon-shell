@@ -244,5 +244,13 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("presets set no HUD mode, layout or widget frames", presets.every(p => { const j = JSON.parse(src("presets/" + p + ".json")); return !((j.geometry || {}).global || {}).hud && !(j.geometry || {}).hudLayout && !((j.hud || {}).frames) }))
 }
 
+// no coordinate readouts (W×H / XP / Y numbers) on window frames, panels or the ruler
+{
+    ok("no XP / Y readouts left", !/"XP "|XP -19/.test(src("modules/WindowFocusOverlay.qml") + src("modules/bar/BarRulerOverlay.qml") + src("components/HudFrame.qml") + src("components/CornerBrackets.qml")))
+    ok("no Coordinates setting", !/showFrameCoords/.test(src("modules/customizer/FramesTab.qml") + src("services/state/GeometryState.qml") + src("modules/WindowFocusRules.js") + src("components/HudFrame.qml")))
+    const presets = ["brutalist", "concept-clean", "concept-telemetry", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
+    ok("presets carry no coordinates switch", presets.every(p => !/showFrameCoords/.test(src("presets/" + p + ".json"))))
+}
+
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

@@ -29,8 +29,7 @@ QtObject {
             frameStrokeWidth: 2,
             bracketLength: 16,
             showFrameTab: false,            // nameplate + class chip (opt-in)
-            frameTabStyle: "clipped",       // clipped | minimal | pill
-            showFrameCoords: false          // W×H / XP readout (opt-in; hud-max only)
+            frameTabStyle: "clipped"       // clipped | minimal | pill
         },
         bezel: {
             enabled: false,

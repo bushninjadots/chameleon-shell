@@ -226,7 +226,6 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
-            TacticalToggle { settingsRow: true; label: "Coordinates"; checked: ((ShellState.geometry || {}).frame || {}).showFrameCoords !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameCoords", on) }
         }
         CustomizerPicker {
             visible: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false

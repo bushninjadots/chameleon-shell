@@ -5,7 +5,7 @@ import "Geometry.js" as G
 
 // HudFrame — the universal wrapper for floating HUD cards, drawers and panels.
 // Reads the unified ShellState.geometry.frame contract (linkFrameGeometry, frameChamfer, frameRadius,
-// frameStrokeWidth, bracketLength, showFrameTab, frameTabStyle, showFrameCoords) while honoring per-widget overrides.
+// frameStrokeWidth, bracketLength, showFrameTab, frameTabStyle) while honoring per-widget overrides.
 Item {
     id: root
     readonly property var fc: (ShellState.geometry && ShellState.geometry.frame) || {}
@@ -46,7 +46,7 @@ Item {
     readonly property string resolvedBorderColor: isAlert ? "warning" : (borderColorName || ShellState.barValue("top", "borderColor") || "")
     readonly property bool isTransparentBg: frameStyle === "brackets" || frameStyle === "frameless" || fillOverride === "none"
     readonly property real headerH: showHeaderTag ? 15 : 0
-    readonly property real footerH: (showFooter && fc.showFrameCoords !== false) ? 14 : 0
+    readonly property real footerH: 0      // the coordinate footer was removed (2026-12-01); showFooter is kept for callers
     implicitWidth: bodySlot.childrenRect.width + padding * 2
     implicitHeight: headerH + bodySlot.childrenRect.height + padding * 2 + footerH
 
@@ -145,20 +145,4 @@ Item {
         height: root.height - root.headerH - root.footerH - root.padding * 2
     }
 
-    // footer: stamp + coordinate text
-    Row {
-        visible: root.showFooter && root.fc.showFrameCoords !== false
-        x: root.padding; anchors.bottom: parent.bottom; anchors.bottomMargin: 3
-        spacing: 6
-        BarcodeStamp {
-            width: 36; height: 8; showLabel: false; barHeight: 7
-            stampStyle: (ShellState.decals && ShellState.decals.stampStyle === "datamatrix") ? "datamatrix" : "code128"
-        }
-        Text {
-            text: root.footerText
-            color: root.isTransparentBg ? Theme.hudMuted : Theme.muted
-            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
-            anchors.verticalCenter: parent.verticalCenter
-        }
-    }
 }

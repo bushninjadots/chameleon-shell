@@ -38,7 +38,6 @@ PanelWindow {
     readonly property real focusAngle: (bezelActive && linkGeo) ? 45 : ShellState.barValue("top", "chamferAngle") || 45
     readonly property bool showTab: modes.showTab
     readonly property string tabStyle: fc.frameTabStyle || "clipped"
-    readonly property bool showCoords: modes.showCoords
     // top of the free space above a frame: the top bar (and bezel rim), in this screen's coordinates
     readonly property real barBottom: ShellState.topBarReservedHeight + (bezelActive ? ShellState.bezelRimTop : 0) + 2
 
@@ -262,12 +261,6 @@ PanelWindow {
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary
                 Mono { id: tag; anchors.centerIn: parent; text: tagDec.shown; color: Theme.base; font.pixelSize: Theme.sizeXs }
-            }
-            Mono {
-                visible: frame.heavy && win.showCoords && frame.width >= implicitWidth + 10 && frame.height >= implicitHeight + 5
-                anchors.right: parent.right; anchors.rightMargin: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                text: frame.w.w + "×" + frame.w.h + "   XP " + Math.round(frame.w.x) + " / Y " + Math.round(frame.w.y)
-                color: Theme.hudMuted; font.pixelSize: Theme.sizeXs
             }
         }
     }

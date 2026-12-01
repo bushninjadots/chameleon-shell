@@ -48,8 +48,7 @@
       "activeFrameMode": "brackets",
       "unfocusedFrameMode": "ticks",
       "showFrameTab": true,
-      "frameTabStyle": "clipped",
-      "showFrameCoords": false
+      "frameTabStyle": "clipped"
     }
   },
   "layout": {

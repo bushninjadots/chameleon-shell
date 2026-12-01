@@ -32,8 +32,7 @@
       "unfocusedFrameMode": "none",
       "linkFrameGeometry": true,
       "showFrameTab": false,
-      "frameTabStyle": "minimal",
-      "showFrameCoords": false
+      "frameTabStyle": "minimal"
     }
   },
   "layout": {

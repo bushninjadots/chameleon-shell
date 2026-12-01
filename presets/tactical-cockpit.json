@@ -32,8 +32,7 @@
       "unfocusedFrameMode": "ticks",
       "linkFrameGeometry": true,
       "showFrameTab": true,
-      "frameTabStyle": "clipped",
-      "showFrameCoords": false
+      "frameTabStyle": "clipped"
     }
   },
   "layout": {
