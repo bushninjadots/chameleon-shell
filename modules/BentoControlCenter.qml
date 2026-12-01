@@ -22,7 +22,8 @@ PopupWindow {
     readonly property bool twoCol: pop.slabSize.twoCol
     readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: 520
-    readonly property bool centerAnchored: !pop.opensUp && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
+    // the centre-notch slab is the cockpit (notch bar) special case; every other bar morphs out of the opener island
+    readonly property bool centerAnchored: !pop.opensUp && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
     // island morph: away from the centre notch the slab and its opener island are ONE outline (the Herdr drawer's
     // HerdrGeom.paths: square where they meet, shoulders flaring into the island), not a panel on a connector
     readonly property var host: pop.bar.bentoHost || null
