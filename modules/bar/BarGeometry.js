@@ -175,6 +175,22 @@ function centerSeat(live, base, motionModules, boxWidth, rowWidth, bottom) {
 
 // Keep the center fixed until a side group reaches it. Only shift when the
 // three measured groups can still fit between the available boundaries.
+// how far the cockpit bezel's corner caps run along the inner edge past the corner (Geometry.cornerCaps: arm 10,
+// grow 2) plus a 2px margin; chamfer wins over radius, as in the bezel. 0 when no caps are drawn.
+function capReach(cockpit, chamfer, radius) {
+    if (!cockpit) return 0
+    var k = chamfer > 0 ? chamfer : Math.max(0, radius)
+    return k + 14
+}
+
+// where a bar's left/right section strips start (frames audit V-01): tabs clear the corner reach, fused bars clear the
+// cockpit caps, floating bars keep their inset plus the bezel rim
+function stripInset(frameMode, merged, bezelBarX, inset, floatRim, caps) {
+    if (frameMode === "tabs") return bezelBarX + 24
+    if (merged) return bezelBarX + caps
+    return inset + floatRim
+}
+
 function centerX(width, centerWidth, leftEnd, rightStart, gap) {
     const ideal = Math.round((width - centerWidth) / 2)
     const min = leftEnd + gap, max = rightStart - centerWidth - gap

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
-const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
+const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
 const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
@@ -80,6 +80,16 @@ for (const ns of ["bar", "bottom-bar", "cfg", "edit", "inspector", "toast", "toa
     ok("blur rule (classic) covers chameleon-" + ns, new RegExp(keyRule).test("chameleon-" + ns), keyRule)
 }
 for (const ns of ["bezel", "decals", "focus", "hudframes"]) ok("no blur on full-screen layer chameleon-" + ns, !new RegExp(luaRule).test("chameleon-" + ns))
+
+// V-01: bar section strips clear the bezel's cockpit corner caps (fused) and corner reach (tabs)
+const BG = lib("modules/bar/BarGeometry.js", ["stripInset", "capReach"])
+ok("no caps without cockpit", BG.capReach(false, 14, 0) === 0)
+ok("cockpit caps reach corner + arm + grow + margin (cut)", BG.capReach(true, 14, 6) === 14 + 14)
+ok("cockpit caps reach corner + arm + grow + margin (round)", BG.capReach(true, 0, 10) === 10 + 14)
+ok("fused strips start past the caps", BG.stripInset("fused", true, 16, 8, 0, BG.capReach(true, 14, 0)) === 16 + 28)
+ok("fused without cockpit: at the rim", BG.stripInset("fused", true, 16, 8, 0, 0) === 16)
+ok("tabs keep their 24px corner clearance", BG.stripInset("tabs", false, 16, 8, 0, 0) === 40)
+ok("floating: inset + rim", BG.stripInset("floating", false, 16, 8, 14, 0) === 22)
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)
