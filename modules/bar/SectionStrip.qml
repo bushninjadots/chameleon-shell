@@ -133,7 +133,8 @@ Item {
                        : inh("chamferSize", 0)
                 readonly property bool chassisless: isTab || (win.bezelMerged && placement.effective !== "float") || (!isSplit && win.shape === "frameless")
                 fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
-                textFloor: chassisless || win.shape === "frameless" ? 0 : 0.5
+                // frameless strips have no plate: on bright wallpapers they get the HUD contrast floor (0 on dark ones), V-08
+                textFloor: (isTab || (win.bezelMerged && placement.effective !== "float")) ? 0 : win.shape === "frameless" ? Theme.glassFloor : 0.5
                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
                 prismRim: win.prismRimOn && !chassisless
                 prismBevel: win.prismRimOn && !chassisless
