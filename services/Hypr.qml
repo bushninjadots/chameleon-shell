@@ -194,7 +194,7 @@ Singleton {
             : ["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
-    readonly property bool overlayRing: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "none") !== "none"; onOverlayRingChanged: { _reloadAfterSave = true; runtimeWriteTimer.restart() }   // one focus ring (frames audit RW-1): the overlay draws it, Hyprland's active border goes transparent
+    readonly property bool overlayRing: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "none") !== "none"; onOverlayRingChanged: { if (ShellState.bezelGapsReady) _reloadAfterSave = true; runtimeWriteTimer.restart() }   // one focus ring (frames audit RW-1): the overlay draws it, Hyprland's active border goes transparent
     readonly property var decoration: cfg.decoration || {}
     function decorationValue(name, fallback) {
         const path = (["gaps_in", "gaps_out", "border_size"].includes(name) ? "general:" : "decoration:") + name

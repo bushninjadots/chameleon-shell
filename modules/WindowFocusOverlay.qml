@@ -120,6 +120,10 @@ PanelWindow {
             readonly property bool chipsAbove: WFR.chipPlacement(modelData.y - p, obstacle, 14) === "above"
             readonly property real chamfer: Math.max(0, Math.min(win.focusChamfer, cornerLimit))
             readonly property real radius: Math.max(0, Math.min(win.focusRadius, cornerLimit))
+            // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
+            // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
+            property real lock: 1
+            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart() }
             visible: show && x1 > x0 && y1 > y0
             x: x0; y: y0
             width: Math.max(0, x1 - x0)
@@ -162,10 +166,6 @@ PanelWindow {
                 Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.modelData.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             }
 
-            // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
-            // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
-            property real lock: 1
-            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart() }
             NumberAnimation { id: lockAnim; target: frame; property: "lock"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
 
             // Heavy corner clamps on focused window (brackets mode, or subtle reinforcement on double-bevel)
