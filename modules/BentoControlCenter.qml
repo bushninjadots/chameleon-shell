@@ -21,7 +21,8 @@ PopupWindow {
     readonly property var slabSize: LayoutMath.clampSlabWidth(pop.bar.width)
     readonly property bool twoCol: pop.slabSize.twoCol
     readonly property real panelW: pop.slabSize.panelW
-    readonly property real maxH: 520
+    readonly property real maxH: Math.min(520, Math.max(110,
+        (pop.bar.screen?.height ?? 1080) - pop.bar.height - pop.topPad - pop.gap - 12))
     // the centre-notch slab is the cockpit (notch bar) special case; every other bar morphs out of the opener island
     readonly property bool centerAnchored: !pop.opensUp && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
     // island morph: away from the centre notch the slab and its opener island are ONE outline (the Herdr drawer's
@@ -38,7 +39,8 @@ PopupWindow {
         let a = Math.max(pop.edgeMin, Math.min(pop.host.mid - pop.panelW / 2, pop.bar.width - pop.edgeMin - pop.panelW))
         if (Math.abs(a - pop.host.x1) < 24) a = pop.host.x1
         else if (Math.abs(a + pop.panelW - pop.host.x2) < 24) a = pop.host.x2 - pop.panelW
-        return Math.round(a)
+        const left = Math.max(pop.margin, pop.edgeMin)
+        return Math.round(Math.max(left, Math.min(pop.bar.width - pop.margin - pop.panelW, a)))
     }
     readonly property real x0: pop.dx1 - pop.margin
     readonly property var outline: pop.morph
@@ -46,13 +48,15 @@ PopupWindow {
                        d: slab.height, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
     readonly property string barFill: ShellState.barValue(pop.bar.barId, "fill") || "solid"
     readonly property color outlineFill: pop.barFill === "glass"
-        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92), 0.55))
+        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.86, Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92)))
         : Theme.fill(pop.barFill === "none" ? "solid" : pop.barFill, Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92))
-    readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays, "controls")
+    readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays,
+        pop.view === "agenda" ? "calendar" : pop.view === "power" ? "telemetry" : "controls")
     readonly property alias boxItem: slab
     readonly property point prismOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
 
     property string pwTargetSsid: ""
+    property date agendaDate: ChronoService.zoned(new Date())
     property string prevView: ""
     property string _lastView: ""
     property real slideT: 1
@@ -62,6 +66,7 @@ PopupWindow {
     property bool closing: false
     property bool editLayout: false
     property int textFocusCount: 0
+    property var returnFocus: null
 
     property string dragCardId: ""
     property real dragX: 0
@@ -95,7 +100,15 @@ PopupWindow {
     }
 
     function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }
-    function openSubView(v) { pop.editLayout = false; pop.bar.openBento(v) }
+    function openSubView(v, opener) {
+        pop.editLayout = false
+        if (pop.view === "home") pop.returnFocus = opener || null
+        pop.bar.openBento(v)
+    }
+    function openAgenda(date, opener) {
+        pop.agendaDate = date
+        pop.openSubView("agenda", opener)
+    }
     function findCardControl(propName) { return slab.findCardControl(propName) }
     function pageItem(n) { return n === "home" ? pop.home : slab.pageItem(n) }
 
@@ -108,15 +121,10 @@ PopupWindow {
             return "toggle-edit"
         }
         const action = BentoLogic.keyAction(text)
-        if (action === "toggle-net") NetworkService.setWifi(!NetworkService.wifiOn)
-        else if (action === "toggle-bt") NetworkService.setBt(!NetworkService.btOn)
-        else if (action === "toggle-dnd") NotificationService.setDnd(!NotificationService.dnd)
-        else if (action === "toggle-glass") {
-            const scope = ShellState.sourceOf(pop.bar.barId, "", "prismRim") === "bar" ? "bars." + pop.bar.barId : "global"
-            ShellState.set("geometry", scope + ".prismRim", !(ShellState.barValue(pop.bar.barId, "prismRim") === true))
+        if (action.indexOf("toggle-") === 0 && pop.view === "home" && !pop.editLayout) {
+            slab.findCardControl("quickControlCard")?.activateSlot(Number(lower) - 1)
         } else if (action.indexOf("view-") === 0) pop.openSubView(action.slice(5))
         else if (action === "play-pause") MprisService.togglePlay()
-        if (action.indexOf("toggle-") === 0) pop.changed()
         return action
     }
 
@@ -169,8 +177,13 @@ PopupWindow {
         pop._lastView = pop.view
         if (!pop.prevView || pop.prevView === pop.view) return
         pop.slideDir = pop.view === "home" ? -1 : 1
-        panelGlint.trigger()
+        Qt.callLater(pop.focusCurrentView)
         if (Theme.reducedMotion) { slideAnim.stop(); pop.slideT = 1 } else slideAnim.restart()
+    }
+    function focusCurrentView() {
+        if (pop.closing || !pop.view) return
+        slab.focusView(pop.view, pop.returnFocus)
+        if (pop.view === "home") pop.returnFocus = null
     }
     Component.onCompleted: {
         SystemStats.users++; BrightnessService.users++; MprisService.users++
@@ -178,7 +191,7 @@ PopupWindow {
         pop._lastView = pop.view
         if (!Theme.reducedMotion) openAnim.restart()
         else pop.openT = 1
-        Qt.callLater(reveal.play)
+        Qt.callLater(pop.focusCurrentView)
     }
     Component.onDestruction: {
         SystemStats.users = Math.max(0, SystemStats.users - 1)
@@ -232,14 +245,11 @@ PopupWindow {
         y: pop.morph ? (pop.opensUp ? pop.implicitHeight - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
         fillMode: pop.morph ? "none" : slab.inh("fill", "solid")      // morph: the outline above is the chassis
         borderMode: pop.morph ? "none" : slab.inh("border", "hairline")
-        textFloor: 0
+        textFloor: pop.morph ? 0 : 0.86
         opacity: pop.openT
         transform: [
-            Scale { origin.x: slab.width / 2; origin.y: pop.opensUp ? slab.height : 0; xScale: 0.94 + 0.06 * pop.openT; yScale: 0.94 + 0.06 * pop.openT },
-            Translate { y: (pop.opensUp ? 8 : -8) * (1 - pop.openT) }
+            Translate { y: pop.morph ? 0 : (pop.opensUp ? 8 : -8) * (1 - pop.openT) }
         ]
     }
 
-    // the panel materialises as a dot-matrix sweep from the bar edge it opens from (inspiration R4)
-    PixelReveal { id: reveal; x: slab.x; y: slab.y; width: slab.width; height: slab.height; z: 10; cut: Math.max(slab.radius, slab.chamfer); fromTop: !pop.opensUp }
 }

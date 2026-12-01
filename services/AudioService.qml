@@ -11,6 +11,8 @@ Singleton {
 
     // ── Core public API (preserved from CHAM-3) ─────────────────────────────────────────────────────
     readonly property PwNode sink: Pipewire.defaultAudioSink
+    readonly property PwNode source: Pipewire.defaultAudioSource
+    readonly property bool micMuted: !!source?.audio?.muted
     readonly property real volume: sink && sink.audio && !isNaN(sink.audio.volume)
                                  ? Math.max(0, Math.min(1, sink.audio.volume))
                                  : 0
@@ -46,6 +48,9 @@ Singleton {
         }
         return out
     }
+
+    readonly property var sources: root._allNodes.filter(node =>
+        node && node.audio && !node.isStream && (node.properties || {})["media.class"] === "Audio/Source")
 
     // Per-app playback streams (Stream/Output/Audio, excluding cava capture)
     readonly property var streams: {
@@ -91,6 +96,14 @@ Singleton {
         Pipewire.preferredDefaultAudioSink = node
     }
 
+    function setDefaultSource(node) {
+        if (node && sources.includes(node)) Pipewire.preferredDefaultAudioSource = node
+    }
+
+    function toggleMicMute() {
+        if (source?.audio) source.audio.muted = !source.audio.muted
+    }
+
     function setNodeVolume(node, v) {
         if (!node || !node.audio) return
         const clamped = Math.max(0, Math.min(1, Number(v) || 0))
@@ -115,6 +128,7 @@ Singleton {
             if (Pipewire.defaultAudioSink && list.indexOf(Pipewire.defaultAudioSink) < 0) {
                 list.push(Pipewire.defaultAudioSink)
             }
+            if (root.source && !list.includes(root.source)) list.push(root.source)
             return list
         }
     }

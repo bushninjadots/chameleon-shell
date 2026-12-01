@@ -5,15 +5,23 @@ set -u
 kind="${1:-image}"
 title="Select ${kind} image"
 start_dir="${HOME}/Pictures"
+zen_filter="Images | *.png *.jpg *.jpeg *.webp *.avif *.PNG *.JPG *.JPEG *.WEBP"
+kde_filter="Images (*.png *.jpg *.jpeg *.webp *.avif)"
+if [ "$kind" = calendar ]; then
+    title="Select iCalendar file"
+    start_dir="${HOME}/Documents"
+    zen_filter="Calendar | *.ics *.ICS"
+    kde_filter="Calendar (*.ics *.ICS)"
+fi
 [ -d "$start_dir" ] || start_dir="$HOME"
 
 if command -v zenity >/dev/null 2>&1; then
     exec zenity --file-selection \
         --title="$title" \
         --filename="${start_dir}/" \
-        --file-filter="Images | *.png *.jpg *.jpeg *.webp *.avif *.PNG *.JPG *.JPEG *.WEBP"
+        --file-filter="$zen_filter"
 elif command -v kdialog >/dev/null 2>&1; then
-    exec kdialog --getopenfilename "$start_dir" "Images (*.png *.jpg *.jpeg *.webp *.avif)" --title "$title"
+    exec kdialog --getopenfilename "$start_dir" "$kde_filter" --title "$title"
 fi
 
 echo "[!] Neither zenity nor kdialog found" >&2

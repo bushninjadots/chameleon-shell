@@ -78,7 +78,7 @@ check("clampSlabWidth-breakpoints", () => {
     assert.deepEqual(JSON.parse(JSON.stringify(L.clampSlabWidth(920))), { twoCol: false, panelW: 820 })
     assert.deepEqual(JSON.parse(JSON.stringify(L.clampSlabWidth(900))), { twoCol: true, panelW: 600 })
     assert.deepEqual(JSON.parse(JSON.stringify(L.clampSlabWidth(500))), { twoCol: true, panelW: 476 })
-    assert.deepEqual(JSON.parse(JSON.stringify(L.clampSlabWidth(400))), { twoCol: true, panelW: 430 })
+    assert.deepEqual(JSON.parse(JSON.stringify(L.clampSlabWidth(400))), { twoCol: true, panelW: 376 })
 })
 
 check("monthGrid-dec-2026-and-leap-feb-2024", () => {
@@ -158,6 +158,11 @@ ShellRoot {
         ControlCenterService.addNote("Pinned note")
         const lastId = ControlCenterService.notes[0].id
         ControlCenterService.toggleNotePin(lastId)
+        ControlCenterService.updateNote(lastId, "Edited pinned note")
+        ControlCenterService.updateNote(lastId, "   ")
+        ControlCenterService.setQuickControl(0, "mic")
+        ControlCenterService.setQuickControl(1, "dnd")
+        ControlCenterService.setCalendarPath("/tmp/example.ics")
         ControlCenterService.pickImage("banner")
         waitPick.start()
     }
@@ -212,7 +217,9 @@ ShellRoot {
                 assert.equal(ccJson.bannerPath, imgFile)
                 assert.equal(ccJson.syncBannerWithWallpaper, false)
                 assert.equal(notesJson.notes.length, 2)
-                assert.equal(notesJson.notes[0].text, "Pinned note")
+                assert.equal(notesJson.notes[0].text, "Edited pinned note")
+                assert.deepEqual(ccJson.quickControls, ["mic", "dnd", "bt", "glass"])
+                assert.equal(ccJson.calendarPath, "/tmp/example.ics")
                 resolve()
             } catch (e) {
                 reject(e)
@@ -345,7 +352,7 @@ ShellRoot {
             if (!s) { root.fail("slab failed to mount"); return }
             if (stubPanel.panelW !== 820 || stubPanel.twoCol) { root.fail("unexpected size panelW=" + stubPanel.panelW + " twoCol=" + stubPanel.twoCol); return }
             if (stubPanel.drillBayIndex !== 2) { root.fail("drillBayIndex=" + stubPanel.drillBayIndex); return }
-            if (AudioService.spectrumUsers !== 1) {
+            if (AudioService.spectrumUsers !== (MprisService.playing ? 1 : 0)) {
                 root.fail("AudioService.spectrumUsers=" + AudioService.spectrumUsers); return
             }
             if (!s.findCardControl("mediaRow") || !s.findCardControl("glassTile")) {

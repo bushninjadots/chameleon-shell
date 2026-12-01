@@ -23,6 +23,10 @@ Singleton {
     property string bannerPath: ""
     property bool syncBannerWithWallpaper: true
     property var notes: []
+    property string noteSaveError: ""
+    property var quickControls: LayoutMath.defaultQuickControls()
+    property string calendarPath: ""
+    property string calendarPickError: ""
     property bool faceExists: false
     property bool pickingImage: false
     property string pickError: ""
@@ -73,6 +77,23 @@ Singleton {
         flushTimer.restart()
     }
 
+    function setQuickControl(slot, key) {
+        if (slot < 0 || slot >= quickControls.length || !LayoutMath.QUICK_CONTROLS.includes(key)) return
+        const next = quickControls.slice()
+        const other = next.indexOf(key)
+        if (other >= 0) next[other] = next[slot]
+        next[slot] = key
+        quickControls = next
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function setCalendarPath(path) {
+        calendarPath = String(path || "")
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
     function setAvatarPath(path) {
         root.avatarPath = String(path || "").trim()
         _layoutDirty = true
@@ -89,8 +110,9 @@ Singleton {
 
     function pickImage(kind) {
         if (pickingImage || pickerProc.running) return
-        _pickKind = kind === "avatar" ? "avatar" : "banner"
+        _pickKind = kind === "avatar" || kind === "calendar" ? kind : "banner"
         pickError = ""
+        calendarPickError = ""
         pickingImage = true
         pickerProc.command = [Quickshell.shellDir + "/tools/pick-image.sh", _pickKind]
         pickerProc.running = true
@@ -104,16 +126,17 @@ Singleton {
 
     function addNote(text) {
         const clean = String(text || "").trim()
-        if (!clean) return
+        if (!clean) return false
         const id = "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000)
         const next = notes.slice()
         next.unshift({ id: id, text: clean, pinned: false, done: false, updatedAt: Date.now() })
         _commitNotes(next)
+        return true
     }
 
     function updateNote(id, text) {
         const clean = String(text || "").trim()
-        if (!clean) { deleteNote(id); return }
+        if (!clean) return
         _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { text: clean, updatedAt: Date.now() }) : n))
     }
 
@@ -145,7 +168,9 @@ Singleton {
                 "hidden": root.hidden,
                 "avatarPath": root.avatarPath,
                 "bannerPath": root.bannerPath,
-                "syncBannerWithWallpaper": root.syncBannerWithWallpaper
+                "syncBannerWithWallpaper": root.syncBannerWithWallpaper,
+                "quickControls": root.quickControls,
+                "calendarPath": root.calendarPath
             }, null, 2) + "\n")
         }
         if (_notesDirty) {
@@ -166,7 +191,7 @@ Singleton {
             if (code === 0) {
                 root._dirReady = true
                 root._writePending()
-            }
+            } else if (root._notesDirty) root.noteSaveError = qsTr("Could not create the notes folder.")
         }
     }
 
@@ -192,6 +217,8 @@ Singleton {
                 if (typeof j.avatarPath === "string") root.avatarPath = j.avatarPath
                 if (typeof j.bannerPath === "string") root.bannerPath = j.bannerPath
                 if (typeof j.syncBannerWithWallpaper === "boolean") root.syncBannerWithWallpaper = j.syncBannerWithWallpaper
+                root.quickControls = LayoutMath.normalizeQuickControls(j.quickControls)
+                if (typeof j.calendarPath === "string") root.calendarPath = j.calendarPath
             } catch (e) {}
         }
     }
@@ -199,15 +226,22 @@ Singleton {
     FileView {
         id: notesFile
         path: root.notesPath
+        preload: true
         printErrors: false
         atomicWrites: true
         onLoaded: {
+            if (root._notesDirty) return
             try {
                 const j = JSON.parse(text())
                 if (Array.isArray(j.notes)) {
                     root.notes = LayoutMath.sortNotes(j.notes.filter(n => n && typeof n.id === "string" && typeof n.text === "string"))
                 }
             } catch (e) {}
+        }
+        onSaved: root.noteSaveError = ""
+        onSaveFailed: {
+            root._notesDirty = true
+            root.noteSaveError = qsTr("Notes could not be saved. Edit or add a note to retry.")
         }
     }
 
@@ -218,12 +252,16 @@ Singleton {
                 const picked = text.trim()
                 if (picked) {
                     if (root._pickKind === "avatar") root.setAvatarPath(picked)
+                    else if (root._pickKind === "calendar") root.setCalendarPath(picked)
                     else root.setBannerPath(picked)
                 }
             }
         }
         onExited: code => {
-            if (code === 3) root.pickError = "Install zenity or kdialog to pick images"
+            if (code === 3) {
+                if (root._pickKind === "calendar") root.calendarPickError = qsTr("Install Zenity or KDialog to choose a calendar.")
+                else root.pickError = qsTr("Install Zenity or KDialog to choose an image.")
+            }
             root.pickingImage = false
         }
     }

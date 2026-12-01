@@ -6,6 +6,14 @@
 
 var ALL_CARDS = ["profile", "calendar", "media", "notes", "controls", "telemetry"]
 var DEFAULT_BAYS = [["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]]
+var QUICK_CONTROLS = ["wifi", "bt", "dnd", "glass", "mic", "power", "vpn"]
+
+function defaultQuickControls() { return QUICK_CONTROLS.slice(0, 4) }
+
+function normalizeQuickControls(raw) {
+    var allowed = Array.isArray(raw) ? raw : []
+    return [...new Set(allowed.filter(key => QUICK_CONTROLS.includes(key)).concat(defaultQuickControls()))].slice(0, 4)
+}
 var CARD_META = {
     profile:   { title: "IDENTITY",  short: "PROFILE" },
     calendar:  { title: "SCHEDULE",  short: "CALENDAR" },
@@ -130,10 +138,10 @@ function findCardBay(bays, cardId) {
 }
 
 function clampSlabWidth(barWidth) {
-    var w = Math.max(430, Number(barWidth) || 0)
+    var w = Math.max(1, Number(barWidth) || 1)
     var twoCol = w < 920
     var cap = twoCol ? 600 : 820
-    return { twoCol: twoCol, panelW: Math.min(cap, Math.max(430, Math.round(w - 24))) }
+    return { twoCol: twoCol, panelW: Math.min(cap, Math.max(1, Math.round(w - 24))) }
 }
 
 function monthGrid(year, monthIndex, todayDate) {
@@ -150,6 +158,7 @@ function monthGrid(year, monthIndex, todayDate) {
         var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12, 0, 0)
         cells.push({
             day: d.getDate(),
+            date: d,
             inMonth: d.getMonth() === m && d.getFullYear() === y,
             isToday: d.getFullYear() === ty && d.getMonth() === tm && d.getDate() === td
         })

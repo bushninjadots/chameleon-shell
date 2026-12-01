@@ -66,9 +66,9 @@ ColumnLayout {
             opacity: MprisService.hasPlayer ? 1.0 : 0.45
             Repeater {
                 model: [
-                    { t: "⏮", a: "previous", n: qsTr("Previous") },
-                    { t: "⏯", a: "togglePlay", n: qsTr("Play or pause") },
-                    { t: "⏭", a: "next", n: qsTr("Next") }
+                    { t: "⏮", a: "previous", n: qsTr("Previous"), capability: "canGoPrevious" },
+                    { t: "⏯", a: "togglePlay", n: qsTr("Play or pause"), capability: "canTogglePlaying" },
+                    { t: "⏭", a: "next", n: qsTr("Next"), capability: "canGoNext" }
                 ]
                 BentoLabel {
                     id: tb
@@ -79,7 +79,7 @@ ColumnLayout {
                     PanelAction {
                         id: tbHit
                         anchors.fill: parent; anchors.margins: -4
-                        enabled: MprisService.hasPlayer
+                        enabled: !!MprisService.activePlayer?.[tb.modelData.capability]
                         hoverEnabled: true
                         label: tb.modelData.n
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -93,7 +93,8 @@ ColumnLayout {
     SpectrumVis {
         id: vis
         implicitHeight: 44
-        wanted: root.visible && root.panel.visible
+        visible: MprisService.playing
+        wanted: root.visible && root.panel.visible && MprisService.playing
         Layout.fillWidth: true
     }
 }

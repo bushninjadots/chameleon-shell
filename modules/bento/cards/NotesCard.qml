@@ -13,8 +13,8 @@ ColumnLayout {
     spacing: 5
 
     function submitNew() {
-        ControlCenterService.addNote(newInput.text)
-        newInput.clear()
+        if (ControlCenterService.addNote(newInput.text)) newInput.clear()
+        newInput.forceActiveFocus()
     }
 
     RowLayout {
@@ -34,8 +34,9 @@ ColumnLayout {
                 property bool heldFocus: false
                 verticalAlignment: TextInput.AlignVCenter
                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
-                font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                font.family: Theme.font; font.pixelSize: Theme.sizeMd
                 clip: true
+                activeFocusOnTab: true
                 anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
                 Accessible.role: Accessible.EditableText
                 Accessible.name: qsTr("New note")
@@ -52,9 +53,9 @@ ColumnLayout {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: !newInput.text && !newInput.activeFocus
-                    text: "+ ADD NOTE (ENTER)"
-                    font.pixelSize: Theme.sizeXs
-                    color: Theme.muted
+                    text: qsTr("Add a note")
+                    font.pixelSize: Theme.sizeMd
+                    color: Theme.textSecondary
                 }
             }
         }
@@ -73,6 +74,8 @@ ColumnLayout {
             }
         }
     }
+
+    BentoFault { message: ControlCenterService.noteSaveError }
 
     Flickable {
         id: listFlick
@@ -138,7 +141,12 @@ ColumnLayout {
                                     anchors.fill: parent
                                     label: qsTr("Edit note")
                                     cursorShape: Qt.IBeamCursor
-                                    onActivated: { noteRow.editing = true; noteEdit.forceActiveFocus() }
+                                    onActivated: {
+                                        noteEdit.text = noteRow.modelData.text
+                                        noteRow.editing = true
+                                        noteEdit.forceActiveFocus()
+                                        noteEdit.selectAll()
+                                    }
                                 }
                             }
                             TextInput {
@@ -146,7 +154,7 @@ ColumnLayout {
                                 property bool heldFocus: false
                                 anchors.fill: parent; verticalAlignment: TextInput.AlignVCenter
                                 visible: noteRow.editing
-                                text: noteRow.editing ? noteRow.modelData.text : ""
+                                Accessible.name: qsTr("Edit note")
                                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                                 font.family: Theme.font; font.pixelSize: Theme.sizeSm
                                 clip: true
@@ -156,12 +164,18 @@ ColumnLayout {
                                         if (root.panel && root.panel.registerTextFocus) root.panel.registerTextFocus(activeFocus)
                                     }
                                     if (!activeFocus && noteRow.editing) {
+                                        const draft = text
                                         noteRow.editing = false
-                                        ControlCenterService.updateNote(noteRow.modelData.id, text)
+                                        ControlCenterService.updateNote(noteRow.modelData.id, draft)
                                     }
                                 }
                                 Keys.onEscapePressed: { noteRow.editing = false; focus = false }
-                                onAccepted: { noteRow.editing = false; ControlCenterService.updateNote(noteRow.modelData.id, text) }
+                                onAccepted: {
+                                    const draft = text
+                                    noteRow.editing = false
+                                    ControlCenterService.updateNote(noteRow.modelData.id, draft)
+                                    newInput.forceActiveFocus()
+                                }
                                 Component.onDestruction: if (heldFocus && root.panel && root.panel.registerTextFocus) root.panel.registerTextFocus(false)
                             }
                         }

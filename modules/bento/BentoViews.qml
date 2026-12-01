@@ -13,6 +13,9 @@ QtObject {
     id: views
     required property var panel
 
+    property Component agenda: Component { BentoAgenda { panel: views.panel } }
+    property Component power: Component { BentoPower {} }
+
     property Component wifi: Component {
         ColumnLayout {
             id: wifiFace
@@ -26,7 +29,9 @@ QtObject {
                 spacing: 6
                 TacticalToggle {
                     settingsRow: true; Layout.fillWidth: true
-                    label: "WIFI"; checked: NetworkService.wifiOn
+                    label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
+                    enabled: !NetworkService.wifiRadioBusy
+                    checked: NetworkService.wifiOn
                     onToggled: on => { views.panel.pwTargetSsid = ""; NetworkService.setWifi(on); views.panel.changed() }
                 }
                 Rectangle {
@@ -35,7 +40,7 @@ QtObject {
                     border.width: 1
                     border.color: NetworkService.scanning ? Theme.signal : Theme.hairline
                     opacity: scanHit.enabled ? 1 : 0.5
-                    BentoLabel { anchors.centerIn: parent; text: NetworkService.scanning ? "SCAN.." : "SCAN"; color: NetworkService.scanning ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeXs }
+                    BentoLabel { anchors.centerIn: parent; text: NetworkService.scanning ? "SCAN…" : "SCAN"; color: NetworkService.scanning ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeMd }
                     PanelAction {
                         id: scanHit
                         label: qsTr("Scan networks")
@@ -47,9 +52,11 @@ QtObject {
                     }
                 }
             }
+            BentoFault { message: NetworkService.wifiRadioError }
             ConnSectionHeader { title: "NETWORKS"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
             ConnWifiList { drawer: views.panel; Layout.fillWidth: true }
             BentoVpnList { Layout.fillWidth: true }
+            BentoFault { message: NetworkService.vpnActionError }
         }
     }
 
@@ -62,11 +69,22 @@ QtObject {
             Component.onCompleted: NetworkService.refresh()
             TacticalToggle {
                 settingsRow: true; Layout.fillWidth: true
-                label: "BLUETOOTH"; checked: NetworkService.btOn
+                label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
+                enabled: NetworkService.btAvailable && !NetworkService.btRadioBusy
+                checked: NetworkService.btOn
                 onToggled: on => { NetworkService.setBt(on); views.panel.changed() }
             }
+            BentoFault { message: NetworkService.btRadioError }
             ConnSectionHeader { title: "DEVICES"; meta: NetworkService.btDevices.length + " PAIRED" }
-            ConnBtList { Layout.fillWidth: true }
+            ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
+            BentoLabel {
+                visible: !NetworkService.btAvailable
+                text: qsTr("No Bluetooth adapter available")
+                color: Theme.textSecondary
+                font.pixelSize: Theme.sizeMd
+                Layout.fillWidth: true
+            }
+            BentoFault { message: NetworkService.btDeviceError }
         }
     }
 
@@ -106,6 +124,8 @@ QtObject {
             MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
             MixerStreamList { drawer: views.panel; Layout.fillWidth: true }
             BentoSinkList { Layout.fillWidth: true }
+            BentoSinkList { input: true; Layout.fillWidth: true }
+            BentoMicMeter { Layout.fillWidth: true }
         }
     }
 }

@@ -19,7 +19,7 @@ ColumnLayout {
     readonly property bool fullBat: !!root.batt && root.batt.state === UPowerDeviceState.FullyCharged
     readonly property string faultText: BentoLogic.faultLine({
         connected: NetworkService.connected,
-        lastError: NetworkService.lastError,
+        lastError: "",
         cpuTemp: SystemStats.cpuTemp,
         battPct: root.battPct,
         charging: root.charging
@@ -35,8 +35,8 @@ ColumnLayout {
         columnSpacing: 8
         Layout.fillWidth: true
 
-        BentoLabel { text: "CPU " + root.padPct(SystemStats.cpu); font.weight: Font.Medium; Layout.fillWidth: true }
-        BentoLabel { text: "MEM " + root.padPct(SystemStats.mem); font.weight: Font.Medium; Layout.fillWidth: true }
+        BentoLabel { text: "CPU " + (SystemStats.cpuAvailable ? root.padPct(SystemStats.cpu) : "  —"); font.weight: Font.Medium; Layout.fillWidth: true }
+        BentoLabel { text: "MEM " + (SystemStats.memTotalGiB > 0 ? root.padPct(SystemStats.mem) : "  —"); font.weight: Font.Medium; Layout.fillWidth: true }
         BentoLabel {
             text: "TMP " + (SystemStats.cpuTemp > 0 ? String(Math.round(SystemStats.cpuTemp)).padStart(3, " ") + "°C" : "  —")
             font.weight: Font.Medium
@@ -45,9 +45,15 @@ ColumnLayout {
         BentoLabel {
             text: "BAT " + (root.battPct >= 0
                 ? String(Math.round(root.battPct * 100)).padStart(3, " ") + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : "DIS")
-                : " AC")
+                : " AC") + " ›"
             font.weight: Font.Medium
             Layout.fillWidth: true
+            PanelAction {
+                id: batteryAction
+                anchors.fill: parent
+                label: qsTr("Battery and power profiles")
+                onActivated: root.panel.openSubView("power", batteryAction)
+            }
         }
     }
 

@@ -9,10 +9,12 @@ Singleton {
     property int users: 0                  // modules increment/decrement this
     readonly property bool wanted: users > 0
     property real cpu: 0                   // 0..1
+    property bool cpuAvailable: false
     property real mem: 0                   // 0..1
     property real memUsedGiB: 0
     property real memTotalGiB: 0
     property var _last: null
+    onWantedChanged: if (!wanted) { _last = null; cpuAvailable = false }
     property real cpuTemp: 0               // °C (k10temp / coretemp / zenpower, else thermal_zone0)
     property string _tempPath: ""
     Process {
@@ -36,7 +38,10 @@ Singleton {
             const idle = f[3] + (f[4] || 0), total = f.reduce((a, b) => a + b, 0)
             if (root._last) {
                 const dt = total - root._last.total, di = idle - root._last.idle
-                if (dt > 0) root.cpu = Math.max(0, Math.min(1, 1 - di / dt))
+                if (dt > 0) {
+                    root.cpu = Math.max(0, Math.min(1, 1 - di / dt))
+                    root.cpuAvailable = true
+                }
             }
             root._last = { total: total, idle: idle }
         }

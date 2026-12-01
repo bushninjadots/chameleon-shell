@@ -17,7 +17,8 @@ ColumnLayout {
     readonly property string clockFmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool hasSeconds: root.clockFmt.indexOf("s") >= 0
     readonly property date zonedNow: ChronoService.zoned(root.now)
-    readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, root.zonedNow)
+    readonly property string todayKey: Qt.formatDate(root.zonedNow, "yyyy-MM-dd")
+    readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, new Date(root.todayKey + "T12:00:00"))
     readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
 
     spacing: 5
@@ -47,6 +48,17 @@ ColumnLayout {
             text: Qt.formatDate(root.zonedNow, "ddd dd MMM").toUpperCase()
             font.pixelSize: Theme.sizeXs
             color: Theme.textSecondary
+        }
+        BentoLabel {
+            visible: root.panel.editLayout || ControlCenterService.calendarPath.length > 0
+            text: qsTr("AGENDA ›")
+            font.pixelSize: Theme.sizeMd
+            PanelAction {
+                id: agendaAction
+                anchors.fill: parent
+                label: qsTr("Open calendar agenda")
+                onActivated: root.panel.openAgenda(root.zonedNow, agendaAction)
+            }
         }
     }
 
@@ -114,6 +126,14 @@ ColumnLayout {
                     color: dayBox.modelData.isToday ? Theme.base
                         : dayBox.modelData.inMonth ? Theme.text : Theme.muted
                     font { pixelSize: Theme.sizeXs; weight: dayBox.modelData.isToday ? Font.Bold : Font.Medium }
+                }
+                PanelAction {
+                    id: dateAction
+                    visible: ControlCenterService.calendarPath.length > 0
+                    enabled: visible
+                    anchors.fill: parent
+                    label: qsTr("Agenda for %1").arg(Qt.formatDate(dayBox.modelData.date, "ddd dd MMM yyyy"))
+                    onActivated: root.panel.openAgenda(dayBox.modelData.date, dateAction)
                 }
             }
         }

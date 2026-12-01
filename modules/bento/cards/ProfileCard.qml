@@ -17,11 +17,12 @@ Item {
     readonly property string initials: ControlCenterService.userName.slice(0, 2).toUpperCase()
     readonly property bool showTools: hover.hovered || root.panel.editLayout || avatarBtn.activeFocus || bannerBtn.activeFocus || syncBtn.activeFocus
 
-    implicitHeight: 98
+    implicitHeight: 98 + (pickerFault.visible ? pickerFault.implicitHeight + 5 : 0)
 
     Rectangle {
         id: frame
-        anchors.fill: parent
+        width: parent.width
+        height: 98
         radius: 4
         color: Theme.surface
         border.width: 1
@@ -98,10 +99,9 @@ Item {
                 Layout.fillWidth: true
                 BentoLabel { text: root.panel.editLayout ? "PROFILE // EDIT" : ControlCenterService.userLabel; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
                 BentoLabel {
-                    text: ControlCenterService.pickError ? ControlCenterService.pickError
-                        : ControlCenterService.syncBannerWithWallpaper ? "WALLPAPER BANNER" : "CUSTOM BANNER"
+                    text: ControlCenterService.syncBannerWithWallpaper ? "WALLPAPER BANNER" : "CUSTOM BANNER"
                     font.pixelSize: Theme.sizeXs
-                    color: ControlCenterService.pickError ? Theme.warning : Theme.textSecondary
+                    color: Theme.textSecondary
                     Layout.fillWidth: true
                 }
             }
@@ -129,5 +129,12 @@ Item {
         }
 
         HoverHandler { id: hover }
+    }
+    BentoFault {
+        id: pickerFault
+        anchors.top: frame.bottom
+        anchors.topMargin: 5
+        width: parent.width
+        message: ControlCenterService.pickError
     }
 }

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 import qs.modules.bento
@@ -21,10 +22,36 @@ Item {
     readonly property bool showingSubView: root.isDrillBay && root.panel.view !== "home"
     readonly property bool homeCurrent: !root.isDrillBay || root.panel.view === "home"
     readonly property bool homeLeaving: root.isDrillBay && root.panel.sliding && root.panel.slideT < 0.4 && root.panel.prevView === "home" && !root.homeCurrent
-    readonly property var viewTitles: ({ wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO" })
+    readonly property var viewTitles: ({ wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO", agenda: "AGENDA", power: "POWER" })
     readonly property real desiredHeight: Math.max(120, cardsCol.implicitHeight)
 
     clip: true
+
+    function focusDetail() {
+        drillFlick.contentY = 0
+        backAction.forceActiveFocus()
+    }
+
+    function focusCard(cardId) {
+        const slot = cardRep.itemAt(root.cards.indexOf(cardId))
+        if (!slot) return false
+        homeFlick.contentY = Math.max(0, Math.min(slot.y, homeFlick.contentHeight - homeFlick.height))
+        slot.editFocus.forceActiveFocus()
+        return true
+    }
+
+    function scrollDrag(point) {
+        if (!homeFlick.interactive || point.y < 0 || point.y > height) return false
+        const previous = homeFlick.contentY
+        const step = point.y < 24 ? -9 : point.y > height - 24 ? 9 : 0
+        homeFlick.contentY = Math.max(0, Math.min(homeFlick.contentHeight - height, previous + step))
+        return homeFlick.contentY !== previous
+    }
+
+    component BayScrollIndicator: Controls.ScrollIndicator {
+        contentItem: Rectangle { implicitWidth: 2; color: Theme.textSecondary }
+        active: visible
+    }
 
     function cardUrl(id) {
         const map = {
@@ -59,7 +86,7 @@ Item {
 
     function pageItem(name) {
         if (!root.isDrillBay) return null
-        return ({ wifi: wifiPage, bt: btPage, audio: audioPage })[name] || null
+        return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage })[name] || null
     }
 
     Rectangle {
@@ -72,6 +99,7 @@ Item {
     Item {
         id: homeWrap
         visible: root.homeCurrent || root.homeLeaving
+        enabled: root.homeCurrent
         opacity: !root.isDrillBay ? 1.0 : (root.homeCurrent ? root.panel.slideT : Math.max(0, 1 - root.panel.slideT / 0.4))
         anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
         transform: Translate { x: root.isDrillBay && root.homeCurrent ? (1 - root.panel.slideT) * 24 * root.panel.slideDir : 0 }
@@ -82,6 +110,8 @@ Item {
             contentHeight: cardsCol.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: homeFlick.interactive }
 
             Column {
                 id: cardsCol
@@ -97,6 +127,7 @@ Item {
                         required property string modelData
                         required property int index
                         readonly property var cardItem: cardLoader.item
+                        readonly property alias editFocus: slotFocus
                         readonly property var meta: LayoutMath.CARD_META[slot.modelData] || ({ title: slot.modelData.toUpperCase() })
                         width: cardsCol.width
                         spacing: 5
@@ -173,12 +204,14 @@ Item {
                                     if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) {
                                         ControlCenterService.hideCard(slot.modelData)
                                         root.panel.changed()
+                                        Qt.callLater(root.panel.boxItem.focusLayoutCard, "")
                                         e.accepted = true
                                     } else if (e.modifiers & Qt.AltModifier) {
                                         if (e.key === Qt.Key_Up) { ControlCenterService.moveCardByDelta(slot.modelData, 0, -1); e.accepted = true }
                                         else if (e.key === Qt.Key_Down) { ControlCenterService.moveCardByDelta(slot.modelData, 0, 1); e.accepted = true }
                                         else if (e.key === Qt.Key_Left) { ControlCenterService.moveCardByDelta(slot.modelData, -1, 0); e.accepted = true }
                                         else if (e.key === Qt.Key_Right) { ControlCenterService.moveCardByDelta(slot.modelData, 1, 0); e.accepted = true }
+                                        if (e.accepted) Qt.callLater(root.panel.boxItem.focusLayoutCard, slot.modelData)
                                     }
                                 }
                             }
@@ -226,6 +259,7 @@ Item {
     ColumnLayout {
         id: drillWrap
         visible: root.isDrillBay && (root.panel.view !== "home" || root.panel.sliding)
+        enabled: root.showingSubView
         spacing: 6
         anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
 
@@ -233,13 +267,15 @@ Item {
             spacing: 6
             Layout.fillWidth: true
             BentoLabel {
-                text: "‹"
-                font.pixelSize: Theme.sizeLg
-                PanelAction { anchors { fill: parent; margins: -4 } label: qsTr("Back"); cursorShape: Qt.PointingHandCursor; onActivated: root.panel.back() }
+                text: qsTr("‹ BACK")
+                font.pixelSize: Theme.sizeMd
+                Layout.preferredHeight: 24
+                verticalAlignment: Text.AlignVCenter
+                PanelAction { id: backAction; anchors.fill: parent; label: qsTr("Back to Control Centre"); cursorShape: Qt.PointingHandCursor; onActivated: root.panel.back() }
             }
             BentoLabel {
                 text: root.viewTitles[root.panel.view] || "DETAILS"
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeMd
                 Layout.fillWidth: true
             }
         }
@@ -248,15 +284,18 @@ Item {
 
         Flickable {
             id: drillFlick
-            contentHeight: Math.max(wifiPage.visible ? wifiPage.implicitHeight : 0, btPage.visible ? btPage.implicitHeight : 0, audioPage.visible ? audioPage.implicitHeight : 0)
+            contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage].map(page => page.visible ? page.implicitHeight : 0))
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: drillFlick.contentHeight > drillFlick.height }
             Layout.fillWidth: true
             Layout.fillHeight: true
 
             BentoPage { id: wifiPage; panel: root.panel; name: "wifi"; face: root.views ? root.views.wifi : null }
             BentoPage { id: btPage; panel: root.panel; name: "bt"; face: root.views ? root.views.bt : null }
             BentoPage { id: audioPage; panel: root.panel; name: "audio"; face: root.views ? root.views.audio : null }
+            BentoPage { id: agendaPage; panel: root.panel; name: "agenda"; face: root.views ? root.views.agenda : null }
+            BentoPage { id: powerPage; panel: root.panel; name: "power"; face: root.views ? root.views.power : null }
         }
     }
 }

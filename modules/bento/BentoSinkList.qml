@@ -8,20 +8,23 @@ import qs.modules.mixer
 // BentoSinkList — output devices; picking one makes it the default sink (moved from MixerDrawer).
 ColumnLayout {
     id: sinks
+    property bool input: false
+    readonly property var devices: input ? AudioService.sources : AudioService.sinks
+    readonly property var defaultNode: input ? AudioService.source : AudioService.sink
     spacing: 4
-    MixerSectionHeader { title: "OUTPUTS"; meta: AudioService.sinks.length + " SINKS" }
+    MixerSectionHeader { title: sinks.input ? qsTr("INPUTS") : qsTr("OUTPUTS"); meta: String(sinks.devices.length) }
     BentoLabel {
-        visible: AudioService.sinks.length === 0
-        text: "NO OUTPUT DEVICES"
+        visible: sinks.devices.length === 0
+        text: sinks.input ? qsTr("NO MICROPHONES") : qsTr("NO OUTPUT DEVICES")
         color: Theme.muted
         font.pixelSize: Theme.sizeXs
     }
     Repeater {
-        model: AudioService.sinks
+        model: sinks.devices
         Rectangle {
             id: sinkRow
             required property var modelData
-            readonly property bool isDefault: !!AudioService.sink && !!modelData && AudioService.sink.id === modelData.id
+            readonly property bool isDefault: sinks.defaultNode?.id === modelData?.id
             Layout.fillWidth: true
             implicitHeight: 24
             color: isDefault ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08) : (sinkMouse.containsMouse ? Theme.surface : "transparent")
@@ -41,11 +44,14 @@ ColumnLayout {
             }
             PanelAction {
                 id: sinkMouse
-                label: qsTr("Use %1 for output").arg(AudioService.sinkLabel(sinkRow.modelData))
+                label: (sinks.input ? qsTr("Use %1 as microphone") : qsTr("Use %1 for output")).arg(AudioService.sinkLabel(sinkRow.modelData))
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onActivated: AudioService.setDefaultSink(sinkRow.modelData)
+                onActivated: {
+                    if (sinks.input) AudioService.setDefaultSource(sinkRow.modelData)
+                    else AudioService.setDefaultSink(sinkRow.modelData)
+                }
             }
         }
     }

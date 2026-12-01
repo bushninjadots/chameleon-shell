@@ -40,7 +40,7 @@ ColumnLayout {
                 label: vpnRow.modelData.active ? qsTr("Disable %1").arg(vpnRow.modelData.name) : qsTr("Enable %1").arg(vpnRow.modelData.name)
                 anchors.fill: parent
                 hoverEnabled: true
-                enabled: !vpnRow.isBusy
+                enabled: NetworkService.vpnBusyName === ""
                 cursorShape: Qt.PointingHandCursor
                 onActivated: NetworkService.vpnToggle(vpnRow.modelData.name, vpnRow.modelData.active, vpnRow.modelData.uuid)
             }

@@ -16,6 +16,7 @@ Item {
     readonly property alias item: faceLoader.item
 
     visible: page.current || page.leaving
+    enabled: page.current
     width: parent ? parent.width : 0
     implicitHeight: faceLoader.item ? faceLoader.item.implicitHeight : 0
     opacity: page.current ? page.panel.slideT : Math.max(0, 1 - page.panel.slideT / 0.4)
