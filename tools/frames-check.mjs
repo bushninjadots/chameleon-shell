@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
 const G = lib("components/Geometry.js", ["keyline"])
-const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs"])
+const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
 
@@ -72,6 +72,18 @@ ok("double-bevel outer line gets one too", G.keyline("double-bevel", 1.5, false)
 ok("accent/glow/brackets/none: no keyline", ["accent", "glow", "brackets", "none", "stepped", "dashed"].every(m => G.keyline(m, 1, false).width === 0))
 ok("zero-width border: no keyline", G.keyline("hairline", 0, false).width === 0)
 ok("selected (signal) line: no keyline", G.keyline("hairline", 1, true).width === 0)
+// WF-06 / WF-17: holes the frame layer is masked with (screen-local rects), so frames never draw over a floating
+// window above them, and a window scrolled past the screen edge gets no fake closed side
+const tiled = { addr: "t", x: 100, y: 100, w: 800, h: 600, floating: false }
+const flo = { addr: "f", x: 300, y: 300, w: 300, h: 200, floating: true }
+const far = { addr: "g", x: 1500, y: 100, w: 200, h: 100, floating: true }
+ok("floating window over a tiled frame is a hole", JSON.stringify(W.frameHoles([tiled, flo], 6, 1920, 1080)) === JSON.stringify([{ x: 300, y: 300, w: 300, h: 200 }]), W.frameHoles([tiled, flo], 6, 1920, 1080))
+ok("floating window touching no frame: no hole", W.frameHoles([tiled, far], 6, 1920, 1080).length === 0, W.frameHoles([tiled, far], 6, 1920, 1080))
+ok("no floating windows: no holes (mask stays off)", W.frameHoles([tiled], 6, 1920, 1080).length === 0)
+const off = { addr: "s", x: 1500, y: 100, w: 800, h: 600, floating: false }   // scrolled half off the right edge
+const cut = W.frameHoles([off], 6, 1920, 1080)
+ok("scrolled past the right edge: a strip opens that side", cut.length === 1 && cut[0].x >= 1910 && cut[0].x + cut[0].w >= 1920 && cut[0].y <= 94 && cut[0].y + cut[0].h >= 706, cut)
+ok("scrolled past the left edge too", W.frameHoles([{ addr: "l", x: -300, y: 100, w: 800, h: 600, floating: false }], 6, 1920, 1080).some(h => h.x === 0), W.frameHoles([{ addr: "l", x: -300, y: 100, w: 800, h: 600, floating: false }], 6, 1920, 1080))
 // defaults on their own are quiet
 const d = W.modes(defaults, {})
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)

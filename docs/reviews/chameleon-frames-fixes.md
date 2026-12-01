@@ -92,3 +92,11 @@ loaded in a nested Hyprland 0.57.2: every option reads back `set: true`. Applies
 Still open: with the Chameleon overlay drawing the focus ring, a *grouped* window keeps its group border (Hypr.qml would need to
 blank `group:col.border_active` alongside `general:col.active_border`; left alone while Hypr.qml has another agent's
 uncommitted edits).
+
+### WF-06 (floating) and WF-17 (branch `fix/frames-4`)
+`WFR.frameHoles` lists where frames must not draw: floating windows that overlap another window's frame band (Hyprland keeps
+them above), and a strip at the screen edge for windows that run past it (scrolling layout). The frame layer is masked with
+those rects (`MultiEffect` inverted mask); the layer and mask exist only while there is a hole, so the usual case costs nothing.
+Evidence: `wf06-floating-occlusion.png` (left before: the focused column's vermilion frame crosses the floating window; right
+after: it stops at the floating window, which keeps its own frame). WF-17 is covered by frames-check cases; the nested run's
+off-screen columns gave no visible edge to capture.
