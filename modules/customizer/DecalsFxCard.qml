@@ -9,6 +9,7 @@ ColumnLayout {
     required property var tab
     Layout.fillWidth: true
     spacing: 16
+    DotVisualizerCard {}
     CustomizerCard {
         title: "Glass & blur"
         description: "Fill and opacity style the shell panels. Blur size applies to Hyprland blur wherever it is enabled."

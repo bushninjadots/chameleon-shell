@@ -140,6 +140,15 @@ Item {
                 prismBevel: win.prismRimOn && !chassisless
                 prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
+                surfaceEffect: win.dotEnabled && cl.visible && strip.visible ? islandDots : null
+                Component {
+                    id: islandDots
+                    BarDotVisualizer {
+                        bar: cl.win; chassis: cl; onBezel: cl.chassisless
+                        sceneX: strip.x + clusterRow.x + cl.x + strip.revealSlideDx
+                        sceneY: strip.y + cl.y + strip.revealSlideDy
+                    }
+                }
 
                 FrameTabReporter {
                     barKey: cl.win.outputName + ":" + cl.win.barId; ov: cl.ov; eventPeek: cl.win.notchEventPeek

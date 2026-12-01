@@ -10,7 +10,7 @@ var files = ["layout", "geometry", "theme", "hud", "hypr", "decals"]
 var ranges = {
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
-    padX: [0, 200]
+    padX: [0, 200], dotIntensity: [0, 1]
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
@@ -20,7 +20,8 @@ var enums = {
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
     workspaceStyle: ["pills", "chevrons"],
-    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"]
+    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
+    dotMode: ["ambient", "audio", "combined"]
 }
 
 function checkPath(file, path) {
@@ -36,6 +37,8 @@ function checkPath(file, path) {
 
 function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
+    if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
+        return "ERR: " + where + " must be a boolean"
     if (key === "clockFormat" && !(typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)))
         return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))

@@ -277,7 +277,7 @@ Singleton {
     function applyPresetData(p) {
         if (p.geometry) {
             const keep = (root.geometry.bezel || {}).lockAcrossPresets === true ? root.clone(root.geometry.bezel) : null
-            const g = root.merge(root.defaultGeometry, p.geometry)
+            const g = root.merge(root.defaultGeometry, Object.assign({ dotVisualizer: root.geometry.dotVisualizer }, p.geometry))
             if (keep) g.bezel = keep
             H.stripRetiredGeometry(g)
             root.geometry = g; root.scheduleSave("geometry")

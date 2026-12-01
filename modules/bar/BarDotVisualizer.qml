@@ -1,0 +1,37 @@
+import QtQuick
+import qs.services
+import qs.components
+
+DotVisualizer {
+    id: effect
+    required property var bar
+    required property var chassis
+    property bool onBezel: false
+    readonly property var settings: bar.dotSettings
+    // Hosts on the plate span the bar window vertically so the strip can reach a live tab or notch tip.
+    property real sceneX: chassis.x
+    property real sceneY: chassis.y
+    height: onBezel ? bar.height : chassis.height
+    y: onBezel ? -sceneY : 0
+    width: chassis.width
+    aperture: onBezel
+    outline: onBezel ? (contour.item?.cut(0) ?? "") : chassis.pathFor(0)
+    outlineOffset: onBezel ? Qt.point(-sceneX, -bar.screenOriginY) : Qt.point(0, 0)
+    fromTop: bar.isBottom !== (settings.dotFlip === true)
+    pointerX: bar.dotPointer.x - sceneX
+    pointerInside: pointerX >= 0 && pointerX < width && bar.dotPointer.y >= sceneY + y && bar.dotPointer.y < sceneY + y + height
+    intensity: settings.dotIntensity ?? 0.65
+    levels: AudioService.spectrum
+    edgeInset: onBezel ? 2 : Math.max(2, 1 + (chassis.borderMode === "double-bevel" ? chassis.bevelInset : chassis.borderSize))
+    maxLift: Math.min(18, Math.max(5, bar.barH * 0.6))
+
+    Loader {
+        id: contour
+        active: effect.onBezel && !!effect.bar.screen
+        sourceComponent: BezelContour {
+            width: effect.bar.screen?.width ?? 0
+            height: effect.bar.screen?.height ?? 0
+            outputName: effect.bar.outputName
+        }
+    }
+}

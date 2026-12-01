@@ -75,6 +75,7 @@ Item {
     // Droplet-lens bevel (§2.3) under the content, and the host's one-shot glint value (GlintPulse, 0 = rest)
     property bool prismBevel: false
     property real prismGlint: 0
+    property Component surfaceEffect
     readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
         : borderColorName ? Theme.namedColor(borderColorName, resolvedAccent)
@@ -207,6 +208,8 @@ Item {
         chamferAngle: root.chamferAngle
         color: root.bracketColor
     }
+
+    Loader { sourceComponent: root.surfaceEffect }
 
     Item {
         id: bodyItem

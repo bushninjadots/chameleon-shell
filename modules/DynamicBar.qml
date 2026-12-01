@@ -19,11 +19,34 @@ import qs.modules.bar   // registers the folder so modules loaded by URL find Ba
 PanelWindow {
     id: win
     readonly property var dotSettings: ShellState.geometry.dotVisualizer?.[barId] || ({})
-    readonly property bool dotEnabled: visible && activeBar && !isRuler && shape !== "frameless"
-                                       && !Ui.editMode && dotSettings.dotEnabled === true && (dotSettings.dotIntensity ?? 0.65) > 0
-    readonly property bool dotAudio: dotEnabled && ["audio", "combined"].includes(dotSettings.dotMode)
+    readonly property bool dotListening: visible && activeBar && !isRuler && shape !== "frameless"
+                                         && !Ui.editMode && !AudioService.muted && dotSettings.dotEnabled === true
+                                         && (dotSettings.dotIntensity ?? 0.65) > 0
+    // Restarting the timer toggles running. Keep the renderer mounted across those transitions.
+    property bool dotPlaying: false
+    readonly property bool dotEnabled: dotListening && dotPlaying
+    readonly property point dotPointer: dotHover.hovered ? dotHover.point.position : Qt.point(-1, -1)
+    HoverHandler { id: dotHover; enabled: win.dotEnabled && win.dotSettings.dotPointer !== false }
+    Timer { id: dotSilence; interval: 450; onTriggered: win.dotPlaying = false }
+    function noteDotAudio() {
+        if (!AudioService.spectrum.some(level => level > 0.02)) return
+        dotPlaying = true
+        dotSilence.restart()
+    }
+    Connections {
+        target: AudioService
+        enabled: win.dotListening
+        function onSpectrumChanged() { win.noteDotAudio() }
+    }
+    onDotListeningChanged: {
+        if (dotListening) noteDotAudio()
+        else {
+            dotSilence.stop()
+            dotPlaying = false
+        }
+    }
     QtObject {
-        property bool holding: win.dotAudio
+        property bool holding: win.dotListening
         onHoldingChanged: AudioService.spectrumUsers += holding ? 1 : -1
         Component.onDestruction: if (holding) AudioService.spectrumUsers--
     }

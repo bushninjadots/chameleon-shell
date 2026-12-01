@@ -1,0 +1,34 @@
+import QtQuick
+import qs.services
+import "Geometry.js" as G
+
+QtObject {
+    required property real width
+    required property real height
+    required property string outputName
+    readonly property real x0: ShellState.bezelWidth
+    readonly property real y0: ShellState.bezelRimTop
+    readonly property real x1: Math.max(x0 + 20, width - x0)
+    readonly property real y1: Math.max(y0 + 20, height - ShellState.bezelRimBottom)
+    readonly property real barX: ShellState.bezelBarX ?? x0 + 2
+    readonly property var cfg: ShellState.bezelCfg
+    readonly property var corner: G.bezelCorner({
+        innerRadius: ShellState.bezelInnerRadius ?? cfg.innerRadius ?? (ShellState.barValue("top", "cornerRadius") || 6),
+        innerChamfer: ShellState.bezelInnerChamfer ?? cfg.innerChamfer ?? (ShellState.barValue("top", "chamferSize") || 0)
+    }, x1 - x0, y1 - y0)
+    readonly property var topTabs: Ui.frameTabs[outputName + ":top"] || []
+    readonly property var bottomTabs: Ui.frameTabs[outputName + ":bottom"] || []
+    readonly property var topBays: Ui.frameNotches[outputName + ":top"] || []
+    readonly property var bottomBays: Ui.frameNotches[outputName + ":bottom"] || []
+
+    function cut(grow) {
+        return G.cutoutPath(x0, y0, x1, y1, {
+            radius: corner.radius, chamfer: corner.chamfer, grow: grow,
+            shoulder: corner.style === "round" ? Math.min(corner.radius * 0.25, 4) : 0,
+            barX: barX, barW: width - barX * 2,
+            topNotches: topBays.length ? topBays : ShellState.bezelTopNotches,
+            bottomNotches: bottomBays.length ? bottomBays : ShellState.bezelBottomNotches,
+            topTabs: topTabs, bottomTabs: bottomTabs
+        })
+    }
+}
