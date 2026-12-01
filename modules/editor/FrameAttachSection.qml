@@ -82,7 +82,9 @@ ColumnLayout {
     }
     CustomizerSlider {
         visible: sec.isTab
-        Layout.fillWidth: true; label: "Tab depth"; from: Math.min(64, Math.max(12, Math.ceil(Number(sec.placement?.bar?.height) || 12))); to: 64;   // tabs never go shallower than the bar step: 1; unit: "px"; displayScale: 1
+        // tabs never go shallower than the bar
+        Layout.fillWidth: true; label: "Tab depth"; from: Math.min(64, Math.max(12, Math.ceil(Number(sec.placement?.bar?.height) || 12))); to: 64
+        step: 1; unit: "px"; displayScale: 1
         value: sec.depth
         onMoved: v => ShellState.setModule(sec.mk, "tabDepth", v)
     }
