@@ -12,7 +12,9 @@ import "../components/Geometry.js" as G
 //   lip    1px Theme.elevated at grow 2.5                                           — solid, bw ≥ 10
 //   bevel  1px Theme.hairline @ .5 at grow 3.5 + 45° corner bridges                — cockpit, bw ≥ 10
 //   ticks  centered vernier grid on the side rails, clear of corner reach          — bw ≥ 8
-//   caps   Theme.signal witness marks hugging the real corner                      — cockpit
+//   caps   Theme.decor witness marks hugging the real corner (signal is focus-only) — cockpit
+// FR-01: the plate wears the top bar's finish (fill, opacity, border; G.bezelFinish) — a fused bar has no chassis of its
+// own; the bezel block's own fill/border/opacity keys win.
 PanelWindow {
     id: bezelWin
 
@@ -26,6 +28,19 @@ PanelWindow {
         : bcfg.innerRadius !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerRadius))) : (ShellState.barValue("top", "cornerRadius") || 6)
     readonly property real innerCh: ShellState.bezelInnerChamfer !== undefined ? Number(ShellState.bezelInnerChamfer)
         : bcfg.innerChamfer !== undefined ? Math.max(0, Math.min(28, Number(bcfg.innerChamfer))) : (ShellState.barValue("top", "chamferSize") || 0)
+    // only a plate that carries bars (merged/tabs) wears their finish; a plain screen frame keeps its own look
+    readonly property var finish: G.bezelFinish(bcfg, !(merged || hasTabs) ? {} : {
+        fill: ShellState.barValue("top", "fill"), opacity: ShellState.barValue("top", "opacity"),
+        border: ShellState.barValue("top", "border"), borderColor: ShellState.barValue("top", "borderColor"),
+        accent: ShellState.barValue("top", "accent")
+    })
+    readonly property color accentInk: Theme.namedColor(finish.accent, Theme.decor)
+    readonly property color rimColor: finish.border === "none" ? "transparent"
+        : finish.borderColor ? Theme.namedColor(finish.borderColor, Theme.hairline)
+        : (finish.border === "accent" || finish.border === "glow") ? accentInk : Theme.hairline
+    readonly property color plateColor: finish.fill === "none" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Theme.glassFloor)
+        : finish.fill === "tinted" ? Qt.rgba(Theme.base.r * 0.86 + accentInk.r * 0.14, Theme.base.g * 0.86 + accentInk.g * 0.14, Theme.base.b * 0.86 + accentInk.b * 0.14, finish.opacity)
+        : Theme.fill(finish.fill, finish.opacity)
     readonly property bool vernier: bcfg.vernierTicks !== false && bw >= 8
 
     // Inner window cutout. Merged: top/bottom spans grow to hold the bars, so bars, rails and corners are one piece.
@@ -57,7 +72,7 @@ PanelWindow {
     readonly property string plateSvg: (width > 0 && height > 0 && active)
         ? "M 0 0 L " + width + " 0 L " + width + " " + height + " L 0 " + height + " Z " + cut(0) : ""
     readonly property bool showLip: mode === "solid" && bw >= 10
-    readonly property bool showBevel: cockpit && bw >= 10
+    readonly property bool showBevel: (cockpit || finish.border === "double-bevel") && bw >= 10
     readonly property real tickMajor: mode === "hairline" ? 0 : Math.min(bw - 3, Math.round(bw * 0.5))
     readonly property real tickMinor: Math.min(bw - 3, Math.max(2, Math.round(bw * 0.25)))
     readonly property string tickSvg: vernier
@@ -81,13 +96,20 @@ PanelWindow {
 
         ShapePath {                                     // plate
             fillRule: ShapePath.OddEvenFill
-            fillColor: Theme.base
+            fillColor: bezelWin.finish.fill === "gradient" ? "transparent" : bezelWin.plateColor
+            fillGradient: bezelWin.finish.fill === "gradient" ? plateGrad : null
             strokeColor: "transparent"
             PathSvg { path: bezelWin.plateSvg }
         }
+        ShapePath {                                     // glow halo under the rim
+            fillColor: "transparent"
+            strokeColor: bezelWin.finish.border === "glow" ? Qt.rgba(bezelWin.rimColor.r, bezelWin.rimColor.g, bezelWin.rimColor.b, 0.18) : "transparent"
+            strokeWidth: 4
+            PathSvg { path: bezelWin.active && bezelWin.finish.border === "glow" ? bezelWin.cut(0.5) : "" }
+        }
         ShapePath {                                     // rim
             fillColor: "transparent"
-            strokeColor: Theme.hairline
+            strokeColor: bezelWin.rimColor
             strokeWidth: 1
             PathSvg { path: bezelWin.active ? bezelWin.cut(0.5) : "" }
         }
@@ -99,7 +121,7 @@ PanelWindow {
         }
         ShapePath {                                     // bevel + corner bridges (cockpit)
             fillColor: "transparent"
-            strokeColor: bezelWin.showBevel ? Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, Theme.hairline.a * 0.5) : "transparent"
+            strokeColor: bezelWin.showBevel ? Qt.rgba(bezelWin.rimColor.r, bezelWin.rimColor.g, bezelWin.rimColor.b, bezelWin.rimColor.a * 0.5) : "transparent"
             strokeWidth: 1
             PathSvg { path: bezelWin.showBevel ? bezelWin.cut(3.5) + " " + G.cutoutBridges(bezelWin.x0, bezelWin.y0, bezelWin.x1, bezelWin.y1, bezelWin.corner, 0.5, 3.5) : "" }
         }
@@ -112,11 +134,18 @@ PanelWindow {
         }
         ShapePath {                                     // corner caps (cockpit)
             fillColor: "transparent"
-            strokeColor: bezelWin.cockpit ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.85) : "transparent"
+            strokeColor: bezelWin.cockpit ? Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.85) : "transparent"
             strokeWidth: 1.5
             capStyle: ShapePath.FlatCap
             joinStyle: ShapePath.MiterJoin
             PathSvg { path: bezelWin.cockpit ? G.cornerCaps(bezelWin.x0, bezelWin.y0, bezelWin.x1, bezelWin.y1, bezelWin.corner, 10, 2) : "" }
         }
+    }
+
+    LinearGradient {
+        id: plateGrad
+        x1: 0; y1: 0; x2: 0; y2: bezelWin.height
+        GradientStop { position: 0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, bezelWin.finish.opacity) }
+        GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, bezelWin.finish.opacity) }
     }
 }

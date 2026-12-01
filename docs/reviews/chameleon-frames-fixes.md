@@ -115,3 +115,15 @@ Not runtime-captured: the nested Hyprland stopped rendering mid-session (grim ti
 harness that had worked an hour earlier; no compositor error logged), so these rely on the checks above.
 FR-07 (fused notch motion) is in DynamicBar's notch block, which opencode is editing on `fix/extender-notch`: handed to them.
 V-12's "grow from the owning tab" and FR-10's exclusive zone for fused bars are left open.
+
+### Design calls, my pick (branch `fix/frames-6`; FR-01, FR-05, FR-06, V-10)
+You said "what you think is best, I'll look". Each is easy to flip back (below).
+
+| Finding | Change | To get the other option |
+|---|---|---|
+| FR-01 | A bezel plate that carries bars (merged or tabs) wears the top bar's finish: fill (solid, glass, gradient, tinted, none = empty except the bright-wallpaper floor), opacity, border (hairline, double-bevel adds the bevel, accent/glow colour the rim, glow adds a halo, none drops the rim) and border colour (`G.bezelFinish`). hud-max now shows its gradient and glow, tactical its double bevel, monochrome-wireframe is a wireframe again. A plain screen frame (bars not merged) keeps the old opaque plate. | Set `fill`/`border`/`opacity` in the bezel block (it wins over the bar). |
+| FR-05/06, V-10 | New `Theme.decor` (= `textSecondary`) for decoration: default accent/glow borders and brackets, panel header tabs and cockpit brackets, bezel corner caps, Bento and media connectors, the dock divider stripes (new HazardBar/SegmentedMeter variant `decor`), CPU/MEM meters. `Theme.signal` is left for focus and selection, so a selected island now stands out from an accent-bordered one. A preset that names `accent: "signal"` keeps it. | One line: `readonly property color decor: signal` in `services/Theme.qml`. |
+
+Verified: frames-check RED→GREEN (FR-01 finish cases, signal-as-decoration guards), all 16 node checks pass, every changed file parses,
+no new lint findings (qmllint's `Unqualified access` is the usual unresolved `qs.services` noise). Not runtime-captured: the nested Hyprland
+harness still doesn't render.

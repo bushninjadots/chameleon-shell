@@ -32,8 +32,8 @@ Module {
             padding: 2
             gap: 1
             segments: 16
-            variant: "signal"
-            activeColor: root.accentName ? root.accentColor : Theme.signal
+            variant: "decor"
+            activeColor: root.accentName ? root.accentColor : Theme.decor
             value: SystemStats.cpu
             anchors.verticalCenter: parent.verticalCenter
         }
