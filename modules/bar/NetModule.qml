@@ -2,16 +2,18 @@ import QtQuick
 import qs.services
 import qs.components
 
-// "● NET // OK" in lime. Offline = amber + [!] (warning look, never the selection color).
+// The dot carries the healthy accent. Limited and offline links use amber and [!].
 // Full density adds a second line: ↑ tx  ↓ rx. Both lines use fixed line heights so the stack fits the bar;
 // a bar too short for two lines gets the rates inline on the status line instead.
 Module {
     id: root
     NetDemand { rates: root.density === "full" }   // rates shown only in full density
-    readonly property bool ok: NetworkService.connected
+    readonly property bool connected: NetworkService.connected
+    readonly property bool limited: NetworkService.state === "limited"
+    readonly property bool healthy: connected && !limited
     readonly property bool full: density === "full"
     readonly property real room: bar ? bar.barH - 2 : 24
-    readonly property bool stacked: full && ok && room >= 22
+    readonly property bool stacked: full && connected && room >= 22
     readonly property string rates: "↑ " + mbs(NetworkService.txRate) + "  ↓ " + mbs(NetworkService.rxRate)
     // click: the Bento panel's Wi-Fi view, under this module
     function openPanel() {
@@ -28,17 +30,17 @@ Module {
         spacing: 0
         Row {
             spacing: 6
-            Rectangle { width: 4; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: root.ok ? (root.accentName ? root.accentColor : Theme.nominal) : Theme.warning; visible: root.ok }
+            Rectangle { width: 4; height: 4; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: root.accentName ? root.accentColor : Theme.nominal; visible: root.healthy }
             BarLabel {
-                text: root.ok ? "NET // OK" : "[!] NET // OFFLINE"
-                ignoreTextOverride: !root.ok
-                baseColor: root.ok ? (root.accentName ? root.accentColor : Theme.nominal) : Theme.warning
+                text: !root.connected ? "[!] NET // OFFLINE" : root.limited ? "[!] NET // LIMITED" : "NET // OK"
+                ignoreTextOverride: !root.healthy
+                baseColor: root.healthy ? Theme.text : Theme.warning
                 strong: true
                 lineHeightMode: Text.FixedHeight
                 lineHeight: root.stacked ? Theme.sizeMd + 1 : Theme.sizeMd + 4
             }
             BarLabel {
-                visible: root.full && root.ok && !root.stacked
+                visible: root.full && root.connected && !root.stacked
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.rates
                 font.pixelSize: Theme.sizeXs
@@ -48,7 +50,7 @@ Module {
         // rate line overhang into the next module.
         BarLabel {
             visible: root.stacked
-            leftPadding: 10
+            leftPadding: root.healthy ? 10 : 0
             text: root.rates
             font.pixelSize: Theme.sizeXs
             lineHeightMode: Text.FixedHeight

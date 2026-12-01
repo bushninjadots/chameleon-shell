@@ -42,11 +42,14 @@ PopupWindow {
     readonly property var batt: UPower.displayDevice
     readonly property real battPct: batt && batt.isPresent ? (batt.percentage > 1 ? batt.percentage / 100 : batt.percentage) : -1
     readonly property bool charging: batt && batt.state === UPowerDeviceState.Charging
+    readonly property bool fullyCharged: batt && batt.state === UPowerDeviceState.FullyCharged
+    readonly property bool limitedLink: NetworkService.state === "limited"
     readonly property bool cockpit: (ShellState.bar(bar.barId).shape || "") === "notch"
     readonly property string fault: {
         if (!NetworkService.connected) return "[!] NET // OFFLINE — no connection"
         if (SystemStats.cpuTemp > 85) return "[!] THERMAL // " + Math.round(SystemStats.cpuTemp) + "°C — throttling likely"
         if (battPct >= 0 && battPct < 0.15 && !charging) return "[!] BAT // " + Math.round(battPct * 100) + "% — plug in"
+        if (limitedLink) return "[!] NET // LIMITED — check connection"
         return ""
     }
     Timer { interval: 1000; running: pop.player && pop.player.isPlaying; repeat: true; onTriggered: pop.player.positionChanged() }
@@ -92,7 +95,12 @@ PopupWindow {
                 Layout.fillWidth: true
                 Label { text: "SYSTEM CONTROLS"; font.pixelSize: Theme.sizeMd }
                 Item { Layout.fillWidth: true }
-                Label { text: NetworkService.connected ? "LINK CONNECTED" : "NO ACTIVE LINK"; color: NetworkService.connected ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                Label {
+                    text: !NetworkService.connected ? "NO ACTIVE LINK"
+                          : pop.limitedLink ? "[!] LINK LIMITED" : "LINK CONNECTED"
+                    color: !NetworkService.connected ? Theme.textSecondary : pop.limitedLink ? Theme.warning : Theme.nominal
+                    font.pixelSize: Theme.sizeXs
+                }
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
 
@@ -170,7 +178,8 @@ PopupWindow {
                 Cell { title: "DOWN // RX"; value: pop.mbs(NetworkService.rxRate) }
                 Cell { title: "CPU TEMP"; value: SystemStats.cpuTemp > 0 ? SystemStats.cpuTemp.toFixed(1) + " °C" : "—"
                        valueColor: SystemStats.cpuTemp > 85 ? Theme.warning : Theme.text }
-                Cell { title: "BAT // " + (pop.charging ? "CHG" : "DIS"); value: pop.battPct >= 0 ? Math.round(pop.battPct * 100) + "%" + (pop.charging ? " [AC]" : "") : "AC"
+                Cell { title: pop.battPct < 0 ? "BAT" : "BAT // " + (pop.charging ? "CHG" : pop.fullyCharged ? "FULL" : "DIS")
+                       value: pop.battPct >= 0 ? Math.round(pop.battPct * 100) + "%" + (pop.charging ? " [AC]" : "") : "AC"
                        valueColor: pop.battPct >= 0 && pop.battPct < 0.15 ? Theme.warning : Theme.nominal }
             }
 
