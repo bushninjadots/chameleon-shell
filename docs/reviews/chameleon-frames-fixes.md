@@ -77,3 +77,10 @@ Behaviour notes for you:
 7. **FR-07 … FR-12, V-12** fused notch motion, tab overlap at 8 px gaps, module fill only when split, layer order,
    stepped dent, three popup frame styles, Wi-Fi connector offset.
 8. HUD-card accent/border pickers still offer WARN (FramesTab lines ~277/279) — widgets agent's area.
+
+### Two-tone hairline (branch `feat/two-tone-hairline`; V-07, WF-19; inspiration #2)
+Thin light borders (hairline, the outer double-bevel line) get a dark keyline 1 px past each side, drawn under the line
+(`G.keyline`, `AdaptiveContainer`). On dark wallpapers it disappears; on cream (#e8e4db, nested Hyprland, pixel-sampled):
+minimal-islands edge 2.30:1 → 4.47:1, glass-pills outer edge ≈2.3:1 → ≈3.9:1 (WCAG 1.4.11 asks 3:1); thin window focus
+frames gain the same dark edge. Accent/glow/stepped/brackets and the selected signal line are unchanged.
+Evidence: `two-tone-islands-light.png`, `two-tone-glass-light.png`, `two-tone-window-frame-light.png` (top = before).

@@ -359,3 +359,12 @@ function bevelBridgePath(w, h, outerInset, innerInset, opts) {
         "M " + f(x0) + " " + f(y1) + " L " + f(ix0) + " " + f(iy1)
     ].join(" ")
 }
+
+// Two-tone hairline (inspiration brief #2; audit V-07 / WF-19): thin light borders get a dark keyline 1px past each
+// side, drawn under the line, so the edge reads on cream wallpapers as well as dark ones (on dark ones it vanishes).
+// Coloured / decorative borders (accent, glow, stepped, brackets) and the selected signal line already carry contrast.
+function keyline(borderMode, borderSize, selected) {
+    if (selected || !(borderSize > 0) || (borderMode !== "hairline" && borderMode !== "double-bevel")) return { width: 0, alpha: 0 }
+    var w = (borderMode === "double-bevel" ? Math.max(1.5, borderSize) : borderSize) + 2
+    return { width: w, alpha: 0.55 }
+}
