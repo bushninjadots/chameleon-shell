@@ -11,5 +11,8 @@ Item {
     property string textRole: ""           // per-module text override
     property string shapeOverride: "inherit" // inherit | pill | chamfer | square | parallelogram
     readonly property color accentColor: Theme.namedColor(accentName, Theme.signal)
+    readonly property real barCr: Number(ShellState.resolve(barId, moduleKey, "cornerRadius")) || 0
+    readonly property real barCh: Number(ShellState.resolve(barId, moduleKey, "chamferSize")) || 0
+    readonly property real wellRadius: barCh > 0 ? 0 : barCr >= 99 ? 12 : Math.min(Math.round(barCr * 0.6), 6)
     implicitHeight: 20
 }

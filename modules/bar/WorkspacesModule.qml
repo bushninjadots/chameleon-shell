@@ -15,13 +15,18 @@ Module {
         return n
     }
     readonly property bool concept: bar?.cfg?.conceptStyle === "telemetry"
-    readonly property bool chevrons: (ShellState.layout.moduleOverrides || {})[moduleKey]?.workspaceStyle === "chevrons"
+    readonly property string wsStyle: (ShellState.layout.moduleOverrides || {})[moduleKey]?.workspaceStyle || ""
+    readonly property bool pillStyle: root.wsStyle === "pills" || root.barCr >= 99 || bar?.cfg?.conceptStyle === "clean"
+    readonly property bool invertedStyle: root.wsStyle === "inverted"
+    readonly property bool chevrons: root.wsStyle === "chevrons"
     implicitWidth: row.implicitWidth
+    implicitHeight: 24
 
     // R3 (inspiration round 2): a selection line under the chips snaps to the active one — the edge in the direction
     // of travel leads, the other trails, then it lands with a small overshoot. Translate + Scale only; still at rest.
     Item {
         id: snap
+        visible: !root.pillStyle
         readonly property Item target: rep.count > 0 ? rep.itemAt(root.activeId - 1) : null
         readonly property real tL: target ? row.x + target.x : 0
         readonly property real tR: target ? tL + target.width : 0
@@ -45,7 +50,7 @@ Module {
             width: restW
             height: 2
             y: snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0
-            color: Theme.signal   // selection
+            color: root.invertedStyle ? Theme.text : Theme.signal   // selection
             transform: [
                 Scale { xScale: Math.max(0.2, (snap.r - snap.l) / snapRect.restW) },
                 Translate { x: snap.l }
@@ -56,7 +61,7 @@ Module {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        spacing: root.density === "full" ? 2 : 4
+        spacing: root.density === "full" ? 3 : 5
         Repeater {
             id: rep
             model: root.count
@@ -66,15 +71,24 @@ Module {
                 readonly property int wsId: index + 1
                 readonly property bool active: wsId === root.activeId
                 readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
+                readonly property bool isEmptyDot: !root.chevrons && root.pillStyle && !active && !occupied
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 visible: root.chevrons || !root.concept || active || occupied
-                width: !root.chevrons && root.concept && active ? 32 : root.density === "full" ? 18 : 20
-                height: root.density === "full" ? 14 : 18
-                // follow the bar's corner style: pill bars get round pills, chamfered/square bars get square ones
-                readonly property real cr: ShellState.resolve(root.barId, root.moduleKey, "cornerRadius") || 0
-                readonly property real ch: ShellState.resolve(root.barId, root.moduleKey, "chamferSize") || 0
-                radius: root.concept ? height / 2 : ch > 0 || root.density === "full" ? 0 : cr >= 99 ? height / 2 : Math.min(cr / 2, 2)
-                color: root.chevrons ? "transparent" : active ? root.accentColor : (mouse.containsMouse ? Theme.elevated : Theme.surface)
-                border.width: root.chevrons || active ? 0 : 1
+                width: root.chevrons ? 24
+                     : root.pillStyle ? (active ? 28 : occupied ? 20 : 8)
+                     : (root.concept && active ? 32 : root.density === "full" ? 20 : 24)
+                height: root.pillStyle ? (pill.isEmptyDot ? 8 : 20)
+                      : (root.density === "full" ? 18 : 22)
+                radius: root.chevrons ? 0
+                      : (root.pillStyle || root.concept) ? height / 2
+                      : (root.barCh > 0 || root.density === "full") ? 0
+                      : Math.min(Math.round(root.barCr * 0.5), 6)
+                color: root.chevrons ? "transparent"
+                     : pill.active ? (root.invertedStyle ? Theme.text : root.accentColor)
+                     : pill.isEmptyDot ? Theme.hairline
+                     : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
+                     : (mouse.containsMouse ? Theme.elevated : Theme.surface)
+                border.width: root.chevrons || active || pill.isEmptyDot ? 0 : 1
                 border.color: mouse.activeFocus ? Theme.signal : Theme.hairline
                 Shape {
                     visible: root.chevrons
@@ -94,12 +108,21 @@ Module {
                     }
                 }
                 BarLabel {
+                    visible: !pill.isEmptyDot
                     anchors.centerIn: parent
-                    text: root.density === "full" ? String(pill.wsId).padStart(2, "0") : pill.wsId
+                    text: root.density === "full" && !root.pillStyle ? String(pill.wsId).padStart(2, "0") : pill.wsId
                     strong: true
                     ignoreTextOverride: pill.active
-                    font.pixelSize: root.density === "full" ? Theme.sizeXs : Theme.sizeSm
+                    font.pixelSize: root.density === "full" && !root.pillStyle ? Theme.sizeSm : Theme.sizeMd
                     baseColor: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.textSecondary)
+                }
+                Rectangle {
+                    visible: !root.chevrons && !root.pillStyle && !pill.active && pill.occupied
+                    width: 8; height: 1.5; radius: 1
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 2
+                    color: Theme.textSecondary
                 }
                 MouseArea {
                     id: mouse
