@@ -19,6 +19,7 @@ QtObject {
             visColour: "gradient"      // gradient | accent | mono
         },
         bars: { top: {}, bottom: {} }, // bar-profile overrides of `global`
+        dotVisualizer: {},
         windowFocus: { mode: "hairline", padding: 6 },  // legacy mirror of frame.activeFrameMode
         frame: {
             activeFrameMode: "hairline",    // none | brackets | hairline | double-bevel | stepped (quiet by default; presets opt in)
@@ -50,7 +51,8 @@ QtObject {
     property var data: defaults
 
     function barValue(barId, key) {
-        const bp = ((data.bars || {})[barId]) || {}
+        const bid = barId === "corner" ? "top" : barId
+        const bp = ((data.bars || {})[bid]) || {}
         if (bp[key] !== undefined) return bp[key]
         return (data.global || {})[key]
     }

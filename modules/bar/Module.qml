@@ -15,7 +15,8 @@ Item {
     readonly property real barCh: Number(ShellState.resolve(barId, moduleKey, "chamferSize")) || 0
     readonly property real wellRadius: barCh > 0 ? 0 : barCr >= 99 ? 12 : Math.min(Math.round(barCr * 0.6), 6)
     readonly property bool compactPressure: bar ? Boolean(bar.compactPressure) : false
-    readonly property bool vertical: bar ? Boolean(bar.vertical) : false
+    property bool verticalOverride: false
+    readonly property bool vertical: verticalOverride || (bar ? Boolean(bar.vertical) : false)
     readonly property bool inCorner: bar ? Boolean(bar.isCorner) : false
     implicitHeight: 20
 }

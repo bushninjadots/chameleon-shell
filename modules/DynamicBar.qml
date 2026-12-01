@@ -9,6 +9,7 @@ import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
 import "./bar/NotchFit.js" as NotchFit
+import "./bar/ModuleCatalog.js" as Catalog
 import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 
@@ -17,6 +18,15 @@ import qs.modules.bar   // registers the folder so modules loaded by URL find Ba
 //   bottom: off (unmapped) | ruler (22px whisper calibration strip) | islands | dock | notched (upward mirrored notches)
 PanelWindow {
     id: win
+    readonly property var dotSettings: ShellState.geometry.dotVisualizer?.[barId] || ({})
+    readonly property bool dotEnabled: visible && activeBar && !isRuler && shape !== "frameless"
+                                       && !Ui.editMode && dotSettings.dotEnabled === true && (dotSettings.dotIntensity ?? 0.65) > 0
+    readonly property bool dotAudio: dotEnabled && ["audio", "combined"].includes(dotSettings.dotMode)
+    QtObject {
+        property bool holding: win.dotAudio
+        onHoldingChanged: AudioService.spectrumUsers += holding ? 1 : -1
+        Component.onDestruction: if (holding) AudioService.spectrumUsers--
+    }
 
     property string barId: "top"
     property string edge: barId === "bottom" ? "bottom" : "top"
@@ -291,6 +301,17 @@ PanelWindow {
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
 
+    function sectionSlotMids(secName) {
+        const list = [], out = []
+        collectSlots(sectionItem(secName), list)
+        for (let i = 0; i < list.length; i++) {
+            const ch = list[i]
+            if (!ch.key || ch.width <= 0.5) continue
+            const p = ch.mapToItem(null, ch.width / 2, 0)
+            out.push({ key: ch.key, mid: screenOriginX + p.x })
+        }
+        return out
+    }
     function syncRectReport() {
         const key = outputName + ":" + barId
         if (!Ui.editMode || !visible) { Ui.reportBarRect(key, null); return }
@@ -301,14 +322,22 @@ PanelWindow {
         Ui.reportBarRect(key, {
             barId: win.barId, edge: win.edge, x: bx, y: by, w: bw, h: bh,
             bodyX: bx, bodyY: by + (win.single && win.isBottom ? singleBox.topDepth : 0),
-            bodyW: bw, bodyH: win.barH, notches: win.notchList
+            bodyW: bw, bodyH: win.barH, notches: win.notchList,
+            slots: { left: sectionSlotMids("left"), center: sectionSlotMids("center"), right: sectionSlotMids("right") }
         })
     }
     onVisibleChanged: Qt.callLater(syncRectReport)
     onWidthChanged: Qt.callLater(syncRectReport)
     onHeightChanged: Qt.callLater(syncRectReport)
     onNotchListChanged: Qt.callLater(syncRectReport)
-    Connections { target: Ui; function onEditModeChanged() { Qt.callLater(win.syncRectReport) } }
+    Connections {
+        target: Ui
+        function onEditModeChanged() { Qt.callLater(win.syncRectReport) }
+    }
+    Connections {
+        target: ShellState
+        function onLayoutChanged() { if (Ui.editMode) Qt.callLater(win.syncRectReport) }
+    }
 
     // only the drawn / visible boxes take input; collapsed hover-reveal wings and folded notches stay click-through
     property Region normalMask: Region {
@@ -382,26 +411,7 @@ PanelWindow {
     property real dragX: 0
     property real dragY: 0
 
-    readonly property var registry: ({
-        workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
-        volume: "bar/VolumeModule.qml",
-        settings: "bar/SettingsModule.qml",
-        audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
-        visualizer: "bar/VisualizerModule.qml",
-        notifications: "bar/NotificationsModule.qml",
-        tray: "bar/TrayModule.qml",
-        layout: "bar/LayoutModule.qml",
-        herdr: "bar/HerdrModule.qml",
-        updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",
-        bento: "bar/BentoModule.qml",
-        expander: "bar/ExpanderModule.qml"
-    })
-    function resolveModuleSource(k) {
-        if (!k) return ""
-        if (registry[k]) return registry[k]
-        if (ShellState.isExpanderKey(k)) return "bar/ExpanderModule.qml"
-        return ""
-    }
+    function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
     component ModuleSlot: BarModuleSlot { barWin: win }
 
@@ -445,6 +455,11 @@ PanelWindow {
             : (dockedEdge ? 0 : win.inset) + win.floatRimY
         width: Math.max(120, Math.min(baseEndX, win.width - win.cornerClearR) - x)
         notches: win.notchList
+        surfaceEffect: win.dotEnabled && visible ? singleDots : null
+        Component {
+            id: singleDots
+            BarDotVisualizer { bar: win; chassis: singleBox; onBezel: win.bezelMerged }
+        }
         prismRim: win.prismRimOn
         prismBevel: win.prismRimOn
         prismGlint: win.glintValue

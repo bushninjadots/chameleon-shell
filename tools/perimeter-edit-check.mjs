@@ -28,7 +28,7 @@ const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf
 const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locateAnywhere, moveModuleAnywhere, sectionsFor })", { Math, Object, Number, Array, String })
 
 const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, applyNotchEdit, addNotchToBar, deleteNotchFromBar })", { Math, Object, Number, Array })
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, formatNotchHud, buildEditMaskRects })", { Math, Object, Number, Array, String })
 
 // 1. Vertical notches in Geometry.js
 for (const edge of ["left", "right"]) {
@@ -89,6 +89,32 @@ const xfer = PDrag.applyNotchEdit(layout, "top", 0, { pos: 0.5, width: 220, dept
 ok(xfer.barId === "left" && layout.bars.top.notches.length === 0 && layout.bars.left.notches[0].edge === "right",
    "applyNotchEdit transfers notch cleanly across edges")
 
+// D-004: intra-section insert index calculation
+const centerSlots = [{ key: "bento", mid: 920 }, { key: "clock", mid: 1000 }]
+ok(PDrag.computeInsertIndex(centerSlots, "clock", 880) === 0, "computeInsertIndex places dragged clock before bento")
+ok(PDrag.computeInsertIndex(centerSlots, "bento", 1040) === 1, "computeInsertIndex places dragged bento after clock")
+const reordered = Catalog.moveModuleAnywhere({
+    bars: { top: { enabled: true, edge: "top", left: ["workspaces"], center: ["bento", "clock"], right: ["net"] } },
+    corners: { tl: [], tr: [], bl: [], br: [] }
+}, "clock", { kind: "bar", barId: "top", section: "center" }, 0)
+ok(reordered.bars.top.center[0] === "clock" && reordered.bars.top.center[1] === "bento", "moveModuleAnywhere preserves intra-section order")
+
+// D-003 / D-001 helpers: collectNotchItems, notchGripPoint & formatNotchHud
+const collected = PDrag.collectNotchItems(barRects, null, "DP-1")
+ok(collected.length === 1 && collected[0].barId === "top", "collectNotchItems collects notches for active output", collected)
+const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 } })
+const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 } })
+const gpLeft = PDrag.notchGripPoint({ edge: "left", rect: { x: 38, y: 400, w: 14, h: 200 } })
+const gpRight = PDrag.notchGripPoint({ edge: "right", rect: { x: 1868, y: 400, w: 14, h: 200 } })
+ok(gpTop.x === 960 && gpTop.y === 45 && gpBot.y === 1035 && gpLeft.x === 53 && gpRight.x === 1867,
+   "notchGripPoint places grip outside notch across all 4 edges", { gpTop, gpBot, gpLeft, gpRight })
+ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "top", width: 260, depth: 22, slope: 16, pos: 0.5, snapped: true }) === "W 260 · D 22 · S 16 · 50% [SNAP]",
+   "formatNotchHud formats normal snapped resize")
+ok(PDrag.formatNotchHud({ barId: "top", targetEdge: "left" }) === "MOVE NOTCH → LEFT",
+   "formatNotchHud formats cross-edge transfer")
+ok(PDrag.buildEditMaskRects(collected, { barId: "top", index: 0 }).hnds.length === 6,
+   "buildEditMaskRects builds 6 handle mask rects for selected notch")
+
 // 5. Quickshell smoke mount (uses real WAYLAND_DISPLAY if available for PanelWindow, or checks via headless offscreen fallback)
 const hasWayland = Boolean(process.env.WAYLAND_DISPLAY && process.env.XDG_RUNTIME_DIR)
 const dir = mkdtempSync(join(tmpdir(), "perimeter-smoke-"))
@@ -106,19 +132,63 @@ import qs.modules.editor
 
 ShellRoot {
     id: r
-    Component.onCompleted: {
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+    function findObj(obj, pred, depth) {
+        if (!obj || (depth || 0) > 12) return null
+        if (pred(obj)) return obj
+        const d = (depth || 0) + 1
+        if (obj.children) {
+            for (let i = 0; i < obj.children.length; i++) {
+                const hit = findObj(obj.children[i], pred, d)
+                if (hit) return hit
+            }
+        }
+        if (obj.contentItem) {
+            const hit = findObj(obj.contentItem, pred, d)
+            if (hit) return hit
+        }
+        return null
+    }
+    function applyTestLayout() {
         ShellState.layout = Object.assign({}, ShellState.layout, {
             bars: Object.assign({}, ShellState.layout.bars, {
+                top: { enabled: true, edge: "top", shape: "notch", attach: "floating", height: 32, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "bottom", pos: 0.5, width: 260, depth: 14, slope: 16, modules: ["volume"] }], left: ["workspaces"], center: ["bento", "clock"], right: ["net"] },
                 left: { enabled: true, edge: "left", shape: "notch", attach: "floating", width: 38, gapsOut: 6, islandGap: 8, exclusiveZone: true, notches: [{ edge: "right", pos: 0.5, width: 180, depth: 14, slope: 16 }], top: ["workspaces"], center: ["clock"], bottom: [] }
             }),
-            corners: { tl: ["settings"], tr: ["bento", "net"], bl: [], br: [] }
+            corners: { tl: ["settings"], tr: ["bento", "notifications", "net"], bl: [], br: [] }
         })
         Ui.editMode = true
-        Ui.selectedNotch = { barId: "left", index: 0, screen: Quickshell.screens[0] }
     }
-    PerimeterHost {}
-    LiveBarEditor {}
-    Timer { interval: 700; running: true; onTriggered: { console.log("CHECK_OK perimeter-edit-offscreen"); Qt.quit() } }
+    Component.onCompleted: applyTestLayout()
+    Connections {
+        target: ShellState
+        function onLoadedChanged() { if (ShellState.loaded) r.applyTestLayout() }
+    }
+    PerimeterHost { id: ph }
+    DynamicBar { id: dyBar; screen: Quickshell.screens[0]; barId: "top"; edge: "top" }
+    LiveBarEditor { id: ed }
+    Timer {
+        interval: 1000; running: true
+        onTriggered: {
+            if (!Ui.barRects || Object.keys(Ui.barRects).length === 0) { r.fail("Ui.barRects empty in editMode"); return }
+            if (!Ui.cornerSizes || !Ui.cornerSizes[Quickshell.screens[0].name + ":tl"]) { r.fail("D-005 Ui.cornerSizes missing tl"); return }
+            if (!ed.overlay || !ed.toolbar) { r.fail("EditPerimeterOverlay or NotchToolbar alias missing"); return }
+            if (!ed.overlay.notchItems || ed.overlay.notchItems.length < 2) { r.fail("notchItems missing top/left notches"); return }
+            if (!ed.overlay.maskRects || ed.overlay.maskRects.grips.length < 2) { r.fail("maskRects grips missing"); return }
+            Ui.selectedNotch = { barId: "top", index: 0, screen: Quickshell.screens[0] }
+            if (!ed.toolbar.anchorRect) { r.fail("D-006 NotchToolbar anchorRect missing"); return }
+            Ui.notchDrag = { barId: "top", index: 0, targetEdge: "top", pos: 0.5, width: 260, depth: 22, slope: 16, radius: 0, curve: "", snapped: true }
+            const hud = r.findObj(ed.overlay, o => o.objectName === "notchHud")
+            const hudLbl = r.findObj(ed.overlay, o => o.objectName === "notchHudLabel")
+            if (!hud || !hudLbl || hudLbl.text.indexOf("W 260") < 0 || hudLbl.text.indexOf("D 22") < 0 || hudLbl.text.indexOf("[SNAP]") < 0) {
+                r.fail("D-003 notchHud missing or bad text: " + (hudLbl ? hudLbl.text : "none"))
+                return
+            }
+            Ui.notchDrag = null
+            console.log("CHECK_OK perimeter-edit-offscreen")
+            Qt.quit()
+        }
+    }
 }
 `)
     if (hasWayland) {

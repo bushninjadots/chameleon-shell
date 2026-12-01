@@ -13,6 +13,22 @@ var verticalSections = ["top", "center", "bottom"]
 var cornerIds = ["tl", "tr", "bl", "br"]
 var barIds = ["top", "bottom", "left", "right"]
 
+var registry = {
+    workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
+    volume: "bar/VolumeModule.qml", settings: "bar/SettingsModule.qml",
+    audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml",
+    visualizer: "bar/VisualizerModule.qml", notifications: "bar/NotificationsModule.qml",
+    tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml", herdr: "bar/HerdrModule.qml",
+    updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",
+    bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml"
+}
+function resolveModuleSource(k) {
+    if (!k) return ""
+    if (registry[k]) return registry[k]
+    if (k === "expander" || (typeof k === "string" && k.indexOf("expander_") === 0)) return "bar/ExpanderModule.qml"
+    return ""
+}
+
 function keys() { return Object.keys(names).filter(function (k) { return k !== "expander" }) }
 function label(k) { return names[k] || String(k).toUpperCase() }
 function sectionsFor(barId) { return (barId === "left" || barId === "right") ? verticalSections : sections }

@@ -11,6 +11,7 @@ Item {
     required property string section
     property bool insideSplitIsland: false
     property bool inSingleBar: false
+    property bool forceVertical: false
     readonly property string moduleKey: slot.barWin.barId + "." + slot.section + "." + slot.key
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[slot.moduleKey] || {}
     readonly property bool isSplit: slot.ov.split === true || Boolean(slot.ov.attach && slot.ov.attach !== "inherit")
@@ -22,7 +23,7 @@ Item {
     readonly property string dens: slot.ov.density || slot.barWin.density
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
     readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
-    readonly property bool vertical: Boolean(slot.barWin && slot.barWin.vertical)
+    readonly property bool vertical: slot.forceVertical || Boolean(slot.barWin && slot.barWin.vertical)
     readonly property real handleW: Ui.editMode && slot.section.indexOf("notch") !== 0 ? (slot.vertical ? 0 : 12) : 0
     readonly property real handleH: Ui.editMode && slot.vertical && slot.section.indexOf("notch") !== 0 ? 10 : 0
     // failed or unknown key; kept off failTag.visible, which reads false while the slot itself is hidden (0-width loop)
@@ -70,6 +71,7 @@ Item {
             onLoaded: {
                 item.bar = slot.barWin
                 item.barId = slot.barWin.barId
+                item.verticalOverride = Qt.binding(() => slot.forceVertical)
                 item.moduleKey = Qt.binding(() => slot.moduleKey)
                 item.density = Qt.binding(() => slot.dens)
                 item.accentName = Qt.binding(() => slot.ov.accent || "")
@@ -98,7 +100,7 @@ Item {
         }
         MouseArea {
             anchors.fill: parent; anchors.margins: -4
-            visible: Ui.editMode && slot.section.indexOf("notch") !== 0
+            visible: Ui.editMode
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             property bool moved: false
             property real sx: 0

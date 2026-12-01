@@ -16,6 +16,13 @@ PanelWindow {
     readonly property var notch: (sel && Array.isArray(barCfg.notches)) ? barCfg.notches[sel.index] : null
     readonly property bool isConcave: Boolean(notch && notch.curve === "concave")
     readonly property real curRadius: notch ? (Number(notch.radius) || 0) : 0
+    readonly property var anchorRect: {
+        if (!sel || !notch) return null
+        const out = screen ? screen.name : ""
+        const br = (Ui.barRects || {})[out + ":" + sel.barId] || Object.values(Ui.barRects || {}).find(r => r && r.barId === sel.barId)
+        if (!br) return null
+        return PDrag.notchScreenRect(br, notch, sel.barId === "left" || sel.barId === "right")
+    }
 
     function patchNotch(patch) {
         if (!sel) return
@@ -47,10 +54,20 @@ PanelWindow {
     visible: Ui.editMode && sel !== null && notch !== null && Ui.notchDrag === null
     screen: tb.editor.screenNow
     anchors { top: true; left: true }
-    margins.left: sel ? Math.max(12, Math.min((screen ? screen.width : 1920) - implicitWidth - 12, (sel.x || 400) + (sel.w || 200) / 2 - implicitWidth / 2)) : 12
-    margins.top: sel ? (sel.barId === "bottom"
-        ? Math.max(12, (sel.y || 900) - implicitHeight - 16)
-        : Math.min((screen ? screen.height : 1080) - implicitHeight - 16, (sel.y || 36) + (sel.h || 20) + 18)) : 48
+    margins.left: {
+        const sw = screen ? screen.width : 1920, r = anchorRect
+        if (!sel || !r) return 16
+        if (sel.barId === "left") return Math.min(sw - implicitWidth - 12, Math.round(r.x + r.w + 18))
+        if (sel.barId === "right") return Math.max(12, Math.round(r.x - implicitWidth - 18))
+        return Math.max(12, Math.min(sw - implicitWidth - 12, Math.round(r.x + r.w / 2 - implicitWidth / 2)))
+    }
+    margins.top: {
+        const sh = screen ? screen.height : 1080, r = anchorRect
+        if (!sel || !r) return 56
+        if (sel.barId === "bottom") return Math.max(12, Math.round(r.y - implicitHeight - 18))
+        if (sel.barId === "left" || sel.barId === "right") return Math.max(12, Math.min(sh - implicitHeight - 12, Math.round(r.y + r.h / 2 - implicitHeight / 2)))
+        return Math.min(sh - implicitHeight - 16, Math.round(r.y + r.h + 18))
+    }
     implicitWidth: Math.max(336, row.implicitWidth + 16)
     implicitHeight: 58
     exclusionMode: ExclusionMode.Ignore
@@ -58,6 +75,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-notch-toolbar"
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     AdaptiveContainer {
         barId: "top"
@@ -66,6 +84,8 @@ PanelWindow {
         fillMode: "solid"
         radius: 6
         chamfer: 0
+        focus: tb.visible
+        Keys.onEscapePressed: Ui.selectedNotch = null
         ColumnLayout {
             id: row
             anchors.fill: parent; anchors.margins: 8; spacing: 5

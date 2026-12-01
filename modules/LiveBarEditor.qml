@@ -19,7 +19,7 @@ import "editor/PerimeterDrag.js" as PDrag
 //     plus SURFACE / SHAPE / COLORS sub-tabs, section move, STASH, and ↺ reset.
 Scope {
     id: root
-    readonly property string barId: Ui.selected && Ui.selected.barId && Ui.selected.barId.indexOf("corner.") !== 0 ? Ui.selected.barId : "top"
+    readonly property string barId: Ui.selected && Ui.selected.barId && Ui.selected.barId !== "corner" ? Ui.selected.barId : "top"
     readonly property var screenNow: {
         if (Ui.selected && Ui.selected.screen) return Ui.selected.screen
         if (Ui.selectedNotch && Ui.selectedNotch.screen) return Ui.selectedNotch.screen
@@ -38,7 +38,14 @@ Scope {
             const sw = scr ? scr.width : 1920, sh = scr ? scr.height : 1080
             const out = scr ? scr.name : ""
             const tgt = PDrag.hitTarget(info.x, info.y, sw, sh, Ui.barRects, out)
-            const L = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), info.key, tgt)
+            let insertIdx = -1
+            if (tgt && tgt.kind === "bar") {
+                const br = (Ui.barRects || {})[out + ":" + tgt.barId]
+                const slots = (br && br.slots && br.slots[tgt.section]) ? br.slots[tgt.section] : []
+                const vert = tgt.barId === "left" || tgt.barId === "right"
+                insertIdx = PDrag.computeInsertIndex(slots, info.key, vert ? info.y : info.x)
+            }
+            const L = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), info.key, tgt, insertIdx)
             ShellState.layout = L
             ShellState.scheduleSave("layout")
             Ui.selected = null
@@ -98,7 +105,12 @@ Scope {
             radius: Math.min(inh("cornerRadius", 8), 8)
             chamfer: Math.min(inh("chamferSize", 0), 8)
             focus: true
-            Keys.onEscapePressed: if (Ui.addOpen) Ui.addOpen = false; else Ui.editMode = false
+            Keys.onEscapePressed: {
+                if (Ui.addOpen) Ui.addOpen = false
+                else if (Ui.selectedNotch) Ui.selectedNotch = null
+                else if (Ui.selected) Ui.selected = null
+                else Ui.editMode = false
+            }
             ColumnLayout {
                 id: dock
                 anchors.fill: parent; anchors.margins: 8; spacing: 6
@@ -158,7 +170,9 @@ Scope {
     }
 
     // ── full-perimeter drag overlay, notch editor & per-module inspector ───────────────────────────
-    EditPerimeterOverlay { editor: root }
-    NotchToolbar { editor: root }
-    ModuleInspector { editor: root }
+    readonly property alias overlay: perimeterOverlay
+    readonly property alias toolbar: notchToolbar
+    EditPerimeterOverlay { id: perimeterOverlay; editor: root }
+    NotchToolbar { id: notchToolbar; editor: root }
+    ModuleInspector { id: moduleInspector; editor: root }
 }

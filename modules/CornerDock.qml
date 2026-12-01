@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
+import "./bar/ModuleCatalog.js" as Catalog
 import "../components/CornerGeometry.js" as CornerGeometry
 import qs.modules.bar
 
@@ -20,7 +21,7 @@ Scope {
         required property string cornerId
         readonly property bool isRight: cornerId === "tr" || cornerId === "br"
         readonly property bool isBottom: cornerId === "bl" || cornerId === "br"
-        readonly property string barId: "corner." + cornerId
+        readonly property string barId: "corner"
         readonly property string edge: isBottom ? "bottom" : "top"
         readonly property bool vertical: false
         readonly property bool isCorner: true
@@ -43,29 +44,20 @@ Scope {
         property bool drawerOpen: false
         signal settingsRequested()
         onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-        function toggleBento(v) { bentoView = bentoView === (v || "home") ? "" : (v || "home") }
-        function openBento(v) { bentoView = v || "home" }
+        function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); if (nxt) drawerOpen = false; bentoView = nxt }
+        function openBento(v) { drawerOpen = false; bentoView = v || "home" }
+        function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
-        readonly property var registry: ({
-            workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
-            volume: "bar/VolumeModule.qml",
-            settings: "bar/SettingsModule.qml",
-            audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml", visualizer: "bar/VisualizerModule.qml",
-            notifications: "bar/NotificationsModule.qml", tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml",
-            herdr: "bar/HerdrModule.qml", updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml",
-            record: "bar/RecordModule.qml", bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml"
-        })
-        function resolveModuleSource(k) {
-            if (!k) return ""
-            if (registry[k]) return registry[k]
-            if (ShellState.isExpanderKey(k)) return "bar/ExpanderModule.qml"
-            return ""
-        }
-
-        Loader { id: bentoLoader }
+        Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) pod.bentoView = "" }
+        Loader { id: drawerLoader; onStatusChanged: if (status === Loader.Error) pod.drawerOpen = false }
         onBentoViewChanged: {
             if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: pod })
             else if (!bentoView) bentoLoader.source = ""
+        }
+        onDrawerOpenChanged: {
+            if (drawerOpen) bentoView = ""
+            if (drawerOpen && !drawerLoader.item) drawerLoader.setSource("TacticalIsland.qml", { bar: pod })
+            else if (!drawerOpen) drawerLoader.source = ""
         }
 
         readonly property var topBarCfg: ShellState.bar("top")
@@ -84,6 +76,7 @@ Scope {
         readonly property string borderMode: ShellState.barValue("top", "border") || "hairline"
         readonly property real panelOpacity: Number(ShellState.barValue("top", "opacity")) || 0.94
         readonly property real borderSize: Math.max(1, Number(ShellState.barValue("top", "borderSize")) || 1)
+        readonly property bool prismRimOn: ShellState.barValue("top", "prismRim") === true && !ShellState.bezelMerged
         readonly property color fillColor: fillMode === "glass"
             ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.78), Theme.glassFloor))
             : Theme.fill(fillMode, panelOpacity)
@@ -134,11 +127,22 @@ Scope {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                fillColor: pod.borderMode === "none" ? pod.fillColor : pod.fillColor
+                fillColor: pod.fillMode === "gradient" ? "transparent" : pod.fillColor
+                fillGradient: pod.fillMode === "gradient" ? cGrad : null
                 strokeColor: pod.borderMode === "none" ? "transparent" : pod.lineColor
                 strokeWidth: pod.borderMode === "none" ? 0 : pod.borderSize
                 joinStyle: ShapePath.MiterJoin
                 PathSvg { path: pod.keys.length > 0 ? pod.pathMain : "" }
+            }
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: "transparent"
+                fillGradient: pod.fillMode === "glass" ? cSheen : null
+                PathSvg {
+                    path: pod.fillMode === "glass" && pod.keys.length > 0 ? CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
+                        inset: pod.borderSize + 0.5, armX: pod.armW, armY: pod.armH
+                    }, pod.morphSpec)) : ""
+                }
             }
             ShapePath {
                 fillColor: "transparent"
@@ -149,6 +153,31 @@ Scope {
                         inset: pod.borderSize + 2.5, armX: pod.armW, armY: pod.armH
                     }, pod.morphSpec)) : ""
                 }
+            }
+        }
+        LinearGradient {
+            id: cGrad
+            x1: 0; y1: 0; x2: 0; y2: pod.height
+            GradientStop { position: 0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, pod.panelOpacity) }
+            GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, pod.panelOpacity) }
+        }
+        LinearGradient {
+            id: cSheen
+            x1: 0; y1: 0; x2: 0; y2: Math.min(pod.height, 44)
+            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.14) }
+            GradientStop { position: 0.10; color: Theme.glassSheenTop }
+            GradientStop { position: 0.52; color: Theme.glassSheenMid }
+            GradientStop { position: 1; color: Theme.glassSheenEdge }
+        }
+        Loader {
+            anchors.fill: parent
+            active: pod.prismRimOn && pod.width > 0 && pod.height > 0 && pod.keys.length > 0
+            sourceComponent: PrismRim {
+                id: cRim
+                windowOrigin: Qt.point(pod.screenOriginX, pod.screenOriginY)
+                path: CornerGeometry.cornerPath(pod.width, pod.height, Object.assign({
+                    inset: cRim.rimWidth / 2, armX: pod.armW, armY: pod.armH
+                }, pod.morphSpec))
             }
         }
 
@@ -199,7 +228,7 @@ Scope {
             y: pod.isBottom ? 6 : (pod.armH + 6)
             Repeater {
                 model: pod.lMode ? pod.keys.filter((_, i) => i > 0 && i % 2 === 0) : []
-                BarModuleSlot { required property string modelData; barWin: pod; key: modelData; section: pod.cornerId; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
+                BarModuleSlot { required property string modelData; barWin: pod; key: modelData; section: pod.cornerId; forceVertical: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
             }
         }
     }

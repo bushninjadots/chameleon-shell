@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
+import "./bar/ModuleCatalog.js" as Catalog
 import qs.modules.bar
 
 // SideRailBar — vertical left/right screen-edge bar with islands, pill, notch (left/right bays), and full topologies.
@@ -67,29 +68,21 @@ PanelWindow {
     property real dragY: 0
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-    function toggleBento(v) { bentoView = bentoView === (v || "home") ? "" : (v || "home") }
-    function openBento(v) { bentoView = v || "home" }
+    function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); if (nxt) drawerOpen = false; bentoView = nxt }
+    function openBento(v) { drawerOpen = false; bentoView = v || "home" }
 
-    readonly property var registry: ({
-        workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
-        volume: "bar/VolumeModule.qml",
-        settings: "bar/SettingsModule.qml",
-        audiometer: "bar/AudioMeterModule.qml", barcode: "bar/BarcodeModule.qml", visualizer: "bar/VisualizerModule.qml",
-        notifications: "bar/NotificationsModule.qml", tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml",
-        herdr: "bar/HerdrModule.qml", updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml",
-        record: "bar/RecordModule.qml", bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml"
-    })
-    function resolveModuleSource(k) {
-        if (!k) return ""
-        if (registry[k]) return registry[k]
-        if (ShellState.isExpanderKey(k)) return "bar/ExpanderModule.qml"
-        return ""
-    }
+    function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
-    Loader { id: bentoLoader }
+    Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) win.bentoView = "" }
+    Loader { id: drawerLoader; onStatusChanged: if (status === Loader.Error) win.drawerOpen = false }
     onBentoViewChanged: {
         if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win })
         else if (!bentoView) bentoLoader.source = ""
+    }
+    onDrawerOpenChanged: {
+        if (drawerOpen) bentoView = ""
+        if (drawerOpen && !drawerLoader.item) drawerLoader.setSource("TacticalIsland.qml", { bar: win })
+        else if (!drawerOpen) drawerLoader.source = ""
     }
 
     visible: ShellState.barGeometryReady && activeRail
@@ -112,6 +105,27 @@ PanelWindow {
         Region { item: !win.single ? colBot : null }
     }
 
+    function collectSlotMids(colItem, out) {
+        if (!colItem || !colItem.children) return
+        for (let i = 0; i < colItem.children.length; i++) {
+            const ch = colItem.children[i]
+            if (ch.isModuleSlot === true && ch.key && ch.height > 0.5) {
+                const p = ch.mapToItem(null, 0, ch.height / 2)
+                out.push({ key: ch.key, mid: screenOriginY + p.y })
+            }
+        }
+    }
+    function railSlots(secName) {
+        const out = []
+        if (win.single) {
+            const col = secName === "top" ? sColTop : secName === "center" ? sColMid : sColBot
+            collectSlotMids(col, out)
+        } else {
+            const isl = secName === "top" ? colTop : secName === "center" ? colMid : colBot
+            for (let i = 0; i < isl.children.length; i++) collectSlotMids(isl.children[i], out)
+        }
+        return out
+    }
     function syncRectReport() {
         const key = outputName + ":" + barId
         if (!Ui.editMode || !visible) { Ui.reportBarRect(key, null); return }
@@ -120,7 +134,8 @@ PanelWindow {
         Ui.reportBarRect(key, {
             barId: barId, edge: edge, x: bx, y: screenOriginY, w: barW, h: height,
             bodyX: bx, bodyY: screenOriginY, bodyW: barW, bodyH: height,
-            notches: baseNotches
+            notches: baseNotches,
+            slots: { top: railSlots("top"), center: railSlots("center"), bottom: railSlots("bottom") }
         })
     }
     onVisibleChanged: Qt.callLater(syncRectReport)
@@ -128,7 +143,14 @@ PanelWindow {
     onHeightChanged: Qt.callLater(syncRectReport)
     onBarWChanged: Qt.callLater(syncRectReport)
     onNotchListChanged: Qt.callLater(syncRectReport)
-    Connections { target: Ui; function onEditModeChanged() { Qt.callLater(win.syncRectReport) } }
+    Connections {
+        target: Ui
+        function onEditModeChanged() { Qt.callLater(win.syncRectReport) }
+    }
+    Connections {
+        target: ShellState
+        function onLayoutChanged() { if (Ui.editMode) Qt.callLater(win.syncRectReport) }
+    }
 
     readonly property var flatEdgeCorners: isRight
         ? ({ tr: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
@@ -152,7 +174,7 @@ PanelWindow {
         borderMode: inh("border", "hairline")
 
         Column {
-            x: win.isRight ? 0 : 0
+            id: sColTop
             y: win.padY
             width: win.barW
             spacing: win.islandGap
@@ -163,6 +185,7 @@ PanelWindow {
             }
         }
         Column {
+            id: sColMid
             width: win.barW
             spacing: win.islandGap
             anchors.centerIn: parent
@@ -172,6 +195,7 @@ PanelWindow {
             }
         }
         Column {
+            id: sColBot
             width: win.barW
             spacing: win.islandGap
             anchors.bottom: parent.bottom; anchors.bottomMargin: win.padY

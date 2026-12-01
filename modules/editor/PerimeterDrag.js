@@ -259,11 +259,55 @@ function notchResizeHandles(it, gp) {
     ]
 }
 
+function computeInsertIndex(slots, dragKey, dropCoord) {
+    let idx = 0
+    const list = slots || []
+    for (let i = 0; i < list.length; i++) {
+        const s = list[i]
+        if (!s || !s.key || s.key === dragKey) continue
+        if (s.mid < dropCoord) idx++
+    }
+    return idx
+}
+
+function collectNotchItems(rects, drag, outputName) {
+    const out = [], rMap = rects || {}
+    for (const k in rMap) {
+        if (!Object.prototype.hasOwnProperty.call(rMap, k)) continue
+        const br = rMap[k]
+        if (!br || (outputName && k.indexOf(outputName + ":") !== 0 && k.indexOf(":") >= 0)) continue
+        const vert = br.edge === "left" || br.edge === "right"
+        const ns = br.notches || []
+        for (let i = 0; i < ns.length; i++) {
+            let n = ns[i]
+            if (drag && drag.barId === br.barId && drag.index === i && drag.targetEdge === br.barId) n = drag
+            const nr = notchScreenRect(br, n, vert)
+            if (nr) out.push({ barId: br.barId, edge: br.edge, index: i, barLen: vert ? br.h : br.w, vert: vert, notch: n, rect: nr })
+        }
+    }
+    return out
+}
+
+function notchGripPoint(it) {
+    const r = it.rect
+    if (it.edge === "top") return { x: r.x + r.w / 2, y: r.y + r.h + 1 }
+    if (it.edge === "bottom") return { x: r.x + r.w / 2, y: r.y - 1 }
+    if (it.edge === "left") return { x: r.x + r.w + 1, y: r.y + r.h / 2 }
+    return { x: r.x - 1, y: r.y + r.h / 2 }
+}
+
+function formatNotchHud(d) {
+    if (!d) return ""
+    if (d.targetEdge !== d.barId) return "MOVE NOTCH → " + String(d.targetEdge || "").toUpperCase()
+    return "W " + d.width + " · D " + d.depth + " · S " + d.slope + " · " + Math.round((d.pos || 0.5) * 100) + "%" + (d.snapped ? " [SNAP]" : "")
+}
+
 function buildEditMaskRects(notchItems, selectedNotch, gripPointFn) {
     const grips = [], hnds = []
     const list = notchItems || []
+    const gpFn = gripPointFn || notchGripPoint
     for (let i = 0; i < list.length && grips.length < 6; i++) {
-        const it = list[i], gp = gripPointFn(it)
+        const it = list[i], gp = gpFn(it)
         const gw = it.vert ? 14 : 62, gh = it.vert ? 54 : 14
         grips.push({ x: Math.round(gp.x - gw / 2 - 4), y: Math.round(gp.y - gh / 2 - 4), w: gw + 8, h: gh + 8 })
         if (selectedNotch && selectedNotch.barId === it.barId && selectedNotch.index === it.index) {
