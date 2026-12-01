@@ -47,6 +47,9 @@ function framedClients(clients, wsId) {
     return maxed ? on.filter(function (c) { return (c.fullscreen || 0) === 1 || c.floating === true }) : on
 }
 
+// tiled geometry changes arrive as Hyprland events; only a floating window being dragged sends none, so poll only then
+function needsPolling(wins) { return (wins || []).some(function (w) { return w && w.floating === true }) }
+
 // chips sit above the frame in the gap; if the frame hugs the bar there is no room, and they are hidden —
 // never drawn inside the window over its content
 function chipPlacement(frameTop, barBottom, chipH) {

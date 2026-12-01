@@ -65,13 +65,13 @@ PanelWindow {
         win.wins = WFR.framedClients(clients, ws)
             .filter(c => c.mapped !== false && !c.hidden && c.monitor === win.mon.id)
             .map(c => ({ addr: c.address, x: c.at[0] - sx, y: c.at[1] - sy, w: c.size[0], h: c.size[1],
-                         cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address }))
+                         cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address, floating: c.floating === true }))
     }
     Connections {
         target: Hypr
         function onWindowsUpdated() { win.syncFromHypr() }
     }
-    Timer { interval: 500; repeat: true; running: win.wins.length > 0 && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }
+    Timer { interval: 500; repeat: true; running: WFR.needsPolling(win.wins) && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
     // hold a Hypr window-feed ref only while a frame mode is on
     readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
     property bool _held: false
