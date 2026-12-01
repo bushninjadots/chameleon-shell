@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../../components/MotionText.js" as MT
 
 Item {
     id: wifiList
@@ -59,6 +60,21 @@ Item {
                     required property var modelData
                     readonly property bool isPromptOpen: wifiList.drawer.pwTargetSsid === modelData.ssid
                     readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
+                    // R5: the outcome shows in place (OK / [!] FAIL) for a moment, then the row settles to LINKED / signal
+                    property string result: ""
+                    property bool _wasBusy: false
+                    onIsBusyChanged: {
+                        const was = _wasBusy
+                        _wasBusy = isBusy
+                        if (isBusy) { result = ""; return }
+                        // NetworkService records lastError just after it clears connectingSsid: read it after this handler
+                        Qt.callLater(() => {
+                            netEntry.result = MT.connectResult(was, false, NetworkService.lastError)
+                            if (netEntry.result) resultClear.restart()
+                        })
+                    }
+                    Timer { id: resultClear; interval: netEntry.result === "fail" ? 2500 : 1200; onTriggered: netEntry.result = "" }
+                    readonly property var status: MT.wifiStatus({ busy: isBusy, active: modelData.active, signal: modelData.signal, result: result })
                     width: wifiListCol.width
                     spacing: 2
 
@@ -100,14 +116,10 @@ Item {
                                 font.weight: Font.Medium
                             }
 
-                            ConnLabel {
-                                text: netEntry.isBusy
-                                    ? "..."
-                                    : (netEntry.modelData.active ? "LINKED" : (netEntry.modelData.signal + "%"))
-                                color: netEntry.isBusy
-                                     ? Theme.signal
-                                     : (netEntry.modelData.active ? Theme.nominal : Theme.textSecondary)
-                                font.pixelSize: Theme.sizeXs
+                            StatusMorph {
+                                text: netEntry.status.text
+                                color: Theme.namedColor(netEntry.status.role, Theme.textSecondary)
+                                Layout.alignment: Qt.AlignVCenter
                             }
                         }
 

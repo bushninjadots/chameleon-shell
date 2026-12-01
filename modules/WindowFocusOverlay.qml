@@ -153,7 +153,7 @@ PanelWindow {
             // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
             // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
             property real lock: 1
-            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart() }
+            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart(); plateDec.play(); tagDec.play() }
             visible: show && x1 > x0 && y1 > y0
             x: x0; y: y0
             width: Math.max(0, x1 - x0)
@@ -196,6 +196,8 @@ PanelWindow {
                 Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.w.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             }
 
+            Decoder { id: plateDec; target: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]" }
+            Decoder { id: tagDec; target: frame.w.cls }
             NumberAnimation { id: lockAnim; target: frame; property: "lock"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
 
             // Heavy corner clamps on focused window (brackets mode, or subtle reinforcement on double-bevel)
@@ -226,7 +228,7 @@ PanelWindow {
                 border.color: win.focusColor
                 Mono {
                     id: tab; anchors.centerIn: parent
-                    text: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]"
+                    text: plateDec.shown   // decodes into place when the window gains focus (R1)
                     color: win.tabStyle === "pill" ? Theme.base : win.focusColor
                     font.pixelSize: Theme.sizeXs
                 }
@@ -238,7 +240,7 @@ PanelWindow {
                 height: 12; width: tag.implicitWidth + 10
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary
-                Mono { id: tag; anchors.centerIn: parent; text: frame.w.cls; color: Theme.base; font.pixelSize: Theme.sizeXs }
+                Mono { id: tag; anchors.centerIn: parent; text: tagDec.shown; color: Theme.base; font.pixelSize: Theme.sizeXs }
             }
             Mono {
                 visible: frame.heavy && win.showCoords && frame.width >= implicitWidth + 10 && frame.height >= implicitHeight + 5

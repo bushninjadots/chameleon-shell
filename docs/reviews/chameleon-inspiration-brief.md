@@ -169,5 +169,10 @@ Ideas already in round 1 (#5 dot-matrix glyphs, #8 rolling count) are refined he
 Also seen, not recommended: LED-board random twinkle (constant motion at rest), focus-blur-resolve (a blur per frame is
 too costly for bar text), speed-dial / flower menus (no matching surface yet).
 
+**Built (branch `feat/motion-round2`):** R3 as the workspace-chip selection line, R1 on SYS.STATUS and the active-window
+nameplate/class chip, R5 on the Wi-Fi connect row (`[··]` → `OK` / `[!] FAIL`, then LINKED / signal). Pure rules in
+`components/MotionText.js` (`tools/motion-check.mjs`); `components/Decoder.qml`, `components/StatusMorph.qml` are reusable.
+Not yet: SYS.CFG APPLY and the NET module (another agent has uncommitted edits there).
+
 **Suggested first three:** R3 (workspace/tab line), R1 (decode labels) and R5 (in-place status). All are small, use only the
 cheap properties and touch the surfaces you look at most.
