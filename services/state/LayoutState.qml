@@ -16,8 +16,8 @@ QtObject {
                 exclusiveZone: true,
                 notches: [],           // [{ edge:"bottom", pos:0.5, width:300, depth:28, slope:28, radius:0 }]
                 left: ["workspaces"],
-                center: ["clock"],
-                right: ["net", "volume", "bento"],
+                center: ["bento", "clock"],
+                right: ["net", "volume"],
                 unused: ["sysstatus", "cpumem", "settings"],
                 reveal: {
                     mode: "all",             // all | center | left | right | center-left | center-right | edges
@@ -82,7 +82,7 @@ QtObject {
         },
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"
-        moduleOverrides: {},           // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
+        moduleOverrides: ({ "top.center.bento": { split: true, attach: "notch", chamferSize: 10 } }), // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
         screenProfiles: {},            // { "DP-1": { barShape: "islands", decals: false, hudEnabled: false } }
         weather: { city: "TARRAGONA", lat: 41.1189, lon: 1.2445 }
     })

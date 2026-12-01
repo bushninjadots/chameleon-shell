@@ -187,6 +187,7 @@ ShellRoot {
 
         const env = { ...process.env, HOME: homeDir, XDG_CONFIG_HOME: join(homeDir, ".config"), XDG_CACHE_HOME: join(homeDir, ".cache"), XDG_RUNTIME_DIR: runDir, QT_QPA_PLATFORM: "offscreen", PATH: `${binDir}:${process.env.PATH || ""}` }
         delete env.WAYLAND_DISPLAY
+        delete env.DBUS_SESSION_BUS_ADDRESS
 
         const proc = spawn(qsBin, ["--no-color", "-p", shellDir], { env })
         let out = ""
@@ -225,4 +226,213 @@ ShellRoot {
 await runServiceTest()
 passed++
 console.log("PASS service-roundtrip")
+
+function runPanelIntegrationTest() {
+    return new Promise((resolve, reject) => {
+        const dir = mkdtempSync(join(tmpdir(), "cham-cc-panel-"))
+        const homeDir = join(dir, "home")
+        const binDir = join(dir, "bin")
+        const runDir = join(dir, "run")
+        const shellDir = join(dir, "shell")
+
+        mkdirSync(join(homeDir, ".config"), { recursive: true })
+        mkdirSync(join(homeDir, ".cache"), { recursive: true })
+        mkdirSync(binDir, { recursive: true })
+        mkdirSync(runDir, { recursive: true })
+        mkdirSync(shellDir, { recursive: true })
+
+        symlinkSync(join(root, "services"), join(shellDir, "services"))
+        symlinkSync(join(root, "components"), join(shellDir, "components"))
+        symlinkSync(join(root, "modules"), join(shellDir, "modules"))
+        symlinkSync(join(root, "tools"), join(shellDir, "tools"))
+
+        // Stub cava so SpectrumVis holding AudioService.spectrumUsers stays deterministic
+        const cavaMock = join(binDir, "cava")
+        writeFileSync(cavaMock, "#!/usr/bin/env bash\nsleep 10 & wait\n")
+        chmodSync(cavaMock, 0o755)
+
+        writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import "services"
+import "modules/bento"
+import "modules/bento/BentoLogic.js" as BentoLogic
+import "modules/bento/ControlCenterLayout.js" as LayoutMath
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+
+    FloatingWindow {
+        id: win
+        implicitWidth: 860
+        implicitHeight: 520
+        visible: true
+
+        QtObject {
+            id: stubBar
+            property string barId: "top"
+            property bool isBottom: false
+            property bool prismRimOn: false
+            property point windowOrigin: Qt.point(0, 0)
+            property string bentoView: "home"
+            property real bentoAnchorX: 960
+            property real width: 1920
+            function openBento(v) { bentoView = v || "home" }
+        }
+
+        QtObject {
+            id: stubPanel
+            readonly property var bar: stubBar
+            readonly property string view: stubBar.bentoView
+            readonly property bool opensUp: false
+            readonly property bool cockpit: false
+            readonly property var slabSize: LayoutMath.clampSlabWidth(stubBar.width)
+            readonly property bool twoCol: slabSize.twoCol
+            readonly property real panelW: slabSize.panelW
+            readonly property real maxH: 520
+            readonly property bool centerAnchored: true
+            readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays, "controls")
+            readonly property real glintValue: 0
+            readonly property point prismOrigin: Qt.point(0, 0)
+            readonly property bool visible: slabLoader.item !== null
+            property string pwTargetSsid: ""
+            property string prevView: ""
+            property real slideT: 1
+            property int slideDir: 1
+            readonly property bool sliding: false
+            property bool editLayout: false
+            property int textFocusCount: 0
+            property string dragCardId: ""
+            property real dragX: 0
+            property real dragY: 0
+            property int dropBay: -1
+            property int dropIndex: 0
+            signal changed()
+            function registerTextFocus(on) { textFocusCount = Math.max(0, textFocusCount + (on ? 1 : -1)) }
+            function openSubView(v) { editLayout = false; stubBar.openBento(v) }
+            function back() { if (editLayout) editLayout = false; else if (view !== "home") stubBar.openBento("home") }
+            function requestClose() { stubBar.bentoView = "" }
+            function handleKey(t) {
+                if (textFocusCount > 0) return ""
+                if (String(t || "").toLowerCase() === "e") { editLayout = !editLayout; return "toggle-edit" }
+                const a = BentoLogic.keyAction(t)
+                if (a.indexOf("view-") === 0) openSubView(a.slice(5))
+                return a
+            }
+            function beginDrag(c, pt) { dragCardId = c; dragX = pt.x; dragY = pt.y }
+            function updateDrag(pt) { dragX = pt.x; dragY = pt.y }
+            function endDrag() { dragCardId = "" }
+            function cancelDrag() { dragCardId = "" }
+        }
+
+        BentoViews { id: viewsObj; panel: stubPanel }
+
+        Loader {
+            id: slabLoader
+            sourceComponent: stubBar.bentoView !== "" ? slabComp : null
+        }
+        Component {
+            id: slabComp
+            BentoSlab { panel: stubPanel; views: viewsObj }
+        }
+    }
+
+    Timer {
+        id: step1
+        interval: 350; running: true
+        onTriggered: {
+            const s = slabLoader.item
+            if (!s) { root.fail("slab failed to mount"); return }
+            if (stubPanel.panelW !== 820 || stubPanel.twoCol) { root.fail("unexpected size panelW=" + stubPanel.panelW + " twoCol=" + stubPanel.twoCol); return }
+            if (stubPanel.drillBayIndex !== 2) { root.fail("drillBayIndex=" + stubPanel.drillBayIndex); return }
+            if (AudioService.spectrumUsers !== 1) {
+                root.fail("AudioService.spectrumUsers=" + AudioService.spectrumUsers); return
+            }
+            if (!s.findCardControl("mediaRow") || !s.findCardControl("glassTile")) {
+                root.fail("QA card controls missing"); return
+            }
+
+            // Test drill-down follow when controls moves and hides
+            ControlCenterService.moveCard("controls", 0, 0)
+            if (stubPanel.drillBayIndex !== 0) { root.fail("drillBayIndex after move=" + stubPanel.drillBayIndex); return }
+            ControlCenterService.hideCard("controls")
+            if (stubPanel.drillBayIndex !== 2) { root.fail("drillBayIndex fallback after hide=" + stubPanel.drillBayIndex); return }
+            ControlCenterService.resetLayout()
+            if (stubPanel.drillBayIndex !== 2) { root.fail("drillBayIndex after reset=" + stubPanel.drillBayIndex); return }
+
+            // Test typing-focus guard
+            stubPanel.registerTextFocus(true)
+            if (stubPanel.handleKey("w") !== "" || stubPanel.handleKey("e") !== "") { root.fail("shortcut fired during textFocus"); return }
+            stubPanel.registerTextFocus(false)
+            if (stubPanel.handleKey("e") !== "toggle-edit" || !stubPanel.editLayout) { root.fail("edit toggle failed"); return }
+            stubPanel.openSubView("wifi")
+            if (stubPanel.editLayout || stubBar.bentoView !== "wifi") { root.fail("openSubView failed"); return }
+            stubPanel.back()
+            if (stubBar.bentoView !== "home") { root.fail("back from wifi failed"); return }
+
+            // Test < 920px 2-column collapse
+            stubBar.width = 800
+            if (!stubPanel.twoCol || stubPanel.panelW !== 600) { root.fail("2-col collapse failed twoCol=" + stubPanel.twoCol + " w=" + stubPanel.panelW); return }
+
+            // Unload and verify spectrum refcount returns to 0
+            stubBar.bentoView = ""
+            step2.start()
+        }
+    }
+
+    Timer {
+        id: step2
+        interval: 200
+        onTriggered: {
+            if (slabLoader.item !== null) { root.fail("slab still loaded"); return }
+            if (AudioService.spectrumUsers !== 0) {
+                root.fail("refcount leak spec=" + AudioService.spectrumUsers)
+                return
+            }
+            console.log("CHECK_PASS panel-integration")
+            Qt.quit()
+        }
+    }
+}
+`)
+
+        const env = { ...process.env, HOME: homeDir, XDG_CONFIG_HOME: join(homeDir, ".config"), XDG_CACHE_HOME: join(homeDir, ".cache"), XDG_RUNTIME_DIR: runDir, QT_QPA_PLATFORM: "offscreen", PATH: `${binDir}:${process.env.PATH || ""}` }
+        delete env.WAYLAND_DISPLAY
+        delete env.DBUS_SESSION_BUS_ADDRESS
+
+        const proc = spawn(qsBin, ["--no-color", "-p", shellDir], { env })
+        let out = ""
+        proc.stdout.on("data", d => { out += d.toString() })
+        proc.stderr.on("data", d => { out += d.toString() })
+        const timer = setTimeout(() => { proc.kill("SIGKILL") }, 10000)
+
+        proc.on("close", (code) => {
+            clearTimeout(timer)
+            try {
+                const lines = out.split(/\r?\n/)
+                const unexpected = lines.filter(l =>
+                    (/\b(ERROR|WARN|FATAL)\b/.test(l) || /TypeError|ReferenceError|SyntaxError/.test(l))
+                    && !l.includes("quickshell.service.")
+                    && !l.includes("This plugin does not support setting window masks")
+                    && !l.includes("Hyprland")
+                    && !l.includes("nmcli")
+                    && !l.includes("bluetoothctl")
+                )
+                const fails = lines.filter(l => l.includes("CHECK_FAIL"))
+                const ok = code === 0 && lines.some(l => l.includes("CHECK_PASS panel-integration")) && fails.length === 0 && unexpected.length === 0
+                if (!ok) {
+                    reject(new Error(`panel integration failed: fails=${fails.join(";")} unexpected=${unexpected.join(";")} out=${out}`))
+                    return
+                }
+                resolve()
+            } finally {
+                rmSync(dir, { recursive: true, force: true })
+            }
+        })
+    })
+}
+
+await runPanelIntegrationTest()
+passed++
+console.log("PASS panel-integration")
 console.log(`ALL ${passed} CHECKS PASSED`)

@@ -36,9 +36,9 @@ ColumnLayout {
                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                 font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 clip: true
-                anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 Accessible.role: Accessible.EditableText
                 Accessible.name: qsTr("New note")
+                anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                 onActiveFocusChanged: {
                     if (activeFocus === heldFocus) return
                     heldFocus = activeFocus
