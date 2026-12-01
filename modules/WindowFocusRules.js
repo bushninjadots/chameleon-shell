@@ -80,3 +80,14 @@ function frameRadius(hyprRounding, pad, linked, chamfer, given) {
     var r = Number(hyprRounding) || 0
     return r > 0 ? Math.min(r + pad, 24) : 0
 }
+
+// WF-07: clients report goal geometry while Hyprland is still animating (moves, workspace slides), so frames would
+// arrive early and "swim". Events that move windows hide the frames for the animation's length (Hypr.qml maps
+// speed s to an animation of round(5/s) deciseconds); focus changes don't move anything and keep them.
+var MOVES = ["workspacev2", "movewindowv2", "openwindow", "closewindow", "changefloatingmode", "fullscreen"]
+function settleMs(eventName, animations) {
+    var a = animations || {}
+    if (a.enabled === false || MOVES.indexOf(eventName) === -1) return 0
+    var sp = Math.max(0.3, Math.min(2.0, Number(a.speed) || 1.0))
+    return Math.max(1, Math.round(5 / sp)) * 100
+}

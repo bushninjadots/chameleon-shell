@@ -79,6 +79,8 @@ PanelWindow {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
+            const settle = WFR.settleMs(e.name, (Hypr.cfg || {}).animations)   // WF-07: step aside while Hyprland animates
+            if (settle > 0 && win.wantsWindows) { win.settling = true; settleTimer.interval = settle; settleTimer.restart() }
             if (e.name !== "activespecialv2" || !win.mon) return
             const f = String(e.data).split(",")   // "special:x,special:x,MONITOR"; empty names when it closes
             if (f[f.length - 1] !== win.mon.name) return
@@ -86,6 +88,8 @@ PanelWindow {
             win.syncFromHypr(); Hypr.refreshWindows()
         }
     }
+    property bool settling: false
+    Timer { id: settleTimer; onTriggered: win.settling = false }
     Timer { interval: 500; repeat: true; running: WFR.needsPolling(win.wins) && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
     // hold a Hypr window-feed ref only while a frame mode is on
     readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
@@ -115,6 +119,10 @@ PanelWindow {
         width: Math.max(0, win.width - x - win.cutoutInsets.right)
         height: Math.max(0, win.height - y - win.cutoutInsets.bottom)
         clip: win.bezelActive
+        // out quickly when a move starts, back once Hyprland's animation has landed (instant with reduced motion)
+        opacity: win.settling ? 0 : 1
+        // NumberAnimation, not OpacityAnimator: render-thread animators stall while this layer is unmapped (empty workspace)
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs(win.settling ? 60 : 140); easing.type: Easing.OutCubic } }
     }
 
     Repeater {

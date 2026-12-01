@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
-const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius"])
+const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")
 
@@ -58,6 +58,12 @@ ok("concentric radius capped at 24", W.frameRadius(20, 12, true, 0, 0) === 24)
 // WF-16: delegates are keyed by window address, so closing one window doesn't re-target the others' frames
 const ovsrc = readFileSync(root + "modules/WindowFocusOverlay.qml", "utf8")
 ok("overlay delegates keyed by addr", /ScriptModel\s*\{[^}]*values:\s*win\.wins\.map\(/.test(ovsrc) && !/model:\s*win\.wins\.length/.test(ovsrc))
+// WF-07: frames step aside while Hyprland animates windows/workspaces (goal geometry arrives ~0.5 s early)
+ok("workspace switch settles for the animation", W.settleMs("workspacev2", { enabled: true, speed: 1.0 }) === 500, W.settleMs("workspacev2", { enabled: true, speed: 1.0 }))
+ok("faster animations settle sooner", W.settleMs("movewindowv2", { enabled: true, speed: 2.0 }) < 500)
+ok("open/close/float/fullscreen settle", ["openwindow", "closewindow", "changefloatingmode", "fullscreen"].every(e => W.settleMs(e, {}) > 0))
+ok("focus change does not hide frames", W.settleMs("activewindowv2", { enabled: true }) === 0)
+ok("animations off: never hide", W.settleMs("workspacev2", { enabled: false, speed: 1 }) === 0)
 // defaults on their own are quiet
 const d = W.modes(defaults, {})
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)
