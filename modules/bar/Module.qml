@@ -48,7 +48,9 @@ Item {
         } else if (kind === "frameless") {
             // frameless bars: the module's own pill well is the island; grow out of its edge, not the bar's
             x1 = p.x; x2 = p.x + mod.width
-            T = b.isBottom ? p.y : p.y + mod.height
+            // overlap the pill's rounded lower edge so its curve sits inside the panel (no wallpaper wedges at the join)
+            const tuck = Math.min(6, mod.height / 4)
+            T = b.isBottom ? p.y + tuck : p.y + mod.height - tuck
         } else if (kind === "island") {
             x1 = p.x - 10; x2 = p.x + mod.width + 10
             for (let a = mod.parent, i = 0; a && i < 8; a = a.parent, i++) {
