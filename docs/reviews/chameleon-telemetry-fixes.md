@@ -1,5 +1,8 @@
 # Telemetry fix pass
 
+> **Scope note (2026-12-01):** the HUD widget cards and MAX-HUD rails were removed. The remaining items below apply
+> to the bar, ruler, Tactical Island and Bento.
+
 - The bar, ruler, Tactical Island, and Net Link distinguish limited links from healthy links. The top bar uses readable primary ink for healthy text and retains its state dot. Limited links still show rates when available.
 - The volume module distinguishes no output from genuine 0%. The audio drawer remains reachable, and volume and mute gestures require an output.
 - The optical gauge displays `BAT —` when no battery is present. Tactical Island reports `FULL` for a fully charged battery, matching Bento.

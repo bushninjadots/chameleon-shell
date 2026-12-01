@@ -189,7 +189,7 @@ Item {
     LinearGradient {
         id: sheen
         x1: 0; y1: root.topDepth; x2: 0; y2: root.topDepth + Math.min(root.bodyHeight, 60)
-        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.15) }
+        GradientStop { position: 0; color: Theme.glassSheenPeak }
         GradientStop { position: 0.08; color: Theme.glassSheenTop }
         GradientStop { position: 0.48; color: Theme.glassSheenMid }
         GradientStop { position: 1; color: Theme.glassSheenEdge }

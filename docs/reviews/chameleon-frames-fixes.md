@@ -134,8 +134,8 @@ Your call: the bars and the screen frame stay, the frame's HUD decoration and th
   vernier ticks on the side rails (and their SYS.CFG toggle and `vernierTicks` default), the inner bevel line and its corner bridges,
   the solid-mode lip. The bezel mode picker still sets the default width. Fused bars no longer inset their strips for corner caps.
 - Desktop decals: `DecalLayer.qml` and `modules/decals/` deleted; the Decals switch, the DECALS HUD option and the grid/cross/ruler/corner
-  chips and decal scale are gone from SYS.CFG; presets no longer set `decals`. The stamp style and label stay (renamed card "Stamps")
-  because the barcode module and panel stamps use them. Old `decals` keys in your saved state are now ignored.
+  chips and decal scale are gone from SYS.CFG; presets no longer set `decals`. The stamp card and barcode module were
+  later removed too (2026-12-01), so the whole `decals` slice is gone. Old `decals` keys in saved state are ignored.
 Verified: frames-check RED→GREEN (11 new guards), 16/16 node checks, changed QML parses, no new lint findings. Not runtime-captured.
 
 ### Remaining items (branch `fix/remaining`)

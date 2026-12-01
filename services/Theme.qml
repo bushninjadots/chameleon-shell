@@ -52,6 +52,7 @@ Singleton {
     readonly property color prismTertiary: pick("prismTertiary") ? tok("prismTertiary", true) : nominal
     readonly property color prismSecondary: pick("prismSecondary") ? tok("prismSecondary", true) : muted
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
+    readonly property color glassSheenPeak: Qt.rgba(1, 1, 1, 0.15)
     readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.09)
     readonly property color glassSheenMid: Qt.rgba(1, 1, 1, 0.025)
     readonly property color glassSheenEdge: Qt.rgba(1, 1, 1, 0)

@@ -7,7 +7,7 @@
 | Bar shapes, borders, and colors | [Visual audit](chameleon-bar-visual-audit.md) | 20 setups with rest, edit, and Wi-Fi opened. [Archived comparisons](chameleon-visual-evidence/) |
 | Bar extender and expanding notches | [Source audit](chameleon-extender-notch-audit.md) · [Runtime review](chameleon-extender-notch-runtime.md) | OpenCode implemented compact notch fit, overflow counts, bottom alignment and an expander width budget in local commit `fd0683c` on `fix/extender-notch`. Independent nested captures and the fit regression suite passed. |
 | Whole-shell, bar, and window/app frames | [Frames audit](chameleon-frames-audit.md) · [Source cross-check](chameleon-frames-source-audit.md) | Claude implemented and tested the frame fixes. Local `main` contains three frame waves (`177eddb`, `c2bf1cb`, `b6679d5`). See the [first-wave fix report](chameleon-frames-fixes.md). |
-| Widgets and telemetry | [Audit](chameleon-widgets-audit.md) | Local commit `9998789` on `audit/widget-telemetry-fixes` implements limited-network and absent-device labels, battery-state consistency, and Reduced Motion fixes. It passed focused component checks and a nested Hyprland smoke run. |
+| Widgets and telemetry | [Audit](chameleon-widgets-audit.md) | Local commit `9998789` on `audit/widget-telemetry-fixes` implements limited-network and absent-device labels, battery-state consistency, and Reduced Motion fixes. It passed focused component checks and a nested Hyprland smoke run. The five HUD cards were removed 2026-12-01; card-specific findings are historical, while bar/ruler/Tactical Island/Bento items remain follow-ups. |
 
 ## Priority order
 

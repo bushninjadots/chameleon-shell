@@ -1,6 +1,8 @@
 # Chameleon widgets and telemetry visual audit
 
-This pass reviewed the five shipped HUD cards, bar modules, bottom ruler and dock, Tactical Island, Bento, and Herdr status surfaces. It used the Quickshell Ricing, Qt UI Design, Impeccable Operate, and Accessible Animation guidance. The design target remains Chameleon's compact JetBrains Mono hierarchy and distinct focus, healthy-state, and fault colors.
+> **Superseded for the HUD cards (2026-12-01):** the five desktop HUD cards and the MAX-HUD rail layer were removed.
+> Findings below about those cards are historical. Bar, ruler, Tactical Island and Bento items still apply and are
+> tracked as follow-ups. It used the Quickshell Ricing, Qt UI Design, Impeccable Operate, and Accessible Animation guidance. The design target remains Chameleon's compact JetBrains Mono hierarchy and distinct focus, healthy-state, and fault colors.
 
 I inspected representative bottom-islands and floating-ruler captures from the prior isolated 1920×1080 run and read the actual rendering and data bindings. The captured static palette makes the nominal label legible on a dark chassis and the CPU and memory meters quick to locate. The [bar visual audit](chameleon-bar-visual-audit.md) provides the prior Matugen contrast finding and notch-clipping evidence. The failure-state reproductions below follow the source bindings unless described as captured.
 
