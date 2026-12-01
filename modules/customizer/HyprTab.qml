@@ -212,7 +212,7 @@ ColumnLayout {
         CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
             options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
-                       { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
+                       { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
             current: tab.ctx.activeBorderRole
             onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
         }

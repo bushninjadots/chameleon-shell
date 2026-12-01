@@ -137,7 +137,7 @@ Item {
         // double-bevel: 45° corner bridge ticks linking outer & inner bevels
         ShapePath {
             fillColor: "transparent"
-            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.resolvedAccent : "transparent"
+            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.lineColor : "transparent"
             strokeWidth: 1
             PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.width, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
         }
@@ -156,16 +156,14 @@ Item {
         }
     }
 
-    // Stepped industrial accent hazard strip along top center recessed bay
-    HazardBar {
+    // Stepped: a solid accent line along the recessed top bay (hazard stripes stay reserved for faults)
+    Rectangle {
         visible: root.borderMode === "stepped" && root.width >= 90 && root.bodyHeight >= 24
         x: Math.round((root.width - width) * 0.5)
         y: root.topDepth + 1
         width: Math.min(root.width * 0.36, Math.max(28, root.width * 0.24))
-        height: 3
-        stripeWidth: 3; stripeGap: 3
-        variant: "signal"
-        intensity: 0.8
+        height: 2
+        color: root.lineColor
     }
 
     LinearGradient {

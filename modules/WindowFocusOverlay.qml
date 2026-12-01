@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import "WindowFocusRules.js" as WFR
 
 // WindowFocusOverlay — click-through layer framing focused & unfocused windows using the unified
 // ShellState.geometry.frame contract (none | brackets | hairline | double-bevel | stepped).
@@ -14,14 +15,11 @@ PanelWindow {
     readonly property var wf: ShellState.geometry.windowFocus || {}
     readonly property var fc: ShellState.geometry.frame || {}
 
-    // Unified active frame mode (falls back cleanly to legacy windowFocus.mode: clamps -> brackets)
-    readonly property string activeMode: {
-        if (fc.activeFrameMode) return fc.activeFrameMode
-        const leg = wf.mode || "hairline"
-        return leg === "clamps" ? "brackets" : leg
-    }
-    readonly property string unfocusedMode: fc.unfocusedFrameMode || ((ShellState.hud || {}).multiWindow === true ? "ticks" : "none")
-    readonly property bool showUnfocused: unfocusedMode !== "none" && ((ShellState.hud || {}).multiWindow === true || fc.unfocusedFrameMode !== undefined)
+    // the frame contract lives in WindowFocusRules.js (checked by tools/frames-check.mjs)
+    readonly property var modes: WFR.modes(ShellState.geometry, ShellState.hud)
+    readonly property string activeMode: modes.active
+    readonly property string unfocusedMode: modes.unfocused
+    readonly property bool showUnfocused: modes.showUnfocused
     readonly property bool linkGeo: fc.linkFrameGeometry !== false
 
     readonly property real pad: ShellState.windowFocusPadding
@@ -37,9 +35,11 @@ PanelWindow {
     readonly property real focusRadius: linkGeo ? (bezelActive ? ShellState.bezelEffectiveRadius(innerWidth, innerHeight) : Math.min(ShellState.barValue("top", "cornerRadius") || 0, 14)) : (fc.frameRadius !== undefined ? Number(fc.frameRadius) : 0)
     readonly property real focusChamfer: linkGeo ? (bezelActive ? ShellState.bezelEffectiveChamfer(innerWidth, innerHeight) : Math.min(ShellState.barValue("top", "chamferSize") || 0, 14)) : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)
     readonly property real focusAngle: (bezelActive && linkGeo) ? 45 : ShellState.barValue("top", "chamferAngle") || 45
-    readonly property bool showTab: fc.showFrameTab !== false
+    readonly property bool showTab: modes.showTab
     readonly property string tabStyle: fc.frameTabStyle || "clipped"
-    readonly property bool showCoords: fc.showFrameCoords !== false
+    readonly property bool showCoords: modes.showCoords
+    // top of the free space above a frame: the top bar (and bezel rim), in this screen's coordinates
+    readonly property real barBottom: ShellState.topBarReservedHeight + (bezelActive ? ShellState.bezelRimTop : 0) + 2
 
     readonly property string outputName: screen ? screen.name : ""
     readonly property var mon: screen ? Hyprland.monitorFor(screen) : null
@@ -61,18 +61,17 @@ PanelWindow {
         const clients = Hypr.clients || []
         const ws = win.mon.activeWorkspace ? win.mon.activeWorkspace.id : -1
         const sx = win.mon.x, sy = win.mon.y
-        const fullscreen = clients.some(c => c.workspace && c.workspace.id === ws && (c.fullscreen || 0) > 0)
-        if (fullscreen) { win.wins = []; return }
-        win.wins = clients
-            .filter(c => c.mapped !== false && !c.hidden && c.workspace && c.workspace.id === ws && c.monitor === win.mon.id)
+        if (WFR.hidesFrames(clients, ws)) { win.wins = []; return }   // true fullscreen only; maximized keeps its frame
+        win.wins = WFR.framedClients(clients, ws)
+            .filter(c => c.mapped !== false && !c.hidden && c.monitor === win.mon.id)
             .map(c => ({ addr: c.address, x: c.at[0] - sx, y: c.at[1] - sy, w: c.size[0], h: c.size[1],
-                         cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address }))
+                         cls: (c.class || "window").toUpperCase(), focused: !!act && act.address === c.address, floating: c.floating === true }))
     }
     Connections {
         target: Hypr
         function onWindowsUpdated() { win.syncFromHypr() }
     }
-    Timer { interval: 500; repeat: true; running: win.wins.length > 0 && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }
+    Timer { interval: 500; repeat: true; running: WFR.needsPolling(win.wins) && (win.activeMode !== "none" || win.showUnfocused); onTriggered: Hypr.refreshWindows() }   // drags of floating windows only (WF-08)
     // hold a Hypr window-feed ref only while a frame mode is on
     readonly property bool wantsWindows: activeMode !== "none" || showUnfocused
     property bool _held: false
@@ -116,10 +115,15 @@ PanelWindow {
             readonly property real x1: Math.min(cutout.width - strokeInset, modelData.x + modelData.w + p - cutout.x)
             readonly property real y1: Math.min(cutout.height - strokeInset, modelData.y + modelData.h + p - cutout.y)
             readonly property real cornerLimit: Math.min(width, height) * 0.45
-            // a tag hung 17px above the frame would land on the top bar (bezel or not): seat it inside instead
-            readonly property bool tagInside: cutout.y + y0 - 17 < ShellState.topBarReservedHeight + (win.bezelActive ? ShellState.bezelRimTop : 0) + 2
+            // chips hang above the frame in the free space (bar or the window above); never inside the window over its content
+            readonly property real obstacle: WFR.obstacleAbove(modelData, win.wins, win.barBottom)
+            readonly property bool chipsAbove: WFR.chipPlacement(modelData.y - p, obstacle, 14) === "above"
             readonly property real chamfer: Math.max(0, Math.min(win.focusChamfer, cornerLimit))
             readonly property real radius: Math.max(0, Math.min(win.focusRadius, cornerLimit))
+            // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
+            // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
+            property real lock: 1
+            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart() }
             visible: show && x1 > x0 && y1 > y0
             x: x0; y: y0
             width: Math.max(0, x1 - x0)
@@ -154,17 +158,25 @@ PanelWindow {
                 color: Theme.muted
             }
             Rectangle {
-                visible: !frame.focused && win.showTab && frame.height > 60 && frame.width >= wtab.implicitWidth + 14
-                x: 6; y: 4; height: 12; width: wtab.implicitWidth + 8
+                visible: !frame.focused && win.showTab && frame.chipsAbove && frame.width >= wtab.implicitWidth + 14
+                x: 6; y: -14; height: 12; width: wtab.implicitWidth + 8
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.85)
                 border.width: 1; border.color: Theme.hairline
                 Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.modelData.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             }
 
+            NumberAnimation { id: lockAnim; target: frame; property: "lock"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
+
             // Heavy corner clamps on focused window (brackets mode, or subtle reinforcement on double-bevel)
             CornerBrackets {
                 anchors.fill: parent
+                opacity: 0.35 + 0.65 * frame.lock
+                transform: Scale {
+                    origin.x: frame.width / 2; origin.y: frame.height / 2
+                    xScale: 1 + (1 - frame.lock) * 12 / Math.max(1, frame.width)
+                    yScale: 1 + (1 - frame.lock) * 12 / Math.max(1, frame.height)
+                }
                 visible: frame.focused && win.activeMode === "brackets"
                 bracketSize: win.bracketLen
                 strokeWidth: Math.max(1, win.thickness)
@@ -175,8 +187,8 @@ PanelWindow {
 
             // Active window nameplate tab (respects showFrameTab & frameTabStyle)
             Rectangle {
-                visible: frame.heavy && win.showTab && frame.width >= width + 10 && frame.height >= height + 5
-                x: 10; y: frame.tagInside ? 4 : -17
+                visible: frame.heavy && win.showTab && frame.chipsAbove && frame.width >= width + 10
+                x: 10; y: -17
                 height: 14; width: tab.implicitWidth + 12
                 radius: win.tabStyle === "pill" ? 7 : 0
                 color: win.tabStyle === "pill" ? win.focusColor : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
@@ -190,9 +202,9 @@ PanelWindow {
                 }
             }
             Rectangle {
-                visible: frame.heavy && win.showTab && win.tabStyle !== "minimal" && frame.width >= width + 24 && frame.height >= height + 6
+                visible: frame.heavy && win.showTab && frame.chipsAbove && win.tabStyle !== "minimal" && frame.width >= width + 24
                 anchors.right: parent.right; anchors.rightMargin: 24
-                y: frame.tagInside ? 5 : -15
+                y: -15
                 height: 12; width: tag.implicitWidth + 10
                 radius: win.tabStyle === "pill" ? 6 : 0
                 color: Theme.textSecondary

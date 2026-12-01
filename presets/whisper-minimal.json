@@ -37,7 +37,7 @@
       "activeFrameMode": "hairline",
       "unfocusedFrameMode": "none",
       "linkFrameGeometry": true,
-      "showFrameTab": true,
+      "showFrameTab": false,
       "frameTabStyle": "minimal",
       "showFrameCoords": false
     },

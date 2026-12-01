@@ -183,7 +183,7 @@ ColumnLayout {
         }
         CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
         CustomizerPicker {
-            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
+            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""
             onChose: v => ShellState.set("geometry", "windowFocus.color", v)
         }

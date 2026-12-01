@@ -27,6 +27,12 @@
     "windowFocus": {
       "mode": "hairline",
       "padding": 6
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false,
+      "showFrameCoords": false
     }
   },
   "layout": {

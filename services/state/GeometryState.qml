@@ -19,18 +19,18 @@ QtObject {
             visColour: "gradient"      // gradient | accent | mono
         },
         bars: { top: {}, bottom: {} }, // bar-profile overrides of `global`
-        windowFocus: { mode: "hairline", padding: 12 }, // legacy mirror of frame.activeFrameMode
+        windowFocus: { mode: "hairline", padding: 6 },  // legacy mirror of frame.activeFrameMode
         frame: {
-            activeFrameMode: "brackets",    // none | brackets | hairline | double-bevel | stepped
-            unfocusedFrameMode: "ticks",    // none | hairline | ticks
+            activeFrameMode: "hairline",    // none | brackets | hairline | double-bevel | stepped (quiet by default; presets opt in)
+            unfocusedFrameMode: "none",     // none | hairline | ticks
             linkFrameGeometry: true,        // inherit cornerRadius / chamferSize / chamferAngle / borderSize from global
             frameChamfer: 8,
             frameRadius: 0,
             frameStrokeWidth: 2,
             bracketLength: 16,
-            showFrameTab: true,
+            showFrameTab: false,            // nameplate + class chip (opt-in)
             frameTabStyle: "clipped",       // clipped | minimal | pill
-            showFrameCoords: true
+            showFrameCoords: false          // W×H / XP readout (opt-in; hud-max only)
         },
         hudLayout: "overlay",               // overlay | docked-perimeter
         bezel: {

@@ -55,7 +55,7 @@ PanelWindow {
     readonly property point windowOrigin: screen ? Qt.point(screen.x, isBottom ? screen.y + screen.height - height : screen.y) : Qt.point(0, 0)
     readonly property var baseNotches: frameMode === "tabs" ? [] : BarGeometry.notches(cfg, isBottom, barMetrics)
     readonly property bool reservesEdge: ShellState.loaded && ShellState.barGeometryReady && activeBar && cfg.exclusiveZone !== false && !bezelMerged
-    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRim,
+    readonly property real barExtent: Math.max(BarGeometry.extent(cfg, barId, barMetrics, ShellState.layout.moduleOverrides || {}) + floatRimY,
                                                frameReach > 0 ? Math.ceil(frameRim + frameReach) : 0)
     // ── bar-level hover-reveal ("bar peek") ─────────────────────────────────────────────────────
     readonly property var revealCfg: cfg.reveal || ({})
@@ -387,8 +387,10 @@ PanelWindow {
                                          Math.ceil(Math.min(Number(ShellState.barValue(barId, "cornerRadius")) || 0, barH / 2)))
     readonly property var minW: cfg.minWidths || ({ left: 0, center: 0, right: 0 })
     // CH-A12: in FLOATING frame mode bars keep their gap from the frame rim, so every edge offset adds the bezel width
-    readonly property real floatRim: frameMode === "floating" ? ShellState.bezelWidth : 0
-    readonly property real stripInset: frameMode === "tabs" ? ShellState.bezelBarX + 24 : bezelMerged ? ShellState.bezelBarX : inset + floatRim  // tabs clear the corner reach
+    readonly property real floatRim: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).x    // side rim (x)
+    readonly property real floatRimY: BarGeometry.floatOffset(frameMode, ShellState.bezelWidth, frameRim).y   // this edge's rim (y, FR-02)
+    readonly property real stripInset: BarGeometry.stripInset(frameMode, bezelMerged, ShellState.bezelBarX, inset, floatRim,
+                                                              BarGeometry.capReach(ShellState.bezelCfg.mode === "cockpit", ShellState.bezelInnerChamfer, ShellState.bezelInnerRadius))
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: win.stripInset }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : win.stripInset, rightBox.visible ? rightBox.x : win.width - win.stripInset, win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - win.stripInset - width) }
@@ -404,8 +406,8 @@ PanelWindow {
         x: win.bezelMerged ? win.stripInset : ((win.shape === "full" && dockedEdge) ? 0 : win.inset) + win.floatRim
         height: win.barH + win.notchDepth
         y: win.frameMode === "tabs" ? (win.isBottom ? win.height - height - win.frameRim : win.frameRim)
-            : win.isBottom ? (win.height - height - (dockedEdge ? 0 : win.inset) - win.floatRim)
-            : (dockedEdge ? 0 : win.inset) + win.floatRim
+            : win.isBottom ? (win.height - height - (dockedEdge ? 0 : win.inset) - win.floatRimY)
+            : (dockedEdge ? 0 : win.inset) + win.floatRimY
         width: win.width - x * 2
         notches: win.notchList
         prismRim: win.prismRimOn
