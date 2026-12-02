@@ -3,44 +3,67 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// RecordModule — screen recording. Idle: muted "● REC". Recording: signal dot + MM:SS (ticks once a second,
-// only while shown). No recorder installed: amber "[!] NO RECORDER" instead of failing silently.
-// Left-click: start (focused screen) / stop; right-click: record a region.
+// RecordModule — screen recording inside BarWell. Idle: muted "● REC". Recording: signal dot + MM:SS (ticks once a second,
+// only while shown) and the well's active state. No recorder installed: amber "[!] NO RECORDER" with the well's fault
+// border instead of failing silently. Left-click / Enter / Space: start (focused screen) / stop; right-click: a region.
+// Stacks into one column on the left / right rails ("[!]" alone there).
 Module {
     id: root
-    UsersDemand { service: CaptureService; active: root.visible }
 
     readonly property bool missing: CaptureService.probed && !CaptureService.hasRecorder
     readonly property bool live: CaptureService.recording
-    implicitWidth: row.implicitWidth
+    implicitWidth: well.implicitWidth
+    implicitHeight: well.implicitHeight
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: root.missing ? qsTr("No screen recorder installed (gpu-screen-recorder)") : root.live ? qsTr("Stop recording") : qsTr("Record the screen; right-click for a region")
+    Accessible.onPressAction: root.toggle("screen")
+    Keys.onSpacePressed: root.toggle("screen")
+    Keys.onReturnPressed: root.toggle("screen")
 
-    Row {
-        id: row
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        Rectangle {
-            visible: !root.missing
-            anchors.verticalCenter: parent.verticalCenter
-            width: 7; height: 7; radius: 3.5
-            color: root.live ? Theme.signal : Theme.muted
-        }
-        BarLabel {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.missing ? (root.density === "icon" ? "[!] REC" : "[!] NO RECORDER")
-                : root.live ? CaptureService.clock(CaptureService.elapsed) : (root.density === "icon" ? "" : "REC")
-            baseColor: root.missing ? Theme.warning : root.live ? Theme.text : Theme.textSecondary
-            font.pixelSize: Theme.sizeSm
-            strong: true
+    function toggle(mode) { CaptureService.recordToggle(mode) }
+
+    UsersDemand { service: CaptureService; active: root.visible }
+
+    BarWell {
+        id: well
+        mod: root
+        active: root.live
+        fault: root.missing
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
+
+        Grid {
+            columns: root.vertical ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 5
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            Rectangle {
+                visible: !root.missing
+                width: 7; height: 7; radius: 3.5
+                color: root.live ? Theme.signal : Theme.muted
+            }
+            BarLabel {
+                text: root.missing ? (root.density === "icon" || root.vertical ? "[!] REC" : "[!] NO RECORDER")
+                    : root.live ? CaptureService.clock(CaptureService.elapsed) : (root.density === "icon" ? "" : "REC")
+                visible: text !== ""
+                baseColor: root.missing ? Theme.warning : root.live ? Theme.text : Theme.textSecondary
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
+                strong: true
+            }
         }
     }
 
-    // plain MouseArea: PanelAction fires `activated` for every button, these split left / right / middle
+    // plain MouseArea: PanelAction fires `activated` for every button, these split left / right
     MouseArea {
+        id: mouse
         anchors.fill: parent
-        Accessible.role: Accessible.Button
-        Accessible.name: root.missing ? qsTr("No screen recorder installed (gpu-screen-recorder)") : root.live ? qsTr("Stop recording") : qsTr("Record the screen; right-click for a region")
+        hoverEnabled: true
+        enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: e => CaptureService.recordToggle(e.button === Qt.RightButton ? "region" : "screen")
+        onClicked: e => root.toggle(e.button === Qt.RightButton ? "region" : "screen")
     }
 }

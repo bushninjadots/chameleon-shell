@@ -3,54 +3,71 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// UpdatesModule — pending package updates ("UPD 14"). Quiet muted "UPD 0" when up to date; amber "[!] UPD"
-// with hazard stripes only when the check itself fails. Left-click opens the Command Deck on the ARCH // UPD
-// commands (UPGRADE is one ENTER away); right-click checks again. Checks run only while this module is shown.
+// UpdatesModule — pending package updates ("UPD 14") inside BarWell. Quiet muted "UPD 0" when up to date; amber "[!] UPD"
+// with hazard stripes (and the well's fault border) only when the check itself fails. Left-click / Enter / Space opens the
+// Command Deck on the ARCH // UPD commands (UPGRADE is one ENTER away); right-click checks again. Checks run only while
+// this module is shown. Stacks into one column on the left / right rails.
 Module {
     id: root
-    UsersDemand { service: UpdatesService; active: root.visible }
 
     readonly property bool failed: UpdatesService.checked && !UpdatesService.ok
     readonly property int total: UpdatesService.total
-    implicitWidth: row.implicitWidth
+    implicitWidth: well.implicitWidth
+    implicitHeight: well.implicitHeight
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: root.failed ? qsTr("Update check failed; right-click to retry") : qsTr("%1 updates pending, open the update commands").arg(root.total)
+    Accessible.onPressAction: root.openDeck()
+    Keys.onSpacePressed: root.openDeck()
+    Keys.onReturnPressed: root.openDeck()
 
-    Row {
-        id: row
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        BarLabel {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.failed ? "[!] UPD" : "UPD"
-            baseColor: root.failed ? Theme.warning : Theme.textSecondary
-            font.pixelSize: Theme.sizeSm
-            strong: true
-        }
-        BarLabel {
-            visible: !root.failed && root.density !== "icon"
-            anchors.verticalCenter: parent.verticalCenter
-            text: UpdatesService.checking && !UpdatesService.checked ? "··" : String(root.total)
-            baseColor: root.total > 0 ? Theme.text : Theme.muted
-            font.pixelSize: Theme.sizeSm
-            strong: root.total > 0
-        }
-        HazardBar {
-            visible: root.failed
-            anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 18; implicitHeight: 10
-            variant: "warning"; stripeWidth: 2; stripeGap: 3
+    function openDeck() { Ui.openDeck("COMMANDS", "yay") }
+
+    UsersDemand { service: UpdatesService; active: root.visible }
+
+    BarWell {
+        id: well
+        mod: root
+        fault: root.failed
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
+
+        Grid {
+            columns: root.vertical ? 1 : 3
+            rowSpacing: 3
+            columnSpacing: 5
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            BarLabel {
+                text: root.failed ? "[!] UPD" : "UPD"
+                baseColor: root.failed ? Theme.warning : Theme.textSecondary
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
+                strong: true
+            }
+            BarLabel {
+                visible: !root.failed && root.density !== "icon"
+                text: UpdatesService.checking && !UpdatesService.checked ? "··" : String(root.total)
+                baseColor: root.total > 0 ? Theme.text : Theme.muted
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
+                strong: root.total > 0
+            }
+            HazardBar {
+                visible: root.failed
+                implicitWidth: root.vertical ? 14 : 18; implicitHeight: root.vertical ? 8 : 10
+                variant: "warning"; stripeWidth: 2; stripeGap: 3
+            }
         }
     }
 
-    // plain MouseArea: PanelAction fires `activated` for every button, these split left / right / middle
+    // plain MouseArea: PanelAction fires `activated` for every button, these split left / right
     MouseArea {
+        id: mouse
         anchors.fill: parent
-        Accessible.role: Accessible.Button
-        Accessible.name: root.failed ? qsTr("Update check failed; right-click to retry") : qsTr("%1 updates pending").arg(root.total)
+        hoverEnabled: true
+        enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: e => {
-            if (e.button === Qt.RightButton) UpdatesService.refresh()
-            else Ui.openDeck("COMMANDS", "yay")
-        }
+        onClicked: e => e.button === Qt.RightButton ? UpdatesService.refresh() : root.openDeck()
     }
 }
