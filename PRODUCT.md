@@ -26,7 +26,7 @@ One parametric geometry engine renders every look from the same modules: the sam
 
 ## Core User Journeys
 1. **Ambient Monitoring & Workspace Flow (`DynamicBar` + `BarRulerOverlay`):** Switch workspaces, inspect active status (`NET // OK`, audio, clock, notifications), and toggle density tiers live.
-2. **Quick Hardware & Media Control (`TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`):** Control MPRIS playback, 32-band `cava` spectrum, PipeWire per-app streams, Wi-Fi/BT/VPN, and display brightness from compact anchored drawers (`≤ 430px`).
+2. **Quick Hardware & Media Control (`BentoControlCenter`, `ConnectionsDrawer`, `MixerDrawer`):** Control MPRIS playback, 32-band `cava` spectrum, PipeWire per-app streams, Wi-Fi/BT/VPN, and display brightness from compact anchored panels (`≤ 430px`).
 3. **Live Parametric Styling (`RuntimeCustomizer` + `LiveBarEditor`):** Drag/reorder bar modules, override per-module geometry/fill/border, tune Hyprland gaps/blur/rounding, and preview safely with a 10-second automatic rollback guard.
 4. **Fail-Safe Session Lock & Capture (`lock/shell.qml` + `CaptureToast`):** Lock Wayland sessions with an isolated, zero-dependency lockscreen (`hyprlock` watchdog fallback) and annotate/copy screenshots via `grim` + `slurp` + `satty`.
 5. **Agent Supervision (`HerdrModule` + `HerdrDrawer`):** See at a glance how many agents are working and which one is waiting on you and for how long; open the drawer to read its latest output and jump straight to its pane in Herdr.

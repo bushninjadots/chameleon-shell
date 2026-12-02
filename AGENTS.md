@@ -163,7 +163,7 @@ until its Go quota resets). Talk with `hc send <terminal> "..."`; record decisio
 - `CHAM-5` `components/AdaptiveContainer.qml` (per-corner radius/chamfer, N notches, clamping, merge) + `ParametricSlider.qml`
 - `CHAM-6` `modules/DynamicBar.qml`, `shell.qml`, then `LiveBarEditor.qml` + inspector
 
-Later (unassigned): TacticalIsland, WindowFocusOverlay, RuntimeCustomizer, NotificationService, safety auto-revert.
+Later (unassigned): WindowFocusOverlay, RuntimeCustomizer, NotificationService, safety auto-revert. (`TacticalIsland` retired 2026-12-02; its media/spectrum controls live in `BentoControlCenter`.)
 
 ## Rules for every agent
 - QML only for UI; shell out through Quickshell `Process` for system tools. No placeholder data in finished modules.

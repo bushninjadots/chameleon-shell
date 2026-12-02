@@ -8,7 +8,8 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 ## Features
 
 - **Live parametric bar** (`islands`, `frameless`, `pill`, `notch`, `full`) with configurable corner radii, chamfer cuts, multi-notch tabs, and per-module style overrides.
-- **Media & Telemetry drawer** (`TacticalIsland`): MPRIS playback, 16-bin `cava` audio spectrum, PipeWire volume & display brightness sliders, Wi-Fi/BT/DND/Cockpit toggles, and live TX/RX, CPU temp, and battery readouts.
+- **Bento control centre** (`BentoControlCenter`, Super+N): draggable card bay with home, Wi-Fi, Bluetooth, audio/sink, VPN, agenda, media (MPRIS transport, seek, lyrics), power and mic meters; keyboard-navigable, layout editable in place, with a 140ms open/close that reverses mid-flight.
+- **Safe library** (`library`): scans a local EPUB/FB2 folder into a cached cover index and searches public-domain catalogues (Gutendex, Standard Ebooks, Open Library, Internet Archive), with legal Libby/Hoopla/CloudLibrary borrow and store links only.
 - **Live Customizer** (`SYS.CFG`) & **Live Bar Editor**: real-time theme/HSL shifts, geometry morphing, Hyprland gaps/rounding, and drag/module inspection with 10s safety auto-revert.
 - **Looks**: fills `solid · glass · gradient · tinted · none`, borders `hairline · double-bevel · brackets · accent · glow · dashed · none`, corners `square · soft · pill · chamfer · filleted`, optional real Hyprland blur.
 - **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate on the focused window, optional hairline frames with corner ticks on every other window.
@@ -17,7 +18,7 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **Wallpaper switcher** (`WallpaperSwitcher` + `WallpaperService`, Super+W): bottom slanted filmstrip over `~/Pictures/Wallpapers` — mouse wheel / touchpad or `h`/`l`, `⏎` apply, sort **NAME · NEWEST · COLOR** (`1`/`2`/`3`; colour = dominant hue from a cached background index, `tools/wall-index.sh`), **RANDOM** (`r` jump, `Shift+R` apply), 5-colour swatch ticks, vernier scrub ruler; applies with `awww` and a preset-aware `matugen` scheme.
 - **Hyprland persistence**: SYS.CFG → Hyprland writes `~/.config/hypr/chameleon-runtime.lua` (load it last from `hyprland.lua` with `pcall(dofile, …)`).
 - **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; its vernier telemetry scale informs the bar ruler. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
-- **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → LOOK → Visualiser) drives the bar module and the clock drawer. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
+- **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → LOOK → Visualiser) drives the bar module and the clock island popup. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
 - **9 presets**: Minimal Islands, Whisper Minimal, Rounded Islands, Glass Pills, Cyber Cockpit, Tactical Cockpit, Brutalist, Dense Max, Monochrome Wireframe.
 
 ## Requirements
@@ -74,8 +75,8 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 
 - `shell.qml` — Entry point and IPC handlers
 - `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`)
-- `modules/` — `DynamicBar`, `TacticalIsland`, `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `Launcher`, `NotificationsDrawer`
-  - sub-folders hold each host's parts: `bar/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`
+- `modules/` — `DynamicBar`, `BentoControlCenter` (with `bento/` cards and views), `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `Launcher`, `NotificationsDrawer`, `library/`
+  - sub-folders hold each host's parts: `bar/`, `bento/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`, `library/`
 - `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
 - `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts

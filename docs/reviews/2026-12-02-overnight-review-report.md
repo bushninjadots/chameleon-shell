@@ -293,6 +293,23 @@ Held:
 - t54 closed and moved to `chameleon-9jb` + Bento `glassChassis`; t4y resets
   07:10; t4z Dec 5.
 
+## Checkpoint 05:10 CET — TacticalIsland retired, stray artifacts removed
+
+- `71008f7` / merge `c5d8351` — `chameleon-9jb`: deleted `modules/TacticalIsland.qml`,
+  the `drawer()` IPC and all `drawerOpen`/`drawerHost`/`drawerOpener`/`loadDrawer`
+  plumbing from `DynamicBar`, `SideRailBar`, `CornerDock` and the clock/notification
+  modules; removed unused `BentoControlCenter.glassChassis`. Side rails, popupSwap
+  and Bento lifecycle untouched. `shell.qml` 197/200, `DynamicBar` 672/720.
+- 14 node suites + smoke syntax green, audit-sweep 17/17, no leftover code refs.
+- `7a2fc61` / `31ca518` — removed two agent patch artifacts (`chameleon-9jb.patch`,
+  `chameleon-d1s.patch`) that the merge commits had swept in.
+- External config: `~/.config/hypr/hyprland.lua:574` (Super+N) still called the
+  deleted `chameleon drawer`; repointed to `chameleon bento home`, backup kept,
+  `luac -p` clean, `hyprctl reload` done, Bento IPC smoke-tested open+close.
+- Docs corrected: README feature/structure lists, `PRODUCT.md` journey 2 and the
+  `AGENTS.md` "later" line no longer describe a retired drawer.
+- t4y resets 07:10 (`kmv` + PAM queued); t4z Dec 5.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
