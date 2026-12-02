@@ -117,6 +117,16 @@ Held:
   2+; main is frozen for it. GeoBridge and BentoHome product decisions pending.
 - Live keystroke walk remains `chameleon-mrt` (no wtype / restart blocked).
 
+## Checkpoint 02:35 CET — dead-code cluster 2 merged
+
+- `96aff21` — stored `bars.*.unused` lists removed; load migration deletes them,
+  LiveBarEditor/BarDecalsTab already derive them. `state-check` now 46/46.
+- `chameleon-frames-fixes.md` marked historical; dead-code report extended.
+- Core checks on main: state/frames/bar-presets/qml-comment pass,
+  `git diff --check` clean.
+- t4y stays in `chameleon-deadcode` for per-file unused properties/functions;
+  main frozen for it.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
