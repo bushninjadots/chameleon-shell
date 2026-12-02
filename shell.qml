@@ -16,6 +16,7 @@ import qs.services
 import qs.modules
 import qs.modules.deck
 import qs.modules.lens
+import qs.modules.library
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
@@ -81,6 +82,7 @@ ShellRoot {
     PowerMenu {}
     PrivacyPanel {}
     SetupsPanel {}
+    LibraryPanel {}
     CaptureToast { id: captureToast }
     LensOverlay {}
     Osd { id: osdWin }
@@ -178,6 +180,8 @@ ShellRoot {
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
+        function library(): void { Ui.openLibrary("") }
+        function librarySearch(query: string): void { Ui.openLibrary(query) }
         // open/close the media & telemetry drawer on the focused screen
         function drawer(): void { const b = shell.focusedBar(); if (b) b.drawerOpen = !b.drawerOpen }
         // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view

@@ -36,7 +36,7 @@ Item {
     property var currentHost: null
     property var lastPointer: null
 
-    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage })
+    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, library: libraryPage })
     readonly property Item page: pageMap[shownName] || null
     readonly property bool cockpit: bar ? ((ShellState.bar(bar.barId).shape || "") === "notch") : false
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
@@ -276,6 +276,7 @@ Item {
                 BarPopoutPage { id: volumePage; name: "volume"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: volumeComp }
                 BarPopoutPage { id: netPage; name: "net"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: netComp }
                 BarPopoutPage { id: playerPage; name: "player"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: playerComp }
+                BarPopoutPage { id: libraryPage; name: "library"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: libraryComp }
             }
         }
     }
@@ -287,4 +288,5 @@ Item {
         id: playerComp
         PlayerBody { popouts: root; active: playerPage.here; cockpit: root.cockpit; moduleKey: root.currentItem ? root.currentItem.moduleKey : "" }
     }
+    Component { id: libraryComp; LibraryBody { popouts: root; active: libraryPage.here; cockpit: root.cockpit } }
 }
