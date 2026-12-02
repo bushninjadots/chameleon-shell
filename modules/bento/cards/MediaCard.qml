@@ -14,6 +14,7 @@ ColumnLayout {
     readonly property var player: MprisService.activePlayer
     readonly property bool loaded: MprisService.hasPlayer
     readonly property bool playing: MprisService.playing
+    readonly property bool busy: seek.scrubbing
     readonly property bool shuffleSupported: !!(player?.canControl && player?.shuffleSupported)
     readonly property bool repeatSupported: !!(player?.canControl && player?.loopSupported)
     readonly property string trackKey: JSON.stringify([

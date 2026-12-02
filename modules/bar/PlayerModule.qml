@@ -34,7 +34,7 @@ Module {
     Component.onCompleted: root.syncLyrics()
     Component.onDestruction: if (root._lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
 
-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/PlayerPopup.qml") }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "player"; popup: Qt.resolvedUrl("../island/PlayerPopup.qml") }
 
     BarWell {
         id: well

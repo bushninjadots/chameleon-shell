@@ -23,7 +23,7 @@ PopupWindow {
     readonly property bool twoCol: pop.slabSize.twoCol
     readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: Math.min(520, Math.max(110,
-        (pop.bar.screen?.height ?? 1080) - pop.bar.height - pop.topPad - pop.gap - 12))
+        (pop.bar.screen?.height ?? 1080) - (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.height) - pop.topPad - pop.gap - 12))
     readonly property bool inTabs: (pop.bar.frameMode || "") === "tabs"
     // the centre-notch slab is the cockpit (notch bar) special case; tabs and every other bar morph out of the opener
     readonly property bool centerAnchored: !pop.opensUp && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
@@ -104,7 +104,7 @@ PopupWindow {
             ? Math.round((pop.bar.width - pop.panelW) / 2)
             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
         rect.y: pop.morph ? Math.round(pop.opensUp ? pop.host.T - pop.implicitHeight + pop.topPad : pop.host.T - pop.topPad)
-              : pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
+              : pop.opensUp ? -pop.implicitHeight + 2 : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2)
     }
 
     function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }

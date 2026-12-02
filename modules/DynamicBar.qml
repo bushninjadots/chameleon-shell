@@ -12,6 +12,7 @@ import "./bar/NotchFit.js" as NotchFit
 import "./bar/ModuleCatalog.js" as Catalog
 import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
+import qs.modules.island
 
 // DynamicBar — dual-edge parametric bar ("top" or "bottom") in any topology:
 //   top:    islands | frameless | pill | notch | full  (+ floating / flush / center-flush + per-module split)
@@ -266,7 +267,7 @@ PanelWindow {
         const hadBento = bentoView !== ""
         const hadKeys = keyMode
         if (drawerOpen) drawerKeyboardOpened = hadKeys
-        if (drawerOpen) { bentoView = ""; Ui.islandPopup = ""; Ui.barKeys = "" }
+        if (drawerOpen) { bentoView = ""; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }
         if (drawerOpen && (hadBento || hadKeys)) popupSwap.restart()
         else if (drawerOpen) win.loadDrawer()
         else drawer.source = ""
@@ -287,6 +288,7 @@ PanelWindow {
     property var drawerOpener: null                         // the clock module (keyboard / IPC opens grow out of it too)
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
+    readonly property alias popouts: barPopouts
     function syncBentoHost() {
         if (!bentoOpener || !bentoOpener.hostInfo) return
         bentoHost = bentoOpener.hostInfo()
@@ -303,7 +305,7 @@ PanelWindow {
         const hadDrawer = drawerOpen
         const hadKeys = keyMode
         if (bentoView && !bentoLoader.item) bentoKeyboardOpened = hadKeys
-        if (bentoView) { drawerOpen = false; Ui.islandPopup = ""; Ui.barKeys = "" }   // one popup per bar; the popup takes the keys
+        if (bentoView) { drawerOpen = false; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
         // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
         // and Hyprland then clears ours too (the panel would close the instant it opened)
         if (bentoView && !bentoLoader.item) { if (hadDrawer || hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
@@ -321,7 +323,9 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
+    readonly property real barSurfaceH: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
+    readonly property real popoutStageH: (!isRuler && !Ui.editMode) ? Math.min(560, Math.max(360, (screen ? screen.height : 1080) - barSurfaceH - 24)) : 0
+    implicitHeight: barSurfaceH + popoutStageH
     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
     color: "transparent"
@@ -331,7 +335,7 @@ PanelWindow {
     readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === outputName + (isBottom ? "/bottom" : "")
     property bool keyboardGrabArmed: false
     property var keyboardShelfOwner: null
-    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     onKeyModeChanged: {
         keyboardGrabArmed = false
         if (keyMode) {
@@ -346,8 +350,8 @@ PanelWindow {
     }
     HyprlandFocusGrab {
         windows: [win]
-        active: win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner
-        onCleared: if (win.keyMode) Ui.barKeys = ""
+        active: (win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner) || barPopouts.pinned
+        onCleared: { if (win.keyMode) Ui.barKeys = ""; if (barPopouts.pinned) barPopouts.close() }
     }
     function focusFirstModule() { const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason) }
     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
@@ -388,7 +392,7 @@ PanelWindow {
     onNotchListChanged: Qt.callLater(syncRectReport)
     Connections {
         target: Ui
-        function onEditModeChanged() { Qt.callLater(win.syncRectReport) }
+        function onEditModeChanged() { if (Ui.editMode) barPopouts.close(); Qt.callLater(win.syncRectReport) }
     }
     Connections {
         target: ShellState
@@ -403,6 +407,7 @@ PanelWindow {
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
+        Region { item: !win.isRuler && barPopouts.reveal > 0 ? barPopouts.hitbox : null }
     }
     mask: Ui.editMode ? null : normalMask
 
@@ -429,6 +434,19 @@ PanelWindow {
             if (ch.isModuleSlot === true) out.push(ch)
             else collectSlots(ch, out)
         }
+    }
+    function anySlotAt(px, py) {
+        for (const n of ["left", "center", "right"]) {
+            const list = []
+            collectSlots(sectionItem(n), list)
+            for (let i = 0; i < list.length; i++) {
+                const ch = list[i]
+                if (!ch.visible || ch.width <= 0.5) continue
+                const p = ch.mapToItem(null, 0, 0)
+                if (px >= p.x - 2 && px <= p.x + ch.width + 2 && py >= p.y - 2 && py <= p.y + ch.height + 2) return true
+            }
+        }
+        return false
     }
     function sectionAt(sceneX) {
         let best = "right", bestD = 1e9
@@ -471,6 +489,13 @@ PanelWindow {
 
     component ModuleSlot: BarModuleSlot { barWin: win }
 
+    HoverHandler {
+        id: popoutHover
+        enabled: !win.isRuler && !Ui.editMode
+        onPointChanged: barPopouts.trackPointer(hovered, point.position)
+        onHoveredChanged: barPopouts.trackPointer(hovered, point.position)
+    }
+    BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
     BarRulerOverlay { id: rulerBar; barWin: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────

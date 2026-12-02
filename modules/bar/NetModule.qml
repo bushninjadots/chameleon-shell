@@ -23,7 +23,7 @@ Module {
     Keys.onReturnPressed: root.openPanel()
 
     function openPanel() { popupHost.toggle() }
-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/NetPopup.qml") }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "net"; popup: Qt.resolvedUrl("../island/NetPopup.qml") }
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : (b / 1024).toFixed(0) + "K" }
 
     NetDemand { rates: root.full }

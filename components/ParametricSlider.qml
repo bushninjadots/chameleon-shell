@@ -23,6 +23,7 @@ Item {
     property bool resettable: false
     property string settingFile: ""
     property string settingPath: ""
+    readonly property bool dragging: sliderPointer.pressed
     readonly property bool showReset: resettable && settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
     readonly property bool inlineHeader: settingsRow && showHeader && width >= 230
     signal moved(real value)

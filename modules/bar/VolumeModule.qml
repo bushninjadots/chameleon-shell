@@ -19,7 +19,7 @@ Module {
     Keys.onReturnPressed: root.openPanel()
 
     function openPanel() { popupHost.toggle() }
-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/VolumePopup.qml") }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "volume"; popup: Qt.resolvedUrl("../island/VolumePopup.qml") }
 
     BarWell {
         id: well

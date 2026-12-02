@@ -25,7 +25,7 @@ Module {
     Keys.onSpacePressed: toggleDrawer()
     Keys.onReturnPressed: toggleDrawer()
     function toggleDrawer() { popupHost.toggle() }
-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/TimePopup.qml") }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "time"; popup: Qt.resolvedUrl("../island/TimePopup.qml") }
     Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.drawerOpener !== undefined && !root.bar.drawerOpener) root.bar.drawerOpener = root })   // IPC drawer() still grows out of the clock
 
     SystemClock { id: clock; precision: root.format.indexOf("s") >= 0 ? SystemClock.Seconds : SystemClock.Minutes }
