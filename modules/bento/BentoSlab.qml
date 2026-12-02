@@ -31,6 +31,8 @@ AdaptiveContainer {
     corners: root.panel.centerAnchored && root.panel.cockpit ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
     prismRim: root.panel.bar.prismRimOn
     prismBevel: root.panel.bar.prismRimOn
+    glassRefract: root.panel.bar.prismRimOn && fillMode === "glass"
+    refractScreen: root.panel.bar.screen
     prismGlint: root.panel.glintValue
     prismWindowOrigin: root.panel.prismOrigin
     focus: true
