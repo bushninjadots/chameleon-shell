@@ -203,6 +203,19 @@ Held:
   V7 `ConnWifiList` recreates every row per scan (~900 objects/18s) — keyed model.
 - t4y continues V7 then V6; V2 left for the design owner.
 
+## Checkpoint 03:25 CET — WS3 round 2 merged
+
+- `34a87b2` / merge `85e9bc5` — V7: Wi-Fi rows are a keyed ListModel edited in
+  place via `NetListSync`; 219 → 115 row creations with 0 per rescan over 40s;
+  screenshots identical; `netlist-sync-check` 5/5 incl. 500-case fuzz.
+- V6: `Theme.animMs` returns 0 until theme.json is applied and the first Matugen
+  read lands; reduced-motion residual animation 2,266ms → 17ms, residual frames
+  were startup colour/workspace defaults, not popouts. Side effect: load-time
+  colour jump is instant for everyone.
+- Full suite + audit-sweep 17/17 green. V2 (`textSecondary` on white glass) remains
+  a design call; V4 remains measured-by-design.
+- t4y starts WS4 motion audit in `chameleon-motion`.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
