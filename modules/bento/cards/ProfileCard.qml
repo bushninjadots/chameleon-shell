@@ -23,7 +23,7 @@ Item {
     property real spanDx: 0
     readonly property real avatarPx: root.dragAvatar >= 0 ? root.dragAvatar : root.metrics.avatarPx
     readonly property real bannerPx: Math.max(root.dragBanner >= 0 ? root.dragBanner : root.metrics.bannerPx, root.avatarPx + 34)
-    readonly property string spanPreview: widthGrip.dragging ? LayoutMath.spanAfterDrag(ControlCenterService.profile.span, root.spanDx) : ""
+    readonly property string spanPreview: editUiLoader.item && editUiLoader.item.widthDragging ? LayoutMath.spanAfterDrag(ControlCenterService.profile.span, root.spanDx) : ""
     readonly property string bannerUrl: ControlCenterService.syncBannerWithWallpaper
         ? (ControlCenterService.toFileUrl(WallpaperService.current) || ControlCenterService.effectiveBannerUrl)
         : ControlCenterService.effectiveBannerUrl
@@ -33,12 +33,14 @@ Item {
     readonly property bool showFetch: root.metrics.fetch
     readonly property bool fetchSide: root.width >= 480
     readonly property real fetchW: root.fetchSide ? Math.min(470, Math.round(root.width * 0.58)) : root.width - 16
+    readonly property real fetchH: fetchLoader.visible && fetchLoader.item ? fetchLoader.item.implicitHeight : 0
     readonly property real bannerH: !root.showFetch ? root.bannerPx
-        : root.fetchSide ? Math.max(root.bannerPx, fetch.implicitHeight + 16)
-        : Math.max(root.bannerPx, fetch.implicitHeight + root.avatarPx + 30)
+        : root.fetchSide ? Math.max(root.bannerPx, root.fetchH + 16)
+        : Math.max(root.bannerPx, root.fetchH + root.avatarPx + 30)
     readonly property bool showTools: hover.hovered || root.panel.editLayout || avatarBtn.activeFocus || bannerBtn.activeFocus || syncBtn.activeFocus
+    readonly property real tunerH: editUiLoader.visible && editUiLoader.item ? editUiLoader.item.tunerH : 0
 
-    implicitHeight: frame.height + (tuner.visible ? tuner.implicitHeight + 6 : 0) + (pickerFault.visible ? pickerFault.implicitHeight + 5 : 0)
+    implicitHeight: frame.height + (tunerH > 0 ? tunerH + 6 : 0) + (pickerFault.visible ? pickerFault.implicitHeight + 5 : 0)
 
     Rectangle {
         id: frame
@@ -78,13 +80,16 @@ Item {
             }
         }
 
-        ProfileFetch {
-            id: fetch
-            visible: root.showFetch
-            compact: !root.fetchSide
-            showLogo: root.fetchSide && root.width >= 640
+        Loader {
+            id: fetchLoader
+            active: root.showFetch
+            visible: active
             width: root.fetchW
             anchors { top: parent.top; right: parent.right; margins: 8 }
+            sourceComponent: ProfileFetch {
+                compact: !root.fetchSide
+                showLogo: root.fetchSide && root.width >= 640
+            }
         }
 
         RowLayout {
@@ -183,88 +188,74 @@ Item {
         }
     }
 
-    // ── EDIT LAYOUT grips ──
-    ProfileGrip {
-        id: bannerGrip
-        visible: root.panel.editLayout
-        label: qsTr("Banner height, %1 pixels").arg(Math.round(root.bannerPx))
-        x: (frame.width - width) / 2
-        y: frame.height - height / 2
-        z: 5
-        property real start: 0
-        onMoved: (dx, dy) => { if (root.dragBanner < 0) start = root.bannerPx; root.dragBanner = LayoutMath.clampProfile("banner", start + dy) }
-        onReleased: { if (root.dragBanner >= 0) ControlCenterService.setProfile("bannerPx", root.dragBanner); root.dragBanner = -1 }
-        onStepped: (dx, dy) => ControlCenterService.setProfile("bannerPx", root.metrics.bannerPx + dy * 8)
-    }
-    ProfileGrip {
-        id: avatarGrip
-        visible: root.panel.editLayout
-        label: qsTr("Avatar size, %1 pixels").arg(Math.round(root.avatarPx))
-        cursor: Qt.SizeBDiagCursor
-        width: 14; height: 14
-        // the avatar's top-right corner: the avatar row sits 8px in from the banner's bottom-left
-        x: 8 + root.avatarPx - width / 2
-        y: frame.height - 8 - root.avatarPx - height / 2
-        z: 5
-        property real start: 0
-        onMoved: (dx, dy) => { if (root.dragAvatar < 0) start = root.avatarPx; root.dragAvatar = LayoutMath.clampProfile("avatar", start + (dx - dy) / 2) }
-        onReleased: { if (root.dragAvatar >= 0) ControlCenterService.setProfile("avatarPx", root.dragAvatar); root.dragAvatar = -1 }
-        onStepped: (dx, dy) => ControlCenterService.setProfile("avatarPx", root.metrics.avatarPx + (dx - dy) * 4)
-    }
-    ProfileGrip {
-        id: widthGrip
-        visible: root.panel.editLayout
-        horizontal: true
-        cursor: Qt.SizeHorCursor
-        label: ControlCenterService.profile.span === "wide" ? qsTr("Banner width: full. Left arrow for card width") : qsTr("Banner width: card. Right arrow for full width")
-        x: frame.width - width / 2
-        y: (frame.height - height) / 2
-        z: 5
-        onMoved: (dx, dy) => root.spanDx = dx
-        onReleased: (dx, dy) => {
-            const next = LayoutMath.spanAfterDrag(ControlCenterService.profile.span, dx)
-            root.spanDx = 0
-            if (next !== ControlCenterService.profile.span) { ControlCenterService.setProfile("span", next); root.panel.changed() }
-        }
-        onStepped: (dx, dy) => {
-            const next = dx > 0 ? "wide" : dx < 0 ? "card" : ControlCenterService.profile.span
-            if (next !== ControlCenterService.profile.span) { ControlCenterService.setProfile("span", next); root.panel.changed() }
-        }
-    }
-
-    // EDIT LAYOUT: what is not a drag (fastfetch on/off, size reset)
-    Flow {
-        id: tuner
-        visible: root.panel.editLayout
-        anchors.top: frame.bottom
-        anchors.topMargin: 6
+    // ── EDIT LAYOUT grips & tuner (lazy-created only while editLayout is active) ──
+    Loader {
+        id: editUiLoader
+        active: root.panel.editLayout
+        visible: active
         width: parent.width
-        spacing: 4
+        sourceComponent: Item {
+            readonly property bool widthDragging: widthGrip.dragging
+            readonly property real tunerH: tuner.implicitHeight
+            width: root.width
 
-        BentoLabel { text: qsTr("DRAG THE GRIPS TO RESIZE"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
-        Item { width: 6; height: 18 }
-        ProfileChip {
-            text: qsTr("FETCH")
-            on: ControlCenterService.profile.fetch
-            label: qsTr("Show system info in the banner")
-            onActivated: ControlCenterService.setProfile("fetch", !ControlCenterService.profile.fetch)
-        }
-        ProfileChip {
-            text: qsTr("RESET SIZE")
-            label: qsTr("Reset avatar and banner size")
-            onActivated: {
-                ControlCenterService.setProfile("avatarPx", LayoutMath.PROFILE_DEFAULT.avatarPx)
-                ControlCenterService.setProfile("bannerPx", LayoutMath.PROFILE_DEFAULT.bannerPx)
-                ControlCenterService.setProfile("span", "card")
-                root.panel.changed()
+            ProfileGrip {
+                label: qsTr("Banner height, %1 pixels").arg(Math.round(root.bannerPx))
+                x: (frame.width - width) / 2; y: frame.height - height / 2; z: 5
+                property real start: 0
+                onMoved: (dx, dy) => { if (root.dragBanner < 0) start = root.bannerPx; root.dragBanner = LayoutMath.clampProfile("banner", start + dy) }
+                onReleased: { if (root.dragBanner >= 0) ControlCenterService.setProfile("bannerPx", root.dragBanner); root.dragBanner = -1 }
+                onStepped: (dx, dy) => ControlCenterService.setProfile("bannerPx", root.metrics.bannerPx + dy * 8)
+            }
+            ProfileGrip {
+                cursor: Qt.SizeBDiagCursor; width: 14; height: 14
+                label: qsTr("Avatar size, %1 pixels").arg(Math.round(root.avatarPx))
+                x: 8 + root.avatarPx - width / 2; y: frame.height - 8 - root.avatarPx - height / 2; z: 5
+                property real start: 0
+                onMoved: (dx, dy) => { if (root.dragAvatar < 0) start = root.avatarPx; root.dragAvatar = LayoutMath.clampProfile("avatar", start + (dx - dy) / 2) }
+                onReleased: { if (root.dragAvatar >= 0) ControlCenterService.setProfile("avatarPx", root.dragAvatar); root.dragAvatar = -1 }
+                onStepped: (dx, dy) => ControlCenterService.setProfile("avatarPx", root.metrics.avatarPx + (dx - dy) * 4)
+            }
+            ProfileGrip {
+                id: widthGrip
+                horizontal: true; cursor: Qt.SizeHorCursor
+                label: ControlCenterService.profile.span === "wide" ? qsTr("Banner width: full. Left arrow for card width") : qsTr("Banner width: card. Right arrow for full width")
+                x: frame.width - width / 2; y: (frame.height - height) / 2; z: 5
+                onMoved: (dx, dy) => root.spanDx = dx
+                onReleased: (dx, dy) => {
+                    const next = LayoutMath.spanAfterDrag(ControlCenterService.profile.span, dx)
+                    root.spanDx = 0
+                    if (next !== ControlCenterService.profile.span) { ControlCenterService.setProfile("span", next); root.panel.changed() }
+                }
+                onStepped: (dx, dy) => {
+                    const next = dx > 0 ? "wide" : dx < 0 ? "card" : ControlCenterService.profile.span
+                    if (next !== ControlCenterService.profile.span) { ControlCenterService.setProfile("span", next); root.panel.changed() }
+                }
+            }
+            Flow {
+                id: tuner
+                y: frame.height + 6
+                width: parent.width; spacing: 4
+                BentoLabel { text: qsTr("DRAG THE GRIPS TO RESIZE"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
+                Item { width: 6; height: 18 }
+                ProfileChip { text: qsTr("FETCH"); on: ControlCenterService.profile.fetch; label: qsTr("Show system info in the banner"); onActivated: ControlCenterService.setProfile("fetch", !ControlCenterService.profile.fetch) }
+                ProfileChip {
+                    text: qsTr("RESET SIZE"); label: qsTr("Reset avatar and banner size")
+                    onActivated: {
+                        ControlCenterService.setProfile("avatarPx", LayoutMath.PROFILE_DEFAULT.avatarPx)
+                        ControlCenterService.setProfile("bannerPx", LayoutMath.PROFILE_DEFAULT.bannerPx)
+                        ControlCenterService.setProfile("span", "card")
+                        root.panel.changed()
+                    }
+                }
             }
         }
     }
 
     BentoFault {
         id: pickerFault
-        anchors.top: tuner.visible ? tuner.bottom : frame.bottom
-        anchors.topMargin: 5
+        anchors.top: frame.bottom
+        anchors.topMargin: root.tunerH > 0 ? root.tunerH + 11 : 5
         width: parent.width
         message: ControlCenterService.pickError
     }

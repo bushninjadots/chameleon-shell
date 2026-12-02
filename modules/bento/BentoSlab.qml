@@ -207,13 +207,14 @@ AdaptiveContainer {
             color: Theme.textSecondary
         }
 
-        // profile set to FULL WIDTH: one banner across the whole slab, above the bays
-        ProfileCard {
+        // profile set to FULL WIDTH: one banner across the whole slab, above the bays (lazy-loaded only when wide)
+        Loader {
             id: wideProfileCard
-            visible: ControlCenterService.wideProfile && !root.focusedMedia
-            panel: root.panel
-            wide: true
+            active: ControlCenterService.wideProfile && !root.focusedMedia
+            visible: active
             Layout.fillWidth: true
+            Layout.preferredHeight: active && item ? item.implicitHeight : 0
+            sourceComponent: Component { ProfileCard { panel: root.panel; wide: true } }
         }
 
         Flickable {
@@ -221,7 +222,7 @@ AdaptiveContainer {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(baysGrid.implicitHeight, Math.max(60,
                 root.panel.maxH - (root.panel.editLayout ? 90 : 64)
-                    - (wideProfileCard.visible ? wideProfileCard.implicitHeight + col.spacing : 0)
+                    - (wideProfileCard.visible && wideProfileCard.item ? wideProfileCard.item.implicitHeight + col.spacing : 0)
                     - (hiddenCards.visible ? hiddenCards.implicitHeight + col.spacing : 0)))
             contentHeight: baysGrid.implicitHeight
             clip: true

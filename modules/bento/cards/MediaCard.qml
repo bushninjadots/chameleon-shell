@@ -194,32 +194,38 @@ ColumnLayout {
         }
     }
 
-    Controls.ComboBox {
-        id: playerChooser
-        visible: MprisService.players.length > 1
+    Loader {
+        active: MprisService.players.length > 1
+        visible: active
         Layout.fillWidth: true
         Layout.minimumWidth: 0
-        Layout.preferredHeight: 26
-        model: [qsTr("Automatic")].concat(MprisService.players.map(player => root.playerName(player)))
-        currentIndex: MprisService.players.findIndex(player => player.dbusName === MprisService.selectedPlayer) + 1
-        displayText: currentIndex > 0 ? currentText : qsTr("Auto · %1").arg(root.playerName(root.player))
-        Accessible.name: qsTr("Playback source")
-        font.family: Theme.font
-        font.pixelSize: Theme.sizeMd
-        palette.base: Theme.surface
-        palette.button: Theme.surface
-        palette.buttonText: Theme.text
-        palette.text: Theme.text
-        palette.highlight: Theme.elevated
-        palette.highlightedText: Theme.text
-        onActivated: index => MprisService.select(index > 0 ? MprisService.players[index - 1] : null)
+        Layout.preferredHeight: active ? 26 : 0
+        sourceComponent: Controls.ComboBox {
+            model: [qsTr("Automatic")].concat(MprisService.players.map(player => root.playerName(player)))
+            currentIndex: MprisService.players.findIndex(player => player.dbusName === MprisService.selectedPlayer) + 1
+            displayText: currentIndex > 0 ? currentText : qsTr("Auto · %1").arg(root.playerName(root.player))
+            Accessible.name: qsTr("Playback source")
+            font.family: Theme.font
+            font.pixelSize: Theme.sizeMd
+            palette.base: Theme.surface
+            palette.button: Theme.surface
+            palette.buttonText: Theme.text
+            palette.text: Theme.text
+            palette.highlight: Theme.elevated
+            palette.highlightedText: Theme.text
+            onActivated: index => MprisService.select(index > 0 ? MprisService.players[index - 1] : null)
+        }
     }
 
-    SpectrumVis {
-        implicitHeight: 22
-        visible: root.playing
-        wanted: root.visible && root.enabled && root.panel.visible && root.playing
+    Loader {
+        active: root.playing
+        visible: active
         Layout.fillWidth: true
+        Layout.preferredHeight: active ? 22 : 0
+        sourceComponent: SpectrumVis {
+            implicitHeight: 22
+            wanted: root.visible && root.enabled && root.panel.visible && root.playing
+        }
     }
 
     // synced lyrics (LRCLIB) — here and in the player island's popup, which shows this card
@@ -233,8 +239,11 @@ ColumnLayout {
         selected: ControlCenterService.showLyrics
         onActivated: ControlCenterService.setShowLyrics(!ControlCenterService.showLyrics)
     }
-    BentoLyrics {
-        visible: root.loaded && ControlCenterService.showLyrics && root.panel.visible
+    Loader {
+        active: root.loaded && ControlCenterService.showLyrics && root.panel.visible
+        visible: active
         Layout.fillWidth: true
+        Layout.preferredHeight: active && item ? item.implicitHeight : 0
+        sourceComponent: BentoLyrics {}
     }
 }

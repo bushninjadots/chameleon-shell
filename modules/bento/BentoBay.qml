@@ -28,15 +28,14 @@ Item {
     clip: true
 
     function focusDetail() {
-        drillFlick.contentY = 0
-        backAction.forceActiveFocus()
+        if (drillLoader.item) drillLoader.item.focusDetail()
     }
 
     function focusCard(cardId) {
         const slot = cardRep.itemAt(root.cards.indexOf(cardId))
         if (!slot) return false
         homeFlick.contentY = Math.max(0, Math.min(slot.y, homeFlick.contentHeight - homeFlick.height))
-        slot.editFocus.forceActiveFocus()
+        if (slot.editFocus) slot.editFocus.forceActiveFocus()
         return true
     }
 
@@ -85,8 +84,7 @@ Item {
     }
 
     function pageItem(name) {
-        if (!root.isDrillBay) return null
-        return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage, media: mediaPage })[name] || null
+        return root.isDrillBay && drillLoader.item ? drillLoader.item.pageItem(name) : null
     }
 
     Rectangle {
@@ -127,7 +125,7 @@ Item {
                         required property string modelData
                         required property int index
                         readonly property var cardItem: cardLoader.item
-                        readonly property alias editFocus: slotFocus
+                        readonly property var editFocus: editLoader.item ? editLoader.item.slotFocus : null
                         readonly property var meta: LayoutMath.CARD_META[slot.modelData] || ({ title: slot.modelData.toUpperCase() })
                         width: cardsCol.width
                         spacing: 5
@@ -145,73 +143,55 @@ Item {
                             color: Theme.hairline
                         }
 
-                        Rectangle {
-                            width: slot.width; height: 20; radius: 2
-                            visible: root.panel.editLayout
-                            color: slotFocus.activeFocus ? Theme.elevated : Theme.surface
-                            border.width: 1
-                            border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
+                        Loader {
+                            id: editLoader
+                            active: root.panel.editLayout
+                            visible: active
+                            width: slot.width
+                            height: active && item ? item.height : 0
+                            sourceComponent: Rectangle {
+                                readonly property alias slotFocus: slotFocus
+                                width: slot.width; height: 20; radius: 2
+                                color: slotFocus.activeFocus ? Theme.elevated : Theme.surface
+                                border.width: 1
+                                border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
 
-                            RowLayout {
-                                spacing: 6
-                                anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
-
-                                BentoLabel {
-                                    text: "::"
-                                    color: Theme.signal
-                                    font.pixelSize: Theme.sizeMd
-                                    MouseArea {
-                                        preventStealing: true
-                                        cursorShape: Qt.OpenHandCursor
-                                        anchors.fill: parent; anchors.margins: -4
-                                        onPressed: e => root.panel.beginDrag(slot.modelData, mapToItem(root.panel.boxItem, e.x, e.y))
-                                        onPositionChanged: e => root.panel.updateDrag(mapToItem(root.panel.boxItem, e.x, e.y))
-                                        onReleased: root.panel.endDrag()
-                                        onCanceled: root.panel.cancelDrag()
+                                RowLayout {
+                                    spacing: 6
+                                    anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                                    BentoLabel {
+                                        text: "::"; color: Theme.signal; font.pixelSize: Theme.sizeMd
+                                        MouseArea {
+                                            preventStealing: true; cursorShape: Qt.OpenHandCursor; anchors.fill: parent; anchors.margins: -4
+                                            onPressed: e => root.panel.beginDrag(slot.modelData, mapToItem(root.panel.boxItem, e.x, e.y))
+                                            onPositionChanged: e => root.panel.updateDrag(mapToItem(root.panel.boxItem, e.x, e.y))
+                                            onReleased: root.panel.endDrag()
+                                            onCanceled: root.panel.cancelDrag()
+                                        }
+                                    }
+                                    BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
+                                    BentoLabel {
+                                        text: "−"; font.pixelSize: Theme.sizeMd; color: hideHit.containsMouse ? Theme.warning : Theme.textSecondary
+                                        PanelAction { id: hideHit; hoverEnabled: true; label: qsTr("Hide %1").arg(slot.meta.title); cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -4; onActivated: { ControlCenterService.hideCard(slot.modelData); root.panel.changed() } }
                                     }
                                 }
-
-                                BentoLabel {
-                                    text: slot.meta.title
-                                    font.pixelSize: Theme.sizeXs
-                                    color: Theme.textSecondary
-                                    Layout.fillWidth: true
-                                }
-
-                                BentoLabel {
-                                    text: "−"
-                                    font.pixelSize: Theme.sizeMd
-                                    color: hideHit.containsMouse ? Theme.warning : Theme.textSecondary
-                                    PanelAction {
-                                        id: hideHit
-                                        hoverEnabled: true
-                                        label: qsTr("Hide %1").arg(slot.meta.title)
-                                        cursorShape: Qt.PointingHandCursor
-                                        anchors.fill: parent; anchors.margins: -4
-                                        onActivated: { ControlCenterService.hideCard(slot.modelData); root.panel.changed() }
-                                    }
-                                }
-                            }
-
-                            Item {
-                                id: slotFocus
-                                anchors.fill: parent
-                                activeFocusOnTab: root.panel.editLayout
-                                Accessible.role: Accessible.Pane
-                                Accessible.name: qsTr("Layout card %1, Alt+Arrows to move, Delete to hide").arg(slot.meta.title)
-                                Keys.onPressed: e => {
-                                    if (!root.panel.editLayout) return
-                                    if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) {
-                                        ControlCenterService.hideCard(slot.modelData)
-                                        root.panel.changed()
-                                        Qt.callLater(root.panel.boxItem.focusLayoutCard, "")
-                                        e.accepted = true
-                                    } else if (e.modifiers & Qt.AltModifier) {
-                                        if (e.key === Qt.Key_Up) { ControlCenterService.moveCardByDelta(slot.modelData, 0, -1); e.accepted = true }
-                                        else if (e.key === Qt.Key_Down) { ControlCenterService.moveCardByDelta(slot.modelData, 0, 1); e.accepted = true }
-                                        else if (e.key === Qt.Key_Left) { ControlCenterService.moveCardByDelta(slot.modelData, -1, 0); e.accepted = true }
-                                        else if (e.key === Qt.Key_Right) { ControlCenterService.moveCardByDelta(slot.modelData, 1, 0); e.accepted = true }
-                                        if (e.accepted) Qt.callLater(root.panel.boxItem.focusLayoutCard, slot.modelData)
+                                Item {
+                                    id: slotFocus
+                                    anchors.fill: parent
+                                    activeFocusOnTab: root.panel.editLayout
+                                    Accessible.role: Accessible.Pane
+                                    Accessible.name: qsTr("Layout card %1, Alt+Arrows to move, Delete to hide").arg(slot.meta.title)
+                                    Keys.onPressed: e => {
+                                        if (!root.panel.editLayout) return
+                                        if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) {
+                                            ControlCenterService.hideCard(slot.modelData); root.panel.changed(); Qt.callLater(root.panel.boxItem.focusLayoutCard, ""); e.accepted = true
+                                        } else if (e.modifiers & Qt.AltModifier) {
+                                            if (e.key === Qt.Key_Up) { ControlCenterService.moveCardByDelta(slot.modelData, 0, -1); e.accepted = true }
+                                            else if (e.key === Qt.Key_Down) { ControlCenterService.moveCardByDelta(slot.modelData, 0, 1); e.accepted = true }
+                                            else if (e.key === Qt.Key_Left) { ControlCenterService.moveCardByDelta(slot.modelData, -1, 0); e.accepted = true }
+                                            else if (e.key === Qt.Key_Right) { ControlCenterService.moveCardByDelta(slot.modelData, 1, 0); e.accepted = true }
+                                            if (e.accepted) Qt.callLater(root.panel.boxItem.focusLayoutCard, slot.modelData)
+                                        }
                                     }
                                 }
                             }
@@ -236,8 +216,12 @@ Item {
                                 x: parent.pad; y: parent.pad
                                 width: slot.width - parent.pad * 2
                                 readonly property url cardSrc: root.cardUrl(slot.modelData)
+                                property url _loadedSrc: ""
                                 function reloadCard() {
-                                    if (cardSrc && String(cardSrc).length > 0 && root.panel) setSource(cardSrc, { panel: root.panel })
+                                    if (!cardSrc || String(cardSrc).length === 0 || !root.panel) return
+                                    if (item && _loadedSrc === cardSrc) return
+                                    _loadedSrc = cardSrc
+                                    setSource(cardSrc, { panel: root.panel })
                                 }
                                 onCardSrcChanged: reloadCard()
                                 Component.onCompleted: reloadCard()
@@ -272,47 +256,51 @@ Item {
         }
     }
 
-    ColumnLayout {
-        id: drillWrap
-        visible: root.isDrillBay && (root.panel.view !== "home" || root.panel.sliding)
-        enabled: root.showingSubView
-        spacing: 6
+    Loader {
+        id: drillLoader
+        active: root.isDrillBay && (root.panel.view !== "home" || root.panel.sliding)
+        visible: active
         anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
-
-        RowLayout {
+        sourceComponent: ColumnLayout {
+            id: drillWrap
+            enabled: root.showingSubView
             spacing: 6
-            Layout.fillWidth: true
-            BentoLabel {
-                text: qsTr("‹ BACK")
-                font.pixelSize: Theme.sizeMd
-                Layout.preferredHeight: 24
-                verticalAlignment: Text.AlignVCenter
-                PanelAction { id: backAction; anchors.fill: parent; label: qsTr("Back to Control Centre"); cursorShape: Qt.PointingHandCursor; onActivated: root.panel.back() }
+            function focusDetail() { drillFlick.contentY = 0; backAction.forceActiveFocus() }
+            function pageItem(name) {
+                return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage, media: mediaPage })[name] || null
             }
-            BentoLabel {
-                text: root.viewTitles[root.panel.view] || "DETAILS"
-                font.pixelSize: Theme.sizeMd
+
+            RowLayout {
+                spacing: 6
                 Layout.fillWidth: true
+                BentoLabel {
+                    text: qsTr("‹ BACK")
+                    font.pixelSize: Theme.sizeMd
+                    Layout.preferredHeight: 24
+                    verticalAlignment: Text.AlignVCenter
+                    PanelAction { id: backAction; anchors.fill: parent; label: qsTr("Back to Control Centre"); cursorShape: Qt.PointingHandCursor; onActivated: root.panel.back() }
+                }
+                BentoLabel { text: root.viewTitles[root.panel.view] || "DETAILS"; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
             }
-        }
 
-        Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
+            Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
 
-        Flickable {
-            id: drillFlick
-            contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage, mediaPage].map(page => page.visible ? page.implicitHeight : 0))
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: drillFlick.contentHeight > drillFlick.height }
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            Flickable {
+                id: drillFlick
+                contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage, mediaPage].map(page => page.visible ? page.implicitHeight : 0))
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: drillFlick.contentHeight > drillFlick.height }
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
-            BentoPage { id: wifiPage; panel: root.panel; name: "wifi"; face: root.views ? root.views.wifi : null }
-            BentoPage { id: btPage; panel: root.panel; name: "bt"; face: root.views ? root.views.bt : null }
-            BentoPage { id: audioPage; panel: root.panel; name: "audio"; face: root.views ? root.views.audio : null }
-            BentoPage { id: agendaPage; panel: root.panel; name: "agenda"; face: root.views ? root.views.agenda : null }
-            BentoPage { id: powerPage; panel: root.panel; name: "power"; face: root.views ? root.views.power : null }
-            BentoPage { id: mediaPage; panel: root.panel; name: "media"; face: root.views ? root.views.media : null }
+                BentoPage { id: wifiPage; panel: root.panel; name: "wifi"; face: root.views ? root.views.wifi : null }
+                BentoPage { id: btPage; panel: root.panel; name: "bt"; face: root.views ? root.views.bt : null }
+                BentoPage { id: audioPage; panel: root.panel; name: "audio"; face: root.views ? root.views.audio : null }
+                BentoPage { id: agendaPage; panel: root.panel; name: "agenda"; face: root.views ? root.views.agenda : null }
+                BentoPage { id: powerPage; panel: root.panel; name: "power"; face: root.views ? root.views.power : null }
+                BentoPage { id: mediaPage; panel: root.panel; name: "media"; face: root.views ? root.views.media : null }
+            }
         }
     }
 }
