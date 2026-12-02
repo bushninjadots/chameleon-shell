@@ -21,6 +21,9 @@ PanelWindow {
     // full-screen transparent layer; the chassis is what moves, so dragging never fights the compositor
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
+    readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" },
+                                     { v: "frames", t: "FRAMES" }, { v: "hypr", t: "WINDOWS" } ]
+    readonly property var simpleTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" } ]
     readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
@@ -136,12 +139,19 @@ PanelWindow {
                 CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
             }
 
+            // Simple mode keeps three tabs; Frames/Windows are reachable from Home or ADVANCED.
+            Connections {
+                target: Ui
+                function onSettingsAdvancedChanged() {
+                    if (!Ui.settingsAdvanced && (Ui.settingsTab === "frames" || Ui.settingsTab === "hypr")) Ui.settingsTab = "home"
+                }
+            }
+
             // 5 Modular Tabs
             RowLayout {
                 Layout.fillWidth: true; spacing: 3
                 Repeater {
-                    model: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" },
-                             { v: "frames", t: "FRAMES" }, { v: "hypr", t: "WINDOWS" } ]
+                    model: Ui.settingsAdvanced ? panel.allTabs : panel.simpleTabs
                     CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
                                        active: host.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
                 }
