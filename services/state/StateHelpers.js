@@ -78,11 +78,19 @@ function normalizeUnused(layout) {
     return changed
 }
 
+// layout.weather fed the RadialHub weather tile (tools/weather-fetch.sh); both were removed (69876f3, dead-code cluster 4)
+function stripRetiredLayoutKeys(layout) {
+    if (!layout || typeof layout !== "object" || !("weather" in layout)) return false
+    delete layout.weather
+    return true
+}
+
 // Full layout migration used on load and preset apply.
 function normalizeLayout(layout) {
     const media = stripRetiredMedia(layout)
     const unused = normalizeUnused(layout)
-    return media || unused
+    const retired = stripRetiredLayoutKeys(layout)
+    return media || unused || retired
 }
 
 // cornerArc was retired with CornerArcWidget (rectilinear-only refactor); drop stale persisted keys.

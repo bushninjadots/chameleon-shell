@@ -71,6 +71,12 @@ eq("unused" in telem.bars.bottom, false);
 eq(telem.bars.bottom.notches[0].modules, ["clock"]);
 eq(telem.moduleOverrides, { "bottom.right.notifications": { modules: [] } });
 
+// retired layout key: weather (RadialHub tile removed)
+const weatherLayout = { bars: {}, weather: { city: "X", lat: 1, lon: 2 } };
+eq(H.normalizeLayout(weatherLayout), true);
+eq("weather" in weatherLayout, false);
+eq(H.normalizeLayout({ bars: {} }), false);
+
 // retired geometry key
 const geometry = { global: { cornerRadius: 8 }, cornerArc: { enabled: true } };
 eq(H.stripRetiredGeometry(geometry), true);
