@@ -24,6 +24,8 @@ Item {
     property bool refitQueued: false
     property var shownKeys: []
     property int hiddenCount: 0
+    readonly property var hiddenKeys: keys.slice(shownKeys.length)
+    readonly property alias overflowOpen: overflowBadge.overflowOpen
 
     function noteWidth(k, w) {
         if (!k || w <= 0 || widths[k] === w || pendingWidths[k] === w) return
@@ -41,8 +43,8 @@ Item {
         refitQueued = false
         const first = NotchFit.fittedKeys(keys, widths, maxW, 12, 0, 44)
         const over = first.length < keys.length
-        // 12 px row gap + 20 px badge: the +N must sit after the last module, never on it
-        const next = over ? NotchFit.fittedKeys(keys, widths, maxW, 12, 32, 44) : first
+        // 12 px row gap + 24 px interactive badge: the +N must sit after the last module, never on it
+        const next = over ? NotchFit.fittedKeys(keys, widths, maxW, 12, 36, 44) : first
         const same = next.length === shownKeys.length && next.every((k, i) => shownKeys[i] === k)
         if (!same) shownKeys = next
         if (hiddenCount !== keys.length - next.length) hiddenCount = keys.length - next.length
@@ -110,12 +112,15 @@ Item {
             }
         }
 
-        BarLabel {
-            visible: cs.hiddenCount > 0 && host.expanded
-            text: "+" + cs.hiddenCount
-            baseColor: Theme.muted
-            ignoreTextOverride: true
-            font.pixelSize: Theme.sizeXs
+        OverflowBadge {
+            id: overflowBadge
+            visible: cs.hiddenCount > 0 && cs.host.expanded
+            barWin: cs.host.bar
+            hiddenKeys: cs.hiddenKeys
+            sectionPrefix: cs.host.moduleKey + (cs.slideFromRight ? ":r" : ":l")
+            accentName: cs.host.accentName
+            textRole: cs.host.textRole
+            enabledTrigger: !Ui.editMode && cs.host.expanded
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         }
     }

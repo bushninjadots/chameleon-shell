@@ -1,8 +1,10 @@
 import QtQuick
 import qs.services
 import qs.components
+import qs.modules.island
 
-// Live status dot + Wi-Fi LineIcon inside BarWell. Faults switch to warning + [!].
+// Live status dot + Wi-Fi LineIcon inside BarWell. Faults switch to warning + [!]. Click opens its popup
+// (modules/island/NetPopup: Wi-Fi, networks, VPN, Bluetooth).
 Module {
     id: root
     readonly property bool connected: NetworkService.connected
@@ -10,7 +12,7 @@ Module {
     readonly property bool healthy: connected && !limited
     readonly property bool full: density === "full" && !compactPressure
     readonly property string rates: "↑" + mbs(NetworkService.txRate) + " ↓" + mbs(NetworkService.rxRate)
-    readonly property bool open: root.bar ? root.bar.bentoView === "wifi" : false
+    readonly property bool open: popupHost.open
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
@@ -20,11 +22,8 @@ Module {
     Keys.onSpacePressed: root.openPanel()
     Keys.onReturnPressed: root.openPanel()
 
-    function openPanel() {
-        if (!root.bar || Ui.editMode) return
-        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
-        root.bar.toggleBento("wifi")
-    }
+    function openPanel() { popupHost.toggle() }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "net"; popup: Qt.resolvedUrl("../island/NetPopup.qml") }
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : (b / 1024).toFixed(0) + "K" }
 
     NetDemand { rates: root.full }

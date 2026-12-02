@@ -2,21 +2,48 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "stats/StatsParse.js" as P
 
-// SystemStats — CPU and memory use, read from /proc every 2s (only while someone uses it: `wanted`).
+// SystemStats — CPU and memory use, read from /proc every 2s (only while someone uses it: `users`).
+// `detailUsers` (the Bento telemetry card) adds per-core use, 2-minute histories (CPU, memory, temperature, GPU,
+// network) and tools/telemetry-probe.sh every 4 s (GPU busy, clock, root disk, top processes). Zero work when idle.
 Singleton {
     id: root
     property int users: 0                  // modules increment/decrement this
-    readonly property bool wanted: users > 0
+    property int detailUsers: 0            // the telemetry card (implies a user)
+    readonly property bool wanted: users > 0 || detailUsers > 0
+    readonly property bool detailed: detailUsers > 0
     property real cpu: 0                   // 0..1
     property bool cpuAvailable: false
     property real mem: 0                   // 0..1
     property real memUsedGiB: 0
     property real memTotalGiB: 0
     property var _last: null
-    onWantedChanged: if (!wanted) { _last = null; cpuAvailable = false }
     property real cpuTemp: 0               // °C (k10temp / coretemp / zenpower, else thermal_zone0)
     property string _tempPath: ""
+
+    // ── detail (telemetry card) ──
+    property var cores: []                 // per-thread 0..1
+    property var _lastCores: null
+    property var cpuHist: []
+    property var memHist: []
+    property var tempHist: []
+    property var gpuHist: []
+    property var rxHist: []
+    property var txHist: []
+    property real gpu: -1                  // 0..1, -1 = no busy counter
+    property real cpuMhz: 0
+    property real diskUsed: 0
+    property real diskSize: 0
+    property var topProcs: []              // [{ name, cpu, mem }]
+
+    onWantedChanged: if (!wanted) { _last = null; cpuAvailable = false }
+    onDetailedChanged: {
+        if (detailed) return
+        _lastCores = null; cores = []
+        cpuHist = []; memHist = []; tempHist = []; gpuHist = []; rxHist = []; txHist = []
+    }
+
     Process {
         running: true
         command: [Quickshell.shellDir + "/tools/hwmon-probe.sh"]
@@ -29,21 +56,47 @@ Singleton {
 
     Timer {
         interval: 2000; running: root.wanted; repeat: true; triggeredOnStart: true
-        onTriggered: { stat.reload(); meminfo.reload(); if (root._tempPath) temp.reload() }
+        onTriggered: {
+            stat.reload(); meminfo.reload(); if (root._tempPath) temp.reload()
+            if (!root.detailed) return
+            root.cpuHist = P.push(root.cpuHist, root.cpuAvailable ? root.cpu : 0)
+            root.memHist = P.push(root.memHist, root.mem)
+            root.tempHist = P.push(root.tempHist, root.cpuTemp)
+            root.gpuHist = P.push(root.gpuHist, Math.max(0, root.gpu))
+            root.rxHist = P.push(root.rxHist, NetworkService.rxRate)
+            root.txHist = P.push(root.txHist, NetworkService.txRate)
+        }
+    }
+    Timer {
+        interval: 4000; running: root.detailed; repeat: true; triggeredOnStart: true
+        onTriggered: if (!probe.running) probe.running = true
+    }
+    Process {
+        id: probe
+        command: [Quickshell.shellDir + "/tools/telemetry-probe.sh"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const p = P.parseProbe(text)
+                if (!p) return
+                root.gpu = p.gpu
+                root.cpuMhz = p.mhz
+                root.diskUsed = p.diskUsed
+                root.diskSize = p.diskSize
+                root.topProcs = p.top
+            }
+        }
     }
     FileView {
         id: stat; path: "/proc/stat"; blockLoading: true; printErrors: false
         onLoaded: {
-            const f = text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
-            const idle = f[3] + (f[4] || 0), total = f.reduce((a, b) => a + b, 0)
-            if (root._last) {
-                const dt = total - root._last.total, di = idle - root._last.idle
-                if (dt > 0) {
-                    root.cpu = Math.max(0, Math.min(1, 1 - di / dt))
-                    root.cpuAvailable = true
-                }
+            const s = P.parseStat(text())
+            const u = P.usage(root._last, s.all)
+            if (u >= 0) { root.cpu = u; root.cpuAvailable = true }
+            root._last = s.all
+            if (root.detailed) {
+                if (root._lastCores) root.cores = P.coreUsage(root._lastCores, s.cores)
+                root._lastCores = s.cores
             }
-            root._last = { total: total, idle: idle }
         }
     }
     FileView {

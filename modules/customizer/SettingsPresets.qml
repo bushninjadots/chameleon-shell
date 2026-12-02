@@ -43,8 +43,7 @@ ColumnLayout {
             columnSpacing: 4
             Repeater {
                 model: [ { v: "whisper-minimal", t: "WHISPER" }, { v: "rounded-islands", t: "ROUNDED" },
-                         { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" },
-                         { v: "concept-clean", t: "CLOCK RAIL" }, { v: "concept-telemetry", t: "NOTCH RAIL" } ]
+                         { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" } ]
                 CustomizerChoice {
                     required property var modelData
                     text: modelData.t

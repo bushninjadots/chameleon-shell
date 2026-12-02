@@ -62,10 +62,14 @@ Module {
                     MouseArea {
                         id: mouse
                         anchors.fill: parent
+                        anchors.margins: -2
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         enabled: !Ui.editMode
+                        Accessible.role: Accessible.Button
+                        Accessible.name: slot.modelData.title || slot.modelData.id || "System tray item"
+                        Accessible.onPressAction: slot.modelData.activate()
                         onClicked: (e) => {
                             if (e.button === Qt.MiddleButton) {
                                 slot.modelData.secondaryActivate()

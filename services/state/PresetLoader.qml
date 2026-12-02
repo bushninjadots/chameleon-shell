@@ -2,24 +2,23 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// PresetLoader — reads presets/<id>.json for ShellState and reports the parsed object.
+// Read the requested preset before replying to the caller.
 FileView {
     id: root
-    property string pending: ""
-    signal presetLoaded(var preset)
-    signal presetFailed(string name)
     printErrors: false
+    preload: false
+    blockAllReads: true
 
     function load(name) {
-        pending = name
         path = Quickshell.shellDir + "/presets/" + name + ".json"
         reload()
+        const raw = text()
+        if (!loaded) return { error: "ERR: could not read preset '" + name + "'" }
+        try {
+            const preset = JSON.parse(raw)
+            if (preset && typeof preset === "object" && !Array.isArray(preset))
+                return { preset: preset }
+        } catch (error) {}
+        return { error: "ERR: invalid preset '" + name + "'" }
     }
-    onLoaded: {
-        if (!pending) return
-        try { root.presetLoaded(JSON.parse(text())) }
-        catch (e) { console.warn("chameleon: bad preset", pending, e) }
-        pending = ""
-    }
-    onLoadFailed: { root.presetFailed(pending); pending = "" }
 }

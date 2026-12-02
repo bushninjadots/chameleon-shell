@@ -245,6 +245,8 @@ PopupWindow {
         }
 
         HoverHandler { onHoveredChanged: pop.module.hoverDrawer = hovered }
+        Accessible.role: Accessible.Pane
+        Accessible.name: "Herdr agents drawer"
         TapHandler { onTapped: if (pop.module.isOpen && !pop.module.pinned) pop.module.pinned = true }
         focus: true
         Keys.onPressed: event => {

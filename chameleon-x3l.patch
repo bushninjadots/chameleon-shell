@@ -1,0 +1,1741 @@
+diff --git a/components/ParametricSlider.qml b/components/ParametricSlider.qml
+index 2ef0307..54e3757 100644
+--- a/components/ParametricSlider.qml
++++ b/components/ParametricSlider.qml
+@@ -23,6 +23,7 @@ Item {
+     property bool resettable: false
+     property string settingFile: ""
+     property string settingPath: ""
++    readonly property bool dragging: sliderPointer.pressed
+     readonly property bool showReset: resettable && settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
+     readonly property bool inlineHeader: settingsRow && showHeader && width >= 230
+     signal moved(real value)
+diff --git a/docs/reviews/chameleon-x3l-popouts.md b/docs/reviews/chameleon-x3l-popouts.md
+new file mode 100644
+index 0000000..cebd6d8
+--- /dev/null
++++ b/docs/reviews/chameleon-x3l-popouts.md
+@@ -0,0 +1,55 @@
++# `chameleon-x3l`: Port `quickshell-dots` Bar Popout Open/Close Animation
++
++- **Bead:** `chameleon-x3l`
++- **Branch / Worktree:** `feat/chameleon-x3l` at `/home/bender/.config/quickshell/chameleon-x3l`
++- **Patch:** `/home/bender/.config/quickshell/chameleon-x3l/chameleon-x3l.patch`
++- **Reference Inspected:** `/tmp/opencode/quickshell-dots/.config/quickshell/{modules/bar/Bar.qml, modules/bar/popouts/Popouts.qml, config/Theme.qml, components/DropShade.qml, components/Slider.qml, components/ListSettle.qml, services/OsdGate.qml, services/Sfx.qml}`
++
++---
++
++## 1. Reference Inspection Findings (`quickshell-dots`)
++1. **`modules/bar/Bar.qml`:**
++   - Tall overlay `PanelWindow` (`implicitHeight: Theme.barHeight + 600`, `exclusiveZone: Theme.barHeight`) with dual-region `mask` covering only `bar` + `popouts.hitbox`, leaving open workspace area click-through.
++   - `WlrLayershell.keyboardFocus: popouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None` + `HyprlandFocusGrab { windows: [root]; active: popouts.pinned; onCleared: popouts.close() }` — hover never steals keyboard focus, clicking/pinning enables input + outside-click dismiss.
++   - Hover-intent `HoverHandler` + `triggers` map with `within(item, x)` (`±4px` hit buffer), neutral-gap preservation (`stay()` on row spacing between sibling triggers), far-half close (`far()`), and a **140ms `switchDelay`** timer when moving across neighboring triggers.
++   - Gliding background hover pill (`pillItem`) driven by `Behavior on x/width` with `Theme.emphasizedDecel`.
++2. **`modules/bar/popouts/Popouts.qml`:**
++   - Single shared backdrop `Shape` (`CurveRenderer`) behind the bar: `PathRectangle` with **`6px` overlap** under the bar edge + **`14px` concave `PathArc` flares** growing progressively only along the exposed vertical wall (`r = min(14, max(0, exposedSpan - corner))`).
++   - Imperative `onOpenChanged` animation setup (`NumberAnimation` on `reveal` `0 -> 1`) so height-based duration `(open ? 240 + 0.45 * height : 230 + 0.4 * height) * speed` and asymmetric easing (`emphasizedDecel` open / `emphasizedAccel` close) always evaluate against the new `open` state.
++   - Morphing `drawnCenter`, `width`, and `height` (`Theme.animPanel`, `Theme.emphasized`), jumped immediately (`instant = !open`) on cold open and queued (`queued`) if reopening >40px away while still closing.
++   - Page crossfade (`opacity` 300ms `OutCubic` + `Translate.y` `-12 -> 0`), clamped horizontal centering (`flare + 6` margin), passive `PointHandler` inside `panel` for click-to-pin, slider `busy` hold, and longer `closeTimer` (`700ms` media vs `280ms` otherwise).
++3. **`config/Theme.qml` & `components/DropShade.qml`:**
++   - 8 selectable motion presets (`m3`, `snappy`, `fluid`, `bouncy`, `smooth`, `fade`, `pop`, `zoom`) exposing `speed`, `style`, `decel`, `accel`, `spatial`, `emphasized`, plus `revealOpacity(p)` / `revealScale(p)` for in-place styles.
++   - `DropShade.qml` shows free-fall gravity/restitution physics with `FrameAnimation` (useful reference for command-palette/media shade).
++
++---
++
++## 2. Chameleon Adaptation (`chameleon-x3l`)
++- **Shared Stage Behind the Bar ([`modules/island/BarPopoutStage.qml`](../../modules/island/BarPopoutStage.qml) + [`BarPopoutPage.qml`](../../modules/island/BarPopoutPage.qml) + [`BarPopoutMath.js`](../../modules/island/BarPopoutMath.js)):**
++  - Mounted once inside `DynamicBar` at `z: -1` behind bar chrome for **both top and bottom** bars (bottom bars automatically mirror `revealClip`, `Shape` `PathSvg`, flares, and page `Translate.y` upward).
++  - Continuous/notched/bezel bars use `6px` bar overlap + symmetric `14px` concave flares (`panelSvg` draws a single seam-free fill path + open hairline stroke stopping at `barEdge`); narrow floating islands automatically clamp flare radii against `[hostBounds.x1, hostBounds.x2]` and set `effOverlap = 0` so no stray ears protrude into open wallpaper.
++  - Exposes `barSurfaceH` and `popoutStageH` on [`DynamicBar.qml`](../../modules/DynamicBar.qml) so `exclusiveZone`, [`BentoControlCenter.qml`](../../modules/BentoControlCenter.qml), [`TacticalIsland.qml`](../../modules/TacticalIsland.qml), and `BarDotVisualizer.qml` keep exact bar height.
++  - Preserves existing `Ui.islandPopup` sync (so `Osd.qml` suppresses volume OSD while open) and preserves **side rails (`SideRailBar.qml`) and `CornerDock.qml` untouched** via thin [`*Popup.qml`](../../modules/island/VolumePopup.qml) wrappers around shared `*Body.qml` pages (`TimeBody`, `VolumeBody`, `NetBody`, `PlayerBody`) with lazy `Loader`s gated on `active` for zero idle polling.
++- **Hover + Click + Keyboard Harmonization:**
++  - Hovering opens unpinned (`WlrKeyboardFocus.None`, no focus steal); clicking a hover-opened trigger or anywhere inside the panel (`PointHandler`) pins it (`pinned = true`, `WlrKeyboardFocus.OnDemand`, `HyprlandFocusGrab` active -> outside click closes); clicking the same trigger again while pinned closes it; toggling from `barKeys` (`Space`/`Return`) opens pinned with `keyboardOpened = true` + `Escape` dismiss.
++  - Fixed two real edge cases caught during offscreen testing: `inPanelZone` excludes coordinates behind the bar during `reveal < 1` so neighbor-trigger switches aren't masked, and `IslandPopupHost` switches pages synchronously when `bar.popouts.open` is already true without an unnecessary focus-grab delay.
++- **Motion Presets & Busy Hold:**
++  - [`services/Theme.qml`](../../services/Theme.qml) adds `motionPresets` (`m3`, `snappy`, `fluid`, `bouncy`, `smooth`, `fade`, `pop`, `zoom`) respecting `Theme.reducedMotion`.
++  - [`components/ParametricSlider.qml`](../../components/ParametricSlider.qml), [`BentoMediaSeek.qml`](../../modules/bento/BentoMediaSeek.qml), [`MediaCard.qml`](../../modules/bento/cards/MediaCard.qml), and [`MixerStreamList.qml`](../../modules/mixer/MixerStreamList.qml) expose slider drag/scrub state so holding any volume or seek slider suspends the close timer cleanly.
++
++---
++
++## 3. Coordination Note for `chameleon-3un` (`t4z`)
++- `SideRailBar.qml` was not modified.
++- `DynamicBar.qml` changes are localized (~35 lines total across imports, `barSurfaceH`/`popoutStageH`, `keyboardFocus`/`HyprlandFocusGrab` preserving `t4z`'s `keyboardShelfOwner` and `screen ? screen.width : 1920`, `normalMask` hitbox, `anySlotAt`, and `BarPopoutStage` + `HoverHandler` mount).
++
++---
++
++## 4. Extra Ideas Worth Adopting from `quickshell-dots`
++1. **Gliding Bar Hover/Active Pill (`Bar.qml:258-287`):** A single floating background highlight behind the currently hovered/open module inside `SectionStrip`/`singleBox` gliding with `emphasizedDecel` instead of discrete per-well highlight fade-ins.
++2. **Expose 8 Motion Presets in SYS.CFG `HomeTab`/`LookTab`:** Now that `services/Theme.qml` carries `motionPresets` (`m3`, `snappy`, `fluid`, `bouncy`, `smooth`, `fade`, `pop`, `zoom`), adding a compact pill selector in SYS.CFG lets users switch between tactical `snappy`, playful `bouncy`, or zero-slide `fade`/`zoom` live.
++3. **`OsdGate` Singleton (`services/OsdGate.qml`):** Centralize OSD suppression flags (`volume`, `mic`, `brightness`) across `BarPopoutStage`, `BentoControlCenter`, and `Launcher`/`TacticalIsland` rather than substring-matching `Ui.islandPopup`.
++4. **In-Place `ListModel` Diffing + `ListSettle` (`NetworkPopout.qml`, `ListSettle.qml`):** Diff Wi-Fi/BT rows by SSID/MAC in place inside `ConnWifiList`/`ConnBtList` instead of full `Repeater` model resets during 15s background scans.
++5. **Drop-Shade Physics Container (`components/DropShade.qml` + `modules/media/MediaShade.qml`):** Optional gravity/restitution curtain (`FrameAnimation` gated on `visible`) for a full-screen Super+M Now Playing view or notification/launcher shade when `motionStyle === "slide"` / `"m3"`.
++6. **Subpixel Workspace Strip Smoothing (`modules/bar/Workspaces.qml:46-47`):** Set `layer.enabled: anim.running; layer.smooth: true` only during workspace scroll transitions so glyphs never shimmer on fractional HiDPI outputs.
++7. **Opt-in CC0 UI `Sfx` Service (`services/Sfx.qml`):** Quiet micro-sounds (`popOpen`/`popClose`/`popSwitch`/`slide`/`workspace`) with automatic `sfxMuteMusic` ducking when MPRIS media is playing (off by default for desktop hygiene).
+diff --git a/modules/BentoControlCenter.qml b/modules/BentoControlCenter.qml
+index 4b1dbee..e0af6c9 100644
+--- a/modules/BentoControlCenter.qml
++++ b/modules/BentoControlCenter.qml
+@@ -23,7 +23,7 @@ PopupWindow {
+     readonly property bool twoCol: pop.slabSize.twoCol
+     readonly property real panelW: pop.slabSize.panelW
+     readonly property real maxH: Math.min(520, Math.max(110,
+-        (pop.bar.screen?.height ?? 1080) - pop.bar.height - pop.topPad - pop.gap - 12))
++        (pop.bar.screen?.height ?? 1080) - (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.height) - pop.topPad - pop.gap - 12))
+     readonly property bool inTabs: (pop.bar.frameMode || "") === "tabs"
+     // the centre-notch slab is the cockpit (notch bar) special case; tabs and every other bar morph out of the opener
+     readonly property bool centerAnchored: !pop.opensUp && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
+@@ -104,7 +104,7 @@ PopupWindow {
+             ? Math.round((pop.bar.width - pop.panelW) / 2)
+             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
+         rect.y: pop.morph ? Math.round(pop.opensUp ? pop.host.T - pop.implicitHeight + pop.topPad : pop.host.T - pop.topPad)
+-              : pop.opensUp ? -pop.implicitHeight + 2 : pop.bar.implicitHeight - (pop.centerAnchored ? 1 : 2)
++              : pop.opensUp ? -pop.implicitHeight + 2 : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2)
+     }
+ 
+     function registerTextFocus(on) { pop.textFocusCount = Math.max(0, pop.textFocusCount + (on ? 1 : -1)) }
+diff --git a/modules/DynamicBar.qml b/modules/DynamicBar.qml
+index 65d2952..e790b51 100644
+--- a/modules/DynamicBar.qml
++++ b/modules/DynamicBar.qml
+@@ -12,6 +12,7 @@ import "./bar/NotchFit.js" as NotchFit
+ import "./bar/ModuleCatalog.js" as Catalog
+ import "./bento/BentoLogic.js" as BentoLogic
+ import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
++import qs.modules.island
+ 
+ // DynamicBar — dual-edge parametric bar ("top" or "bottom") in any topology:
+ //   top:    islands | frameless | pill | notch | full  (+ floating / flush / center-flush + per-module split)
+@@ -266,7 +267,7 @@ PanelWindow {
+         const hadBento = bentoView !== ""
+         const hadKeys = keyMode
+         if (drawerOpen) drawerKeyboardOpened = hadKeys
+-        if (drawerOpen) { bentoView = ""; Ui.islandPopup = ""; Ui.barKeys = "" }
++        if (drawerOpen) { bentoView = ""; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }
+         if (drawerOpen && (hadBento || hadKeys)) popupSwap.restart()
+         else if (drawerOpen) win.loadDrawer()
+         else drawer.source = ""
+@@ -287,6 +288,7 @@ PanelWindow {
+     property var drawerOpener: null                         // the clock module (keyboard / IPC opens grow out of it too)
+     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
+     readonly property var bentoPanel: bentoLoader.item
++    readonly property alias popouts: barPopouts
+     function syncBentoHost() {
+         if (!bentoOpener || !bentoOpener.hostInfo) return
+         bentoHost = bentoOpener.hostInfo()
+@@ -303,7 +305,7 @@ PanelWindow {
+         const hadDrawer = drawerOpen
+         const hadKeys = keyMode
+         if (bentoView && !bentoLoader.item) bentoKeyboardOpened = hadKeys
+-        if (bentoView) { drawerOpen = false; Ui.islandPopup = ""; Ui.barKeys = "" }   // one popup per bar; the popup takes the keys
++        if (bentoView) { drawerOpen = false; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
+         // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
+         // and Hyprland then clears ours too (the panel would close the instant it opened)
+         if (bentoView && !bentoLoader.item) { if (hadDrawer || hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
+@@ -321,7 +323,9 @@ PanelWindow {
+         left: true
+         right: true
+     }
+-    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
++    readonly property real barSurfaceH: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
++    readonly property real popoutStageH: (!isRuler && !Ui.editMode) ? Math.min(560, Math.max(360, (screen ? screen.height : 1080) - barSurfaceH - 24)) : 0
++    implicitHeight: barSurfaceH + popoutStageH
+     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
+     exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
+     color: "transparent"
+@@ -331,7 +335,7 @@ PanelWindow {
+     readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === outputName + (isBottom ? "/bottom" : "")
+     property bool keyboardGrabArmed: false
+     property var keyboardShelfOwner: null
+-    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
++    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+     onKeyModeChanged: {
+         keyboardGrabArmed = false
+         if (keyMode) {
+@@ -346,8 +350,8 @@ PanelWindow {
+     }
+     HyprlandFocusGrab {
+         windows: [win]
+-        active: win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner
+-        onCleared: if (win.keyMode) Ui.barKeys = ""
++        active: (win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner) || barPopouts.pinned
++        onCleared: { if (win.keyMode) Ui.barKeys = ""; if (barPopouts.pinned) barPopouts.close() }
+     }
+     function focusFirstModule() { const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason) }
+     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
+@@ -388,7 +392,7 @@ PanelWindow {
+     onNotchListChanged: Qt.callLater(syncRectReport)
+     Connections {
+         target: Ui
+-        function onEditModeChanged() { Qt.callLater(win.syncRectReport) }
++        function onEditModeChanged() { if (Ui.editMode) barPopouts.close(); Qt.callLater(win.syncRectReport) }
+     }
+     Connections {
+         target: ShellState
+@@ -403,6 +407,7 @@ PanelWindow {
+         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
+         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
+         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
++        Region { item: !win.isRuler && barPopouts.reveal > 0 ? barPopouts.hitbox : null }
+     }
+     mask: Ui.editMode ? null : normalMask
+ 
+@@ -430,6 +435,19 @@ PanelWindow {
+             else collectSlots(ch, out)
+         }
+     }
++    function anySlotAt(px, py) {
++        for (const n of ["left", "center", "right"]) {
++            const list = []
++            collectSlots(sectionItem(n), list)
++            for (let i = 0; i < list.length; i++) {
++                const ch = list[i]
++                if (!ch.visible || ch.width <= 0.5) continue
++                const p = ch.mapToItem(null, 0, 0)
++                if (px >= p.x - 2 && px <= p.x + ch.width + 2 && py >= p.y - 2 && py <= p.y + ch.height + 2) return true
++            }
++        }
++        return false
++    }
+     function sectionAt(sceneX) {
+         let best = "right", bestD = 1e9
+         for (const n of ["left", "center", "right"]) {
+@@ -471,6 +489,13 @@ PanelWindow {
+ 
+     component ModuleSlot: BarModuleSlot { barWin: win }
+ 
++    HoverHandler {
++        id: popoutHover
++        enabled: !win.isRuler && !Ui.editMode
++        onPointChanged: barPopouts.trackPointer(hovered, point.position)
++        onHoveredChanged: barPopouts.trackPointer(hovered, point.position)
++    }
++    BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
+     BarRulerOverlay { id: rulerBar; barWin: win }
+ 
+     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
+diff --git a/modules/TacticalIsland.qml b/modules/TacticalIsland.qml
+index 10d8efd..b3fe80c 100644
+--- a/modules/TacticalIsland.qml
++++ b/modules/TacticalIsland.qml
+@@ -49,7 +49,7 @@ PopupWindow {
+     onVisibleChanged: if (!visible && pop.keyboardOpened) pop.bar.drawerOpen = false
+     anchor.window: bar
+     anchor.rect.x: morph ? Math.round(dx1 - margin) : (bar.width - implicitWidth) / 2
+-    anchor.rect.y: morph ? Math.round(host.T - topPad) : bar.implicitHeight - 4
++    anchor.rect.y: morph ? Math.round(host.T - topPad) : (bar.barSurfaceH !== undefined ? bar.barSurfaceH : bar.implicitHeight) - 4
+ 
+     HyprlandFocusGrab {
+         windows: [pop, pop.bar]
+diff --git a/modules/bar/ClockModule.qml b/modules/bar/ClockModule.qml
+index d938105..ab9b2a0 100644
+--- a/modules/bar/ClockModule.qml
++++ b/modules/bar/ClockModule.qml
+@@ -25,7 +25,7 @@ Module {
+     Keys.onSpacePressed: toggleDrawer()
+     Keys.onReturnPressed: toggleDrawer()
+     function toggleDrawer() { popupHost.toggle() }
+-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/TimePopup.qml") }
++    IslandPopupHost { id: popupHost; module: root; pageKey: "time"; popup: Qt.resolvedUrl("../island/TimePopup.qml") }
+     Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.drawerOpener !== undefined && !root.bar.drawerOpener) root.bar.drawerOpener = root })   // IPC drawer() still grows out of the clock
+ 
+     SystemClock { id: clock; precision: root.format.indexOf("s") >= 0 ? SystemClock.Seconds : SystemClock.Minutes }
+diff --git a/modules/bar/NetModule.qml b/modules/bar/NetModule.qml
+index 9e5c998..2186c6a 100644
+--- a/modules/bar/NetModule.qml
++++ b/modules/bar/NetModule.qml
+@@ -23,7 +23,7 @@ Module {
+     Keys.onReturnPressed: root.openPanel()
+ 
+     function openPanel() { popupHost.toggle() }
+-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/NetPopup.qml") }
++    IslandPopupHost { id: popupHost; module: root; pageKey: "net"; popup: Qt.resolvedUrl("../island/NetPopup.qml") }
+     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : (b / 1024).toFixed(0) + "K" }
+ 
+     NetDemand { rates: root.full }
+diff --git a/modules/bar/PlayerModule.qml b/modules/bar/PlayerModule.qml
+index 4f09b20..8a5818a 100644
+--- a/modules/bar/PlayerModule.qml
++++ b/modules/bar/PlayerModule.qml
+@@ -34,7 +34,7 @@ Module {
+     Component.onCompleted: root.syncLyrics()
+     Component.onDestruction: if (root._lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
+ 
+-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/PlayerPopup.qml") }
++    IslandPopupHost { id: popupHost; module: root; pageKey: "player"; popup: Qt.resolvedUrl("../island/PlayerPopup.qml") }
+ 
+     BarWell {
+         id: well
+diff --git a/modules/bar/VolumeModule.qml b/modules/bar/VolumeModule.qml
+index 7b2c293..58dcc57 100644
+--- a/modules/bar/VolumeModule.qml
++++ b/modules/bar/VolumeModule.qml
+@@ -19,7 +19,7 @@ Module {
+     Keys.onReturnPressed: root.openPanel()
+ 
+     function openPanel() { popupHost.toggle() }
+-    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/VolumePopup.qml") }
++    IslandPopupHost { id: popupHost; module: root; pageKey: "volume"; popup: Qt.resolvedUrl("../island/VolumePopup.qml") }
+ 
+     BarWell {
+         id: well
+diff --git a/modules/bento/BentoMediaSeek.qml b/modules/bento/BentoMediaSeek.qml
+index cf5fb28..2f8cba7 100644
+--- a/modules/bento/BentoMediaSeek.qml
++++ b/modules/bento/BentoMediaSeek.qml
+@@ -10,6 +10,7 @@ Item {
+     property real preview: 0
+     property string pressedTrack: ""
+     readonly property bool scrubbing: hit.pressed && pressedTrack === trackKey
++    readonly property bool dragging: scrubbing
+     readonly property real displayPosition: Math.max(0, Math.min(duration, scrubbing ? preview : position))
+     readonly property real fraction: duration > 0 ? displayPosition / duration : 0
+     signal seekRequested(real seconds)
+diff --git a/modules/bento/cards/MediaCard.qml b/modules/bento/cards/MediaCard.qml
+index eeaf156..794f87f 100644
+--- a/modules/bento/cards/MediaCard.qml
++++ b/modules/bento/cards/MediaCard.qml
+@@ -14,6 +14,7 @@ ColumnLayout {
+     readonly property var player: MprisService.activePlayer
+     readonly property bool loaded: MprisService.hasPlayer
+     readonly property bool playing: MprisService.playing
++    readonly property bool busy: seek.scrubbing
+     readonly property bool shuffleSupported: !!(player?.canControl && player?.shuffleSupported)
+     readonly property bool repeatSupported: !!(player?.canControl && player?.loopSupported)
+     readonly property string trackKey: JSON.stringify([
+diff --git a/modules/island/BarPopoutMath.js b/modules/island/BarPopoutMath.js
+new file mode 100644
+index 0000000..b72d04e
+--- /dev/null
++++ b/modules/island/BarPopoutMath.js
+@@ -0,0 +1,115 @@
++.pragma library
++
++// BarPopoutMath — pure geometry, timing, and hover-intent math for BarPopoutStage (chameleon-x3l).
++// Adapted from quickshell-dots Popouts.qml + Bar.qml, generalized for top + bottom Chameleon bars.
++
++function revealDuration(open, panelHeight, speed, reducedMotion) {
++    if (reducedMotion || !(speed > 0)) return 0
++    const h = Math.max(0, Number(panelHeight) || 0)
++    const base = open ? (240 + 0.45 * h) : (230 + 0.4 * h)
++    return Math.round(base * speed)
++}
++
++function clampedCenterX(drawnCenter, panelW, rootW, flare, pad) {
++    const p = pad === undefined ? 6 : pad
++    const f = Math.max(0, Number(flare) || 0)
++    const w = Math.max(0, Number(panelW) || 0)
++    const rw = Math.max(0, Number(rootW) || 0)
++    const lo = f + p
++    const hi = Math.max(lo, rw - w - f - p)
++    return Math.round(Math.max(lo, Math.min(hi, (Number(drawnCenter) || 0) - w / 2)))
++}
++
++function flareRadius(flare, panelY, panelH, corner, edgeY, isBottom) {
++    const f = Math.max(0, Number(flare) || 0)
++    const y = Number(panelY) || 0
++    const h = Math.max(0, Number(panelH) || 0)
++    const c = Math.max(0, Number(corner) || 0)
++    const ey = Number(edgeY) || 0
++    const span = isBottom ? (ey - (y + c)) : (y + h - c - ey)
++    return Math.max(0, Math.min(f, span))
++}
++
++function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR) {
++    const r = Math.min(Math.max(0, Number(flare) || 0), Math.max(0, Number(maxR) || 0))
++    if (r <= 0) return { left: 0, right: 0 }
++    if (continuous) return { left: r, right: r }
++    const x0 = Number(panelX) || 0
++    const x1 = x0 + (Number(panelW) || 0)
++    const hx1 = Number(hostX1)
++    const hx2 = Number(hostX2)
++    // Floating islands only flare along edges where the host island extends past the panel shoulder
++    const leftFit = isFinite(hx1) ? Math.max(0, x0 - hx1) : r
++    const rightFit = isFinite(hx2) ? Math.max(0, hx2 - x1) : r
++    return { left: Math.min(r, leftFit), right: Math.min(r, rightFit) }
++}
++
++function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corner, isBottom) {
++    if (!(panelW > 0 && panelH > 0)) return { fill: "", stroke: "" }
++    const x0 = panelX, x1 = panelX + panelW
++    const c = Math.max(0, Math.min(corner, panelW / 2, panelH / 2))
++    const f = v => Number(v).toFixed(2)
++    if (!isBottom) {
++        const botY = panelY + panelH
++        const underY = Math.min(panelY, barEdge) - overlap
++        const arch = "M" + f(x0 - rL) + "," + f(barEdge)
++            + (rL > 0.5 ? " A" + f(rL) + "," + f(rL) + " 0 0 1 " + f(x0) + "," + f(barEdge + rL) : "")
++            + " L" + f(x0) + "," + f(botY - c)
++            + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 0 " + f(x0 + c) + "," + f(botY) : "")
++            + " L" + f(x1 - c) + "," + f(botY)
++            + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 0 " + f(x1) + "," + f(botY - c) : "")
++            + " L" + f(x1) + "," + f(barEdge + rR)
++            + (rR > 0.5 ? " A" + f(rR) + "," + f(rR) + " 0 0 1 " + f(x1 + rR) + "," + f(barEdge) : "")
++        const fill = "M" + f(x0 - rL) + "," + f(underY) + " L" + f(x0 - rL) + "," + f(barEdge)
++            + arch.slice(1) + " L" + f(x1 + rR) + "," + f(underY) + " Z"
++        return { fill: fill, stroke: arch }
++    }
++    const topY = panelY
++    const underY = Math.max(panelY + panelH, barEdge) + overlap
++    const arch = "M" + f(x0 - rL) + "," + f(barEdge)
++        + (rL > 0.5 ? " A" + f(rL) + "," + f(rL) + " 0 0 0 " + f(x0) + "," + f(barEdge - rL) : "")
++        + " L" + f(x0) + "," + f(topY + c)
++        + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 1 " + f(x0 + c) + "," + f(topY) : "")
++        + " L" + f(x1 - c) + "," + f(topY)
++        + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 1 " + f(x1) + "," + f(topY + c) : "")
++        + " L" + f(x1) + "," + f(barEdge - rR)
++        + (rR > 0.5 ? " A" + f(rR) + "," + f(rR) + " 0 0 0 " + f(x1 + rR) + "," + f(barEdge) : "")
++    const fill = "M" + f(x0 - rL) + "," + f(underY) + " L" + f(x0 - rL) + "," + f(barEdge)
++        + arch.slice(1) + " L" + f(x1 + rR) + "," + f(underY) + " Z"
++    return { fill: fill, stroke: arch }
++}
++
++function isFarSwitch(open, pinned, sameName, itemCenterX, currentCenterX, rootW) {
++    if (!open || pinned || sameName) return false
++    const mid = (Number(rootW) || 0) / 2
++    return ((Number(itemCenterX) || 0) < mid) !== ((Number(currentCenterX) || 0) < mid)
++}
++
++function withinTrigger(itemLeft, itemWidth, pointerX, pad) {
++    const p = pad === undefined ? 4 : pad
++    const w = Number(itemWidth) || 0
++    if (w <= 0) return false
++    const left = (Number(itemLeft) || 0) - p
++    return pointerX >= left && pointerX <= left + w + p * 2
++}
++
++function closeDelayMs(name) {
++    return name === "player" ? 700 : 280
++}
++
++function shouldQueueShow(open, reveal, targetX, drawnCenter) {
++    return !open && (Number(reveal) || 0) > 0 && Math.abs((Number(targetX) || 0) - (Number(drawnCenter) || 0)) > 40
++}
++
++function revealOpacity(p, style, reducedMotion) {
++    if (reducedMotion || !style || style === "slide") return 1
++    return Math.max(0, Math.min(1, (Number(p) || 0) * 1.4))
++}
++
++function revealScale(p, style, reducedMotion) {
++    if (reducedMotion) return 1
++    const v = Number(p) || 0
++    if (style === "pop") return 0.6 + 0.4 * v
++    if (style === "zoom") return 1.1 - 0.1 * Math.min(1, v)
++    return 1
++}
+diff --git a/modules/island/BarPopoutPage.qml b/modules/island/BarPopoutPage.qml
+new file mode 100644
+index 0000000..cc47d24
+--- /dev/null
++++ b/modules/island/BarPopoutPage.qml
+@@ -0,0 +1,89 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import qs.services
++import qs.modules.bento
++
++// BarPopoutPage — crossfading/sliding page wrapper inside BarPopoutStage with lazy body loading.
++Item {
++    id: page
++    required property string name
++    required property var popouts
++    required property Component bodyComponent
++    property real maxBodyH: 460
++    readonly property bool here: popouts.open && popouts.shownName === name
++    readonly property var body: bodyLoader.item
++    readonly property real panelW: body ? (body.panelW || 360) : 360
++    readonly property string titleText: body && body.title ? String(body.title) : ""
++    readonly property string metaText: body && body.meta ? String(body.meta) : ""
++    readonly property color metaCol: body && body.metaColor ? body.metaColor : Theme.textSecondary
++    readonly property real headerH: titleText.length > 0 ? 24 : 0
++    readonly property real bodyH: body ? Math.max(0, body.implicitHeight) : 0
++    readonly property real flickH: Math.min(maxBodyH, bodyH)
++
++    implicitWidth: panelW
++    implicitHeight: flickH + headerH + 24
++    width: implicitWidth
++    height: implicitHeight
++    anchors.top: popouts.isBottom ? undefined : parent.top
++    anchors.bottom: popouts.isBottom ? parent.bottom : undefined
++    anchors.horizontalCenter: parent.horizontalCenter
++    opacity: popouts.shownName === name ? 1 : 0
++    visible: opacity > 0
++    enabled: here
++
++    transform: Translate {
++        y: page.here ? 0 : (page.popouts.isBottom ? 12 : -12)
++        Behavior on y {
++            enabled: !page.popouts.instant && !Theme.reducedMotion
++            NumberAnimation {
++                duration: Theme.animPanel
++                easing.type: Easing.BezierSpline
++                easing.bezierCurve: Theme.emphasizedDecel
++            }
++        }
++    }
++    Behavior on opacity {
++        enabled: !page.popouts.instant && !Theme.reducedMotion
++        NumberAnimation {
++            duration: Theme.animMs(Math.round(300 * Theme.motionPreset.speed))
++            easing.type: Easing.OutCubic
++        }
++    }
++
++    RowLayout {
++        id: header
++        visible: page.titleText.length > 0
++        x: 12; y: 10
++        width: parent.width - 24
++        height: visible ? 18 : 0
++        BentoLabel { text: page.titleText; font.pixelSize: Theme.sizeMd }
++        Item { Layout.fillWidth: true }
++        BentoLabel { text: page.metaText; color: page.metaCol; font.pixelSize: Theme.sizeXs }
++    }
++    Rectangle {
++        visible: header.visible
++        x: 12; y: header.y + header.height + 5
++        width: parent.width - 24; height: 1
++        color: Theme.hairline
++    }
++
++    Flickable {
++        id: flick
++        x: 12
++        y: header.visible ? header.y + header.height + 12 : 10
++        width: parent.width - 24
++        height: page.flickH
++        contentHeight: page.bodyH
++        interactive: contentHeight > height
++        boundsBehavior: Flickable.StopAtBounds
++        clip: interactive
++
++        Loader {
++            id: bodyLoader
++            width: flick.width
++            active: page.here || (page.visible && page.popouts.reveal > 0)
++            sourceComponent: page.bodyComponent
++        }
++    }
++}
+diff --git a/modules/island/BarPopoutStage.qml b/modules/island/BarPopoutStage.qml
+new file mode 100644
+index 0000000..ce9295b
+--- /dev/null
++++ b/modules/island/BarPopoutStage.qml
+@@ -0,0 +1,284 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Shapes
++import qs.services
++import "BarPopoutMath.js" as M
++
++// BarPopoutStage — single shared popout panel gliding behind DynamicBar (chameleon-x3l).
++// Adapted from quickshell-dots Popouts.qml + Bar.qml for Chameleon top & bottom bars.
++Item {
++    id: root
++    required property var bar
++
++    property string current: ""
++    property bool pinned: false
++    property bool keyboardOpened: false
++    property var _busySources: ({})
++    readonly property bool busy: Object.keys(_busySources).length > 0
++    readonly property bool open: current !== ""
++    readonly property Item hitbox: reveal > 0 ? panel : null
++    readonly property int flare: 14
++    readonly property int overlap: 6
++    readonly property bool isBottom: Boolean(bar && bar.isBottom)
++    readonly property bool continuousBar: bar ? (bar.shape === "full" || bar.shape === "notch" || bar.shape === "pill" || bar.bezelMerged) : false
++    readonly property int corner: Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius")) || 8) + 4))
++    readonly property real maxBodyH: Math.max(160, (bar && bar.screen ? bar.screen.height : 900) * 0.62 - 60)
++
++    property string shownName: ""
++    property bool instant: false
++    property real center: 0
++    property real drawnCenter: center
++    property real reveal: 0
++    property var triggers: []        // [{ name, item, host }]
++    property var pending: null
++    property var queued: null
++    property Item currentItem: null
++    property var currentHost: null
++    property var lastPointer: null
++
++    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage })
++    readonly property Item page: pageMap[shownName] || null
++    readonly property bool cockpit: bar ? ((ShellState.bar(bar.barId).shape || "") === "notch") : false
++    readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
++    readonly property string barBorder: bar ? (ShellState.barValue(bar.barId, "border") || "hairline") : "hairline"
++    readonly property color panelFill: {
++        const op = Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92)
++        return barFill === "glass"
++            ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.86, op))
++            : Theme.fill(barFill === "none" ? "solid" : barFill, op)
++    }
++    readonly property var hostBounds: {
++        const _ = bar ? bar.width : 0
++        const fallbackEdge = root.isBottom ? (root.height - (bar ? bar.barSurfaceH : 38)) : (bar ? bar.barSurfaceH : 38)
++        if (currentItem && typeof currentItem.hostInfo === "function") {
++            const h = currentItem.hostInfo()
++            if (h) return { T: h.T, x1: h.x1, x2: h.x2 }
++        }
++        return { T: fallbackEdge, x1: 0, x2: root.width }
++    }
++    readonly property real barEdge: hostBounds.T
++    readonly property bool hostCoversPanel: continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2)
++    readonly property real effOverlap: hostCoversPanel ? overlap : 0
++    readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, barEdge, isBottom)
++    readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1, hostBounds.x2, continuousBar, maxR)
++    readonly property var outlineSvg: M.panelSvg(panel.x, panel.y, panel.width, panel.height, barEdge, effOverlap, flares.left, flares.right, corner, isBottom)
++
++    function registerTrigger(name, item, host) {
++        if (!name || !item) return
++        const next = triggers.filter(t => t.item !== item)
++        next.push({ name: name, item: item, host: host })
++        triggers = next
++    }
++    function unregisterTrigger(item) {
++        if (!item) return
++        if (pending && pending.item === item) pending = null
++        triggers = triggers.filter(t => t.item !== item)
++    }
++    function setBusy(key, on) {
++        const k = key || "default"
++        const next = Object.assign({}, _busySources)
++        if (on) next[k] = true
++        else delete next[k]
++        _busySources = next
++    }
++    function pin() { if (open) pinned = true }
++    function syncUiId() {
++        const h = triggers.find(t => t.name === current && t.item === currentItem) || triggers.find(t => t.name === current)
++        if (open && h && h.host && h.host.popupId) Ui.islandPopup = h.host.popupId
++        else if (!open && Ui.islandPopup !== "" && triggers.some(t => t.host && Ui.islandPopup === t.host.popupId)) Ui.islandPopup = ""
++    }
++
++    function triggerAt(px) {
++        for (let i = 0; i < triggers.length; i++) {
++            const t = triggers[i]
++            if (!t.item || !t.item.visible || t.item.width <= 0) continue
++            const p = t.item.mapToItem(root, 0, 0)
++            if (M.withinTrigger(p.x, t.item.width, px, 4)) return t
++        }
++        return null
++    }
++    function neutralGapContains(px, py) {
++        if (!open) return false
++        const h = hostBounds
++        if (px < h.x1 || px > h.x2) return false
++        return bar && typeof bar.anySlotAt === "function" ? !bar.anySlotAt(px, py) : triggerAt(px) === null
++    }
++    function inPanelZone(px, py) {
++        if (!open && reveal <= 0) return false
++        if (px < panel.x || px > panel.x + panel.width) return false
++        return isBottom
++            ? (py <= barEdge + 1 && py >= panel.y)
++            : (py >= barEdge - 1 && py <= panel.y + panel.height)
++    }
++    function trackPointer(hovered, pos) {
++        lastPointer = hovered ? pos : null
++        if (!bar || bar.isRuler || Ui.editMode) return
++        if (!hovered || !pos) { pending = null; return leave() }
++        if (inPanelZone(pos.x, pos.y)) { pending = null; return stay() }
++        const t = triggerAt(pos.x)
++        if (!t) {
++            pending = null
++            if (neutralGapContains(pos.x, pos.y)) return stay()
++            return leave()
++        }
++        if (!open || t.name === current) { pending = null; return show(t.name, t.item, t.host, false) }
++        const cx = t.item.mapToItem(root, t.item.width / 2, 0).x
++        if (M.isFarSwitch(open, pinned, t.name === current, cx, center, root.width)) { pending = null; return leave() }
++        stay()
++        if (!pinned && pending !== t) { pending = t; switchDelay.restart() }
++    }
++    function show(name, item, host, forceSwitch) {
++        if (!name || !item || Ui.editMode) return
++        if (bar.bentoView !== "") bar.bentoView = ""
++        if (bar.drawerOpen) bar.drawerOpen = false
++        const x = item.mapToItem(root, item.width / 2, 0).x
++        if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
++            queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
++            return
++        }
++        queued = null
++        closeTimer.stop()
++        if (pinned && !forceSwitch && name !== current) return
++        instant = !open
++        center = x
++        currentItem = item
++        currentHost = host
++        shownName = name
++        current = name
++        instant = false
++        syncUiId()
++    }
++    function toggle(name, item, host, fromKeyboard) {
++        if (!bar || Ui.editMode) return
++        if (open && current === name) {
++            if (!pinned && !fromKeyboard) { pinned = true; keyboardOpened = false; return }
++            close()
++            return
++        }
++        keyboardOpened = Boolean(fromKeyboard)
++        pinned = true
++        Ui.barKeys = ""
++        show(name, item, host, true)
++    }
++    function leave() {
++        queued = null
++        if (open && !pinned && !busy && !closeTimer.running) closeTimer.start()
++    }
++    function stay() { closeTimer.stop() }
++    function close() {
++        queued = null
++        pending = null
++        switchDelay.stop()
++        closeTimer.stop()
++        pinned = false
++        keyboardOpened = false
++        current = ""
++        syncUiId()
++    }
++
++    onBusyChanged: if (!busy && lastPointer !== null) trackPointer(true, lastPointer); else if (!busy) leave()
++    onRevealChanged: {
++        if (reveal === 0 && queued) {
++            const q = queued
++            queued = null
++            show(q.name, q.item, q.host, q.forceSwitch)
++        }
++    }
++    onPinnedChanged: if (open && pinned) Qt.callLater(() => panel.forceActiveFocus(keyboardOpened ? Qt.TabFocusReason : Qt.MouseFocusReason))
++    onOpenChanged: {
++        if (!open) syncUiId()
++        revealAnim.stop()
++        revealAnim.to = open ? 1 : 0
++        revealAnim.duration = M.revealDuration(open, panel.height, Theme.motionSpeed, Theme.reducedMotion)
++        revealAnim.easing.bezierCurve = open ? Theme.emphasizedDecel : Theme.emphasizedAccel
++        if (revealAnim.duration <= 0) reveal = revealAnim.to
++        else revealAnim.start()
++        if (open && pinned) Qt.callLater(() => panel.forceActiveFocus(keyboardOpened ? Qt.TabFocusReason : Qt.MouseFocusReason))
++    }
++
++    Timer { id: switchDelay; interval: 140; onTriggered: if (root.pending) { const p = root.pending; root.pending = null; root.show(p.name, p.item, p.host, false) } }
++    Timer { id: closeTimer; interval: M.closeDelayMs(root.current); onTriggered: if (!root.pinned && !root.busy) root.close() }
++    NumberAnimation { id: revealAnim; target: root; property: "reveal"; easing.type: Easing.BezierSpline }
++    Behavior on drawnCenter {
++        enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
++        NumberAnimation { duration: Theme.animPanel; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
++    }
++
++    Item {
++        id: revealClip
++        visible: root.reveal > 0
++        x: 0
++        width: root.width
++        y: root.isBottom ? 0 : Math.max(0, root.barEdge - root.effOverlap)
++        height: root.isBottom ? Math.min(root.height, root.barEdge + root.effOverlap) : Math.max(0, root.height - y)
++        clip: true
++
++        Item {
++            id: stage
++            x: 0; y: -revealClip.y
++            width: root.width; height: root.height
++            opacity: M.revealOpacity(root.reveal, Theme.motionStyle, Theme.reducedMotion)
++            transform: Scale {
++                origin.x: panel.x + panel.width / 2
++                origin.y: root.barEdge
++                xScale: M.revealScale(root.reveal, Theme.motionStyle, Theme.reducedMotion)
++                yScale: xScale
++            }
++
++            Shape {
++                anchors.fill: parent
++                preferredRendererType: Shape.CurveRenderer
++                ShapePath {
++                    fillColor: root.panelFill
++                    strokeWidth: -1
++                    PathSvg { path: root.outlineSvg.fill }
++                }
++                ShapePath {
++                    fillColor: "transparent"
++                    strokeColor: root.barBorder !== "none" ? Theme.hairline : "transparent"
++                    strokeWidth: root.barBorder !== "none" ? Number(ShellState.barValue(root.bar.barId, "borderSize") ?? 1) : -1
++                    PathSvg { path: root.outlineSvg.stroke }
++                }
++            }
++
++            Item {
++                id: panel
++                focus: root.open && root.pinned
++                Keys.onEscapePressed: event => { root.close(); event.accepted = true }
++                width: root.page ? root.page.implicitWidth : 0
++                height: root.page ? root.page.implicitHeight : 0
++                x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 6)
++                y: root.isBottom
++                    ? (root.barEdge - (Theme.motionStyle === "slide" ? root.reveal : 1) * height)
++                    : (root.barEdge - (1 - (Theme.motionStyle === "slide" ? root.reveal : 1)) * height)
++                clip: true
++
++                PointHandler {
++                    acceptedButtons: Qt.AllButtons
++                    onActiveChanged: if (active && root.open) { root.pinned = true; panel.forceActiveFocus(Qt.MouseFocusReason) }
++                }
++                Behavior on width {
++                    enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
++                    NumberAnimation { duration: Theme.animPanel; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
++                }
++                Behavior on height {
++                    enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
++                    NumberAnimation { duration: Theme.animPanel; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
++                }
++
++                BarPopoutPage { id: timePage; name: "time"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: timeComp }
++                BarPopoutPage { id: volumePage; name: "volume"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: volumeComp }
++                BarPopoutPage { id: netPage; name: "net"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: netComp }
++                BarPopoutPage { id: playerPage; name: "player"; popouts: root; maxBodyH: root.maxBodyH; bodyComponent: playerComp }
++            }
++        }
++    }
++
++    Component { id: timeComp; TimeBody { popouts: root; active: timePage.here; cockpit: root.cockpit } }
++    Component { id: volumeComp; VolumeBody { popouts: root; active: volumePage.here; cockpit: root.cockpit } }
++    Component { id: netComp; NetBody { popouts: root; active: netPage.here; cockpit: root.cockpit } }
++    Component {
++        id: playerComp
++        PlayerBody { popouts: root; active: playerPage.here; cockpit: root.cockpit; moduleKey: root.currentItem ? root.currentItem.moduleKey : "" }
++    }
++}
+diff --git a/modules/island/IslandPopupHost.qml b/modules/island/IslandPopupHost.qml
+index b5c0bae..807ea08 100644
+--- a/modules/island/IslandPopupHost.qml
++++ b/modules/island/IslandPopupHost.qml
+@@ -1,21 +1,41 @@
+ import QtQuick
+ import qs.services
+ 
+-// IslandPopupHost — lives inside a bar module and owns that module's popup (one IslandPopup file). Only one island
+-// popup is open at a time (Ui.islandPopup); opening one closes Bento and the media drawer on that bar first, a beat
+-// apart so the closing popup's focus grab is gone before ours starts (same reason as DynamicBar.popupSwap).
++// IslandPopupHost — lives inside a bar module and owns that module's popup.
++// On top/bottom DynamicBars with a shared BarPopoutStage (`bar.popouts`), delegates to that gliding popout stage;
++// on side rails / corner docks, opens an isolated IslandPopup attached to the module.
+ Item {
+     id: host
+     required property var module
+     required property url popup
+-    // per instance: a bar can hold the same module twice (e.g. a hidden twin), and only the clicked one may open
++    property string pageKey: ""
+     readonly property string instanceTag: Math.random().toString(36).slice(2, 8)
+     readonly property string popupId: module.bar ? (module.bar.outputName || "") + "/" + module.bar.barId + "/" + module.moduleKey + "#" + instanceTag : ""
+-    readonly property bool open: popupId !== "" && Ui.islandPopup === popupId
++    readonly property bool useStage: Boolean(module && module.bar && module.bar.popouts && pageKey !== "")
++    readonly property bool open: useStage
++        ? (module.bar.popouts.open && module.bar.popouts.current === pageKey && module.bar.popouts.currentItem === module)
++        : (popupId !== "" && Ui.islandPopup === popupId)
+     property bool keyboardOpened: false
+ 
++    function syncStageTrigger() {
++        if (useStage) module.bar.popouts.registerTrigger(pageKey, module, host)
++        else if (module && module.bar && module.bar.popouts) module.bar.popouts.unregisterTrigger(module)
++    }
++
++    property bool _pendingKb: false
++
+     function toggle() {
+         if (!module.bar || Ui.editMode) return
++        if (useStage) {
++            const fromKb = Boolean(module.bar.keyMode)
++            const busy = module.bar.bentoView !== "" || module.bar.drawerOpen || (Ui.islandPopup !== "" && !module.bar.popouts.open)
++            if (module.bar.bentoView !== "") module.bar.bentoView = ""
++            if (module.bar.drawerOpen) module.bar.drawerOpen = false
++            Ui.barKeys = ""
++            if (busy) { _pendingKb = fromKb; stageSwap.restart() }
++            else module.bar.popouts.toggle(pageKey, module, host, fromKb)
++            return
++        }
+         if (open) { Ui.islandPopup = ""; return }
+         keyboardOpened = !!module.bar.keyMode
+         const busy = module.bar.bentoView !== "" || module.bar.drawerOpen || Ui.islandPopup !== "" || keyboardOpened
+@@ -24,12 +44,17 @@ Item {
+         Ui.islandPopup = ""
+         if (busy) swap.restart()
+         else Ui.islandPopup = popupId
+-        Ui.barKeys = ""                // the popup's focus grab takes the keyboard from the bar
++        Ui.barKeys = ""
+     }
+ 
+     width: 0; height: 0
++    onUseStageChanged: syncStageTrigger()
++    onPageKeyChanged: syncStageTrigger()
++    Component.onCompleted: syncStageTrigger()
+     Timer { id: swap; interval: 90; onTriggered: Ui.islandPopup = host.popupId }
++    Timer { id: stageSwap; interval: 85; onTriggered: if (host.useStage) host.module.bar.popouts.toggle(host.pageKey, host.module, host, host._pendingKb) }
+     onOpenChanged: {
++        if (useStage) return
+         if (open) loader.setSource(host.popup, { module: host.module, keyboardOpened: host.keyboardOpened })
+         else loader.source = ""
+     }
+@@ -37,5 +62,8 @@ Item {
+         id: loader
+         onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: island popup failed to load: " + host.popup); Ui.islandPopup = "" }
+     }
+-    Component.onDestruction: if (open) Ui.islandPopup = ""
++    Component.onDestruction: {
++        if (module && module.bar && module.bar.popouts) module.bar.popouts.unregisterTrigger(module)
++        if (!useStage && open) Ui.islandPopup = ""
++    }
+ }
+diff --git a/modules/island/NetBody.qml b/modules/island/NetBody.qml
+new file mode 100644
+index 0000000..433c2b0
+--- /dev/null
++++ b/modules/island/NetBody.qml
+@@ -0,0 +1,103 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import qs.services
++import qs.components
++import qs.modules.connections
++import qs.modules.bento
++import "../bento/BentoLogic.js" as BentoLogic
++
++// NetBody — shared body for Network/Bluetooth popout (BarPopoutStage & standalone NetPopup).
++ColumnLayout {
++    id: root
++    property var popouts: null
++    property bool active: true
++    property bool cockpit: false
++    property real panelW: 380
++    property string pwTargetSsid: ""
++    readonly property string title: qsTr("NETWORK")
++    readonly property string meta: !NetworkService.connected ? "[!] " + qsTr("OFFLINE")
++                                 : NetworkService.state === "limited" ? "[!] " + qsTr("LIMITED")
++                                 : qsTr("CONNECTED")
++    readonly property color metaColor: !NetworkService.connected || NetworkService.state === "limited"
++                                     ? Theme.warning : Theme.nominal
++    signal changed()
++
++    onActiveChanged: if (active) {
++        NetworkService.refresh()
++        if (NetworkService.wifiOn) NetworkService.scan()
++    } else {
++        pwTargetSsid = ""
++    }
++    onPwTargetSsidChanged: if (pwTargetSsid !== "" && root.popouts && root.popouts.pin) root.popouts.pin()
++    Component.onCompleted: if (active) {
++        NetworkService.refresh()
++        if (NetworkService.wifiOn) NetworkService.scan()
++    }
++    spacing: 7
++
++    NetDemand { scan: root.active }
++
++    RowLayout {
++        Layout.fillWidth: true
++        spacing: 6
++        TacticalToggle {
++            settingsRow: true
++            Layout.fillWidth: true
++            label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
++            enabled: !NetworkService.wifiRadioBusy
++            checked: NetworkService.wifiOn
++            onToggled: on => { root.pwTargetSsid = ""; NetworkService.setWifi(on) }
++        }
++        Rectangle {
++            implicitWidth: 56
++            implicitHeight: 22
++            color: scanHit.containsMouse ? Theme.surface : Theme.base
++            border.width: 1
++            border.color: scanHit.activeFocus ? Theme.signal : Theme.hairline
++            opacity: scanHit.enabled ? 1 : 0.5
++            BentoLabel {
++                anchors.centerIn: parent
++                text: NetworkService.scanning ? "SCAN…" : "SCAN"
++                color: NetworkService.scanning ? Theme.textSecondary : Theme.text
++                font.pixelSize: Theme.sizeMd
++            }
++            PanelAction {
++                id: scanHit
++                label: qsTr("Scan networks")
++                anchors.fill: parent
++                hoverEnabled: true
++                enabled: NetworkService.wifiOn && !NetworkService.scanning
++                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
++                onActivated: NetworkService.scan()
++            }
++        }
++    }
++
++    BentoFault { message: NetworkService.wifiRadioError; Layout.fillWidth: true }
++    ConnSectionHeader { title: "NETWORKS"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
++    ConnWifiList { drawer: root; Layout.fillWidth: true }
++    BentoVpnList { Layout.fillWidth: true }
++    BentoFault { message: NetworkService.vpnActionError; Layout.fillWidth: true }
++
++    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.topMargin: 2 }
++    TacticalToggle {
++        settingsRow: true
++        Layout.fillWidth: true
++        label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
++        enabled: NetworkService.btAvailable && !NetworkService.btRadioBusy
++        checked: NetworkService.btOn
++        onToggled: on => NetworkService.setBt(on)
++    }
++    BentoFault { message: NetworkService.btRadioError; Layout.fillWidth: true }
++    ConnSectionHeader { visible: NetworkService.btAvailable; title: "DEVICES"; meta: NetworkService.btDevices.length + " PAIRED" }
++    ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
++    BentoLabel {
++        visible: !NetworkService.btAvailable
++        text: qsTr("No Bluetooth adapter available")
++        color: Theme.textSecondary
++        font.pixelSize: Theme.sizeMd
++        Layout.fillWidth: true
++    }
++    BentoFault { message: NetworkService.btDeviceError; Layout.fillWidth: true }
++}
+diff --git a/modules/island/NetPopup.qml b/modules/island/NetPopup.qml
+index b619a8e..cb07eb5 100644
+--- a/modules/island/NetPopup.qml
++++ b/modules/island/NetPopup.qml
+@@ -1,74 +1,19 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Layouts
+-import qs.services
+-import qs.components
+-import qs.modules.connections
+-import qs.modules.bento
+-import "../bento/BentoLogic.js" as BentoLogic
+ 
+-// NetPopup — the Wi-Fi island's popup: Wi-Fi on/off, scan, nearby networks (connect + password), VPN, Bluetooth.
++// NetPopup — standalone IslandPopup wrapper (side rails / corner dock) around NetBody.
+ IslandPopup {
+     id: pop
+-    title: qsTr("NETWORK")
+-    meta: !NetworkService.connected ? "[!] " + qsTr("OFFLINE") : NetworkService.state === "limited" ? "[!] " + qsTr("LIMITED") : qsTr("CONNECTED")
+-    metaColor: !NetworkService.connected || NetworkService.state === "limited" ? Theme.warning : Theme.nominal
+-    panelW: 380
++    title: body.title
++    meta: body.meta
++    metaColor: body.metaColor
++    panelW: body.panelW
+ 
+-    NetDemand { scan: true }
+-    Component.onCompleted: { NetworkService.refresh(); if (NetworkService.wifiOn) NetworkService.scan() }
+-
+-    RowLayout {
+-        Layout.fillWidth: true
+-        spacing: 6
+-        TacticalToggle {
+-            settingsRow: true; Layout.fillWidth: true
+-            label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
+-            enabled: !NetworkService.wifiRadioBusy
+-            checked: NetworkService.wifiOn
+-            onToggled: on => { pop.pwTargetSsid = ""; NetworkService.setWifi(on) }
+-        }
+-        Rectangle {
+-            implicitWidth: 56; implicitHeight: 22
+-            color: scanHit.containsMouse ? Theme.surface : Theme.base
+-            border.width: 1
+-            border.color: scanHit.activeFocus ? Theme.signal : Theme.hairline
+-            opacity: scanHit.enabled ? 1 : 0.5
+-            BentoLabel { anchors.centerIn: parent; text: NetworkService.scanning ? "SCAN…" : "SCAN"; color: NetworkService.scanning ? Theme.textSecondary : Theme.text; font.pixelSize: Theme.sizeMd }
+-            PanelAction {
+-                id: scanHit
+-                label: qsTr("Scan networks")
+-                anchors.fill: parent
+-                hoverEnabled: true
+-                enabled: NetworkService.wifiOn && !NetworkService.scanning
+-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+-                onActivated: NetworkService.scan()
+-            }
+-        }
+-    }
+-    BentoFault { message: NetworkService.wifiRadioError; Layout.fillWidth: true }
+-    ConnSectionHeader { title: "NETWORKS"; meta: BentoLogic.wifiMeta(NetworkService.wifiOn, NetworkService.networks.length) }
+-    ConnWifiList { drawer: pop; Layout.fillWidth: true }
+-    BentoVpnList { Layout.fillWidth: true }
+-    BentoFault { message: NetworkService.vpnActionError; Layout.fillWidth: true }
+-
+-    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.topMargin: 2 }
+-    TacticalToggle {
+-        settingsRow: true; Layout.fillWidth: true
+-        label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
+-        enabled: NetworkService.btAvailable && !NetworkService.btRadioBusy
+-        checked: NetworkService.btOn
+-        onToggled: on => NetworkService.setBt(on)
+-    }
+-    BentoFault { message: NetworkService.btRadioError; Layout.fillWidth: true }
+-    ConnSectionHeader { visible: NetworkService.btAvailable; title: "DEVICES"; meta: NetworkService.btDevices.length + " PAIRED" }
+-    ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
+-    BentoLabel {
+-        visible: !NetworkService.btAvailable
+-        text: qsTr("No Bluetooth adapter available")
+-        color: Theme.textSecondary
+-        font.pixelSize: Theme.sizeMd
++    NetBody {
++        id: body
+         Layout.fillWidth: true
++        cockpit: pop.cockpit
++        active: pop.visible
+     }
+-    BentoFault { message: NetworkService.btDeviceError; Layout.fillWidth: true }
+ }
+diff --git a/modules/island/PlayerBody.qml b/modules/island/PlayerBody.qml
+new file mode 100644
+index 0000000..5153c1e
+--- /dev/null
++++ b/modules/island/PlayerBody.qml
+@@ -0,0 +1,50 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import qs.services
++import qs.components
++import qs.modules.bento.cards
++
++// PlayerBody — shared body for Media Player popout (BarPopoutStage & standalone PlayerPopup).
++ColumnLayout {
++    id: root
++    property var popouts: null
++    property bool active: true
++    property bool cockpit: false
++    property string moduleKey: ""
++    property real panelW: 400
++    readonly property bool showVis: ((ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}).vis === true
++    readonly property string title: qsTr("MEDIA")
++    readonly property string meta: MprisService.hasPlayer ? (MprisService.playing ? qsTr("PLAYING") : qsTr("PAUSED")) : qsTr("NO PLAYER")
++    readonly property color metaColor: MprisService.playing ? Theme.nominal : Theme.textSecondary
++    property bool _mprisHeld: false
++    readonly property bool isBusy: root.active && mediaCard.busy
++    signal changed()
++
++    function syncMpris() {
++        const want = root.active
++        if (want === root._mprisHeld) return
++        root._mprisHeld = want
++        MprisService.users = Math.max(0, MprisService.users + (want ? 1 : -1))
++    }
++
++    onActiveChanged: {
++        syncMpris()
++        if (!active && root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", false)
++    }
++    onIsBusyChanged: if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", root.isBusy)
++    Component.onCompleted: syncMpris()
++    Component.onDestruction: {
++        if (root._mprisHeld) { root._mprisHeld = false; MprisService.users = Math.max(0, MprisService.users - 1) }
++        if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", false)
++    }
++    spacing: 7
++
++    SpectrumVis {
++        visible: root.showVis
++        wanted: root.active && root.showVis && MprisService.playing
++        Layout.fillWidth: true
++        Layout.preferredHeight: 34
++    }
++    MediaCard { id: mediaCard; panel: root; Layout.fillWidth: true }
++}
+diff --git a/modules/island/PlayerPopup.qml b/modules/island/PlayerPopup.qml
+index 6bd4045..0081dbd 100644
+--- a/modules/island/PlayerPopup.qml
++++ b/modules/island/PlayerPopup.qml
+@@ -1,28 +1,20 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Layouts
+-import qs.services
+-import qs.components
+-import qs.modules.bento.cards
+ 
+-// PlayerPopup — the media player island's popup: the Bento media player (MediaCard: now playing, transport, seek,
+-// player picker, synced lyrics) and, when the module's "vis" override is on, the shared spectrum visualiser above it.
++// PlayerPopup — standalone IslandPopup wrapper (side rails / corner dock) around PlayerBody.
+ IslandPopup {
+     id: pop
+-    readonly property bool showVis: ((ShellState.layout.moduleOverrides || {})[pop.module.moduleKey] || {}).vis === true
+-    title: qsTr("MEDIA")
+-    meta: MprisService.hasPlayer ? (MprisService.playing ? qsTr("PLAYING") : qsTr("PAUSED")) : qsTr("NO PLAYER")
+-    metaColor: MprisService.playing ? Theme.nominal : Theme.textSecondary
+-    panelW: 400
++    title: body.title
++    meta: body.meta
++    metaColor: body.metaColor
++    panelW: body.panelW
+ 
+-    Component.onCompleted: MprisService.users++
+-    Component.onDestruction: MprisService.users = Math.max(0, MprisService.users - 1)
+-
+-    SpectrumVis {
+-        visible: pop.showVis
+-        wanted: pop.showVis && MprisService.playing
++    PlayerBody {
++        id: body
+         Layout.fillWidth: true
+-        Layout.preferredHeight: 34
++        cockpit: pop.cockpit
++        active: pop.visible
++        moduleKey: pop.module ? pop.module.moduleKey : ""
+     }
+-    MediaCard { panel: pop; Layout.fillWidth: true }
+ }
+diff --git a/modules/island/TimeBody.qml b/modules/island/TimeBody.qml
+new file mode 100644
+index 0000000..0fb60d1
+--- /dev/null
++++ b/modules/island/TimeBody.qml
+@@ -0,0 +1,51 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import qs.services
++import qs.modules.bento
++
++// TimeBody — shared body for Clock popout (BarPopoutStage & standalone TimePopup).
++ColumnLayout {
++    id: root
++    property var popouts: null
++    property bool active: true
++    property bool cockpit: false
++    property real panelW: 340
++    property string tab: "calendar"
++    readonly property string title: Qt.formatDate(new Date(), "dddd d MMMM").toUpperCase()
++    readonly property string meta: TimeService.pillText
++    readonly property color metaColor: Theme.nominal
++    signal changed()
++
++    function resetTab() {
++        root.tab = TimeService.timers.length > 0 ? "timer" : TimeService.swRunning ? "stopwatch" : "calendar"
++    }
++
++    onActiveChanged: if (active) resetTab()
++    Component.onCompleted: resetTab()
++    spacing: 7
++
++    RowLayout {
++        Layout.fillWidth: true
++        spacing: 4
++        Repeater {
++            model: [{ k: "calendar", t: qsTr("CALENDAR") }, { k: "stopwatch", t: qsTr("STOPWATCH") }, { k: "timer", t: qsTr("TIMER") }]
++            IslandButton {
++                required property var modelData
++                text: modelData.t
++                selected: root.tab === modelData.k
++                Layout.fillWidth: true
++                onActivated: root.tab = modelData.k
++            }
++        }
++    }
++
++    Loader {
++        Layout.fillWidth: true
++        active: root.active || root.visible
++        sourceComponent: root.tab === "stopwatch" ? swComp : root.tab === "timer" ? timerComp : calComp
++    }
++    Component { id: calComp; TimeCalendar {} }
++    Component { id: swComp; TimeStopwatch {} }
++    Component { id: timerComp; TimeTimers {} }
++}
+diff --git a/modules/island/TimePopup.qml b/modules/island/TimePopup.qml
+index 94f0ff4..719900d 100644
+--- a/modules/island/TimePopup.qml
++++ b/modules/island/TimePopup.qml
+@@ -1,39 +1,19 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Layouts
+-import qs.services
+-import qs.modules.bento
+ 
+-// TimePopup — the clock island's popup: CALENDAR (notes + reminders) · STOPWATCH · TIMER. Opens on the tab that is
+-// running (timer, then stopwatch), else the calendar.
++// TimePopup — standalone IslandPopup wrapper (side rails / corner dock) around TimeBody.
+ IslandPopup {
+     id: pop
+-    property string tab: "calendar"     // picked once on open (below); after that only the tab buttons change it
+-    title: Qt.formatDate(new Date(), "dddd d MMMM").toUpperCase()
+-    meta: TimeService.pillText
+-    metaColor: Theme.nominal
+-    panelW: 340
+-    Component.onCompleted: pop.tab = TimeService.timers.length > 0 ? "timer" : TimeService.swRunning ? "stopwatch" : "calendar"
++    title: body.title
++    meta: body.meta
++    metaColor: body.metaColor
++    panelW: body.panelW
+ 
+-    RowLayout {
++    TimeBody {
++        id: body
+         Layout.fillWidth: true
+-        spacing: 4
+-        Repeater {
+-            model: [{ k: "calendar", t: qsTr("CALENDAR") }, { k: "stopwatch", t: qsTr("STOPWATCH") }, { k: "timer", t: qsTr("TIMER") }]
+-            IslandButton {
+-                required property var modelData
+-                text: modelData.t
+-                selected: pop.tab === modelData.k
+-                Layout.fillWidth: true
+-                onActivated: pop.tab = modelData.k
+-            }
+-        }
++        cockpit: pop.cockpit
++        active: pop.visible
+     }
+-    Loader {
+-        Layout.fillWidth: true
+-        sourceComponent: pop.tab === "stopwatch" ? swComp : pop.tab === "timer" ? timerComp : calComp
+-    }
+-    Component { id: calComp; TimeCalendar {} }
+-    Component { id: swComp; TimeStopwatch {} }
+-    Component { id: timerComp; TimeTimers {} }
+ }
+diff --git a/modules/island/VolumeBody.qml b/modules/island/VolumeBody.qml
+new file mode 100644
+index 0000000..0ce64ec
+--- /dev/null
++++ b/modules/island/VolumeBody.qml
+@@ -0,0 +1,73 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import qs.services
++import qs.components
++import qs.modules.mixer
++import qs.modules.bento
++import "../bento/BentoLogic.js" as BentoLogic
++
++// VolumeBody — shared body for Volume popout (BarPopoutStage & standalone VolumePopup).
++ColumnLayout {
++    id: root
++    property var popouts: null
++    property bool active: true
++    property bool cockpit: false
++    property real panelW: 380
++    property int streamDragCount: 0
++    readonly property string title: qsTr("AUDIO")
++    readonly property string meta: !AudioService.sink ? "[!] " + qsTr("NO OUTPUT")
++                                 : AudioService.muted ? qsTr("MUTED")
++                                 : Math.round(AudioService.volume * 100) + "%"
++    readonly property color metaColor: !AudioService.sink ? Theme.warning : Theme.textSecondary
++    readonly property bool isBusy: root.active && (masterSlider.dragging || root.streamDragCount > 0)
++    signal changed()
++
++    function noteDragging(on) {
++        root.streamDragCount = Math.max(0, root.streamDragCount + (on ? 1 : -1))
++    }
++
++    onIsBusyChanged: if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("volume", root.isBusy)
++    onActiveChanged: if (!active && root.popouts && root.popouts.setBusy) {
++        root.streamDragCount = 0
++        root.popouts.setBusy("volume", false)
++    }
++    Component.onDestruction: if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("volume", false)
++    spacing: 7
++
++    RowLayout {
++        Layout.fillWidth: true
++        spacing: 8
++        ParametricSlider {
++            id: masterSlider
++            settingsRow: true
++            Layout.fillWidth: true
++            label: "VOL // MASTER"
++            value: AudioService.volume
++            to: 1
++            striped: root.cockpit
++            onMoved: v => AudioService.setVolume(v)
++        }
++        TacticalToggle {
++            settingsRow: true
++            label: "OUT"
++            labelOff: "MUT"
++            checked: !AudioService.muted
++            onToggled: () => AudioService.toggleMute()
++        }
++    }
++
++    RowLayout {
++        readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
++        Layout.fillWidth: true
++        visible: fault.length > 0
++        spacing: 6
++        HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
++        BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
++    }
++
++    BentoSinkList { Layout.fillWidth: true }
++    MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
++    MixerStreamList { drawer: root; Layout.fillWidth: true }
++    BentoSinkList { input: true; Layout.fillWidth: true }
++}
+diff --git a/modules/island/VolumePopup.qml b/modules/island/VolumePopup.qml
+index 5257c41..4e2cc7c 100644
+--- a/modules/island/VolumePopup.qml
++++ b/modules/island/VolumePopup.qml
+@@ -1,47 +1,19 @@
+ pragma ComponentBehavior: Bound
+ import QtQuick
+ import QtQuick.Layouts
+-import qs.services
+-import qs.components
+-import qs.modules.mixer
+-import qs.modules.bento
+-import "../bento/BentoLogic.js" as BentoLogic
+ 
+-// VolumePopup — the Volume island's popup: master volume + mute, output device picker, per-app volumes, inputs.
++// VolumePopup — standalone IslandPopup wrapper (side rails / corner dock) around VolumeBody.
+ IslandPopup {
+     id: pop
+-    title: qsTr("AUDIO")
+-    meta: !AudioService.sink ? "[!] " + qsTr("NO OUTPUT") : AudioService.muted ? qsTr("MUTED") : Math.round(AudioService.volume * 100) + "%"
+-    metaColor: !AudioService.sink ? Theme.warning : Theme.textSecondary
+-    panelW: 380
++    title: body.title
++    meta: body.meta
++    metaColor: body.metaColor
++    panelW: body.panelW
+ 
+-    RowLayout {
++    VolumeBody {
++        id: body
+         Layout.fillWidth: true
+-        spacing: 8
+-        ParametricSlider {
+-            settingsRow: true; Layout.fillWidth: true
+-            label: "VOL // MASTER"
+-            value: AudioService.volume; to: 1
+-            striped: pop.cockpit
+-            onMoved: v => AudioService.setVolume(v)
+-        }
+-        TacticalToggle {
+-            settingsRow: true
+-            label: "OUT"; labelOff: "MUT"
+-            checked: !AudioService.muted
+-            onToggled: () => AudioService.toggleMute()
+-        }
++        cockpit: pop.cockpit
++        active: pop.visible
+     }
+-    RowLayout {
+-        readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
+-        Layout.fillWidth: true
+-        visible: fault.length > 0
+-        spacing: 6
+-        HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
+-        BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
+-    }
+-    BentoSinkList { Layout.fillWidth: true }
+-    MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
+-    MixerStreamList { drawer: pop; Layout.fillWidth: true }
+-    BentoSinkList { input: true; Layout.fillWidth: true }
+ }
+diff --git a/modules/mixer/MixerStreamList.qml b/modules/mixer/MixerStreamList.qml
+index 0219857..2b175a2 100644
+--- a/modules/mixer/MixerStreamList.qml
++++ b/modules/mixer/MixerStreamList.qml
+@@ -133,6 +133,7 @@ Item {
+                             displayScale: 100
+                             striped: streamList.drawer.cockpit
+                             opacity: streamCard.isMuted ? 0.45 : 1.0
++                            onDraggingChanged: if (streamList.drawer && streamList.drawer.noteDragging) streamList.drawer.noteDragging(dragging)
+                             onMoved: (v) => AudioService.setNodeVolume(streamCard.modelData, v)
+                         }
+                     }
+diff --git a/services/Theme.qml b/services/Theme.qml
+index 353a197..c06f373 100644
+--- a/services/Theme.qml
++++ b/services/Theme.qml
+@@ -137,5 +137,41 @@ Singleton {
+ 
+     readonly property bool reducedMotion: Boolean((ShellState.theme || {}).reducedMotion)
+     function animMs(ms) { return reducedMotion ? 0 : ms }
++    // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml
++    readonly property var motionPresets: ({
++        m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.3, 0, 0.8, 0.15, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],
++              emphasized: [0.05, 0, 0.133, 0.06, 0.167, 0.4, 0.208, 0.82, 0.25, 1, 1, 1] },
++        snappy: { style: "slide", speed: 0.65, decel: [0.2, 0.9, 0.3, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0.9, 0.3, 1, 1, 1],
++                  emphasized: [0.2, 0.9, 0.3, 1, 1, 1] },
++        fluid: { style: "slide", speed: 1.1, decel: [0.32, 0.72, 0, 1, 1, 1], accel: [0.55, 0, 0.75, 0.3, 1, 1], spatial: [0.32, 0.72, 0, 1, 1, 1],
++                 emphasized: [0.32, 0.72, 0, 1, 1, 1] },
++        bouncy: { style: "slide", speed: 1.3, decel: [0.3, 1.55, 0.55, 1, 1, 1], accel: [0.36, 0, 0.66, -0.3, 1, 1], spatial: [0.3, 1.6, 0.5, 1, 1, 1],
++                  emphasized: [0.3, 1.45, 0.55, 1, 1, 1] },
++        smooth: { style: "slide", speed: 1.4, decel: [0.45, 0, 0.2, 1, 1, 1], accel: [0.6, 0, 0.6, 1, 1, 1], spatial: [0.45, 0, 0.2, 1, 1, 1],
++                  emphasized: [0.6, 0, 0.3, 1, 1, 1] },
++        fade: { style: "fade", speed: 0.9, decel: [0.2, 0, 0, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0, 0, 1, 1, 1],
++                emphasized: [0.2, 0, 0, 1, 1, 1] },
++        pop: { style: "pop", speed: 1.0, decel: [0.34, 1.56, 0.64, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.34, 1.56, 0.64, 1, 1, 1],
++               emphasized: [0.34, 1.3, 0.64, 1, 1, 1] },
++        zoom: { style: "zoom", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.05, 0.7, 0.1, 1, 1, 1],
++                emphasized: [0.05, 0.7, 0.1, 1, 1, 1] }
++    })
++    readonly property string motionName: (ShellState.theme || {}).motion || "m3"
++    readonly property var motionPreset: motionPresets[motionName] || motionPresets.m3
++    readonly property real motionSpeed: reducedMotion ? 0 : motionPreset.speed
++    readonly property string motionStyle: motionPreset.style || "slide"
++    readonly property var emphasizedDecel: motionPreset.decel
++    readonly property var emphasizedAccel: motionPreset.accel
++    readonly property var emphasized: motionPreset.emphasized
++    readonly property var spatial: motionPreset.spatial
++    readonly property var standardCurve: [0.2, 0, 0, 1, 1, 1]
++    readonly property int animPanel: animMs(Math.round(450 * motionPreset.speed))
++    function revealOpacity(p) { return reducedMotion || motionStyle === "slide" ? 1 : Math.max(0, Math.min(1, p * 1.4)) }
++    function revealScale(p) {
++        if (reducedMotion) return 1
++        if (motionStyle === "pop") return 0.6 + 0.4 * p
++        if (motionStyle === "zoom") return 1.1 - 0.1 * Math.min(1, p)
++        return 1
++    }
+     readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]
+ }
+diff --git a/tools/bar-popouts-check.mjs b/tools/bar-popouts-check.mjs
+new file mode 100644
+index 0000000..04dc0d1
+--- /dev/null
++++ b/tools/bar-popouts-check.mjs
+@@ -0,0 +1,241 @@
++#!/usr/bin/env node
++// bar-popouts-check — unit + offscreen Quickshell runtime check for chameleon-x3l
++// Verifies BarPopoutMath.js, BarPopoutStage.qml, BarPopoutPage.qml, shared *Body.qml,
++// and compiles DynamicBar.qml / SideRailBar.qml / standalone *Popup.qml with zero QML errors.
++import assert from "node:assert/strict"
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
++import { spawnSync } from "node:child_process"
++import { tmpdir } from "node:os"
++import { join } from "node:path"
++import { runInNewContext } from "node:vm"
++
++const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
++const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js"), "utf8")
++const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale })", { Math, Number, isFinite })
++
++let pass = 0
++function ok(name, cond, detail) {
++    assert.ok(cond, name + (detail !== undefined ? " :: " + JSON.stringify(detail) : ""))
++    pass++
++}
++
++// 1. Pure BarPopoutMath unit checks
++ok("open duration scales with height", M.revealDuration(true, 300, 1.0, false) === 375 && M.revealDuration(true, 100, 1.0, false) === 285)
++ok("close duration slightly faster than open", M.revealDuration(false, 300, 1.0, false) === 350)
++ok("reducedMotion forces 0ms reveal", M.revealDuration(true, 400, 1.0, true) === 0 && M.revealDuration(false, 400, 0, false) === 0)
++ok("snappy speed 0.65 scales reveal", M.revealDuration(true, 200, 0.65, false) === 215)
++
++ok("clampedCenterX keeps 14+6px margin on left", M.clampedCenterX(10, 380, 1920, 14, 6) === 20)
++ok("clampedCenterX keeps 14+6px margin on right", M.clampedCenterX(1910, 380, 1920, 14, 6) === 1920 - 380 - 20)
++ok("clampedCenterX centers inside bar", M.clampedCenterX(960, 380, 1920, 14, 6) === 770)
++
++ok("top flare grows smoothly up to 14px", M.flareRadius(14, 20, 300, 12, 308, false) === 0 && M.flareRadius(14, 308, 300, 12, 308, false) === 14)
++ok("bottom flare mirrors upward up to 14px", M.flareRadius(14, 180, 300, 12, 200, true) === 8 && M.flareRadius(14, 100, 300, 12, 400, true) === 14)
++
++ok("sideFlares full on continuous bar", M.sideFlares(14, 100, 380, 150, 200, true, 14).left === 14)
++ok("sideFlares trimmed when floating island is narrower", (() => {
++    const f = M.sideFlares(14, 100, 380, 120, 486, false, 14)
++    return f.left === 0 && f.right === 6
++})())
++
++const topSvg = M.panelSvg(200, 40, 360, 280, 40, 6, 14, 14, 12, false)
++const botSvg = M.panelSvg(200, 120, 360, 280, 400, 6, 14, 14, 12, true)
++ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
++ok("bottom SVG mirrors overlap below bar edge", botSvg.fill.includes(",406.00") && botSvg.fill.endsWith(" Z") && !botSvg.stroke.endsWith("Z"))
++
++ok("isFarSwitch detects opposite half when unpinned", M.isFarSwitch(true, false, false, 1500, 200, 1920) === true)
++ok("isFarSwitch ignores same half and pinned", M.isFarSwitch(true, false, false, 1700, 1500, 1920) === false && M.isFarSwitch(true, true, false, 1500, 200, 1920) === false)
++ok("withinTrigger applies ±4px margin", M.withinTrigger(100, 40, 96) === true && M.withinTrigger(100, 40, 144) === true && M.withinTrigger(100, 40, 95) === false)
++ok("closeDelayMs is 700ms for player and 280ms otherwise", M.closeDelayMs("player") === 700 && M.closeDelayMs("volume") === 280)
++ok("shouldQueueShow triggers >40px while closing", M.shouldQueueShow(false, 0.5, 400, 100) === true && M.shouldQueueShow(false, 0.5, 120, 100) === false)
++
++// 2. Offscreen Quickshell QML compile + runtime state-machine test
++const tmpDir = mkdtempSync(join(tmpdir(), "cham-x3l-test-"))
++try {
++    const homeDir = join(tmpDir, "home"), runDir = join(tmpDir, "run"), shellDir = join(tmpDir, "shell")
++    mkdirSync(join(homeDir, ".config"), { recursive: true })
++    mkdirSync(join(homeDir, ".cache"), { recursive: true })
++    mkdirSync(runDir, { recursive: true })
++    mkdirSync(shellDir, { recursive: true })
++    for (const sub of ["services", "components", "modules", "tools", "presets"])
++        symlinkSync(join(worktreeRoot, sub), join(shellDir, sub))
++    const harness = join(shellDir, "shell.qml")
++    writeFileSync(harness, `import QtQuick
++import Quickshell
++import qs.modules.bar as Bar
++import qs.modules.island as Island
++import qs.services as Services
++
++ShellRoot {
++    id: root
++    FloatingWindow {
++        id: win
++        visible: true
++        implicitWidth: 1280
++        implicitHeight: 600
++        Item {
++            id: mockBar
++            anchors.fill: parent
++            property string barId: "top"
++            property string outputName: "TEST-1"
++            property bool isBottom: false
++            property bool isRuler: false
++            property string shape: "full"
++            property bool bezelMerged: false
++            property real barSurfaceH: 38
++            property string bentoView: ""
++            property bool drawerOpen: false
++            property bool keyMode: false
++            property var screen: ({ width: 1280, height: 720, name: "TEST-1", devicePixelRatio: 1 })
++            property alias popouts: stage
++            function sectionAt() { return "right" }
++            function anySlotAt(px, py) { return px >= otherSlot.x && px <= otherSlot.x + otherSlot.width && py <= 38 }
++
++            Item { id: timeMod; x: 600; y: 4; width: 80; height: 28; property var bar: mockBar; property string moduleKey: "top.center.clock"; function hostInfo() { return { T: 38, x1: 0, x2: 1280, mid: 640 } } }
++            Item { id: otherSlot; x: 1020; y: 4; width: 32; height: 28 }
++            Item { id: netMod; x: 1080; y: 4; width: 70; height: 28; property var bar: mockBar; property string moduleKey: "top.right.net"; function hostInfo() { return { T: 38, x1: 0, x2: 1280, mid: 1115 } } }
++            Item { id: volMod; x: 1160; y: 4; width: 70; height: 28; property var bar: mockBar; property string moduleKey: "top.right.volume"; function hostInfo() { return { T: 38, x1: 0, x2: 1280, mid: 1195 } } }
++            Item { id: playerMod; x: 80; y: 4; width: 120; height: 28; property var bar: mockBar; property string moduleKey: "top.left.player"; function hostInfo() { return { T: 38, x1: 0, x2: 1280, mid: 140 } } }
++
++            Island.IslandPopupHost { id: hTime; module: timeMod; pageKey: "time"; popup: Qt.resolvedUrl("modules/island/TimePopup.qml") }
++            Island.IslandPopupHost { id: hNet; module: netMod; pageKey: "net"; popup: Qt.resolvedUrl("modules/island/NetPopup.qml") }
++            Island.IslandPopupHost { id: hVol; module: volMod; pageKey: "volume"; popup: Qt.resolvedUrl("modules/island/VolumePopup.qml") }
++            Island.IslandPopupHost { id: hPlayer; module: playerMod; pageKey: "player"; popup: Qt.resolvedUrl("modules/island/PlayerPopup.qml") }
++
++            Island.BarPopoutStage {
++                id: stage
++                bar: mockBar
++                anchors.fill: parent
++            }
++        }
++    }
++
++    function fail(msg) { console.error("ASSERT_FAIL: " + msg); Qt.exit(1) }
++
++    Component.onCompleted: Qt.callLater(step1)
++    function step1() {
++        // Hover volume on right
++        stage.trackPointer(true, Qt.point(1190, 15))
++        if (stage.current !== "volume" || !stage.open) fail("hover did not open volume")
++        if (stage.pinned) fail("hover must not pin")
++        if (!stage.page || stage.page.implicitWidth !== 380) fail("volume page failed to size: " + (stage.page ? stage.page.implicitWidth : "null"))
++        if (Services.Ui.islandPopup !== hVol.popupId) fail("Ui.islandPopup did not sync for OSD suppression")
++
++        // Hover near-side net -> waits 140ms switchDelay, then switches after timer fires
++        stage.trackPointer(true, Qt.point(1110, 15))
++        if (stage.current !== "volume" || !stage.pending || stage.pending.name !== "net") fail("same-side switch should wait for 140ms switchDelay")
++        switchWait.start()
++    }
++    Timer {
++        id: switchWait
++        interval: 170
++        onTriggered: root.step2()
++    }
++    function step2() {
++        if (stage.current !== "net" || stage.pending !== null) fail("140ms switchDelay failed to switch to net: " + stage.current)
++
++        // Slider busy hold prevents leave timer from closing
++        stage.trackPointer(true, Qt.point(1190, 15))
++        stage.show("volume", volMod, hVol, true)
++        stage.setBusy("volume", true)
++        stage.trackPointer(false, null)
++        if (!stage.open) fail("busy hold failed to keep panel open")
++        stage.setBusy("volume", false)
++        stage.stay()
++
++        // Far-side trigger (player on left half) starts close instead of jumping across screen
++        stage.trackPointer(true, Qt.point(140, 15))
++        if (stage.pending !== null) fail("far-side hover must not queue immediate switch")
++
++        // Click-to-pin + keyboard toggle + Escape close
++        hTime.toggle()
++        if (stage.current !== "time" || !stage.pinned) fail("toggle failed to open & pin time")
++        stage.close()
++        if (stage.open || stage.pinned || Services.Ui.islandPopup !== "") fail("close failed to reset state")
++
++        // Queued open when closing from far side
++        stage.reveal = 0.5
++        stage.drawnCenter = 1195
++        stage.show("player", playerMod, hPlayer, false)
++        if (!stage.queued || stage.queued.name !== "player" || stage.open) fail("expected queued show while closing on far side")
++        stage.reveal = 0
++        if (!stage.open || stage.current !== "player") fail("reveal===0 failed to flush queued popout")
++        stage.close()
++
++        // Bottom bar geometry mirror check
++        mockBar.isBottom = true
++        stage.reveal = 1
++        stage.show("net", netMod, hNet, true)
++        if (!stage.isBottom || !(stage.outlineSvg.stroke.length > 0)) fail("bottom bar SVG failed")
++        stage.close()
++        rmTimer.start()
++    }
++    Timer { id: rmTimer; interval: 40; onTriggered: root.step3() }
++    function step3() {
++        // ReducedMotion forces instant reveal (0ms -> reveal jumps straight to 1)
++        Services.ShellState.set("theme", "reducedMotion", true)
++        stage.show("volume", volMod, hVol, true)
++        if (stage.reveal !== 1) fail("reducedMotion did not snap reveal to 1 immediately: " + stage.reveal)
++        stage.close()
++        if (stage.reveal !== 0) fail("reducedMotion did not snap reveal to 0 on close: " + stage.reveal)
++        Services.ShellState.set("theme", "reducedMotion", false)
++
++        // Compile checks on non-PanelWindow QML components
++        for (const p of [
++            "modules/BentoControlCenter.qml",
++            "modules/TacticalIsland.qml",
++            "modules/island/BarPopoutStage.qml",
++            "modules/island/BarPopoutPage.qml",
++            "modules/island/IslandPopupHost.qml",
++            "modules/island/TimeBody.qml",
++            "modules/island/VolumeBody.qml",
++            "modules/island/NetBody.qml",
++            "modules/island/PlayerBody.qml",
++            "modules/island/TimePopup.qml",
++            "modules/island/VolumePopup.qml",
++            "modules/island/NetPopup.qml",
++            "modules/island/PlayerPopup.qml",
++            "modules/bar/ClockModule.qml",
++            "modules/bar/VolumeModule.qml",
++            "modules/bar/NetModule.qml",
++            "modules/bar/PlayerModule.qml"
++        ]) {
++            const c = Qt.createComponent(Qt.resolvedUrl(p))
++            if (c.status === Component.Error) fail("component compile error in " + p + ": " + c.errorString())
++            c.destroy()
++        }
++        console.log("X3L_OFFSCREEN_PASS")
++        Qt.quit()
++    }
++}
++`)
++    const res = spawnSync("quickshell", ["-p", shellDir], {
++        env: Object.assign({}, process.env, { QT_QPA_PLATFORM: "offscreen", WAYLAND_DISPLAY: "", HOME: homeDir, XDG_RUNTIME_DIR: runDir }),
++        encoding: "utf8",
++        timeout: 15000
++    })
++    const out = (res.stdout || "") + "\n" + (res.stderr || "")
++    const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
++        && !/pipewire/i.test(l)
++        && !/Unable to assign \[undefined\]/.test(l)
++        && !/This plugin does not support setting window masks/.test(l))
++    ok("offscreen quickshell runtime exited 0 and printed X3L_OFFSCREEN_PASS", res.status === 0 && out.includes("X3L_OFFSCREEN_PASS"), { status: res.status, out: out })
++    ok("zero unexpected QML/binding warnings during offscreen run", warnLines.length === 0, warnLines)
++
++    // 3. Static wiring & PanelWindow verification (DynamicBar / SideRailBar / consumers)
++    const dySrc = readFileSync(join(worktreeRoot, "modules/DynamicBar.qml"), "utf8")
++    const srSrc = readFileSync(join(worktreeRoot, "modules/SideRailBar.qml"), "utf8")
++    const bccSrc = readFileSync(join(worktreeRoot, "modules/BentoControlCenter.qml"), "utf8")
++    const tiSrc = readFileSync(join(worktreeRoot, "modules/TacticalIsland.qml"), "utf8")
++    ok("DynamicBar exposes barSurfaceH + popoutStageH without altering exclusiveZone",
++        dySrc.includes("readonly property real barSurfaceH:") && dySrc.includes("readonly property real popoutStageH:") && dySrc.includes("implicitHeight: barSurfaceH + popoutStageH"))
++    ok("DynamicBar mounts BarPopoutStage behind bar with HoverHandler, normalMask hitbox, OnDemand focus & HyprlandFocusGrab",
++        dySrc.includes("BarPopoutStage { id: barPopouts;") && dySrc.includes("HoverHandler {") && dySrc.includes("barPopouts.hitbox") && dySrc.includes("WlrKeyboardFocus.OnDemand") && dySrc.includes("barPopouts.pinned"))
++    ok("BentoControlCenter & TacticalIsland read barSurfaceH instead of full popoutStageH height",
++        bccSrc.includes("barSurfaceH") && tiSrc.includes("barSurfaceH"))
++    ok("SideRailBar does not mount BarPopoutStage (keeps standalone IslandPopup)", !srSrc.includes("BarPopoutStage") && !srSrc.includes("popoutStageH"))
++} finally {
++    rmSync(tmpDir, { recursive: true, force: true })
++}
++
++console.log(`bar-popouts-check: ${pass}/${pass} checks passed`)

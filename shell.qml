@@ -11,11 +11,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import qs.services
 import qs.modules
 import qs.modules.deck
 import qs.modules.lens
 import "services/state/StateValidator.js" as V
+import "modules/WindowFocusRules.js" as WFR
 
 ShellRoot {
     id: shell
@@ -44,25 +46,23 @@ ShellRoot {
             edge: "bottom"
         }
     }
-    Variants {
-        model: Quickshell.screens
-        WindowFocusOverlay {
-            required property var modelData
-            screen: modelData
-        }
+    // chameleon-4ss (2): the window-frame overlay and the screen bezel exist only while their settings ask for them
+    readonly property var frameModes: WFR.modes(ShellState.geometry)
+    LazyLoader {
+        active: shell.frameModes.active !== "none" || shell.frameModes.showUnfocused
+        Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } }
     }
-    Variants {
-        model: Quickshell.screens
-        ScreenBezelLayer {
-            required property var modelData
-            screen: modelData
-        }
+    LazyLoader {
+        active: ShellState.bezelWidth > 0
+        Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } }
     }
 
     RuntimeCustomizer {}
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
         Hypr.lua
+        BatteryWatch.check()            // starts the low-battery watcher (event driven)
+        NightLightService.enabled       // restores a night light that was on before a shell restart
         if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
     }
     // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)
@@ -81,6 +81,26 @@ ShellRoot {
     CaptureToast { id: captureToast }
     LensOverlay {}
     Osd { id: osdWin }
+    // shader wallpaper switches (PIXELS / DISSOLVE / GLITCH): one layer per screen, only while one plays
+    LazyLoader {
+        active: WallpaperService.shaderJob !== null
+        Variants { model: Quickshell.screens; WallpaperTransition {} }
+    }
+    // caffeine: a 1 px layer surface holding the Wayland idle inhibitor, only while CaffeineService is on
+    LazyLoader {
+        active: CaffeineService.enabled
+        PanelWindow {
+            id: caffeineWin
+            anchors { top: true; left: true }
+            implicitWidth: 1; implicitHeight: 1
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.namespace: "chameleon-caffeine"
+            IdleInhibitor { window: caffeineWin; enabled: true }
+        }
+    }
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
@@ -97,6 +117,8 @@ ShellRoot {
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
         function keys(): void { Ui.openDeck("KEYS", "") }
+        // chameleon-4ss: walk the top bar with the keyboard (Tab / Shift+Tab, Space / Enter, Escape leaves)
+        function barKeys(): string { const b = shell.focusedBar(); Ui.barKeys = Ui.barKeys || !b ? "" : b.outputName; return Ui.barKeys ? "ON " + Ui.barKeys : "OFF" }
         function deck(tab: string): void { Ui.openDeck(["KEYS", "TOOLS", "COMMANDS"].indexOf(tab) >= 0 ? tab : "TOOLS", "") }
         // open the deck already filtered, e.g. `deckFind git` (a word; qs ipc splits arguments on commas)
         function deckFind(query: string): void { Ui.openDeck("TOOLS", query) }

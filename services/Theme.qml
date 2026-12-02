@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "theme/Contrast.js" as Contrast
 
 // Theme — color tokens + type scale. Everything visual reads colors from here, never hardcoded hex.
 // Source: ShellState.theme.tokens, or the Matugen output when theme.source == "matugen" (file present).
@@ -35,10 +36,14 @@ Singleton {
     readonly property color surface: tok("chassisSurface")
     readonly property color elevated: tok("chassisElevated")
     readonly property color hairline: tok("strokeHairline")
-    // text
-    readonly property color text: tok("textPrimary")
-    readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, 0.65)
-    readonly property color muted: tok("textMuted")
+    // text — chameleon-4ss (3): a contrast floor keeps every text role >= 4.5:1 on base, surface AND elevated, whatever
+    // Matugen or a preset writes (nudged toward white / black, hue kept; warning and accents are exempt)
+    readonly property var chassis: [base, surface, elevated]
+    function contrastFloor(c) { const f = Contrast.floorColor(c, chassis, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
+    readonly property color text: contrastFloor(tok("textPrimary"))
+    readonly property real secondaryAlpha: Contrast.floorAlpha(text, 0.65, chassis, 4.5)
+    readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
+    readonly property color muted: contrastFloor(tok("textMuted"))
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
     readonly property color signal: tok("accentSignal", true)
     // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
@@ -132,5 +137,41 @@ Singleton {
 
     readonly property bool reducedMotion: Boolean((ShellState.theme || {}).reducedMotion)
     function animMs(ms) { return reducedMotion ? 0 : ms }
+    // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml
+    readonly property var motionPresets: ({
+        m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.3, 0, 0.8, 0.15, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],
+              emphasized: [0.05, 0, 0.133, 0.06, 0.167, 0.4, 0.208, 0.82, 0.25, 1, 1, 1] },
+        snappy: { style: "slide", speed: 0.65, decel: [0.2, 0.9, 0.3, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0.9, 0.3, 1, 1, 1],
+                  emphasized: [0.2, 0.9, 0.3, 1, 1, 1] },
+        fluid: { style: "slide", speed: 1.1, decel: [0.32, 0.72, 0, 1, 1, 1], accel: [0.55, 0, 0.75, 0.3, 1, 1], spatial: [0.32, 0.72, 0, 1, 1, 1],
+                 emphasized: [0.32, 0.72, 0, 1, 1, 1] },
+        bouncy: { style: "slide", speed: 1.3, decel: [0.3, 1.55, 0.55, 1, 1, 1], accel: [0.36, 0, 0.66, -0.3, 1, 1], spatial: [0.3, 1.6, 0.5, 1, 1, 1],
+                  emphasized: [0.3, 1.45, 0.55, 1, 1, 1] },
+        smooth: { style: "slide", speed: 1.4, decel: [0.45, 0, 0.2, 1, 1, 1], accel: [0.6, 0, 0.6, 1, 1, 1], spatial: [0.45, 0, 0.2, 1, 1, 1],
+                  emphasized: [0.6, 0, 0.3, 1, 1, 1] },
+        fade: { style: "fade", speed: 0.9, decel: [0.2, 0, 0, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0, 0, 1, 1, 1],
+                emphasized: [0.2, 0, 0, 1, 1, 1] },
+        pop: { style: "pop", speed: 1.0, decel: [0.34, 1.56, 0.64, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.34, 1.56, 0.64, 1, 1, 1],
+               emphasized: [0.34, 1.3, 0.64, 1, 1, 1] },
+        zoom: { style: "zoom", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.05, 0.7, 0.1, 1, 1, 1],
+                emphasized: [0.05, 0.7, 0.1, 1, 1, 1] }
+    })
+    readonly property string motionName: (ShellState.theme || {}).motion || "m3"
+    readonly property var motionPreset: motionPresets[motionName] || motionPresets.m3
+    readonly property real motionSpeed: reducedMotion ? 0 : motionPreset.speed
+    readonly property string motionStyle: motionPreset.style || "slide"
+    readonly property var emphasizedDecel: motionPreset.decel
+    readonly property var emphasizedAccel: motionPreset.accel
+    readonly property var emphasized: motionPreset.emphasized
+    readonly property var spatial: motionPreset.spatial
+    readonly property var standardCurve: [0.2, 0, 0, 1, 1, 1]
+    readonly property int animPanel: animMs(Math.round(450 * motionPreset.speed))
+    function revealOpacity(p) { return reducedMotion || motionStyle === "slide" ? 1 : Math.max(0, Math.min(1, p * 1.4)) }
+    function revealScale(p) {
+        if (reducedMotion) return 1
+        if (motionStyle === "pop") return 0.6 + 0.4 * p
+        if (motionStyle === "zoom") return 1.1 - 0.1 * Math.min(1, p)
+        return 1
+    }
     readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]
 }

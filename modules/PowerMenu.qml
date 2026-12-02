@@ -230,6 +230,9 @@ Scope {
                                     }
                                     onClicked: root.activate(tile.index)
                                 }
+                                Accessible.role: Accessible.Button
+                                Accessible.name: tile.confirming ? ("Confirm " + tile.modelData.label) : tile.modelData.label
+                                Accessible.onPressAction: root.activate(tile.index)
                             }
                         }
                     }

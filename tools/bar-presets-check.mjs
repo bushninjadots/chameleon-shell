@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bar-presets-check — validates the 11 redesigned bar presets (4 families), LineIcon coverage,
+// bar-presets-check — validates the 9 redesigned bar presets (4 families), LineIcon coverage,
 // AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -15,9 +15,9 @@ const ok = (cond, name, extra) => {
     else { failed++; console.log("FAIL " + name + (extra === undefined ? "" : " :: " + JSON.stringify(extra))) }
 }
 
-// 1. Preset matrix checks across all 11 files
+// 1. Preset matrix checks across all 9 files
 const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
-ok(files.length === 11, "11 preset JSON files exist", files.length)
+ok(files.length === 9, "9 preset JSON files exist", files.length)
 
 const signatures = new Set()
 for (const f of files) {
@@ -45,7 +45,7 @@ for (const f of files) {
     ])
     signatures.add(sig)
 }
-ok(signatures.size === 11, "all 11 presets have distinct bar signatures", signatures.size)
+ok(signatures.size === 9, "all 9 presets have distinct bar signatures", signatures.size)
 
 // 2. LineIcon & AdaptiveContainer contract checks
 const lineIconSrc = readFileSync(join(root, "components", "LineIcon.qml"), "utf8")

@@ -1,100 +1,240 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
+import Quickshell.Services.Mpris
 import qs.services
 import qs.components
 import qs.modules.bento
 
-// MediaCard — MPRIS album art, track/artist, transport controls, and live 32-bin SpectrumVis.
 ColumnLayout {
     id: root
     required property var panel
     readonly property alias mediaRow: mediaRow
+    readonly property var player: MprisService.activePlayer
+    readonly property bool loaded: MprisService.hasPlayer
+    readonly property bool playing: MprisService.playing
+    readonly property bool busy: seek.scrubbing
+    readonly property bool shuffleSupported: !!(player?.canControl && player?.shuffleSupported)
+    readonly property bool repeatSupported: !!(player?.canControl && player?.loopSupported)
+    readonly property string trackKey: JSON.stringify([
+        player?.dbusName, player?.uniqueId, String(player?.metadata?.["mpris:trackid"] ?? ""),
+        MprisService.title, MprisService.artist, MprisService.length
+    ])
 
     spacing: 6
 
+    function playerName(item) {
+        return item?.identity || item?.desktopEntry || qsTr("Media player")
+    }
+
+    function playbackLabel() {
+        if (!loaded) return qsTr("MEDIA")
+        const name = playerName(player)
+        if (playing) return qsTr("PLAYING · %1").arg(name)
+        if (player?.playbackState === MprisPlaybackState.Stopped) return qsTr("STOPPED · %1").arg(name)
+        return qsTr("PAUSED · %1").arg(name)
+    }
+
     RowLayout {
         id: mediaRow
-        spacing: 8
+        spacing: 9
         Layout.fillWidth: true
 
         Rectangle {
-            radius: 4
+            radius: 5
             color: Theme.surface
-            border.width: 1; border.color: Theme.hairline
+            border.width: 1
+            border.color: Theme.hairline
             clip: true
-            Layout.preferredWidth: 36; Layout.preferredHeight: 36
+            Layout.preferredWidth: root.loaded ? 58 : 36
+            Layout.preferredHeight: Layout.preferredWidth
 
             Image {
-                id: artImg
+                id: cover
                 anchors.fill: parent
-                source: MprisService.hasPlayer ? MprisService.artUrl : ""
+                anchors.margins: 1
+                source: root.loaded ? MprisService.artUrl : ""
                 visible: status === Image.Ready
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                sourceSize: Qt.size(48, 48)
+                sourceSize: Qt.size(116, 116)
             }
             LineIcon {
                 anchors.centerIn: parent
-                visible: artImg.status !== Image.Ready
+                visible: cover.status !== Image.Ready
                 name: "note"
-                width: 14; height: 14
-                color: MprisService.hasPlayer ? Theme.signal : Theme.muted
+                width: 14
+                height: 14
+                color: Theme.textSecondary
             }
         }
 
         ColumnLayout {
-            spacing: 1
+            spacing: 3
             Layout.fillWidth: true
             BentoLabel {
-                text: MprisService.hasPlayer ? MprisService.title.toUpperCase() : "NOTHING PLAYING"
+                text: root.playbackLabel()
+                color: root.playing ? Theme.nominal : Theme.textSecondary
                 font.pixelSize: Theme.sizeSm
-                color: MprisService.hasPlayer ? Theme.text : Theme.textSecondary
                 Layout.fillWidth: true
             }
             BentoLabel {
-                text: MprisService.hasPlayer ? (MprisService.artist || "MPRIS ACTIVE") : "AUDIO SPECTRUM IDLE"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
-                font.weight: Font.Medium
+                text: root.loaded ? MprisService.title : qsTr("Nothing playing")
+                font.pixelSize: Theme.sizeLg
+                maximumLineCount: 2
+                wrapMode: Text.Wrap
+                Layout.minimumWidth: 0
                 Layout.fillWidth: true
             }
-        }
-
-        Row {
-            spacing: 8
-            opacity: MprisService.hasPlayer ? 1.0 : 0.45
-            Repeater {
-                model: [
-                    { t: "⏮", a: "previous", n: qsTr("Previous"), capability: "canGoPrevious" },
-                    { t: "⏯", a: "togglePlay", n: qsTr("Play or pause"), capability: "canTogglePlaying" },
-                    { t: "⏭", a: "next", n: qsTr("Next"), capability: "canGoNext" }
-                ]
-                BentoLabel {
-                    id: tb
-                    required property var modelData
-                    text: tb.modelData.t
-                    font.pixelSize: Theme.sizeMd
-                    color: tbHit.containsMouse ? Theme.text : Theme.textSecondary
-                    PanelAction {
-                        id: tbHit
-                        anchors.fill: parent; anchors.margins: -4
-                        enabled: !!MprisService.activePlayer?.[tb.modelData.capability]
-                        hoverEnabled: true
-                        label: tb.modelData.n
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onActivated: MprisService[tb.modelData.a]()
-                    }
-                }
+            BentoLabel {
+                visible: root.loaded
+                text: [MprisService.artist, MprisService.album].filter(Boolean).join(" · ") || root.playerName(root.player)
+                font.pixelSize: Theme.sizeMd
+                font.weight: Font.Medium
+                color: Theme.textSecondary
+                Layout.minimumWidth: 0
+                Layout.fillWidth: true
             }
         }
     }
 
+    RowLayout {
+        visible: root.loaded && MprisService.length > 0
+        Layout.fillWidth: true
+        spacing: 4
+        BentoLabel {
+            text: seek.formatTime(seek.displayPosition)
+            font.pixelSize: Theme.sizeMd
+            color: Theme.textSecondary
+            Layout.minimumWidth: durationText.implicitWidth
+        }
+        BentoMediaSeek {
+            id: seek
+            Layout.fillWidth: true
+            Layout.minimumWidth: 24
+            trackKey: root.trackKey
+            position: MprisService.position
+            duration: MprisService.length
+            seekable: MprisService.canSeek && duration > 0
+            onSeekRequested: seconds => MprisService.seekTo(seconds)
+        }
+        BentoLabel {
+            id: durationText
+            text: seek.formatTime(MprisService.length)
+            font.pixelSize: Theme.sizeMd
+            color: Theme.textSecondary
+        }
+    }
+
+    RowLayout {
+        visible: root.loaded
+        Layout.fillWidth: true
+        spacing: 5
+        BentoMediaButton {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            label: qsTr("‹ PREV")
+            actionName: qsTr("Previous track")
+            enabled: !!root.player?.canGoPrevious
+            onActivated: MprisService.previous()
+        }
+        BentoMediaButton {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 68
+            primary: true
+            label: root.playing ? qsTr("PAUSE") : qsTr("PLAY")
+            enabled: !!root.player?.canTogglePlaying
+            onActivated: MprisService.togglePlay()
+        }
+        BentoMediaButton {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            label: qsTr("NEXT ›")
+            actionName: qsTr("Next track")
+            enabled: !!root.player?.canGoNext
+            onActivated: MprisService.next()
+        }
+    }
+
+    RowLayout {
+        visible: root.loaded && (MprisService.canSeek || root.shuffleSupported || root.repeatSupported)
+        Layout.fillWidth: true
+        spacing: 4
+        BentoMediaButton {
+            visible: MprisService.canSeek
+            Layout.fillWidth: true
+            label: qsTr("−10s")
+            actionName: qsTr("Back ten seconds")
+            onActivated: MprisService.seek(-10)
+        }
+        BentoMediaButton {
+            visible: root.shuffleSupported
+            Layout.fillWidth: true
+            label: qsTr("SHUFFLE")
+            checkable: true
+            selected: MprisService.shuffle
+            onActivated: MprisService.toggleShuffle()
+        }
+        BentoMediaButton {
+            visible: root.repeatSupported
+            Layout.fillWidth: true
+            label: MprisService.loopStatus === MprisLoopState.Track ? qsTr("REPEAT 1")
+                : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("REPEAT ALL") : qsTr("REPEAT")
+            actionName: qsTr("Change repeat mode. %1").arg(label)
+            selected: MprisService.loopStatus !== MprisLoopState.None
+            onActivated: MprisService.cycleLoop()
+        }
+        BentoMediaButton {
+            visible: MprisService.canSeek
+            Layout.fillWidth: true
+            label: qsTr("+10s")
+            actionName: qsTr("Forward ten seconds")
+            onActivated: MprisService.seek(10)
+        }
+    }
+
+    Controls.ComboBox {
+        id: playerChooser
+        visible: MprisService.players.length > 1
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.preferredHeight: 26
+        model: [qsTr("Automatic")].concat(MprisService.players.map(player => root.playerName(player)))
+        currentIndex: MprisService.players.findIndex(player => player.dbusName === MprisService.selectedPlayer) + 1
+        displayText: currentIndex > 0 ? currentText : qsTr("Auto · %1").arg(root.playerName(root.player))
+        Accessible.name: qsTr("Playback source")
+        font.family: Theme.font
+        font.pixelSize: Theme.sizeMd
+        palette.base: Theme.surface
+        palette.button: Theme.surface
+        palette.buttonText: Theme.text
+        palette.text: Theme.text
+        palette.highlight: Theme.elevated
+        palette.highlightedText: Theme.text
+        onActivated: index => MprisService.select(index > 0 ? MprisService.players[index - 1] : null)
+    }
+
     SpectrumVis {
-        id: vis
-        implicitHeight: 44
-        visible: MprisService.playing
-        wanted: root.visible && root.panel.visible && MprisService.playing
+        implicitHeight: 22
+        visible: root.playing
+        wanted: root.visible && root.enabled && root.panel.visible && root.playing
+        Layout.fillWidth: true
+    }
+
+    // synced lyrics (LRCLIB) — here and in the player island's popup, which shows this card
+    BentoMediaButton {
+        visible: root.loaded
+        Layout.alignment: Qt.AlignRight
+        Layout.preferredHeight: 22
+        label: qsTr("LYRICS")
+        actionName: ControlCenterService.showLyrics ? qsTr("Hide lyrics") : qsTr("Show lyrics")
+        checkable: true
+        selected: ControlCenterService.showLyrics
+        onActivated: ControlCenterService.setShowLyrics(!ControlCenterService.showLyrics)
+    }
+    BentoLyrics {
+        visible: root.loaded && ControlCenterService.showLyrics && root.panel.visible
         Layout.fillWidth: true
     }
 }

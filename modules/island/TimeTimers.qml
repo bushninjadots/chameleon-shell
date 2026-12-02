@@ -1,0 +1,75 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.modules.bento
+
+// TimeTimers — several countdowns: 5 / 10 / 25 min presets or custom minutes; pause, resume, cancel. A notification
+// fires at zero and the clock pill shows the nearest one (TimeService).
+ColumnLayout {
+    id: tt
+    spacing: 7
+    readonly property bool full: TimeService.timers.length >= 8
+    property string fault: ""
+
+    function startCustom() {
+        const m = Number(custom.text)
+        if (tt.full) { tt.fault = "[!] " + qsTr("8 timers at most — cancel one first"); return }
+        if (!custom.acceptable || !(m >= 1 && m <= 1440)) { tt.fault = "[!] " + qsTr("Minutes must be 1 to 1440"); return }
+        TimeService.addTimer(m, qsTr("%1 MIN").arg(m))
+        custom.clear()
+        tt.fault = ""
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 4
+        Repeater {
+            model: [5, 10, 25]
+            IslandButton {
+                required property int modelData
+                text: qsTr("%1 MIN").arg(modelData)
+                label: qsTr("Start a %1 minute timer").arg(modelData)
+                enabled: !tt.full
+                onActivated: TimeService.addTimer(modelData, qsTr("%1 MIN").arg(modelData))
+            }
+        }
+        Item { Layout.fillWidth: true }
+        IslandField {
+            id: custom
+            placeholder: qsTr("MIN")
+            maximumLength: 4
+            validator: IntValidator { bottom: 1; top: 1440 }
+            Layout.preferredWidth: 52
+            onAccepted: tt.startCustom()
+        }
+        IslandButton { text: qsTr("START"); label: qsTr("Start custom timer"); enabled: custom.acceptable && !tt.full; onActivated: tt.startCustom() }
+    }
+    BentoLabel { visible: tt.fault.length > 0; text: tt.fault; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
+    Repeater {
+        model: TimeService.timers
+        RowLayout {
+            id: row
+            required property var modelData
+            readonly property bool paused: row.modelData.pausedLeft !== null
+            Layout.fillWidth: true
+            spacing: 6
+            BentoLabel {
+                text: TimeService.fmtLeft(TimeService.timerLeft(row.modelData))
+                font.pixelSize: Theme.sizeLg
+                color: row.paused ? Theme.textSecondary : Theme.text
+                Layout.preferredWidth: 72
+            }
+            BentoLabel { text: row.modelData.label + (row.paused ? "  //  " + qsTr("PAUSED") : ""); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
+            IslandButton { text: row.paused ? qsTr("RESUME") : qsTr("PAUSE"); onActivated: TimeService.toggleTimer(row.modelData.id) }
+            IslandButton { text: "×"; label: qsTr("Cancel timer"); onActivated: TimeService.removeTimer(row.modelData.id) }
+        }
+    }
+    BentoLabel {
+        visible: TimeService.timers.length === 0
+        text: qsTr("No timers running")
+        color: Theme.textSecondary
+        font.pixelSize: Theme.sizeXs
+    }
+}

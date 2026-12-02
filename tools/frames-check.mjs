@@ -19,12 +19,12 @@ const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + na
 
 // what each preset asks for (its own look): quiet presets get a hairline and nothing on unfocused windows
 const intent = {
-    "brutalist": ["hairline", "none"], "concept-clean": ["hairline", "none"], "concept-telemetry": ["hairline", "none"],
+    "brutalist": ["hairline", "none"],
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
     "whisper-minimal": ["hairline", "none"], "cyber-cockpit": ["brackets", "ticks"], "monochrome-wireframe": ["brackets", "ticks"],
     "hud-max": ["brackets", "ticks"], "tactical-cockpit": ["double-bevel", "ticks"]
 }
-const quiet = new Set(["brutalist", "concept-clean", "concept-telemetry", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
+const quiet = new Set(["brutalist", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
     const name = f.replace(/\.json$/, ""), p = JSON.parse(readFileSync(root + "presets/" + f, "utf8"))
     const g = H.merge(defaults, p.geometry || {}), m = W.modes(g)
@@ -261,7 +261,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
 {
     ok("no XP / Y readouts left", !/"XP "|XP -19/.test(src("modules/WindowFocusOverlay.qml") + src("modules/bar/BarRulerOverlay.qml") + src("components/HudFrame.qml") + src("components/CornerBrackets.qml")))
     ok("no Coordinates setting", !/showFrameCoords/.test(src("modules/customizer/FramesTab.qml") + src("services/state/GeometryState.qml") + src("modules/WindowFocusRules.js") + src("components/HudFrame.qml")))
-    const presets = ["brutalist", "concept-clean", "concept-telemetry", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
+    const presets = ["brutalist", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
     ok("presets carry no coordinates switch", presets.every(p => !/showFrameCoords/.test(src("presets/" + p + ".json"))))
 }
 

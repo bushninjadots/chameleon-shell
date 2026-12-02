@@ -2,10 +2,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "wallpaper/WallTransition.js" as WT
 
 // WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
 //   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp) — tools/wall-probe.sh scan
-//   apply():  tools/apply-wallpaper.sh: awww img (wipe transition), remembered in ~/.local/state/chameleon/wallpaper,
+//   apply():  tools/apply-wallpaper.sh: awww img (layout.wallTransition; shader ones via modules/WallpaperTransition.qml), remembered in ~/.local/state/chameleon/wallpaper,
 //             + preset-aware `matugen image --source-color-index 0 -m dark -t <scheme>` when installed.
 //   swatch:   ImageMagick, 5 dominant colours of the selected file (debounced; one process at a time)
 //   sortMode: "name" | "newest" | "color" (persisted in ~/.local/state/chameleon/wallpaper-sort)
@@ -225,12 +226,33 @@ Singleton {
         }
     }
 
+    // switch effect (layout.wallTransition): awww draws the native ones; a shader one is staged here for
+    // modules/WallpaperTransition.qml, which calls commit() once it covers the screen with the old picture
+    readonly property string transition: WT.normalize(ShellState.layout.wallTransition)
+    readonly property int transitionMs: Theme.animMs(Number(ShellState.layout.wallTransitionMs) || 700)
+    property var shaderJob: null            // { from, to, kind } while a shader switch plays
+
     function apply(path) {
         if (!path) return
+        const from = current
+        const kind = WT.resolve(root.transition, Math.random())        // RANDOM: any effect, shader ones too
+        const shader = WT.isShader(kind) && !Theme.reducedMotion && from && from !== path
         current = path
         measureLuminance(path)
+        if (shader) root.shaderJob = { from: from, to: String(path), kind: kind }
+        else commit(path, WT.awwwType(kind, Theme.reducedMotion), WT.awwwPos(kind))
+    }
+    function commit(path, type, pos) {
         const scheme = root.activeScheme
         root.lastScheme = scheme
-        Quickshell.execDetached([root.toolDir + "/apply-wallpaper.sh", String(path), String(scheme), root.hasMatugen ? "1" : "0"])
+        Quickshell.execDetached([root.toolDir + "/apply-wallpaper.sh", String(path), String(scheme), root.hasMatugen ? "1" : "0",
+                                 type || "none", pos || "center", WT.durationSec(root.transitionMs)])
+    }
+    function finishShader() { root.shaderJob = null }
+    // every screen's layer calls this once it shows the old picture; awww swaps once
+    function commitShader() {
+        if (!root.shaderJob || root.shaderJob.committed) return
+        root.shaderJob = Object.assign({}, root.shaderJob, { committed: true })
+        commit(root.shaderJob.to, "none", "center")
     }
 }

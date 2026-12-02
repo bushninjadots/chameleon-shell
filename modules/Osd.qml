@@ -8,6 +8,7 @@ import qs.components
 
 // Osd — volume / brightness popup (replaces halo's osd). Volume shows on any PipeWire change by itself;
 // brightness keys call `chameleon osd brightness` (brightnessctl has no change signal) which re-reads and shows.
+// Stays quiet about volume while the Volume island popup is open: that popup already shows the level.
 // Compact strip at the bottom centre: label · segmented meter · value. Muted = muted colours, never amber.
 PanelWindow {
     id: win
@@ -15,6 +16,7 @@ PanelWindow {
     property real value: 0
     property bool muted: false
     property bool armed: false               // ignore the values PipeWire reports at startup
+    readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0
     visible: hideTimer.running
     screen: {
         const m = Hyprland.focusedMonitor
@@ -35,8 +37,8 @@ PanelWindow {
     Timer { interval: 1500; running: true; onTriggered: win.armed = true }
     Connections {
         target: AudioService
-        function onVolumeChanged() { if (win.armed) win.show("VOL", AudioService.volume, AudioService.muted) }
-        function onMutedChanged() { if (win.armed) win.show("VOL", AudioService.volume, AudioService.muted) }
+        function onVolumeChanged() { if (win.armed && !win.volumeShown) win.show("VOL", AudioService.volume, AudioService.muted) }
+        function onMutedChanged() { if (win.armed && !win.volumeShown) win.show("VOL", AudioService.volume, AudioService.muted) }
     }
     Connections {
         target: BrightnessService

@@ -210,6 +210,9 @@ PanelWindow {
 
                         width: listView.width
                         height: 24
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: win.launcher.clipMode ? String(rowItem.modelData.preview || "Clipboard entry") : String(rowItem.modelData.name || rowItem.modelData.title || "Application")
+                        Accessible.onPressAction: win.launcher.launchIndex(rowItem.index)
                         color: selected
                              ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                              : (rowMouse.containsMouse ? Theme.surface : "transparent")

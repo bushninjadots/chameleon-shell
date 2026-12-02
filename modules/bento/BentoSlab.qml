@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 import qs.modules.bento
+import qs.modules.bento.cards
 import "ControlCenterLayout.js" as LayoutMath
 
 // BentoSlab — the 3-Bay Cockpit Slab chassis shared by BentoControlCenter and offscreen tests.
@@ -15,6 +16,7 @@ AdaptiveContainer {
 
     readonly property real slabHeight: Math.min(root.panel.maxH, Math.max(360, col.implicitHeight + 22))
     readonly property bool singleColumn: width < 540
+    readonly property bool focusedMedia: root.panel.twoCol && root.panel.view === "media"
     readonly property alias bay0: bay0
     readonly property alias bay1: bay1
     readonly property alias bay2: bay2
@@ -156,7 +158,30 @@ AdaptiveContainer {
                     }
                 }
             }
+            Rectangle {
+                visible: root.panel.editLayout
+                implicitWidth: brdLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
+                color: Theme.surface; border.width: 1
+                border.color: bordersAction.activeFocus ? Theme.signal : ControlCenterService.cardBorders ? Theme.nominal : Theme.hairline
+                BentoLabel { id: brdLbl; anchors.centerIn: parent; text: qsTr("BORDERS"); font.pixelSize: Theme.sizeMd; color: ControlCenterService.cardBorders ? Theme.nominal : Theme.textSecondary }
+                PanelAction {
+                    id: bordersAction
+                    anchors.fill: parent
+                    label: ControlCenterService.cardBorders ? qsTr("Card borders on") : qsTr("Card borders off")
+                    cursorShape: Qt.PointingHandCursor
+                    onActivated: ControlCenterService.setCardBorders(!ControlCenterService.cardBorders)
+                }
+            }
             Item { Layout.fillWidth: true }
+            BentoMediaButton {
+                id: mediaAction
+                visible: root.panel.twoCol && root.panel.view === "home"
+                    && !root.panel.editLayout && !ControlCenterService.hidden.includes("media")
+                label: qsTr("MEDIA ›")
+                actionName: qsTr("Open full media controls")
+                Layout.preferredHeight: 24
+                onActivated: root.panel.openSubView("media", mediaAction.focusButton)
+            }
             BentoLabel {
                 text: "⏻"; color: Theme.textSecondary; font.pixelSize: Theme.sizeLg
                 Layout.preferredWidth: 24; Layout.preferredHeight: 24
@@ -180,11 +205,21 @@ AdaptiveContainer {
             color: Theme.textSecondary
         }
 
+        // profile set to FULL WIDTH: one banner across the whole slab, above the bays
+        ProfileCard {
+            id: wideProfileCard
+            visible: ControlCenterService.wideProfile && !root.focusedMedia
+            panel: root.panel
+            wide: true
+            Layout.fillWidth: true
+        }
+
         Flickable {
             id: viewport
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(baysGrid.implicitHeight, Math.max(60,
                 root.panel.maxH - (root.panel.editLayout ? 90 : 64)
+                    - (wideProfileCard.visible ? wideProfileCard.implicitHeight + col.spacing : 0)
                     - (hiddenCards.visible ? hiddenCards.implicitHeight + col.spacing : 0)))
             contentHeight: baysGrid.implicitHeight
             clip: true
@@ -202,35 +237,38 @@ AdaptiveContainer {
                 readonly property real firstHeight: Math.max(130, Math.min(325, bay0.desiredHeight))
                 readonly property real secondHeight: Math.max(130, Math.min(210, bay1.desiredHeight))
                 width: viewport.width - (viewport.interactive ? 5 : 0)
-                columns: root.singleColumn ? 1 : stacked ? 2 : 3
+                columns: root.focusedMedia || root.singleColumn ? 1 : stacked ? 2 : 3
                 columnSpacing: 10
                 rowSpacing: 8
                 readonly property real bayH: Math.max(308, Math.min(430, Math.max(bay0.desiredHeight, bay1.desiredHeight, bay2.desiredHeight)))
 
                 BentoBay {
                     id: bay0; panel: root.panel; bayIndex: 0; views: root.views; showLeftDivider: false
+                    visible: !root.focusedMedia || isDrillBay
                     Layout.fillWidth: root.panel.twoCol
                     Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 238
-                    Layout.preferredHeight: root.panel.twoCol ? (root.singleColumn && isDrillBay && showingSubView ? 290 : baysGrid.firstHeight) : baysGrid.bayH
-                    Layout.row: root.singleColumn ? 1 : 0
+                    Layout.preferredHeight: root.focusedMedia ? 290 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 290 : baysGrid.firstHeight) : baysGrid.bayH
+                    Layout.row: root.singleColumn && !root.focusedMedia ? 1 : 0
                     Layout.column: 0
                 }
                 BentoBay {
                     id: bay1; panel: root.panel; bayIndex: 1; views: root.views; showLeftDivider: !root.panel.twoCol
+                    visible: !root.focusedMedia || isDrillBay
                     Layout.fillWidth: true
                     Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 272
-                    Layout.preferredHeight: root.panel.twoCol ? (root.singleColumn && isDrillBay && showingSubView ? 290 : baysGrid.secondHeight) : baysGrid.bayH
-                    Layout.row: root.singleColumn ? 2 : root.panel.twoCol ? 1 : 0
+                    Layout.preferredHeight: root.focusedMedia ? 290 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 290 : baysGrid.secondHeight) : baysGrid.bayH
+                    Layout.row: root.focusedMedia ? 0 : root.singleColumn ? 2 : root.panel.twoCol ? 1 : 0
                     Layout.column: root.panel.twoCol ? 0 : 1
                 }
                 BentoBay {
-                    id: bay2; panel: root.panel; bayIndex: 2; views: root.views; showLeftDivider: !root.singleColumn
-                    Layout.fillWidth: root.singleColumn
+                    id: bay2; panel: root.panel; bayIndex: 2; views: root.views; showLeftDivider: !root.singleColumn && !root.focusedMedia
+                    visible: !root.focusedMedia || isDrillBay
+                    Layout.fillWidth: root.singleColumn || root.focusedMedia
                     Layout.preferredWidth: 266
-                    Layout.preferredHeight: root.singleColumn ? Math.max(showingSubView ? 290 : 150, Math.min(380, desiredHeight))
+                    Layout.preferredHeight: root.focusedMedia ? 290 : root.singleColumn ? Math.max(showingSubView ? 290 : 150, Math.min(380, desiredHeight))
                         : baysGrid.stacked ? baysGrid.firstHeight + baysGrid.secondHeight + baysGrid.rowSpacing : baysGrid.bayH
-                    Layout.row: 0; Layout.column: root.singleColumn ? 0 : baysGrid.stacked ? 1 : 2
-                    Layout.rowSpan: baysGrid.stacked ? 2 : 1
+                    Layout.row: 0; Layout.column: root.singleColumn || root.focusedMedia ? 0 : baysGrid.stacked ? 1 : 2
+                    Layout.rowSpan: baysGrid.stacked && !root.focusedMedia ? 2 : 1
                 }
             }
         }

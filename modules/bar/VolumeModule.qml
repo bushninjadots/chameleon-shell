@@ -1,12 +1,14 @@
 import QtQuick
 import qs.services
 import qs.components
+import qs.modules.island
 
-// Volume LineIcon + rolling % readout inside BarWell. Scroll or right-click to mute/adjust.
+// Volume LineIcon + rolling % readout inside BarWell. Click opens its popup (modules/island/VolumePopup); scroll adjusts,
+// right-click mutes.
 Module {
     id: root
     readonly property bool hasOutput: Boolean(AudioService.sink && AudioService.sink.audio)
-    readonly property bool open: root.bar ? root.bar.bentoView === "audio" : false
+    readonly property bool open: popupHost.open
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
@@ -16,12 +18,8 @@ Module {
     Keys.onSpacePressed: root.openPanel()
     Keys.onReturnPressed: root.openPanel()
 
-    function openPanel() {
-        if (!root.bar || Ui.editMode) return
-        root.bar.bentoAnchorX = root.mapToItem(null, root.width / 2, 0).x
-        if (root.bar.bentoHost !== undefined && !root.bar.bentoView) root.bar.bentoHost = root.hostInfo()   // grow out of this island
-        root.bar.toggleBento("audio")
-    }
+    function openPanel() { popupHost.toggle() }
+    IslandPopupHost { id: popupHost; module: root; pageKey: "volume"; popup: Qt.resolvedUrl("../island/VolumePopup.qml") }
 
     BarWell {
         id: well

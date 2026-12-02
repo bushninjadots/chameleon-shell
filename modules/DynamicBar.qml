@@ -12,6 +12,7 @@ import "./bar/NotchFit.js" as NotchFit
 import "./bar/ModuleCatalog.js" as Catalog
 import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
+import qs.modules.island
 
 // DynamicBar — dual-edge parametric bar ("top" or "bottom") in any topology:
 //   top:    islands | frameless | pill | notch | full  (+ floating / flush / center-flush + per-module split)
@@ -60,13 +61,14 @@ PanelWindow {
     readonly property real screenOriginY: isBottom && screen ? (screen.height - height) : 0
     readonly property var cfg: ShellState.bar(barId)
     readonly property string outputName: screen ? screen.name : ""
+    readonly property var activeProfile: BarGeometry.effectiveProfile(ShellState.layout.screenProfiles, outputName, screen ? screen.width : 1920, screen ? screen.devicePixelRatio : 1)
     // CHAM-27 frame mode for this bar: fused | tabs | floating | none. "In frame" (fused, tabs) = no own chassis or zone.
     readonly property string frameMode: ShellState.frameModeOf(barId)
     readonly property bool bezelMerged: frameMode === "fused" || frameMode === "tabs"
     readonly property real frameRim: isBottom ? ShellState.bezelRimBottom : ShellState.bezelRimTop
     readonly property real tabBase: BarGeometry.tabBaseDepth(cfg, isBottom, ShellState.bezelCfg)
-    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, ShellState.screenProfile(outputName))
-    readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, ShellState.screenProfile(outputName), bezelMerged)
+    readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
+    readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, activeProfile, bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
     readonly property bool activeBar: barMetrics.active || dragTargetsHere
     readonly property string shape: barMetrics.shape
@@ -150,7 +152,7 @@ PanelWindow {
     property bool revealHoverOpen: false
     property bool revealPinned: false
     property bool revealEventPeek: false
-    readonly property bool revealActive: revealMode === "all" || revealHoverOpen || revealPinned || revealEventPeek
+    readonly property bool revealActive: revealMode === "all" || keyMode || revealHoverOpen || revealPinned || revealEventPeek
                                       || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
                                       || drawerOpen || bentoView !== ""
     property real revealFrac: revealActive ? 1.0 : 0.0
@@ -235,7 +237,13 @@ PanelWindow {
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })
-    readonly property string density: width < 640 ? "icon" : width < 900 && ShellState.barValue(barId, "density") === "full" ? "compact" : ShellState.barValue(barId, "density") || "compact"
+    readonly property string density: {
+        const pd = barMetrics.density || ""
+        const baseD = ShellState.barValue(barId, "density") || "compact"
+        if (pd === "icon" || width < 640) return "icon"
+        if ((pd === "compact" || width < 900) && baseD === "full") return "compact"
+        return pd || baseD
+    }
 
     function modOv(section, key) {
         return (ShellState.layout.moduleOverrides || {})[win.barId + "." + section + "." + key] || {}
@@ -245,6 +253,7 @@ PanelWindow {
         return BarGeometry.ownsIsland(ov)
     }
     property bool drawerOpen: false
+    property bool drawerKeyboardOpened: false
     Loader {
         id: drawer
         onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: drawer failed to load"); win.drawerOpen = false }
@@ -256,15 +265,21 @@ PanelWindow {
         if (drawerOpen && drawerOpener && drawerOpener.hostInfo) drawerHost = drawerOpener.hostInfo()
         else if (!drawerOpen) drawerHost = null
         const hadBento = bentoView !== ""
-        if (drawerOpen) bentoView = ""
-        if (drawerOpen && hadBento) popupSwap.restart()
-        else if (drawerOpen) drawer.setSource("TacticalIsland.qml", { bar: win })
+        const hadKeys = keyMode
+        if (drawerOpen) drawerKeyboardOpened = hadKeys
+        if (drawerOpen) { bentoView = ""; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }
+        if (drawerOpen && (hadBento || hadKeys)) popupSwap.restart()
+        else if (drawerOpen) win.loadDrawer()
         else drawer.source = ""
     }
-    Timer { id: popupSwap; interval: 80; onTriggered: { if (win.drawerOpen && !drawer.item) drawer.setSource("TacticalIsland.qml", { bar: win }); win._loadBento() } }
+    function loadDrawer() {
+        if (drawerOpen && !drawer.item) drawer.setSource("TacticalIsland.qml", { bar: win, keyboardOpened: drawerKeyboardOpened })
+    }
+    Timer { id: popupSwap; interval: 80; onTriggered: { win.loadDrawer(); win._loadBento() } }
 
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
+    property bool bentoKeyboardOpened: false
     property real bentoAnchorX: width - 230                 // the opener's centre x in bar coords
     property real bentoAnchorW: 48                          // the opener island's width
     property var bentoOpener: null                          // the module Bento grows out of (keyboard / IPC opens too)
@@ -273,6 +288,7 @@ PanelWindow {
     property var drawerOpener: null                         // the clock module (keyboard / IPC opens grow out of it too)
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
+    readonly property alias popouts: barPopouts
     function syncBentoHost() {
         if (!bentoOpener || !bentoOpener.hostInfo) return
         bentoHost = bentoOpener.hostInfo()
@@ -287,13 +303,15 @@ PanelWindow {
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
         const hadDrawer = drawerOpen
-        if (bentoView) drawerOpen = false
+        const hadKeys = keyMode
+        if (bentoView && !bentoLoader.item) bentoKeyboardOpened = hadKeys
+        if (bentoView) { drawerOpen = false; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
         // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
         // and Hyprland then clears ours too (the panel would close the instant it opened)
-        if (bentoView && !bentoLoader.item) { if (hadDrawer) popupSwap.restart(); else Qt.callLater(win._loadBento) }
+        if (bentoView && !bentoLoader.item) { if (hadDrawer || hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
         else if (!bentoView) bentoLoader.source = ""
     }
-    function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win }) }
+    function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win, keyboardOpened: bentoKeyboardOpened }) }
 
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
@@ -305,12 +323,43 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
+    readonly property real barSurfaceH: isRuler ? (frameMode === "fused" ? frameRim : barH) : Math.max(barExtent, barH + Math.max(notchDepth, maxNotchDepth) + (attach === "flush" ? 0 : inset) + dragNotchExtra) + 4 + (Ui.editMode ? 36 : 0)
+    readonly property real popoutStageH: (!isRuler && !Ui.editMode) ? Math.min(560, Math.max(360, (screen ? screen.height : 1080) - barSurfaceH - 24)) : 0
+    implicitHeight: barSurfaceH + popoutStageH
     exclusionMode: reservesEdge ? ExclusionMode.Normal : ExclusionMode.Ignore
     exclusiveZone: reservesEdge ? ShellState.barExclusiveExtent(barId, outputName) : 0
     color: "transparent"
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
+    // Explicit keyboard mode. The focus grab releases on outside click and popup handoff.
+    readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === outputName + (isBottom ? "/bottom" : "")
+    property bool keyboardGrabArmed: false
+    property var keyboardShelfOwner: null
+    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    onKeyModeChanged: {
+        keyboardGrabArmed = false
+        if (keyMode) {
+            keyboardArm.restart()
+            Qt.callLater(win.focusFirstModule)
+        } else keyboardArm.stop()
+    }
+    Timer { id: keyboardArm; interval: 100; onTriggered: win.keyboardGrabArmed = win.keyMode }
+    onKeyboardShelfOwnerChanged: {
+        keyboardGrabArmed = false
+        if (keyMode && !keyboardShelfOwner) keyboardArm.restart()
+    }
+    HyprlandFocusGrab {
+        windows: [win]
+        active: (win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner) || barPopouts.pinned
+        onCleared: { if (win.keyMode) Ui.barKeys = ""; if (barPopouts.pinned) barPopouts.close() }
+    }
+    function focusFirstModule() { const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason) }
+    Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
+    Shortcut {
+        enabled: win.keyMode && (win.isBottom || BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false).active)
+        sequence: "F6"
+        onActivated: Ui.barKeys = win.outputName + (win.isBottom ? "" : "/bottom")
+    }
 
     function sectionSlotMids(secName) {
         const list = [], out = []
@@ -343,7 +392,7 @@ PanelWindow {
     onNotchListChanged: Qt.callLater(syncRectReport)
     Connections {
         target: Ui
-        function onEditModeChanged() { Qt.callLater(win.syncRectReport) }
+        function onEditModeChanged() { if (Ui.editMode) barPopouts.close(); Qt.callLater(win.syncRectReport) }
     }
     Connections {
         target: ShellState
@@ -358,6 +407,7 @@ PanelWindow {
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
         Region { item: !win.isRuler && !win.single && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
+        Region { item: !win.isRuler && barPopouts.reveal > 0 ? barPopouts.hitbox : null }
     }
     mask: Ui.editMode ? null : normalMask
 
@@ -384,6 +434,19 @@ PanelWindow {
             if (ch.isModuleSlot === true) out.push(ch)
             else collectSlots(ch, out)
         }
+    }
+    function anySlotAt(px, py) {
+        for (const n of ["left", "center", "right"]) {
+            const list = []
+            collectSlots(sectionItem(n), list)
+            for (let i = 0; i < list.length; i++) {
+                const ch = list[i]
+                if (!ch.visible || ch.width <= 0.5) continue
+                const p = ch.mapToItem(null, 0, 0)
+                if (px >= p.x - 2 && px <= p.x + ch.width + 2 && py >= p.y - 2 && py <= p.y + ch.height + 2) return true
+            }
+        }
+        return false
     }
     function sectionAt(sceneX) {
         let best = "right", bestD = 1e9
@@ -426,6 +489,13 @@ PanelWindow {
 
     component ModuleSlot: BarModuleSlot { barWin: win }
 
+    HoverHandler {
+        id: popoutHover
+        enabled: !win.isRuler && !Ui.editMode
+        onPointChanged: barPopouts.trackPointer(hovered, point.position)
+        onHoveredChanged: barPopouts.trackPointer(hovered, point.position)
+    }
+    BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
     BarRulerOverlay { id: rulerBar; barWin: win }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
@@ -449,7 +519,6 @@ PanelWindow {
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
 
-    ConceptTopDetails { anchors.fill: parent; bar: win; z: 1 }
     AdaptiveContainer {
         id: singleBox
         chassisProfile: win.shape === "pill" ? "inherit" : "island"
@@ -552,6 +621,7 @@ PanelWindow {
                 property bool refitQueued: false
                 property var shownKeys: []
                 property int hiddenCount: 0
+                readonly property var hiddenKeys: keys.slice(shownKeys.length)
                 readonly property int gap: fitData.compact ? 6 : 10
                 readonly property real innerW: fitData.innerWidth
                 function noteWidth(k, w) {
@@ -570,8 +640,8 @@ PanelWindow {
                     refitQueued = false
                     const first = NotchFit.fittedKeys(keys, widths, innerW, gap, 0, 44)
                     const over = first.length < keys.length
-                    // reserve the badge's own width plus the row gap so it never lands on the last module
-                    const next = over ? NotchFit.fittedKeys(keys, widths, innerW, gap, 20 + gap, 44) : first
+                    // reserve the interactive +N badge width (26px) plus the row gap so it never lands on the last module
+                    const next = over ? NotchFit.fittedKeys(keys, widths, innerW, gap, 26 + gap, 44) : first
                     const same = next.length === shownKeys.length && next.every((k, i) => shownKeys[i] === k)
                     if (!same) shownKeys = next
                     if (hiddenCount !== keys.length - next.length) hiddenCount = keys.length - next.length
@@ -588,6 +658,10 @@ PanelWindow {
                 width: fitData.width
                 height: fitData.height
                 opacity: Math.min(1, Math.max(0, (liveD - 12) / 10))
+                Keys.onShortcutOverride: event => {
+                    if (event.key === Qt.Key_Escape && notchMotionHost.handlesEscape(tabWrap.index)) event.accepted = true
+                }
+                Keys.onEscapePressed: event => event.accepted = notchMotionHost.closeFromKeyboard(tabWrap.index)
                 Rectangle {
                     visible: tabWrap.liveD >= 24 && tabWrap.fitData.innerWidth > 16
                     x: Math.round((parent.width - width) / 2)
@@ -610,12 +684,11 @@ PanelWindow {
                             onImplicitWidthChanged: if (implicitWidth > 0) tabWrap.noteWidth(modelData, implicitWidth)
                         }
                     }
-                    BarLabel {
-                        visible: tabWrap.hiddenCount > 0
-                        text: "+" + tabWrap.hiddenCount
-                        baseColor: Theme.muted
-                        ignoreTextOverride: true
-                        font.pixelSize: Theme.sizeXs
+                    OverflowBadge {
+                        barWin: win
+                        hiddenKeys: tabWrap.hiddenKeys
+                        sectionPrefix: "notch" + tabWrap.index
+                        enabledTrigger: !Ui.editMode
                         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     }
                 }

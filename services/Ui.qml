@@ -15,6 +15,11 @@ Singleton {
     property bool settingsTipsSeen: false   // first-run tips dismissed
     property string settingsTab: "home"         // home | bar | look | frames | hypr (old names still map: modules, geometry, theme, hud…)
     property bool editMode: false
+    // the one open island popup (modules/island): "<output>/<barId>/<moduleKey>", "" = none
+    property string islandPopup: ""
+    // bar keyboard mode (chameleon-4ss): the output name of the top bar that holds the keyboard, "" = none.
+    // Entered by `chameleon barKeys` (IPC / keybind); Escape, a click elsewhere or opening a popup leaves it.
+    property string barKeys: ""
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false

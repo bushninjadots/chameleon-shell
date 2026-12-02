@@ -59,6 +59,8 @@ Item {
         enabled: strip.barWin.revealMode !== "all" && (strip.pinned ? strip.barWin.revealTrigger === "pinned" : strip.barWin.revealFrac > 0.05)
         onHoveredChanged: strip.barWin.setRevealZoneHover("strip:" + strip.name, hovered)
     }
+    Accessible.role: Accessible.Pane
+    Accessible.name: strip.barWin.barId + " bar " + strip.name + " section"
     TapHandler {
         enabled: strip.barWin.revealMode !== "all" && strip.barWin.revealClickPin && strip.pinned && !Ui.editMode
         acceptedButtons: Qt.MiddleButton

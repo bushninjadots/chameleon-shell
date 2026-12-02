@@ -20,6 +20,7 @@ const s = (o) => Object.assign({ connected: true, lastError: "", cpuTemp: 50, ba
 eq(L.normalizeView(""), "", "normalize empty"); eq(L.normalizeView(null), "", "normalize null")
 eq(L.normalizeView("wifi"), "wifi", "normalize wifi"); eq(L.normalizeView("nope"), "home", "normalize unknown")
 eq(L.normalizeView("agenda"), "agenda", "normalize calendar agenda"); eq(L.normalizeView("power"), "power", "normalize power")
+eq(L.normalizeView("media"), "media", "normalize dedicated media view")
 eq(L.toggleView("", undefined), "home", "toggle open"); eq(L.toggleView("home", "home"), "", "toggle close")
 eq(L.toggleView("home", "audio"), "audio", "toggle switch"); eq(L.toggleView("wifi", "nope"), "home", "toggle unknown")
 eq(L.faultLine(s({})), "", "no fault")

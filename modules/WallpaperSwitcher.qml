@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
 import qs.components
+import qs.modules.wallpaper
 
 // WallpaperSwitcher — bottom-anchored slanted filmstrip (keeps ~85% of the desktop clear).
 //   h / l / ← / →  move      Shift+h/l  jump 10      Home / End     first / last
@@ -110,6 +111,7 @@ PanelWindow {
             }
             Text { text: WallpaperService.hasMatugen ? "MATUGEN // ON" : "MATUGEN // NOT INSTALLED"; color: WallpaperService.hasMatugen ? Theme.nominal : Theme.muted
                    font.family: Theme.font; font.pixelSize: Theme.sizeXs }
+            WallEffectBar { id: fxBar; y: -2 }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 10; y: 3
@@ -144,7 +146,7 @@ PanelWindow {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter; leftPadding: 6
-                text: "WHEEL/H/L MOVE · ⏎ APPLY · R/⇧R RANDOM · ESC"
+                text: "WHEEL/H/L MOVE · ⏎ APPLY · R/⇧R RANDOM · E FX · ESC"
                 color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs
             }
         }
@@ -228,6 +230,7 @@ PanelWindow {
                 else if (e.key === Qt.Key_1) { win.chooseSort("name"); e.accepted = true }
                 else if (e.key === Qt.Key_2) { win.chooseSort("newest"); e.accepted = true }
                 else if (e.key === Qt.Key_3) { win.chooseSort("color"); e.accepted = true }
+                else if (e.key === Qt.Key_E) { fxBar.cycle(e.modifiers & Qt.ShiftModifier ? -1 : 1); e.accepted = true }
                 else if (e.key === Qt.Key_R) { if (e.modifiers & Qt.ShiftModifier) WallpaperService.applyRandom(); else win.jumpRandom(); e.accepted = true }
             }
 

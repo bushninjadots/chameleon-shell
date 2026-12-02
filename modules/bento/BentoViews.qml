@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import qs.modules.connections
 import qs.modules.mixer
+import qs.modules.bento.cards
 import "BentoLogic.js" as BentoLogic
 
 // BentoViews — the three detail faces the panel slides to: Wi-Fi (+ VPN), Bluetooth, audio.
@@ -15,6 +16,7 @@ QtObject {
 
     property Component agenda: Component { BentoAgenda { panel: views.panel } }
     property Component power: Component { BentoPower {} }
+    property Component media: Component { MediaCard { panel: views.panel } }
 
     property Component wifi: Component {
         ColumnLayout {

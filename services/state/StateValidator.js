@@ -10,10 +10,11 @@ var files = ["layout", "geometry", "theme", "hud", "hypr"]
 var ranges = {
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
-    padX: [0, 200], dotIntensity: [0, 1]
+    padX: [0, 200], dotIntensity: [0, 1], wallTransitionMs: [200, 4000]
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
+    wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "glitch"],   // = WallTransition.ALL
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "brackets", "stepped", "accent", "glow", "dashed", "none"],
     shape: ["islands", "frameless", "pill", "notch", "full"],
