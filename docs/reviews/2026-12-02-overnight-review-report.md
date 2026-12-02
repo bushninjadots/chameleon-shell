@@ -127,6 +127,18 @@ Held:
 - t4y stays in `chameleon-deadcode` for per-file unused properties/functions;
   main frozen for it.
 
+## Checkpoint 02:45 CET — dead-code cluster 3 merged
+
+- `b980a70` — removed 9 zero-reference members: DynamicBar.moveModule/
+  bentoAnchorW, Module.inCorner, ShellState.reservedNotchDepth,
+  ControlCenterService.userLabel, MprisService.changeVolume,
+  Theme.hudText/hudTextSecondary/standardCurve.
+- DESIGN token line updated; dead-code report extended.
+- `audit-sweep-verify` 17/17 in the worktree; frames/state/contrast/bento/
+  control-center/qml-comment green on main.
+- Open decisions: BentoControlCenter.glassChassis (t54);
+  NightLightService.setTemperature (add a warmth setting or drop).
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
