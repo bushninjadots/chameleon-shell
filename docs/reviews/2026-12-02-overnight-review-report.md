@@ -160,6 +160,21 @@ Held:
   frame time/RSS/idle CPU, timer/FrameAnimation/ShaderEffect/Canvas gating,
   before/after evidence, no visual changes.
 
+## Checkpoint 02:41 CET — WS2 performance merged
+
+- `d67fa47` / merge `e9ee1ed` — dot visualiser no longer holds cava 24/7;
+  `dotListening` requires a playing MPRIS player, SpectrumVis paints/sways only
+  while on screen. SYS.CFG extracted to `SettingsPanel.qml` and created on first
+  open via LazyLoader (host keeps state, IPC, auto-revert).
+- Reported deltas: idle CPU 4.48% → 0.05%, RSS/anon 454/327 → 376/251 MB,
+  Bento p99 32 → 17 ms; first SYS.CFG open ~484 MB.
+- Full suite on main: bar-popouts 24/24, liquid-glass 8/8, audit-sweep 17/17,
+  frames/state 51/51/bento/control-center/contrast/motion/perimeter/bar-presets/
+  qml-comment pass. `git diff --check` clean.
+- Not live-verified: dots during real playback (no player spoofed); non-MPRIS
+  audio no longer animates dots. t4y to verify the play/pause binding.
+- Next: timers/FrameAnimation/ShaderEffect/Canvas gating pass.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
