@@ -139,6 +139,15 @@ Held:
 - Open decisions: BentoControlCenter.glassChassis (t54);
   NightLightService.setTemperature (add a warmth setting or drop).
 
+## Checkpoint 02:55 CET — dead-code cluster 4 merged
+
+- `aef5b7b` — deleted `tools/media-artwork.py` (Media module retired) and
+  `tools/weather-fetch.sh` (RadialHub gone); removed `layout.weather` and added
+  `stripRetiredLayoutKeys` migration. `state-check` 49/49, audit-sweep 17/17;
+  frames/bento/control-center/qml-comment green on main.
+- Zen integration remains with the Zen owner; no local Zen profile is wired.
+- t4y continues in `chameleon-deadcode`; main frozen for it.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
