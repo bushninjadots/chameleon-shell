@@ -1,6 +1,8 @@
 [Unit]
 Description=Import LocalSend drops into the Chameleon Stash
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
+ExecStartPre=/usr/bin/sleep 1
 ExecStart=%h/.config/quickshell/chameleon/tools/stash-ingest.py %h/.local/share/chameleon/stash-incoming
