@@ -6,6 +6,9 @@ QtObject {
     readonly property var defaults: ({
         source: "matugen",             // "static" | "matugen"
         matugenPath: "~/.cache/matugen/chameleon.json",
+        matugenScheme: "auto",
+        hudContrast: "auto",           // auto | scrim | dark | light
+        motion: "m3",                  // motionPresets key in Theme.qml
         reducedMotion: false,
         hsl: { hue: 0, saturation: 0, contrast: 0 },
         tokens: {

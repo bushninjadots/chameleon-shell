@@ -58,15 +58,6 @@ ColumnLayout {
         const b = barTab.ctx.bar()
         return allModKeys.filter(k => Catalog.locate(b, k) === null)   // in no section and no notch bay
     }
-    readonly property var visSample: {
-        const out = []
-        for (let i = 0; i < 32; i++) {
-            const x = i / 31
-            out.push(Math.min(1, 0.95 * Math.exp(-x * 5) + 0.45 * Math.exp(-((x - 0.42) * (x - 0.42)) / 0.01)
-                               + 0.25 * Math.exp(-((x - 0.75) * (x - 0.75)) / 0.004) + 0.12 * Math.abs(Math.sin(i * 1.7))))
-        }
-        return out
-    }
 
     function addMod(k, sec) {
         const target = sec || "right"
@@ -97,11 +88,9 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
-    ModuleListCard { tab: barTab }               // what is in the bar comes first: the most-changed thing here
-
     CustomizerCard {
         title: "Top bar"
-        description: "Choose one continuous bar or separate islands. Use Frames → Viewport Bezel to change how the bar joins the bezel."
+        description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
         badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
         CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
@@ -113,6 +102,7 @@ ColumnLayout {
                 barTab.ctx.setBar("shape", v)
             }
         }
+        BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
         CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             enabled: !ShellState.barInFrame("top")
@@ -145,12 +135,17 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Bottom bar"
-        description: "Ruler shows a thin calibration strip. Islands separate groups, Dock fills the edge, and Notch adds a bay."
+        description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
         badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
         CustomizerPicker {
-            options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
+            options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
             current: barTab.bottomVisible ? barTab.bottomConfig.mode : "off"
             onChose: v => barTab.setBottomMode(v)
+        }
+        BarAppearance {
+            barId: "bottom"
+            frameless: barTab.bottomMetrics.shape === "frameless"
+            visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
         }
         CustomizerPicker {
             visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
@@ -168,6 +163,8 @@ ColumnLayout {
                                value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6; onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v) }
         }
     }
+
+    ModuleListCard { tab: barTab }
 
     ClockCard      {}
     BarMotionCard  { tab: barTab }

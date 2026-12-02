@@ -15,7 +15,7 @@ Item {
     property color backgroundColor: "transparent"
     property real stripeWidth: 5
     property real stripeGap: 5
-    property real intensity: 1.0               // 0..1 opacity multiplier
+    property real intensity: Math.max(0, Math.min(1, Number(ShellState.barValue("top", "hazardIntensity") ?? 1)))
 
     implicitWidth: 84
     implicitHeight: 8

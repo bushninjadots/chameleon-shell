@@ -8,6 +8,7 @@ import "../bar/BarGeometry.js" as BarGeometry
 ColumnLayout {
     id: tab
     required property var ctx
+    readonly property var shellStyle: ShellState.geometry.global || ({})
     readonly property string settingsTab: "geometry"
     Layout.fillWidth: true
     spacing: 16
@@ -24,14 +25,14 @@ ColumnLayout {
             current: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0
                        return c > 0 && r > 0 ? "fillet" : c > 0 ? "chamfer" : r >= 99 ? "pill" : r > 0 ? "soft" : "square" }
             onChose: v => {
-                const m = { square: [0, 0], soft: [8, 0], pill: [999, 0], chamfer: [0, 14], fillet: [6, 14] }[v]
+                const m = { square: [0, 0], soft: [8, 0], pill: [999, 0], chamfer: [0, 8], fillet: [6, 8] }[v]
                 tab.ctx.setG("cornerRadius", m[0]); tab.ctx.setG("chamferSize", m[1])
             }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; to: 32; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("cornerRadius") || 0; onMoved: v => tab.ctx.setG("cornerRadius", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer cut"; to: 32; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer cut"; to: 8; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
         }
         CustomizerCard {
             title: "Advanced"
@@ -42,9 +43,9 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Borders"
-        description: "Set the shell border color here. Bars can have their own overrides. Style the desktop bezel under Frames → Screen frame."
-        badge: (tab.ctx.g("border") || "hairline").toUpperCase() + " · " + (tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1) + "PX"
+        title: "Shell borders"
+        description: "Set shell-wide outline defaults. For a single bar, use Bar. For the desktop bezel, use Frames → Screen frame."
+        badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
         CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         // one enum, eight values: four structural forms and four finishes, in one 4×2 block
         GridLayout {
@@ -59,8 +60,8 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true
                     text: modelData.t
-                    active: (tab.ctx.g("border") || "hairline") === modelData.v
-                    onPicked: tab.ctx.setG("border", modelData.v)
+                    active: (tab.shellStyle.border || "hairline") === modelData.v
+                    onPicked: ShellState.set("geometry", "global.border", modelData.v)
                 }
             }
         }
@@ -71,11 +72,11 @@ ColumnLayout {
             current: (ShellState.geometry.global || {}).borderColor || ""
             onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
-        CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.ctx.g("border") || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1; onMoved: v => tab.ctx.setG("borderSize", v) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.shellStyle.border || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1; onMoved: v => ShellState.set("geometry", "global.borderSize", v) }
     }
 
     CustomizerCard {
-        visible: tab.ctx.bar().shape === "notch"
+        visible: tab.topMetrics.shape === "notch"
         title: "Notches"
         advanced: true
         description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "Tabs draws separate bezel projections. Choose Fused or Floating in Frames to use notch bays." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."

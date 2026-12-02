@@ -23,7 +23,7 @@ PanelWindow {
         : finish.borderColor ? Theme.namedColor(finish.borderColor, Theme.hairline)
         : (finish.border === "accent" || finish.border === "glow") ? accentInk : Theme.hairline
     readonly property color fillInk: Theme.namedColor(finish.fillColor, Theme.base)
-    readonly property color plateColor: finish.fill === "none" ? Qt.rgba(fillInk.r, fillInk.g, fillInk.b, Theme.glassFloor)
+    readonly property color plateColor: finish.fill === "none" ? "transparent"
         : finish.fill === "tinted" ? Qt.rgba(fillInk.r * 0.86 + accentInk.r * 0.14, fillInk.g * 0.86 + accentInk.g * 0.14, fillInk.b * 0.86 + accentInk.b * 0.14, finish.opacity)
         : Qt.rgba(fillInk.r, fillInk.g, fillInk.b, Theme.fill(finish.fill, finish.opacity).a)
 

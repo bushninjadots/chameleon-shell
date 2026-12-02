@@ -51,10 +51,10 @@ ColumnLayout {
     CustomizerCard {
         title: "Panel readability"
         advanced: true
-        description: "Auto adapts ink to the wallpaper. Scrim adds a contrast layer; Dark Ink and Light Ink force the text tone."
+        description: "Auto adapts the HUD scrim to the wallpaper. Scrim always backs transparent HUD; Dark/Light force the muted HUD ink tone."
         badge: "BG LUMA " + Math.round(WallpaperService.bgLuminance * 100) + "%"
         CustomizerPicker {
-            options: [ { v: "auto", t: "AUTO" }, { v: "scrim", t: "SCRIM" }, { v: "dark", t: "DARK INK" }, { v: "light", t: "LIGHT INK" } ]
+            options: [ { v: "auto", t: "AUTO" }, { v: "scrim", t: "SCRIM" }, { v: "dark", t: "DARK MUTED" }, { v: "light", t: "LIGHT MUTED" } ]
             current: ShellState.theme.hudContrast || "auto"
             onChose: v => ShellState.set("theme", "hudContrast", v)
         }
@@ -63,13 +63,13 @@ ColumnLayout {
     CustomizerCard {
         title: "Colour fine-tuning"
         advanced: true
-        description: "Shift the resulting palette without changing the wallpaper or the selected scheme."
+        description: "Shift the accent palette without changing the wallpaper or the selected scheme."
         open: false
-        CustomizerSlider { Layout.fillWidth: true; label: "Saturation"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).saturation || 0
+        CustomizerSlider { Layout.fillWidth: true; label: "Accent saturation"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).saturation || 0
                            onMoved: v => ShellState.set("theme", "hsl.saturation", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Contrast"; from: -1; to: 1; value: (ShellState.theme.hsl || {}).contrast || 0
                            onMoved: v => ShellState.set("theme", "hsl.contrast", v) }
-        CustomizerSlider { Layout.fillWidth: true; label: "Base hue shift"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
+        CustomizerSlider { Layout.fillWidth: true; label: "Accent hue shift"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: (ShellState.theme.hsl || {}).hue || 0; onMoved: v => ShellState.set("theme", "hsl.hue", v) }
         CustomizerChoice { text: "↺ RESET COLOR SHIFTS"; onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
     }
@@ -77,7 +77,15 @@ ColumnLayout {
     CustomizerCard {
         title: "Motion"
         description: "Reduced motion shortens Chameleon transitions. Hyprland window animations are controlled in Hypr."
-        badge: Theme.reducedMotion ? "REDUCED" : "NORMAL"
+        badge: Theme.reducedMotion ? "REDUCED" : Theme.motionName.toUpperCase()
+        CustomizerLabel { text: "MOTION PRESET"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerPicker {
+            options: [ { v: "m3", t: "M3" }, { v: "snappy", t: "SNAPPY" }, { v: "fluid", t: "FLUID" },
+                       { v: "bouncy", t: "BOUNCY" }, { v: "smooth", t: "SMOOTH" }, { v: "fade", t: "FADE" },
+                       { v: "pop", t: "POP" }, { v: "zoom", t: "ZOOM" } ]
+            current: Theme.motionName
+            onChose: v => ShellState.set("theme", "motion", v)
+        }
         TacticalToggle { settingsRow: true;
             label: "Reduced motion"
             checked: Theme.reducedMotion

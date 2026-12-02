@@ -16,7 +16,7 @@ ColumnLayout {
         const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
         return fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : (wf.mode || "hairline"))
     }
-    readonly property bool visOn: ["left", "center", "right"].some(sec => (root.ctx.bar()[sec] || []).indexOf("visualizer") !== -1)
+    readonly property bool visOn: ["top", "bottom"].some(bid => ["left", "center", "right", "top", "bottom"].some(sec => (ShellState.bar(bid)[sec] || []).indexOf("visualizer") !== -1))
 
     Layout.fillWidth: true
     spacing: 16
@@ -43,29 +43,34 @@ ColumnLayout {
                 checked: (ShellState.hud.pet || {}).enabled === true
                 onToggled: on => ShellState.set("hud", "pet.enabled", on) }
             TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "Blur"
-                checked: Hypr.blurEnabled
+                checked: (ShellState.hypr.decoration || {}).blur_enabled === true
                 onToggled: on => Hypr.setBlur(on) }
             TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "Screen frame"
-                checked: root.bz.enabled === true && (root.bz.mode || "off") !== "off"
+                checked: root.bz.enabled === true && (root.bz.mode || "off") !== "off" && Number(root.bz.width) > 0
                 onToggled: on => {
                     const seed = !(Number(root.bz.width) > 0)
                     ShellState.set("geometry", "bezel.mode", on ? (root.bz.mode && root.bz.mode !== "off" ? root.bz.mode : "hairline") : "off")
                     ShellState.set("geometry", "bezel.enabled", on)
-                    if (on && seed) ShellState.set("geometry", "bezel.width", 8)
+                    if (on && seed) ShellState.set("geometry", "bezel.width", 12)
                 } }
             TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "Window frames"
-                checked: root.frameMode !== "none"
+                checked: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none")
                 onToggled: on => {
                     ShellState.set("geometry", "frame.activeFrameMode", on ? "hairline" : "none")
                     ShellState.set("geometry", "windowFocus.mode", on ? "hairline" : "none")
+                    ShellState.set("geometry", "frame.unfocusedFrameMode", on ? "hairline" : "none")
                 } }
             TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "Visualiser"
                 checked: root.visOn
                 onToggled: on => {
-                    for (const sec of ["left", "center", "right"]) {
-                        const arr = (root.ctx.bar()[sec] || []).filter(k => k !== "visualizer")
-                        if (on && sec === "center") arr.push("visualizer")
-                        root.ctx.setBar(sec, arr)
+                    for (const bid of ["top", "bottom"]) {
+                        const bar = ShellState.bar(bid)
+                        const secs = (bid === "top" || bid === "bottom") ? ["left", "center", "right"] : ["top", "center", "bottom"]
+                        for (const sec of secs) {
+                            const arr = (bar[sec] || []).filter(k => k !== "visualizer")
+                            if (on && bid === "top" && sec === "center") arr.push("visualizer")
+                            if (JSON.stringify(arr) !== JSON.stringify(bar[sec] || [])) ShellState.set("layout", "bars." + bid + "." + sec, arr)
+                        }
                     }
                 } }
             TacticalToggle { settingsRow: true; Layout.fillWidth: true; label: "Reduced motion"

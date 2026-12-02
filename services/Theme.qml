@@ -103,15 +103,17 @@ Singleton {
                                        : hairline
 
     // panel fill for a fill mode + opacity
-    function fill(mode, opacity) {
+    function fill(mode, opacity, fillInk) {
         if (mode === "none") return "transparent"
+        const b = fillInk || base
         const a = mode === "glass" ? Math.max(Math.min(opacity, 0.85), glassFloor) : opacity
-        return Qt.rgba(base.r, base.g, base.b, a)
+        return Qt.rgba(b.r, b.g, b.b, a)
     }
 
     // popup fill: keep glass legibility floor and accent tinting aligned with AdaptiveContainer/ScreenBezelLayer
     function popupFill(mode, opacity, fillInk, accentInk) {
-        const m = mode === "none" ? "solid" : mode
+        if (mode === "none") return "transparent"
+        const m = mode
         const baseInk = fillInk || base
         const accInk = accentInk || decor
         if (m === "tinted") return Qt.rgba(baseInk.r * 0.86 + accInk.r * 0.14, baseInk.g * 0.86 + accInk.g * 0.14, baseInk.b * 0.86 + accInk.b * 0.14, opacity)
@@ -129,13 +131,17 @@ Singleton {
         const dock = Boolean(bar && bar.isBottom && bar.barMode === "dock")
         const mode = finish ? finish.border : (prop("border") || (dock ? "double-bevel" : "hairline"))
         const size = finish ? Number(finish.borderWidth) : Number(prop("borderSize") ?? 1)
-        if (mode === "none" || !(size > 0)) return { on: false, color: "transparent", width: 0, dashed: false, halo: "transparent" }
+        if (mode === "none" || !(size > 0)) return { on: false, color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
         const accentInk = namedColor(finish ? finish.accent : prop("accent"), decor)
         const colorName = finish ? finish.borderColor : prop("borderColor")
         const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)
             : (mode === "accent" || mode === "glow") ? accentInk : hairline
         return { on: true, color: color, width: mode === "double-bevel" ? Math.max(1.5, size) : size, dashed: mode === "dashed",
-                 halo: mode === "glow" ? Qt.rgba(color.r, color.g, color.b, 0.18) : "transparent" }   // glow: the bezel's +3px halo
+                 doubleBevel: mode === "double-bevel", innerColor: Qt.rgba(color.r, color.g, color.b, 0.68),
+                 halo: mode === "glow" ? Qt.rgba(color.r, color.g, color.b, finish ? 0.18 : 0.22) : "transparent",   // +3px: the bezel's / bar's inner glow
+                 halo2: mode === "glow" && !finish ? Qt.rgba(color.r, color.g, color.b, 0.10) : "transparent",   // +7px: the bar's outer glow (AdaptiveContainer)
+                 // window room past the outline for the widest stroke drawn: +7 outer glow, +3 inner glow / double-bevel, line
+                 bleed: Math.max(2, Math.ceil((size + (mode === "glow" && !finish ? 7 : (mode === "glow" || mode === "double-bevel") ? 3 : 0)) / 2) + 1) }
     }
 
     // Popout fill color (plus vertical gradient stops for "gradient" mode) matched to the host bar at edgeY
@@ -211,7 +217,7 @@ Singleton {
     property bool _matTried: false
     readonly property bool settled: ShellState.themeLoaded
         && (ShellState.theme.source !== "matugen" || !ShellState.theme.matugenPath || _matTried)
-    function animMs(ms) { return reducedMotion || !settled ? 0 : ms }
+    function animMs(ms) { return reducedMotion || !settled ? 0 : Math.round(ms * motionPreset.speed) }
     // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml
     readonly property var motionPresets: ({
         m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.3, 0, 0.8, 0.15, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],
@@ -239,7 +245,13 @@ Singleton {
     readonly property var emphasizedAccel: motionPreset.accel
     readonly property var emphasized: motionPreset.emphasized
     readonly property var spatial: motionPreset.spatial
-    readonly property int animPanel: animMs(Math.round(450 * motionPreset.speed))
+    readonly property int animPanel: animMs(450)
+    // one timing table for surfaces that grow out of the bar (Bento, Herdr drawer) and hover intent (Herdr; the stage keeps
+    // BarPopoutMath.closeDelayMs = 280, notch/expander keep their per-bar settings). Close ≈ 0.7× open, ease-in.
+    readonly property int surfaceOpenMs: animMs(220)
+    readonly property int surfaceCloseMs: animMs(160)
+    readonly property int hoverOpenMs: 120
+    readonly property int hoverCloseMs: 280
     function revealOpacity(p) { return reducedMotion || motionStyle === "slide" ? 1 : Math.max(0, Math.min(1, p * 1.4)) }
     function revealScale(p) {
         if (reducedMotion) return 1

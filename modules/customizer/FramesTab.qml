@@ -63,11 +63,17 @@ ColumnLayout {
             value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
             onMoved: v => ShellState.set("geometry", "bezel.width", v)
         }
-        CustomizerSlider {                                  // top & bottom thickness; a bar merged into that edge sets its own
+        CustomizerSlider {                                  // tabs is the only frame mode that uses the plate thickness
             visible: bezelCard.housed
+            enabled: ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs"
             Layout.fillWidth: true; label: "Top & bottom thickness"; from: 2; to: 48; step: 1; unit: "px"; displayScale: 1
             value: ShellState.bezelEdges.height
             onMoved: v => ShellState.set("geometry", "bezel.height", v)
+        }
+        CustomizerLabel {
+            visible: bezelCard.housed && !(ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs")
+            text: "Top & bottom thickness is set by the bar in floating/fused modes; switch a bar to Tabs to edit it."
+            color: Theme.textSecondary; wrapMode: Text.Wrap; Layout.fillWidth: true
         }
         ScreenFrameFinish { visible: bezelCard.housed }
         CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -191,7 +197,7 @@ ColumnLayout {
         CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "ticks", t: "CORNER TICKS" } ]
-            current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "ticks"
+            current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"
             onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
         }
         CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }

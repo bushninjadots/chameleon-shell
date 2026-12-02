@@ -14,7 +14,7 @@ ColumnLayout {
         { v: "hairline", t: qsTr("Hairline") }, { v: "decor", t: qsTr("Accent") },
         { v: "text", t: qsTr("Text") }, { v: "muted", t: qsTr("Muted") }
     ]
-    readonly property string borderStyle: !cfg.border ? "" : cfg.border === "glow" || cfg.border === "none" ? cfg.border : "hairline"
+    readonly property string borderStyle: ["hairline", "double-bevel", "accent", "glow", "none"].indexOf(cfg.border) >= 0 ? cfg.border : ""
     spacing: 4
     Layout.fillWidth: true
 
@@ -57,6 +57,7 @@ ColumnLayout {
     CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary }
     CustomizerPicker {
         options: [{ v: "", t: qsTr("Auto") }, { v: "hairline", t: qsTr("Solid line") },
+                  { v: "double-bevel", t: qsTr("Bevel") }, { v: "accent", t: qsTr("Accent") },
                   { v: "glow", t: qsTr("Glow") }, { v: "none", t: qsTr("Off") }]
         current: root.borderStyle
         onChose: v => root.setValue("border", v || undefined)

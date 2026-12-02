@@ -210,9 +210,8 @@ Singleton {
     Connections {
         target: ShellState
         function onThemeChanged() {
-            if (root.hasMatugen && root.current && ShellState.theme.source === "matugen" && root.activeScheme !== root.lastScheme) {
-                matugenTimer.restart()
-            }
+            if (!root.hasMatugen || !root.current || ShellState.theme.source !== "matugen") return
+            if (!Theme.matugenData || root.activeScheme !== root.lastScheme) matugenTimer.restart()
         }
     }
 
