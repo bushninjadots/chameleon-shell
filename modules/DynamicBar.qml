@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
 import "./bar/NotchFit.js" as NotchFit
+import "./bar/BarKeys.js" as BarKeys
 import "./bar/ModuleCatalog.js" as Catalog
 import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
@@ -315,7 +316,8 @@ PanelWindow {
     WlrLayershell.namespace: isBottom ? "chameleon-bottom-bar" : "chameleon-bar"
     WlrLayershell.layer: WlrLayer.Top
     // Explicit keyboard mode. The focus grab releases on outside click and popup handoff.
-    readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === outputName + (isBottom ? "/bottom" : "")
+    readonly property string keyTarget: BarKeys.target(outputName, isBottom ? "bottom" : "top")
+    readonly property bool keyMode: activeBar && Ui.barKeys !== "" && Ui.barKeys === keyTarget
     property bool keyboardGrabArmed: false
     property var keyboardShelfOwner: null
     WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : (barPopouts.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
@@ -343,11 +345,13 @@ PanelWindow {
         const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason)
     }
     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
-    Shortcut {
-        enabled: win.keyMode && (win.isBottom || BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false).active)
-        sequence: "F6"
-        onActivated: Ui.barKeys = win.outputName + (win.isBottom ? "" : "/bottom")
+    // chameleon-89x: F6 / Shift+F6 rotate through this output's bars, rails included (modules/bar/BarKeys.js)
+    function keyRing() {
+        return BarKeys.ring(outputName, { bottom: BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false).active,
+                                          left: BarKeys.railActive(ShellState.bar("left")), right: BarKeys.railActive(ShellState.bar("right")) })
     }
+    Shortcut { enabled: win.keyMode; sequence: "F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), 1) }
+    Shortcut { enabled: win.keyMode; sequence: "Shift+F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), -1) }
 
     function sectionSlotMids(secName) {
         const list = [], out = []

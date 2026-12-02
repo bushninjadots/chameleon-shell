@@ -17,7 +17,8 @@ Singleton {
     property bool editMode: false
     // the one open island popup (modules/island): "<output>/<barId>/<moduleKey>", "" = none
     property string islandPopup: ""
-    // bar keyboard mode (chameleon-4ss): the output name of the top bar that holds the keyboard, "" = none.
+    // bar keyboard mode (chameleon-4ss): the bar that holds the keyboard, "" = none: the output name for the top bar,
+    // "<output>/bottom|left|right" otherwise (modules/bar/BarKeys.js; F6 / Shift+F6 rotate, chameleon-89x).
     // Entered by `chameleon barKeys` (IPC / keybind); Escape, a click elsewhere or opening a popup leaves it.
     property string barKeys: ""
     // chameleon-3un: focus return. A popup opened from the bar keyboard and closed with Escape hands the keyboard back
@@ -27,7 +28,7 @@ Singleton {
     function returnKeys(bar, item) {
         if (!bar || !item) return
         keyReturnItem = item
-        keyReturnTarget = (bar.outputName || "") + (bar.isBottom ? "/bottom" : "")
+        keyReturnTarget = bar.keyTarget !== undefined ? bar.keyTarget : (bar.outputName || "") + (bar.isBottom ? "/bottom" : "")   // rails too (89x)
         keyReturnTimer.restart()
     }
     property Timer keyReturnTimer: Timer { interval: 120; onTriggered: barKeys = keyReturnTarget }

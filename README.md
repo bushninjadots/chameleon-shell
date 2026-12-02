@@ -55,13 +55,13 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cockpit      # wh
 qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
 qs ipc -p ~/.config/quickshell/chameleon call chameleon hypr general:gaps_in 4
 
-# Toggle customizer, edit mode, or media drawer
+# Toggle customizer, edit mode, or the Bento control centre
 qs ipc -p ~/.config/quickshell/chameleon call cfg toggle
 qs ipc -p ~/.config/quickshell/chameleon call chameleon edit
-qs ipc -p ~/.config/quickshell/chameleon call chameleon drawer
+qs ipc -p ~/.config/quickshell/chameleon call chameleon bento home
 
 # Keyboard path: the focused screen's top bar takes the keys — Tab / Shift+Tab walk the modules, Space / Enter open,
-# F6 hops to the bottom bar, Escape leaves (or closes a popup and returns to the module that opened it)
+# F6 / Shift+F6 rotate through the screen's bars (rails too), Escape leaves (or closes a popup and returns to the module that opened it)
 qs ipc -p ~/.config/quickshell/chameleon call chameleon barKeys
 
 # Live state overrides & safe reset
@@ -69,7 +69,7 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon set geometry global.corn
 qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe
 ```
 
-To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshell/chameleon call chameleon barKeys`. Use Tab and Shift+Tab to move, Enter or Space to activate, and F6 to switch bars when the bottom bar is enabled. Escape closes an open notch or expander and returns to its opener. Escape again leaves the bar.
+To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshell/chameleon call chameleon barKeys`. Use Tab and Shift+Tab to move, Enter or Space to activate, and F6 / Shift+F6 to move clockwise through this screen's bars (top, right rail, bottom, left rail — the bottom bar when it is shown, a rail when it holds modules). Escape closes an open notch or expander and returns to its opener. Escape again leaves the bar.
 
 ## Structure
 
