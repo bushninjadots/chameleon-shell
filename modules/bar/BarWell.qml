@@ -19,7 +19,7 @@ Rectangle {
     readonly property bool vertical: root.mod ? root.mod.vertical : false
     readonly property bool frameless: root.mod?.bar?.shape === "frameless"
     readonly property bool bare: root.mod ? root.mod.surfaceOwned === true : false
-    readonly property real effectivePadX: root.mod && !root.bare && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
+    readonly property real effectivePadX: root.mod && !root.mod.splitIsland && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
     readonly property bool inIsland: root.mod && root.mod.bar
         ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal

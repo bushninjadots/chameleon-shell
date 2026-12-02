@@ -12,6 +12,7 @@ Item {
     property string textRole: ""           // per-module text override
     property string shapeOverride: "inherit" // inherit | pill | chamfer | square | parallelogram
     property bool surfaceOwned: false      // an AdaptiveContainer (split island or boxed module) owns the surface
+    property bool splitIsland: false       // the slot is inside a split island (outer padding is the island's)
     property real padXOverride: -1         // -1 = keep the module's own padX
     readonly property color accentColor: Theme.namedColor(accentName, Theme.signal)
     readonly property real barCr: Number(ShellState.resolve(barId, moduleKey, "cornerRadius")) || 0

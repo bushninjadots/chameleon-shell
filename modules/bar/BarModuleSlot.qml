@@ -83,6 +83,7 @@ Item {
                 item.textRole = Qt.binding(() => slot.ov.textColor || "")
                 item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
                 item.surfaceOwned = Qt.binding(() => slot.boxed || slot.insideSplitIsland)
+                item.splitIsland = Qt.binding(() => slot.insideSplitIsland)
                 item.padXOverride = Qt.binding(() => slot.ov.padX !== undefined ? Number(slot.ov.padX) : -1)
             }
         }
