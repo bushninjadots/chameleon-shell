@@ -48,7 +48,5 @@ Module {
         onClicked: AudioService.toggleMute()
     }
 
-    WheelHandler {
-        onWheel: (e) => AudioService.setVolume(AudioService.volume + (e.angleDelta.y > 0 ? 0.02 : -0.02))
-    }
+    WheelStepper { enabled: !Ui.editMode; pxPerStep: 20; onStepped: dir => AudioService.setVolume(AudioService.volume + dir * 0.02) }   // j8t
 }

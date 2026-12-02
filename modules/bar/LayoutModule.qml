@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import qs.services
+import qs.components
 
 // LayoutModule — shows active Hyprland layout ("[SCR // 0.65]", "[DWN]", "[MST // 55%]").
 // Left-click cycles layout (scrolling → dwindle → master), right-click opens SYS.CFG → HYPR,
@@ -61,9 +62,13 @@ Module {
                 Hypr.cycleLayout()
             }
         }
-        onWheel: e => {
-            if (!e.angleDelta.y) return
-            const up = e.angleDelta.y > 0
+    }
+    // per notch / 40 px; the dwindle split toggle is one per gesture (a swipe used to flip it back and forth) (chameleon-j8t)
+    WheelStepper {
+        enabled: !Ui.editMode
+        cooldownMs: mod.lay === "dwindle" ? 400 : 0
+        onStepped: dir => {
+            const up = dir > 0
             if (mod.lay === "scrolling") {
                 Hypr.layoutMsg(up ? "colresize +conf" : "colresize -conf")
             } else if (mod.lay === "master") {
