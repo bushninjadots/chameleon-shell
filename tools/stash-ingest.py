@@ -28,7 +28,7 @@ def targets(args):
     for value in args:
         path = Path(value)
         if path.is_dir():
-            yield from (child for child in path.iterdir() if child.is_file() and child.suffix != ".part")
+            yield from (child for child in path.rglob("*") if child.is_file() and child.suffix != ".part")
         elif path.is_file() and path.suffix != ".part":
             yield path
 
