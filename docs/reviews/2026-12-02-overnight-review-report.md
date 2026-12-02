@@ -89,6 +89,20 @@ Held:
   not shell integration; Linux caveats are zlib auto-install unsupported and
   Anna's Archive installer only.
 
+## Checkpoint 02:00 CET — overnight shift armed
+
+- Fazelib built and installed locally: `~/.local/bin/fazelib` and
+  `~/.local/share/applications/fazelib.desktop`. Separate Tauri app, not shell
+  integration; Linux caveats remain (zlib auto-install unsupported, Anna CLI
+  installer only).
+- New safe-library track: `chameleon-d1s` + `docs/reviews/2026-12-02-safe-library-plan.md`.
+  Local index, Project Gutenberg/Standard Ebooks/Open Library, legal
+  Libby/Hoopla/store links only; no shadow libraries, scraping or `sh -c`.
+- Reset automations: t4y at **02:12** for `4ss` item 1 + `3un`; t54 at **03:35**
+  for the safe library panel; t4z on **Dec 5**.
+- Overnight review loop runs every **60 minutes** until **08:00**, checking
+  agent output, tests, merges, report and push.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
