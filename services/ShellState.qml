@@ -55,7 +55,7 @@ Singleton {
         return b.mode === "hairline" ? 6 : b.mode === "cockpit" ? 18 : 12
     }
     // frame modes (CHAM-27): fused | tabs | floating per bar — see BarGeometry.frameMode
-    function frameModeOf(id) { return BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
+    function frameModeOf(id) { return bezelWidth > 0 && (id === "top" && bar(id).shape === "frameless" || id === "bottom" && bar(id).mode === "frameless") ? "floating" : BarGeometry.frameMode(bezelCfg, bezelWidth, id) }
     function barInFrame(id) { const m = frameModeOf(id); return m === "fused" || m === "tabs" }
     function floatRim(id) { return BarGeometry.floatOffset(frameModeOf(id), bezelWidth, bezelRim(id)).y }   // CH-A12/FR-02: vertical gap from this edge's own rim
     readonly property bool bezelMerged: barInFrame("top") || barInFrame("bottom")
@@ -68,7 +68,7 @@ Singleton {
     readonly property var bezelFinish: resolveBezelFinish(bezelMerged)
     function resolveBezelFinish(attached) { return Geometry.bezelFinish(bezelCfg, !attached ? {} : {
         fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
-        border: barValue("top", "border"), borderColor: barValue("top", "borderColor"),
+        border: barValue("top", "border"), borderSize: barValue("top", "borderSize"), borderColor: barValue("top", "borderColor"),
         accent: barValue("top", "accent")
     }, geometry.global || {}) }
     readonly property real bezelHairlineClearance: bezelFinish.border === "none" || bezelFinish.borderWidth === 1
@@ -284,12 +284,21 @@ Singleton {
     function applyPresetData(p) {
         if (p.geometry) {
             const keep = (root.geometry.bezel || {}).lockAcrossPresets === true ? root.clone(root.geometry.bezel) : null
-            const g = root.merge(root.defaultGeometry, Object.assign({ dotVisualizer: root.geometry.dotVisualizer }, p.geometry))
+            const prefs = {}
+            if (root.geometry.hyprPersist !== undefined) prefs.hyprPersist = root.clone(root.geometry.hyprPersist)
+            if (root.geometry.hyprBorder !== undefined) prefs.hyprBorder = root.clone(root.geometry.hyprBorder)
+            const g = root.merge(root.defaultGeometry, Object.assign(prefs, { dotVisualizer: root.geometry.dotVisualizer }, p.geometry))
             if (keep) g.bezel = keep
             H.stripRetiredGeometry(g)
             root.geometry = g; root.scheduleSave("geometry")
         }
-        if (p.layout) { const next = root.merge(root.defaultLayout, p.layout); H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout") }
+        if (p.layout) {
+            const next = root.merge(root.defaultLayout, p.layout)
+            // Layout preferences live outside presets: keep the clock, wallpaper transition and output profiles.
+            for (const key of ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "screenProfiles"])
+                if (p.layout[key] === undefined && root.layout[key] !== undefined) next[key] = root.clone(root.layout[key])
+            H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout")
+        }
         if (p.theme) { root.theme = H.mergePresetTheme(root.defaultTheme, p.theme, root.theme); root.scheduleSave("theme") }
         if (p.hud) { root.hud = root.merge(root.defaultHud, p.hud); root.scheduleSave("hud") }
     }

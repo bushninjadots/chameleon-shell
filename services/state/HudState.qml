@@ -30,6 +30,7 @@ QtObject {
             gaps_out: 12,
             border_size: 1,
             rounding: 4,
+            rounding_power: 2,
             active_opacity: 1.0,
             inactive_opacity: 0.94,
             dim_inactive: false,

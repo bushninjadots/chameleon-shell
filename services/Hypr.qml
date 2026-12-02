@@ -335,7 +335,7 @@ Singleton {
             for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
             o[parts[parts.length - 1]] = extra[k]
         }
-        if (overlayRing && extra["general:col.active_border"] === undefined) { tree.general.col = { active_border: "rgba(00000000)" }; tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
+        if (overlayRing && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
         tree.general.gaps_out = effectiveGaps
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",

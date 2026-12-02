@@ -77,6 +77,7 @@ ShellRoot {
     LiveBarEditor {}
     PerimeterHost {}
     WallpaperSwitcher {}
+    LazyLoader { active: Ui.wallStudioOpen; WallpaperStudio {} }
     CommandDeck {}
     Launcher {}
     PowerMenu {}
@@ -117,13 +118,16 @@ ShellRoot {
         function preset(name: string): string {
             const alias = { whisper: "whisper-minimal", islands: "rounded-islands", cockpit: "tactical-cockpit",
                             monochrome: "monochrome-wireframe", minimal: "minimal-islands", max: "hud-max" }
-            return ShellState.applyPreset(Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name)
+            const result = ShellState.applyPreset(Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name)
+            if (result === "OK") Hypr.refreshRuntime()
+            return result
         }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
+        function wallStudio(): void { Ui.wallStudioOpen = !Ui.wallStudioOpen }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
         function keys(): void { Ui.openDeck("KEYS", "") }
         // chameleon-4ss: walk the top bar with the keyboard (Tab / Shift+Tab, Space / Enter, Escape leaves)
-        function barKeys(): string { const b = shell.focusedBar(); Ui.barKeys = Ui.barKeys || !b ? "" : b.outputName; return Ui.barKeys ? "ON " + Ui.barKeys : "OFF" }
+        function barKeys(): string { const b = shell.focusedBar(); const tgt = (b && b.activeBar && !b.isRuler) ? b.keyTarget : (b && b.keyRing ? (b.keyRing()[0] || "") : ""); Ui.barKeys = Ui.barKeys || !tgt ? "" : tgt; return Ui.barKeys ? "ON " + Ui.barKeys : "OFF" }
         function deck(tab: string): void { Ui.openDeck(["KEYS", "TOOLS", "COMMANDS"].indexOf(tab) >= 0 ? tab : "TOOLS", "") }
         // open the deck already filtered, e.g. `deckFind git` (a word; qs ipc splits arguments on commas)
         function deckFind(query: string): void { Ui.openDeck("TOOLS", query) }
@@ -170,7 +174,7 @@ ShellRoot {
         }
         function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
         function get(file: string, path: string): string { const err = V.checkPath(file, path); if (err) return err; const v = ShellState.get(file, path); return v === undefined ? "ERR: no value at " + file + "." + path : JSON.stringify(v) }
-        function resetSafe(): void { ShellState.resetSafe() }
+        function resetSafe(): void { ShellState.resetSafe(); Hypr.refreshRuntime() }
         // network polling demand (CH-A08): "rate=<rateUsers> scan=<scanUsers>"; both 0 = no rate sampling, no 15s probes
         function netDemand(): string { return "rate=" + NetworkService.rateUsers + " scan=" + NetworkService.scanUsers }
         function edit(): void { Ui.editMode = !Ui.editMode }

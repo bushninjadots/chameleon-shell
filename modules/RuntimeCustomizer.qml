@@ -28,7 +28,7 @@ Scope {
         ShellState.set("geometry", scope + "." + key, v)
     }
     readonly property var resetDomains: ["theme", "geometry", "layout", "hud", "hypr"]
-    function previewPreset(name, label) { risky("Apply " + label + " preset", () => ShellState.applyPreset(name)) }
+    function previewPreset(name, label) { risky("Apply " + label + " preset", () => { ShellState.applyPreset(name); Hypr.refreshRuntime() }) }
     function bar() { return ShellState.bar(barId) }
     function setBar(key, v) { ShellState.set("layout", "bars." + barId + "." + key, v) }
 
