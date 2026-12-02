@@ -293,8 +293,18 @@ PanelWindow {
         bentoHost = bentoOpener.hostInfo()
         if (bentoHost) bentoAnchorX = bentoHost.mid
     }
-    function openBento(view) { if (!bentoView) syncBentoHost(); bentoView = BentoLogic.normalizeView(view) || "home" }
+    function openBento(view) {
+        if (bentoPanel && bentoPanel.closing) bentoPanel.cancelClose()
+        if (!bentoView) syncBentoHost()
+        bentoView = BentoLogic.normalizeView(view) || "home"
+    }
     function toggleBento(view) {
+        if (bentoPanel && bentoPanel.closing) {      // pressed again mid-close: reopen (on the asked view, if any)
+            bentoPanel.cancelClose()
+            const want = BentoLogic.normalizeView(view)
+            if (want) bentoView = want
+            return
+        }
         const next = BentoLogic.toggleView(bentoView, view)
         if (next === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
         else bentoView = next

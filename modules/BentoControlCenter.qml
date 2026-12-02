@@ -150,6 +150,16 @@ PopupWindow {
         closeAnim.restart()
     }
 
+    // WS4 M1: a press during the 140 ms close reverses it from where it is instead of being swallowed
+    function cancelClose() {
+        if (!pop.closing) return
+        closeAnim.stop()
+        pop.closing = false
+        openAnim.from = pop.openT
+        openAnim.restart()
+        Qt.callLater(pop.focusCurrentView)
+    }
+
     function beginDrag(cardId, pt) {
         pop.dragCardId = cardId
         pop.dragX = pt.x; pop.dragY = pt.y
