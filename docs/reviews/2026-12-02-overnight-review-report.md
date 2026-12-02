@@ -395,6 +395,26 @@ Held:
   merge; shell restarted, Bento opens/closes via IPC, 2 transient
   notification-overlap warnings only.
 
+## Checkpoint 08:15 CET — e9o traced, 3kn verified
+
+- `ad8547e` / merge `0e0052a` — memory doc finalised: idle soak **36 samples
+  over 35 min, 398→374 MB** (anon 265→242) and the `chameleon-e9o` item-2 trace.
+  Chain: **herdr-app → skillshare mod → `bg sh -c … skillshare` →
+  `skillshare plugin list --json -g` → `codex plugin list --json` (153 MB)**.
+  The detached `sh` reparents to systemd but stays in herdr-app's cgroup,
+  which is `chameleon.service`. Nothing in this repo runs skillshare/codex.
+- Reviewer correction to the trace: the panel also **polls every 20 s while
+  visible** (`const POLL = 20000`), not only on show/operations, so an open
+  skillshare panel re-runs the 153 MB spawn on that cadence. Item 1 (cgroup
+  placement / `KillMode`) remains the user's call.
+- `chameleon-3kn` **closed**: t54 verified `updates` (`UPD 3`), `shot` and
+  `record` (`REC`) rendering at 20px height in a QA copy, 0 QML warnings,
+  screenshot inspected; the real `state/layout.json` hash is unchanged
+  (`3b47cbf7…`). Live Bar Editor steps and service prerequisites are on the
+  bead. The gap it found (bare `Module+Row`, no `BarWell`/tab focus/vertical
+  rail branch) is split into **`chameleon-if6`**.
+- No product code changed this checkpoint.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
