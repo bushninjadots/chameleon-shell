@@ -31,7 +31,7 @@ const guarded = { a: { b: 1, c: {} } };
 H.pruneEmpty(guarded, "a.c.x".split("."));
 eq(guarded, { a: { b: 1 } });
 
-// unused dedupe tolerates null bays and non-array sections
+// the stored unused list is dropped on load (nothing reads it); null bays and non-array sections are tolerated
 const layout = {
     bars: {
         top: {
@@ -44,7 +44,8 @@ const layout = {
     }
 };
 eq(H.normalizeLayout(layout), true);
-eq(layout.bars.top.unused, ["herdr"]);
+eq("unused" in layout.bars.top, false);
+eq(layout.bars.top.right, ["settings", "volume"]);
 
 // retired media is stripped from sections, bays and overrides
 const mediaLayout = {
@@ -66,7 +67,7 @@ const telem = {
 eq(H.normalizeLayout(telem), true);
 eq(telem.bars.bottom.left, []);
 eq(telem.bars.bottom.center, []);
-eq(telem.bars.bottom.unused, ["net"]);
+eq("unused" in telem.bars.bottom, false);
 eq(telem.bars.bottom.notches[0].modules, ["clock"]);
 eq(telem.moduleOverrides, { "bottom.right.notifications": { modules: [] } });
 
@@ -79,7 +80,8 @@ eq(H.stripRetiredGeometry(null), false);
 
 // malformed inputs never throw
 eq(H.normalizeLayout(null), false);
-eq(H.normalizeLayout({ bars: { top: { unused: "nope" } } }), false);
+eq(H.normalizeLayout({ bars: { top: { left: "nope" } } }), false);
+eq(H.normalizeLayout({ bars: { top: { unused: "nope" } } }), true);   // any stored unused goes, whatever its shape
 eq(H.stripRetiredMedia({}), false);
 
 // IPC hardening boundaries added with the security audit fixes

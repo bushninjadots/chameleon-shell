@@ -18,7 +18,6 @@ QtObject {
                 left: ["workspaces"],
                 center: ["bento", "clock"],
                 right: ["net", "volume"],
-                unused: ["settings"],
                 reveal: {
                     mode: "all",             // all | center | left | right | center-left | center-right | edges
                     trigger: "pinned",       // pinned | module | edge

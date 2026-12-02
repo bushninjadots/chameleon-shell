@@ -1,5 +1,9 @@
 # Chameleon frames — overnight fixes (branch `fix/frames`)
 
+> **Historical (2026-12-02):** these fixes have landed on `main` (e.g. `e6c52a8` FR-07, `eef3892`, `a0fddba`); the
+> `fix/frames` branch and `.worktrees/frames-fixes` no longer exist. The "Not merged, not pushed" status below describes
+> the night it was written.
+
 Date: 2026-12-01 (night) · Author: Claude (Concord `frames-fixes`, bd `chameleon-kd6`) · Source audit:
 `docs/reviews/chameleon-frames-audit.md` (written in the main working tree, uncommitted, per Codex's audit-only brief).
 Branch `fix/frames` in `.worktrees/frames-fixes`, cut from `main` at 1f69166. **Not merged, not pushed.**
