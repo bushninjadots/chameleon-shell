@@ -179,7 +179,6 @@ Flickable {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 150
-                    visible: WallpaperStudioService.panelQueue.length >= 2
                     color: Theme.base
                     border.width: 1
                     border.color: Theme.hairline
@@ -188,7 +187,7 @@ Flickable {
                     Image {
                         anchors.fill: parent
                         anchors.margins: 1
-                        visible: WallpaperStudioService.panelPreviewPath.length > 0
+                        visible: WallpaperStudioService.panelQueue.length >= 2 && WallpaperStudioService.panelPreviewPath.length > 0
                         source: visible ? "file://" + WallpaperStudioService.panelPreviewPath + "?v=" + WallpaperStudioService.panelPreviewRev : ""
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
@@ -196,7 +195,15 @@ Flickable {
                     }
                     Text {
                         anchors.centerIn: parent
-                        visible: WallpaperStudioService.panelPreviewRunning && !WallpaperStudioService.panelPreviewPath
+                        visible: WallpaperStudioService.panelQueue.length < 2
+                        text: "QUEUE 2+ IMAGES TO PREVIEW"
+                        color: Theme.textSecondary
+                        font.family: Theme.font
+                        font.pixelSize: Theme.sizeXs
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        visible: WallpaperStudioService.panelQueue.length >= 2 && WallpaperStudioService.panelPreviewRunning && !WallpaperStudioService.panelPreviewPath
                         text: "BUILDING PREVIEW…"
                         color: Theme.textSecondary
                         font.family: Theme.font
@@ -204,7 +211,7 @@ Flickable {
                     }
                     Text {
                         anchors.centerIn: parent
-                        visible: !WallpaperStudioService.panelPreviewRunning && !WallpaperStudioService.panelPreviewPath
+                        visible: WallpaperStudioService.panelQueue.length >= 2 && !WallpaperStudioService.panelPreviewRunning && !WallpaperStudioService.panelPreviewPath
                         text: "PREVIEW UNAVAILABLE"
                         color: Theme.textSecondary
                         font.family: Theme.font
