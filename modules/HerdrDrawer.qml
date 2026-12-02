@@ -77,7 +77,7 @@ PopupWindow {
     readonly property real panelOpacity: Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92)
     readonly property bool hasBorder: (ShellState.barValue(bar.barId, "border") || "hairline") !== "none"
     readonly property real borderSize: Number(ShellState.barValue(bar.barId, "borderSize") ?? 1)
-    readonly property color fillColor: fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(panelOpacity, 0.55))
+    readonly property color fillColor: fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.55), Theme.glassFloor))   // WS3: legibility floor
                                      : Theme.fill(fillMode === "none" || fillMode === "solid" ? fillMode : "solid",
                                                   fillMode === "none" ? 0.92 : panelOpacity)
 
