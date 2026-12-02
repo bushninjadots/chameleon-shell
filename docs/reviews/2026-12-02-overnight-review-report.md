@@ -465,6 +465,28 @@ Held:
 - Pre-existing nuance left as recorded: an enabled bottom bar with no modules
   still joins the ring.
 
+## Checkpoint 08:40 CET — wheel input counts steps, not events
+
+- `36a260e` / merge `0facbcf` — `chameleon-j8t` closed. Audit traced workspace
+  pills to `Hypr.focusWorkspace` (`hl.dsp.focus`, no process), direction equal
+  to the Super+wheel binds, and confirmed a 2-finger touchpad scroll is what the
+  bar sees (3-finger belongs to the compositor).
+- Real wheel events exposed the bug: every handler stepped once per **event**
+  and treated `y > 0 ? up : down`, so one hi-res notch moved **8 workspaces or
+  16 % volume**, horizontal-only scrolls stepped down, and player/layout fired
+  per event (skip per event, split toggled back and forth).
+- Fix: `components/WheelSteps.js` (pure accumulator — 120 angle units per notch,
+  `pxPerStep` for touchpad pixels, horizontal ignored, reset on idle/flip/source
+  switch, optional cooldown) + `WheelStepper.qml`. Applied to workspaces
+  (60 px), volume + audio meter (2 % / 20 px), player (one track per gesture,
+  400ms) and layout (one split toggle per gesture); all off in edit mode.
+- Tests: `wheel-steps-check` 12/12 and a real-event QML test
+  (`qmltestrunner` 6/6: notch, hi-res accumulation, horizontal, cooldown). All
+  suites + `audit-sweep` 17/17; shell restarted clean.
+- Not verified with a physical touchpad (no injection tool); thresholds are
+  tunable per consumer. Follow-up **`chameleon-rdx`**: `LayoutModule` has no
+  vertical branch, so its readout clips to `[MS` on a rail.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
