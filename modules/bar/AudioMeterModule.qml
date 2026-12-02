@@ -3,47 +3,64 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// AudioMeterModule — compact "AUD" muted label + 16-segment nominal meter. Click to mute, scroll to adjust.
+// AudioMeterModule — compact "AUD" muted label + 16-segment nominal meter inside BarWell. Click / Space / Enter mutes,
+// scroll or Up / Down adjusts. On the left / right rails it stacks: "AUD" over a narrow 8-segment meter (chameleon-rdx;
+// the 117 px row used to widen the rail island past the rail and push its neighbours off screen).
 Module {
     id: root
 
-    implicitWidth: row.implicitWidth
+    implicitWidth: well.implicitWidth
+    implicitHeight: well.implicitHeight
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Slider
     Accessible.name: "Audio volume " + Math.round(AudioService.volume * 100) + "%" + (AudioService.muted ? ", muted" : "")
     Accessible.onPressAction: AudioService.toggleMute()
     Accessible.onIncreaseAction: AudioService.setVolume(AudioService.volume + 0.05)
     Accessible.onDecreaseAction: AudioService.setVolume(AudioService.volume - 0.05)
+    Keys.onSpacePressed: AudioService.toggleMute()
+    Keys.onReturnPressed: AudioService.toggleMute()
+    Keys.onUpPressed: AudioService.setVolume(AudioService.volume + 0.02)
+    Keys.onDownPressed: AudioService.setVolume(AudioService.volume - 0.02)
 
-    Row {
-        id: row
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+    BarWell {
+        id: well
+        mod: root
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
 
-        BarLabel {
-            visible: root.density !== "icon"
-            text: "AUD"
-            baseColor: Theme.muted
-            font.pixelSize: Theme.sizeSm
-            strong: true
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        SegmentedMeter {
-            width: 92
-            height: 10
-            padding: 2
-            gap: 1
-            segments: 16
-            variant: "nominal"
-            activeColor: root.accentName ? root.accentColor : Theme.nominal
-            value: AudioService.muted ? 0 : AudioService.volume
-            opacity: AudioService.muted ? 0.45 : 1.0
-            anchors.verticalCenter: parent.verticalCenter
+        Grid {
+            columns: root.vertical ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 6
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            BarLabel {
+                visible: root.density !== "icon"
+                text: "AUD"
+                baseColor: Theme.muted
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
+                strong: true
+            }
+            SegmentedMeter {
+                width: root.vertical ? 24 : 92
+                height: root.vertical ? 8 : 10
+                padding: 2
+                gap: 1
+                segments: root.vertical ? 8 : 16
+                variant: "nominal"
+                activeColor: root.accentName ? root.accentColor : Theme.nominal
+                value: AudioService.muted ? 0 : AudioService.volume
+                opacity: AudioService.muted ? 0.45 : 1.0
+            }
         }
     }
 
     MouseArea {
+        id: mouse
         anchors.fill: parent
+        hoverEnabled: true
+        enabled: !Ui.editMode
         cursorShape: Qt.PointingHandCursor
         onClicked: AudioService.toggleMute()
     }

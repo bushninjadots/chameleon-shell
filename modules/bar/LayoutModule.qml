@@ -6,6 +6,7 @@ import qs.components
 // LayoutModule — shows active Hyprland layout ("[SCR // 0.65]", "[DWN]", "[MST // 55%]").
 // Left-click cycles layout (scrolling → dwindle → master), right-click opens SYS.CFG → HYPR,
 // scroll wheel resizes active scrolling column (colresize +conf / -conf) or adjusts master mfact.
+// Inside BarWell; on the left / right rails the readout stacks: tag over value ("MST" / "55%"), no brackets (chameleon-rdx).
 Module {
     id: mod
 
@@ -13,6 +14,7 @@ Module {
     readonly property bool workspaceOverride: lay !== Hypr.currentLayout
     readonly property string tag: (lay === "scrolling" ? "SCR" : lay === "master" ? "MST" : lay === "dwindle" ? "DWN" : lay.toUpperCase())
         + (workspaceOverride ? "*" : "")
+    readonly property string value: lay === "scrolling" ? Hypr.columnWidth.toFixed(2) : lay === "master" ? Math.round(Hypr.masterMfact * 100) + "%" : ""
     readonly property string readout: {
         if (density === "icon") return tag
         if (lay === "scrolling") return "[" + tag + " // " + Hypr.columnWidth.toFixed(2) + "]"
@@ -20,7 +22,7 @@ Module {
         return "[" + tag + "]"
     }
 
-    activeFocusOnTab: !Ui.editMode
+    activeFocusOnTab: mod.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "Tiling layout: " + lay
     Accessible.description: Hypr.layoutFeedback || "Activate to cycle the default layout"
@@ -33,23 +35,39 @@ Module {
     HoverHandler { id: pointer }
     Keys.onSpacePressed: if (!Ui.editMode) Hypr.cycleLayout()
     Keys.onReturnPressed: if (!Ui.editMode) Hypr.cycleLayout()
-    implicitWidth: row.implicitWidth + 4
-    implicitHeight: 20
+    implicitWidth: well.implicitWidth
+    implicitHeight: well.implicitHeight
 
-    Row {
-        id: row
-        anchors.centerIn: parent
-        spacing: 5
-        BarLabel {
-            text: mod.readout
-            baseColor: mod.lay === "scrolling" ? mod.accentColor : Theme.text
-            strong: Hypr.layoutApplying
-            anchors.verticalCenter: parent.verticalCenter
+    BarWell {
+        id: well
+        mod: mod
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: mod.activeFocus
+
+        Column {
+            spacing: 2
+            BarLabel {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: mod.vertical ? mod.tag : mod.readout
+                baseColor: mod.lay === "scrolling" ? mod.accentColor : Theme.text
+                strong: Hypr.layoutApplying
+                font.pixelSize: mod.vertical ? Theme.sizeXs : Theme.sizeMd
+            }
+            BarLabel {
+                visible: mod.vertical && mod.value !== "" && mod.density !== "icon"
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: mod.value
+                baseColor: Theme.textSecondary
+                font.pixelSize: Theme.sizeXs
+            }
         }
     }
 
     MouseArea {
+        id: mouse
         anchors.fill: parent
+        hoverEnabled: true
         enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
