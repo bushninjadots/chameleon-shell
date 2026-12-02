@@ -246,7 +246,7 @@ Scope {
     function openWeb(url) {
         if (!url) return
         Ui.launcherOpen = false
-        Quickshell.execDetached(["zen-browser", url])
+        Quickshell.execDetached([root.toolDir + "/app-run.sh", "zen-browser", url])
     }
     // Alt+Enter: the query goes to the web whatever row is selected
     function openWebQuery() {
@@ -258,7 +258,7 @@ Scope {
         if (item.kind === "INFO" || item.kind === "WARN") return
         Ui.launcherOpen = false
         if (item.kind === "GOOGLE") CaptureService.webLens(CaptureService.lastShot)
-        else if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached(["xdg-open", item.name])
+        else if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", item.name])
         else Quickshell.execDetached(["wl-copy", "--", item.name])
     }
 
@@ -274,7 +274,17 @@ Scope {
         if (!item.entry) return
         root.bumpUsage(item.id)
         Ui.launcherOpen = false
-        try { item.entry.execute() } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
+        // chameleon-e9o: apps start in their own scope (tools/app-run.sh), not inside chameleon.service; terminal
+        // entries and entries without a parsed command keep DesktopEntry.execute()
+        const cmd = item.entry.command || []
+        const wd = String(item.entry.workingDirectory || "")
+        try {
+            if (cmd.length && !item.entry.runInTerminal) {
+                let argv = [root.toolDir + "/app-run.sh"]
+                if (wd) argv = argv.concat(["--dir", wd])
+                Quickshell.execDetached(argv.concat(cmd))   // array form only: execDetached has no ProcessContext literal
+            } else item.entry.execute()
+        } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
     }
 
     LauncherWindow { id: win; launcher: root }

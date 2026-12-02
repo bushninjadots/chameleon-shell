@@ -8,8 +8,9 @@ set -uo pipefail
 MODE="${1:-term}"; CMD="${2:-}"
 [[ -z "$CMD" ]] && exit 2
 case "$MODE" in
-  term) exec setsid -f kitty --hold --title "deck: $CMD" fish -c "$CMD" >/dev/null 2>&1 ;;
-  tui)  exec setsid -f kitty --title "$CMD" fish -c "$CMD" >/dev/null 2>&1 ;;
+  # terminals start in their own scope (app-run.sh), not inside chameleon.service (chameleon-e9o)
+  term) exec setsid -f "$(dirname "$0")/app-run.sh" kitty --hold --title "deck: $CMD" fish -c "$CMD" >/dev/null 2>&1 ;;
+  tui)  exec setsid -f "$(dirname "$0")/app-run.sh" kitty --title "$CMD" fish -c "$CMD" >/dev/null 2>&1 ;;
   quiet) setsid -f fish -c "$CMD" </dev/null >/dev/null 2>&1 ;;
   bg)
     (
