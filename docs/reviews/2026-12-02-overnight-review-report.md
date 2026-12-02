@@ -361,6 +361,21 @@ Held:
 - t4z still error until Dec 5.
 - No merges this checkpoint.
 
+## Checkpoint 07:50 CET — 4x2 closed as cgroup accounting
+
+- `4875dd9` — t4y's `docs/reviews/2026-12-02-memory-4x2.md`: four soaks (idle
+  35 min, media with a fake MPRIS player + 40 artwork changes, 300-notification
+  burst, 23 min live) leave the **quickshell process** at 337–426 MB RSS with
+  no growth. The unit's `Memory:` is `memory.current` for the whole cgroup, and
+  `KillMode=process` keeps launched apps in it: `herdr-app` alone holds
+  112 MB RSS + **681 MB swap** and accounts for the 806 MB figure.
+- Verified independently at 07:48: unit 819 MB, quickshell 338 MB RSS /
+  77 MB swap, herdr-app 112 MB / 681 MB, `nmcli monitor` 10 MB.
+- `chameleon-4x2` **closed** as not a shell leak. The two owner decisions
+  (launch apps outside the unit, trace the transient
+  `skillshare`/`codex plugin list` spawn) are split into `chameleon-e9o`.
+- Merge `3e8f9e3`.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
