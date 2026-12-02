@@ -17,7 +17,11 @@ function itemPayload(item) {
 function buildCommand(cliPath, target, payload) {
     const command = ["/usr/bin/timeout", "45", cliPath, "send", "--to", target]
     if (payload.kind === "files") return command.concat(payload.paths || [])
-    return command.concat(["--text=" + String(payload.text ?? "")])
+    return command.concat(["--stdin"])
+}
+
+function stdinFor(payload) {
+    return payload.kind === "text" ? String(payload.text ?? "") : ""
 }
 
 function resultForExit(code) {

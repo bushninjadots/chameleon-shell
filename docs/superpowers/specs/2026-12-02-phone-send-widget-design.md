@@ -35,11 +35,14 @@ auto-send (loses the per-item "send or not" choice).
 - Existing Open/Read, Copy and Remove buttons stay unchanged.
 
 **Send**
-- Files: `localsend-cli send --to <target> <path>`
-- Text/link: `localsend-cli send --to <target> --text=<text>`
+- Files: `localgo send --to <target> <path>`
+- Text/link: `localgo send --to <target> --stdin` with the text on stdin.
 - Through `Quickshell.Process` with an argument array only, wrapped in
   `/usr/bin/timeout 45` so an unreachable phone cannot leave the queue stuck.
 - One batch at a time; a second right-click while busy is queued.
+- `localgo` is used instead of the official CLI so the same binary can hold the
+  receive port for the INBOX (the official CLI refuses to send while a receiver
+  owns port 53317).
 
 **Feedback**
 - Drawer status line: `SENDING <name>…` → `SENT <name>` or `FAILED <name>`.
@@ -61,11 +64,10 @@ No new bar module, no `ModuleCatalog` change, no `shell.qml` change. Ceilings an
 
 ## Setup
 
-The official LocalSend CLI 1.19.0 is installed user-locally at
-`~/.local/bin/localsend-cli`, so the service calls `localsend-cli` from `PATH`.
-`sudo pacman -S localsend` also works and provides `/usr/bin/localsend-cli`.
-Phone: install **LocalSend** (Play Store / F-Droid), same Wi-Fi, and set the phone's
-LocalSend name once in the Stash drawer.
+`localgo` 0.6.9 is installed user-locally at `~/.local/bin/localgo`, so the service
+calls `localgo` from `PATH`. Phone: install **LocalSend** (Play Store / F-Droid),
+same Wi-Fi, and set the phone's LocalSend name once in the Stash drawer. The INBOX
+receiver uses the same binary via `chameleon-inbox.service`.
 
 ## Non-goals
 

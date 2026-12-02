@@ -14,6 +14,7 @@ Singleton {
     property bool statusFault: false
     property var _queue: []
     property var _current: null
+    property string _stdinText: ""
 
     readonly property string configPath: Quickshell.env("HOME") + "/.local/state/chameleon/phone-send.json"
 
@@ -43,7 +44,9 @@ Singleton {
         sending = true
         status = qsTr("SENDING…")
         statusFault = false
-        worker.command = Logic.buildCommand("localsend-cli", target, payload)
+        _stdinText = Logic.stdinFor(payload)
+        worker.stdinEnabled = payload.kind === "text"
+        worker.command = Logic.buildCommand("localgo", target, payload)
         worker.running = true
     }
 
@@ -64,11 +67,16 @@ Singleton {
         id: worker
         stdout: StdioCollector { id: output }
         stderr: StdioCollector { id: errors }
+        onStarted: if (stdinEnabled) {
+            write(root._stdinText)
+            root._stdinText = ""
+            stdinEnabled = false
+        }
         onExited: code => {
             const result = Logic.resultForExit(code)
             const ok = result === "ok"
             root.status = ok ? qsTr("SENT") : result === "timeout" ? qsTr("NO ANSWER")
-                : result === "missing" ? qsTr("LOCALSEND NOT INSTALLED") : qsTr("FAILED")
+                : result === "missing" ? qsTr("LOCALGO NOT INSTALLED") : qsTr("FAILED")
             root.statusFault = !ok
             root.sending = false
             root._current = null

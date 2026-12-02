@@ -16,7 +16,7 @@
 - No `sh -c` or shell strings; all processes use argument arrays.
 - New QML files stay under 350 lines; components under 250.
 - Font sizes only from `Theme.sizeXs` … `Theme.sizeXl`; animations through `Theme.animMs()`.
-- CLI invoked as `localsend-cli` from `PATH` (user-local `~/.local/bin` or the `localsend` package at `/usr/bin`); timeout wrapper `/usr/bin/timeout` with 45 seconds.
+- CLI invoked as `localgo` from `PATH` (user-local `~/.local/bin`); timeout wrapper `/usr/bin/timeout` with 45 seconds.
 - Target state: `~/.local/state/chameleon/phone-send.json`, `{ "target": string }`.
 - Failure/missing target uses `Theme.warning`; success uses `Theme.nominal`.
 - Stash item kinds are exactly `file` (value is a `file://` URI) and `link` / `text` (value is a string).
@@ -80,7 +80,7 @@ Write a `.pragma library`:
 - [ ] **Step 4: Run the check**
 
 Run: `node tools/phone-send-check.mjs`
-Expected: `phone-send-check: 8 checks passed`.
+Expected: `phone-send-check: 9 checks passed`.
 
 - [ ] **Step 5: Commit**
 
@@ -119,7 +119,7 @@ State: `target`, `sending`, `status`, `statusFault`, `_queue`, `_current`.
 - if no `target`: `status = qsTr("Set the phone's LocalSend name first")`, `statusFault = true`, return
 - push `Logic.itemPayload(item)` onto `_queue`, call `_pump()`
 
-`_pump()`: if `sending` or queue empty, return; shift, set `_current`, `sending = true`, `status = qsTr("SENDING…")`, `statusFault = false`, `worker.command = Logic.buildCommand("localsend-cli", target, payload)`, `worker.running = true`.
+`_pump()`: if `sending` or queue empty, return; shift, set `_current`, `sending = true`, `status = qsTr("SENDING…")`, `statusFault = false`, `worker.command = Logic.buildCommand("localgo", target, payload)`, `worker.running = true`.
 
 `Process` `worker` with a `StdioCollector`; `onExited: code => { const result = Logic.resultForExit(code); const ok = result === "ok"; status = ok ? qsTr("SENT") : result === "timeout" ? qsTr("NO ANSWER") : qsTr("FAILED"); statusFault = !ok; sending = false; _current = null; if (ok) clearStatus.restart(); _pump() }`.
 
@@ -128,7 +128,7 @@ State: `target`, `sending`, `status`, `statusFault`, `_queue`, `_current`.
 - [ ] **Step 2: Run the logic check and commit**
 
 Run: `node tools/phone-send-check.mjs`
-Expected: 8 checks passed.
+Expected: 9 checks passed.
 
 ```bash
 git add services/PhoneSendService.qml
@@ -183,7 +183,7 @@ Keep the existing Open/Read, Copy and Remove buttons and the DragHandler unchang
 - [ ] **Step 2: Verify no obvious QML conflicts**
 
 Run: `git diff --check && node tools/phone-send-check.mjs`
-Expected: no whitespace errors; 8 checks passed.
+Expected: no whitespace errors; 9 checks passed.
 
 - [ ] **Step 3: Commit**
 
@@ -248,7 +248,7 @@ BentoLabel {
 - [ ] **Step 3: Verify and commit**
 
 Run: `git diff --check && node tools/phone-send-check.mjs`
-Expected: no whitespace errors; 8 checks passed.
+Expected: no whitespace errors; 9 checks passed.
 
 ```bash
 git add modules/stash/StashDrawer.qml
@@ -265,7 +265,7 @@ git commit -m "feat(stash): configure phone target and show send status"
 - [ ] **Step 1: Run all checks**
 
 Run: `node tools/phone-send-check.mjs && git diff --check`
-Expected: 8 checks passed; no output from the second command.
+Expected: 9 checks passed; no output from the second command.
 
 - [ ] **Step 2: Manual smoke on a live shell**
 
