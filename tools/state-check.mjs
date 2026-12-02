@@ -81,6 +81,9 @@ eq(H.normalizeLayout({ bars: {} }), false);
 const geometry = { global: { cornerRadius: 8 }, cornerArc: { enabled: true } };
 eq(H.stripRetiredGeometry(geometry), true);
 eq("cornerArc" in geometry, false);
+const dots = { dotVisualizer: { top: { dotEnabled: true, dotMode: "combined" }, bottom: { dotEnabled: false } } };
+eq(H.stripRetiredGeometry(dots), true);
+eq(dots.dotVisualizer, { top: { dotEnabled: true }, bottom: { dotEnabled: false } });
 eq(H.stripRetiredGeometry({ global: {} }), false);
 eq(H.stripRetiredGeometry(null), false);
 

@@ -93,11 +93,19 @@ function normalizeLayout(layout) {
     return media || unused || retired
 }
 
-// cornerArc was retired with CornerArcWidget (rectilinear-only refactor); drop stale persisted keys.
+// cornerArc was retired with CornerArcWidget (rectilinear-only refactor); dotVisualizer.<bar>.dotMode stopped being read
+// when the dot visualiser became playback-only (0fe1bc6). Drop both from saved geometry.
 function stripRetiredGeometry(geometry) {
-    if (!geometry || typeof geometry !== "object" || !("cornerArc" in geometry)) return false
-    delete geometry.cornerArc
-    return true
+    if (!geometry || typeof geometry !== "object") return false
+    let changed = false
+    if ("cornerArc" in geometry) { delete geometry.cornerArc; changed = true }
+    const dv = geometry.dotVisualizer
+    if (dv && typeof dv === "object") {
+        for (const bar of Object.values(dv)) {
+            if (bar && typeof bar === "object" && "dotMode" in bar) { delete bar.dotMode; changed = true }
+        }
+    }
+    return changed
 }
 
 // Drop now-empty plain-object ancestors after an unset, so deleting moduleOverrides.x.y.z leaves no `{x:{y:{z:{}}}}`.

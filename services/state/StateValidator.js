@@ -21,8 +21,7 @@ var enums = {
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
     workspaceStyle: ["pills", "chevrons"],
-    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
-    dotMode: ["ambient", "audio", "combined"]
+    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"]
 }
 
 function checkPath(file, path) {
