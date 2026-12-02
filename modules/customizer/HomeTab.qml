@@ -89,8 +89,7 @@ ColumnLayout {
         description: "Screen frames and compositor options live behind Advanced."
         RowLayout {
             Layout.fillWidth: true; spacing: 4
-            CustomizerChoice { text: "SCREEN FRAMES"; hint: "Bezel, frame modes and focus frames"; onPicked: { Ui.settingsAdvanced = true; Ui.settingsTab = "frames" } }
-            CustomizerChoice { text: "WINDOWS + HYPR"; hint: "Gaps, blur, borders and workspace layouts"; onPicked: { Ui.settingsAdvanced = true; Ui.settingsTab = "hypr" } }
+            CustomizerChoice { text: "FRAMES + WINDOWS"; hint: "Bezel, focus frames, gaps, blur, borders and layouts"; onPicked: { Ui.settingsAdvanced = true; Ui.settingsTab = "windows" } }
             Item { Layout.fillWidth: true }
             CustomizerChoice { text: "ADVANCED"; hint: "Show every tab and option"; onPicked: Ui.settingsAdvanced = true }
         }

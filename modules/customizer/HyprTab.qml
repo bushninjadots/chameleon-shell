@@ -11,7 +11,7 @@ import qs.components
 ColumnLayout {
     id: tab
     required property var ctx
-    readonly property string settingsTab: "hypr"
+    readonly property string settingsTab: "windows"
     Layout.fillWidth: true
     spacing: 16
 

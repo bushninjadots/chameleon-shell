@@ -113,13 +113,12 @@ Scope {
     readonly property int changedCount: ShellState.diffCount("theme") + ShellState.diffCount("geometry") + ShellState.diffCount("layout")
     function resetDomain(file, label) { risky("Reset " + label, () => ShellState.resetDomain(file)) }
 
-    // five plain tabs; old names (and search entries from the sub-tabs) map onto them
+    // four plain tabs; old names (and search entries from the sub-tabs) map onto them
     readonly property string activeTab: {
         const t = Ui.settingsTab || "home"
-        if (t === "modules" || t === "bar") return "bar"
-        if (t === "geometry" || t === "theme" || t === "look") return "look"
-        if (t === "hyprland" || t === "hypr" || t === "windows") return "hypr"
-        if (t === "hud" || t === "frames") return "frames"
+        if (t === "modules" || t === "bar" || t === "geometry") return "bar"
+        if (t === "theme" || t === "look") return "look"
+        if (t === "hyprland" || t === "hypr" || t === "hud" || t === "frames" || t === "windows") return "windows"
         return "home"
     }
 

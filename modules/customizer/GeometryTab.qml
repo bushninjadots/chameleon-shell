@@ -9,7 +9,7 @@ ColumnLayout {
     id: tab
     required property var ctx
     readonly property var shellStyle: ShellState.geometry.global || ({})
-    readonly property string settingsTab: "geometry"
+    readonly property string settingsTab: "bar"
     Layout.fillWidth: true
     spacing: 16
     readonly property string bezelMode: ShellState.frameModeOf("top")

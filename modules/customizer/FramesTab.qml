@@ -7,7 +7,7 @@ import qs.components
 ColumnLayout {
     id: framesTab
     required property var ctx
-    readonly property string settingsTab: "frames"
+    readonly property string settingsTab: "windows"
     // the mode the shell actually draws (same fallback as ShellState.windowFocusStroke / WindowFocusOverlay)
     readonly property string frameMode: {
         const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
@@ -19,7 +19,7 @@ ColumnLayout {
     CustomizerCard {
         id: bezelCard
         title: "Screen frame"
-        description: "The frame surrounds the desktop. Thickness sizes the frame itself. Border width sizes the line along its inside edge."
+        description: qsTr("Thickness sizes the screen frame. Border width sizes its inner line. Keeping the bezel across presets preserves its settings. Inherited colors can still change with the shell.")
         badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
         readonly property bool housed: ShellState.bezelWidth > 0
@@ -157,29 +157,12 @@ ColumnLayout {
         }
 
         TacticalToggle { settingsRow: true;
-            label: "Keep bezel on preset load"
+            label: qsTr("Keep bezel settings across presets")
             checked: bezelCard.bz.lockAcrossPresets === true
             onToggled: on => ShellState.set("geometry", "bezel.lockAcrossPresets", on)
         }
     }
 
-
-    CustomizerCard {
-        title: "Gaps"
-        description: "Edit compositor values in Hypr. The bezel can add clearance."
-        CustomizerLabel {
-            Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textSecondary
-            text: "Rounding " + framesTab.ctx.rounding + " px · Border " + framesTab.ctx.borderSize
-                + " px · Inner gaps " + framesTab.ctx.gapsIn + " px · Outer baseline " + framesTab.ctx.gapsOut + " px"
-        }
-        CustomizerLabel {
-            visible: Hypr.perimeterManaged
-            color: Theme.textSecondary
-            text: "Effective outer gap (top/right/bottom/left): " + ["top", "right", "bottom", "left"]
-                .map(edge => Hypr.edgeValue(Hypr.effectiveGaps, edge)).join(" / ") + " px"
-        }
-        CustomizerChoice { text: "OPEN HYPR SETTINGS"; onPicked: Ui.settingsTab = "hypr" }
-    }
 
     CustomizerCard {
         title: "Window frames"

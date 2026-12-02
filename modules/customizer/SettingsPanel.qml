@@ -22,7 +22,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
     readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" },
-                                     { v: "frames", t: "FRAMES" }, { v: "hypr", t: "WINDOWS" } ]
+                                     { v: "windows", t: "WINDOWS" } ]
     readonly property var simpleTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" } ]
     readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
@@ -143,7 +143,10 @@ PanelWindow {
             Connections {
                 target: Ui
                 function onSettingsAdvancedChanged() {
-                    if (!Ui.settingsAdvanced && (Ui.settingsTab === "frames" || Ui.settingsTab === "hypr")) Ui.settingsTab = "home"
+                    if (!Ui.settingsAdvanced && Ui.settingsTab === "windows") Ui.settingsTab = "home"
+                }
+                function onSettingsTabChanged() {
+                    if (Ui.settingsTab === "windows" && !Ui.settingsAdvanced) Ui.settingsAdvanced = true
                 }
             }
 
@@ -204,10 +207,17 @@ PanelWindow {
                     spacing: 16
                     ThemeTab     { ctx: host }
                     DecalsFxCard { tab: lookTab }
-                    GeometryTab  { ctx: host }
                 }
-                FramesTab    { visible: host.activeTab === "frames";   ctx: host }
-                HyprTab      { visible: host.activeTab === "hypr";     ctx: host }
+                ColumnLayout {                                  // WINDOWS: screen frame, focus frames, compositor
+                    id: windowsTab
+                    readonly property var ctx: host
+                    readonly property string settingsTab: "windows"
+                    visible: host.activeTab === "windows"
+                    Layout.fillWidth: true
+                    spacing: 16
+                    FramesTab { ctx: host }
+                    HyprTab   { ctx: host }
+                }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                 RowLayout {

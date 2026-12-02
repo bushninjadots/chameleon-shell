@@ -168,4 +168,6 @@ ColumnLayout {
 
     ClockCard      {}
     BarMotionCard  { tab: barTab }
+
+    GeometryTab { Layout.fillWidth: true; ctx: barTab.ctx }
 }

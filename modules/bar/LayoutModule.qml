@@ -52,7 +52,7 @@ Module {
                 text: mod.vertical ? mod.tag : mod.readout
                 baseColor: mod.lay === "scrolling" ? mod.accentColor : Theme.text
                 strong: Hypr.layoutApplying
-                font.pixelSize: mod.vertical ? Theme.sizeXs : Theme.sizeMd
+                font.pixelSize: (mod.vertical || mod.density === "icon") ? Theme.sizeSm : Theme.sizeMd
             }
             BarLabel {
                 visible: mod.vertical && mod.value !== "" && mod.density !== "icon"
@@ -73,7 +73,7 @@ Module {
         cursorShape: Qt.PointingHandCursor
         onClicked: e => {
             if (e.button === Qt.RightButton) {
-                Ui.settingsTab = "hypr"
+                Ui.settingsTab = "windows"
                 Ui.settingsOpen = true
             } else {
                 mod.forceActiveFocus(Qt.MouseFocusReason)
