@@ -243,6 +243,19 @@ Held:
   (`chameleon-x0m`). All checks + audit 17/17 green.
 - t4y continues `chameleon-mdm` then `chameleon-kmv`.
 
+## Checkpoint 04:05 CET — IPC validation merged (t4y blocked)
+
+- `a01f411` / merge `e38c1b3` — chameleon-mdm: `get` returns ERR for missing
+  values, `set` keeps boolean/numeric defaults typed, `dnd` accepts on/off/toggle
+  only, `bento` rejects unknown views via `BentoLogic.isView`. `state-check`
+  69/69; `shell.qml` compacted to 195/200; audit-sweep 17/17.
+- t4y hit the Claude 5-hour limit again (resets 07:10); `chameleon-kmv` and
+  `chameleon-7m7` are queued for its reset.
+- t54 was resetting (~10 min) for `chameleon-d1s` safe library.
+- t4z remains out until Dec 5.
+- No other worktree has completed-but-unmerged work; in-progress lanes left
+  untouched.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
