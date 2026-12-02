@@ -14,6 +14,7 @@ Singleton {
     readonly property bool busy: worker.running
     property bool _feeding: false
     property string _payload: ""
+    property string _signature: ""
     readonly property var imageTypes: ["image/png", "image/jpeg", "image/webp", "image/gif"]
     signal gulp()
 
@@ -100,6 +101,7 @@ Singleton {
         const closing = opened && anchorModule === target
         anchorModule = target
         opened = !closing
+        if (!closing && !busy) run("list")
     }
 
     function feedCham() {
@@ -127,6 +129,12 @@ Singleton {
         interval: 20000
         onTriggered: root.feedMode = false
     }
+    Timer {
+        interval: 4000
+        running: root.opened
+        repeat: true
+        onTriggered: if (!root.busy) root.run("list")
+    }
     Process {
         id: worker
         stdout: StdioCollector { id: output }
@@ -146,7 +154,11 @@ Singleton {
             }
             try {
                 const result = JSON.parse(output.text)
-                root.items = result.items
+                const signature = JSON.stringify(result.items)
+                if (signature !== root._signature) {
+                    root._signature = signature
+                    root.items = result.items
+                }
                 root.status = result.errors.length ? result.errors.join("\n") : ""
                 if (root._feeding && result.count > 0) root.gulp()
                 else if (root._feeding && result.errors.length) {
