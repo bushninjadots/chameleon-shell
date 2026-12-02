@@ -3,29 +3,47 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// ShotModule — screenshot trigger. Left-click: drag a region; right-click: the whole focused screen;
-// middle-click: the focused window. The capture toast follows (OPEN · COPY PATH · EDIT · LENS).
+// ShotModule — screenshot trigger inside BarWell. Left-click / Enter / Space: drag a region; right-click: the whole focused
+// screen; middle-click: the focused window. The capture toast follows (OPEN · COPY PATH · EDIT · LENS).
+// Stacks into one column on the left / right rails.
 Module {
     id: root
-    implicitWidth: row.implicitWidth
+    implicitWidth: well.implicitWidth
+    implicitHeight: well.implicitHeight
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Screenshot: click region, right-click screen, middle-click window")
+    Accessible.onPressAction: root.shot("region")
+    Keys.onSpacePressed: root.shot("region")
+    Keys.onReturnPressed: root.shot("region")
 
-    Row {
-        id: row
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        LineIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 11; height: 11
-            name: "region"
-            color: area.containsMouse ? Theme.text : Theme.textSecondary
-        }
-        BarLabel {
-            visible: root.density !== "icon"
-            anchors.verticalCenter: parent.verticalCenter
-            text: "SHOT"
-            baseColor: area.containsMouse ? Theme.text : Theme.textSecondary
-            font.pixelSize: Theme.sizeSm
-            strong: true
+    function shot(mode) { CaptureService.shot(mode, 120) }
+
+    BarWell {
+        id: well
+        mod: root
+        hovered: area.containsMouse
+        pressed: area.pressed
+        focused: root.activeFocus
+
+        Grid {
+            columns: root.vertical ? 1 : 2
+            rowSpacing: 3
+            columnSpacing: 5
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            LineIcon {
+                width: 11; height: 11
+                name: "region"
+                color: area.containsMouse || root.activeFocus ? Theme.text : Theme.textSecondary
+            }
+            BarLabel {
+                visible: root.density !== "icon"
+                text: "SHOT"
+                baseColor: area.containsMouse || root.activeFocus ? Theme.text : Theme.textSecondary
+                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
+                strong: true
+            }
         }
     }
 
@@ -33,11 +51,10 @@ Module {
     MouseArea {
         id: area
         anchors.fill: parent
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Screenshot: click region, right-click screen, middle-click window")
         hoverEnabled: true
+        enabled: !Ui.editMode
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: e => CaptureService.shot(e.button === Qt.RightButton ? "screen" : e.button === Qt.MiddleButton ? "window" : "region", 120)
+        onClicked: e => root.shot(e.button === Qt.RightButton ? "screen" : e.button === Qt.MiddleButton ? "window" : "region")
     }
 }
