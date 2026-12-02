@@ -68,6 +68,13 @@ Singleton {
         const next = Object.assign({}, cornerSizes); next[key] = { w: w, h: h }; cornerSizes = next
     }
     property bool wallpaperOpen: false
+    property bool libraryOpen: false
+    property string libraryQuery: ""
+    function openLibrary(query) {
+        if (libraryOpen && !query) { libraryOpen = false; return }
+        libraryQuery = query || ""
+        libraryOpen = true
+    }
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
     property bool deckOpen: false
     property string deckTab: "TOOLS"
