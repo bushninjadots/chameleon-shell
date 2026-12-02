@@ -90,3 +90,14 @@ audits; fixes were applied and verified with the repo checks.
 `contrast-check`, `matugen-ink-check`, `motion-check`, and `control-center-check` all
 pass. `bar-presets-check` also caught and verified the BarWell declaration-order
 regression from the active underline. Shell restarted with no QML errors.
+
+## Navigation (simplified)
+
+- **Simple mode (default):** HOME / BAR / LOOK.
+- **Advanced:** adds WINDOWS; FRAMES and HYPR are one tab now.
+- **BAR** owns bar shape, appearance, modules, motion and the moved **Geometry** cards
+  (corners, borders, notches).
+- **LOOK** is colours, glass and visualiser only.
+- **WINDOWS** is screen frame + focus frames + Hypr/compositor together.
+- HOME's **More** card links straight to WINDOWS/ADVANCED. Legacy tab names
+  (`frames`, `hypr`, `geometry`) map onto the new tabs.
