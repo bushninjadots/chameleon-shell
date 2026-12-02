@@ -171,7 +171,9 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("panel brackets and header tab default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/HudFrame.qml")))
     ok("bezel corner caps are not signal", !/Theme\.signal/.test(src("modules/ScreenBezelLayer.qml")))
     ok("dock divider stripes are not signal", !/variant: "signal"; intensity/.test(src("modules/DynamicBar.qml")))
-    ok("tactical connector is not signal", !/height: pop\.gap; color: Theme\.signal/.test(src("modules/TacticalIsland.qml")))
+    let tiGone = true
+    try { src("modules/TacticalIsland.qml"); tiGone = false } catch (e) {}
+    ok("TacticalIsland.qml retired and IPC drawer() removed", tiGone && !/function drawer\(/.test(src("shell.qml")))
     ok("Bento connector is not signal", !/color: Theme\.signal/.test(src("modules/BentoControlCenter.qml")))
     ok("decor stripes exist for HazardBar", /variant === "decor"/.test(src("components/HazardBar.qml")))
 }

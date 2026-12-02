@@ -80,7 +80,6 @@ PopupWindow {
     property int dropBay: -1
     property int dropIndex: 0
 
-    readonly property bool glassChassis: slab.prismRim && slab.prismBevel
     readonly property real glintValue: panelGlint.value
     readonly property var home: ({
         mediaRow: slab.findCardControl("mediaRow"),

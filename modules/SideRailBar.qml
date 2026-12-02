@@ -65,27 +65,20 @@ PanelWindow {
 
     property string bentoView: ""
     property real bentoAnchorX: isRight && screen ? screen.width - barW - inset : barW + inset
-    property bool drawerOpen: false
     property string dragKey: ""
     property real dragX: 0
     property real dragY: 0
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-    function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); if (nxt) drawerOpen = false; bentoView = nxt }
-    function openBento(v) { drawerOpen = false; bentoView = v || "home" }
+    function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); bentoView = nxt }
+    function openBento(v) { bentoView = v || "home" }
 
     function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) win.bentoView = "" }
-    Loader { id: drawerLoader; onStatusChanged: if (status === Loader.Error) win.drawerOpen = false }
     onBentoViewChanged: {
         if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win })
         else if (!bentoView) bentoLoader.source = ""
-    }
-    onDrawerOpenChanged: {
-        if (drawerOpen) bentoView = ""
-        if (drawerOpen && !drawerLoader.item) drawerLoader.setSource("TacticalIsland.qml", { bar: win })
-        else if (!drawerOpen) drawerLoader.source = ""
     }
 
     visible: ShellState.barGeometryReady && activeRail

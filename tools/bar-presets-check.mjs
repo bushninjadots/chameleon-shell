@@ -106,8 +106,6 @@ ShellRoot {
             property string frameMode: "none"
             property bool isRuler: false
             property bool compactPressure: false
-            property string drawerOpen: ""
-            property bool drawerOpenBool: false
             property string bentoView: ""
             property real bentoAnchorX: 480
             property real barH: 34

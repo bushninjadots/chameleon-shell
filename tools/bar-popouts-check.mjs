@@ -84,7 +84,6 @@ ShellRoot {
             property bool bezelMerged: false
             property real barSurfaceH: 38
             property string bentoView: ""
-            property bool drawerOpen: false
             property bool keyMode: false
             property var screen: ({ width: 1280, height: 720, name: "TEST-1", devicePixelRatio: 1 })
             property alias popouts: stage
@@ -202,7 +201,6 @@ ShellRoot {
         // Compile checks on non-PanelWindow QML components
         for (const p of [
             "modules/BentoControlCenter.qml",
-            "modules/TacticalIsland.qml",
             "modules/island/BarPopoutStage.qml",
             "modules/island/BarPopoutPage.qml",
             "modules/island/IslandPopupHost.qml",
@@ -250,13 +248,12 @@ ShellRoot {
     const dySrc = readFileSync(join(worktreeRoot, "modules/DynamicBar.qml"), "utf8")
     const srSrc = readFileSync(join(worktreeRoot, "modules/SideRailBar.qml"), "utf8")
     const bccSrc = readFileSync(join(worktreeRoot, "modules/BentoControlCenter.qml"), "utf8")
-    const tiSrc = readFileSync(join(worktreeRoot, "modules/TacticalIsland.qml"), "utf8")
     ok("DynamicBar exposes barSurfaceH + popoutStageH without altering exclusiveZone",
         dySrc.includes("readonly property real barSurfaceH:") && dySrc.includes("readonly property real popoutStageH:") && dySrc.includes("implicitHeight: barSurfaceH + popoutStageH"))
     ok("DynamicBar mounts BarPopoutStage behind bar with HoverHandler, normalMask hitbox, OnDemand focus & HyprlandFocusGrab",
         dySrc.includes("BarPopoutStage { id: barPopouts;") && dySrc.includes("HoverHandler {") && dySrc.includes("barPopouts.hitbox") && dySrc.includes("WlrKeyboardFocus.OnDemand") && dySrc.includes("barPopouts.pinned"))
-    ok("BentoControlCenter & TacticalIsland read barSurfaceH instead of full popoutStageH height",
-        bccSrc.includes("barSurfaceH") && tiSrc.includes("barSurfaceH"))
+    ok("BentoControlCenter reads barSurfaceH instead of full popoutStageH height",
+        bccSrc.includes("barSurfaceH"))
     // WS5 live walk: a PanelWindow is not the QQuickWindow its items report in Window.window, so comparing the two
     // never matched and Escape returned keys to the first module instead of the opener
     ok("DynamicBar focus return compares against the bar's QQuickWindow (contentItem.Window.window)",

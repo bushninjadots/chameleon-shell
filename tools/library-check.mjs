@@ -224,7 +224,6 @@ ShellRoot {
             property bool bezelMerged: false
             property real barSurfaceH: 38
             property string bentoView: ""
-            property bool drawerOpen: false
             property bool keyMode: false
             property var screen: ({ width: 1080, height: 720, name: "TEST-1", devicePixelRatio: 1 })
             property alias popouts: stage

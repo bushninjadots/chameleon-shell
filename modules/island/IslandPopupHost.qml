@@ -28,9 +28,8 @@ Item {
         if (!module.bar || Ui.editMode) return
         if (useStage) {
             const fromKb = Boolean(module.bar.keyMode)
-            const busy = module.bar.bentoView !== "" || module.bar.drawerOpen || (Ui.islandPopup !== "" && !module.bar.popouts.open)
+            const busy = module.bar.bentoView !== "" || (Ui.islandPopup !== "" && !module.bar.popouts.open)
             if (module.bar.bentoView !== "") module.bar.bentoView = ""
-            if (module.bar.drawerOpen) module.bar.drawerOpen = false
             Ui.barKeys = ""
             if (busy) { _pendingKb = fromKb; stageSwap.restart() }
             else module.bar.popouts.toggle(pageKey, module, host, fromKb)
@@ -38,9 +37,8 @@ Item {
         }
         if (open) { Ui.islandPopup = ""; return }
         keyboardOpened = !!module.bar.keyMode
-        const busy = module.bar.bentoView !== "" || module.bar.drawerOpen || Ui.islandPopup !== "" || keyboardOpened
+        const busy = module.bar.bentoView !== "" || Ui.islandPopup !== "" || keyboardOpened
         if (module.bar.bentoView !== "") module.bar.bentoView = ""
-        if (module.bar.drawerOpen) module.bar.drawerOpen = false
         Ui.islandPopup = ""
         if (busy) swap.restart()
         else Ui.islandPopup = popupId

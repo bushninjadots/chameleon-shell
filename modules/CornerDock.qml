@@ -50,23 +50,16 @@ Scope {
 
         property string bentoView: ""
         property real bentoAnchorX: isRight && screen ? screen.width - 40 : 40
-        property bool drawerOpen: false
         signal settingsRequested()
         onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-        function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); if (nxt) drawerOpen = false; bentoView = nxt }
-        function openBento(v) { drawerOpen = false; bentoView = v || "home" }
+        function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); bentoView = nxt }
+        function openBento(v) { bentoView = v || "home" }
         function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
         Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) pod.bentoView = "" }
-        Loader { id: drawerLoader; onStatusChanged: if (status === Loader.Error) pod.drawerOpen = false }
         onBentoViewChanged: {
             if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: pod })
             else if (!bentoView) bentoLoader.source = ""
-        }
-        onDrawerOpenChanged: {
-            if (drawerOpen) bentoView = ""
-            if (drawerOpen && !drawerLoader.item) drawerLoader.setSource("TacticalIsland.qml", { bar: pod })
-            else if (!drawerOpen) drawerLoader.source = ""
         }
 
         readonly property var topBarCfg: ShellState.bar("top")

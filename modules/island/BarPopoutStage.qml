@@ -130,7 +130,6 @@ Item {
     function show(name, item, host, forceSwitch) {
         if (!name || !item || Ui.editMode) return
         if (bar.bentoView !== "") bar.bentoView = ""
-        if (bar.drawerOpen) bar.drawerOpen = false
         const x = item.mapToItem(root, item.width / 2, 0).x
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
