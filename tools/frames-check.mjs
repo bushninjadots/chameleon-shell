@@ -157,6 +157,17 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("FR-01 tactical double-bevel reaches the plate", F({}, { fill: "solid", border: "double-bevel" }).border === "double-bevel")
     ok("FR-01 bezel block overrides the bar", F({ fill: "solid", border: "hairline", opacity: 1 }, { fill: "gradient", border: "glow" }).fill === "solid")
     ok("FR-01 island-only borders fall back to a rim", ["brackets", "stepped", "dashed"].every(b => F({}, { border: b }).border === "hairline"))
+    const shell = { border: "glow", accent: "decor", borderColor: "text" }
+    const bar = { border: "glow", borderColor: "muted" }
+    ok("screen border matches shell color with or without attached bars", F({}, {}, shell).borderColor === "text" && F({}, bar, shell).borderColor === "text")
+    ok("clearing shell border color restores the shell accent", F({}, bar, { ...shell, borderColor: "" }).borderColor === "decor")
+    ok("legacy screen color survives until explicitly switched to Match shell", F({ borderColor: "muted" }, bar, shell).borderColor === "muted"
+        && F({ borderColorMode: "shell", borderColor: "muted" }, bar, shell).borderColor === "text")
+    ok("theme and custom color modes remain independent", F({ borderColorMode: "theme", borderThemeColor: "hairline" }, bar, shell).borderColor === "hairline"
+        && F({ borderColorMode: "custom", borderCustomColor: "#123456" }, bar, shell).borderColor === "#123456")
+    ok("invalid custom color falls back to shell color", F({ borderColorMode: "custom", borderCustomColor: "#12" }, bar, shell).borderColor === "text")
+    ok("screen border width remains independent and clamped", F({}, bar, shell).borderWidth === 1 && F({ borderWidth: 20 }, bar, shell).borderWidth === 4)
+    ok("screen fill color is independent of border color", F({ fillColor: "surface" }, bar, shell).fillColor === "surface")
     const d = F({}, {})
     ok("FR-01 nothing set: opaque solid plate with a hairline rim (old look)", d.fill === "solid" && d.border === "hairline" && d.opacity === 1, d)
     ok("FR-01 border colour and accent carry over", F({}, { borderColor: "muted", accent: "nominal" }).borderColor === "muted" && F({}, { accent: "nominal" }).accent === "nominal")

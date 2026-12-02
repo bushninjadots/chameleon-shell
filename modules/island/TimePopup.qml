@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 // TimePopup — standalone IslandPopup wrapper (side rails / corner dock) around TimeBody.
 IslandPopup {
-    id: pop
+    id: root
     title: body.title
     meta: body.meta
     metaColor: body.metaColor
@@ -12,8 +12,8 @@ IslandPopup {
 
     TimeBody {
         id: body
+        cockpit: root.cockpit
+        active: root.visible
         Layout.fillWidth: true
-        cockpit: pop.cockpit
-        active: pop.visible
     }
 }

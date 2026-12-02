@@ -24,6 +24,11 @@ DotVisualizer {
     levels: AudioService.spectrum
     edgeInset: onBezel ? 2 : Math.max(2, 1 + (chassis.borderMode === "double-bevel" ? chassis.bevelInset : chassis.borderSize))
     maxLift: Math.min(18, Math.max(5, bar.barH * 0.6))
+    readonly property bool popoutMask: Boolean(bar.popouts && bar.popouts.reveal > 0.85 && bar.popouts.hostCoversPanel && settings.dotFlip !== true)
+    readonly property bool bentoMask: Boolean(bar.bentoView !== "" && bar.bentoPanel && bar.bentoPanel.openT > 0.85 && settings.dotFlip !== true)
+    skipX1: popoutMask ? (bar.popouts.mouthX1 + 10 - sceneX) : bentoMask ? (bar.bentoPanel.mouthX1 + 10 - sceneX) : -1
+    skipX2: popoutMask ? (bar.popouts.mouthX2 - 10 - sceneX) : bentoMask ? (bar.bentoPanel.mouthX2 - 10 - sceneX) : -1
+    skipFade: 14
 
     Loader {
         id: contour

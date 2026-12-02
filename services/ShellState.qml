@@ -7,6 +7,7 @@ import "./state"
 import "./state/StateHelpers.js" as H
 import "./state/StateValidator.js" as V
 import "../modules/bar/BarGeometry.js" as BarGeometry
+import "../components/Geometry.js" as Geometry
 import "./settings/Touched.js" as Touched
 import "./state/StateDiff.js" as SD
 
@@ -64,7 +65,14 @@ Singleton {
     readonly property real bezelInnerGap: bezelEdges.gapX
     readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
     readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
-    readonly property real bezelHairlineClearance: 1
+    readonly property var bezelFinish: resolveBezelFinish(bezelMerged)
+    function resolveBezelFinish(attached) { return Geometry.bezelFinish(bezelCfg, !attached ? {} : {
+        fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
+        border: barValue("top", "border"), borderColor: barValue("top", "borderColor"),
+        accent: barValue("top", "accent")
+    }, geometry.global || {}) }
+    readonly property real bezelHairlineClearance: bezelFinish.border === "none" || bezelFinish.borderWidth === 1
+        ? 1 : Math.ceil((bezelFinish.border === "glow" ? 1 : 0.5) + bezelFinish.borderWidth / 2)
     readonly property real windowFocusPadding: Math.max(0, BarGeometry.numberOr((geometry.windowFocus || {}).padding, 6))
     function focusOuterExtent(borderSize) { return Math.max(windowFocusPadding, Math.max(0, Number(borderSize) || 0)) }   // WF-10: the focus frame's outer edge past the window (stroke draws inward); Hypr gaps and SYS.CFG's hint both use it
     readonly property real windowFocusStroke: {
@@ -220,7 +228,7 @@ Singleton {
         const L = clone(layout), b = (L.bars || {})[bid]
         if (!b) return null
         const used = {}
-        for (const s of ["left", "center", "right"]) for (const k of (b[s] || [])) used[k] = true
+        for (const s of ["left", "center", "right", "top", "bottom"]) for (const k of (b[s] || [])) used[k] = true
         let key = "expander", n = 2
         while (used[key]) { key = "expander_" + n; n++ }
         const dst = (b[sec] || []).slice(); dst.push(key); b[sec] = dst
@@ -241,8 +249,12 @@ Singleton {
         if (idx >= 0) cur.splice(idx, 1)
         else {
             cur.push(childKey)
-            if (moveFromBar !== false && L.bars && L.bars[bid])
-                for (const s of ["left", "center", "right"]) if (Array.isArray(L.bars[bid][s])) L.bars[bid][s] = L.bars[bid][s].filter(k => k !== childKey)
+            if (moveFromBar !== false && L.bars && L.bars[bid]) {
+                const b = L.bars[bid]
+                for (const s of ["left", "center", "right", "top", "bottom"]) if (Array.isArray(b[s])) b[s] = b[s].filter(k => k !== childKey)
+                for (const bay of (b.notches || [])) if (Array.isArray(bay.modules)) bay.modules = bay.modules.filter(k => k !== childKey)
+                if (b.notchMotion && Array.isArray(b.notchMotion.modules)) b.notchMotion.modules = b.notchMotion.modules.filter(k => k !== childKey)
+            }
         }
         ov.modules = cur; layout = L; scheduleSave("layout")
     }

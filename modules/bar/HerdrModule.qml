@@ -48,7 +48,9 @@ Module {
     property bool isOpen: false
     property int requestedTab: -1
     signal tabRequested(int index)
-    readonly property bool wantOpen: pinned || (trigger !== "click" && (modHover.hovered || bridgeHover.hovered || hoverDrawer))
+    // hover yields to another popup already open on this bar (stage popout / Bento); pinning still opens it
+    readonly property bool otherPopupOpen: Boolean(bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== ""))
+    readonly property bool wantOpen: pinned || (trigger !== "click" && !otherPopupOpen && (modHover.hovered || bridgeHover.hovered || hoverDrawer))
     readonly property bool announceWanted: announceOn && !!HerdrService.announcement && !isOpen && bar !== null
 
     function pad2(n) { return String(n).padStart(2, "0") }

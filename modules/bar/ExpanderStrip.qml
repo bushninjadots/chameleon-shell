@@ -14,7 +14,9 @@ Item {
     required property real maxW
     required property var host
 
-    readonly property real padX: host.panelStyle === "detached" ? 6 : 2
+    readonly property bool isPill: host.panelStyle === "detached" && (Number(ShellState.resolve(host.barId, host.moduleKey, "cornerRadius")) >= 99 || (host.ov && host.ov.shapeOverride === "pill"))
+    readonly property real padX: host.panelStyle === "detached" ? (isPill ? 10 : 8) : 2
+    readonly property real innerBudget: Math.max(40, maxW - padX * 2)
     readonly property real naturalW: innerRow.implicitWidth + (innerRow.implicitWidth > 0 ? padX * 2 : 0)
     readonly property bool shown: keys.length > 0 && host.expanded
 
@@ -41,17 +43,17 @@ Item {
     }
     function refit() {
         refitQueued = false
-        const first = NotchFit.fittedKeys(keys, widths, maxW, 12, 0, 44)
+        const first = NotchFit.fittedKeys(keys, widths, innerBudget, 12, 0, 44)
         const over = first.length < keys.length
         // 12 px row gap + 24 px interactive badge: the +N must sit after the last module, never on it
-        const next = over ? NotchFit.fittedKeys(keys, widths, maxW, 12, 36, 44) : first
+        const next = over ? NotchFit.fittedKeys(keys, widths, innerBudget, 12, 36, 44) : first
         const same = next.length === shownKeys.length && next.every((k, i) => shownKeys[i] === k)
         if (!same) shownKeys = next
         if (hiddenCount !== keys.length - next.length) hiddenCount = keys.length - next.length
     }
 
     onKeysChanged: refit()
-    onMaxWChanged: refit()
+    onInnerBudgetChanged: refit()
     Connections {
         target: cs.host
         function onExpandedChanged() { cs.refit() }
@@ -66,12 +68,15 @@ Item {
     height: 20
     opacity: host.reveal
 
-    Rectangle {
-        visible: host.panelStyle === "detached" && cs.width > 4
+    AdaptiveContainer {
+        visible: host.panelStyle === "detached" && cs.width > 12
         anchors.fill: parent
-        color: Theme.elevated
-        border.width: 1
-        border.color: host.pinned ? host.accentColor : Theme.hairline
+        chassisProfile: cs.isPill ? "inherit" : "island"
+        barId: host.barId
+        moduleKey: host.moduleKey
+        edge: host.isBottom ? "bottom" : "top"
+        textFloor: 0.5
+        selected: host.pinned
     }
 
     Row {

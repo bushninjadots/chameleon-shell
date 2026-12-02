@@ -109,6 +109,78 @@ Singleton {
         return Qt.rgba(base.r, base.g, base.b, a)
     }
 
+    // popup fill: keep glass legibility floor and accent tinting aligned with AdaptiveContainer/ScreenBezelLayer
+    function popupFill(mode, opacity, fillInk, accentInk) {
+        const m = mode === "none" ? "solid" : mode
+        const baseInk = fillInk || base
+        const accInk = accentInk || decor
+        if (m === "tinted") return Qt.rgba(baseInk.r * 0.86 + accInk.r * 0.14, baseInk.g * 0.86 + accInk.g * 0.14, baseInk.b * 0.86 + accInk.b * 0.14, opacity)
+        if (m === "glass") return Qt.rgba(baseInk.r, baseInk.g, baseInk.b, Math.max(Math.min(opacity, 0.78), glassFloor))
+        return Qt.rgba(baseInk.r, baseInk.g, baseInk.b, opacity)
+    }
+
+    // Popout outline matched to the chassis it grows from: the bar's border mode, colour and thickness exactly as
+    // AdaptiveContainer draws them (lineColor / strokeWidth), or the frame's rim (ScreenBezelLayer) when the bar is fused
+    // into the bezel. { on, color, width, dashed, halo }
+    function barPopoutStroke(bar, host) {
+        const barId = bar ? bar.barId : "top"
+        const finish = bar && bar.bezelMerged ? ShellState.bezelFinish : null
+        const prop = key => (host && host.moduleKey) ? ShellState.resolve(barId, host.moduleKey, key) : ShellState.barValue(barId, key)
+        const dock = Boolean(bar && bar.isBottom && bar.barMode === "dock")
+        const mode = finish ? finish.border : (prop("border") || (dock ? "double-bevel" : "hairline"))
+        const size = finish ? Number(finish.borderWidth) : Number(prop("borderSize") ?? 1)
+        if (mode === "none" || !(size > 0)) return { on: false, color: "transparent", width: 0, dashed: false, halo: "transparent" }
+        const accentInk = namedColor(finish ? finish.accent : prop("accent"), decor)
+        const colorName = finish ? finish.borderColor : prop("borderColor")
+        const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)
+            : (mode === "accent" || mode === "glow") ? accentInk : hairline
+        return { on: true, color: color, width: mode === "double-bevel" ? Math.max(1.5, size) : size, dashed: mode === "dashed",
+                 halo: mode === "glow" ? Qt.rgba(color.r, color.g, color.b, 0.18) : "transparent" }   // glow: the bezel's +3px halo
+    }
+
+    // Popout fill color (plus vertical gradient stops for "gradient" mode) matched to the host bar at edgeY
+    function barPopoutFill(bar, edgeY, host) {
+        const barId = bar ? bar.barId : "top"
+        const merged = Boolean(bar && bar.bezelMerged)
+        const isBottom = Boolean(bar && bar.isBottom)
+        const finish = merged ? ShellState.bezelFinish : null
+        const prop = key => (host && host.moduleKey) ? ShellState.resolve(barId, host.moduleKey, key) : ShellState.barValue(barId, key)
+        const mode = finish ? finish.fill : (prop("fill") || "solid")
+        const rawOp = finish ? finish.opacity : Number(prop("opacity") ?? 0.92)
+        const fillInk = finish ? namedColor(finish.fillColor, base) : base
+        const accInk = finish ? namedColor(finish.accent, decor) : namedColor(prop("accent"), decor)
+        const lerp = (a, b, t, alpha) => Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, alpha)
+
+        if (mode === "none") {
+            const a = Math.max(merged ? glassFloor : 0.5, glassFloor)
+            const c = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, a)
+            return { gradient: false, start: c, end: c }
+        }
+        if (mode === "glass") {
+            const a = merged ? fill("glass", rawOp).a : Math.max(Math.min(rawOp, 0.78), glassFloor)
+            const c = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, a)
+            return { gradient: false, start: c, end: c }
+        }
+        if (mode === "tinted") {
+            const c = lerp(fillInk, accInk, 0.14, rawOp)
+            return { gradient: false, start: c, end: c }
+        }
+        if (mode === "gradient") {
+            if (merged) {
+                const sh = (bar && bar.screen && bar.screen.height) ? bar.screen.height : 1080
+                const t = Math.max(0, Math.min(1, Number(edgeY) / Math.max(1, sh)))
+                const join = lerp(surface, fillInk, t, rawOp)
+                const far = isBottom ? lerp(fillInk, surface, 0.55, rawOp) : Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
+                return { gradient: true, start: join, end: far }
+            }
+            const join = isBottom ? Qt.rgba(surface.r, surface.g, surface.b, rawOp) : Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
+            const far = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
+            return { gradient: isBottom, start: join, end: far }
+        }
+        const c = Qt.rgba(fillInk.r, fillInk.g, fillInk.b, rawOp)
+        return { gradient: false, start: c, end: c }
+    }
+
     // type
     readonly property string font: "JetBrains Mono"
     readonly property var fontFeatures: ({ "tnum": 1 })

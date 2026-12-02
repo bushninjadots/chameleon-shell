@@ -41,9 +41,15 @@ PopupWindow {
         ? Geom.paths({ hx1: host.x1 - dx1 + margin, hx2: host.x2 - dx1 + margin, dx1: margin, dx2: margin + panelW, T: topPad,
                        d: box.height, s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst }) : null
     readonly property string barFill: ShellState.barValue(bar.barId, "fill") || "solid"
-    readonly property color outlineFill: barFill === "glass"
-        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92), 0.55), Theme.glassFloor))   // WS3: same legibility floor as the bar on bright wallpapers
-        : Theme.fill(barFill === "none" ? "solid" : barFill, Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92))
+    // one popup fill for stage + standalone popups (Theme.popupFill; Theme.fill, which keeps the glass legibility floor, until that lands)
+    readonly property var fillSpec: Theme.barPopoutFill(bar, host.T, module)
+    readonly property var line: Theme.barPopoutStroke(bar, module)
+    readonly property color outlineFill: {
+        const mode = barFill === "none" ? "solid" : barFill
+        const op = Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92)
+        const _legacy = typeof Theme.popupFill === "function" ? Theme.popupFill(mode, op) : Theme.fill(mode, op)
+        return fillSpec ? fillSpec.start : _legacy
+    }
 
     // the shared lists (modules/connections, modules/mixer) read these from their "drawer"
     readonly property bool cockpit: (ShellState.bar(bar.barId).shape || "") === "notch"
@@ -73,17 +79,31 @@ PopupWindow {
         visible: pop.morph
         width: pop.implicitWidth; height: pop.implicitHeight
         preferredRendererType: Shape.CurveRenderer
+        LinearGradient { id: ipGrad; x1: 0; y1: pop.topPad; x2: 0; y2: pop.topPad + box.height; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
         ShapePath {
-            fillColor: pop.outlineFill
+            fillColor: pop.fillSpec.gradient ? "transparent" : pop.outlineFill
+            fillGradient: pop.fillSpec.gradient ? ipGrad : null
             strokeColor: "transparent"
             PathSvg { path: pop.outline ? pop.outline.fill : "" }
         }
+        ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.outline ? pop.outline.stroke : "" } }   // glow halo, under the line
         ShapePath {
             fillColor: "transparent"
-            strokeColor: (ShellState.barValue(pop.bar.barId, "border") || "hairline") !== "none" ? Theme.hairline : "transparent"
-            strokeWidth: Number(ShellState.barValue(pop.bar.barId, "borderSize") ?? 1)
+            strokeColor: pop.line.color
+            strokeWidth: pop.line.on ? pop.line.width : -1
+            strokeStyle: pop.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
             PathSvg { path: pop.outline ? pop.outline.stroke : "" }
         }
+    }
+    PrismRim {
+        readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
+        visible: rimOn
+        active: rimOn
+        width: pop.implicitWidth; height: pop.implicitHeight
+        path: pop.outline ? pop.outline.stroke : ""
+        rimWidth: Math.max(1.25, pop.line.width)
+        windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0)) + pop.anchor.rect.x,
+                               (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0)) + pop.anchor.rect.y)
     }
 
     AdaptiveContainer {

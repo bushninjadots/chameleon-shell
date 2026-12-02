@@ -211,6 +211,10 @@ Item {
                                 border.width: 1
                                 border.color: Theme.hairline
                             }
+                            // reflection under the card's content, following the pointer (the card's own controls
+                            // keep their hover: a parent HoverHandler stays hovered over child MouseAreas)
+                            HoverHandler { id: cardHover; enabled: !root.panel.editLayout && root.panel.dragCardId === "" }
+                            CardSheen { anchors.fill: parent; lit: cardHover.hovered; pointer: cardHover.point.position }
                             Loader {
                                 id: cardLoader
                                 x: parent.pad; y: parent.pad

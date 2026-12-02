@@ -34,3 +34,21 @@ function feed(acc, angleY, pixelY, now, opts) {
     }
     return { acc: out, steps: steps }
 }
+
+// accel(state, steps, now, opts) -> { state, steps } — gentle speed-up for a fast spin through a long list (filmstrip):
+//   a step within fastMs of the previous one extends the streak; every `every` streak steps add one card, up to 1 + maxExtra.
+//   A pause or a direction flip drops back to one card per step. state: { t, streak, dir } (start with {}).
+function accel(state, steps, now, opts) {
+    var o = opts || {}
+    var fastMs = o.fastMs > 0 ? o.fastMs : 60
+    var every = o.every > 0 ? o.every : 4
+    var maxExtra = o.maxExtra >= 0 ? o.maxExtra : 2
+    var s = state || {}
+    var out = { t: s.t || 0, streak: s.streak || 0, dir: s.dir || 0 }
+    if (!steps) return { state: out, steps: 0 }
+    var dir = steps > 0 ? 1 : -1
+    out.streak = (dir === out.dir && now - out.t <= fastMs) ? out.streak + Math.abs(steps) : Math.abs(steps) - 1
+    out.t = now; out.dir = dir
+    var mult = 1 + Math.min(maxExtra, Math.floor(out.streak / every))
+    return { state: out, steps: steps * mult }
+}

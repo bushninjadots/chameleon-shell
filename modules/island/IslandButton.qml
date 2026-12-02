@@ -6,32 +6,31 @@ import qs.modules.bento
 // IslandButton — the popups' small outlined button (text + accessible action). `on` = ON state (nominal),
 // `selected` = the current choice (signal).
 Rectangle {
-    id: btn
+    id: root
     property alias text: lbl.text
     property alias label: act.label
     property bool on: false
     property bool selected: false
     signal activated()
     implicitWidth: Math.max(28, lbl.implicitWidth + 14)
-    implicitHeight: 22
+    implicitHeight: 24
     radius: 2
-    color: act.containsMouse && btn.enabled ? Theme.surface : Theme.base
+    color: act.containsMouse && root.enabled ? Theme.surface : Theme.base
     border.width: 1
-    border.color: act.activeFocus || btn.selected ? Theme.signal : btn.on ? Theme.nominal : Theme.hairline
-    opacity: btn.enabled ? 1 : 0.5
+    border.color: act.activeFocus || root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.hairline
     BentoLabel {
         id: lbl
         anchors.centerIn: parent
         font.pixelSize: Theme.sizeSm
-        color: btn.selected ? Theme.signal : btn.on ? Theme.nominal : Theme.text
+        color: !root.enabled ? Theme.muted : root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.text
     }
     PanelAction {
         id: act
         anchors.fill: parent
         hoverEnabled: true
-        enabled: btn.enabled
+        enabled: root.enabled
         cursorShape: Qt.PointingHandCursor
         label: lbl.text
-        onActivated: btn.activated()
+        onActivated: root.activated()
     }
 }

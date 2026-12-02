@@ -9,10 +9,18 @@ Canvas {
     property point outlineOffset: Qt.point(0, 0)
     property bool fromTop: false
     property real pointerX: -1
+    property real pointerY: -1
     property bool pointerInside: false
     property real intensity: 0.65
     property real edgeInset: 2
     property real maxLift: 10
+    property real skipX1: -1
+    property real skipX2: -1
+    property real skipFade: 24
+    property real sideFade: 0
+    property real cascadeStartY: 0
+    property real cascadeH: 0
+    property bool sandbox: false
     property var levels: []
     readonly property bool motion: visible && !Theme.reducedMotion
     readonly property real strength: Math.max(0, Math.min(1, intensity)) * (1 - 0.38 * Theme.bgLuma)
@@ -28,9 +36,16 @@ Canvas {
 
     property real phase: 0
     property real cursorX: 0
+    property real cursorY: 0
+    property real cursorVx: 0
+    property real cursorVy: 0
     property real lift: 0
     property real wakeX: 0
     property var samples: []
+    property var cascadeSamples: []
+    property var sandboxBounds: null
+    property var sandboxPool: ({ list: [] })
+    property bool sandboxMoving: false
     property bool dirty: true
     property var smoothed: []
     property bool audioMoving: false
@@ -46,9 +61,16 @@ Canvas {
     onInksChanged: requestPaint()
     onStrengthChanged: requestPaint()
     onMaxLiftChanged: requestPaint()
+    onSkipX1Changed: requestPaint()
+    onSkipX2Changed: requestPaint()
+    onSkipFadeChanged: requestPaint()
+    onSideFadeChanged: requestPaint()
+    onCascadeStartYChanged: invalidate()
+    onCascadeHChanged: invalidate()
+    onSandboxChanged: invalidate()
     onMotionChanged: {
         if (!motion) {
-            lift = 0
+            lift = 0; sandboxMoving = false
             smoothed = levels.slice()
         }
         requestPaint()
@@ -64,17 +86,21 @@ Canvas {
 
     Accessible.ignored: true
     FrameAnimation {
-        running: view.motion && (view.audioMoving || view.pointerInside || view.lift > 0.005)
+        running: view.motion && (view.audioMoving || view.pointerInside || view.lift > 0.005 || view.sandboxMoving)
         onTriggered: {
             const dt = Math.min(0.05, frameTime)
             view.phase = (view.phase + dt * 1.8) % (2 * Math.PI)
+            const targetY = view.pointerY >= 0 ? view.pointerY : (view.fromTop ? 0 : view.height)
             if (view.pointerInside && view.lift <= 0.005) {
-                view.cursorX = view.pointerX
-                view.wakeX = view.cursorX
-            }
-            if (view.pointerInside) {
-                view.cursorX = Field.approach(view.cursorX, view.pointerX, dt, 0.05)
+                view.cursorX = view.pointerX; view.cursorY = targetY; view.wakeX = view.cursorX; view.cursorVx = 0; view.cursorVy = 0
+            } else if (view.pointerInside && dt > 0.001) {
+                const nx = Field.approach(view.cursorX, view.pointerX, dt, 0.05)
+                const ny = Field.approach(view.cursorY, targetY, dt, 0.05)
+                view.cursorVx = (nx - view.cursorX) / dt; view.cursorVy = (ny - view.cursorY) / dt
+                view.cursorX = nx; view.cursorY = ny
                 view.wakeX = Field.approach(view.wakeX, view.cursorX, dt, 0.13)
+            } else {
+                view.cursorVx *= 0.85; view.cursorVy *= 0.85
             }
             view.lift = Field.approach(view.lift, view.pointerInside ? 1 : 0, dt, view.pointerInside ? 0.035 : 0.09)
             if (view.audioMoving) {
@@ -88,6 +114,12 @@ Canvas {
                 })
                 view.audioMoving = moving
             }
+            if (view.sandbox && view.sandboxBounds) {
+                view.sandboxMoving = Field.stepSandbox(view.sandboxPool, view.sandboxBounds, view.smoothed, {
+                    fromTop: view.fromTop, cascade: view.cascadeH > 0, strength: view.strength, audioMoving: view.audioMoving,
+                    phase: view.phase, cursorX: view.cursorX, cursorY: view.cursorY, cursorVx: view.cursorVx, cursorVy: view.cursorVy, lift: view.lift
+                }, dt)
+            } else view.sandboxMoving = false
             view.requestPaint()
         }
     }
@@ -100,6 +132,15 @@ Canvas {
         if (dirty) {
             Field.trace(ctx, outline, outlineOffset.x, outlineOffset.y)
             samples = Field.edgeSamples(ctx, width, height, fromTop, aperture, pitch, edgeInset)
+            cascadeSamples = cascadeH > 0 ? Field.sideSamples(ctx, width, height, cascadeStartY, cascadeH, pitch, edgeInset) : []
+            if (sandbox) {
+                sandboxBounds = Field.buildSandbox(ctx, width, height, samples, fromTop, cascadeStartY, pitch, edgeInset)
+                sandboxPool = { list: [] }
+                if (sandboxBounds) Field.stepSandbox(sandboxPool, sandboxBounds, smoothed, {
+                    fromTop: fromTop, cascade: cascadeH > 0, strength: strength, audioMoving: audioMoving,
+                    phase: phase, cursorX: cursorX, cursorY: cursorY, cursorVx: 0, cursorVy: 0, lift: lift
+                }, 0.016)
+            } else sandboxBounds = null
             dirty = false
         }
 
@@ -111,19 +152,65 @@ Canvas {
         }
         ctx.clip()
         const direction = fromTop ? 1 : -1
+        const minX = samples.length > 0 ? samples[0].x : 0
+        const maxX = samples.length > 0 ? samples[samples.length - 1].x : 0
+        const baseFade = sandbox ? 0.34 : 1
+        const effSideFade = sandbox ? 0 : sideFade
+        const smooth = t => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c) }
         for (const column of samples) {
             const { x, y, depth } = column
+            if (skipX2 > skipX1 && x >= skipX1 && x <= skipX2) continue
+            let edgeMask = 1
+            if (skipX2 > skipX1 && skipFade > 0) {
+                if (x < skipX1 && x > skipX1 - skipFade) edgeMask *= smooth((skipX1 - x) / skipFade)
+                else if (x > skipX2 && x < skipX2 + skipFade) edgeMask *= smooth((x - skipX2) / skipFade)
+            }
+            if (effSideFade > 0 && maxX > minX) {
+                if (x - minX < effSideFade) edgeMask *= smooth((x - minX) / effSideFade)
+                if (maxX - x < effSideFade) edgeMask *= smooth((maxX - x) / effSideFade)
+            }
+            if (edgeMask <= 0.02) continue
             const amplitude = smoothed.length ? smoothed[Math.min(smoothed.length - 1, Math.floor(x / width * smoothed.length))] : 0
             const hotspot = lift * Field.bell(x - cursorX, 48)
             const plume = 18 * hotspot + 5 * lift * Field.bell(x - wakeX, 65)
-            const extent = Math.min(depth, maxLift, amplitude * 10 * strength + plume * Math.sqrt(strength))
+            const extent = Math.min(depth, maxLift, (amplitude * 10 * strength + plume * Math.sqrt(strength)) * edgeMask)
             const colorBand = Math.floor((1 + Math.sin(x * 0.018 - phase)) * (inks.length - 1) / 2)
             ctx.fillStyle = inks[colorBand]
             for (let d = 0; d < extent + pitch * 0.55 && d < depth && d <= maxLift; d += pitch) {
-                const alpha = Math.max(0, Math.min(1, (extent + 1 - d) / (extent + 1)))
-                              * Math.min(1, strength + 0.55 * hotspot)
+                const alpha = Math.max(0, Math.min(1, (extent + 1 - d) / (extent + 1))) * Math.min(1, strength + 0.55 * hotspot) * edgeMask * baseFade
                 ctx.globalAlpha = alpha
                 ctx.fillRect(Math.round(x - 1), Math.round(y + d * direction - 1), 2, 2)
+            }
+        }
+        if (cascadeSamples.length > 0 && smoothed.length > 0) {
+            const lowAvg = smoothed.slice(0, Math.min(6, smoothed.length)).reduce((a, b) => a + b, 0) / Math.min(6, smoothed.length)
+            for (const s of cascadeSamples) {
+                const bin = s.side < 0 ? smoothed[0] : smoothed[Math.min(smoothed.length - 1, 2)]
+                const amp = 0.55 * bin + 0.45 * lowAvg
+                const env = smooth(1 - s.frac) * baseFade
+                const flow = motion ? (0.62 + 0.38 * Math.sin(s.y * 0.09 - phase * 2.8)) : 1
+                const flareCap = s.frac < 0.2 ? 12 : 6
+                const hotspot = lift * Field.bell(s.x - cursorX, 72) * (1 - s.frac * 0.4)
+                const extent = Math.min(s.depth, flareCap, (amp * 11 * strength * flow + 14 * hotspot * Math.sqrt(strength)) * smooth(1 - s.frac))
+                if (extent <= 0.1) continue
+                const colorBand = Math.floor((1 + Math.sin((s.x + s.y * 0.6) * 0.018 - phase)) * (inks.length - 1) / 2)
+                ctx.fillStyle = inks[colorBand]
+                const dir = -s.side
+                for (let d = 0; d < extent + pitch * 0.5 && d < s.depth && d <= flareCap; d += pitch) {
+                    const alpha = Math.max(0, Math.min(1, (extent + 1 - d) / (extent + 1))) * Math.min(1, strength + 0.55 * hotspot) * env
+                    ctx.globalAlpha = alpha
+                    ctx.fillRect(Math.round(s.x + d * dir - 1), Math.round(s.y - 1), 2, 2)
+                }
+            }
+        }
+        if (sandbox && sandboxPool.list.length > 0) {
+            const list = sandboxPool.list
+            for (let i = 0; i < list.length; i++) {
+                const p = list[i], speed = Math.hypot(p.vx, p.vy)
+                const band = Math.max(0, Math.min(inks.length - 1, Math.floor((p.band + phase * 3 + speed * 0.03) % inks.length)))
+                ctx.fillStyle = inks[band]
+                ctx.globalAlpha = Math.max(0.22, Math.min(1, (0.45 + 0.55 * strength) * (0.65 + Math.min(0.45, speed * 0.003))))
+                ctx.fillRect(Math.round(p.x - 1), Math.round(p.y - 1), 2, 2)
             }
         }
         ctx.restore()

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 // PlayerPopup — standalone IslandPopup wrapper (side rails / corner dock) around PlayerBody.
 IslandPopup {
-    id: pop
+    id: root
     title: body.title
     meta: body.meta
     metaColor: body.metaColor
@@ -12,9 +12,9 @@ IslandPopup {
 
     PlayerBody {
         id: body
+        cockpit: root.cockpit
+        active: root.visible
+        moduleKey: root.module ? root.module.moduleKey : ""
         Layout.fillWidth: true
-        cockpit: pop.cockpit
-        active: pop.visible
-        moduleKey: pop.module ? pop.module.moduleKey : ""
     }
 }

@@ -19,7 +19,7 @@ ColumnLayout {
     CustomizerCard {
         id: bezelCard
         title: "Screen frame"
-        description: "The bezel surrounds the desktop. Gap to Windows sets its minimum clearance; focus and corner geometry can require more."
+        description: "The frame surrounds the desktop. Thickness sizes the frame itself. Border width sizes the line along its inside edge."
         badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
         readonly property bool housed: ShellState.bezelWidth > 0
@@ -59,16 +59,17 @@ ColumnLayout {
         FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "Width (sides)"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Left & right thickness"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1
             value: bezelCard.bz.width !== undefined ? Number(bezelCard.bz.width) : 10
             onMoved: v => ShellState.set("geometry", "bezel.width", v)
         }
         CustomizerSlider {                                  // top & bottom thickness; a bar merged into that edge sets its own
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "Height (top & bottom)"; from: 2; to: 48; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Top & bottom thickness"; from: 2; to: 48; step: 1; unit: "px"; displayScale: 1
             value: ShellState.bezelEdges.height
             onMoved: v => ShellState.set("geometry", "bezel.height", v)
         }
+        ScreenFrameFinish { visible: bezelCard.housed }
         CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             visible: bezelCard.housed
@@ -84,13 +85,13 @@ ColumnLayout {
         }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "Window spacing (sides)"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Left & right window gap"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
             value: ShellState.bezelEdges.gapX
             onMoved: v => ShellState.set("geometry", "bezel.innerGapX", v)
         }
         CustomizerSlider {
             visible: bezelCard.housed
-            Layout.fillWidth: true; label: "Window spacing (top & bottom)"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+            Layout.fillWidth: true; label: "Top & bottom window gap"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
             value: ShellState.bezelEdges.gapY
             onMoved: v => ShellState.set("geometry", "bezel.innerGapY", v)
         }
@@ -107,7 +108,13 @@ ColumnLayout {
                 readonly property real winX: plateW + bezelCard.gap * s
                 readonly property real focusX: winX - (bezelCard.focusPad + bezelCard.focusStroke) * s
                 Rectangle { x: 0; width: gauge.plateW; height: parent.height; color: Theme.base }
-                Rectangle { x: gauge.plateW - 1; width: 1; height: parent.height; color: Theme.hairline }
+                Rectangle {
+                    visible: ShellState.bezelFinish.border !== "none"
+                    width: ShellState.bezelFinish.borderWidth * gauge.s
+                    x: gauge.plateW - width / 2
+                    height: parent.height
+                    color: Theme.namedColor(ShellState.bezelFinish.borderColor, Theme.hairline)
+                }
                 Rectangle { x: gauge.winX; width: Math.max(0, gauge.width - gauge.winX); height: parent.height; color: Theme.surface }
                 Rectangle {                                       // overlap of the focus line with the plate
                     visible: bezelCard.gapConflict && gauge.focusX < gauge.plateW

@@ -73,13 +73,9 @@ PopupWindow {
     readonly property real sideR: st.bst === "round" ? Math.min(st.br, 12) : 0
     readonly property real sideC: st.bst === "chamfer" ? Math.min(st.br, 8) : 0
 
-    readonly property string fillMode: ShellState.barValue(bar.barId, "fill") || "solid"
-    readonly property real panelOpacity: Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92)
-    readonly property bool hasBorder: (ShellState.barValue(bar.barId, "border") || "hairline") !== "none"
-    readonly property real borderSize: Number(ShellState.barValue(bar.barId, "borderSize") ?? 1)
-    readonly property color fillColor: fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.55), Theme.glassFloor))   // WS3: legibility floor
-                                     : Theme.fill(fillMode === "none" || fillMode === "solid" ? fillMode : "solid",
-                                                  fillMode === "none" ? 0.92 : panelOpacity)
+    readonly property var fillSpec: Theme.barPopoutFill(bar, host.T, module)
+    readonly property var line: Theme.barPopoutStroke(bar, module)
+    readonly property color fillColor: fillSpec.start
 
     function close() { module.pinned = false; module.isOpen = false }
 
@@ -112,19 +108,24 @@ PopupWindow {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 transform: Scale { yScale: pop.flip ? -1 : 1; origin.y: pop.ph / 2 }
+                LinearGradient { id: herdrGrad; x1: 0; y1: pop.topPad; x2: 0; y2: pop.topPad + pop.dd; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
                 ShapePath {
-                    fillColor: pop.fillColor
+                    fillColor: pop.fillSpec.gradient ? "transparent" : pop.fillColor
+                    fillGradient: pop.fillSpec.gradient ? herdrGrad : null
                     strokeColor: "transparent"
                     PathSvg { path: pop.frameless ? "" : pop.outline.fill }
                 }
+                ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.frameless ? "" : pop.outline.stroke } }   // glow halo, under the line
                 ShapePath {
                     fillColor: "transparent"
-                    strokeColor: pop.hasBorder ? Theme.hairline : "transparent"
-                    strokeWidth: pop.borderSize
+                    strokeColor: pop.line.color
+                    strokeWidth: pop.line.on ? pop.line.width : -1
+                    strokeStyle: pop.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
                     PathSvg { path: pop.frameless ? "" : pop.outline.stroke }
                 }
                 ShapePath {   // frameless: a standalone chamfered panel below a short connector
-                    fillColor: pop.fillColor
+                    fillColor: pop.fillSpec.gradient ? "transparent" : pop.fillColor
+                    fillGradient: pop.fillSpec.gradient ? herdrGrad : null
                     strokeColor: Theme.hairline
                     strokeWidth: 1
                     PathSvg { path: pop.frameless ? Geom.panel(pop.margin, pop.topPad + pop.gapY, pop.dw, pop.dd, 6) : "" }

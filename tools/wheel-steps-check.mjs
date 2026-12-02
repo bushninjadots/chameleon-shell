@@ -6,7 +6,7 @@ import vm from "node:vm"
 
 const src = readFileSync(new URL("../components/WheelSteps.js", import.meta.url), "utf8").replace(/^\.pragma library\s*$/m, "")
 const W = {}
-vm.runInNewContext(src + "\n;W.feed = feed", { W })
+vm.runInNewContext(src + "\n;W.feed = feed; W.accel = accel", { W })
 let n = 0
 const ok = (c, m) => { assert.ok(c, m); n++ }
 function run(events, opts) {           // events: [angleY, pixelY, t]
@@ -34,4 +34,16 @@ ok(run([[60, 0, 0], [60, 0, 1000]]).total === 0, "two half notches 1 s apart are
 ok(run([[100, 0, 0], [-100, 0, 10], [-40, 0, 20]]).total === -1, "flip restarts the sum")
 // source switch (mouse after touchpad) restarts
 ok(run([[0, -30, 0], [-120, 0, 10]]).total === -1, "angle after px starts fresh")
+// accel: slow notches stay one card each; a fast spin ramps to 2 then 3 cards per notch; a pause or flip resets
+function spin(times, gap, dir = -1) {
+    let st = {}, out = []
+    for (let i = 0; i < times; i++) { const r = W.accel(st, dir, i * gap); st = r.state; out.push(r.steps) }
+    return out
+}
+ok(spin(10, 200).every(s => s === -1), "slow notches: one card each")
+ok(JSON.stringify(spin(12, 30)) === JSON.stringify([-1, -1, -1, -1, -2, -2, -2, -2, -3, -3, -3, -3]), "fast spin ramps 1 -> 2 -> 3")
+ok(spin(30, 30).every(s => Math.abs(s) <= 3), "speed-up caps at 3 cards")
+ok((() => { let st = {}; for (let i = 0; i < 8; i++) st = W.accel(st, -1, i * 30).state; return W.accel(st, -1, 8 * 30 + 500).steps === -1 })(), "a pause resets the speed-up")
+ok((() => { let st = {}; for (let i = 0; i < 8; i++) st = W.accel(st, -1, i * 30).state; return W.accel(st, 1, 8 * 30 + 10).steps === 1 })(), "a direction flip resets the speed-up")
+ok(W.accel({}, 0, 0).steps === 0, "no step, no move")
 console.log("wheel-steps-check: " + n + " checks passed")

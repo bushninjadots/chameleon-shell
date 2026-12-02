@@ -40,7 +40,7 @@ ColumnLayout {
                     color: sinkRow.isDefault ? Theme.nominal : Theme.text
                     font.weight: sinkRow.isDefault ? Font.Bold : Font.Medium
                 }
-                BentoLabel { text: sinkRow.isDefault ? "DEFAULT" : "USE"; color: sinkRow.isDefault ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                BentoLabel { text: sinkRow.isDefault ? "DEFAULT" : "USE"; color: sinkRow.isDefault ? Theme.nominal : sinkMouse.containsMouse ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeXs }
             }
             PanelAction {
                 id: sinkMouse

@@ -243,10 +243,11 @@ ShellRoot {
             const roundChip = r.findObj(ed.toolbar, o => o.text === "ROUND")
             const modeChip = r.findObj(ed.toolbar, o => o.text === "AUTO-HIDE")
             const expandChip = r.findObj(ed.toolbar, o => o.text === "EXPAND")
+            const hideHovChip = r.findObj(ed.toolbar, o => o.text === "HIDE-HOV")
             const musicChip = r.findObj(ed.toolbar, o => o.text === "MUSIC")
             const agentsChip = r.findObj(ed.toolbar, o => o.text === "AGENTS")
             const legacyChip = r.findObj(ed.toolbar, o => o.text === "R0" || o.text === "R8" || o.text === "R14")
-            if (!sharpChip || !roundChip || !modeChip || !expandChip || !musicChip || !agentsChip || legacyChip) {
+            if (!sharpChip || !roundChip || !modeChip || !expandChip || !hideHovChip || !musicChip || !agentsChip || legacyChip) {
                 r.fail("NotchToolbar missing updated rounding/mode/event chips"); return
             }
 
@@ -274,6 +275,42 @@ ShellRoot {
             ed.overlay.commitHandle()
             const resizedDepth = Number(ShellState.layout.bars.top.notches[0].depth)
             if (!(resizedDepth >= 30)) { r.fail("Notch depth resize did not increase depth: " + resizedDepth); return }
+
+            // Expander isolation vs notch overlay & LiveBarEditor +Expander + ExpanderInspectorTab parity
+            dyBar.notifyExpander("top.right.expander", true)
+            if (dyBar.bayHasOpenOverlay(0)) { r.fail("unrelated expander coupled to notch bay 0"); return }
+            dyBar.notifyExpander("overflow:notch0", true)
+            if (!dyBar.bayHasOpenOverlay(0)) { r.fail("notch overflow did not retain notch bay 0"); return }
+
+            ed.addExpander()
+            if ((ShellState.layout.bars.top.right || []).indexOf("expander") < 0) {
+                r.fail("LiveBarEditor.addExpander did not add expander to top.right"); return
+            }
+            ShellState.toggleExpanderModule("top", "top.right.expander", "volume", true)
+            if ((ShellState.layout.bars.top.notches[0].modules || []).indexOf("volume") >= 0) {
+                r.fail("toggleExpanderModule left volume inside notch bay 0"); return
+            }
+            if ((ShellState.layout.moduleOverrides["top.right.expander"].modules || []).indexOf("volume") < 0) {
+                r.fail("toggleExpanderModule did not add volume to expander"); return
+            }
+            ShellState.setModule("top.right.expander", "panelStyle", "detached")
+            Ui.selectedNotch = null
+            Ui.selected = { key: "expander", section: "right", moduleKey: "top.right.expander", barId: "top", x: 1600, w: 40, y: 40, h: 20, screen: Quickshell.screens[0] }
+            Ui.previewExpanderKey = "top.right.expander"
+            const detachedChip = r.findObj(ed.inspector, o => o.text === "DETACHED")
+            const showOnLabel = r.findObj(ed.inspector, o => o.text === "SHOW ON")
+            if (!detachedChip || !showOnLabel) {
+                r.fail("ExpanderInspectorTab missing DETACHED or SHOW ON controls"); return
+            }
+
+            // fold-away notch stays visible at progress=0 in Ui.editMode (never folds to depth 0 while editing)
+            ShellState.theme = Object.assign({}, ShellState.theme, { reducedMotion: true })
+            const foldNotch = Object.assign({}, ShellState.layout.bars.top.notches[0], { behavior: "fold-away" })
+            const Lfold = ShellState.clone(ShellState.layout)
+            Lfold.bars.top.notches[0] = foldNotch
+            ShellState.layout = Lfold
+            if (!(dyBar.notchDepth >= 30)) { r.fail("fold-away notch collapsed in editMode: " + dyBar.notchDepth); return }
+
             console.log("CHECK_OK perimeter-edit-offscreen")
             Qt.quit()
         }

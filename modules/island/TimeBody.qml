@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.modules.bento
 
@@ -12,22 +13,19 @@ ColumnLayout {
     property bool cockpit: false
     property real panelW: 340
     property string tab: "calendar"
-    readonly property string title: Qt.formatDate(new Date(), "dddd d MMMM").toUpperCase()
+    readonly property string todayKey: TimeService.dayKey(clock.date)
+    readonly property string title: Qt.formatDate(new Date(todayKey + "T12:00:00"), "dddd d MMMM").toUpperCase()
     readonly property string meta: TimeService.pillText
     readonly property color metaColor: Theme.nominal
     signal changed()
-
-    function resetTab() {
-        root.tab = TimeService.timers.length > 0 ? "timer" : TimeService.swRunning ? "stopwatch" : "calendar"
-    }
+    spacing: 7
 
     onActiveChanged: if (active) resetTab()
     Component.onCompleted: resetTab()
-    spacing: 7
 
     RowLayout {
-        Layout.fillWidth: true
         spacing: 4
+        Layout.fillWidth: true
         Repeater {
             model: [{ k: "calendar", t: qsTr("CALENDAR") }, { k: "stopwatch", t: qsTr("STOPWATCH") }, { k: "timer", t: qsTr("TIMER") }]
             IslandButton {
@@ -41,11 +39,21 @@ ColumnLayout {
     }
 
     Loader {
-        Layout.fillWidth: true
         active: root.active || root.visible
         sourceComponent: root.tab === "stopwatch" ? swComp : root.tab === "timer" ? timerComp : calComp
+        Layout.fillWidth: true
     }
-    Component { id: calComp; TimeCalendar {} }
+    Component { id: calComp; TimeCalendar { today: new Date(root.todayKey + "T12:00:00") } }
     Component { id: swComp; TimeStopwatch {} }
     Component { id: timerComp; TimeTimers {} }
+
+    SystemClock {
+        id: clock
+        enabled: root.active
+        precision: SystemClock.Minutes
+    }
+
+    function resetTab() {
+        root.tab = TimeService.timers.length > 0 ? "timer" : TimeService.swRunning ? "stopwatch" : "calendar"
+    }
 }

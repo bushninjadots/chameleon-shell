@@ -3,42 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
-  <title>Chameleon Start Page</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file: data: https:; base-uri 'none'; form-action 'none'">
+  <title>New Tab</title>
   <link rel="stylesheet" href="startpage-palette.css">
   <link rel="stylesheet" href="startpage.css">
+  <script src="startpage-core.js" defer></script>
+  <script src="startpage-search.js" defer></script>
+  <script src="startpage-widgets.js" defer></script>
   <script src="startpage.js" defer></script>
 </head>
 <body>
   <div class="wallpaper" aria-hidden="true"></div>
-  <main>
-    <header>
-      <div class="dateblock">
-        <time id="clock"></time>
-        <span id="date"></span>
-      </div>
-      <form id="search" role="search">
-        <input id="query" type="search" aria-label="Search or enter an address" placeholder="Search or enter an address" autocomplete="off" required>
-        <button type="submit">Go</button>
-      </form>
-    </header>
-    <section aria-labelledby="dial-heading">
-      <div class="dial-header">
-        <h1 id="dial-heading">Speed dial</h1>
-        <button id="add" type="button">+ ADD</button>
-      </div>
-      <ul id="dials"></ul>
-    </section>
-  </main>
-  <dialog id="editor" aria-labelledby="editor-title">
-    <form id="edit-form" method="dialog">
-      <h2 id="editor-title">Edit shortcut</h2>
-      <label>Name <input id="dial-name" maxlength="80" required></label>
-      <label>Address <input id="dial-url" maxlength="2048" required></label>
-      <div class="editor-actions">
-        <button type="button" id="remove">Remove</button>
-        <button type="button" id="cancel">Cancel</button>
-        <button type="submit">Save</button>
+  <div class="page">
+    <div class="telemetry">
+      <span aria-hidden="true">CHAMELEON <b>//</b> START</span>
+      <span class="telemetry-right"><span id="stamp" aria-hidden="true"></span><button id="edit" type="button" aria-pressed="false" title="Move and resize sections">EDIT</button><button id="customize" type="button">CUSTOMIZE</button></span>
+    </div>
+
+    <div id="edit-tray" hidden></div>
+    <main id="board">
+      <section class="widget" data-widget="hero" aria-label="Clock">
+        <p id="greeting"></p>
+        <time id="clock"><span id="hm"></span><span id="ss"></span></time>
+        <div class="date-wrap">
+          <button id="date" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendar"></button>
+          <div id="calendar" role="dialog" aria-label="Calendar" hidden>
+            <div class="cal-head">
+              <button type="button" id="cal-prev" aria-label="Previous month">‹</button>
+              <strong id="cal-title"></strong>
+              <button type="button" id="cal-next" aria-label="Next month">›</button>
+            </div>
+            <div id="cal-grid" role="grid"></div>
+            <button type="button" id="cal-today" class="link">TODAY</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="widget" data-widget="search" aria-label="Search">
+        <form id="search" role="search" autocomplete="off">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <input id="query" type="text" role="combobox" aria-label="Search or enter an address" aria-autocomplete="list"
+            aria-expanded="false" aria-controls="suggestions" placeholder="Search or enter an address" spellcheck="false">
+          <kbd class="hint" aria-hidden="true">/</kbd>
+          <ul id="suggestions" role="listbox" aria-label="Suggestions" hidden></ul>
+        </form>
+      </section>
+
+      <section class="widget block" data-widget="essentials" aria-labelledby="essentials-heading">
+        <div class="block-head">
+          <h2 id="essentials-heading">Essentials</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <button id="view" type="button" aria-pressed="false">ICONS</button>
+        </div>
+        <ul id="essentials" class="tiles compact"></ul>
+        <p id="essentials-empty" class="empty" hidden>Pin sites to Zen Essentials and they show up here.</p>
+      </section>
+
+      <section class="widget block" data-widget="frequent" aria-labelledby="frequent-heading">
+        <div class="block-head">
+          <h2 id="frequent-heading">Most visited</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="meta">ALT+1…9</span>
+        </div>
+        <ol id="frequent" class="tiles"></ol>
+        <p id="frequent-empty" class="empty" hidden>Sites you visit often show up here.</p>
+      </section>
+
+      <section class="widget block" data-widget="player" aria-labelledby="player-heading">
+        <div class="block-head">
+          <h2 id="player-heading">Now playing</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="meta" id="player-name"></span>
+        </div>
+        <div class="panel player">
+          <div class="art" id="art" aria-hidden="true"><span>♪</span></div>
+          <div class="track">
+            <strong id="track-title">Nothing playing</strong>
+            <span id="track-artist"></span>
+            <div class="progress" aria-hidden="true"><span id="progress-fill"></span></div>
+            <div class="times"><span id="time-pos"></span><span id="time-len"></span></div>
+          </div>
+          <div class="controls">
+            <button type="button" data-cmd="previous" aria-label="Previous track"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 3h2v10H3zM14 3v10L6 8z"/></svg></button>
+            <button type="button" data-cmd="play-pause" id="play" aria-label="Play"><span class="i-play"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 2.5v11L13.5 8z"/></svg></span><span class="i-pause"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></span></button>
+            <button type="button" data-cmd="next" aria-label="Next track"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11 3h2v10h-2zM2 3v10l8-5z"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="widget block" data-widget="ai" aria-labelledby="ai-heading">
+        <div class="block-head">
+          <h2 id="ai-heading">AI wellbeing</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="meta" id="ai-updated"></span>
+        </div>
+        <div class="panel ai">
+          <div class="ai-today">
+            <span class="label">ACTIVE TODAY</span>
+            <strong id="ai-total">—</strong>
+            <span id="ai-delta"></span>
+            <p id="ai-nudge"></p>
+          </div>
+          <ul id="ai-tools" class="ai-tools"></ul>
+          <div class="ai-charts">
+            <span class="label">LAST 7 DAYS</span>
+            <div id="ai-week" class="week" role="img"></div>
+            <span class="label">TODAY BY HOUR</span>
+            <div id="ai-hours" class="hours" role="img"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="widget block" data-widget="notes" aria-labelledby="notes-heading">
+        <div class="block-head">
+          <h2 id="notes-heading">Notes</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="meta" id="notes-state"></span>
+        </div>
+        <textarea id="notes" class="panel" aria-labelledby="notes-heading" placeholder="Write something down…" spellcheck="true"></textarea>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" id="settings-form">
+      <div class="settings-head"><h2 id="settings-title">Customize</h2><button type="submit" class="primary">Done</button></div>
+      <label class="field">Your name <input id="set-name" maxlength="40" placeholder="for the greeting"></label>
+      <fieldset class="field">
+        <legend>Background</legend>
+        <label><input type="radio" name="bg" value="wallpaper"> Sync with desktop wallpaper</label>
+        <label><input type="radio" name="bg" value="custom"> My image</label>
+        <div class="bg-pick">
+          <span id="bg-preview" class="bg-preview" aria-hidden="true"></span>
+          <span id="bg-status" class="bg-status">No image chosen</span>
+          <button type="button" id="pick-bg">Choose…</button>
+        </div>
+        <label><input type="radio" name="bg" value="none"> None (theme colour)</label>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Sections <small>show, hide and order</small></legend>
+        <ol id="layout-list"></ol>
+      </fieldset>
+      <div class="settings-foot">
+        <button type="button" id="layout-edit">Move &amp; resize on the page…</button>
+        <button type="button" id="layout-reset" class="link">RESET LAYOUT</button>
       </div>
     </form>
   </dialog>

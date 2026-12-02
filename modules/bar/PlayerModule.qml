@@ -17,6 +17,7 @@ Module {
     readonly property bool open: popupHost.open
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
+    property bool _lyricsHeld: false
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: MprisService.hasPlayer ? (MprisService.playing ? "Playing " : "Paused ") + MprisService.title + ", open media player" : "No media, open media player"
@@ -24,7 +25,6 @@ Module {
     Keys.onSpacePressed: popupHost.toggle()
     Keys.onReturnPressed: popupHost.toggle()
 
-    property bool _lyricsHeld: false
     function syncLyrics() {
         if (root.lyricLine === root._lyricsHeld) return
         root._lyricsHeld = root.lyricLine

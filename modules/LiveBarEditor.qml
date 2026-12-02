@@ -19,7 +19,8 @@ import "editor/PerimeterDrag.js" as PDrag
 //     plus SURFACE / SHAPE / COLORS sub-tabs, section move, STASH, and ↺ reset.
 Scope {
     id: root
-    readonly property string barId: Ui.selected && Ui.selected.barId && Ui.selected.barId !== "corner" ? Ui.selected.barId : "top"
+    readonly property string barId: Ui.selected && Ui.selected.barId && Ui.selected.barId !== "corner" ? Ui.selected.barId
+        : (Ui.selectedNotch && Ui.selectedNotch.barId ? Ui.selectedNotch.barId : "top")
     readonly property var screenNow: {
         if (Ui.selected && Ui.selected.screen) return Ui.selected.screen
         if (Ui.selectedNotch && Ui.selectedNotch.screen) return Ui.selectedNotch.screen
@@ -60,7 +61,13 @@ Scope {
     }
     function addModule(k) {
         if (Catalog.locateAnywhere(ShellState.layout, k)) return
-        ShellState.set("layout", "bars." + root.barId + ".right", [k].concat(bar.right || []))
+        const sec = (root.barId === "left" || root.barId === "right") ? "bottom" : "right"
+        ShellState.set("layout", "bars." + root.barId + "." + sec, [k].concat(bar[sec] || []))
+        Ui.addOpen = false
+    }
+    function addExpander() {
+        const sec = (root.barId === "left" || root.barId === "right") ? "bottom" : "right"
+        ShellState.addExpander(root.barId, sec)
         Ui.addOpen = false
     }
     function addNotch() {
@@ -122,6 +129,11 @@ Scope {
                 Flow {
                     visible: Ui.addOpen
                     Layout.fillWidth: true; spacing: 4
+                    EditorChip {
+                        text: "+ EXPANDER"
+                        Layout.fillWidth: false; implicitWidth: 88
+                        onPicked: root.addExpander()
+                    }
                     Repeater {
                         model: root.unused
                         EditorChip {
@@ -173,6 +185,7 @@ Scope {
     readonly property alias overlay: perimeterOverlay
     readonly property alias toolbar: notchToolbar
     readonly property alias cornerToolbar: cornerStyleToolbar
+    readonly property alias inspector: moduleInspector
     EditPerimeterOverlay { id: perimeterOverlay; editor: root }
     NotchToolbar { id: notchToolbar; editor: root }
     CornerToolbar { id: cornerStyleToolbar; editor: root }

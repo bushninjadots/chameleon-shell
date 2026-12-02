@@ -138,62 +138,7 @@ PanelWindow {
                 }
 
                 HerdrInspectorTab { visible: insp.isHerdr && insp.inspTab === "herdr"; Layout.fillWidth: true; mk: insp.mk; ov: insp.ov }
-                ColumnLayout {
-                    id: expTabCol
-                    visible: insp.isExpander && insp.inspTab === "expander"
-                    Layout.fillWidth: true; spacing: 6
-                    readonly property var expMods: Array.isArray(insp.ov.modules) ? insp.ov.modules : []
-                    readonly property var expEvents: Array.isArray(insp.ov.peekOnEvents) ? insp.ov.peekOnEvents : []
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "TRIGGER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
-                        Repeater {
-                            model: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENT" } ]
-                            EditorChip { required property var modelData; text: modelData.t; active: (insp.ov.trigger || "hover+click") === modelData.v; onPicked: ShellState.setModule(insp.mk, "trigger", modelData.v) }
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "SLIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
-                        Repeater {
-                            model: [ { v: "left", t: "← L" }, { v: "right", t: "R →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
-                            EditorChip { required property var modelData; text: modelData.t; active: (insp.ov.direction || "left") === modelData.v; onPicked: ShellState.setModule(insp.mk, "direction", modelData.v) }
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: 4
-                        EditorLabel { text: "GLYPH"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
-                        Repeater {
-                            model: [ { v: "chevrons", t: "‹›" }, { v: "plus", t: "+" }, { v: "dots", t: "::" }, { v: "count", t: "+N" } ]
-                            EditorChip { required property var modelData; text: modelData.t; active: (insp.ov.glyph || "chevrons") === modelData.v; onPicked: ShellState.setModule(insp.mk, "glyph", modelData.v) }
-                        }
-                        EditorChip { text: Ui.previewExpanderKey === insp.mk ? "● OPEN" : "PREVIEW"; active: Ui.previewExpanderKey === insp.mk; onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === insp.mk ? "" : insp.mk) }
-                    }
-                    CustomizerCard {
-                        title: "Advanced timing"
-                        open: false
-                        CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
-                                           value: insp.ov.openDelayMs !== undefined ? Number(insp.ov.openDelayMs) : 80
-                                           onMoved: v => ShellState.setModule(insp.mk, "openDelayMs", v) }
-                        CustomizerSlider { Layout.fillWidth: true; label: "Close delay"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
-                                           value: insp.ov.closeDelayMs !== undefined ? Number(insp.ov.closeDelayMs) : 550
-                                           onMoved: v => ShellState.setModule(insp.mk, "closeDelayMs", v) }
-                    }
-                    EditorLabel { text: "MODULES INSIDE EXPANDER (" + expTabCol.expMods.length + ")"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                    Flow {
-                        Layout.fillWidth: true; spacing: 3
-                        Repeater {
-                            model: insp.editor.allKeys
-                            EditorChip {
-                                id: emChip; required property string modelData
-                                text: insp.editor.labelOf(modelData)
-                                active: expTabCol.expMods.indexOf(modelData) >= 0
-                                width: text.length * 7 + 12; height: implicitHeight
-                                onPicked: ShellState.toggleExpanderModule(insp.bid, insp.mk, emChip.modelData, true)
-                            }
-                        }
-                    }
-                }
+                ExpanderInspectorTab { visible: insp.isExpander && insp.inspTab === "expander"; Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov; editor: insp.editor }
 
                 ColumnLayout {
                     visible: insp.inspTab === "surface"

@@ -22,6 +22,7 @@ ColumnLayout {
     readonly property color metaColor: !AudioService.sink ? Theme.warning : Theme.textSecondary
     readonly property bool isBusy: root.active && (masterSlider.dragging || root.streamDragCount > 0)
     signal changed()
+    spacing: 7
 
     function noteDragging(on) {
         root.streamDragCount = Math.max(0, root.streamDragCount + (on ? 1 : -1))
@@ -33,19 +34,18 @@ ColumnLayout {
         root.popouts.setBusy("volume", false)
     }
     Component.onDestruction: if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("volume", false)
-    spacing: 7
 
     RowLayout {
-        Layout.fillWidth: true
         spacing: 8
+        Layout.fillWidth: true
         ParametricSlider {
             id: masterSlider
             settingsRow: true
-            Layout.fillWidth: true
             label: "VOL // MASTER"
             value: AudioService.volume
             to: 1
             striped: root.cockpit
+            Layout.fillWidth: true
             onMoved: v => AudioService.setVolume(v)
         }
         TacticalToggle {
@@ -59,9 +59,9 @@ ColumnLayout {
 
     RowLayout {
         readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
-        Layout.fillWidth: true
         visible: fault.length > 0
         spacing: 6
+        Layout.fillWidth: true
         HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
         BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
     }

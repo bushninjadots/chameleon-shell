@@ -31,6 +31,7 @@ Singleton {
     property var entries: []
     property string _scanSnapshot: ""
     property var hsl: ({})
+    property string _lastTsv: ""
     property bool scanning: false
     property bool indexing: false
     property int indexDone: 0
@@ -49,14 +50,12 @@ Singleton {
     }
 
     readonly property var files: {
+        if (sortMode === "color") {
+            const sample = colorSamples[colorChoice]
+            return entries.map(e => [colorKey(hsl[e.p], sample), e.p]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+        }
         const e = entries.slice()
         if (sortMode === "newest") e.sort((a, b) => b.t - a.t)
-        else if (sortMode === "color") {
-            const sample = colorSamples[colorChoice]
-            const keys = new Map()
-            for (const entry of e) keys.set(entry.p, colorKey(hsl[entry.p], sample))
-            e.sort((a, b) => keys.get(a.p) - keys.get(b.p))
-        }
         else e.sort((a, b) => a.p < b.p ? -1 : a.p > b.p ? 1 : 0)
         return e.map(x => x.p)
     }
@@ -96,6 +95,7 @@ Singleton {
         lister.command = [root.toolDir + "/wall-probe.sh", "scan", root.dir]
         lister.running = true
     }
+    Timer { interval: 2200; running: true; onTriggered: root.scan(true) }
 
     Process {
         id: lister
@@ -108,11 +108,29 @@ Singleton {
                         return { t: Number(l.slice(0, i)), p: l.slice(i + 1) }
                     })
                     root.index()
+                    root.makeThumbs()
                 }
                 root.scanning = false
             }
         }
     }
+
+    // filmstrip thumbnails (tools/wall-thumbs.sh): cards load these instead of the full-size originals; "" = none yet
+    readonly property string thumbDir: home + "/.cache/chameleon/thumbs"
+    property int thumbsRev: 0                          // bumps when a thumbnail run finishes (cards retry a missing one)
+    property var _thumbCache: ({})
+    function thumbFor(path) {
+        if (!path || path === "horizon") return ""
+        let url = _thumbCache[path]
+        if (!url) { url = "file://" + thumbDir + "/" + Qt.md5(path) + ".jpg"; _thumbCache[path] = url }
+        return url
+    }
+    function makeThumbs() {
+        if (thumbs.running) return
+        thumbs.command = [root.toolDir + "/wall-thumbs.sh", root.dir]
+        thumbs.running = true
+    }
+    Process { id: thumbs; onExited: root.thumbsRev++ }
 
     function index() {
         if (indexer.running) return
@@ -134,8 +152,11 @@ Singleton {
         path: root.home + "/.cache/chameleon/wallpapers.tsv"
         printErrors: false
         onLoaded: {
+            const raw = text()
+            if (raw === root._lastTsv) return
+            root._lastTsv = raw
             const m = {}
-            for (const l of text().split("\n")) { const f = l.split("\t"); if (f.length >= 5) m[f[0]] = [Number(f[2]), Number(f[3]), Number(f[4])] }
+            for (const l of raw.split("\n")) { const f = l.split("\t"); if (f.length >= 5) m[f[0]] = [Number(f[2]), Number(f[3]), Number(f[4])] }
             root.hsl = m
         }
     }

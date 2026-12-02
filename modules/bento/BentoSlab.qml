@@ -29,12 +29,30 @@ AdaptiveContainer {
     radius: Math.min(inh("cornerRadius", 8), 8)
     chamfer: Math.min(inh("chamferSize", 0), 18)
     corners: root.panel.centerAnchored && root.panel.cockpit ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
-    prismRim: root.panel.bar.prismRimOn
-    prismBevel: root.panel.bar.prismRimOn
-    glassRefract: root.panel.bar.prismRimOn && fillMode === "glass"
+    prismRim: Boolean(root.panel.bar.prismRimOn && !root.panel.morph)
+    prismBevel: Boolean(root.panel.bar.prismRimOn && !root.panel.morph)
+    glassRefract: Boolean(root.panel.bar.prismRimOn && !root.panel.morph && fillMode === "glass")
     refractScreen: root.panel.bar.screen
     prismGlint: root.panel.glintValue
     prismWindowOrigin: root.panel.prismOrigin
+    surfaceEffect: (root.panel.bar.dotEnabled && !root.panel.morph && (!root.panel.bar.dotSettings || root.panel.bar.dotSettings.dotFlip !== true)) ? slabDots : null
+    Component {
+        id: slabDots
+        DotVisualizer {
+            readonly property var pt: root.panel.dotPointer !== undefined ? root.panel.dotPointer : Qt.point(-1, -1)
+            width: root.width
+            height: root.height
+            outline: root.pathFor(0)
+            fromTop: Boolean(root.panel.opensUp)
+            pointerX: pt.x >= 0 ? (pt.x - root.x) : -1; pointerY: pt.y >= 0 ? (pt.y - root.y) : -1
+            pointerInside: pt.x >= root.x && pt.x < root.x + root.width && pt.y >= root.y && pt.y < root.y + root.height
+            intensity: (root.panel.bar.dotSettings && root.panel.bar.dotSettings.dotIntensity !== undefined) ? root.panel.bar.dotSettings.dotIntensity : 0.65
+            levels: AudioService.spectrum
+            edgeInset: Math.max(2, 1 + (root.borderMode === "double-bevel" ? root.bevelInset : root.borderSize))
+            maxLift: Math.min(18, Math.max(5, (root.panel.bar.barH || 30) * 0.6))
+            sideFade: 0; sandbox: true
+        }
+    }
     focus: true
     Keys.onEscapePressed: root.panel.back()
     Keys.onPressed: e => { if (root.panel.handleKey(e.text)) e.accepted = true }

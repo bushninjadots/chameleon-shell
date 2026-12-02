@@ -9,7 +9,6 @@ import qs.modules.island
 // timers); while a timer or the stopwatch runs the pill shows it beside the time. Chevron becomes a signal bar while open.
 Module {
     id: root
-    readonly property string section: moduleKey.split(".")[1] || ""
     readonly property bool playing: Mpris.players.values.some(p => p.isPlaying)
     readonly property bool balanced: bar !== null && section === "center" && density !== "icon"
         && (bar.cfg.center || []).every(k => k === "clock" || (k === "visualizer" && !playing && !Ui.editMode))

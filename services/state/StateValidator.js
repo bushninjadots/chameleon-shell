@@ -8,13 +8,14 @@ var files = ["layout", "geometry", "theme", "hud", "hypr"]
 
 // numeric keys: [min, max] inclusive; NaN / Infinity / non-numbers are rejected
 var ranges = {
-    cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], opacity: [0, 1],
+    cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], borderWidth: [1, 4], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
     padX: [0, 200], dotIntensity: [0, 1], wallTransitionMs: [200, 4000]
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
     wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "glitch"],   // = WallTransition.ALL
+    borderColorMode: ["shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "brackets", "stepped", "accent", "glow", "dashed", "none"],
     shape: ["islands", "frameless", "pill", "notch", "full"],
@@ -43,6 +44,8 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))
         return "ERR: " + where + " must be \"\" (local) or a zoneinfo name like \"Europe/Madrid\", got " + JSON.stringify(value)
+    if (key === "borderCustomColor" && !(typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)))
+        return "ERR: " + where + " must be a six-digit RGB hex color"
     var r = ranges[key]
     if (r) {
         if (typeof value !== "number" || !isFinite(value)) return "ERR: " + where + " must be a finite number, got " + (typeof value === "number" ? String(value) : JSON.stringify(value))

@@ -147,6 +147,12 @@ PanelWindow {
         else delete next[mk]
         _openExpanders = next
     }
+    function bayHasOpenOverlay(index) {
+        if (_openExpanders["overflow:notch" + index]) return true
+        const modPrefix = barId + ".notch" + index + "."
+        for (const k in _openExpanders) if (k.indexOf(modPrefix) === 0) return true
+        return false
+    }
 
     property var _revealHoverZones: ({})
     readonly property bool revealHovered: Object.keys(_revealHoverZones).length > 0

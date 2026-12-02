@@ -21,6 +21,14 @@ Item {
     property bool _ready: false
     Timer { interval: 1500; running: true; onTriggered: host._ready = true }
 
+    // One hover surface at a time: when a module popout (clock, volume, net, player via the stage; Bento) is open or the
+    // pointer sits on its trigger, the bay's hover morph neither opens nor folds back (it would slide the centre row and
+    // reshape the outline the popout grows from). Click on the lip and event peeks still work.
+    readonly property bool popoutBusy: Boolean(bar && ((bar.popouts && (bar.popouts.open || bar.popouts.pointerOnTrigger)) || (bar.bentoView || "") !== ""))
+    onPopoutBusyChanged: {
+        for (let i = 0; i < bayRepeater.count; i++) { const b = bayRepeater.itemAt(i); if (b) b.syncHover() }
+    }
+
     readonly property bool anyDynamic: {
         const list = bar ? bar.baseNotches : []
         for (let i = 0; i < list.length; i++) {
@@ -132,10 +140,11 @@ Item {
             readonly property bool effHovered: hovered || (islandSlot && Boolean(host.bar && host.bar.notchHovered))
             readonly property bool effPinned: pinned || (islandSlot && Boolean(host.bar && host.bar.notchPinned))
             readonly property bool agentsNeed: watchAgents && HerdrService.needsYouCount > 0
-            readonly property bool triggered: isDyn && (hoverOpen || effPinned || eventPeek || agentsNeed
-                || (host.bar && host.bar.anyExpanderOpen)
+            readonly property bool _bayActive: hoverOpen || effPinned || eventPeek || agentsNeed
+                || Boolean(host.bar && host.bar.bayHasOpenOverlay && host.bar.bayHasOpenOverlay(baySlot.index))
                 || (Ui.previewNotch && (!Ui.previewNotchBarId || Ui.previewNotchBarId === host.bar.barId))
-                || Ui.editMode)
+            // fold-away collapses at progress=1, so editMode keeps it at progress=0 where its cut stays visible
+            readonly property bool triggered: isDyn && (Ui.editMode ? behavior !== "fold-away" : _bayActive)
             property real progress: triggered ? 1.0 : 0.0
             Behavior on progress { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
 
@@ -145,9 +154,9 @@ Item {
                 pinned = false; hoverOpen = false; eventPeek = false
                 host.setProgress(index, 0)
             }
-            onEffHoveredChanged: {
+            function syncHover() {
                 if (!isDyn || Ui.editMode || !hoverEnabled) return
-                if (effHovered) {
+                if (effHovered && !host.popoutBusy) {
                     closeTimer.stop()
                     if (!hoverOpen) {
                         if (host.bar.nmOpenMs <= 0) hoverOpen = true
@@ -155,17 +164,19 @@ Item {
                     }
                 } else {
                     openTimer.stop()
-                    if (hoverOpen) closeTimer.restart()
+                    if (hoverOpen && host.popoutBusy) closeTimer.stop()          // hold still under an open popout
+                    else if (hoverOpen && !effHovered) closeTimer.restart()
                 }
             }
+            onEffHoveredChanged: syncHover()
 
             QtObject {
                 property bool holding: baySlot.watchAgents
                 onHoldingChanged: HerdrService.users += holding ? 1 : -1
                 Component.onDestruction: if (holding) HerdrService.users--
             }
-            Timer { id: openTimer; interval: Math.max(1, host.bar ? host.bar.nmOpenMs : 60); onTriggered: if (baySlot.effHovered) baySlot.hoverOpen = true }
-            Timer { id: closeTimer; interval: host.bar ? host.bar.nmCloseMs : 650; onTriggered: if (!baySlot.effHovered) baySlot.hoverOpen = false }
+            Timer { id: openTimer; interval: Math.max(1, host.bar ? host.bar.nmOpenMs : 60); onTriggered: if (baySlot.effHovered && !host.popoutBusy) baySlot.hoverOpen = true }
+            Timer { id: closeTimer; interval: host.bar ? host.bar.nmCloseMs : 650; onTriggered: if (!baySlot.effHovered && !host.popoutBusy) baySlot.hoverOpen = false }
             Timer { id: peekTimer; interval: host.bar ? host.bar.nmHoldMs : 3000; onTriggered: baySlot.eventPeek = false }
 
             Connections {

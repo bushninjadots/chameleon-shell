@@ -33,7 +33,7 @@ Item {
     enabled: here
 
     transform: Translate {
-        y: page.here ? 0 : (page.popouts.isBottom ? 12 : -12)
+        y: page.here ? 0 : (page.popouts.isBottom ? -8 : 8)     // enter away from the bar edge so the header never sits outside the panel clip
         Behavior on y {
             enabled: !page.popouts.instant && !Theme.reducedMotion
             NumberAnimation {

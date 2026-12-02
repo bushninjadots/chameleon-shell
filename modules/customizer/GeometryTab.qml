@@ -43,7 +43,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Borders"
-        description: "Choose the shell border style, colour, and thickness. Fused bars use the bezel finish in Frames."
+        description: "Set the shell border color here. Bars can have their own overrides. Style the desktop bezel under Frames → Screen frame."
         badge: (tab.ctx.g("border") || "hairline").toUpperCase() + " · " + (tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1) + "PX"
         CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         // one enum, eight values: four structural forms and four finishes, in one 4×2 block
@@ -64,13 +64,12 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerLabel { text: "BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: "SHELL BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            enabled: (tab.ctx.g("border") || "hairline") !== "none"
             options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
                        { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
-            current: tab.ctx.g("borderColor") || ""
-            onChose: v => tab.ctx.setG("borderColor", v)
+            current: (ShellState.geometry.global || {}).borderColor || ""
+            onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
         CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.ctx.g("border") || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("borderSize") !== undefined ? tab.ctx.g("borderSize") : 1; onMoved: v => tab.ctx.setG("borderSize", v) }
     }

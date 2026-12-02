@@ -157,10 +157,12 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
-        visible: root.loaded && (MprisService.canSeek || root.shuffleSupported || root.repeatSupported)
+    GridLayout {
+        visible: root.loaded
         Layout.fillWidth: true
-        spacing: 4
+        columns: root.width >= 300 ? 5 : 4
+        columnSpacing: 4
+        rowSpacing: 4
         BentoMediaButton {
             visible: MprisService.canSeek
             Layout.fillWidth: true
@@ -191,6 +193,16 @@ ColumnLayout {
             label: qsTr("+10s")
             actionName: qsTr("Forward ten seconds")
             onActivated: MprisService.seek(10)
+        }
+        BentoMediaButton {
+            Layout.fillWidth: root.width >= 300
+            Layout.columnSpan: root.width >= 300 ? 1 : 4
+            Layout.alignment: root.width >= 300 ? Qt.AlignVCenter : Qt.AlignRight
+            label: qsTr("LYRICS")
+            actionName: ControlCenterService.showLyrics ? qsTr("Hide lyrics") : qsTr("Show lyrics")
+            checkable: true
+            selected: ControlCenterService.showLyrics
+            onActivated: ControlCenterService.setShowLyrics(!ControlCenterService.showLyrics)
         }
     }
 
@@ -229,16 +241,6 @@ ColumnLayout {
     }
 
     // synced lyrics (LRCLIB) — here and in the player island's popup, which shows this card
-    BentoMediaButton {
-        visible: root.loaded
-        Layout.alignment: Qt.AlignRight
-        Layout.preferredHeight: 22
-        label: qsTr("LYRICS")
-        actionName: ControlCenterService.showLyrics ? qsTr("Hide lyrics") : qsTr("Show lyrics")
-        checkable: true
-        selected: ControlCenterService.showLyrics
-        onActivated: ControlCenterService.setShowLyrics(!ControlCenterService.showLyrics)
-    }
     Loader {
         active: root.loaded && ControlCenterService.showLyrics && root.panel.visible
         visible: active

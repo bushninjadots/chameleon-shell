@@ -31,7 +31,7 @@ Item {
                    : b.shape === "notch" && mod.section.indexOf("notch") === 0 ? "notch"
                    : b.shape === "pill" ? "pill" : b.shape === "full" ? "square"
                    : b.shape === "frameless" ? "frameless" : "island"
-        const edgeGap = (b.isRuler || b.attach === "flush") ? 0 : b.inset
+        const edgeGap = ((b.isRuler || b.attach === "flush") ? 0 : b.inset) + (b.floatRimY || 0)
         const edge = b.isBottom ? b.height - (edgeGap + b.barH) : edgeGap + b.barH
         let x1 = b.inset, x2 = b.width - b.inset, T = edge
         if (kind === "ruler" || kind === "bezel" || (kind === "square" && b.attach === "flush")) { x1 = 0; x2 = b.width }

@@ -60,7 +60,9 @@ PanelWindow {
     color: "transparent"
     mask: Region {}
     WlrLayershell.namespace: "chameleon-focus"
-    WlrLayershell.layer: WlrLayer.Top
+    // Bottom: frames live in the window gaps, under windows and under the bar and its popouts (frames audit, line 466);
+    // on Top they could stack above the bar and cut through popout headers
+    WlrLayershell.layer: WlrLayer.Bottom
 
     function syncFromHypr() {
         if (!win.mon) { win.wins = []; return }

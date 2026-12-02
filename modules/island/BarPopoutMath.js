@@ -32,57 +32,76 @@ function flareRadius(flare, panelY, panelH, corner, edgeY, isBottom) {
 
 function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR) {
     const r = Math.min(Math.max(0, Number(flare) || 0), Math.max(0, Number(maxR) || 0))
-    if (r <= 0) return { left: 0, right: 0 }
-    if (continuous) return { left: r, right: r }
+    const none = { left: 0, right: 0, leftShoulder: null, rightShoulder: null }
+    if (r <= 0) return none
+    if (continuous) return { left: r, right: r, leftShoulder: null, rightShoulder: null }
     const x0 = Number(panelX) || 0
     const x1 = x0 + (Number(panelW) || 0)
     const hx1 = Number(hostX1)
     const hx2 = Number(hostX2)
-    // Floating islands only flare along edges where the host island extends past the panel shoulder
+    // Floating islands only flare along edges where the host island extends past the panel shoulder;
+    // where the panel overhangs a narrower host, its top steps out from the host wall (concave join + rounded corner)
     const leftFit = isFinite(hx1) ? Math.max(0, x0 - hx1) : r
     const rightFit = isFinite(hx2) ? Math.max(0, hx2 - x1) : r
-    return { left: Math.min(r, leftFit), right: Math.min(r, rightFit) }
+    const leftOver = isFinite(hx1) ? hx1 - x0 : 0
+    const rightOver = isFinite(hx2) ? x1 - hx2 : 0
+    return {
+        left: Math.min(r, leftFit),
+        right: Math.min(r, rightFit),
+        leftShoulder: leftOver > 2 ? { hx: hx1, s: Math.min(r, leftOver / 2) } : null,
+        rightShoulder: rightOver > 2 ? { hx: hx2, s: Math.min(r, rightOver / 2) } : null
+    }
 }
 
-function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corner, isBottom) {
+// Outline of a popout panel hanging off a bar edge: { fill (closed under the bar), stroke (open, along the panel) }.
+// Built for a top bar and mirrored about barEdge for bottom bars. shoulders: sideFlares() result (optional).
+function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corner, isBottom, shoulders) {
     if (!(panelW > 0 && panelH > 0)) return { fill: "", stroke: "" }
+    const e = Number(barEdge) || 0
     const x0 = panelX, x1 = panelX + panelW
     const c = Math.max(0, Math.min(corner, panelW / 2, panelH / 2))
     const f = v => Number(v).toFixed(2)
-    if (!isBottom) {
-        const botY = panelY + panelH
-        const underY = Math.min(panelY, barEdge) - overlap
-        const arch = "M" + f(x0 - rL) + "," + f(barEdge)
-            + (rL > 0.5 ? " A" + f(rL) + "," + f(rL) + " 0 0 1 " + f(x0) + "," + f(barEdge + rL) : "")
-            + " L" + f(x0) + "," + f(botY - c)
-            + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 0 " + f(x0 + c) + "," + f(botY) : "")
-            + " L" + f(x1 - c) + "," + f(botY)
-            + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 0 " + f(x1) + "," + f(botY - c) : "")
-            + " L" + f(x1) + "," + f(barEdge + rR)
-            + (rR > 0.5 ? " A" + f(rR) + "," + f(rR) + " 0 0 1 " + f(x1 + rR) + "," + f(barEdge) : "")
-        const fill = "M" + f(x0 - rL) + "," + f(underY) + " L" + f(x0 - rL) + "," + f(barEdge)
-            + arch.slice(1) + " L" + f(x1 + rR) + "," + f(underY) + " Z"
-        return { fill: fill, stroke: arch }
+    const fy = v => isBottom ? 2 * e - v : v                  // top-bar coordinates -> real
+    const near = isBottom ? 2 * e - (panelY + panelH) : panelY   // panel edge nearest the bar, in top-bar coordinates
+    const far = near + panelH
+    const sweep = v => isBottom ? 1 - v : v                     // mirroring flips arc direction
+    const P = (x, y) => f(x) + "," + f(fy(y))
+    const A = (r, s, x, y) => " A" + f(r) + "," + f(r) + " 0 0 " + sweep(s) + " " + P(x, y)
+    const ls = shoulders && shoulders.leftShoulder, rs = shoulders && shoulders.rightShoulder
+    let start, arch
+    if (ls) {
+        const tr = Math.max(0, Math.min(c, ls.hx - x0 - ls.s))
+        start = [ls.hx, e - ls.s]
+        arch = A(ls.s, 1, ls.hx - ls.s, e) + " L" + P(x0 + tr, e) + (tr > 0.5 ? A(tr, 0, x0, e + tr) : "")
+    } else {
+        start = [x0 - rL, e]
+        arch = rL > 0.5 ? A(rL, 1, x0, e + rL) : ""
     }
-    const topY = panelY
-    const underY = Math.max(panelY + panelH, barEdge) + overlap
-    const arch = "M" + f(x0 - rL) + "," + f(barEdge)
-        + (rL > 0.5 ? " A" + f(rL) + "," + f(rL) + " 0 0 0 " + f(x0) + "," + f(barEdge - rL) : "")
-        + " L" + f(x0) + "," + f(topY + c)
-        + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 1 " + f(x0 + c) + "," + f(topY) : "")
-        + " L" + f(x1 - c) + "," + f(topY)
-        + (c > 0.5 ? " A" + f(c) + "," + f(c) + " 0 0 1 " + f(x1) + "," + f(topY + c) : "")
-        + " L" + f(x1) + "," + f(barEdge - rR)
-        + (rR > 0.5 ? " A" + f(rR) + "," + f(rR) + " 0 0 0 " + f(x1 + rR) + "," + f(barEdge) : "")
-    const fill = "M" + f(x0 - rL) + "," + f(underY) + " L" + f(x0 - rL) + "," + f(barEdge)
-        + arch.slice(1) + " L" + f(x1 + rR) + "," + f(underY) + " Z"
-    return { fill: fill, stroke: arch }
+    arch += " L" + P(x0, far - c) + (c > 0.5 ? A(c, 0, x0 + c, far) : "")
+        + " L" + P(x1 - c, far) + (c > 0.5 ? A(c, 0, x1, far - c) : "")
+    let end
+    if (rs) {
+        const tr = Math.max(0, Math.min(c, x1 - rs.hx - rs.s))
+        arch += " L" + P(x1, e + tr) + (tr > 0.5 ? A(tr, 0, x1 - tr, e) : "") + " L" + P(rs.hx + rs.s, e) + A(rs.s, 1, rs.hx, e - rs.s)
+        end = [rs.hx, e - rs.s]
+    } else {
+        arch += " L" + P(x1, e + rR) + (rR > 0.5 ? A(rR, 1, x1 + rR, e) : "")
+        end = [x1 + rR, e]
+    }
+    // close under the bar: the overlap band (or a 1.5px seam strip) so no wallpaper shows at the join
+    const cap = Math.min(near, e) - (overlap > 0 ? overlap : 1.5)
+    const stroke = "M" + P(start[0], start[1]) + arch
+    const fill = stroke + " L" + P(end[0], Math.min(end[1], cap)) + " L" + P(end[0], cap)
+        + " L" + P(start[0], cap) + " L" + P(start[0], Math.min(start[1], cap)) + " Z"
+    return { fill: fill, stroke: stroke }
 }
 
+// Unpinned hover moving to a trigger far from the open panel closes it instead of gliding across the bar;
+// neighbours (e.g. Player next to Clock) glide
 function isFarSwitch(open, pinned, sameName, itemCenterX, currentCenterX, rootW) {
     if (!open || pinned || sameName) return false
-    const mid = (Number(rootW) || 0) / 2
-    return ((Number(itemCenterX) || 0) < mid) !== ((Number(currentCenterX) || 0) < mid)
+    const dist = Math.abs((Number(itemCenterX) || 0) - (Number(currentCenterX) || 0))
+    return dist > Math.max(240, (Number(rootW) || 0) * 0.35)
 }
 
 function withinTrigger(itemLeft, itemWidth, pointerX, pad) {

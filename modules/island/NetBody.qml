@@ -22,6 +22,7 @@ ColumnLayout {
     readonly property color metaColor: !NetworkService.connected || NetworkService.state === "limited"
                                      ? Theme.warning : Theme.nominal
     signal changed()
+    spacing: 7
 
     onActiveChanged: if (active) {
         NetworkService.refresh()
@@ -34,43 +35,26 @@ ColumnLayout {
         NetworkService.refresh()
         if (NetworkService.wifiOn) NetworkService.scan()
     }
-    spacing: 7
 
     NetDemand { scan: root.active }
 
     RowLayout {
-        Layout.fillWidth: true
         spacing: 6
+        Layout.fillWidth: true
         TacticalToggle {
             settingsRow: true
-            Layout.fillWidth: true
             label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
             enabled: !NetworkService.wifiRadioBusy
             checked: NetworkService.wifiOn
+            Layout.fillWidth: true
             onToggled: on => { root.pwTargetSsid = ""; NetworkService.setWifi(on) }
         }
-        Rectangle {
-            implicitWidth: 56
-            implicitHeight: 22
-            color: scanHit.containsMouse ? Theme.surface : Theme.base
-            border.width: 1
-            border.color: scanHit.activeFocus ? Theme.signal : Theme.hairline
-            opacity: scanHit.enabled ? 1 : 0.5
-            BentoLabel {
-                anchors.centerIn: parent
-                text: NetworkService.scanning ? "SCAN…" : "SCAN"
-                color: NetworkService.scanning ? Theme.textSecondary : Theme.text
-                font.pixelSize: Theme.sizeMd
-            }
-            PanelAction {
-                id: scanHit
-                label: qsTr("Scan networks")
-                anchors.fill: parent
-                hoverEnabled: true
-                enabled: NetworkService.wifiOn && !NetworkService.scanning
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onActivated: NetworkService.scan()
-            }
+        IslandButton {
+            text: NetworkService.scanning ? qsTr("SCAN…") : qsTr("SCAN")
+            label: qsTr("Scan networks")
+            enabled: NetworkService.wifiOn && !NetworkService.scanning
+            Layout.minimumWidth: 56
+            onActivated: NetworkService.scan()
         }
     }
 
@@ -83,10 +67,10 @@ ColumnLayout {
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.topMargin: 2 }
     TacticalToggle {
         settingsRow: true
-        Layout.fillWidth: true
         label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
         enabled: NetworkService.btAvailable && !NetworkService.btRadioBusy
         checked: NetworkService.btOn
+        Layout.fillWidth: true
         onToggled: on => NetworkService.setBt(on)
     }
     BentoFault { message: NetworkService.btRadioError; Layout.fillWidth: true }

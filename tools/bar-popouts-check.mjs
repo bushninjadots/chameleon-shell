@@ -38,13 +38,34 @@ ok("sideFlares trimmed when floating island is narrower", (() => {
     return f.left === 0 && f.right === 6
 })())
 
+ok("sideFlares marks an overhanging shoulder where the floating host is narrower", (() => {
+    const f = M.sideFlares(14, 100, 380, 120, 486, false, 14)
+    return f.leftShoulder && f.leftShoulder.hx === 120 && f.leftShoulder.s === 10 && f.rightShoulder === null
+})())
+ok("sideFlares shoulders on both sides of a small host, none on continuous bars", (() => {
+    const f = M.sideFlares(14, 100, 380, 200, 300, false, 14)
+    const c = M.sideFlares(14, 100, 380, 200, 300, true, 14)
+    return f.left === 0 && f.right === 0 && f.leftShoulder.s === 14 && f.rightShoulder.hx === 300 && c.leftShoulder === null && c.rightShoulder === null
+})())
+ok("sideFlares ignores sub-2px overhang (flush edge)", M.sideFlares(14, 100, 380, 101, 479, false, 14).leftShoulder === null)
+const shf = M.sideFlares(14, 100, 380, 120, 486, false, 14)
+const shTop = M.panelSvg(100, 40, 380, 200, 40, 0, shf.left, shf.right, 12, false, shf)
+ok("overhang shoulder steps out of the host wall: concave join then rounded top corner, stroked",
+    shTop.stroke.startsWith("M120.00,30.00 A10.00,10.00 0 0 1 110.00,40.00") && shTop.stroke.includes(" A10.00,10.00 0 0 0 100.00,50.00"), shTop.stroke)
+ok("overhang fill closes on a 1.5px seam under the host and stays Z-closed", shTop.fill.includes(",38.50") && shTop.fill.endsWith(" Z"), shTop.fill)
+const shBot = M.panelSvg(100, 200, 380, 200, 400, 0, shf.left, shf.right, 12, true, shf)
+ok("overhang shoulder mirrors on bottom bars", shBot.stroke.startsWith("M120.00,410.00 A10.00,10.00 0 0 0 110.00,400.00") && shBot.fill.includes(",401.50"), shBot.stroke)
 const topSvg = M.panelSvg(200, 40, 360, 280, 40, 6, 14, 14, 12, false)
 const botSvg = M.panelSvg(200, 120, 360, 280, 400, 6, 14, 14, 12, true)
 ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
 ok("bottom SVG mirrors overlap below bar edge", botSvg.fill.includes(",406.00") && botSvg.fill.endsWith(" Z") && !botSvg.stroke.endsWith("Z"))
 
-ok("isFarSwitch detects opposite half when unpinned", M.isFarSwitch(true, false, false, 1500, 200, 1920) === true)
-ok("isFarSwitch ignores same half and pinned", M.isFarSwitch(true, false, false, 1700, 1500, 1920) === false && M.isFarSwitch(true, true, false, 1500, 200, 1920) === false)
+ok("isFarSwitch closes on a distant trigger when unpinned", M.isFarSwitch(true, false, false, 1500, 200, 1920) === true)
+ok("isFarSwitch ignores near triggers and pinned", M.isFarSwitch(true, false, false, 1700, 1500, 1920) === false && M.isFarSwitch(true, true, false, 1500, 200, 1920) === false)
+ok("isFarSwitch glides between adjacent center modules across the midline (Player 953 -> Clock 1056)",
+    M.isFarSwitch(true, false, false, 953, 1056, 1920) === false && M.isFarSwitch(true, false, false, 1056, 900, 1920) === false)
+ok("isFarSwitch threshold is max(240, 35% of the bar)", M.isFarSwitch(true, false, false, 500, 250, 600) === true && M.isFarSwitch(true, false, false, 470, 250, 600) === false
+    && M.isFarSwitch(true, false, false, 1660, 1000, 1920) === false && M.isFarSwitch(true, false, false, 1680, 1000, 1920) === true)
 ok("withinTrigger applies ±4px margin", M.withinTrigger(100, 40, 96) === true && M.withinTrigger(100, 40, 144) === true && M.withinTrigger(100, 40, 95) === false)
 ok("closeDelayMs is 700ms for player and 280ms otherwise", M.closeDelayMs("player") === 700 && M.closeDelayMs("volume") === 280)
 ok("shouldQueueShow triggers >40px while closing", M.shouldQueueShow(false, 0.5, 400, 100) === true && M.shouldQueueShow(false, 0.5, 120, 100) === false)
@@ -258,6 +279,15 @@ ShellRoot {
     // never matched and Escape returned keys to the first module instead of the opener
     ok("DynamicBar focus return compares against the bar's QQuickWindow (contentItem.Window.window)",
         dySrc.includes("back.Window.window === win.contentItem.Window.window") && !/back\.Window\.window === win\)/.test(dySrc))
+    const stSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutStage.qml"), "utf8")
+    const ipSrc = readFileSync(join(worktreeRoot, "modules/island/IslandPopup.qml"), "utf8")
+    ok("seam repaints the panel outline in a clipped band (no rectangular ears) and only when the host covers the panel",
+        stSrc.includes("visible: root.reveal > 0 && root.hostCoversPanel && panel.width > 0") && /id: seam[\s\S]*clip: true[\s\S]*root\.outlineSvg\.fill[\s\S]*root\.outlineSvg\.stroke/.test(stSrc) && !/color: root\.panelFill\s*\n\s*opacity: stage\.opacity/.test(stSrc))
+    ok("seam follows the stage pop / zoom Scale", /id: seam[\s\S]*M\.revealScale\(root\.reveal/.test(stSrc))
+    ok("panel is a FocusScope with Tab / Shift+Tab trapped while pinned and first-control focus on keyboard open",
+        stSrc.includes("FocusScope {\n                id: panel") && stSrc.includes('sequences: ["Tab"]') && stSrc.includes('sequences: ["Backtab", "Shift+Tab"]') && stSrc.includes("keyboardOpened ? focusables()[0]"))
+    ok("stage and IslandPopup share one popup fill (Theme.popupFill, Theme.fill fallback)",
+        [stSrc, ipSrc].every(s => s.includes('typeof Theme.popupFill === "function" ? Theme.popupFill(mode, op) : Theme.fill(mode, op)')))
     ok("SideRailBar does not mount BarPopoutStage (keeps standalone IslandPopup)", !srSrc.includes("BarPopoutStage") && !srSrc.includes("popoutStageH"))
 } finally {
     rmSync(tmpDir, { recursive: true, force: true })

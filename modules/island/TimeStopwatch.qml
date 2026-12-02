@@ -6,6 +6,7 @@ import qs.modules.bento
 
 // TimeStopwatch — start / pause / lap / reset (TimeService). While it runs the clock pill shows the elapsed time.
 ColumnLayout {
+    id: root
     spacing: 8
 
     BentoLabel {
@@ -18,8 +19,8 @@ ColumnLayout {
         Accessible.name: qsTr("Elapsed %1").arg(text)
     }
     RowLayout {
-        Layout.alignment: Qt.AlignHCenter
         spacing: 6
+        Layout.alignment: Qt.AlignHCenter
         IslandButton {
             text: TimeService.swRunning ? qsTr("PAUSE") : TimeService.swElapsed > 0 ? qsTr("RESUME") : qsTr("START")
             on: TimeService.swRunning

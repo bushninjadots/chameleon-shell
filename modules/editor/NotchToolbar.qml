@@ -14,6 +14,7 @@ PanelWindow {
     readonly property var sel: Ui.selectedNotch
     readonly property var barCfg: sel ? ShellState.bar(sel.barId) : ({})
     readonly property var notch: (sel && Array.isArray(barCfg.notches)) ? barCfg.notches[sel.index] : null
+    readonly property bool hiddenByTabs: Boolean(sel && ShellState.frameModeOf(sel.barId) === "tabs")
     readonly property bool isConcave: Boolean(notch && notch.curve === "concave")
     readonly property real curRadius: notch ? (Number(notch.radius) || 0) : 0
     readonly property string curBehavior: (notch && notch.behavior) ? notch.behavior : (barCfg.notchMotion && barCfg.notchMotion.behavior ? barCfg.notchMotion.behavior : "static")
@@ -131,10 +132,23 @@ PanelWindow {
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             RowLayout {
+                visible: tb.hiddenByTabs
+                Layout.fillWidth: true; spacing: 6
+                EditorLabel {
+                    text: "[!] TABS FRAME HIDES NOTCH BAYS"
+                    color: Theme.warning; font.pixelSize: Theme.sizeXs
+                    Layout.fillWidth: true
+                }
+                EditorChip {
+                    text: "FLOAT FRAME"
+                    onPicked: if (tb.sel) ShellState.set("geometry", "bezel.frameModes." + tb.sel.barId, "floating")
+                }
+            }
+            RowLayout {
                 Layout.fillWidth: true; spacing: 4
                 EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
-                    model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "AUTO-HIDE" }, { id: "extend", label: "EXPAND" }]
+                    model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "AUTO-HIDE" }, { id: "extend", label: "EXPAND" }, { id: "fold-away", label: "HIDE-HOV" }]
                     EditorChip { required property var modelData; text: modelData.label; active: tb.curBehavior === modelData.id; onPicked: tb.patchNotch({ behavior: modelData.id }) }
                 }
             }

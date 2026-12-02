@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 // NetPopup — standalone IslandPopup wrapper (side rails / corner dock) around NetBody.
 IslandPopup {
-    id: pop
+    id: root
     title: body.title
     meta: body.meta
     metaColor: body.metaColor
@@ -12,8 +12,8 @@ IslandPopup {
 
     NetBody {
         id: body
+        cockpit: root.cockpit
+        active: root.visible
         Layout.fillWidth: true
-        cockpit: pop.cockpit
-        active: pop.visible
     }
 }
