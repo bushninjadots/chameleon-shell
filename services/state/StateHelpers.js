@@ -47,7 +47,7 @@ function stripRetiredMedia(layout) {
         changed = true
     }
     for (const bar of Object.values(layout.bars || {})) {
-        for (const key of ["left", "center", "right", "top", "bottom", "unused"]) filter(bar, key)
+        for (const key of ["left", "center", "right", "top", "bottom"]) filter(bar, key)
         for (const bay of Array.isArray(bar?.notches) ? bar.notches : []) filter(bay, "modules")
         filter(bar?.notchMotion, "modules")
     }
@@ -64,25 +64,16 @@ function stripRetiredMedia(layout) {
     return changed
 }
 
-// Drop modules from `unused` that are already placed in a section or notch bay. Older defaults seeded
-// "settings" in both `right` and `unused`; the editor computes unused dynamically, so the stored list is only clutter.
+// Drop the stored per-bar `unused` list. Nothing reads it: the bar editor (LiveBarEditor.unused, BarDecalsTab.unusedMods)
+// derives "not placed" from the layout itself, and the old default seeded "settings" there even when it was placed.
+// Kept as a load migration for saved layouts written before 2026-12-02 (dead-code cluster 2).
 function normalizeUnused(layout) {
     let changed = false
     if (!layout || typeof layout !== "object") return false
     for (const bar of Object.values(layout.bars || {})) {
-        if (!bar || typeof bar !== "object" || !Array.isArray(bar.unused)) continue
-        const placed = new Set()
-        for (const section of ["left", "center", "right", "top", "bottom"])
-            if (Array.isArray(bar[section])) for (const key of bar[section]) placed.add(key)
-        for (const cid of ["tl", "tr", "bl", "br"])
-            if (Array.isArray((layout.corners || {})[cid])) for (const key of layout.corners[cid]) placed.add(key)
-        if (Array.isArray(bar.notches)) for (const bay of bar.notches)
-            if (bay && Array.isArray(bay.modules)) for (const key of bay.modules) placed.add(key)
-        const next = bar.unused.filter(key => !placed.has(key))
-        if (next.length !== bar.unused.length) {
-            bar.unused = next
-            changed = true
-        }
+        if (!bar || typeof bar !== "object" || !("unused" in bar)) continue
+        delete bar.unused
+        changed = true
     }
     return changed
 }
