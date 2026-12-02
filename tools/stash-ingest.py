@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 TOOL = Path(__file__).with_name("stash-box.py")
@@ -24,12 +25,20 @@ def add(items):
     return payload
 
 
+def settled(path):
+    try:
+        return time.time() - path.stat().st_mtime >= 3
+    except OSError:
+        return False
+
+
 def targets(args):
     for value in args:
         path = Path(value)
         if path.is_dir():
-            yield from (child for child in path.rglob("*") if child.is_file() and child.suffix != ".part")
-        elif path.is_file() and path.suffix != ".part":
+            yield from (child for child in path.rglob("*")
+                        if child.is_file() and child.suffix != ".part" and settled(child))
+        elif path.is_file() and path.suffix != ".part" and settled(path):
             yield path
 
 
