@@ -22,6 +22,7 @@ PanelWindow {
     readonly property bool dotListening: visible && activeBar && !isRuler && shape !== "frameless"
                                          && !Ui.editMode && !AudioService.muted && dotSettings.dotEnabled === true
                                          && (dotSettings.dotIntensity ?? 0.65) > 0
+                                         && Mpris.players.values.some(p => p.isPlaying)   // WS2: cava only during playback (it was held 24/7)
     // Restarting the timer toggles running. Keep the renderer mounted across those transitions.
     property bool dotPlaying: false
     readonly property bool dotEnabled: dotListening && dotPlaying
