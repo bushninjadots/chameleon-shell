@@ -272,6 +272,12 @@ Held:
 - t4y resets **07:10**; t54 is still at its quota boundary for `d1s`; t4z is out
   until **Dec 5**. No merges this checkpoint.
 
+## Checkpoint 04:40 CET — still blocked
+
+- Main clean at `1201573`; no new patches or completed lanes.
+- t54 received a quota nudge to start `d1s` when it clears; t4y remains at
+  07:10; t4z Dec 5. No merges, side rails intact.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
