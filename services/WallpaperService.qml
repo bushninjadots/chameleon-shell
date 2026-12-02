@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "wallpaper/WallTransition.js" as WT
+import "wallpaper/WallOutputs.js" as WO
 
 // WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
 //   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp) — tools/wall-probe.sh scan
@@ -249,6 +250,22 @@ Singleton {
                                  type || "none", pos || "center", WT.durationSec(root.transitionMs)])
     }
     function finishShader() { root.shaderJob = null }
+
+    // chameleon-kmv: a hotplugged output starts on awww's empty surface; paint the current picture on it only
+    property list<string> _outputs: []      // a snapshot, not a binding: it must lag the screen list until the sync
+    Component.onCompleted: root._outputs = Quickshell.screens.map(s => s.name)
+    function _syncOutputs() {
+        const names = Quickshell.screens.map(s => s.name)
+        const fresh = WO.newOutputs(root._outputs, names)
+        root._outputs = names
+        if (fresh.length && root.current)
+            Quickshell.execDetached([root.toolDir + "/wall-output.sh", root.current, fresh.join(",")])
+    }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { outputSync.restart() }
+    }
+    Timer { id: outputSync; interval: 400; onTriggered: root._syncOutputs() }
     // every screen's layer calls this once it shows the old picture; awww swaps once
     function commitShader() {
         if (!root.shaderJob || root.shaderJob.committed) return
