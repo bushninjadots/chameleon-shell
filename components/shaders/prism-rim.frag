@@ -1,10 +1,10 @@
 #version 440
-// prism-rim.frag — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2).
-// source: the rim stroke rendered as a mask (PrismRim.qml layer). The shader only colours it:
-//   - edge normal from a superellipse fitted to the item box (boxy, like the bar chassis);
-//   - facing = how much this edge points at the light → brightness and a chrome lift toward white;
-//   - hue position slides with the light: colorA → colorB → colorC blended in OKLab (no muddy sRGB midpoints).
-// Uniforms only change when the light or theme changes, so a resting rim costs no extra frames.
+// prism-rim.frag — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2 + liquid-glass chromeedge upgrades).
+// source: the rim stroke rendered as a mask (PrismRim.qml layer). Upgrades:
+//   - OKLab 3-stop Matugen blend (colorA -> colorB -> colorC)
+//   - Aspect-normalized rim tangent/normal so wide bars distribute highlights smoothly
+//   - Far-side specular echo (~180 deg opposite hot spot)
+//   - Optional one-shot pressGlint angular lap (0 or 1 = rest)
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -17,9 +17,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 colorB;       // tertiary
     vec4 colorC;       // secondary
     float intensity;   // overall rim strength 0..1
-    float baseLevel;   // rim alpha on edges facing away from the light 0..1
+    float baseLevel;   // rim alpha away from the light 0..1
+    float echo;        // far-side specular bounce 0..1
+    float pressGlint;  // 0..1 one-shot rim sweep; 0 or 1 = off
 };
 layout(binding = 1) uniform sampler2D source;
+
+const float PI = 3.14159265;
 
 vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 linearToSrgb(vec3 c) {
@@ -53,25 +57,37 @@ void main() {
     vec2 half_ = size * 0.5;
     vec2 p = qt_TexCoord0 * size;
     vec2 q = (p - half_) / half_;
-    // gradient of |x|^6 + |y|^6 in px space → outward normal of a boxy outline
     vec2 g = sign(q) * pow(abs(q), vec2(5.0)) / half_;
     vec2 n = length(g) > 1e-6 ? normalize(g) : vec2(0.0, -1.0);
-    vec2 toLight = lightLocal - p;
-    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -n;
+    // Aspect-normalized vector so long bars keep smooth directional continuity
+    vec2 na = length(q) > 1e-5 ? normalize(q) : vec2(0.0, -1.0);
+    vec2 nBlend = normalize(mix(n, na, 0.35));
 
-    float facing = max(dot(n, l), 0.0);
-    // where along the spectrum: tangential offset from the light, so the bands slide as the light moves
-    float t = clamp(0.5 + 0.5 * (n.x * l.y - n.y * l.x), 0.0, 1.0);
+    vec2 toLight = lightLocal - p;
+    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -nBlend;
+
+    float facing = max(dot(nBlend, l), 0.0);
+    float oppFacing = pow(max(dot(-nBlend, l), 0.0), 8.0) * clamp(echo, 0.0, 1.0);
+    float t = clamp(0.5 + 0.5 * (nBlend.x * l.y - nBlend.y * l.x), 0.0, 1.0);
 
     vec3 a = linearToOklab(srgbToLinear(colorA.rgb));
     vec3 b = linearToOklab(srgbToLinear(colorB.rgb));
     vec3 c = linearToOklab(srgbToLinear(colorC.rgb));
     vec3 lab = t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, t * 2.0 - 1.0);
-    // chrome specular: lift lightness and drop chroma at the hot spot
-    float spec = pow(facing, 6.0);
+
+    float glintHit = 0.0;
+    if (pressGlint > 0.0 && pressGlint < 1.0) {
+        float ang = atan(q.x, -q.y);
+        float lap = -PI * 0.25 + pressGlint * 2.0 * PI;
+        float delta = abs(mod(ang - lap + PI, 2.0 * PI) - PI);
+        glintHit = exp(-pow(delta / 0.38, 2.0)) * 0.85;
+    }
+
+    float spec = clamp(pow(facing, 6.0) + oppFacing * 0.35 + glintHit, 0.0, 1.0);
     lab = vec3(mix(lab.x, 0.97, spec * 0.55), lab.yz * (1.0 - spec * 0.45));
     vec3 rgb = clamp(linearToSrgb(oklabToLinear(lab)), 0.0, 1.0);
 
-    float alpha = mask * intensity * mix(baseLevel, 1.0, facing * facing) * qt_Opacity;
+    float lobe = max(facing * facing, oppFacing * 0.45);
+    float alpha = mask * clamp(intensity * mix(baseLevel, 1.0, lobe) + glintHit * 0.55, 0.0, 1.0) * qt_Opacity;
     fragColor = vec4(rgb * alpha, alpha);
 }

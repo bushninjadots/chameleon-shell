@@ -140,6 +140,8 @@ Item {
                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
                 prismRim: win.prismRimOn && !chassisless
                 prismBevel: win.prismRimOn && !chassisless
+                glassRefract: win.prismRimOn && !chassisless && cl.fillMode === "glass"
+                refractScreen: cl.win.screen
                 prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
                 surfaceEffect: win.dotEnabled && cl.visible && strip.visible ? islandDots : null

@@ -1,10 +1,7 @@
 #version 440
-// droplet-bevel.frag — optical-glass droplet-lens bevel (design/master-spec.md §2.3, Specular/Fresnel mode).
-// No backdrop sampling: the inner band (bevelWidth px) along the edge is shaded like a glass lens lit by the
-// desktop light; the interior stays flat, so text and icons inside are untouched.
-// source: the surface's fill as a mask (alpha) — notches and skew clip the bevel to the real outline.
-// The band follows a rounded / 45°-chamfered box; radius and chamfer are clamped here, so 999 (pill) radii
-// and narrow surfaces never invert or tear. glint (0..1) is a one-shot diagonal sweep; 0 or 1 = off.
+// droplet-bevel.frag — optical-glass droplet-lens bevel (design/master-spec.md §2.3 + liquid-glass caustic optics).
+// No backdrop sampling: shades an inner bevelWidth band with dome normal, RGB prism-split entry highlight,
+// opposite-edge exit caustic (warm core + cool inner fringe), subtle edge darkening, and one-shot diagonal glint.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -30,6 +27,11 @@ float sdShape(vec2 p, vec2 b, float r, float c) {
     return d;
 }
 
+float ringBand(float depth, float at, float width) {
+    float z = (depth - at) / max(width, 0.2);
+    return exp(-z * z);
+}
+
 void main() {
     float mask = texture(source, qt_TexCoord0).a;
     if (mask <= 0.001) { fragColor = vec4(0.0); return; }
@@ -44,31 +46,45 @@ void main() {
 
     float d = sdShape(p, b, r, c);
     float inside = 1.0 - smoothstep(-0.5, 0.5, d);
-    float t = clamp(-d / bw, 0.0, 1.0);          // 0 at the edge -> 1 at the inner end of the band
+    float depth = -d;
+    float t = clamp(depth / bw, 0.0, 1.0);          // 0 at the edge -> 1 at the inner end of the band
     if (t >= 1.0 || inside <= 0.0) { fragColor = vec4(0.0); return; }
 
-    // outward normal of the outline (SDF gradient)
     vec2 ex = vec2(0.5, 0.0), ey = vec2(0.0, 0.5);
     vec2 g = vec2(sdShape(p + ex, b, r, c) - sdShape(p - ex, b, r, c),
                   sdShape(p + ey, b, r, c) - sdShape(p - ey, b, r, c));
     vec2 n2 = length(g) > 1e-5 ? normalize(g) : vec2(0.0, -1.0);
 
-    // droplet profile h(t) = sqrt(1 - (1 - t)^2): steep at the edge, flat inside
     float u = 1.0 - t;
     float slope = min(u / sqrt(max(1.0 - u * u, 0.0625)), 4.0);
     vec3 N = normalize(vec3(n2 * slope, 1.0));
     vec3 L = normalize(vec3(lightLocal - (p + b), max(m, 24.0) * 2.0));
-    float ndl = dot(N, L) - L.z;                // relative to the flat interior: + lit, - shaded
+    float ndl = dot(N, L) - L.z;
 
-    float fres = u * u * u;                      // thin bright meniscus right at the edge
+    float fres = u * u * u;
     float diag = (qt_TexCoord0.x + qt_TexCoord0.y) * 0.5;
     float sweep = (glint > 0.0 && glint < 1.0) ? exp(-pow((diag - (glint * 1.4 - 0.2)) * 9.0, 2.0)) : 0.0;
 
-    float hi = clamp((max(ndl, 0.0) * 1.6 + fres * 0.22 + sweep * 0.9) * u, 0.0, 1.0) * strength;
-    float lo = clamp(max(-ndl, 0.0) * 1.2 * u, 0.0, 1.0) * strength * 0.55;
+    float scale = clamp(bw / 6.0, 0.55, 1.35);
+    // Entry prism-split along the lit meniscus (R outward, B inward)
+    float litFace = clamp(max(ndl, 0.0) * 1.35, 0.0, 1.0);
+    vec3 entrySplit = vec3(ringBand(depth, 1.0 * scale, 0.85 * scale),
+                           ringBand(depth, 1.35 * scale, 0.85 * scale),
+                           ringBand(depth, 1.75 * scale, 0.85 * scale)) * litFace * 0.22;
+    // Far-side focused exit caustic: warm core + cool inner fringe
+    float farFace = clamp(max(-ndl, 0.0) * 1.35, 0.0, 1.0);
+    vec3 exitCaustic = (vec3(1.0, 0.84, 0.62) * ringBand(depth, 2.4 * scale, 1.25 * scale) * 0.24
+                      + vec3(0.55, 0.72, 1.0) * ringBand(depth, 4.1 * scale, 1.45 * scale) * 0.14) * farFace;
+
+    float hi = clamp((max(ndl, 0.0) * 1.55 + fres * 0.22 + sweep * 0.9) * u, 0.0, 1.0) * strength;
+    vec3 hiRgb = clamp(tint.rgb * hi + (entrySplit + exitCaustic) * strength, vec3(0.0), vec3(1.0));
+    float hiA = max(hi, max(hiRgb.r, max(hiRgb.g, hiRgb.b)));
+
+    float lensDark = 0.08 * exp(-depth / max(3.0, 10.0 * scale)) * (1.0 - clamp(hiA, 0.0, 1.0));
+    float lo = clamp(max(-ndl, 0.0) * 1.15 * u * 0.55 + lensDark, 0.0, 1.0) * strength;
 
     float k = mask * inside * qt_Opacity;
-    vec4 hiC = vec4(tint.rgb * hi, hi);
+    vec4 hiC = vec4(hiRgb * hiA, hiA);
     vec4 loC = vec4(shade.rgb * lo, lo);
     fragColor = (hiC + (1.0 - hiC.a) * loC) * k;
 }
