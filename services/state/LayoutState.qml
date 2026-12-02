@@ -114,8 +114,7 @@ QtObject {
         wallTransition: "wipe",         // wallpaper switch effect (services/wallpaper/WallTransition.js)
         wallTransitionMs: 700,          // its length
         moduleOverrides: {},            // { "top.right.net": { fill:"glass", border:"brackets", chamferSize:12, shapeOverride:"parallelogram" } }
-        screenProfiles: {},            // { "DP-1": { barShape: "islands" } }
-        weather: { city: "TARRAGONA", lat: 41.1189, lon: 1.2445 }
+        screenProfiles: {}             // { "DP-1": { barShape: "islands" } }
     })
 
     property var data: defaults
