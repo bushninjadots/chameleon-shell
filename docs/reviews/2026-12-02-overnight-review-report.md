@@ -429,6 +429,23 @@ Held:
   if6).
 - t4y moves to `chameleon-if6` (updates/shot/record bar contract).
 
+## Checkpoint 08:30 CET — updates/shot/record bar contract
+
+- `9c1f6be` / merge `7adf37f` — `chameleon-if6`: the three modules now use
+  `BarWell` (hover/press/focus; fault border when the update check fails or no
+  recorder is present; Record active while recording), `activeFocusOnTab`
+  outside edit mode, Enter/Space and `Accessible.onPressAction` for the
+  left-click action, one-column stacking on the left/right rails, and the
+  MouseArea disabled in edit mode. Mouse bindings unchanged.
+- Verified: live Tab walk reached `updates → shot → record` on a QA copy and
+  Enter opened the Deck; top and rail screenshots inspected; user
+  `state/layout.json` hash unchanged (`3b47cbf7…`).
+- All suites + `audit-sweep` 17/17, `git diff --check` clean. Shell restarted,
+  configuration loaded with no errors.
+- New gap split into **`chameleon-89x`**: the side rails are outside the Tab/F6
+  cycle, so keyboard users cannot reach them (F6 is top↔bottom only).
+- `chameleon-if6` closed.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
