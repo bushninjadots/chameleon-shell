@@ -105,12 +105,6 @@ Singleton {
         const cfg = bar(id), bottom = id === "bottom"
         return BarGeometry.notches(cfg, bottom, BarGeometry.metrics(cfg, bottom, {}, barInFrame(id)))
     }
-    // Retain the legacy configured-list depth for callers.
-    function reservedNotchDepth(id) {
-        const b = bar(id)
-        const notched = id === "bottom" ? (b.mode === "notched" ? "notch" : (b.shape || "islands")) : (b.shape || "islands")
-        return (notched === "notch" && b.notches) ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
-    }
     function barExclusiveExtent(id, outputName) {
         const cfg = bar(id)
         if (barInFrame(id) || cfg.exclusiveZone === false) return 0

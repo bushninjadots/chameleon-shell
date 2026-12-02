@@ -62,10 +62,6 @@ Singleton {
         if (canSeek && length > 0 && Number.isFinite(seconds))
             activePlayer.position = Math.max(0, Math.min(length, seconds))
     }
-    function changeVolume(delta) {
-        if (activePlayer?.canControl && activePlayer?.volumeSupported)
-            activePlayer.volume = Math.max(0, Math.min(1, activePlayer.volume + delta))
-    }
     function toggleShuffle() {
         if (activePlayer?.canControl && activePlayer?.shuffleSupported) activePlayer.shuffle = !shuffle
     }

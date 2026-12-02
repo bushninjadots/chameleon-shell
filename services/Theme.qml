@@ -95,10 +95,6 @@ Singleton {
     // legibility floor for translucent fills that carry text (glass, wireframe islands): same ramp as the HUD scrim,
     // so 0 on dark wallpapers (fills unchanged) and ~0.72 on near-white ones, keeping bar text >= 4.5:1
     readonly property real glassFloor: Math.min(0.85, hudScrimAlpha * 1.06)
-    readonly property color hudText: darkInk ? base : text
-    readonly property color hudTextSecondary: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.78)
-                                            : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.85)
-                                            : textSecondary
     readonly property color hudMuted: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.65)
                                     : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.68)
                                     : muted
@@ -164,7 +160,6 @@ Singleton {
     readonly property var emphasizedAccel: motionPreset.accel
     readonly property var emphasized: motionPreset.emphasized
     readonly property var spatial: motionPreset.spatial
-    readonly property var standardCurve: [0.2, 0, 0, 1, 1, 1]
     readonly property int animPanel: animMs(Math.round(450 * motionPreset.speed))
     function revealOpacity(p) { return reducedMotion || motionStyle === "slide" ? 1 : Math.max(0, Math.min(1, p * 1.4)) }
     function revealScale(p) {

@@ -16,7 +16,6 @@ Singleton {
     readonly property string userName: Quickshell.env("USER") || "user"
     // HOSTNAME is rarely exported to a systemd user service: fall back to /etc/hostname (hostFile)
     readonly property string hostName: Quickshell.env("HOSTNAME") || _fileHost
-    readonly property string userLabel: hostName ? (userName + "@" + hostName) : userName
 
     property var bays: ([["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]])
     property var hidden: []
