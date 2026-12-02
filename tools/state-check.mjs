@@ -109,4 +109,27 @@ eq(V.parseHyprOption("decoration:blur:enabled", "true"), { value: true });
 eq(V.parseHyprOption("decoration:blur:enabled", "yes"), { error: "ERR: invalid Hyprland option value" });
 eq(V.parseHyprOption("general:col:active_border", "rgb(ff0000)"), { error: "ERR: unsupported Hyprland option" });
 
+// chameleon-mdm: IPC type checks keep boolean / numeric defaults typed; strings, objects and unknown keys pass
+const defs = { reducedMotion: false, bars: { top: { height: 32, shape: "islands" } }, tokens: {} };
+eq(V.checkIpcType(defs, "reducedMotion", true), "");
+eq(V.checkIpcType(defs, "reducedMotion", "yes"), 'ERR: reducedMotion must be true or false, got "yes"');
+eq(V.checkIpcType(defs, "reducedMotion", 1), "ERR: reducedMotion must be true or false, got 1");
+eq(V.checkIpcType(defs, "bars.top.height", 40), "");
+eq(V.checkIpcType(defs, "bars.top.height", "40"), 'ERR: bars.top.height must be a finite number, got "40"');
+eq(V.checkIpcType(defs, "bars.top.shape", "pill"), "");
+eq(V.checkIpcType(defs, "bars.top.shape", 3), "");            // string defaults are not narrowed
+eq(V.checkIpcType(defs, "tokens.textPrimary", "#FFF"), "");   // no default → passes
+eq(V.checkIpcType(defs, "reducedMotion", undefined), "");     // unset
+eq(V.lookup(defs, "bars.top.height"), 32);
+assert.equal(V.lookup(defs, "bars.nope.height"), undefined); checks++;
+eq(V.parseDnd("on"), { value: true });
+eq(V.parseDnd("0"), { value: false });
+eq(V.parseDnd("toggle"), { value: "toggle" });
+eq(V.parseDnd("maybe"), { error: 'ERR: dnd expects on|off|toggle, got "maybe"' });
+const bentoSource = readFileSync(new URL("../modules/bento/BentoLogic.js", import.meta.url), "utf8");
+const BL = runInNewContext(bentoSource.replace(/^\.pragma library\s*/m, "") + "\nthis");
+eq(BL.isView(""), true);
+eq(BL.isView("wifi"), true);
+eq(BL.isView("bogus"), false);
+
 console.log(`StateHelpers: ${checks} assertions passed`);
