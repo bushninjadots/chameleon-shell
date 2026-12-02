@@ -157,10 +157,12 @@ PanelWindow {
                     EditorRow {
                         visible: insp.sel?.key === "workspaces"
                         title: "WORKSPACE STYLE"
-                        value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : "Pills"
+                        value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : insp.ov.workspaceStyle === "pills" ? "Pills" : "Squares"
                         parentText: "Default / Squares"; overridden: insp.isOv("workspaceStyle")
                         resetFn: () => ShellState.resetModule(insp.mk, "workspaceStyle")
-                        options: ["Pills", "Chevrons"].map(label => ({ t: label, apply: () => ShellState.setModule(insp.mk, "workspaceStyle", label.toLowerCase()) }))
+                        options: [{ t: "Squares", apply: () => ShellState.resetModule(insp.mk, "workspaceStyle") },
+                                  { t: "Pills", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "pills") },
+                                  { t: "Chevrons", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "chevrons") }]
                     }
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     EditorRow {
