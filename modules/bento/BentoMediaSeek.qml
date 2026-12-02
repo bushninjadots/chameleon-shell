@@ -10,6 +10,7 @@ Item {
     property real preview: 0
     property string pressedTrack: ""
     readonly property bool scrubbing: hit.pressed && pressedTrack === trackKey
+    readonly property bool dragging: scrubbing
     readonly property real displayPosition: Math.max(0, Math.min(duration, scrubbing ? preview : position))
     readonly property real fraction: duration > 0 ? displayPosition / duration : 0
     signal seekRequested(real seconds)

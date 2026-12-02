@@ -133,6 +133,7 @@ Item {
                             displayScale: 100
                             striped: streamList.drawer.cockpit
                             opacity: streamCard.isMuted ? 0.45 : 1.0
+                            onDraggingChanged: if (streamList.drawer && streamList.drawer.noteDragging) streamList.drawer.noteDragging(dragging)
                             onMoved: (v) => AudioService.setNodeVolume(streamCard.modelData, v)
                         }
                     }

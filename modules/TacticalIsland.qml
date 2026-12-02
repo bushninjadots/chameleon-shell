@@ -49,7 +49,7 @@ PopupWindow {
     onVisibleChanged: if (!visible && pop.keyboardOpened) pop.bar.drawerOpen = false
     anchor.window: bar
     anchor.rect.x: morph ? Math.round(dx1 - margin) : (bar.width - implicitWidth) / 2
-    anchor.rect.y: morph ? Math.round(host.T - topPad) : bar.implicitHeight - 4
+    anchor.rect.y: morph ? Math.round(host.T - topPad) : (bar.barSurfaceH !== undefined ? bar.barSurfaceH : bar.implicitHeight) - 4
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]

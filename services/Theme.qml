@@ -137,5 +137,41 @@ Singleton {
 
     readonly property bool reducedMotion: Boolean((ShellState.theme || {}).reducedMotion)
     function animMs(ms) { return reducedMotion ? 0 : ms }
+    // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml
+    readonly property var motionPresets: ({
+        m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.3, 0, 0.8, 0.15, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],
+              emphasized: [0.05, 0, 0.133, 0.06, 0.167, 0.4, 0.208, 0.82, 0.25, 1, 1, 1] },
+        snappy: { style: "slide", speed: 0.65, decel: [0.2, 0.9, 0.3, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0.9, 0.3, 1, 1, 1],
+                  emphasized: [0.2, 0.9, 0.3, 1, 1, 1] },
+        fluid: { style: "slide", speed: 1.1, decel: [0.32, 0.72, 0, 1, 1, 1], accel: [0.55, 0, 0.75, 0.3, 1, 1], spatial: [0.32, 0.72, 0, 1, 1, 1],
+                 emphasized: [0.32, 0.72, 0, 1, 1, 1] },
+        bouncy: { style: "slide", speed: 1.3, decel: [0.3, 1.55, 0.55, 1, 1, 1], accel: [0.36, 0, 0.66, -0.3, 1, 1], spatial: [0.3, 1.6, 0.5, 1, 1, 1],
+                  emphasized: [0.3, 1.45, 0.55, 1, 1, 1] },
+        smooth: { style: "slide", speed: 1.4, decel: [0.45, 0, 0.2, 1, 1, 1], accel: [0.6, 0, 0.6, 1, 1, 1], spatial: [0.45, 0, 0.2, 1, 1, 1],
+                  emphasized: [0.6, 0, 0.3, 1, 1, 1] },
+        fade: { style: "fade", speed: 0.9, decel: [0.2, 0, 0, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0, 0, 1, 1, 1],
+                emphasized: [0.2, 0, 0, 1, 1, 1] },
+        pop: { style: "pop", speed: 1.0, decel: [0.34, 1.56, 0.64, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.34, 1.56, 0.64, 1, 1, 1],
+               emphasized: [0.34, 1.3, 0.64, 1, 1, 1] },
+        zoom: { style: "zoom", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.05, 0.7, 0.1, 1, 1, 1],
+                emphasized: [0.05, 0.7, 0.1, 1, 1, 1] }
+    })
+    readonly property string motionName: (ShellState.theme || {}).motion || "m3"
+    readonly property var motionPreset: motionPresets[motionName] || motionPresets.m3
+    readonly property real motionSpeed: reducedMotion ? 0 : motionPreset.speed
+    readonly property string motionStyle: motionPreset.style || "slide"
+    readonly property var emphasizedDecel: motionPreset.decel
+    readonly property var emphasizedAccel: motionPreset.accel
+    readonly property var emphasized: motionPreset.emphasized
+    readonly property var spatial: motionPreset.spatial
+    readonly property var standardCurve: [0.2, 0, 0, 1, 1, 1]
+    readonly property int animPanel: animMs(Math.round(450 * motionPreset.speed))
+    function revealOpacity(p) { return reducedMotion || motionStyle === "slide" ? 1 : Math.max(0, Math.min(1, p * 1.4)) }
+    function revealScale(p) {
+        if (reducedMotion) return 1
+        if (motionStyle === "pop") return 0.6 + 0.4 * p
+        if (motionStyle === "zoom") return 1.1 - 0.1 * Math.min(1, p)
+        return 1
+    }
     readonly property var hueColors: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"]
 }

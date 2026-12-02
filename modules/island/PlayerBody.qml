@@ -1,0 +1,50 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+import qs.modules.bento.cards
+
+// PlayerBody — shared body for Media Player popout (BarPopoutStage & standalone PlayerPopup).
+ColumnLayout {
+    id: root
+    property var popouts: null
+    property bool active: true
+    property bool cockpit: false
+    property string moduleKey: ""
+    property real panelW: 400
+    readonly property bool showVis: ((ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}).vis === true
+    readonly property string title: qsTr("MEDIA")
+    readonly property string meta: MprisService.hasPlayer ? (MprisService.playing ? qsTr("PLAYING") : qsTr("PAUSED")) : qsTr("NO PLAYER")
+    readonly property color metaColor: MprisService.playing ? Theme.nominal : Theme.textSecondary
+    property bool _mprisHeld: false
+    readonly property bool isBusy: root.active && mediaCard.busy
+    signal changed()
+
+    function syncMpris() {
+        const want = root.active
+        if (want === root._mprisHeld) return
+        root._mprisHeld = want
+        MprisService.users = Math.max(0, MprisService.users + (want ? 1 : -1))
+    }
+
+    onActiveChanged: {
+        syncMpris()
+        if (!active && root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", false)
+    }
+    onIsBusyChanged: if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", root.isBusy)
+    Component.onCompleted: syncMpris()
+    Component.onDestruction: {
+        if (root._mprisHeld) { root._mprisHeld = false; MprisService.users = Math.max(0, MprisService.users - 1) }
+        if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("player", false)
+    }
+    spacing: 7
+
+    SpectrumVis {
+        visible: root.showVis
+        wanted: root.active && root.showVis && MprisService.playing
+        Layout.fillWidth: true
+        Layout.preferredHeight: 34
+    }
+    MediaCard { id: mediaCard; panel: root; Layout.fillWidth: true }
+}
