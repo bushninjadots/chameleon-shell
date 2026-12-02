@@ -376,6 +376,25 @@ Held:
   `skillshare`/`codex plugin list` spawn) are split into `chameleon-e9o`.
 - Merge `3e8f9e3`.
 
+## Checkpoint 08:05 CET — Bento creation cost halved
+
+- `be5361f` / merge `af2ecb6` — t54's `feat/bento-creation-perf`:
+  `BentoBay` no longer reloads each card twice (the `onCardSrcChanged` +
+  `onCompleted` pair), and hidden subtrees are lazy-gated (card edit header,
+  six drill pages, wide profile banner, media chooser/spectrum/lyrics, pinned
+  controls, day-cell actions, profile grips + fetch). Lifecycle untouched:
+  `DynamicBar` loader, 190/140ms open/close, `cancelClose`, QA hooks.
+- Measured on QA copies: cold open **119.9 → 62.6ms**, warm opens
+  **57.8 → 30.1ms** avg, Creating objects **85,205 → 48,076**, JS time
+  **2,253 → 1,055ms**. Active frames ≥50fps 96.2% → 97.5%.
+- Review catch: `audit-sweep` failed at first — the a11y walker stops at depth
+  14 and the new Loader nesting hid the card controls, reporting 6 nodes.
+  Raising the cap to 24 reports **48 named nodes (was 25)**, so the tree grew,
+  not shrank. Fixed in `a86b6f6` (test-only) rather than weakening the gate.
+- 15 suites + `audit-sweep` 17/17 on the lane and again on `main` after the
+  merge; shell restarted, Bento opens/closes via IPC, 2 transient
+  notification-overlap warnings only.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
