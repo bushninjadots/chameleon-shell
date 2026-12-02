@@ -502,6 +502,22 @@ Held:
 - User layout has neither module placed, so nothing changes on screen until they
   are added.
 
+## Checkpoint 08:55 CET — 7b7 verified, epic closed
+
+- `chameleon-7b7` needed no code: the fix is already in `main` at `b60b620`.
+  Verified directly — `:root[zen-little-window]` in `integrations/zen/userChrome.css`
+  themes the container, sidebar plate, hairline, JetBrains Mono, 0px radius and
+  start-aligned address; the Hyprland `little-zen` rule floats and caps at
+  `1280 860`; the default Zen profile's `userChrome.css` is a symlink to the
+  main file (identical) with `toolkit.legacyUserProfileCustomizations` enabled;
+  `zen-wallpaper-check` 44/44. Bead closed; clean `chameleon-zen` worktree
+  removed.
+- `chameleon-xg3` (post-audit deep-review epic) **closed as delivered**: all six
+  workstreams merged, residual work carried by its own beads (`7m7`, `e9o`
+  item 1, `3ds`, `x0m`, `26s`).
+- Past the night window: t4y is writing the morning handoff instead of starting
+  a new lane.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
