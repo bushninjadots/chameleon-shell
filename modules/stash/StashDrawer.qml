@@ -39,7 +39,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-stash"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     Rectangle {
         anchors.fill: parent

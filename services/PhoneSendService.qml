@@ -20,9 +20,10 @@ Singleton {
 
     function setTarget(value) {
         target = String(value || "").trim()
-        status = ""
+        status = target ? qsTr("PHONE SET") : qsTr("PHONE CLEARED")
         statusFault = false
         configFile.setText(JSON.stringify({ target: target }) + "\n")
+        clearStatus.restart()
     }
 
     function sendItem(item) {
