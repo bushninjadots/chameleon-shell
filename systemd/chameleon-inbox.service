@@ -1,0 +1,11 @@
+[Unit]
+Description=Chameleon LocalSend inbox (localgo receiver)
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/localgo serve --auto-accept --no-clipboard --dir %h/Downloads/LocalSend --alias %H --quiet
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
