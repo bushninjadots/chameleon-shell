@@ -228,6 +228,21 @@ Held:
 - Full suite + audit-sweep 17/17. t4y starts WS5 coverage and the live keyboard
   walk (`chameleon-mrt`).
 
+## Checkpoint 03:50 CET — WS5 coverage merged
+
+- `de886a3` / merge `c8dbd3e` — live keyboard walk passes via
+  `hyprctl hl.dsp.send_shortcut`; Escape now returns keys to the actual opener
+  (`win.contentItem.Window.window`), regression assertion added;
+  `bar-popouts-check` 25/25. `chameleon-mrt` closed.
+- Hotplug + mixed DPI (1.5× headless next to eDP-1) mapped/copied/removed cleanly;
+  gap: wallpaper not applied to a hotplugged output (`chameleon-kmv`).
+- AT-SPI tree: 101 buttons, 0 unnamed; registry activation is broken in the user
+  session (`chameleon-3ds`). Orca not installed, manual steps documented.
+- Lock preview clean; PAM multi-prompt gap (`chameleon-7m7`). IPC matrix 35 calls:
+  no crashes; get/set/bento validation gaps (`chameleon-mdm`), Hyprland bind
+  (`chameleon-x0m`). All checks + audit 17/17 green.
+- t4y continues `chameleon-mdm` then `chameleon-kmv`.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
