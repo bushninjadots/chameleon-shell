@@ -149,6 +149,9 @@ Scope {
                                 onEntered: root.currentIndex = row.index
                                 onClicked: root.launch(row.index)
                             }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Launch setup " + String(row.modelData.name || row.modelData.id)
+                            Accessible.onPressAction: root.launch(row.index)
                         }
                     }
                 }

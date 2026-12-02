@@ -3,8 +3,10 @@ import Quickshell
 import Quickshell.Services.Mpris
 import qs.services
 import qs.components
+import qs.modules.island
 
-// Tabular clock inside BarWell. Chevron toggles the media/telemetry drawer and becomes a signal bar while open.
+// Tabular clock inside BarWell. Click opens the Time popup (modules/island/TimePopup: calendar + notes, stopwatch,
+// timers); while a timer or the stopwatch runs the pill shows it beside the time. Chevron becomes a signal bar while open.
 Module {
     id: root
     readonly property string section: moduleKey.split(".")[1] || ""
@@ -12,22 +14,19 @@ Module {
     readonly property bool balanced: bar !== null && section === "center" && density !== "icon"
         && (bar.cfg.center || []).every(k => k === "clock" || (k === "visualizer" && !playing && !Ui.editMode))
     readonly property string format: ShellState.layout.clockFormat || "hh:mm AP"
-    readonly property bool open: bar ? bar.drawerOpen : false
+    readonly property bool open: popupHost.open
     readonly property string timeText: Qt.formatDateTime(ChronoService.zoned(clock.date), format)
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
-    Accessible.name: timeText + (open ? ", close media panel" : ", open media panel")
+    Accessible.name: timeText + (TimeService.pillText ? ", " + TimeService.pillText : "") + (open ? ", close calendar and timers" : ", open calendar and timers")
     Accessible.onPressAction: toggleDrawer()
     Keys.onSpacePressed: toggleDrawer()
     Keys.onReturnPressed: toggleDrawer()
-    function toggleDrawer() {
-        if (!bar || Ui.editMode) return
-        if (bar.drawerOpener !== undefined) bar.drawerOpener = root   // the drawer grows out of this island
-        bar.drawerOpen = !bar.drawerOpen
-    }
-    Component.onCompleted: Qt.callLater(() => { if (typeof root.toggleDrawer === "function" && root.bar && root.bar.drawerOpener !== undefined && !root.bar.drawerOpener) root.bar.drawerOpener = root })
+    function toggleDrawer() { popupHost.toggle() }
+    IslandPopupHost { id: popupHost; module: root; popup: Qt.resolvedUrl("../island/TimePopup.qml") }
+    Component.onCompleted: Qt.callLater(() => { if (root.bar && root.bar.drawerOpener !== undefined && !root.bar.drawerOpener) root.bar.drawerOpener = root })   // IPC drawer() still grows out of the clock
 
     SystemClock { id: clock; precision: root.format.indexOf("s") >= 0 ? SystemClock.Seconds : SystemClock.Minutes }
     BarWell {
@@ -47,6 +46,13 @@ Module {
                 text: root.timeText
                 strong: true
                 pixelSize: Theme.sizeLg
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            BarLabel {
+                visible: TimeService.pillText !== "" && root.density !== "icon"
+                text: TimeService.pillText
+                baseColor: Theme.nominal
+                font.pixelSize: Theme.sizeSm
                 anchors.verticalCenter: parent.verticalCenter
             }
             Item {

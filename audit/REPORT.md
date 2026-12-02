@@ -131,3 +131,16 @@ After three fresh audit-instance starts, all three returned top height 30, float
 Waves 1–5 were applied after this audit and merged in `2db7aef` (main, pushed at `5ecb622`).
 
 No application changes were made during this audit.
+
+## Audit sweep update (2026-12-02, CHAM-AUDIT-SWEEP)
+
+Automated verification in [tools/audit-sweep-verify.mjs](../tools/audit-sweep-verify.mjs) (`17/17` pass) and [tools/overflow-route-check.mjs](../tools/overflow-route-check.mjs) (`2/2` pass; full details in [chameleon-audit-sweep-report.md](../docs/reviews/chameleon-audit-sweep-report.md)) closed the remaining **Palettes/Contrast**, **Hardware Faults**, **`LazyLoader`/RSS**, **Accessibility/Hit-Target/`+N` Overflow**, **Multi-Monitor `screenProfiles`**, **Performance Timing**, **V-12 Tabs Morph**, and **Lock R10** gaps:
+
+- **Palettes, `contrastFloor` & bright-wallpaper screening (`chameleon-4ss` item 3):** `Theme.qml` + `Contrast.js` runtime verification passes `>= 4.5:1` across `base`, `surface`, and `elevated` (defaults: `muted = 4.69:1`, `textSecondary = 6.44:1`, `text = 13.18:1`; adversarial dark-on-dark `#282A30` on `#25282E` floored identically; `Theme.warning` stays exempt amber). Blended preset checks over `#111214`, `#F5F2EB`, and `#888C92` clear `>= 8.79:1` (`glass-pills`) and `13.87:1 – 16.08:1` on opaque/gradient presets.
+- **Hardware & fault coverage:** Host probe (`nmcli radio = enabled`, `bluetoothctl Powered: no`, `wpctl = 0.00`) plus isolated failing `nmcli`/`bluetoothctl` mocks confirmed error propagation into `NetworkService.lastError` without blocking UI.
+- **`LazyLoader` gating, performance & RSS (`chameleon-4ss` item 2):** [shell.qml](../shell.qml) (`194/200` lines) `LazyLoader`-gates `WindowFocusOverlay` and `ScreenBezelLayer`; offscreen toggle test verified `active=false`/`item=null` when off and `hyprctl layers` confirmed `chameleon-bezel` unmounted while disabled. Post-restart live `/proc` (`pid 3364576`) measured `VmRSS = 462 MB`, **`Anon = 332 MB`** (`-99 MB` anonymous RAM vs the Nov 29 `431 MB` baseline), `51` threads, `2` children (`nmcli monitor` + active `cava`); 40-frame offscreen timing measured `p50=16ms`, `p95=17ms`, `max=17ms`.
+- **Accessibility, `+N` overflow & `screenProfiles` (`chameleon-4ss` 4–5, `chameleon-g6x`):** All interactive modules expose `Accessible.*`; `ParametricSlider` (`24px` height) and `TrayModule` (`24×24px`) meet 24px targets (`DESIGN.md` documents the compact bar exemption); `OverflowBadge.qml` routes `+N` to a scrollable `Flickable` view with focus return; `BarGeometry.effectiveProfile` handles narrow displays (`<= 1366px`), explicit `screenProfiles`, and fractional scales (`1.25x–1.75x`). Remaining physical-hardware limits (multi-head hotplug, live Orca speech, PAM session-lock transition) are recorded in [chameleon-audit-sweep-report.md](../docs/reviews/chameleon-audit-sweep-report.md).
+
+## 2026-12-02 verification
+
+The [frame, notch, and state follow-up](2026-12-02-frame-notch-state.md) records resting fused maximize clearance, mixed-scale output coverage, the nine paired frame modes, settings and preset round trips, and isolated IPC side-effect checks. It also links the remaining keyboard, overflow, and missing-preset IPC findings.

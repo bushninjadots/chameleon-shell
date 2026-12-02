@@ -1,6 +1,8 @@
 # Island popups, Time popup and the media player — design
 
-Status: agreed with the user on 2026-12-01 (build in a fresh session). Builds on the island morph
+Status: agreed with the user on 2026-12-01; built 2026-12-01 (modules/island/*, services/TimeService.qml, bar module
+`player`). The media drawer (TacticalIsland) is no longer opened by the clock or the visualiser; only the IPC
+`drawer()` call still reaches it — retire it together with that call. Builds on the island morph
 (Module.hostInfo + herdr/HerdrGeom.paths: popup and island are one outline).
 
 ## Intent

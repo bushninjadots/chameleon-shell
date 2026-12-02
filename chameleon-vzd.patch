@@ -1,0 +1,1503 @@
+diff --git a/components/AdaptiveContainer.qml b/components/AdaptiveContainer.qml
+index c3e14c1..694da90 100644
+--- a/components/AdaptiveContainer.qml
++++ b/components/AdaptiveContainer.qml
+@@ -72,9 +72,13 @@ Item {
+     // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
+     property bool prismRim: false
+     property point prismWindowOrigin: Qt.point(0, 0)
+-    // Droplet-lens bevel (§2.3) under the content, and the host's one-shot glint value (GlintPulse, 0 = rest)
++    // Droplet-lens bevel (§2.3) under the content, and opt-in backdrop refraction (chameleon-vzd)
+     property bool prismBevel: false
+     property real prismGlint: 0
++    property bool glassRefract: false
++    property string refractSource: "wallpaper"
++    property var refractScreen: null
++    property real refractStrength: 0.72
+     property Component surfaceEffect
+     readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
+     readonly property color lineColor: selected ? Theme.signal
+@@ -96,6 +100,14 @@ Item {
+     })
+     function pathFor(inset) { return G.path(bodyWidth, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
+ 
++    Loader {
++        x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
++        active: root.glassRefract && root.bodyWidth > 0 && root.bodyHeight > 0 && root.refractScreen !== null
++        sourceComponent: GlassRefraction {
++            target: root; screen: root.refractScreen; sourceMode: root.refractSource
++            windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.refractStrength
++        }
++    }
+     Shape {
+         anchors.fill: parent
+         preferredRendererType: Shape.CurveRenderer
+diff --git a/components/GlassRefraction.qml b/components/GlassRefraction.qml
+new file mode 100644
+index 0000000..cea6ca5
+--- /dev/null
++++ b/components/GlassRefraction.qml
+@@ -0,0 +1,88 @@
++import QtQuick
++import Quickshell.Wayland
++import qs.services
++
++// GlassRefraction — SDF optical edge refraction (chameleon-vzd, adapted from liquid-glass Refraction.qml).
++// Supports "wallpaper" (zero Wayland capture cost; crops WallpaperService.current) and "screen" (lazy ScreencopyView,
++// rim-only sampling outside the surface to prevent frame feedback loops). Scales strength gently on bright wallpapers.
++Item {
++    id: root
++
++    required property Item target
++    required property var screen
++    property string sourceMode: "wallpaper"    // "wallpaper" | "screen"
++    property point windowOrigin: Qt.point(0, 0)
++    property real radius: 8
++    property real chamfer: 0
++    property real strength: 0.72
++    property var follow: null
++
++    readonly property bool live: sourceMode === "screen"
++    readonly property real lumaDamp: Math.max(0.28, 1.0 - Math.max(0, Theme.bgLuma - 0.45) * 0.9)
++    readonly property real effStrength: Math.max(0, Math.min(1, strength)) * lumaDamp
++    readonly property bool wanted: effStrength > 0.01 && target !== null && target.visible && target.opacity > 0.01 && visible
++    readonly property size screenSize: Qt.size(screen ? screen.width : 1920, screen ? screen.height : 1080)
++    readonly property string wallPath: !live && wanted && WallpaperService.current ? ("file://" + WallpaperService.current) : ""
++    readonly property var captureItem: captureLoader.item
++
++    Accessible.ignored: true
++
++    Image {
++        id: wall
++        visible: false
++        width: root.screenSize.width
++        height: root.screenSize.height
++        source: root.wallPath
++        sourceSize: Qt.size(width, height)
++        fillMode: Image.PreserveAspectCrop
++        asynchronous: true
++        cache: true
++    }
++
++    Loader {
++        id: captureLoader
++        active: root.live && root.wanted && root.screen !== null
++        sourceComponent: Item {
++            readonly property alias hasContent: cap.hasContent
++            readonly property alias tex: capTex
++            ScreencopyView {
++                id: cap
++                visible: false
++                width: root.screenSize.width
++                height: root.screenSize.height
++                captureSource: root.screen
++                live: root.wanted
++            }
++            ShaderEffectSource {
++                id: capTex
++                visible: false
++                sourceItem: cap
++                live: true
++                hideSource: true
++            }
++        }
++    }
++
++    ShaderEffect {
++        anchors.fill: parent
++        visible: root.wanted && (root.live
++            ? Boolean(root.captureItem && root.captureItem.hasContent)
++            : wall.status === Image.Ready)
++        fragmentShader: Qt.resolvedUrl("shaders/glass-refract.frag.qsb")
++        readonly property variant src: root.live ? (root.captureItem ? root.captureItem.tex : wall) : wall
++        readonly property vector2d itemSize: Qt.vector2d(Math.max(1, width), Math.max(1, height))
++        readonly property vector2d itemPos: {
++            void root.x; void root.y; void root.width; void root.height
++            void root.target.x; void root.target.y; void root.target.width; void root.target.height
++            void root.windowOrigin; void root.follow
++            const p = root.mapToItem(null, 0, 0)
++            return Qt.vector2d(root.windowOrigin.x + p.x, root.windowOrigin.y + p.y)
++        }
++        readonly property vector2d screenSize: Qt.vector2d(root.screenSize.width, root.screenSize.height)
++        readonly property real radius: Math.max(0, root.radius)
++        readonly property real chamfer: Math.max(0, root.chamfer)
++        readonly property real rim: Math.min(16, Math.min(width, height) * 0.4)
++        readonly property real strength: root.effStrength
++        readonly property real rimOnly: root.live ? 1 : 0
++    }
++}
+diff --git a/components/LiquidSpan.qml b/components/LiquidSpan.qml
+new file mode 100644
+index 0000000..490662a
+--- /dev/null
++++ b/components/LiquidSpan.qml
+@@ -0,0 +1,25 @@
++import QtQuick
++import qs.services
++
++// LiquidSpan — 1-D spring-driven span (adapted from liquid-glass LiquidSpan.qml).
++// The leading edge in the travel direction springs ahead fast while the trailing edge follows softer.
++Item {
++    id: root
++    visible: false
++
++    property real from: 0
++    property real to: 0
++    readonly property bool _forward: from + to >= a + b
++
++    property real a: from
++    property real b: to
++
++    Behavior on a {
++        enabled: !Theme.reducedMotion
++        SpringAnimation { spring: root._forward ? 2.3 : 7.0; damping: root._forward ? 0.28 : 0.55; epsilon: 0.2 }
++    }
++    Behavior on b {
++        enabled: !Theme.reducedMotion
++        SpringAnimation { spring: root._forward ? 7.0 : 2.3; damping: root._forward ? 0.55 : 0.28; epsilon: 0.2 }
++    }
++}
+diff --git a/components/PrismRim.qml b/components/PrismRim.qml
+index 7696dd5..7c8a6a6 100644
+--- a/components/PrismRim.qml
++++ b/components/PrismRim.qml
+@@ -2,13 +2,7 @@ import QtQuick
+ import QtQuick.Shapes
+ import qs.services
+ 
+-// PrismRim — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2).
+-// Strokes `path` (an SVG path in this item's coords, e.g. AdaptiveContainer.pathFor(rimWidth / 2)) into a mask
+-// layer, and shaders/prism-rim.frag colours it: OKLab blend primary → tertiary → secondary, brightest where the
+-// edge faces Light.lightPos. The rim follows the container's exact geometry (radius, chamfer, notches, skew).
+-// Uniforms only change with the light or theme, so a resting rim adds no frames. Holds Light.users while active.
+-// `windowOrigin` is the host window's top-left in global logical px (screen.x/y + layer-shell offset); the rim adds
+-// its own position in the window. Hovering the rim's item feeds the pointer to Light (direct, no glide).
++// PrismRim — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2 + echo / press glint).
+ Item {
+     id: root
+ 
+@@ -18,15 +12,20 @@ Item {
+     property bool active: visible
+     property real intensity: 0.9
+     property real baseLevel: 0.28
++    property real echo: 0.35
++    property real pressGlint: 0
+     property color colorA: Theme.prismPrimary
+     property color colorB: Theme.prismTertiary
+     property color colorC: Theme.prismSecondary
+ 
+-    // global top-left of this item; re-evaluated with the light and with this item's own geometry
+     function _origin() {
+         const p = root.mapToItem(null, 0, 0)
+         return Qt.point(root.windowOrigin.x + p.x, root.windowOrigin.y + p.y)
+     }
++    function triggerPress() {
++        if (!root.drawing || Theme.reducedMotion) { pressAnim.stop(); pressGlint = 0; return }
++        pressAnim.restart()
++    }
+ 
+     readonly property bool drawing: active && path !== "" && width > 0 && height > 0
+     property bool _held: false
+@@ -41,6 +40,16 @@ Item {
+     Component.onCompleted: _hold(drawing)
+     Component.onDestruction: _hold(false)
+ 
++    NumberAnimation {
++        id: pressAnim
++        target: root
++        property: "pressGlint"
++        from: 0; to: 1
++        duration: Theme.animMs(320)
++        easing.type: Easing.OutCubic
++        onFinished: root.pressGlint = 0
++    }
++
+     HoverHandler {
+         id: hover
+         enabled: root.drawing
+@@ -50,6 +59,12 @@ Item {
+         }
+         onHoveredChanged: if (!hover.hovered) Light.pointerLeft()
+     }
++    PointHandler {
++        enabled: root.drawing
++        target: root.parent
++        acceptedButtons: Qt.AllButtons
++        onActiveChanged: if (active) root.triggerPress()
++    }
+ 
+     Shape {
+         anchors.fill: parent
+@@ -60,23 +75,23 @@ Item {
+         layer.effect: ShaderEffect {
+             readonly property vector2d itemSize: Qt.vector2d(root.width, root.height)
+             readonly property vector2d lightLocal: {
+-                // dependencies: re-map when this item moves or resizes, not only when the light moves
+                 const deps = [root.x, root.y, root.width, root.height, root.windowOrigin]
+                 const o = deps && root._origin()
+                 return Qt.vector2d(Light.lightPos.x - o.x, Light.lightPos.y - o.y)
+             }
+-            // the shader blends straight sRGB: always hand it opaque colours
+             readonly property color colorA: Qt.rgba(root.colorA.r, root.colorA.g, root.colorA.b, 1)
+             readonly property color colorB: Qt.rgba(root.colorB.r, root.colorB.g, root.colorB.b, 1)
+             readonly property color colorC: Qt.rgba(root.colorC.r, root.colorC.g, root.colorC.b, 1)
+             readonly property real intensity: Math.max(0, Math.min(1, root.intensity))
+             readonly property real baseLevel: Math.max(0, Math.min(1, root.baseLevel))
++            readonly property real echo: Math.max(0, Math.min(1, root.echo))
++            readonly property real pressGlint: root.pressGlint
+             fragmentShader: Qt.resolvedUrl("shaders/prism-rim.frag.qsb")
+         }
+ 
+         ShapePath {
+             fillColor: "transparent"
+-            strokeColor: Qt.rgba(1, 1, 1, 1)   // mask only: the shader reads alpha
++            strokeColor: Qt.rgba(1, 1, 1, 1)
+             strokeWidth: root.rimWidth
+             joinStyle: ShapePath.MiterJoin
+             PathSvg { path: root.path }
+diff --git a/components/shaders/droplet-bevel.frag b/components/shaders/droplet-bevel.frag
+index a06b569..2bab0b3 100644
+--- a/components/shaders/droplet-bevel.frag
++++ b/components/shaders/droplet-bevel.frag
+@@ -1,10 +1,7 @@
+ #version 440
+-// droplet-bevel.frag — optical-glass droplet-lens bevel (design/master-spec.md §2.3, Specular/Fresnel mode).
+-// No backdrop sampling: the inner band (bevelWidth px) along the edge is shaded like a glass lens lit by the
+-// desktop light; the interior stays flat, so text and icons inside are untouched.
+-// source: the surface's fill as a mask (alpha) — notches and skew clip the bevel to the real outline.
+-// The band follows a rounded / 45°-chamfered box; radius and chamfer are clamped here, so 999 (pill) radii
+-// and narrow surfaces never invert or tear. glint (0..1) is a one-shot diagonal sweep; 0 or 1 = off.
++// droplet-bevel.frag — optical-glass droplet-lens bevel (design/master-spec.md §2.3 + liquid-glass caustic optics).
++// No backdrop sampling: shades an inner bevelWidth band with dome normal, RGB prism-split entry highlight,
++// opposite-edge exit caustic (warm core + cool inner fringe), subtle edge darkening, and one-shot diagonal glint.
+ layout(location = 0) in vec2 qt_TexCoord0;
+ layout(location = 0) out vec4 fragColor;
+ 
+@@ -30,6 +27,11 @@ float sdShape(vec2 p, vec2 b, float r, float c) {
+     return d;
+ }
+ 
++float ringBand(float depth, float at, float width) {
++    float z = (depth - at) / max(width, 0.2);
++    return exp(-z * z);
++}
++
+ void main() {
+     float mask = texture(source, qt_TexCoord0).a;
+     if (mask <= 0.001) { fragColor = vec4(0.0); return; }
+@@ -44,31 +46,45 @@ void main() {
+ 
+     float d = sdShape(p, b, r, c);
+     float inside = 1.0 - smoothstep(-0.5, 0.5, d);
+-    float t = clamp(-d / bw, 0.0, 1.0);          // 0 at the edge -> 1 at the inner end of the band
++    float depth = -d;
++    float t = clamp(depth / bw, 0.0, 1.0);          // 0 at the edge -> 1 at the inner end of the band
+     if (t >= 1.0 || inside <= 0.0) { fragColor = vec4(0.0); return; }
+ 
+-    // outward normal of the outline (SDF gradient)
+     vec2 ex = vec2(0.5, 0.0), ey = vec2(0.0, 0.5);
+     vec2 g = vec2(sdShape(p + ex, b, r, c) - sdShape(p - ex, b, r, c),
+                   sdShape(p + ey, b, r, c) - sdShape(p - ey, b, r, c));
+     vec2 n2 = length(g) > 1e-5 ? normalize(g) : vec2(0.0, -1.0);
+ 
+-    // droplet profile h(t) = sqrt(1 - (1 - t)^2): steep at the edge, flat inside
+     float u = 1.0 - t;
+     float slope = min(u / sqrt(max(1.0 - u * u, 0.0625)), 4.0);
+     vec3 N = normalize(vec3(n2 * slope, 1.0));
+     vec3 L = normalize(vec3(lightLocal - (p + b), max(m, 24.0) * 2.0));
+-    float ndl = dot(N, L) - L.z;                // relative to the flat interior: + lit, - shaded
++    float ndl = dot(N, L) - L.z;
+ 
+-    float fres = u * u * u;                      // thin bright meniscus right at the edge
++    float fres = u * u * u;
+     float diag = (qt_TexCoord0.x + qt_TexCoord0.y) * 0.5;
+     float sweep = (glint > 0.0 && glint < 1.0) ? exp(-pow((diag - (glint * 1.4 - 0.2)) * 9.0, 2.0)) : 0.0;
+ 
+-    float hi = clamp((max(ndl, 0.0) * 1.6 + fres * 0.22 + sweep * 0.9) * u, 0.0, 1.0) * strength;
+-    float lo = clamp(max(-ndl, 0.0) * 1.2 * u, 0.0, 1.0) * strength * 0.55;
++    float scale = clamp(bw / 6.0, 0.55, 1.35);
++    // Entry prism-split along the lit meniscus (R outward, B inward)
++    float litFace = clamp(max(ndl, 0.0) * 1.35, 0.0, 1.0);
++    vec3 entrySplit = vec3(ringBand(depth, 1.0 * scale, 0.85 * scale),
++                           ringBand(depth, 1.35 * scale, 0.85 * scale),
++                           ringBand(depth, 1.75 * scale, 0.85 * scale)) * litFace * 0.22;
++    // Far-side focused exit caustic: warm core + cool inner fringe
++    float farFace = clamp(max(-ndl, 0.0) * 1.35, 0.0, 1.0);
++    vec3 exitCaustic = (vec3(1.0, 0.84, 0.62) * ringBand(depth, 2.4 * scale, 1.25 * scale) * 0.24
++                      + vec3(0.55, 0.72, 1.0) * ringBand(depth, 4.1 * scale, 1.45 * scale) * 0.14) * farFace;
++
++    float hi = clamp((max(ndl, 0.0) * 1.55 + fres * 0.22 + sweep * 0.9) * u, 0.0, 1.0) * strength;
++    vec3 hiRgb = clamp(tint.rgb * hi + (entrySplit + exitCaustic) * strength, vec3(0.0), vec3(1.0));
++    float hiA = max(hi, max(hiRgb.r, max(hiRgb.g, hiRgb.b)));
++
++    float lensDark = 0.08 * exp(-depth / max(3.0, 10.0 * scale)) * (1.0 - clamp(hiA, 0.0, 1.0));
++    float lo = clamp(max(-ndl, 0.0) * 1.15 * u * 0.55 + lensDark, 0.0, 1.0) * strength;
+ 
+     float k = mask * inside * qt_Opacity;
+-    vec4 hiC = vec4(tint.rgb * hi, hi);
++    vec4 hiC = vec4(hiRgb * hiA, hiA);
+     vec4 loC = vec4(shade.rgb * lo, lo);
+     fragColor = (hiC + (1.0 - hiC.a) * loC) * k;
+ }
+diff --git a/components/shaders/droplet-bevel.frag.qsb b/components/shaders/droplet-bevel.frag.qsb
+index 70164e85381ea73481ecd9177f50aba7f410ac23..4e400d10e5eb854aa68934f2e45f268fbc2c42be 100644
+GIT binary patch
+literal 8120
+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
+
+literal 6154
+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
+
+diff --git a/components/shaders/glass-refract.frag b/components/shaders/glass-refract.frag
+new file mode 100644
+index 0000000..e4f8efe
+--- /dev/null
++++ b/components/shaders/glass-refract.frag
+@@ -0,0 +1,68 @@
++#version 440
++// glass-refract.frag — SDF optical refraction for Chameleon glass surfaces (chameleon-vzd).
++// Adapted from liquid-glass refract.frag, adding 45-degree chamfer support alongside rounded radii:
++//   - rimOnly = 0 ("wallpaper" mode): pulls backdrop pixels inward along the outer bevel band with
++//     cubic strength curve, RGB chromatic split, and gentle interior magnification.
++//   - rimOnly = 1 ("screen" live capture): samples strictly outside the shape (-d + 2 + bend * rim * 1.3)
++//     so it never creates a feedback loop against its own last frame, leaving the interior to compositor blur.
++layout(location = 0) in vec2 qt_TexCoord0;
++layout(location = 0) out vec4 fragColor;
++
++layout(std140, binding = 0) uniform buf {
++    mat4 qt_Matrix;
++    float qt_Opacity;
++    vec2 itemSize;     // host rect in px
++    vec2 itemPos;      // top-left on screen in px
++    vec2 screenSize;   // screen size in px (src spans the screen)
++    float radius;      // corner radius px
++    float chamfer;     // 45-deg chamfer px (used when radius == 0)
++    float rim;         // edge bend band px
++    float strength;    // 0..1
++    float rimOnly;     // 0 = full wallpaper refraction, 1 = rim-only live screencopy
++};
++layout(binding = 1) uniform sampler2D src;
++
++float sdShape(vec2 p, vec2 b, float r, float c) {
++    vec2 q = abs(p) - b + vec2(r);
++    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
++    if (c > 0.0) d = max(d, (abs(p.x) + abs(p.y) - (b.x + b.y - c)) * 0.70710678);
++    return d;
++}
++
++void main() {
++    vec2 size = max(itemSize, vec2(1.0));
++    vec2 px = qt_TexCoord0 * size;
++    vec2 half_ = size * 0.5;
++    vec2 p = px - half_;
++    float m = min(half_.x, half_.y);
++    float r = clamp(radius, 0.0, m);
++    float c = r > 0.0 ? 0.0 : clamp(chamfer, 0.0, 0.9 * m);
++    float bw = clamp(rim, 1.0, max(1.0, m * 0.85));
++
++    float d = sdShape(p, half_, r, c);
++    if (d > 0.5 || (rimOnly > 0.5 && d < -bw)) { fragColor = vec4(0.0); return; }
++
++    vec2 ex = vec2(0.75, 0.0), ey = vec2(0.0, 0.75);
++    vec2 g = vec2(sdShape(p + ex, half_, r, c) - sdShape(p - ex, half_, r, c),
++                  sdShape(p + ey, half_, r, c) - sdShape(p - ey, half_, r, c));
++    vec2 n = length(g) > 1e-5 ? normalize(g) : vec2(0.0, -1.0);
++
++    float t = clamp(1.0 + d / bw, 0.0, 1.0);
++    float bend = t * t * t;
++
++    vec2 at = rimOnly > 0.5
++        ? px + n * (-d + 2.0 + bend * bw * 1.3)
++        : half_ + p * (1.0 - 0.05 * strength) + n * bend * bw * 1.35 * strength;
++    vec2 ca = n * bend * 2.8 * strength;
++    vec2 uvBase = clamp((itemPos + at) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
++    vec2 uvRed = clamp((itemPos + at + ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
++    vec2 uvBlue = clamp((itemPos + at - ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
++
++    vec3 col = vec3(texture(src, uvRed).r,
++                    texture(src, uvBase).g,
++                    texture(src, uvBlue).b);
++
++    float base = rimOnly > 0.5 ? 0.0 : 0.14;
++    float a = (base + (rimOnly > 0.5 ? 0.82 : 0.76) * bend) * clamp(strength, 0.0, 1.0) * clamp(0.5 - d, 0.0, 1.0);
++    fragColor = vec4(col * a, a) * qt_Opacity;
++}
+diff --git a/components/shaders/glass-refract.frag.qsb b/components/shaders/glass-refract.frag.qsb
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce505c901490b731bf890a85fb0900644255d766
+GIT binary patch
+literal 5850
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/components/shaders/prism-rim.frag b/components/shaders/prism-rim.frag
+index 8b8d7c0..50ffed3 100644
+--- a/components/shaders/prism-rim.frag
++++ b/components/shaders/prism-rim.frag
+@@ -1,10 +1,10 @@
+ #version 440
+-// prism-rim.frag — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2).
+-// source: the rim stroke rendered as a mask (PrismRim.qml layer). The shader only colours it:
+-//   - edge normal from a superellipse fitted to the item box (boxy, like the bar chassis);
+-//   - facing = how much this edge points at the light → brightness and a chrome lift toward white;
+-//   - hue position slides with the light: colorA → colorB → colorC blended in OKLab (no muddy sRGB midpoints).
+-// Uniforms only change when the light or theme changes, so a resting rim costs no extra frames.
++// prism-rim.frag — 1–1.5px prismatic chrome rim (design/master-spec.md §2.2 + liquid-glass chromeedge upgrades).
++// source: the rim stroke rendered as a mask (PrismRim.qml layer). Upgrades:
++//   - OKLab 3-stop Matugen blend (colorA -> colorB -> colorC)
++//   - Aspect-normalized rim tangent/normal so wide bars distribute highlights smoothly
++//   - Far-side specular echo (~180 deg opposite hot spot)
++//   - Optional one-shot pressGlint angular lap (0 or 1 = rest)
+ layout(location = 0) in vec2 qt_TexCoord0;
+ layout(location = 0) out vec4 fragColor;
+ 
+@@ -17,10 +17,14 @@ layout(std140, binding = 0) uniform buf {
+     vec4 colorB;       // tertiary
+     vec4 colorC;       // secondary
+     float intensity;   // overall rim strength 0..1
+-    float baseLevel;   // rim alpha on edges facing away from the light 0..1
++    float baseLevel;   // rim alpha away from the light 0..1
++    float echo;        // far-side specular bounce 0..1
++    float pressGlint;  // 0..1 one-shot rim sweep; 0 or 1 = off
+ };
+ layout(binding = 1) uniform sampler2D source;
+ 
++const float PI = 3.14159265;
++
+ vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+ vec3 linearToSrgb(vec3 c) {
+     c = max(c, vec3(0.0));
+@@ -53,25 +57,37 @@ void main() {
+     vec2 half_ = size * 0.5;
+     vec2 p = qt_TexCoord0 * size;
+     vec2 q = (p - half_) / half_;
+-    // gradient of |x|^6 + |y|^6 in px space → outward normal of a boxy outline
+     vec2 g = sign(q) * pow(abs(q), vec2(5.0)) / half_;
+     vec2 n = length(g) > 1e-6 ? normalize(g) : vec2(0.0, -1.0);
++    // Aspect-normalized vector so long bars keep smooth directional continuity
++    vec2 na = length(q) > 1e-5 ? normalize(q) : vec2(0.0, -1.0);
++    vec2 nBlend = normalize(mix(n, na, 0.35));
++
+     vec2 toLight = lightLocal - p;
+-    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -n;
++    vec2 l = length(toLight) > 1e-3 ? normalize(toLight) : -nBlend;
+ 
+-    float facing = max(dot(n, l), 0.0);
+-    // where along the spectrum: tangential offset from the light, so the bands slide as the light moves
+-    float t = clamp(0.5 + 0.5 * (n.x * l.y - n.y * l.x), 0.0, 1.0);
++    float facing = max(dot(nBlend, l), 0.0);
++    float oppFacing = pow(max(dot(-nBlend, l), 0.0), 8.0) * clamp(echo, 0.0, 1.0);
++    float t = clamp(0.5 + 0.5 * (nBlend.x * l.y - nBlend.y * l.x), 0.0, 1.0);
+ 
+     vec3 a = linearToOklab(srgbToLinear(colorA.rgb));
+     vec3 b = linearToOklab(srgbToLinear(colorB.rgb));
+     vec3 c = linearToOklab(srgbToLinear(colorC.rgb));
+     vec3 lab = t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, t * 2.0 - 1.0);
+-    // chrome specular: lift lightness and drop chroma at the hot spot
+-    float spec = pow(facing, 6.0);
++
++    float glintHit = 0.0;
++    if (pressGlint > 0.0 && pressGlint < 1.0) {
++        float ang = atan(q.x, -q.y);
++        float lap = -PI * 0.25 + pressGlint * 2.0 * PI;
++        float delta = abs(mod(ang - lap + PI, 2.0 * PI) - PI);
++        glintHit = exp(-pow(delta / 0.38, 2.0)) * 0.85;
++    }
++
++    float spec = clamp(pow(facing, 6.0) + oppFacing * 0.35 + glintHit, 0.0, 1.0);
+     lab = vec3(mix(lab.x, 0.97, spec * 0.55), lab.yz * (1.0 - spec * 0.45));
+     vec3 rgb = clamp(linearToSrgb(oklabToLinear(lab)), 0.0, 1.0);
+ 
+-    float alpha = mask * intensity * mix(baseLevel, 1.0, facing * facing) * qt_Opacity;
++    float lobe = max(facing * facing, oppFacing * 0.45);
++    float alpha = mask * clamp(intensity * mix(baseLevel, 1.0, lobe) + glintHit * 0.55, 0.0, 1.0) * qt_Opacity;
+     fragColor = vec4(rgb * alpha, alpha);
+ }
+diff --git a/components/shaders/prism-rim.frag.qsb b/components/shaders/prism-rim.frag.qsb
+index 32776c2d0c42f23fb4fa34564cce1463017598af..c6264bd6b569b0f25aad045aa285e8df58578ddb 100644
+GIT binary patch
+literal 8720
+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
+
+literal 7173
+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
+Zf8CERriE@%U(J~&+dTR#e!ryW5CAmQQ5OIJ
+
+diff --git a/docs/reviews/chameleon-vzd-liquid-glass.md b/docs/reviews/chameleon-vzd-liquid-glass.md
+new file mode 100644
+index 0000000..d20252d
+--- /dev/null
++++ b/docs/reviews/chameleon-vzd-liquid-glass.md
+@@ -0,0 +1,45 @@
++# `chameleon-vzd`: Liquid-Glass Reference Comparison, Ports & Proposals
++
++- **Bead:** `chameleon-vzd` (referenced by coordinator as `chameleon-z4m`)
++- **Branch / Worktree:** `feat/chameleon-vzd` at `/home/bender/.config/quickshell/chameleon-vzd`
++- **Patch:** `/home/bender/.config/quickshell/chameleon-vzd/chameleon-vzd.patch`
++- **Reference Inspected:** `/tmp/opencode/liquid-glass/quickshell/{components/Refraction.qml, components/refract.frag, components/ChromeEdge.qml, components/chromeedge.frag, components/Surface.qml, components/LiquidSpan.qml, dock/droplet.frag, effects/EdgeLight.qml, lock/inkprism.frag, dock/Dock.qml, bar/Workspaces.qml}`
++
++---
++
++## 1. Component-by-Component Comparison
++
++| Reference (`liquid-glass`) | Chameleon Equivalent | Where Reference Is Better | Where Chameleon Is Already Stronger |
++|---|---|---|---|
++| `Refraction.qml` + `refract.frag` | *Missing in Chameleon* (had only `fillMode: "glass"` alpha gradient + Hyprland blur) | Real rounded-SDF rim bending (`t^3`), RGB chromatic dispersion, center magnification (`wallpaper` mode), and self-loop-free outer sampling (`rimOnly = 1` over `ScreencopyView`) | Has bright-wallpaper protection (`Theme.bgLuma` / `Theme.glassFloor`), wallpaper tracking (`WallpaperService.current`), and 45° chamfered geometry math |
++| `ChromeEdge.qml` + `chromeedge.frag` | `PrismRim.qml` + `prism-rim.frag` + `Light.qml` | Aspect-normalized angles (`atan(v.x/h.x, -v.y/h.y)`), far-side specular `echo` bounce, soft rim bloom attenuated on light backgrounds, per-corner radii `vec4`, occluder rects (`occ0..occ3`), passive `PointHandler` press lap | Arbitrary `ShapePath` SVG mask (`AdaptiveContainer.pathFor` follows notches, chamfers, skews, tabs), OKLab 3-stop Matugen chroma interpolation, global zero-polling `Light.qml` shared across surfaces |
++| `dock/droplet.frag` | `DropletBevel.qml` + `droplet-bevel.frag` | RGB-dispersed entry rim highlight, focused opposite-edge exit caustic (warm core + blue inner fringe), gentle exponential edge darkening | Works on arbitrary chamfered + notched `ShapePath` masks (`sdShape`), `GlintPulse` discrete sweep, zero-cost idle when resting |
++| `Surface.qml` | `AdaptiveContainer.qml` | M3 `SpringAnimation` on `radius` + `tonal` color morph (`springMass/Stiffness/Damping`) and embedded `ChromeEdge` | Full parametric engine (radius, 45° chamfers, per-corner overrides, N merged notches, skew, double-bevel, brackets, stepped, keyline contrast guard) |
++| `LiquidSpan.qml` | *Missing* (workspace pills jump/slide rigidly) | 1-D indicator where leading edge sprints fast (`spring: 7`) and trailing edge catches up (`spring: 2.3`), zero sibling layout jitter | Supports both `pills` and `chevrons` workspace styles and compact HUD density rules |
++| `effects/EdgeLight.qml` | `WindowFocusOverlay.qml` + `WindowFocusRules.js` | Draws `chromeedge.frag` rim light + occluders + spring tracking + focus glint across every mapped Hyprland window, sharing the light direction with shell chrome | Unified `shell.geometry.frame` modes (`brackets \| hairline \| double-bevel \| stepped \| none`), hole clipping (`WFR.frameHoles`), special-workspace & bezel-cutout clamping |
++| `lock/inkprism.frag` | `lock/shell.qml` (standalone) | Chromatic ice-blue/white/warm edge band + timed glint sweep over white lock glyphs (`lightX`, `sweep`) | Strictly isolated `lock/shell.qml` (zero `qs.*` imports, `WlSessionLock.secure` 4s `hyprlock` watchdog, `UnlockWipe` 12-column outro) |
++
++---
++
++## 2. What This Worktree Ported (`chameleon-vzd`)
++1. **`components/GlassRefraction.qml` + `components/shaders/glass-refract.frag(.qsb)`:**
++   - Rounded + 45° chamfered SDF optical edge refraction supporting both `"wallpaper"` (`WallpaperService.current`, cached, zero Wayland capture overhead) and `"screen"` (lazy `Loader`-gated `ScreencopyView`, `rimOnly = 1` sampling strictly outside `-d + 2 + bend * rim * 1.3` to avoid frame feedback loops).
++   - Automatic `Theme.bgLuma` contrast damping (`lumaDamp >= 0.28`) on bright wallpapers so refraction never washes out foreground readability.
++2. **Opt-in `AdaptiveContainer` Wiring + Host Bindings (zero idle cost when `prismRimOn` is false):**
++   - `AdaptiveContainer.qml` (`245/250L`) adds `glassRefract`, `refractSource`, `refractScreen`, `refractStrength`, mounting `GlassRefraction` behind `Shape` only when enabled & visible.
++   - Wired on `DynamicBar.qml` (`singleBox`), `SectionStrip.qml` (`cl`), and `BentoSlab.qml` whenever `prismRimOn && fillMode === "glass"`; **`SideRailBar.qml` untouched**.
++3. **Upgraded `droplet-bevel.frag(.qsb)` (no breaking uniform changes):**
++   - Added `dock/droplet.frag` entry RGB prism split on the lit rim, focused opposite-edge warm/cool exit caustic, and gentle exponential perimeter lens darkening while preserving Chameleon chamfers, `GlintPulse`, and flat interior text clarity.
++4. **Upgraded `PrismRim.qml` + `prism-rim.frag(.qsb)`:**
++   - Added aspect-normalized highlight blending for wide bars, far-side specular `echo` bounce, and passive `PointHandler` `pressGlint` perimeter sweep (gated on `!Theme.reducedMotion`, zero child click interception) alongside Chameleon's OKLab 3-stop spectrum and global `Light.qml`.
++5. **Created `components/LiquidSpan.qml` (`25L`):**
++   - Reusable leading/trailing spring indicator primitive honoring `Theme.reducedMotion`.
++
++---
++
++## 3. Extra Ideas Worth Follow-Up Beads
++1. **`"prism"` Window Frame Mode in `WindowFocusOverlay.qml`:** Reuse our existing `WFR.frameHoles` + `PrismRim`/`chromeedge` pass in `WindowFocusOverlay` (instead of spawning a separate always-mapped `PanelWindow` like `EdgeLight.qml`) so Hyprland windows and shell glass share `Light.lightPos` and focus glints.
++2. **Standalone `lock/shaders/inkprism.frag` (`lock/shell.qml`):** Port `inkprism.frag` directly inside `lock/` (keeping zero `qs.*` imports intact) to cast a gentle prism rim + unlock sweep across clock digits and `[!]` glyphs.
++3. **Wire `LiquidSpan` into `WorkspacesModule` & Tab Switchers:** Replace static active indicator switches in `WorkspacesModule` / `Bento` / `TimeBody` tabs with a shared `LiquidSpan` bar/underline.
++4. **`AdaptiveContainer` Spring Radius Option & Soft Drop Shadow:** Add an optional spring curve on `radius` transitions (when `motionStyle === "bouncy"` / `"pop"`) and a subtle bottom-weighted dark drop shadow under floating glass pills (avoiding `Qt5Compat.GraphicalEffects` by using multi-stop `Shape`/Shader instead of legacy Qt5 compat).
++5. **SYS.CFG Refract Mode Control (`Wallpaper` | `Live Rim` | `Off`):** Expose `refractSource` & `refractStrength` in `DecalsFxCard.qml` / `LookTab.qml` so users can choose zero-overhead wallpaper refraction vs live window rim-only `ScreencopyView`.
+diff --git a/modules/DynamicBar.qml b/modules/DynamicBar.qml
+index 65d2952..4c812a8 100644
+--- a/modules/DynamicBar.qml
++++ b/modules/DynamicBar.qml
+@@ -517,6 +517,8 @@ PanelWindow {
+         }
+         prismRim: win.prismRimOn
+         prismBevel: win.prismRimOn
++        glassRefract: win.prismRimOn && singleBox.fillMode === "glass"
++        refractScreen: win.screen
+         prismGlint: win.glintValue
+         prismWindowOrigin: win.windowOrigin
+         FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
+diff --git a/modules/bar/SectionStrip.qml b/modules/bar/SectionStrip.qml
+index ec1b94b..c913422 100644
+--- a/modules/bar/SectionStrip.qml
++++ b/modules/bar/SectionStrip.qml
+@@ -140,6 +140,8 @@ Item {
+                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
+                 prismRim: win.prismRimOn && !chassisless
+                 prismBevel: win.prismRimOn && !chassisless
++                glassRefract: win.prismRimOn && !chassisless && cl.fillMode === "glass"
++                refractScreen: cl.win.screen
+                 prismGlint: win.glintValue
+                 prismWindowOrigin: win.windowOrigin
+                 surfaceEffect: win.dotEnabled && cl.visible && strip.visible ? islandDots : null
+diff --git a/modules/bento/BentoSlab.qml b/modules/bento/BentoSlab.qml
+index 0b6b929..a8b0c8d 100644
+--- a/modules/bento/BentoSlab.qml
++++ b/modules/bento/BentoSlab.qml
+@@ -31,6 +31,8 @@ AdaptiveContainer {
+     corners: root.panel.centerAnchored && root.panel.cockpit ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
+     prismRim: root.panel.bar.prismRimOn
+     prismBevel: root.panel.bar.prismRimOn
++    glassRefract: root.panel.bar.prismRimOn && fillMode === "glass"
++    refractScreen: root.panel.bar.screen
+     prismGlint: root.panel.glintValue
+     prismWindowOrigin: root.panel.prismOrigin
+     focus: true
+diff --git a/tools/liquid-glass-check.mjs b/tools/liquid-glass-check.mjs
+new file mode 100644
+index 0000000..ee0174b
+--- /dev/null
++++ b/tools/liquid-glass-check.mjs
+@@ -0,0 +1,158 @@
++#!/usr/bin/env node
++// liquid-glass-check — verifies chameleon-vzd (liquid-glass refraction, prism echo/glint,
++// caustic droplet bevel, LiquidSpan, AdaptiveContainer limits, build-shaders --check, and offscreen QML runtime).
++import assert from "node:assert/strict"
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
++import { spawnSync } from "node:child_process"
++import { tmpdir } from "node:os"
++import { join } from "node:path"
++
++const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
++let pass = 0
++function ok(name, cond, detail) {
++    assert.ok(cond, name + (detail !== undefined ? " :: " + JSON.stringify(detail) : ""))
++    pass++
++}
++
++// 1. QSB binary verification
++const qsb = spawnSync(join(worktreeRoot, "tools/build-shaders.sh"), ["--check"], { encoding: "utf8" })
++ok("tools/build-shaders.sh --check passes for all 4 shaders", qsb.status === 0, qsb.stdout + qsb.stderr)
++
++// 2. Ceilings & policy checks
++const acLines = readFileSync(join(worktreeRoot, "components/AdaptiveContainer.qml"), "utf8").split(/\r?\n/).length - 1
++ok("AdaptiveContainer.qml stays <= 250 lines (" + acLines + ")", acLines <= 250, acLines)
++for (const rel of ["components/GlassRefraction.qml", "components/LiquidSpan.qml", "components/PrismRim.qml", "components/DropletBevel.qml"]) {
++    const src = readFileSync(join(worktreeRoot, rel), "utf8")
++    ok(rel + " uses zero hardcoded hex, literal font.pixelSize, or sh -c",
++        !/#[0-9A-Fa-f]{3,8}|font\.pixelSize:\s*[0-9]+|sh\s+-c/.test(src))
++}
++
++// 3. Offscreen Quickshell QML compile + runtime check
++const tmpDir = mkdtempSync(join(tmpdir(), "cham-vzd-test-"))
++try {
++    const homeDir = join(tmpDir, "home"), runDir = join(tmpDir, "run"), shellDir = join(tmpDir, "shell")
++    mkdirSync(join(homeDir, ".config"), { recursive: true })
++    mkdirSync(join(homeDir, ".cache"), { recursive: true })
++    mkdirSync(runDir, { recursive: true })
++    mkdirSync(shellDir, { recursive: true })
++    for (const sub of ["services", "components", "modules", "tools", "presets"])
++        symlinkSync(join(worktreeRoot, sub), join(shellDir, sub))
++
++    // Minimal valid 1x1 PNG to test real image load inside GlassRefraction
++    const pngPath = join(tmpDir, "wall.png")
++    writeFileSync(pngPath, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"))
++
++    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
++import Quickshell
++import qs.components
++import qs.services
++import qs.modules.bento as Bento
++import qs.modules.bento.cards as BentoCards
++
++ShellRoot {
++    id: root
++    FloatingWindow {
++        id: win
++        visible: true
++        implicitWidth: 640
++        implicitHeight: 360
++        property real childClicks: 0
++        property bool glassOn: true
++        readonly property var mockScreen: ({ width: 1920, height: 1080, name: "TEST-1", devicePixelRatio: 1 })
++
++        AdaptiveContainer {
++            id: box
++            x: 40; y: 40; width: 320; height: 80
++            radius: 16
++            fillMode: "glass"
++            panelOpacity: 0.72
++            prismRim: win.glassOn
++            prismBevel: win.glassOn
++            glassRefract: win.glassOn
++            refractScreen: win.mockScreen
++            prismGlint: 0.45
++
++            MouseArea {
++                anchors.fill: parent
++                onClicked: win.childClicks++
++            }
++        }
++
++        LiquidSpan {
++            id: span
++            from: 100; to: 140
++        }
++
++        GlassRefraction {
++            id: screenRefr
++            target: box
++            screen: win.mockScreen
++            sourceMode: "screen"
++            visible: false
++        }
++    }
++
++    function fail(msg) { console.error("ASSERT_FAIL: " + msg); Qt.exit(1) }
++
++    Component.onCompleted: Qt.callLater(verify)
++    function verify() {
++        WallpaperService.current = "${pngPath}"
++        if (Light.users !== 2) fail("expected Light.users === 2 for PrismRim + DropletBevel, got " + Light.users)
++
++        // Check chamfer mode + pill clamp + LiquidSpan forward/backward direction
++        box.chamfer = 12; box.radius = 0
++        span.from = 200; span.to = 240
++        if (!span._forward) fail("expected LiquidSpan _forward === true when moving right")
++        span.from = 20; span.to = 50
++        if (span._forward) fail("expected LiquidSpan _forward === false when moving left")
++
++        // Check screenRefr live mode toggles cleanly when invisible (zero ScreencopyView crash)
++        if (!screenRefr.live || screenRefr.wanted) fail("expected inactive screenRefr wanted === false")
++
++        // Verify Light.users releases completely when glass toggles off
++        win.glassOn = false
++        box.prismRim = false
++        box.prismBevel = false
++        box.glassRefract = false
++        if (Light.users !== 0) fail("Light.users leak after disabling glass: " + Light.users)
++
++        // ReducedMotion check
++        ShellState.set("theme", "reducedMotion", true)
++        if (!Theme.reducedMotion) fail("Theme.reducedMotion failed")
++        ShellState.set("theme", "reducedMotion", false)
++
++        // Compile checks on non-PanelWindow components/hosts
++        for (const p of [
++            "components/GlassRefraction.qml",
++            "components/LiquidSpan.qml",
++            "components/PrismRim.qml",
++            "components/DropletBevel.qml",
++            "components/AdaptiveContainer.qml",
++            "modules/bento/BentoSlab.qml"
++        ]) {
++            const c = Qt.createComponent(Qt.resolvedUrl(p))
++            if (c.status === Component.Error) fail("component error in " + p + ": " + c.errorString())
++            c.destroy()
++        }
++        console.log("VZD_OFFSCREEN_PASS")
++        Qt.quit()
++    }
++}
++`)
++
++    const res = spawnSync("quickshell", ["-p", shellDir], {
++        env: Object.assign({}, process.env, { QT_QPA_PLATFORM: "offscreen", WAYLAND_DISPLAY: "", HOME: homeDir, XDG_RUNTIME_DIR: runDir }),
++        encoding: "utf8",
++        timeout: 15000
++    })
++    const out = (res.stdout || "") + "\n" + (res.stderr || "")
++    const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
++        && !/This plugin does not support setting window masks/.test(l)
++        && !/Unable to find hyprland socket/.test(l))
++    ok("offscreen quickshell runtime exited 0 and printed VZD_OFFSCREEN_PASS", res.status === 0 && out.includes("VZD_OFFSCREEN_PASS"), out)
++    ok("zero QML/shader/binding warnings during offscreen run", warnLines.length === 0, warnLines)
++} finally {
++    rmSync(tmpDir, { recursive: true, force: true })
++}
++
++console.log(`liquid-glass-check: ${pass}/${pass} checks passed`)

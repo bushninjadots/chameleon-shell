@@ -65,6 +65,9 @@ ListView {
             font.pixelSize: Theme.sizeXs
         }
         HoverHandler { id: hover }
+        Accessible.role: Accessible.ListItem
+        Accessible.name: row.it.name
+        Accessible.onPressAction: { list.deckWin.sel = row.index; list.deckWin.runCurrent(false) }
         TapHandler {
             onTapped: list.deckWin.sel = row.index
             onDoubleTapped: { list.deckWin.sel = row.index; list.deckWin.runCurrent(false) }

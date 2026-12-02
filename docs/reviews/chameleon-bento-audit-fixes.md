@@ -20,4 +20,9 @@
 - An isolated Quickshell fixture with mocked `nmcli` and `bluetoothctl` confirmed pending radio state, adapter-off detection, and the four contextual Wi-Fi radio, Bluetooth radio, VPN, and Bluetooth device failure messages.
 - `node tools/net-parse-check.mjs`, `node tools/bento-check.mjs`, `node tools/control-center-check.mjs`, `node tools/qml-comment-check.mjs`, and `git diff --check` passed. QML review lint ran with Quickshell import-resolution and style findings. The live configuration loaded and accepted Home → Wi-Fi → close IPC smoke checks.
 
-Still unverified are screen-reader traversal, physical drag and keyboard end-to-end testing, bright-wallpaper contrast across presets, multi-monitor fractional scaling, and frame-time profiling.
+Still unverified on a multi-head physical rig: live Orca screen-reader navigation, compositor fractional scaling (`1.25x–1.75x`) pixels, and FBO captures over photo wallpapers (`offscreen` QPA skips `grabToImage`).
+
+Follow-up sweep (`node tools/audit-sweep-verify.mjs`, see [chameleon-audit-sweep-report.md](chameleon-audit-sweep-report.md)):
+- Verified `0` remaining interactive QML files missing `Accessible.*`, `24px` hit areas on `ParametricSlider` & `TrayModule`, `25` `Accessible` nodes mounted in `BentoSlab`, and active `at-spi` on host.
+- Executed offscreen E2E Bento keyboard (`w`, `a`, `back()`, `e`, typing guard), physical `beginDrag`/`updateDrag`/`endDrag` (`notes` → bay 0), and `Reset`/`Undo` action cycling.
+- Verified V-12 grow-from-tab morph in `tabs` mode (`BentoControlCenter.qml` + `Module.hostInfo`), multi-monitor / fractional scaling math (`1.0x–1.75x` + `screenProfiles`), all 9 preset contrast floors over `#111214` / `#F5F2EB` / `#888C92` (`8.79:1 – 16.72:1`), 40-frame delta timing (`p50=16ms`, `max=17ms`), and mocked `nmcli`/`bluetoothctl` error propagation.

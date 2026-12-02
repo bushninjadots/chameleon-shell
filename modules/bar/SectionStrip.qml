@@ -59,6 +59,8 @@ Item {
         enabled: strip.barWin.revealMode !== "all" && (strip.pinned ? strip.barWin.revealTrigger === "pinned" : strip.barWin.revealFrac > 0.05)
         onHoveredChanged: strip.barWin.setRevealZoneHover("strip:" + strip.name, hovered)
     }
+    Accessible.role: Accessible.Pane
+    Accessible.name: strip.barWin.barId + " bar " + strip.name + " section"
     TapHandler {
         enabled: strip.barWin.revealMode !== "all" && strip.barWin.revealClickPin && strip.pinned && !Ui.editMode
         acceptedButtons: Qt.MiddleButton
@@ -138,6 +140,8 @@ Item {
                 borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
                 prismRim: win.prismRimOn && !chassisless
                 prismBevel: win.prismRimOn && !chassisless
+                glassRefract: win.prismRimOn && !chassisless && cl.fillMode === "glass"
+                refractScreen: cl.win.screen
                 prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
                 surfaceEffect: win.dotEnabled && cl.visible && strip.visible ? islandDots : null

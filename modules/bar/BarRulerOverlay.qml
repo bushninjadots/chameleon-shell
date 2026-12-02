@@ -16,9 +16,7 @@ Item {
     visible: rulerBar.barWin.isRuler
     width: parent.width
     height: barWin.barH
-    readonly property bool concept: barWin.cfg.conceptStyle === "instrument-ruler"
     readonly property bool limitedLink: NetworkService.state === "limited"
-    ConceptRuler { anchors.fill: parent; bar: rulerBar.barWin; visible: rulerBar.concept; fused: rulerBar.fused; edgeInset: rulerBar.textInset; z: 1 }
     readonly property var mon: rulerBar.barWin.screen ? Hyprland.monitorFor(rulerBar.barWin.screen) : null
 
     readonly property bool fused: barWin.frameMode === "fused"
@@ -47,10 +45,9 @@ Item {
         return parts.join("")
     }
 
-    Rectangle { visible: !rulerBar.fused && !rulerBar.concept; anchors.fill: parent; color: Theme.hudScrim }
+    Rectangle { visible: !rulerBar.fused; anchors.fill: parent; color: Theme.hudScrim }
 
     Shape {
-        visible: !rulerBar.concept
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
@@ -65,7 +62,6 @@ Item {
     // Left: HORIZON // 1PX
     Row {
         id: leftRow
-        visible: !rulerBar.concept
         anchors.left: parent.left; anchors.leftMargin: rulerBar.textInset
         anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2
         spacing: 10
@@ -76,7 +72,6 @@ Item {
     // Center: compact plate inheriting the top bar's chamfer / radius (engraved, unfilled when fused)
     AdaptiveContainer {
         id: centerPill
-        visible: !rulerBar.concept
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 2

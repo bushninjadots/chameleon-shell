@@ -18,7 +18,7 @@ const layoutSrc = readFileSync(layoutJsPath, "utf8")
 const L = {}
 vm.runInNewContext(
     layoutSrc.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(L, { ALL_CARDS, DEFAULT_BAYS, CARD_META, normalizeLayout, moveCard, moveCardByDelta, hideCard, showCard, findCardBay, clampSlabWidth, monthGrid, sortNotes })",
+    "\n;Object.assign(L, { ALL_CARDS, DEFAULT_BAYS, CARD_META, normalizeLayout, moveCard, moveCardByDelta, hideCard, showCard, findCardBay, clampSlabWidth, monthGrid, sortNotes, normalizeProfile, profileMetrics, visibleCards, realIndex, clampProfile, spanAfterDrag })",
     { L, Array, Date, Math, Number, Object, String }
 )
 
@@ -71,6 +71,39 @@ check("moveCardByDelta-and-hide-show-fallback", () => {
     state = L.showCard(state.bays, state.hidden, "controls", 2)
     assert.deepEqual(JSON.parse(JSON.stringify(state.hidden)), [])
     assert.equal(L.findCardBay(state.bays, "controls"), 2)
+})
+
+check("profile-normalize-and-metrics", () => {
+    const j = v => JSON.parse(JSON.stringify(v))
+    assert.deepEqual(j(L.normalizeProfile(null)), { avatarPx: 36, bannerPx: 98, span: "card", fetch: true })
+    // old S/M/L steps migrate; dragged pixels win and clamp
+    assert.deepEqual(j(L.normalizeProfile({ avatar: "l", banner: "xl", span: "wide", fetch: false })), { avatarPx: 72, bannerPx: 98, span: "wide", fetch: false })
+    assert.deepEqual(j(L.normalizeProfile({ avatarPx: 500, bannerPx: 10.6 })), { avatarPx: 120, bannerPx: 80, span: "card", fetch: true })
+    assert.deepEqual(j(L.profileMetrics({})), { avatarPx: 36, bannerPx: 98, wide: false, fetch: true })
+    assert.deepEqual(j(L.profileMetrics({ avatarPx: 52, bannerPx: 196, span: "wide" })), { avatarPx: 52, bannerPx: 196, wide: true, fetch: true })
+    // a large avatar never outgrows a short banner
+    assert.equal(L.profileMetrics({ avatarPx: 72, bannerPx: 80 }).bannerPx, 106)
+    assert.equal(L.clampProfile("avatar", 12), 28)
+    assert.equal(L.spanAfterDrag("card", 41), "wide")
+    assert.equal(L.spanAfterDrag("card", 30), "card")
+    assert.equal(L.spanAfterDrag("wide", -41), "card")
+    assert.equal(L.spanAfterDrag("wide", 100), "wide")
+})
+
+check("wide-profile-visible-and-real-index", () => {
+    const bay = ["profile", "calendar", "notes"]
+    assert.deepEqual(JSON.parse(JSON.stringify(L.visibleCards(bay, "profile"))), ["calendar", "notes"])
+    assert.equal(L.realIndex(bay, "profile", 0), 1)
+    assert.equal(L.realIndex(bay, "profile", 1), 2)
+    assert.equal(L.realIndex(bay, "profile", 2), 3)
+    assert.equal(L.realIndex(["calendar"], "profile", 0), 0)
+    assert.equal(L.realIndex(bay, "", 1), 1)
+    // moving up past the hidden wide profile hops over it; nothing moves onto it
+    let st = L.normalizeLayout([["calendar", "profile", "notes"], ["media"], ["controls", "telemetry"]], [])
+    st = L.moveCardByDelta(st.bays, st.hidden, "notes", 0, -1, "profile")
+    assert.deepEqual(JSON.parse(JSON.stringify(st.bays[0])), ["notes", "calendar", "profile"])
+    st = L.moveCardByDelta([["profile", "calendar"], [], []], [], "calendar", 0, -1, "profile")
+    assert.deepEqual(JSON.parse(JSON.stringify(st.bays[0])), ["profile", "calendar"])
 })
 
 check("clampSlabWidth-breakpoints", () => {
@@ -218,7 +251,7 @@ ShellRoot {
                 assert.equal(ccJson.syncBannerWithWallpaper, false)
                 assert.equal(notesJson.notes.length, 2)
                 assert.equal(notesJson.notes[0].text, "Edited pinned note")
-                assert.deepEqual(ccJson.quickControls, ["mic", "dnd", "bt", "glass"])
+                assert.deepEqual(ccJson.quickControls, ["mic", "dnd", "bt", "glass", "night", "caffeine"])
                 assert.equal(ccJson.calendarPath, "/tmp/example.ics")
                 resolve()
             } catch (e) {

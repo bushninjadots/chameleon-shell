@@ -3,6 +3,13 @@ set -euo pipefail
 IMG="$1"
 SCHEME="${2:-scheme-tonal-spot}"
 RUN_MATUGEN="${3:-0}"
+# 4-6: awww transition (none|simple|fade|wipe|wave|grow|outer|left|right|top|bottom|random), its position
+# (center | cursor = the pointer, for grow / outer) and length in seconds (services/wallpaper/WallTransition.js)
+TTYPE="${4:-wipe}"
+TPOS="${5:-center}"
+TDUR="${6:-0.7}"
+[[ "$TTYPE" =~ ^(none|simple|fade|wipe|wave|grow|outer|left|right|top|bottom|random)$ ]] || TTYPE=wipe
+[[ "$TDUR" =~ ^[0-9]+([.][0-9]+)?$ ]] || TDUR=0.7
 STATE_DIR="$HOME/.local/state/chameleon"
 
 [[ -f "$IMG" ]] || { echo "[!] apply-wallpaper: not a file: $IMG" >&2; exit 2; }
@@ -38,7 +45,19 @@ if command -v flock >/dev/null 2>&1; then
   flock 9
 fi
 
-awww img "$IMG" --transition-type wipe --transition-angle 30 --transition-duration 0.7 --transition-fps 60
+pos=center
+if [[ "$TPOS" == "cursor" ]] && command -v jq >/dev/null 2>&1; then
+  # awww counts pixels from the output's bottom-left; hyprctl gives the global top-left pointer
+  if cur=$(hyprctl cursorpos -j 2>/dev/null) && mons=$(hyprctl monitors -j 2>/dev/null); then
+    pos=$(jq -rn --argjson c "$cur" --argjson m "$mons" '
+      ($m | map(select($c.x >= .x and $c.x < .x + .width / .scale and $c.y >= .y and $c.y < .y + .height / .scale)) | first) as $o
+      | if $o == null then "center"
+        else "\((($c.x - $o.x) * $o.scale) | floor),\(($o.height - ($c.y - $o.y) * $o.scale) | floor)" end' 2>/dev/null) || pos=center
+    [[ "$pos" =~ ^([0-9]+,[0-9]+|center)$ ]] || pos=center
+  fi
+fi
+awww img "$IMG" --transition-type "$TTYPE" --transition-angle 30 --transition-pos "$pos" \
+  --transition-duration "$TDUR" --transition-fps 60
 
 # Publish the path first: even if optional metadata generation fails, the browser can fall back to it.
 stamp=$(date +%s%3N)

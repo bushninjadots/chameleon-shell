@@ -269,7 +269,9 @@ Singleton {
 
     function applyPreset(name) {
         if (!V.isPresetId(name)) return "ERR: invalid preset ID"
-        presetFile.load(name)
+        const result = presetFile.load(name)
+        if (result.error) return result.error
+        applyPresetData(result.preset)
         return "OK"
     }
     function applyPresetData(p) {
@@ -336,10 +338,6 @@ Singleton {
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
 
-    PresetLoader {
-        id: presetFile
-        onPresetLoaded: (p) => root.applyPresetData(p)
-        onPresetFailed: (n) => console.warn("chameleon: preset not found:", n)
-    }
+    PresetLoader { id: presetFile }
 
 }

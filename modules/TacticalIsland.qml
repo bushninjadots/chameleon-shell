@@ -17,6 +17,7 @@ PopupWindow {
     id: pop
     NetDemand { rates: true }   // loaded only while the drawer is open
     required property var bar                                  // the DynamicBar window
+    property bool keyboardOpened: false
     // island morph: the drawer and the clock's island are ONE outline (HerdrGeom.paths, like the Herdr drawer)
     readonly property var host: bar.drawerHost || null
     readonly property bool morph: host !== null && !bar.isBottom
@@ -44,13 +45,15 @@ PopupWindow {
     implicitHeight: morph ? topPad + box.height + 2 : box.height + gap
     color: "transparent"
     visible: true
+    grabFocus: pop.keyboardOpened
+    onVisibleChanged: if (!visible && pop.keyboardOpened) pop.bar.drawerOpen = false
     anchor.window: bar
     anchor.rect.x: morph ? Math.round(dx1 - margin) : (bar.width - implicitWidth) / 2
     anchor.rect.y: morph ? Math.round(host.T - topPad) : bar.implicitHeight - 4
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
-        active: pop.visible
+        active: pop.visible && !pop.keyboardOpened
         onCleared: pop.bar.drawerOpen = false
     }
 
@@ -180,9 +183,12 @@ PopupWindow {
                             id: btn
                             required property var modelData
                             required property int index
-                            width: 22; height: 16
+                            width: 24; height: 24
                             color: index === 1 && pop.player && pop.player.isPlaying ? Theme.signal : (m.containsMouse ? Theme.elevated : "transparent")
                             border.width: 1; border.color: Theme.hairline
+                            Accessible.role: Accessible.Button
+                            Accessible.name: btn.modelData.a === "previous" ? "Previous track" : btn.modelData.a === "next" ? "Next track" : (pop.player && pop.player.isPlaying ? "Pause" : "Play")
+                            Accessible.onPressAction: if (pop.player) pop.player[btn.modelData.a]()
                             Label { anchors.centerIn: parent; text: btn.modelData.t; color: btn.index === 1 && pop.player && pop.player.isPlaying ? Theme.base : Theme.text }
                             MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; enabled: !!pop.player; onClicked: pop.player[btn.modelData.a]() }
                         }

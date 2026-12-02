@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "theme/Contrast.js" as Contrast
 
 // Theme — color tokens + type scale. Everything visual reads colors from here, never hardcoded hex.
 // Source: ShellState.theme.tokens, or the Matugen output when theme.source == "matugen" (file present).
@@ -35,10 +36,14 @@ Singleton {
     readonly property color surface: tok("chassisSurface")
     readonly property color elevated: tok("chassisElevated")
     readonly property color hairline: tok("strokeHairline")
-    // text
-    readonly property color text: tok("textPrimary")
-    readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, 0.65)
-    readonly property color muted: tok("textMuted")
+    // text — chameleon-4ss (3): a contrast floor keeps every text role >= 4.5:1 on base, surface AND elevated, whatever
+    // Matugen or a preset writes (nudged toward white / black, hue kept; warning and accents are exempt)
+    readonly property var chassis: [base, surface, elevated]
+    function contrastFloor(c) { const f = Contrast.floorColor(c, chassis, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
+    readonly property color text: contrastFloor(tok("textPrimary"))
+    readonly property real secondaryAlpha: Contrast.floorAlpha(text, 0.65, chassis, 4.5)
+    readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
+    readonly property color muted: contrastFloor(tok("textMuted"))
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
     readonly property color signal: tok("accentSignal", true)
     // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.

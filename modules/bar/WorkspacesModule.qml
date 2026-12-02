@@ -14,9 +14,8 @@ Module {
         for (const ws of Hyprland.workspaces.values) if (ws.id > n && ws.id <= 10) n = ws.id
         return n
     }
-    readonly property bool concept: bar?.cfg?.conceptStyle === "telemetry"
     readonly property string wsStyle: (ShellState.layout.moduleOverrides || {})[moduleKey]?.workspaceStyle || ""
-    readonly property bool pillStyle: root.wsStyle === "pills" || root.barCr >= 99 || bar?.cfg?.conceptStyle === "clean"
+    readonly property bool pillStyle: root.wsStyle === "pills" || root.barCr >= 99
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: root.wsStyle === "chevrons"
     implicitWidth: row.implicitWidth
@@ -105,14 +104,14 @@ Module {
                 width: root.chevrons ? 24
                      : root.vertical ? (pill.isEmptyDot ? 8 : 22)
                      : root.pillStyle ? (active ? 28 : occupied ? 20 : 8)
-                     : (root.concept && active ? 32 : root.density === "full" ? 20 : 24)
+                     : (root.density === "full" ? 20 : 24)
                 height: root.vertical ? (root.pillStyle ? (pill.isEmptyDot ? 8 : active ? 26 : 20) : 20)
                       : (root.pillStyle ? (pill.isEmptyDot ? 8 : 20) : (root.density === "full" ? 18 : 22))
                 Rectangle {
                     id: pillBg
                     visible: !root.chevrons && !(root.pillStyle && pill.active)
                     anchors.fill: parent
-                    radius: (root.pillStyle || root.concept) ? pill.height / 2
+                    radius: root.pillStyle ? pill.height / 2
                           : (root.barCh > 0 || root.density === "full") ? 0
                           : Math.min(Math.round(root.barCr * 0.5), 6)
                     color: pill.active ? (root.invertedStyle ? Theme.text : root.accentColor)

@@ -43,12 +43,12 @@ Module {
     Timer { interval: 1500; running: true; onTriggered: exp._ready = true }
 
     property bool shelfHovered: false
-    readonly property bool pointerInside: toggleHover.hovered || leftHover.hovered || rightHover.hovered || shelfHovered
+    readonly property bool pointerInside: toggleHover.hovered || leftHover.hovered || rightHover.hovered || shelfHovered || leftStrip.overflowOpen || rightStrip.overflowOpen
     property bool hoverOpen: false
     property bool pinned: false
     property bool eventPeek: false
     readonly property bool previewOn: Ui.previewExpanderKey === exp.moduleKey || Ui.previewExpanderKey === "*"
-    readonly property bool isOpen: (childModules.length > 0) && (pinned || hoverOpen || eventPeek || previewOn)
+    readonly property bool isOpen: (childModules.length > 0) && (pinned || hoverOpen || eventPeek || previewOn || leftStrip.overflowOpen || rightStrip.overflowOpen)
 
     // Layout is applied once (width snaps); only the content reveals. This keeps a 220 ms width animation
     // out of the bar's Row/layout pass. Reduced motion collapses the reveal to the settled state.
@@ -82,6 +82,31 @@ Module {
         } else {
             pinned = true
         }
+    }
+
+    function closeFromKeyboard() {
+        shelfFocus.end()
+        pinned = false
+        hoverOpen = false
+        eventPeek = false
+        openTimer.stop()
+        closeTimer.stop()
+        peekTimer.stop()
+        toggleChip.forceActiveFocus(Qt.ShortcutFocusReason)
+    }
+
+    function activateFromKeyboard() {
+        if (isShelf && !isOpen) shelfFocus.begin()
+        togglePin()
+    }
+    ExpanderShelfFocus { id: shelfFocus; bar: exp.bar; opener: toggleChip; onDismissed: exp.closeFromKeyboard() }
+
+    Keys.onShortcutOverride: event => {
+        if (event.key === Qt.Key_Escape && exp.isOpen) event.accepted = true
+    }
+    Keys.onEscapePressed: event => {
+        event.accepted = exp.isOpen
+        if (event.accepted) exp.closeFromKeyboard()
     }
 
     onPointerInsideChanged: {
@@ -192,11 +217,9 @@ Module {
             Accessible.name: exp.isOpen ? "Collapse expander" : "Open expander"
             Accessible.description: exp.childModules.length + " modules"
             Accessible.onPressAction: exp.togglePin()
-            Keys.onSpacePressed: exp.togglePin()
-            Keys.onReturnPressed: exp.togglePin()
-            Keys.onEscapePressed: {
-                exp.pinned = false; exp.hoverOpen = false; exp.eventPeek = false
-            }
+            Keys.onSpacePressed: exp.activateFromKeyboard()
+            Keys.onReturnPressed: exp.activateFromKeyboard()
+            Keys.onEnterPressed: exp.activateFromKeyboard()
 
             Rectangle {
                 anchors.fill: parent
@@ -264,7 +287,9 @@ Module {
     // Detached Shelf Popup (for direction === "shelf")
     PopupWindow {
         id: shelfWin
-        visible: exp.isShelf && exp.isOpen
+        visible: exp.isShelf && exp.isOpen && !shelfFocus.waiting
+        grabFocus: shelfFocus.keyboard
+        onVisibleChanged: if (!visible && shelfFocus.keyboard && !shelfFocus.waiting) exp.closeFromKeyboard()
         anchor.item: toggleChip
         anchor.edges: exp.isBottom ? Edges.Top : Edges.Bottom
         anchor.gravity: exp.isBottom ? Edges.Top : Edges.Bottom
@@ -275,6 +300,8 @@ Module {
         color: "transparent"
 
         AdaptiveContainer {
+            focus: true
+            Keys.onEscapePressed: exp.closeFromKeyboard()
             anchors.fill: parent
             chassisProfile: "panel"
             barId: exp.barId
