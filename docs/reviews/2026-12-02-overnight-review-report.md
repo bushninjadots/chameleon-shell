@@ -216,6 +216,18 @@ Held:
   a design call; V4 remains measured-by-design.
 - t4y starts WS4 motion audit in `chameleon-motion`.
 
+## Checkpoint 03:35 CET — WS4 motion merged
+
+- `2bcb61f` / merge `d28075c` — M1: pressing Bento during its 140ms close now
+  reverses from the current `openT` instead of being swallowed. No loader or
+  lifecycle change; `DynamicBar.qml` 698/720.
+- M2 reduced-motion parity: 17ms summed vs 14.1s normal. M3 Bento 546/571 frames
+  ≥50fps; 13 >33ms, 4 near panel creation (t54 lifecycle cost).
+- M4 workspace snap, M5 expander reveal, M7 lock wipe pass; M6 notch reveal
+  relayout recorded, M8 stale user Hyprland OSD rule, M9 no gliding hover pill.
+- Full suite + audit-sweep 17/17. t4y starts WS5 coverage and the live keyboard
+  walk (`chameleon-mrt`).
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
