@@ -21,7 +21,6 @@ Scope {
         required property string cornerId
         readonly property bool isRight: cornerId === "tr" || cornerId === "br"
         readonly property bool isBottom: cornerId === "bl" || cornerId === "br"
-        readonly property string barId: "corner"
         readonly property string edge: isBottom ? "bottom" : "top"
         readonly property bool vertical: false
         readonly property bool isCorner: true
@@ -38,6 +37,7 @@ Scope {
         readonly property bool bezelOn: ShellState.bezelWidth > 0
         readonly property string vBarId: isBottom ? "bottom" : "top"
         readonly property bool bezelFusedCorner: bezelOn && ShellState.frameModeOf(vBarId) === "fused"
+        readonly property bool bezelMerged: bezelFusedCorner
         readonly property bool topFlush: bezelFusedCorner || ShellState.bar(vBarId).attach === "flush" || ShellState.bar(vBarId).shape === "full"
         readonly property real marginX: bezelOn ? ShellState.bezelWidth : (topFlush ? 0 : rawInset)
         readonly property real marginY: bezelFusedCorner
@@ -58,6 +58,7 @@ Scope {
 
         Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) pod.bentoView = "" }
         onBentoViewChanged: {
+            if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = "" }
             if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: pod })
             else if (!bentoView) bentoLoader.source = ""
         }
@@ -75,15 +76,19 @@ Scope {
             bezelRadius: ShellState.bezelWidth > 0 ? ShellState.bezelInnerRadius : 0
         })
 
-        readonly property string fillMode: ShellState.barValue("top", "fill") || "solid"
-        readonly property string borderMode: ShellState.barValue("top", "border") || "hairline"
-        readonly property real panelOpacity: Number(ShellState.barValue("top", "opacity")) || 0.94
-        readonly property real borderSize: Math.max(1, Number(ShellState.barValue("top", "borderSize")) || 1)
+        readonly property var line: Theme.barPopoutStroke(pod, null)
+        readonly property string fillMode: bezelFusedCorner ? ShellState.bezelFinish.fill : (ShellState.barValue("top", "fill") || "solid")
+        readonly property string borderMode: bezelFusedCorner ? ShellState.bezelFinish.border : (ShellState.barValue("top", "border") || "hairline")
+        readonly property real panelOpacity: bezelFusedCorner ? ShellState.bezelFinish.opacity : (Number(ShellState.barValue("top", "opacity")) || 0.94)
+        readonly property real borderSize: Math.max(1, line.width || 1)
         readonly property bool prismRimOn: ShellState.barValue("top", "prismRim") === true && !ShellState.bezelMerged
+        readonly property color accentInk: Theme.namedColor(bezelFusedCorner ? ShellState.bezelFinish.accent : ShellState.barValue("top", "accent"), Theme.decor)
         readonly property color fillColor: fillMode === "glass"
             ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.78), Theme.glassFloor))
+            : fillMode === "tinted"
+            ? Qt.rgba(Theme.base.r * 0.86 + accentInk.r * 0.14, Theme.base.g * 0.86 + accentInk.g * 0.14, Theme.base.b * 0.86 + accentInk.b * 0.14, panelOpacity)
             : Theme.fill(fillMode, panelOpacity)
-        readonly property color lineColor: borderMode === "accent" || borderMode === "glow" ? Theme.signal : Theme.hairline
+        readonly property color lineColor: line.color
 
         readonly property real armH: Math.max(36, Math.max(hRow.implicitHeight, hubBox.implicitHeight) + 14)
         readonly property real armW: Math.max(44, Math.max(vCol.implicitWidth, hubBox.implicitWidth) + 16)
@@ -131,10 +136,17 @@ Scope {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
+                fillColor: "transparent"
+                strokeColor: pod.line.halo
+                strokeWidth: pod.line.on ? pod.borderSize + 3 : -1
+                PathSvg { path: pod.keys.length > 0 && pod.borderMode === "glow" ? pod.pathMain : "" }
+            }
+            ShapePath {
                 fillColor: pod.fillMode === "gradient" ? "transparent" : pod.fillColor
                 fillGradient: pod.fillMode === "gradient" ? cGrad : null
                 strokeColor: pod.borderMode === "none" ? "transparent" : pod.lineColor
                 strokeWidth: pod.borderMode === "none" ? 0 : pod.borderSize
+                strokeStyle: pod.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
                 joinStyle: ShapePath.MiterJoin
                 PathSvg { path: pod.keys.length > 0 ? pod.pathMain : "" }
             }
