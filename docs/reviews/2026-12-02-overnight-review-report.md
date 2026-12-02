@@ -324,6 +324,30 @@ Held:
   corrected to the real commit times (03:05 → 07:01).
 - Side rails intact; no in-progress worktree merged.
 
+## Checkpoint 07:18 CET — wallpaper hotplug + PAM multi-prompt merged
+
+- `7d6a01e` — chameleon-kmv: `WallpaperService` snapshots output names and,
+  400ms after `screensChanged`, paints `current` on the new outputs only via
+  `tools/wall-output.sh` (`awww img -o … --transition-type none`, waits ≤3s for
+  the daemon to list them; no matugen or metadata rerun). Pure diff in
+  `WallOutputs.js`; `wall-outputs-check` 7/7. Script rejects empty/bad args
+  (exit 2) and undecodable images surface awww's error without changing the
+  picture. Bead `chameleon-kmv` closed.
+- `3e07b6f` — chameleon-7m7: PAM conversation moved to `lock/LockAuth.qml`;
+  only the first hidden prompt of an attempt gets the password, later/visible
+  prompts show their own text and take a typed answer, Escape aborts, PAM info
+  lines go to the status line. `lock/shell.qml` 272/280, still zero `qs.*`
+  imports. Review added a guard so a deliberate Escape is not counted as a
+  failed attempt if `abort()` still reports completion/error.
+- Verified: 14 node suites + `audit-sweep` 17/17; `LockAuth` loads and runs its
+  state machine in an offscreen harness (empty submit does not start PAM,
+  preview submit goes busy, cancel resets).
+- `chameleon-7m7` stays **open** by design: a real second-factor stack still
+  needs one supervised live check. `chameleon-3ds` documented as environment;
+  `chameleon-x0m` remains the user's Hyprland bind.
+- Merge `cd95329`; shell restarted, IPC answers, notification server re-registers
+  (two transient overlap warnings only). t4y continues `chameleon-4x2` soak.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
