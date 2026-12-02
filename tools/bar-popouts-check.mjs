@@ -203,8 +203,12 @@ ShellRoot {
             const c = Qt.createComponent(Qt.resolvedUrl(p))
             if (c.status === Component.Error) fail("component compile error in " + p + ": " + c.errorString())
         }
-        console.log("X3L_OFFSCREEN_PASS")
-        Qt.quit()
+        compileSettle.start()
+    }
+    Timer {
+        id: compileSettle
+        interval: 300
+        onTriggered: { console.log("X3L_OFFSCREEN_PASS"); Qt.quit() }
     }
 }
 `)
