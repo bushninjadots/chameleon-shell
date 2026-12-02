@@ -20,6 +20,17 @@ Singleton {
     // bar keyboard mode (chameleon-4ss): the output name of the top bar that holds the keyboard, "" = none.
     // Entered by `chameleon barKeys` (IPC / keybind); Escape, a click elsewhere or opening a popup leaves it.
     property string barKeys: ""
+    // chameleon-3un: focus return. A popup opened from the bar keyboard and closed with Escape hands the keyboard back
+    // to the bar, focused on the module that opened it (after the popup's own focus grab is gone).
+    property var keyReturnItem: null
+    property string keyReturnTarget: ""
+    function returnKeys(bar, item) {
+        if (!bar || !item) return
+        keyReturnItem = item
+        keyReturnTarget = (bar.outputName || "") + (bar.isBottom ? "/bottom" : "")
+        keyReturnTimer.restart()
+    }
+    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: barKeys = keyReturnTarget }
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false

@@ -153,6 +153,23 @@ ShellRoot {
         stage.close()
         if (stage.open || stage.pinned || Services.Ui.islandPopup !== "") fail("close failed to reset state")
 
+        // chameleon-3un: a keyboard-opened popout closed with Escape returns the keys to its opener
+        mockBar.keyMode = true
+        stage.reveal = 0
+        hTime.toggle()
+        if (!stage.keyboardOpened || stage.current !== "time") fail("keyboard toggle did not mark the popout as keyboard-opened: kb=" + stage.keyboardOpened + " cur=" + stage.current + " open=" + stage.open + " ui=" + Services.Ui.islandPopup + " useStage=" + hTime.useStage)
+        if (Services.Ui.barKeys !== "") fail("opening a popout must release the bar keyboard")
+        mockBar.keyMode = false
+        stage.escapeFromKeyboard()
+        if (stage.open) fail("escape did not close the popout")
+        if (Services.Ui.keyReturnItem !== timeMod || Services.Ui.keyReturnTarget !== "TEST-1") fail("escape did not queue the focus return to the opener")
+        // a pointer-opened popout closed with Escape must not grab the keyboard back
+        stage.reveal = 0
+        hTime.toggle()
+        Services.Ui.keyReturnItem = null
+        stage.escapeFromKeyboard()
+        if (Services.Ui.keyReturnItem !== null) fail("pointer-opened popout must not return keys on escape")
+
         // Queued open when closing from far side
         stage.reveal = 0.5
         stage.drawnCenter = 1195
@@ -170,8 +187,10 @@ ShellRoot {
         stage.close()
         rmTimer.start()
     }
-    Timer { id: rmTimer; interval: 40; onTriggered: root.step3() }
+    Timer { id: rmTimer; interval: 160; onTriggered: root.step3() }
     function step3() {
+        if (Services.Ui.barKeys !== "TEST-1") fail("focus return did not hand the keys back to the bar: " + Services.Ui.barKeys)
+        Services.Ui.barKeys = ""
         // ReducedMotion forces instant reveal (0ms -> reveal jumps straight to 1)
         Services.ShellState.set("theme", "reducedMotion", true)
         stage.show("volume", volMod, hVol, true)

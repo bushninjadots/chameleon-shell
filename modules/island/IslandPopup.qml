@@ -99,7 +99,8 @@ PopupWindow {
         textFloor: 0
         corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
         focus: true
-        Keys.onEscapePressed: pop.close()
+        // Escape: close; a popup opened from the bar keyboard hands the keys back to its module (3un)
+        Keys.onEscapePressed: { const back = pop.keyboardOpened ? pop.module : null; pop.close(); if (back) Ui.returnKeys(pop.bar, back) }
 
         RowLayout {
             id: header

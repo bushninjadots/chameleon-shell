@@ -160,6 +160,12 @@ Item {
         Ui.barKeys = ""
         show(name, item, host, true)
     }
+    // Escape in the panel: close, and when the keyboard opened it, give the keys back to the bar on the opener (3un)
+    function escapeFromKeyboard() {
+        const back = keyboardOpened ? currentItem : null
+        close()
+        if (back) Ui.returnKeys(bar, back)
+    }
     function leave() {
         queued = null
         if (open && !pinned && !busy && !closeTimer.running) closeTimer.start()
@@ -244,7 +250,7 @@ Item {
             Item {
                 id: panel
                 focus: root.open && root.pinned
-                Keys.onEscapePressed: event => { root.close(); event.accepted = true }
+                Keys.onEscapePressed: event => { root.escapeFromKeyboard(); event.accepted = true }
                 width: root.page ? root.page.implicitWidth : 0
                 height: root.page ? root.page.implicitHeight : 0
                 x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 6)

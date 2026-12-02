@@ -59,6 +59,10 @@ qs ipc -p ~/.config/quickshell/chameleon call cfg toggle
 qs ipc -p ~/.config/quickshell/chameleon call chameleon edit
 qs ipc -p ~/.config/quickshell/chameleon call chameleon drawer
 
+# Keyboard path: the focused screen's top bar takes the keys — Tab / Shift+Tab walk the modules, Space / Enter open,
+# F6 hops to the bottom bar, Escape leaves (or closes a popup and returns to the module that opened it)
+qs ipc -p ~/.config/quickshell/chameleon call chameleon barKeys
+
 # Live state overrides & safe reset
 qs ipc -p ~/.config/quickshell/chameleon call chameleon set geometry global.cornerRadius 18
 qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe

@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -353,7 +352,12 @@ PanelWindow {
         active: (win.keyMode && win.keyboardGrabArmed && !win.keyboardShelfOwner) || barPopouts.pinned
         onCleared: { if (win.keyMode) Ui.barKeys = ""; if (barPopouts.pinned) barPopouts.close() }
     }
-    function focusFirstModule() { const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason) }
+    function focusFirstModule() {
+        const back = Ui.keyReturnItem
+        Ui.keyReturnItem = null
+        if (back && back.visible && back.Window.window === win) { back.forceActiveFocus(Qt.TabFocusReason); return }   // 3un: back to the opener
+        const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason)
+    }
     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
     Shortcut {
         enabled: win.keyMode && (win.isBottom || BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false).active)
