@@ -203,7 +203,7 @@ Held:
   V7 `ConnWifiList` recreates every row per scan (~900 objects/18s) — keyed model.
 - t4y continues V7 then V6; V2 left for the design owner.
 
-## Checkpoint 03:25 CET — WS3 round 2 merged
+## Checkpoint 03:05 CET — WS3 round 2 merged
 
 - `34a87b2` / merge `85e9bc5` — V7: Wi-Fi rows are a keyed ListModel edited in
   place via `NetListSync`; 219 → 115 row creations with 0 per rescan over 40s;
@@ -216,7 +216,7 @@ Held:
   a design call; V4 remains measured-by-design.
 - t4y starts WS4 motion audit in `chameleon-motion`.
 
-## Checkpoint 03:35 CET — WS4 motion merged
+## Checkpoint 03:13 CET — WS4 motion merged
 
 - `2bcb61f` / merge `d28075c` — M1: pressing Bento during its 140ms close now
   reverses from the current `openT` instead of being swallowed. No loader or
@@ -228,7 +228,7 @@ Held:
 - Full suite + audit-sweep 17/17. t4y starts WS5 coverage and the live keyboard
   walk (`chameleon-mrt`).
 
-## Checkpoint 03:50 CET — WS5 coverage merged
+## Checkpoint 03:21 CET — WS5 coverage merged
 
 - `de886a3` / merge `c8dbd3e` — live keyboard walk passes via
   `hyprctl hl.dsp.send_shortcut`; Escape now returns keys to the actual opener
@@ -243,7 +243,7 @@ Held:
   (`chameleon-x0m`). All checks + audit 17/17 green.
 - t4y continues `chameleon-mdm` then `chameleon-kmv`.
 
-## Checkpoint 04:05 CET — IPC validation merged (t4y blocked)
+## Checkpoint 03:42 CET — IPC validation merged (t4y blocked)
 
 - `a01f411` / merge `e38c1b3` — chameleon-mdm: `get` returns ERR for missing
   values, `set` keeps boolean/numeric defaults typed, `dnd` accepts on/off/toggle
@@ -256,14 +256,14 @@ Held:
 - No other worktree has completed-but-unmerged work; in-progress lanes left
   untouched.
 
-## Checkpoint 04:10 CET — no new completed lanes
+## Checkpoint 04:42 CET — no new completed lanes
 
 - Main and `coverage/ws5` are clean; no new patches or completed work to review.
 - t4y resets at **07:10** (`kmv` + PAM queued), t54 is at its quota boundary for
   the safe library (`d1s`), t4z remains out until **Dec 5**.
 - No merges this checkpoint; in-progress lanes untouched, side rails intact.
 
-## Checkpoint 04:20 CET — still no new completed lanes
+## Checkpoint 05:43 CET — still no new completed lanes
 
 - Main and `coverage/ws5` clean; no new patches or completed work.
 - The old `chameleon-aej`/`vzd`/`x3l` worktrees still carry their staged
@@ -272,13 +272,13 @@ Held:
 - t4y resets **07:10**; t54 is still at its quota boundary for `d1s`; t4z is out
   until **Dec 5**. No merges this checkpoint.
 
-## Checkpoint 04:40 CET — still blocked
+## Checkpoint 06:43 CET — still blocked
 
 - Main clean at `1201573`; no new patches or completed lanes.
 - t54 received a quota nudge to start `d1s` when it clears; t4y remains at
   07:10; t4z Dec 5. No merges, side rails intact.
 
-## Checkpoint 05:00 CET — safe library merged
+## Checkpoint 06:55 CET — safe library merged
 
 - `4b28a18` / merge `4aeccdd` — `chameleon-d1s`: local EPUB/FB2 index with
   covers and filename fallback, public-domain search via Gutendex, Standard
@@ -293,7 +293,7 @@ Held:
 - t54 closed and moved to `chameleon-9jb` + Bento `glassChassis`; t4y resets
   07:10; t4z Dec 5.
 
-## Checkpoint 05:10 CET — TacticalIsland retired, stray artifacts removed
+## Checkpoint 07:01 CET — TacticalIsland retired, stray artifacts removed
 
 - `71008f7` / merge `c5d8351` — `chameleon-9jb`: deleted `modules/TacticalIsland.qml`,
   the `drawer()` IPC and all `drawerOpen`/`drawerHost`/`drawerOpener`/`loadDrawer`
@@ -309,6 +309,20 @@ Held:
 - Docs corrected: README feature/structure lists, `PRODUCT.md` journey 2 and the
   `AGENTS.md` "later" line no longer describe a retired drawer.
 - t4y resets 07:10 (`kmv` + PAM queued); t4z Dec 5.
+
+## Checkpoint 07:05 CET — live restart + memory finding
+
+- Restarted `chameleon.service` so the running shell matches `main`; it was still
+  the pre-merge instance and had logged `TacticalIsland.qml: File not found` +
+  `drawer failed to load` at 07:00. New instance: configuration loaded, IPC
+  answers (`get theme source` → `"matugen"`), journal clean (no QML warnings).
+- Long-run signal: the old instance had run 5h43m and reported Memory 1.2G,
+  peak 3.2G, swap 806M. Fresh instance is 439MB RSS at 12s (WS2 baseline
+  376MB). Filed `chameleon-4x2` for a ≥30 min idle soak + owner bisect; not
+  treated as a regression until the soak names the owner.
+- Report timestamps before this checkpoint were estimates; they are now
+  corrected to the real commit times (03:05 → 07:01).
+- Side rails intact; no in-progress worktree merged.
 
 ## Review policy for the rest of the night
 
