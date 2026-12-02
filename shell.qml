@@ -16,6 +16,7 @@ import qs.services
 import qs.modules
 import qs.modules.deck
 import qs.modules.lens
+import qs.modules.stash
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
@@ -107,7 +108,8 @@ ShellRoot {
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
-    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true; DeskPet {} }
+    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || StashService.feedMode; DeskPet {} }
+    LazyLoader { active: StashService.opened; StashDrawer {} }
 
     IpcHandler {
         target: "chameleon"
@@ -182,6 +184,7 @@ ShellRoot {
         function connections(): void { const b = shell.focusedBar(); if (b) b.toggleBento("wifi") }
         function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
+        function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
         function pet(): string { const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
         function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (!b) return "ERR: no bar"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
