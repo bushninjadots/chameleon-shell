@@ -3,7 +3,7 @@
 // BentoLogic — pure decisions for the Bento Control Center (docs/superpowers/specs/2026-11-30-bento-control-center-design.md).
 // Checked by tools/bento-check.mjs. No QML, no services: callers pass plain values.
 
-var views = ["home", "wifi", "bt", "audio", "agenda", "power"]
+var views = ["home", "wifi", "bt", "audio", "agenda", "power", "media"]
 
 // "" (closed) stays ""; a known view passes; anything else opens the home face
 function normalizeView(v) {

@@ -102,10 +102,9 @@ ShellRoot {
     }
     SequentialAnimation {
         id: outro
-        PauseAnimation { duration: 260 }
+        PauseAnimation { duration: root.reducedMotion ? 80 : 480 }
         ScriptAction { script: { if (!root.preview) lock.locked = false; Qt.quit() } }   // exit 0 = unlocked on purpose
     }
-
     // ── data ──
     SystemClock { id: clock; precision: SystemClock.Seconds }
     readonly property var batt: UPower.displayDevice
@@ -188,9 +187,9 @@ ShellRoot {
 
         // the panel
         Item {
-            id: panel
-            width: 340; height: 196
-            anchors.centerIn: parent
+            id: panel; width: 340; height: 196; anchors.centerIn: parent
+            opacity: root.phase === "ok" ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 0 : 120 } }
             readonly property color edge: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cSignal
             Shape {
                 anchors.fill: parent
@@ -276,5 +275,6 @@ ShellRoot {
                 }
             }
         }
+        UnlockWipe { anchors.fill: parent; active: root.phase === "ok"; reducedMotion: root.reducedMotion; baseColor: root.cBase; lineColor: root.cLine; accentColor: root.cSignal }
     }
 }

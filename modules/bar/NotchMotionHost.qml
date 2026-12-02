@@ -34,6 +34,17 @@ Item {
         const v = progressMap[idx]
         return v !== undefined ? Number(v) : 0
     }
+    function handlesEscape(index) {
+        const bay = bayRepeater.itemAt(index)
+        return !!bay && bay.isDyn && (bay.pinned || bay.hoverOpen || bay.eventPeek)
+    }
+
+    function closeFromKeyboard(index) {
+        const bay = bayRepeater.itemAt(index)
+        if (!handlesEscape(index)) return false
+        bay.closeFromKeyboard()
+        return true
+    }
     function setProgress(idx, val) {
         if (Math.abs(progressOf(idx) - val) < 0.002) return
         const next = Object.assign({}, progressMap)
@@ -85,6 +96,7 @@ Item {
     }
 
     Repeater {
+        id: bayRepeater
         model: 6
         Item {
             id: baySlot
@@ -98,6 +110,20 @@ Item {
             readonly property bool watchAgents: isDyn && events.indexOf("agents") >= 0
             readonly property bool hoverEnabled: trigger === "hover" || trigger === "hover+click"
             readonly property bool clickEnabled: trigger === "click" || trigger === "hover+click"
+            function togglePin() {
+                if (Ui.editMode || !isDyn) return
+                pinned = !pinned
+                if (!pinned) hoverOpen = false
+            }
+            function closeFromKeyboard() {
+                pinned = false
+                hoverOpen = false
+                eventPeek = false
+                openTimer.stop()
+                closeTimer.stop()
+                peekTimer.stop()
+                lipMa.forceActiveFocus(Qt.ShortcutFocusReason)
+            }
 
             property bool hovered: false
             property bool hoverOpen: false
@@ -186,16 +212,34 @@ Item {
                 color: (baySlot.pinned || baySlot.eventPeek || baySlot.agentsNeed) ? Theme.signal
                      : (baySlot.hovered || lipMa.containsMouse) ? Theme.text : Theme.hairline
                 opacity: (baySlot.pinned || baySlot.hovered || lipMa.containsMouse) ? 0.95 : 0.72
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    visible: lipMa.activeFocus
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.signal
+                }
                 MouseArea {
                     id: lipMa
-                    anchors.fill: parent; anchors.margins: -6
-                    enabled: baySlot.clickEnabled && !Ui.editMode
+                    anchors.fill: parent; anchors.margins: -10
+                    enabled: !Ui.editMode && baySlot.isDyn
+                    activeFocusOnTab: enabled && visible
+                    acceptedButtons: baySlot.clickEnabled ? Qt.LeftButton : Qt.NoButton
                     hoverEnabled: true
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: {
-                        if (baySlot.pinned) { baySlot.pinned = false; baySlot.hoverOpen = false }
-                        else baySlot.pinned = true
+                    cursorShape: baySlot.clickEnabled && enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Toggle notch bay " + (baySlot.index + 1)
+                    Accessible.checked: baySlot.pinned
+                    Accessible.onPressAction: baySlot.togglePin()
+                    Keys.onSpacePressed: baySlot.togglePin()
+                    Keys.onReturnPressed: baySlot.togglePin()
+                    Keys.onEnterPressed: baySlot.togglePin()
+                    Keys.onShortcutOverride: event => {
+                        if (event.key === Qt.Key_Escape && host.handlesEscape(baySlot.index)) event.accepted = true
                     }
+                    Keys.onEscapePressed: event => event.accepted = host.closeFromKeyboard(baySlot.index)
+                    onClicked: baySlot.togglePin()
                 }
             }
         }

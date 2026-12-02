@@ -6,13 +6,14 @@
 
 var ALL_CARDS = ["profile", "calendar", "media", "notes", "controls", "telemetry"]
 var DEFAULT_BAYS = [["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]]
-var QUICK_CONTROLS = ["wifi", "bt", "dnd", "glass", "mic", "power", "vpn"]
+var QUICK_CONTROLS = ["wifi", "bt", "dnd", "glass", "night", "caffeine", "mic", "power", "vpn"]
+var QUICK_SLOTS = 6
 
-function defaultQuickControls() { return QUICK_CONTROLS.slice(0, 4) }
+function defaultQuickControls() { return QUICK_CONTROLS.slice(0, QUICK_SLOTS) }
 
 function normalizeQuickControls(raw) {
     var allowed = Array.isArray(raw) ? raw : []
-    return [...new Set(allowed.filter(key => QUICK_CONTROLS.includes(key)).concat(defaultQuickControls()))].slice(0, 4)
+    return [...new Set(allowed.filter(key => QUICK_CONTROLS.includes(key)).concat(defaultQuickControls()))].slice(0, QUICK_SLOTS)
 }
 var CARD_META = {
     profile:   { title: "IDENTITY",  short: "PROFILE" },
@@ -21,6 +22,57 @@ var CARD_META = {
     notes:     { title: "NOTES",     short: "NOTES" },
     controls:  { title: "CONTROLS",  short: "CONTROLS" },
     telemetry: { title: "TELEMETRY", short: "TELEMETRY" }
+}
+
+// Profile card look: avatar / banner size steps, whether the banner spans the whole slab ("wide") and whether it
+// carries the fastfetch facts ("fetch").
+// sizes are dragged in EDIT LAYOUT (pixels, clamped); the old S/M/L steps still load
+var PROFILE_PX = { avatar: { s: 36, m: 52, l: 72 }, banner: { s: 98, m: 140, l: 196 } }
+var PROFILE_LIMITS = { avatar: [28, 120], banner: [80, 360] }
+var PROFILE_DEFAULT = { avatarPx: 36, bannerPx: 98 }
+
+function clampProfile(kind, px) {
+    var lim = PROFILE_LIMITS[kind]
+    return Math.round(Math.max(lim[0], Math.min(lim[1], Number(px) || 0)))
+}
+
+function normalizeProfile(raw) {
+    var p = raw && typeof raw === "object" ? raw : {}
+    var av = Number(p.avatarPx) > 0 ? p.avatarPx : (PROFILE_PX.avatar[p.avatar] || PROFILE_DEFAULT.avatarPx)
+    var bn = Number(p.bannerPx) > 0 ? p.bannerPx : (PROFILE_PX.banner[p.banner] || PROFILE_DEFAULT.bannerPx)
+    return {
+        avatarPx: clampProfile("avatar", av),
+        bannerPx: clampProfile("banner", bn),
+        span: p.span === "wide" ? "wide" : "card",
+        fetch: p.fetch !== false
+    }
+}
+
+function profileMetrics(raw) {
+    var p = normalizeProfile(raw)
+    // the banner always leaves room for the avatar row (avatar + 16px padding + a little banner above it)
+    return { avatarPx: p.avatarPx, bannerPx: Math.max(p.bannerPx, p.avatarPx + 34), wide: p.span === "wide", fetch: p.fetch }
+}
+
+// dragging the banner's right edge: far enough out turns it full width, far enough in turns it back into a card
+function spanAfterDrag(span, dx) {
+    if (span !== "wide" && dx > 40) return "wide"
+    if (span === "wide" && dx < -40) return "card"
+    return span === "wide" ? "wide" : "card"
+}
+
+// A bay as the user sees it: the wide profile lives above the bays, so it drops out of its bay's list.
+function visibleCards(list, skip) {
+    return (Array.isArray(list) ? list : []).filter(function (id) { return id !== skip })
+}
+
+// Map a slot index in the visible list back to the stored list (skip sits in the stored list, hidden).
+function realIndex(list, skip, visibleIdx) {
+    var src = Array.isArray(list) ? list : []
+    if (!skip || src.indexOf(skip) < 0) return visibleIdx
+    var vis = visibleCards(src, skip)
+    if (visibleIdx >= vis.length) return src.length
+    return src.indexOf(vis[Math.max(0, visibleIdx)])
 }
 
 function defaultBayOf(cardId) {
@@ -93,7 +145,7 @@ function moveCard(bays, hidden, cardId, targetBay, targetIndex) {
     return st
 }
 
-function moveCardByDelta(bays, hidden, cardId, dBay, dSlot) {
+function moveCardByDelta(bays, hidden, cardId, dBay, dSlot, skip) {
     var st = cloneState(bays, hidden)
     var curBay = -1
     var curIdx = -1
@@ -106,8 +158,11 @@ function moveCardByDelta(bays, hidden, cardId, dBay, dSlot) {
     if (nb !== curBay) {
         return moveCard(st.bays, st.hidden, cardId, nb, Math.min(curIdx, st.bays[nb].length))
     }
-    var ni = Math.max(0, Math.min(st.bays[curBay].length - 1, curIdx + (Number(dSlot) || 0)))
-    if (ni === curIdx) return st
+    var step = Number(dSlot) || 0
+    var ni = curIdx + step
+    if (skip && step !== 0 && st.bays[curBay][ni] === skip) ni += step   // hop over the hidden wide profile
+    ni = Math.max(0, Math.min(st.bays[curBay].length - 1, ni))
+    if (ni === curIdx || st.bays[curBay][ni] === skip) return st
     st.bays[curBay].splice(curIdx, 1)
     st.bays[curBay].splice(ni, 0, cardId)
     return st

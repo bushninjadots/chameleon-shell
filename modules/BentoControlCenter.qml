@@ -14,6 +14,7 @@ import "herdr/HerdrGeom.js" as Geom
 PopupWindow {
     id: pop
     required property var bar
+    property bool keyboardOpened: false
 
     readonly property string view: pop.bar.bentoView
     readonly property bool opensUp: pop.bar.isBottom
@@ -23,12 +24,17 @@ PopupWindow {
     readonly property real panelW: pop.slabSize.panelW
     readonly property real maxH: Math.min(520, Math.max(110,
         (pop.bar.screen?.height ?? 1080) - pop.bar.height - pop.topPad - pop.gap - 12))
-    // the centre-notch slab is the cockpit (notch bar) special case; every other bar morphs out of the opener island
-    readonly property bool centerAnchored: !pop.opensUp && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
+    readonly property bool inTabs: (pop.bar.frameMode || "") === "tabs"
+    // the centre-notch slab is the cockpit (notch bar) special case; tabs and every other bar morph out of the opener
+    readonly property bool centerAnchored: !pop.opensUp && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
     // island morph: away from the centre notch the slab and its opener island are ONE outline (the Herdr drawer's
     // HerdrGeom.paths: square where they meet, shoulders flaring into the island), not a panel on a connector
     readonly property var host: pop.bar.bentoHost || null
     readonly property bool morph: !pop.centerAnchored && pop.host !== null
+    readonly property real growAnchorX: pop.morph ? Math.max(0, Math.min(pop.implicitWidth, pop.host.mid - pop.x0)) : pop.panelW / 2
+    readonly property real growAnchorY: pop.opensUp ? pop.implicitHeight - pop.topPad : pop.topPad
+    readonly property real growYScale: Theme.reducedMotion ? 1 : (0.90 + 0.10 * pop.openT)
+    readonly property real growXScale: Theme.reducedMotion ? 1 : (0.96 + 0.04 * pop.openT)
     readonly property real gap: pop.centerAnchored ? 0 : pop.morph ? 0 : 6
     readonly property var st: pop.morph ? Geom.style(pop.host.kind === "frameless" ? "pill" : pop.host.kind, pop.host.radius || 8, pop.host.chamfer, pop.host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
     readonly property real margin: pop.morph ? pop.st.s + 2 : 0
@@ -51,7 +57,7 @@ PopupWindow {
         ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.86, Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92)))
         : Theme.fill(pop.barFill === "none" ? "solid" : pop.barFill, Number(ShellState.barValue(pop.bar.barId, "opacity") ?? 0.92))
     readonly property int drillBayIndex: LayoutMath.findCardBay(ControlCenterService.bays,
-        pop.view === "agenda" ? "calendar" : pop.view === "power" ? "telemetry" : "controls")
+        pop.view === "agenda" ? "calendar" : pop.view === "power" ? "telemetry" : pop.view === "media" ? "media" : "controls")
     readonly property alias boxItem: slab
     readonly property point prismOrigin: Qt.point(pop.bar.windowOrigin.x + pop.anchor.rect.x, pop.bar.windowOrigin.y + pop.anchor.rect.y)
 
@@ -89,6 +95,8 @@ PopupWindow {
     implicitHeight: pop.morph ? pop.topPad + slab.height + 2 : slab.height + pop.gap
     color: "transparent"
     visible: true
+    grabFocus: pop.keyboardOpened
+    onVisibleChanged: if (!visible && pop.keyboardOpened) pop.bar.bentoView = ""
 
     anchor {
         window: pop.bar
@@ -207,7 +215,7 @@ PopupWindow {
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
-        active: pop.visible && !ControlCenterService.pickingImage
+        active: pop.visible && !pop.keyboardOpened && !ControlCenterService.pickingImage
         onCleared: pop.requestClose()
     }
 
@@ -216,7 +224,10 @@ PopupWindow {
         width: pop.implicitWidth; height: pop.implicitHeight
         preferredRendererType: Shape.CurveRenderer
         opacity: pop.openT
-        transform: Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 }
+        transform: [
+            Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
+            Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
+        ]
         ShapePath {
             fillColor: pop.outlineFill
             strokeColor: "transparent"
@@ -248,7 +259,8 @@ PopupWindow {
         textFloor: pop.morph ? 0 : 0.86
         opacity: pop.openT
         transform: [
-            Translate { y: pop.morph ? 0 : (pop.opensUp ? 8 : -8) * (1 - pop.openT) }
+            Translate { y: pop.morph ? 0 : (pop.opensUp ? 8 : -8) * (1 - pop.openT) },
+            Scale { origin.x: Math.max(0, pop.growAnchorX - slab.x); origin.y: pop.opensUp ? slab.height : 0; xScale: pop.morph ? pop.growXScale : 1; yScale: pop.morph ? pop.growYScale : 1 }
         ]
     }
 

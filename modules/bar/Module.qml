@@ -63,8 +63,9 @@ Item {
             if (b.frameMode === "tabs") {
                 // CHAM-27: the island is a tab the bezel draws from the rim (6px wider than the island), or a float
                 // island hanging one gap below the rim; join the drawer to that bottom edge, not the rim
-                const floats = ((ShellState.layout.moduleOverrides || {})[mod.moduleKey] || {}).frameAttach === "float"
-                const d = floats ? b.frameRim + b.rawInset + b.barH : b.frameRim + Math.max(b.tabBase, b.barH)
+                const ov = (ShellState.layout.moduleOverrides || {})[mod.moduleKey] || {}
+                const floats = ov.frameAttach === "float"
+                const d = floats ? b.frameRim + b.rawInset + b.barH : b.frameRim + Math.max(b.tabBase, b.barH, Number(ov.tabDepth) || 0)
                 T = b.isBottom ? b.height - d : d
                 if (!floats) { x1 -= 6; x2 += 6 }
             }

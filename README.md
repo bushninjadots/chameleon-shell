@@ -64,6 +64,8 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon set geometry global.corn
 qs ipc -p ~/.config/quickshell/chameleon call chameleon resetSafe
 ```
 
+To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshell/chameleon call chameleon barKeys`. Use Tab and Shift+Tab to move, Enter or Space to activate, and F6 to switch bars when the bottom bar is enabled. Escape closes an open notch or expander and returns to its opener. Escape again leaves the bar.
+
 ## Structure
 
 - `shell.qml` — Entry point and IPC handlers

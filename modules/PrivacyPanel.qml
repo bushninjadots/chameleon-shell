@@ -191,6 +191,9 @@ Scope {
                                 onEntered: root.currentIndex = row.index
                                 onClicked: root.toggle(row.index)
                             }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: row.modelData.label + ": " + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
+                            Accessible.onPressAction: root.toggle(row.index)
                         }
                     }
                 }

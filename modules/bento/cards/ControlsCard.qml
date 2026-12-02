@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property alias quickControlCard: root
     readonly property var labels: ({
         wifi: qsTr("WI-FI"), bt: qsTr("BT"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
-        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN")
+        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE")
     })
     readonly property string barId: root.panel.bar.barId
     readonly property bool glassOn: ShellState.barValue(root.barId, "prismRim") === true
@@ -36,6 +36,8 @@ ColumnLayout {
         case "glass": return glassOn
         case "mic": return AudioService.micMuted
         case "vpn": return NetworkService.vpns.some(profile => profile.active)
+        case "night": return NightLightService.enabled
+        case "caffeine": return CaffeineService.enabled
         default: return false
         }
     }
@@ -62,6 +64,9 @@ ColumnLayout {
         if (!available(key)) return qsTr("UNAVAILABLE")
         if (key === "power") return BentoPowerService.label(BentoPowerService.current)
         if (key === "vpn" && NetworkService.vpns.length === 0) return qsTr("NO PROFILES")
+        if (key === "night" && NightLightService.error) return "[!] " + qsTr("NO HYPRSUNSET")
+        if (key === "night" && NightLightService.enabled) return NightLightService.temperature + "K"
+        if (key === "caffeine" && CaffeineService.enabled) return qsTr("NO SLEEP")
         if (key === "wifi" && NetworkService.wifiOn && NetworkService.ssid) return qsTr("LINKED")
         if (key === "bt" && NetworkService.btOn) return qsTr("%1 CONN").arg(NetworkService.btDevices.filter(device => device.connected).length)
         return state(key) ? qsTr("ON") : qsTr("OFF")
@@ -80,6 +85,8 @@ ColumnLayout {
         case "dnd": NotificationService.setDnd(!NotificationService.dnd); break
         case "glass": setGlass(!glassOn); break
         case "mic": AudioService.toggleMicMute(); break
+        case "night": NightLightService.setEnabled(!NightLightService.enabled); break
+        case "caffeine": CaffeineService.setEnabled(!CaffeineService.enabled); break
         default: panel.openSubView(detail(key), opener); return
         }
         panel.changed()
@@ -171,25 +178,50 @@ ColumnLayout {
             font.pixelSize: Theme.sizeMd
         }
 
+        // one chip per pinned slot: ‹ › (or arrow keys) step through the controls; a control already pinned swaps places
         Repeater {
-            model: 4
-            Controls.ComboBox {
+            model: LayoutMath.QUICK_SLOTS
+            Rectangle {
                 id: picker
                 required property int index
+                readonly property string key: ControlCenterService.quickControls[picker.index] || ""
+                function step(dir) {
+                    const all = LayoutMath.QUICK_CONTROLS
+                    const i = all.indexOf(picker.key)
+                    ControlCenterService.setQuickControl(picker.index, all[(i + (dir < 0 ? all.length - 1 : 1)) % all.length])
+                }
                 Layout.fillWidth: true
-                model: LayoutMath.QUICK_CONTROLS.map(key => root.labels[key])
-                currentIndex: LayoutMath.QUICK_CONTROLS.indexOf(ControlCenterService.quickControls[index])
-                displayText: (index + 1) + " · " + currentText
-                Accessible.name: qsTr("Pinned control %1").arg(index + 1)
-                font.family: Theme.font
-                font.pixelSize: Theme.sizeMd
-                palette.base: Theme.surface
-                palette.button: Theme.surface
-                palette.buttonText: Theme.text
-                palette.text: Theme.text
-                palette.highlight: Theme.elevated
-                palette.highlightedText: Theme.text
-                onActivated: choice => ControlCenterService.setQuickControl(picker.index, LayoutMath.QUICK_CONTROLS[choice])
+                implicitHeight: 24
+                radius: 3
+                color: Theme.surface
+                border.width: 1
+                border.color: picker.activeFocus ? Theme.signal : Theme.hairline
+                activeFocusOnTab: true
+                Accessible.role: Accessible.SpinBox
+                Accessible.name: qsTr("Pinned control %1: %2. Left and right arrows change it").arg(picker.index + 1).arg(root.labels[picker.key] || "")
+                Keys.onLeftPressed: picker.step(-1)
+                Keys.onRightPressed: picker.step(1)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 4; anchors.rightMargin: 4
+                    spacing: 2
+                    BentoLabel {
+                        text: "‹"; font.pixelSize: Theme.sizeLg; color: prevHit.containsMouse ? Theme.text : Theme.textSecondary
+                        Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
+                        MouseArea { id: prevHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(-1) }
+                    }
+                    BentoLabel {
+                        text: (picker.index + 1) + " · " + (root.labels[picker.key] || "—")
+                        font.pixelSize: Theme.sizeMd
+                        horizontalAlignment: Text.AlignHCenter
+                        Layout.fillWidth: true
+                    }
+                    BentoLabel {
+                        text: "›"; font.pixelSize: Theme.sizeLg; color: nextHit.containsMouse ? Theme.text : Theme.textSecondary
+                        Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
+                        MouseArea { id: nextHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(1) }
+                    }
+                }
             }
         }
     }

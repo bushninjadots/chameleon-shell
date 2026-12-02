@@ -1,0 +1,65 @@
+# Overnight review report — 2026-12-02
+
+## Checkpoint 01:25 CET
+
+Base: `main` at `ad660c4` plus the verified working tree.
+
+### Test gate
+
+All of these passed on the main tree:
+
+- `frames-check`, `state-check`, `geometry-check`, `bar-presets-check`,
+  `qml-comment-check`, `bento-check`, `control-center-check`, `net-parse-check`,
+  `perimeter-edit-check`
+- `notch-fit-check`, `overflow-route-check`, `contrast-check`, `motion-check`,
+  `stats-check`, `sysinfo-check`, `time-check`, `lyrics-check`, `pet-check`
+- `deck-check`, `herdr-parse-check`, `audio-spectrum-check`
+- `audit-sweep-verify`: **17/17**, including 25 Bento accessible nodes,
+  offscreen keyboard/drag/Reset-Undo/V-12, 9-preset contrast
+  (minimum 8.79:1), 1.0–1.75× scaling, live RSS 482MB / anon 350MB, p50 16ms /
+  p99 17ms, mocked nmcli/bluetooth faults, loader gating, and the 4.5:1
+  runtime contrast floor
+- `git diff --check` clean; no secrets found in the diff
+- `shell.qml` 194/200L, `lock/shell.qml` 280/280L, zero `qs.*` imports in the lock
+
+### Main-tree contents
+
+70 modified files + 52 new files, covering:
+
+- island popups, Time popup, player popup
+- media/lyrics, wallpaper transitions and effect bar
+- lock-screen `UnlockWipe`
+- Bento media/profile/spark/fetch and border/telemetry work
+- bar notch motion, expander shelf focus, overflow badge, player module
+- audit coverage reports and new checks (`audit-sweep-verify`, `contrast-check`,
+  `overflow-route-check`, `stats/sysinfo/time/lyrics` checks)
+- stale concept-preset/rail cleanup and the post-audit review plan
+
+Verdict: **commit as the verified overnight baseline**.
+
+### Worktree review queue
+
+| Worktree | State | Decision |
+|---|---|---|
+| `chameleon-x3l` | patch ready; `bar-popouts-check` 24/24 | review on top of the baseline, then merge |
+| `chameleon-vzd` | patch ready; `liquid-glass-check` 8/8 | review on top of the baseline, then merge |
+| `chameleon-aej` | in progress (dashboard reference) | do not merge while active |
+
+### Honest coverage limits
+
+- Offscreen QPA skipped `grabToImage`.
+- Live Orca traversal, multi-head hotplug and live PAM unlock are not exercised.
+- The main tree was a combined snapshot, so the baseline commit is a checkpoint,
+  not a claim that every lane is independently reviewed.
+
+## Review policy for the rest of the night
+
+1. Wait for a lane to report complete; do not merge in-progress worktrees.
+2. Run that lane's checks plus the core suite in its worktree.
+3. Compare its patch against `main` after the baseline commit; reject unrelated
+   or duplicated baseline changes.
+4. Merge only if: checks pass, no secrets, no conflict, no uncommitted main
+   drift, and the change is in the lane's scope.
+5. Commit with a scoped message, push, close the bead, and append the result
+   here.
+6. If anything is red, leave a report and a message; do not push a broken main.

@@ -1,0 +1,38 @@
+import QtQuick
+import QtQuick.Shapes
+import qs.services
+import "../../services/stats/StatsParse.js" as P
+
+// BentoSpark — a 2-minute history as a thin line over a faint fill (SystemStats histories). Redrawn only when a new
+// sample lands (every 2 s); nothing animates. `max` > 0 fixes the scale (0..1 loads); 0 scales to the peak.
+Item {
+    id: spark
+    property var values: []
+    property real max: 1
+    property real floor: 1
+    property color color: Theme.text
+    readonly property var pts: P.spark(spark.values, spark.width, spark.height, spark.max, spark.floor).map(p => Qt.point(p.x, p.y))
+    implicitHeight: 24
+    Accessible.ignored: true
+
+    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline }
+    Shape {
+        anchors.fill: parent
+        visible: spark.pts.length > 1
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeColor: "transparent"
+            fillColor: Qt.rgba(spark.color.r, spark.color.g, spark.color.b, 0.12)
+            startX: spark.pts.length ? spark.pts[0].x : 0
+            startY: spark.height
+            PathPolyline { path: spark.pts }
+            PathLine { x: spark.pts.length ? spark.pts[spark.pts.length - 1].x : 0; y: spark.height }
+        }
+        ShapePath {
+            strokeColor: spark.color
+            strokeWidth: 1
+            fillColor: "transparent"
+            PathPolyline { path: spark.pts }
+        }
+    }
+}

@@ -17,12 +17,12 @@ Item {
     required property var views
     property bool showLeftDivider: false
 
-    readonly property var cards: (ControlCenterService.bays && ControlCenterService.bays[root.bayIndex]) || []
+    readonly property var cards: ControlCenterService.bayCards(root.bayIndex)   // the wide profile is drawn above the bays
     readonly property bool isDrillBay: root.bayIndex === root.panel.drillBayIndex
     readonly property bool showingSubView: root.isDrillBay && root.panel.view !== "home"
     readonly property bool homeCurrent: !root.isDrillBay || root.panel.view === "home"
     readonly property bool homeLeaving: root.isDrillBay && root.panel.sliding && root.panel.slideT < 0.4 && root.panel.prevView === "home" && !root.homeCurrent
-    readonly property var viewTitles: ({ wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO", agenda: "AGENDA", power: "POWER" })
+    readonly property var viewTitles: ({ wifi: "WI-FI", bt: "BLUETOOTH", audio: "AUDIO", agenda: "AGENDA", power: "POWER", media: "MEDIA" })
     readonly property real desiredHeight: Math.max(120, cardsCol.implicitHeight)
 
     clip: true
@@ -86,7 +86,7 @@ Item {
 
     function pageItem(name) {
         if (!root.isDrillBay) return null
-        return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage })[name] || null
+        return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage, media: mediaPage })[name] || null
     }
 
     Rectangle {
@@ -141,7 +141,7 @@ Item {
 
                         Rectangle {
                             width: slot.width; height: 1
-                            visible: slot.index > 0 && !root.panel.editLayout
+                            visible: slot.index > 0 && !root.panel.editLayout && !ControlCenterService.cardBorders
                             color: Theme.hairline
                         }
 
@@ -217,15 +217,31 @@ Item {
                             }
                         }
 
-                        Loader {
-                            id: cardLoader
+                        // CARD BORDERS: a hairline box around the card (the profile banner is already its own box)
+                        Item {
+                            readonly property bool boxed: ControlCenterService.cardBorders && slot.modelData !== "profile"
+                            readonly property int pad: boxed ? 8 : 0
                             width: slot.width
-                            readonly property url cardSrc: root.cardUrl(slot.modelData)
-                            function reloadCard() {
-                                if (cardSrc && String(cardSrc).length > 0 && root.panel) setSource(cardSrc, { panel: root.panel })
+                            height: cardLoader.height + pad * 2
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: parent.boxed
+                                radius: 4
+                                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.25)
+                                border.width: 1
+                                border.color: Theme.hairline
                             }
-                            onCardSrcChanged: reloadCard()
-                            Component.onCompleted: reloadCard()
+                            Loader {
+                                id: cardLoader
+                                x: parent.pad; y: parent.pad
+                                width: slot.width - parent.pad * 2
+                                readonly property url cardSrc: root.cardUrl(slot.modelData)
+                                function reloadCard() {
+                                    if (cardSrc && String(cardSrc).length > 0 && root.panel) setSource(cardSrc, { panel: root.panel })
+                                }
+                                onCardSrcChanged: reloadCard()
+                                Component.onCompleted: reloadCard()
+                            }
                         }
                     }
                 }
@@ -284,7 +300,7 @@ Item {
 
         Flickable {
             id: drillFlick
-            contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage].map(page => page.visible ? page.implicitHeight : 0))
+            contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage, mediaPage].map(page => page.visible ? page.implicitHeight : 0))
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: drillFlick.contentHeight > drillFlick.height }
@@ -296,6 +312,7 @@ Item {
             BentoPage { id: audioPage; panel: root.panel; name: "audio"; face: root.views ? root.views.audio : null }
             BentoPage { id: agendaPage; panel: root.panel; name: "agenda"; face: root.views ? root.views.agenda : null }
             BentoPage { id: powerPage; panel: root.panel; name: "power"; face: root.views ? root.views.power : null }
+            BentoPage { id: mediaPage; panel: root.panel; name: "media"; face: root.views ? root.views.media : null }
         }
     }
 }

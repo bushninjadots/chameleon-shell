@@ -59,6 +59,20 @@ CustomizerCard {
                     color: "transparent"
                     ColumnLayout {
                         id: mEditCol; x: 7; y: 6; width: parent.width - 14; spacing: 5
+                        TacticalToggle {
+                            visible: mrow.modelData.key === "player"
+                            settingsRow: true; Layout.fillWidth: true
+                            label: "Visualiser"
+                            checked: mrow.ov.vis === true
+                            onToggled: on => ShellState.setModule(mrow.mk, "vis", on)
+                        }
+                        TacticalToggle {
+                            visible: mrow.modelData.key === "player"
+                            settingsRow: true; Layout.fillWidth: true
+                            label: "Lyric line in pill"
+                            checked: mrow.ov.pillLyrics === true
+                            onToggled: on => ShellState.setModule(mrow.mk, "pillLyrics", on)
+                        }
                         // Expander-specific configuration when this module is an expander*
                         ColumnLayout {
                             id: expCol
