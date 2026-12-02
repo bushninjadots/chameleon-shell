@@ -19,7 +19,7 @@ Item {
     readonly property bool modDockedEdge: slot.inSingleBar && slot.isSplit && (slot.modAttach === "flush" || slot.modAttach === "notch")
     readonly property bool modNotch: slot.inSingleBar && slot.isSplit && slot.modAttach === "notch"
     readonly property bool hasShapeOv: Boolean(slot.ov.shapeOverride && slot.ov.shapeOverride !== "inherit")
-    readonly property bool boxed: !slot.insideSplitIsland && (slot.isSplit || slot.hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => slot.ov[k] !== undefined))
+    readonly property bool boxed: slot.barWin.shape !== "frameless" && !slot.insideSplitIsland && (slot.isSplit || slot.hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => slot.ov[k] !== undefined))
     readonly property string dens: slot.ov.density || slot.barWin.density
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
     readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
@@ -33,7 +33,7 @@ Item {
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
     visible: slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode)
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
-    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : 0) + (slot.boxed ? 6 : 0) + slot.handleH)
+    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
         AdaptiveContainer {
             chassisProfile: slot.pillBox ? "inherit" : "island"
             visible: slot.boxed
@@ -82,15 +82,17 @@ Item {
                 item.accentName = Qt.binding(() => slot.ov.accent || "")
                 item.textRole = Qt.binding(() => slot.ov.textColor || "")
                 item.shapeOverride = Qt.binding(() => slot.ov.shapeOverride || "inherit")
+                item.surfaceOwned = Qt.binding(() => slot.boxed || slot.insideSplitIsland)
+                item.padXOverride = Qt.binding(() => slot.ov.padX !== undefined ? Number(slot.ov.padX) : -1)
             }
         }
         // failed module stays visible as a warning tag instead of silently vanishing (DESIGN: warning = amber + [!])
         Text {
             id: failTag
             visible: slot.failed   // failed or unknown key: never vanish silently
-            x: slot.pad + slot.handleW
-            anchors.verticalCenter: parent.verticalCenter
-            text: "[!] " + slot.key.toUpperCase()
+            x: slot.vertical ? Math.round((parent.width - width) / 2) : (slot.pad + slot.handleW)
+            y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
+            text: slot.vertical ? "[!]" : ("[!] " + slot.key.toUpperCase())
             color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")

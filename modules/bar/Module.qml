@@ -11,6 +11,8 @@ Item {
     property string accentName: ""         // per-module accent override ("" | "signal" | "nominal" | "warning" | "text" | "muted" | hex token)
     property string textRole: ""           // per-module text override
     property string shapeOverride: "inherit" // inherit | pill | chamfer | square | parallelogram
+    property bool surfaceOwned: false      // an AdaptiveContainer (split island or boxed module) owns the surface
+    property real padXOverride: -1         // -1 = keep the module's own padX
     readonly property color accentColor: Theme.namedColor(accentName, Theme.signal)
     readonly property real barCr: Number(ShellState.resolve(barId, moduleKey, "cornerRadius")) || 0
     readonly property real barCh: Number(ShellState.resolve(barId, moduleKey, "chamferSize")) || 0
@@ -27,8 +29,9 @@ Item {
         const b = mod.bar
         if (!b || !b.contentItem) return null
         const p = mod.mapToItem(b.contentItem, 0, 0)
-        const kind = b.isRuler ? "ruler" : b.frameMode === "tabs" ? "island" : b.bezelMerged ? "bezel"
+        const kind = b.isRuler ? "ruler"
                    : b.shape === "notch" && mod.section.indexOf("notch") === 0 ? "notch"
+                   : b.frameMode === "tabs" ? "island" : b.bezelMerged ? "bezel"
                    : b.shape === "pill" ? "pill" : b.shape === "full" ? "square"
                    : b.shape === "frameless" ? "frameless" : "island"
         const edgeGap = ((b.isRuler || b.attach === "flush") ? 0 : b.inset) + (b.floatRimY || 0)

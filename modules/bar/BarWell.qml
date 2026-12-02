@@ -3,7 +3,7 @@ import qs.services
 
 // BarWell — 24px uniform pill/well host for bar modules.
 // Inside islands/pills it drops redundant inner borders and uses tonal tint shifts (border appears only on
-// active/focused/fault states). On notch/full/frameless bars it draws crisp 1px hairlines.
+// active/focused/fault states). Frameless bars show content directly over the wallpaper.
 Rectangle {
     id: root
 
@@ -17,6 +17,9 @@ Rectangle {
     default property alias content: inner.data
 
     readonly property bool vertical: root.mod ? root.mod.vertical : false
+    readonly property bool frameless: root.mod?.bar?.shape === "frameless"
+    readonly property bool bare: root.mod ? root.mod.surfaceOwned === true : false
+    readonly property real effectivePadX: root.mod && !root.bare && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
     readonly property bool inIsland: root.mod && root.mod.bar
         ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
@@ -33,21 +36,30 @@ Rectangle {
     implicitHeight: root.vertical ? Math.round(root.contentH > 0 ? Math.max(26, root.contentH + 10) : 26) : 24
     implicitWidth: root.vertical
         ? Math.round(root.contentW > 0 ? Math.max(26, root.contentW + 8) : 26)
-        : Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.padX * 2) : 24)
+        : Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.effectivePadX * 2) : 24)
     radius: root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
-    color: root.pressed
+    color: (root.frameless || root.bare) ? "transparent" : root.pressed
         ? (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Theme.elevated)
         : (root.active || root.hovered)
         ? (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Theme.elevated)
         : (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.065) : Theme.surface)
-    border.width: (root.fault || root.active || root.focused || !root.inIsland) ? 1 : 0
+    border.width: !root.frameless && !root.bare && (root.fault || root.active || root.focused || !root.inIsland) ? 1 : 0
     border.color: root.fault ? Theme.warning : (root.active || root.focused) ? root.accent : Theme.hairline
     anchors.verticalCenter: !root.vertical && parent ? parent.verticalCenter : undefined
     anchors.horizontalCenter: root.vertical && parent ? parent.horizontalCenter : undefined
 
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
+
+    Rectangle {
+        visible: (root.frameless || root.bare) && (root.focused || root.fault)
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: Math.min(12, parent.width)
+        height: 1
+        color: root.fault ? Theme.warning : root.accent
+    }
 
     Item {
         id: inner

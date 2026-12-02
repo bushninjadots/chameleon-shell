@@ -28,11 +28,10 @@ Module {
                 implicitHeight: 14
                 LineIcon { name: "stash"; width: 14; height: 14; color: Theme.text }
             }
-            Text {
+            BarLabel {
                 visible: !root.vertical
                 text: String(StashService.items.length)
-                color: Theme.text
-                font.family: Theme.font
+                baseColor: Theme.text
                 font.pixelSize: Theme.sizeSm
             }
         }
