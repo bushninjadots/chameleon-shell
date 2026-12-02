@@ -9,7 +9,6 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 
 - **Live parametric bar** (`islands`, `frameless`, `pill`, `notch`, `full`) with configurable corner radii, chamfer cuts, multi-notch tabs, and per-module style overrides.
 - **Bento control centre** (`BentoControlCenter`, Super+N): draggable card bay with home, Wi-Fi, Bluetooth, audio/sink, VPN, agenda, media (MPRIS transport, seek, lyrics), power and mic meters; keyboard-navigable, layout editable in place, with a 140ms open/close that reverses mid-flight.
-- **Safe library** (`library`): scans a local EPUB/FB2 folder into a cached cover index and searches public-domain catalogues (Gutendex, Standard Ebooks, Open Library, Internet Archive), with legal Libby/Hoopla/CloudLibrary borrow and store links only.
 - **Live Customizer** (`SYS.CFG`) & **Live Bar Editor**: real-time theme/HSL shifts, geometry morphing, Hyprland gaps/rounding, and drag/module inspection with 10s safety auto-revert.
 - **Looks**: fills `solid · glass · gradient · tinted · none`, borders `hairline · double-bevel · brackets · accent · glow · dashed · none`, corners `square · soft · pill · chamfer · filleted`, optional real Hyprland blur.
 - **Window framing** (`WindowFocusOverlay`): heavy clamps + nameplate on the focused window, optional hairline frames with corner ticks on every other window.
@@ -75,8 +74,8 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 
 - `shell.qml` — Entry point and IPC handlers
 - `components/` — Parametric container (`AdaptiveContainer`, `Geometry.js`), `HudFrame`, `ParametricSlider`, and tactical primitives (`HazardBar`, `SegmentedMeter`, `TacticalToggle`, `CornerBrackets`)
-- `modules/` — `DynamicBar`, `BentoControlCenter` (with `bento/` cards and views), `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `Launcher`, `NotificationsDrawer`, `library/`
-  - sub-folders hold each host's parts: `bar/`, `bento/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`, `library/`
+- `modules/` — `DynamicBar`, `BentoControlCenter` (with `bento/` cards and views), `ConnectionsDrawer`, `MixerDrawer`, `RuntimeCustomizer`, `LiveBarEditor`, `WindowFocusOverlay`, `Launcher`, `NotificationsDrawer`
+  - sub-folders hold each host's parts: `bar/`, `bento/`, `customizer/`, `editor/`, `notif/`, `launcher/`, `connections/`, `mixer/`
 - `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
 - `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts

@@ -18,11 +18,12 @@ Item {
     readonly property string metaText: body && body.meta ? String(body.meta) : ""
     readonly property color metaCol: body && body.metaColor ? body.metaColor : Theme.textSecondary
     readonly property real headerH: titleText.length > 0 ? 24 : 0
+    readonly property real flickTop: titleText.length > 0 ? 40 : 10
     readonly property real bodyH: body ? Math.max(0, body.implicitHeight) : 0
     readonly property real flickH: Math.min(maxBodyH, bodyH)
 
     implicitWidth: panelW
-    implicitHeight: flickH + headerH + 24
+    implicitHeight: flickH + flickTop + 12
     width: implicitWidth
     height: implicitHeight
     anchors.top: popouts.isBottom ? undefined : parent.top
@@ -71,7 +72,7 @@ Item {
     Flickable {
         id: flick
         x: 12
-        y: header.visible ? header.y + header.height + 12 : 10
+        y: page.flickTop
         width: parent.width - 24
         height: page.flickH
         contentHeight: page.bodyH

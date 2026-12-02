@@ -82,7 +82,6 @@ ShellRoot {
     PowerMenu {}
     PrivacyPanel {}
     SetupsPanel {}
-    LibraryPanel {}
     CaptureToast { id: captureToast }
     LensOverlay {}
     Osd { id: osdWin }
@@ -180,8 +179,6 @@ ShellRoot {
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
-        function library(): void { Ui.openLibrary("") }
-        function librarySearch(query: string): void { Ui.openLibrary(query) }
         // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view
         function connections(): void { const b = shell.focusedBar(); if (b) b.toggleBento("wifi") }
         function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }

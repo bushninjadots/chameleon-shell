@@ -12,6 +12,7 @@ Row {
     property bool insideSplitIsland: false
     property bool inSingleBar: false
     property real targetWidth: 0
+    readonly property bool activeMode: !barWin.isRuler && (inSingleBar ? barWin.single : !barWin.single)
     readonly property var keys: customKeys !== null ? customKeys : (barWin.cfg[name] || [])
     readonly property var _m: { let w = 0, n = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ } } return { w: w, n: n } }
     readonly property real contentW: _m.w
@@ -20,7 +21,7 @@ Row {
     spacing: shown > 1 && targetWidth > 0 ? Math.max(gap, (targetWidth - contentW) / (shown - 1)) : gap
     Repeater {
         id: rep
-        model: sec.keys
+        model: sec.activeMode ? sec.keys : []
         BarModuleSlot {
             required property string modelData
             barWin: sec.barWin

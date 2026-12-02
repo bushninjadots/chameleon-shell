@@ -11,7 +11,7 @@ import { runInNewContext } from "node:vm"
 
 const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
 const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js"), "utf8")
-const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale })", { Math, Number, isFinite })
+const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, panelSvg, isFarSwitch, withinTrigger, withinTriggerRect, closeDelayMs, shouldQueueShow, revealOpacity, revealScale })", { Math, Number, isFinite })
 
 let pass = 0
 function ok(name, cond, detail) {
@@ -28,6 +28,9 @@ ok("snappy speed 0.65 scales reveal", M.revealDuration(true, 200, 0.65, false) =
 ok("clampedCenterX keeps 14+6px margin on left", M.clampedCenterX(10, 380, 1920, 14, 6) === 20)
 ok("clampedCenterX keeps 14+6px margin on right", M.clampedCenterX(1910, 380, 1920, 14, 6) === 1920 - 380 - 20)
 ok("clampedCenterX centers inside bar", M.clampedCenterX(960, 380, 1920, 14, 6) === 770)
+ok("clampedCenterX snaps floating island flush to right and left island edges",
+    M.clampedCenterX(1790, 380, 1920, 14, 6, 1756, 1912, false) === 1532
+    && M.clampedCenterX(1030, 400, 1920, 14, 6, 849, 1072, false) === 849)
 
 ok("top flare grows smoothly up to 14px", M.flareRadius(14, 20, 300, 12, 308, false) === 0 && M.flareRadius(14, 308, 300, 12, 308, false) === 14)
 ok("bottom flare mirrors upward up to 14px", M.flareRadius(14, 180, 300, 12, 200, true) === 8 && M.flareRadius(14, 100, 300, 12, 400, true) === 14)
@@ -43,9 +46,24 @@ const botSvg = M.panelSvg(200, 120, 360, 280, 400, 6, 14, 14, 12, true)
 ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
 ok("bottom SVG mirrors overlap below bar edge", botSvg.fill.includes(",406.00") && botSvg.fill.endsWith(" Z") && !botSvg.stroke.endsWith("Z"))
 
+const islSq = M.panelSvg(765, 30, 340, 300, 30, 6, 0, 0, 0, false, 849, 1072, false, 0)
+ok("overhanging square island closes top wings and tucks fill strictly inside join",
+    islSq.stroke.startsWith("M849.00,29.50 L765.00,29.50") && islSq.stroke.endsWith(" L1072.00,29.50")
+    && !islSq.stroke.includes(" A") && islSq.fill.startsWith("M849.00,24.00") && islSq.fill.includes("L1072.00,24.00 Z"))
+const islFlushR = M.panelSvg(1532, 30, 380, 270, 30, 6, 0, 0, 8, false, 1756, 1912, false, 0)
+ok("flush-right rounded overhanging island rounds top-left overhang and opens join cleanly",
+    islFlushR.stroke.startsWith("M1756.00,29.50") && islFlushR.stroke.includes("A8.00,8.00 0 0 0 1532.00,37.50") && islFlushR.stroke.includes("L1912.00,"))
+const islChamfBot = M.panelSvg(765, 700, 340, 350, 1050, 6, 0, 0, 0, true, 849, 1072, false, 8)
+ok("bottom overhanging chamfered island uses chamfers without arcs",
+    islChamfBot.stroke.startsWith("M849.00,1050.50") && islChamfBot.stroke.endsWith(" L1072.00,1050.50") && !islChamfBot.stroke.includes(" A"))
+ok("panelSvg paths contain no malformed fused decimals",
+    [topSvg, botSvg, islSq, islFlushR, islChamfBot].every(s => !/\.\d{2}\d/.test(s.fill) && !/\.\d{2}\d/.test(s.stroke)))
+
 ok("isFarSwitch detects opposite half when unpinned", M.isFarSwitch(true, false, false, 1500, 200, 1920) === true)
 ok("isFarSwitch ignores same half and pinned", M.isFarSwitch(true, false, false, 1700, 1500, 1920) === false && M.isFarSwitch(true, true, false, 1500, 200, 1920) === false)
-ok("withinTrigger applies ±4px margin", M.withinTrigger(100, 40, 96) === true && M.withinTrigger(100, 40, 144) === true && M.withinTrigger(100, 40, 95) === false)
+ok("withinTrigger applies ±4px margin and withinTriggerRect checks vertical bounds",
+    M.withinTrigger(100, 40, 96) === true && M.withinTrigger(100, 40, 144) === true && M.withinTrigger(100, 40, 95) === false
+    && M.withinTriggerRect(100, 4, 40, 28, 120, 15, 4) === true && M.withinTriggerRect(100, 4, 40, 28, 120, 60, 4) === false)
 ok("closeDelayMs is 700ms for player and 280ms otherwise", M.closeDelayMs("player") === 700 && M.closeDelayMs("volume") === 280)
 ok("shouldQueueShow triggers >40px while closing", M.shouldQueueShow(false, 0.5, 400, 100) === true && M.shouldQueueShow(false, 0.5, 120, 100) === false)
 
@@ -113,9 +131,14 @@ ShellRoot {
 
     Component.onCompleted: Qt.callLater(step1)
     function step1() {
-        // Hover volume on right
+        // Hover volume on right -> queues 120ms hover-intent openDelay (does not pop open on 0ms graze)
         stage.trackPointer(true, Qt.point(1190, 15))
-        if (stage.current !== "volume" || !stage.open) fail("hover did not open volume")
+        if (stage.open || !stage.pendingOpen || stage.pendingOpen.name !== "volume") fail("hover should stage 120ms openDelay before opening")
+        openWait.start()
+    }
+    Timer { id: openWait; interval: 150; onTriggered: root.step1b() }
+    function step1b() {
+        if (stage.current !== "volume" || !stage.open) fail("hover did not open volume after openDelay")
         if (stage.pinned) fail("hover must not pin")
         if (!stage.page || stage.page.implicitWidth !== 380) fail("volume page failed to size: " + (stage.page ? stage.page.implicitWidth : "null"))
         if (Services.Ui.islandPopup !== hVol.popupId) fail("Ui.islandPopup did not sync for OSD suppression")
@@ -184,12 +207,20 @@ ShellRoot {
         stage.show("net", netMod, hNet, true)
         if (!stage.isBottom || !(stage.outlineSvg.stroke.length > 0)) fail("bottom bar SVG failed")
         stage.close()
+        mockBar.isBottom = false
         rmTimer.start()
     }
     Timer { id: rmTimer; interval: 160; onTriggered: root.step3() }
     function step3() {
         if (Services.Ui.barKeys !== "TEST-1") fail("focus return did not hand the keys back to the bar: " + Services.Ui.barKeys)
         Services.Ui.barKeys = ""
+        // Corner resolution preserves explicit cornerRadius: 0 instead of falsy 0 || 8 fallback, and maxBodyH fits availStageH
+        Services.ShellState.set("geometry", "global.cornerRadius", 0)
+        if (stage.corner !== 0) fail("cornerRadius 0 should yield stage.corner === 0, got " + stage.corner)
+        if (stage.maxBodyH > stage.availStageH - 54 + 0.1) fail("maxBodyH exceeds available stage height")
+        Services.ShellState.set("geometry", "global.cornerRadius", 12)
+        if (stage.corner !== 12) fail("cornerRadius 12 should yield stage.corner === 12, got " + stage.corner)
+
         // ReducedMotion forces instant reveal (0ms -> reveal jumps straight to 1)
         Services.ShellState.set("theme", "reducedMotion", true)
         stage.show("volume", volMod, hVol, true)

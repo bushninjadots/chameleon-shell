@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", library: "LIBRARY"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -20,7 +20,7 @@ var registry = {
     visualizer: "bar/VisualizerModule.qml", notifications: "bar/NotificationsModule.qml",
     tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml", herdr: "bar/HerdrModule.qml",
     updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",
-    bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml", player: "bar/PlayerModule.qml", library: "bar/LibraryModule.qml"
+    bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml", player: "bar/PlayerModule.qml"
 }
 function resolveModuleSource(k) {
     if (!k) return ""
