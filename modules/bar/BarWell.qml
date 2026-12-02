@@ -19,7 +19,8 @@ Rectangle {
     readonly property bool vertical: root.mod ? root.mod.vertical : false
     readonly property bool frameless: root.mod?.bar?.shape === "frameless"
     readonly property bool bare: root.mod ? root.mod.surfaceOwned === true : false
-    readonly property real effectivePadX: root.mod && !root.mod.splitIsland && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
+    readonly property real effectivePadX: root.mod && root.mod.surfaceOwned && !root.mod.splitIsland ? 0
+        : root.mod && !root.mod.splitIsland && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
     readonly property bool inIsland: root.mod && root.mod.bar
         ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
@@ -52,20 +53,20 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
 
-    Rectangle {
-        visible: (root.frameless || root.bare) && (root.focused || root.fault)
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        width: Math.min(12, parent.width)
-        height: 1
-        color: root.fault ? Theme.warning : root.accent
-    }
-
     Item {
         id: inner
         x: Math.round((root.width - width) / 2)
         y: Math.round((root.height - height) / 2)
         width: root.contentW
         height: root.contentH
+    }
+
+    Rectangle {
+        visible: (root.frameless || root.bare) && (root.focused || root.fault || root.active)
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: Math.min(12, parent.width)
+        height: 1
+        color: root.fault ? Theme.warning : root.accent
     }
 }

@@ -14,9 +14,9 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: hint || text
     Accessible.onPressAction: if (enabled) picked()
-    Keys.onSpacePressed: picked()
-    Keys.onReturnPressed: picked()
-    Keys.onEnterPressed: picked()
+    Keys.onSpacePressed: if (ch.enabled) picked()
+    Keys.onReturnPressed: if (ch.enabled) picked()
+    Keys.onEnterPressed: if (ch.enabled) picked()
     opacity: enabled ? 1 : 0.5
     Controls.ToolTip.visible: m.containsMouse && (hint.length > 0 || caption.truncated)
     Controls.ToolTip.delay: 500
@@ -43,6 +43,7 @@ Rectangle {
     MouseArea {
         id: m
         anchors.fill: parent
+        enabled: ch.enabled
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: { ch.forceActiveFocus(Qt.MouseFocusReason); ch.picked() }

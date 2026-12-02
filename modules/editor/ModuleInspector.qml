@@ -35,6 +35,7 @@ PanelWindow {
     readonly property string bid: sel ? sel.barId : "top"
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[mk] || {}
     readonly property bool isSplit: ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
+    readonly property bool singleBar: ["pill", "notch", "full"].indexOf(ShellState.bar(bid).shape) >= 0
     readonly property string curAttach: ov.attach || "inherit"
     readonly property bool hasAnyOv: Object.keys(ov).length > 0
 
@@ -86,6 +87,8 @@ PanelWindow {
                     EditorChip { text: "✕"; hint: "Close inspector"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.selected = null }
                 }
 
+                ModuleStyleSummary { moduleKey: insp.mk; overrides: insp.ov }
+
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 8
                     RowLayout {
@@ -96,11 +99,18 @@ PanelWindow {
                             onPicked: ShellState.setModuleMany(insp.mk, { split: undefined, attach: undefined })
                         }
                         EditorChip {
-                            text: "SPLIT APART"; active: insp.isSplit
+                            text: "SPLIT APART"; active: insp.isSplit; enabled: !insp.singleBar
+                            hint: insp.singleBar ? "Split islands need the Islands or Frameless bar shape" : "Give this module its own island"
                             onPicked: ShellState.setModuleMany(insp.mk, { split: true })
                         }
                     }
+                    CustomizerLabel {
+                        visible: insp.singleBar
+                        text: "This bar is one piece; switch the bar to Islands or Frameless for split modules."
+                        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; wrapMode: Text.Wrap; Layout.fillWidth: true
+                    }
                     RowLayout {
+                        visible: !insp.singleBar
                         Layout.fillWidth: true; spacing: 3
                         EditorLabel { text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
                         Repeater {
@@ -116,12 +126,13 @@ PanelWindow {
                             }
                         }
                     }
-                    EditorLabel { text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    EditorLabel { visible: !insp.singleBar; text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     RowLayout {
+                        visible: !insp.singleBar
                         Layout.fillWidth: true; spacing: 3
                         EditorChip { text: "GLASS"; hint: "Split into a floating island with a glass pill"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
-                        EditorChip { text: "NOTCH"; hint: "Split and attach a chamfered notch to the edge"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
-                        EditorChip { text: "COCKPIT"; hint: "Split into a floating island with a double-bevel border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
+                        EditorChip { text: "NOTCH"; hint: "Split and attach a chamfered notch to the edge"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 8 }) }
+                        EditorChip { text: "COCKPIT"; hint: "Split into a floating island with a double-bevel border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 8 }) }
                         EditorChip { text: "BRACKETS"; hint: "Split into a floating island with corner brackets"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
                         EditorChip { text: "FRAMELESS"; hint: "Split into a floating island with no fill or border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                     }
@@ -147,7 +158,7 @@ PanelWindow {
                         visible: insp.sel?.key === "workspaces"
                         title: "WORKSPACE STYLE"
                         value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : "Pills"
-                        parentText: "Default / Pills"; overridden: insp.isOv("workspaceStyle")
+                        parentText: "Default / Squares"; overridden: insp.isOv("workspaceStyle")
                         resetFn: () => ShellState.resetModule(insp.mk, "workspaceStyle")
                         options: ["Pills", "Chevrons"].map(label => ({ t: label, apply: () => ShellState.setModule(insp.mk, "workspaceStyle", label.toLowerCase()) }))
                     }
@@ -211,19 +222,19 @@ PanelWindow {
                         overridden: insp.isOv("cornerRadius") || insp.isOv("chamferSize")
                         parentText: insp.parentTier("cornerRadius") + " / " + insp.shapeName(insp.parentVal("cornerRadius") || 0, insp.parentVal("chamferSize") || 0)
                         resetFn: () => { ShellState.resetModule(insp.mk, "cornerRadius"); ShellState.resetModule(insp.mk, "chamferSize") }
-                        options: [ { t: "Square", r: 0, c: 0 }, { t: "Soft 8", r: 8, c: 0 }, { t: "Pill", r: 999, c: 0 }, { t: "Chamfer", r: 0, c: 12 }, { t: "Fillet", r: 6, c: 12 } ].map(o => ({
+                        options: [ { t: "Square", r: 0, c: 0 }, { t: "Soft 8", r: 8, c: 0 }, { t: "Pill", r: 999, c: 0 }, { t: "Chamfer", r: 0, c: 8 }, { t: "Fillet", r: 6, c: 8 } ].map(o => ({
                             t: o.t, apply: () => ShellState.setModuleMany(insp.mk, { cornerRadius: o.r, chamferSize: o.c }) }))
                     }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 8
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
                             enabled: (insp.cur("cornerRadius") || 0) < 99; opacity: enabled ? 1 : 0.4   // Pill (>=99) is a mode: a touch must not drop it to 32
                             value: Math.min(32, insp.cur("cornerRadius") || 0)
                             onMoved: v => ShellState.setModule(insp.mk, "cornerRadius", v)
                         }
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Chamfer cut"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: "Chamfer cut"; from: 0; to: 8; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("chamferSize") || 0
                             onMoved: v => ShellState.setModule(insp.mk, "chamferSize", v)
                         }

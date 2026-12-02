@@ -71,7 +71,7 @@ PanelWindow {
     readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, activeProfile, bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
-    readonly property bool activeBar: barMetrics.active || dragTargetsHere
+    readonly property bool activeBar: (cfg.enabled !== false && (!isBottom || (cfg.mode || "off") !== "off")) || dragTargetsHere
     readonly property string shape: barMetrics.shape
     readonly property string barMode: barMetrics.mode
     readonly property string attach: barMetrics.attach
@@ -159,8 +159,11 @@ PanelWindow {
     property bool revealHoverOpen: false
     property bool revealPinned: false
     property bool revealEventPeek: false
+    property bool herdrOpen: false
+    property bool herdrPinned: false       // a pinned Herdr drawer beats hover popouts (HerdrModule writes it)
     readonly property bool revealActive: revealMode === "all" || keyMode || revealHoverOpen || revealPinned || revealEventPeek
-                                      || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
+                                      || anyExpanderOpen || barPopouts.open || barPopouts.reveal > 0 || herdrOpen
+                                      || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
                                       || bentoView !== ""
     property real revealFrac: revealActive ? 1.0 : 0.0
     Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
@@ -299,7 +302,7 @@ PanelWindow {
         if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
         // load a turn later: tearing down bar keyboard grab in this same tick can clear Bento's new grab on Hyprland
         if (bentoView && !bentoLoader.item) { if (hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
-        else if (!bentoView) bentoLoader.source = ""
+        else if (!bentoView) { popupSwap.stop(); bentoLoader.source = "" }
     }
     function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win, keyboardOpened: bentoKeyboardOpened }) }
 
@@ -353,7 +356,8 @@ PanelWindow {
     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
     // chameleon-89x: F6 / Shift+F6 rotate through this output's bars, rails included (modules/bar/BarKeys.js)
     function keyRing() {
-        return BarKeys.ring(outputName, { bottom: BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false).active,
+        const bm = BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false)
+        return BarKeys.ring(outputName, { top: activeBar && !isRuler, bottom: bm.active && !bm.ruler,
                                           left: BarKeys.railActive(ShellState.bar("left")), right: BarKeys.railActive(ShellState.bar("right")) })
     }
     Shortcut { enabled: win.keyMode; sequence: "F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), 1) }
@@ -390,7 +394,10 @@ PanelWindow {
     onNotchListChanged: Qt.callLater(syncRectReport)
     Connections {
         target: Ui
-        function onEditModeChanged() { if (Ui.editMode) barPopouts.close(); Qt.callLater(win.syncRectReport) }
+        function onEditModeChanged() {
+            if (Ui.editMode) { barPopouts.close(); win.bentoView = ""; if (win.keyMode) Ui.barKeys = ""; if (Ui.islandPopup) Ui.islandPopup = "" }
+            Qt.callLater(win.syncRectReport)
+        }
     }
     Connections {
         target: ShellState
@@ -496,7 +503,7 @@ PanelWindow {
 
     AdaptiveContainer {
         id: singleBox
-        chassisProfile: win.shape === "pill" ? "inherit" : "island"
+        chassisProfile: (win.shape === "pill" || Number(inh("cornerRadius", 8)) >= 99) ? "inherit" : "island"
         readonly property bool dockedEdge: win.attach === "flush"
         visible: win.single
         edge: win.edge
@@ -527,12 +534,19 @@ PanelWindow {
         }
         corners: dockedEdge ? win.flatEdgeCorners : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
-        fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
+        fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")
+        Accessible.role: Accessible.Pane
+        Accessible.name: win.barId + " bar"
 
         HoverHandler {
             enabled: win.revealMode !== "all" && win.revealTrigger === "pinned"
             onHoveredChanged: win.setRevealZoneHover("single", hovered)
+        }
+        TapHandler {
+            enabled: win.revealMode !== "all" && win.revealClickPin
+            acceptedButtons: Qt.MiddleButton
+            onTapped: win.revealPinned = !win.revealPinned
         }
         NotchMotionHost { id: notchMotionHost; bar: win; hostBox: singleBox }
 
@@ -653,7 +667,7 @@ PanelWindow {
                     spacing: tabWrap.gap
                     onImplicitWidthChanged: if (implicitWidth > 0) notchMotionHost.noteContentWidth(tabWrap.index, implicitWidth)
                     Repeater {
-                        model: tabWrap.visible ? tabWrap.shownKeys : []
+                        model: tabWrap.shownKeys   // kept alive while folded: hidden by tabWrap.visible, not rebuilt mid-morph
                         ModuleSlot {
                             required property string modelData
                             key: modelData; section: "notch" + tabWrap.index

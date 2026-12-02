@@ -22,7 +22,8 @@ Item {
     readonly property bool boxed: slot.barWin.shape !== "frameless" && !slot.insideSplitIsland && (slot.isSplit || slot.hasShapeOv || ["fill", "border", "borderSize", "borderColor", "chamferSize", "chamferAngle", "cornerRadius", "skewAngle", "opacity"].some(k => slot.ov[k] !== undefined))
     readonly property string dens: slot.ov.density || slot.barWin.density
     readonly property bool pillBox: slot.boxed && (slot.ov.shapeOverride === "pill" || Number(ShellState.resolve(slot.barWin.barId, slot.moduleKey, "cornerRadius")) >= 99)
-    readonly property real pad: slot.boxed ? (slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
+    readonly property real pad: slot.boxed ? (slot.ov.padX !== undefined && !slot.insideSplitIsland ? Number(slot.ov.padX)
+        : slot.ov.shapeOverride === "parallelogram" ? 12 : slot.pillBox ? Math.max(8, Math.ceil(slot.height / 2)) : 8) : 0
     readonly property bool vertical: slot.forceVertical || Boolean(slot.barWin && slot.barWin.vertical)
     readonly property real handleW: Ui.editMode && slot.section.indexOf("notch") !== 0 ? (slot.vertical ? 0 : 12) : 0
     readonly property real handleH: Ui.editMode && slot.vertical && slot.section.indexOf("notch") !== 0 ? 10 : 0

@@ -15,15 +15,16 @@ Module {
         for (const ws of Hyprland.workspaces.values) if (ws.id > n && ws.id <= 10) n = ws.id
         return n
     }
-    readonly property string wsStyle: (ShellState.layout.moduleOverrides || {})[moduleKey]?.workspaceStyle || ""
-    readonly property bool pillStyle: root.wsStyle === "pills" || root.barCr >= 99
+    readonly property string wsStyle: ShellState.resolve(barId, moduleKey, "workspaceStyle") || ""
+    readonly property bool frameless: root.bar?.shape === "frameless"
+    readonly property bool pillStyle: !root.frameless && (root.wsStyle === "pills" || root.barCr >= 99)
     readonly property bool invertedStyle: root.wsStyle === "inverted"
-    readonly property bool chevrons: root.wsStyle === "chevrons"
-    implicitWidth: row.implicitWidth
-    implicitHeight: root.vertical ? row.implicitHeight : 24
+    readonly property bool chevrons: !root.frameless && root.wsStyle === "chevrons"
+    implicitWidth: row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
+    implicitHeight: root.vertical ? row.implicitHeight : (root.chevrons || root.pillStyle ? 24 : 26)
 
     // R3 (inspiration round 2): a selection line (or pill capsule in pills mode) snaps to the active item —
-    // the leading edge arrives first, trailing edge catches up with a slight overshoot. Translate + Scale only; still at rest.
+    // the leading edge arrives first, trailing edge catches up (no overshoot: DESIGN.md zero bounce). Translate + Scale only; still at rest.
     Item {
         id: snap
         readonly property Item target: rep.count > 0 ? rep.itemAt(root.activeId - 1) : null
@@ -42,8 +43,8 @@ Module {
         }
         onTLChanged: move()
         onTRChanged: move()
-        NumberAnimation { id: la; target: snap; property: "l"; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.6, 0.0, 0.2, 1.18, 1, 1] }
-        NumberAnimation { id: ra; target: snap; property: "r"; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.6, 0.0, 0.2, 1.18, 1, 1] }
+        NumberAnimation { id: la; target: snap; property: "l"; easing.type: Easing.OutCubic }
+        NumberAnimation { id: ra; target: snap; property: "r"; easing.type: Easing.OutCubic }
         Rectangle {
             id: snapPill
             visible: root.pillStyle && snap.target !== null
@@ -72,7 +73,7 @@ Module {
             height: root.vertical ? restH : 2
             x: root.vertical && snap.target ? Math.min(root.width - 2, row.x + snap.target.x + snap.target.width + 2) : 0
             y: root.vertical ? 0 : (snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0)
-            color: root.invertedStyle ? Theme.text : Theme.signal
+            color: root.invertedStyle ? Theme.text : root.accentColor
             transform: [
                 Scale {
                     xScale: root.vertical ? 1 : Math.max(0.2, (snap.r - snap.l) / snapRect.restW)
@@ -110,7 +111,7 @@ Module {
                       : (root.pillStyle ? (pill.isEmptyDot ? 8 : 20) : (root.density === "full" ? 18 : 22))
                 Rectangle {
                     id: pillBg
-                    visible: !root.chevrons && !(root.pillStyle && pill.active)
+                    visible: !root.frameless && !root.chevrons && !(root.pillStyle && pill.active)
                     anchors.fill: parent
                     radius: root.pillStyle ? pill.height / 2
                           : (root.barCh > 0 || root.density === "full") ? 0
@@ -119,18 +120,25 @@ Module {
                          : pill.isEmptyDot ? Theme.hairline
                          : (root.pillStyle && pill.occupied) ? (mouse.containsMouse ? Theme.surface : Theme.elevated)
                          : (mouse.containsMouse ? Theme.elevated : Theme.surface)
-                    border.width: pill.active || pill.isEmptyDot ? 0 : 1
-                    border.color: mouse.activeFocus ? Theme.signal : Theme.hairline
+                    border.width: mouse.activeFocus ? 1 : (pill.active || pill.isEmptyDot ? 0 : 1)
+                    border.color: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : Theme.hairline
                     Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+                }
+                Rectangle {
+                    visible: !root.chevrons && root.pillStyle && pill.active && mouse.activeFocus
+                    anchors.fill: parent; anchors.margins: -2; radius: height / 2
+                    color: "transparent"; border.width: 1; border.color: Theme.signal
                 }
                 Shape {
                     visible: root.chevrons
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        strokeWidth: pill.active ? 0 : 1
-                        strokeColor: mouse.activeFocus ? Theme.signal : pill.occupied ? Theme.textSecondary : Theme.hairline
-                        fillColor: pill.active ? Theme.signal : mouse.containsMouse ? Theme.elevated : Theme.base
+                        strokeWidth: pill.active && !mouse.activeFocus ? 0 : 1
+                        strokeColor: mouse.activeFocus ? (pill.active ? Theme.text : Theme.signal) : pill.occupied ? Theme.textSecondary : Theme.hairline
+                        fillColor: pill.active ? root.accentColor : mouse.containsMouse ? Theme.elevated : Theme.base
+                        Behavior on strokeColor { ColorAnimation { duration: Theme.animMs(120) } }
+                        Behavior on fillColor { ColorAnimation { duration: Theme.animMs(120) } }
                         startX: 1; startY: 0.5
                         PathLine { x: pill.width - 5; y: 0.5 }
                         PathLine { x: pill.width - 0.5; y: pill.height / 2 }
@@ -147,7 +155,7 @@ Module {
                     strong: true
                     ignoreTextOverride: pill.active
                     font.pixelSize: root.density === "full" && !root.pillStyle ? Theme.sizeSm : Theme.sizeMd
-                    baseColor: pill.active ? Theme.base : (pill.occupied ? Theme.text : Theme.textSecondary)
+                    baseColor: pill.active ? (root.frameless ? root.accentColor : Theme.base) : (pill.occupied ? Theme.text : Theme.textSecondary)
                 }
                 Rectangle {
                     visible: !root.chevrons && !root.pillStyle && !pill.active && pill.occupied

@@ -60,19 +60,35 @@ Module {
     }
 
 
-    implicitWidth: content.implicitWidth
-    implicitHeight: 20
+    function togglePin() {
+        if (Ui.editMode || root.trigger === "hover") return
+        root.pinned = !root.pinned
+        if (!root.pinned) root.isOpen = false
+        else root.isOpen = true
+    }
+
+    implicitWidth: root.vertical ? Math.max(24, content.implicitWidth) : content.implicitWidth
+    implicitHeight: root.vertical ? Math.max(20, content.implicitHeight) : 20
+    activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Herdr agents: %1 need you, %2 working, %3 finished").arg(needs).arg(working).arg(unseen)
+    Accessible.onPressAction: togglePin()
+    Keys.onSpacePressed: togglePin()
+    Keys.onReturnPressed: togglePin()
+    Keys.onEnterPressed: togglePin()
 
     Component.onCompleted: { HerdrService.users++; HerdrService.claimIpc(root); root._seen = root.unseen }
-    Component.onDestruction: { HerdrService.releaseIpc(root); HerdrService.users-- }
+    Component.onDestruction: { if (bar && bar.herdrOpen) bar.herdrOpen = false; if (bar && bar.herdrPinned) bar.herdrPinned = false; HerdrService.releaseIpc(root); HerdrService.users-- }
+    onPinnedChanged: if (bar && "herdrPinned" in bar) bar.herdrPinned = pinned
+    onOtherPopupOpenChanged: if (otherPopupOpen) { pinned = false; isOpen = false; openTimer.stop(); closeTimer.stop() }
+    Connections { target: Ui; function onEditModeChanged() { if (Ui.editMode) { root.pinned = false; root.isOpen = false; openTimer.stop(); closeTimer.stop() } } }
     onAnnounceWantedChanged: syncAnnounce()
     onWantOpenChanged: {
         if (wantOpen) { closeTimer.stop(); openTimer.restart() }
         else { openTimer.stop(); closeTimer.restart() }
     }
     onIsOpenChanged: {
+        if (bar && "herdrOpen" in bar) bar.herdrOpen = isOpen
         if (isOpen) HerdrService.markSeen()
         else requestedTab = -1
         if (isOpen && bar) drawerLoader.setSource(Qt.resolvedUrl("../HerdrDrawer.qml"), { module: root })
@@ -95,8 +111,8 @@ Module {
             root.tabRequested(tabIndex)
         }
     }
-    Timer { id: openTimer; interval: 180; onTriggered: root.isOpen = root.wantOpen }
-    Timer { id: closeTimer; interval: 300; onTriggered: if (!root.wantOpen) root.isOpen = false }
+    Timer { id: openTimer; interval: Theme.hoverOpenMs; onTriggered: root.isOpen = root.wantOpen }
+    Timer { id: closeTimer; interval: Theme.hoverCloseMs; onTriggered: if (!root.wantOpen) root.isOpen = false }
 
     // ── shared pieces ──
     component Tag: Rectangle {
@@ -115,17 +131,21 @@ Module {
     // ── layouts ──
     Component {
         id: iconLayout
-        Row {
-            spacing: 5
-            HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
+        Grid {
+            columns: root.vertical ? 1 : 3
+            rowSpacing: 3
+            columnSpacing: 5
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+            HerdrReticle { mode: root.mode }
             BarLabel {
                 text: root.faulted ? "[!]" : !root.up ? "[--]" : "[" + root.pad2(root.needs > 0 ? root.needs : root.working) + "]"
                 font.pixelSize: Theme.sizeSm
                 strong: true
-                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.muted
+                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.textSecondary
                 ignoreTextOverride: root.needs > 0 || root.faulted
             }
-            BarLabel { visible: root.offline > 0; text: "●"; font.pixelSize: Theme.sizeXs; baseColor: Theme.warning; ignoreTextOverride: true }
+            BarLabel { visible: root.offline > 0; text: "[!]"; font.pixelSize: Theme.sizeXs; strong: true; baseColor: Theme.warning; ignoreTextOverride: true }
         }
     }
     Component {
@@ -139,7 +159,7 @@ Module {
                     : "AGT " + root.pad2(root.working)
                 font.pixelSize: Theme.sizeSm
                 strong: true
-                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.muted
+                baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal : Theme.textSecondary
                 ignoreTextOverride: root.needs > 0 || root.faulted
             }
             BarLabel { visible: root.up && root.unseen > 0 && !root.banner; text: "+" + root.unseen; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
@@ -168,7 +188,7 @@ Module {
                         ignoreTextOverride: true
                     }
                     BarLabel { visible: root.up && root.working > 0; text: root.pad2(root.working) + " RUN"; font.pixelSize: Theme.sizeXs; baseColor: Theme.nominal; strong: true }
-                    BarLabel { visible: !root.faulted && root.needs === 0 && root.working === 0; text: root.up ? "IDLE" : "--"; font.pixelSize: Theme.sizeXs; baseColor: Theme.muted; strong: true }
+                    BarLabel { visible: !root.faulted && root.needs === 0 && root.working === 0; text: root.up ? "IDLE" : "--"; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
                 }
             }
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
@@ -191,7 +211,7 @@ Module {
         Row {
             spacing: 6
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
-            BarLabel { text: "AGT"; font.pixelSize: Theme.sizeXs; baseColor: Theme.muted; strong: true }
+            BarLabel { text: "AGT"; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
             BarLabel {
                 text: root.faulted ? "[!ERR]" : !root.up ? "[--]"
                     : root.needs > 0 ? "[!" + root.pad2(root.needs) + "·" + root.waitText + "]"
@@ -199,7 +219,7 @@ Module {
                     : root.unseen > 0 ? "+" + root.unseen + " FIN" : "00 RUN"
                 font.pixelSize: Theme.sizeSm; strong: true
                 baseColor: root.faulted ? Theme.warning : root.needs > 0 ? Theme.signal : root.working > 0 ? Theme.nominal
-                         : root.unseen > 0 ? Theme.textSecondary : Theme.muted
+                         : Theme.textSecondary
                 ignoreTextOverride: root.needs > 0 || root.faulted
             }
             Rectangle { visible: !root.banner; width: 1; height: 10; color: Theme.hairline; anchors.verticalCenter: parent.verticalCenter }
@@ -209,10 +229,16 @@ Module {
         }
     }
 
+    Rectangle {
+        anchors.fill: parent; anchors.margins: -2; radius: root.wellRadius
+        color: modHover.hovered ? Theme.elevated : "transparent"
+        border.width: root.activeFocus ? 1 : 0; border.color: root.accentName ? root.accentColor : Theme.signal
+        Behavior on color { ColorAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+    }
     Loader {
         id: content
-        anchors.verticalCenter: parent.verticalCenter
-        sourceComponent: root.density === "icon" ? iconLayout
+        anchors.centerIn: parent
+        sourceComponent: root.vertical || root.density === "icon" ? iconLayout
                        : root.barStyle === "notch-ears" ? earsLayout
                        : root.barStyle === "telemetry" ? telemetryLayout : quietLayout
     }
@@ -221,9 +247,10 @@ Module {
     // invisible 12px bridge toward the drawer so the pointer never slips through the gap between bar and drawer
     Item {
         id: bridge
-        width: root.width
-        height: 12
-        y: root.bar && root.bar.isBottom ? -height : root.height
+        width: root.bar && root.bar.vertical ? 12 : root.width
+        height: root.bar && root.bar.vertical ? root.height : 12
+        x: root.bar && root.bar.vertical ? (root.bar.isRight ? -width : root.width) : 0
+        y: root.bar && root.bar.vertical ? 0 : (root.bar && root.bar.isBottom ? -height : root.height)
         HoverHandler { id: bridgeHover; enabled: !Ui.editMode && root.trigger !== "click" && (root.isOpen || openTimer.running) }
     }
     TapHandler {
