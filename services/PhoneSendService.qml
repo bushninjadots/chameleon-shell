@@ -43,7 +43,7 @@ Singleton {
         sending = true
         status = qsTr("SENDING…")
         statusFault = false
-        worker.command = Logic.buildCommand("/usr/bin/localsend-cli", target, payload)
+        worker.command = Logic.buildCommand("localsend-cli", target, payload)
         worker.running = true
     }
 
@@ -67,7 +67,8 @@ Singleton {
         onExited: code => {
             const result = Logic.resultForExit(code)
             const ok = result === "ok"
-            root.status = ok ? qsTr("SENT") : result === "timeout" ? qsTr("NO ANSWER") : qsTr("FAILED")
+            root.status = ok ? qsTr("SENT") : result === "timeout" ? qsTr("NO ANSWER")
+                : result === "missing" ? qsTr("LOCALSEND NOT INSTALLED") : qsTr("FAILED")
             root.statusFault = !ok
             root.sending = false
             root._current = null

@@ -23,5 +23,6 @@ function buildCommand(cliPath, target, payload) {
 function resultForExit(code) {
     if (Number(code) === 0) return "ok"
     if (Number(code) === 124) return "timeout"
+    if (Number(code) === 126 || Number(code) === 127) return "missing"
     return "failed"
 }

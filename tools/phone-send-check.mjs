@@ -22,4 +22,5 @@ ok(L.buildCommand("/usr/bin/localsend-cli", "Pixel 9", { kind: "files", paths: [
 ok(L.buildCommand("/usr/bin/localsend-cli", "Pixel 9", { kind: "text", text: "a&b" }).join("|")
     === "/usr/bin/timeout|45|/usr/bin/localsend-cli|send|--to|Pixel 9|--text=a&b", "text argv")
 ok(L.resultForExit(124) === "timeout" && L.resultForExit(0) === "ok" && L.resultForExit(1) === "failed", "exit mapping")
+ok(L.resultForExit(127) === "missing", "missing CLI maps to missing")
 console.log("phone-send-check: " + n + " checks passed")
