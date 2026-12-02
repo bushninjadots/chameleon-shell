@@ -40,6 +40,7 @@ PanelWindow {
     readonly property point origin: root.screen ? Qt.point(root.screen.x + root.margins.left,
                                                            root.screen.y + root.screen.height - root.margins.bottom - root.floorH) : Qt.point(0, 0)
     property bool blocked: (Hyprland.monitorFor(root.screen)?.activeWorkspace?.hasFullscreen ?? false) === true
+    readonly property bool readyToEat: StashService.feedMode || food.containsDrag || gulp.running
     readonly property bool framesRunning: root.visible && PB.wantsFrames(root.brain, root.opts)
     readonly property bool timersIdle: !wake.running || root.brain.state === "sleep"
     readonly property alias hitItem: hit
@@ -56,7 +57,7 @@ PanelWindow {
     color: "transparent"
     mask: Region { item: hit }
     WlrLayershell.namespace: "chameleon-pet"
-    WlrLayershell.layer: root.layer
+    WlrLayershell.layer: StashService.feedMode ? WlrLayer.Overlay : root.layer
 
     // first size: start at home; later (bezel/resolution change): pull him and his hop target back onto the floor
     function fitToWidth() {
@@ -130,13 +131,24 @@ PanelWindow {
     onBlockedChanged: { if (root.blocked && root.brain.state === "peek") root.feed("peekDone"); root.gate(root.blocked) }
     Component.onCompleted: if (root.blocked) root.gate(true)          // created while a fullscreen window is up
     onReducedMotionChanged: root.schedule()
+    onReadyToEatChanged: root.schedule()
+
+    Connections {
+        target: StashService
+        function onGulp() { gulp.restart() }
+    }
+    Timer {
+        id: gulp
+        interval: 520
+        onTriggered: StashService.feedMode = false
+    }
 
     // one one-shot timer for the next decision (wake, end of watch, next hop, 30 s doze); never repeats
     function schedule() {
         root.mood = PB.mood(new Date().getHours())
         const b = root.brain, now = Date.now()
         let at = -1
-        if (b.paused) at = -1
+        if (b.paused || root.readyToEat) at = -1
         else if (b.state === "sleep") at = root.reducedMotion ? -1 : b.nextWakeAt
         else if (b.state === "curious" && !b.pointerIn) at = root.reducedMotion ? b.lastPointerAt + 30000 : b.watchUntil
         else if (b.state === "wander" && !b.hopping) at = root.reducedMotion ? b.lastPointerAt + 30000 : root.hopAt
@@ -209,13 +221,14 @@ PanelWindow {
 
     PetBody {
         id: pet
-        visible: root.brain.state !== "peek"
+        visible: root.readyToEat || root.brain.state !== "peek"
         x: root.phys.x - pet.cx
         y: root.phys.y - pet.cy
         stretchX: root.deform.sx; stretchY: root.deform.sy; angle: root.deform.angle
         eyeL: root.eyeAngles[0]; eyeR: root.eyeAngles[1]
-        eyeMode: root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : "open"
-        tongue: root.tongue
+        eyeMode: gulp.running ? "happy" : root.readyToEat ? "open" : root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : "open"
+        mouth: food.containsDrag ? 1 : gulp.running ? 0.3 : 0
+        tongue: root.readyToEat ? 0 : root.tongue
         tongueAngle: root.pointer ? Math.atan2(root.pointer.y - root.phys.y, root.pointer.x - root.phys.x) : root.snackAngle
         camo: root.brain.state === "sleep" ? 1 : 0
         camoMix: root.mood.camoMix; camoOpacity: root.mood.camoOpacity
@@ -232,7 +245,7 @@ PanelWindow {
 
     // peeking: a head-only, click-through window over the covering window's bottom edge (created only while peeking)
     LazyLoader {
-        active: root.brain.state === "peek" && root.brain.peek !== null
+        active: !root.readyToEat && root.brain.state === "peek" && root.brain.peek !== null
         PetPeek {
             screen: root.screen
             px: root.origin.x - (root.screen ? root.screen.x : 0) + root.hopTo
@@ -247,9 +260,15 @@ PanelWindow {
         id: hit
         x: root.phys.x - 23 - 24; y: root.phys.y - 23 - 24
         width: 94; height: 94
-        visible: root.brain.state !== "peek"
+        visible: root.readyToEat || root.brain.state !== "peek"
         Accessible.role: Accessible.Graphic
-        Accessible.name: qsTr("Desk pet")
+        Accessible.name: StashService.feedMode ? qsTr("Drop items onto Cham") : qsTr("Desk pet")
+        DropArea {
+            id: food
+            anchors.fill: parent
+            onEntered: event => { event.accepted = StashService.accepts(event) }
+            onDropped: event => StashService.drop(event, true)
+        }
         HoverHandler {
             onHoveredChanged: hovered ? root.pointerEntered() : root.pointerLeft()
             onPointChanged: if (hovered) { const q = hit.mapToItem(null, point.position.x, point.position.y); root.pointerAt(q.x, q.y) }

@@ -124,7 +124,7 @@ Singleton {
 
     Timer {
         id: feedTimeout
-        interval: 45000
+        interval: 20000
         onTriggered: root.feedMode = false
     }
     Process {
