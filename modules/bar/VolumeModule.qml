@@ -59,5 +59,6 @@ Module {
         enabled: !Ui.editMode
         onClicked: e => e.button === Qt.RightButton ? AudioService.toggleMute() : root.openPanel()
     }
-    WheelHandler { enabled: !Ui.editMode && root.hasOutput; onWheel: e => AudioService.setVolume(Math.max(0, Math.min(1, AudioService.volume + (e.angleDelta.y > 0 ? 0.02 : -0.02)))) }
+    // 2 % per notch / 20 px of touchpad travel; horizontal-only scrolls no longer lower the volume (chameleon-j8t)
+    WheelStepper { enabled: !Ui.editMode && root.hasOutput; pxPerStep: 20; onStepped: dir => AudioService.setVolume(AudioService.volume + dir * 0.02) }
 }

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import "../../components/MotionText.js" as MT
 
 // Workspace pills 1–N. Active = solid vermilion square with dark text. Click to switch, scroll to step.
@@ -169,8 +170,10 @@ Module {
             }
         }
     }
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: e => Hypr.focusWorkspace(e.angleDelta.y > 0 ? "e-1" : "e+1")
+    // one workspace per notch / 60 px of touchpad travel; up = previous, like the Super+wheel bind (chameleon-j8t)
+    WheelStepper {
+        enabled: !Ui.editMode
+        pxPerStep: 60
+        onStepped: dir => Hypr.focusWorkspace(dir > 0 ? "e-1" : "e+1")
     }
 }

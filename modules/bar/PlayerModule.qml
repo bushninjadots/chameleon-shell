@@ -79,8 +79,10 @@ Module {
         cursorShape: Qt.PointingHandCursor
         onClicked: e => e.button === Qt.RightButton ? MprisService.togglePlay() : popupHost.toggle()
     }
-    WheelHandler {
+    // one track per gesture: a touchpad swipe used to skip a track per event (chameleon-j8t)
+    WheelStepper {
         enabled: !Ui.editMode && MprisService.hasPlayer
-        onWheel: e => { if (e.angleDelta.y > 0) MprisService.previous(); else if (e.angleDelta.y < 0) MprisService.next() }
+        cooldownMs: 400
+        onStepped: dir => dir > 0 ? MprisService.previous() : MprisService.next()
     }
 }
