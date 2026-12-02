@@ -257,6 +257,10 @@ ShellRoot {
         dySrc.includes("BarPopoutStage { id: barPopouts;") && dySrc.includes("HoverHandler {") && dySrc.includes("barPopouts.hitbox") && dySrc.includes("WlrKeyboardFocus.OnDemand") && dySrc.includes("barPopouts.pinned"))
     ok("BentoControlCenter & TacticalIsland read barSurfaceH instead of full popoutStageH height",
         bccSrc.includes("barSurfaceH") && tiSrc.includes("barSurfaceH"))
+    // WS5 live walk: a PanelWindow is not the QQuickWindow its items report in Window.window, so comparing the two
+    // never matched and Escape returned keys to the first module instead of the opener
+    ok("DynamicBar focus return compares against the bar's QQuickWindow (contentItem.Window.window)",
+        dySrc.includes("back.Window.window === win.contentItem.Window.window") && !/back\.Window\.window === win\)/.test(dySrc))
     ok("SideRailBar does not mount BarPopoutStage (keeps standalone IslandPopup)", !srSrc.includes("BarPopoutStage") && !srSrc.includes("popoutStageH"))
 } finally {
     rmSync(tmpDir, { recursive: true, force: true })

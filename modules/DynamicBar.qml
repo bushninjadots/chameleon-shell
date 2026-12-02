@@ -365,7 +365,7 @@ PanelWindow {
     function focusFirstModule() {
         const back = Ui.keyReturnItem
         Ui.keyReturnItem = null
-        if (back && back.visible && back.Window.window === win) { back.forceActiveFocus(Qt.TabFocusReason); return }   // 3un: back to the opener
+        if (back && back.visible && back.Window.window === win.contentItem.Window.window) { back.forceActiveFocus(Qt.TabFocusReason); return }   // 3un: back to the opener
         const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason)
     }
     Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
