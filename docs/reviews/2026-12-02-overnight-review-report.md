@@ -278,6 +278,21 @@ Held:
 - t54 received a quota nudge to start `d1s` when it clears; t4y remains at
   07:10; t4z Dec 5. No merges, side rails intact.
 
+## Checkpoint 05:00 CET — safe library merged
+
+- `4b28a18` / merge `4aeccdd` — `chameleon-d1s`: local EPUB/FB2 index with
+  covers and filename fallback, public-domain search via Gutendex, Standard
+  Ebooks Atom, Open Library and Internet Archive, and legal Libby/Hoopla/
+  CloudLibrary/store links only. No shadow libraries, scraping, credentials or
+  `sh -c`; scanner has no network imports; HTTPS + host/redirect allowlists.
+- Library panel, bar popout, optional bar module and `library`/`librarySearch`
+  IPC; `shell.qml` 199/200.
+- `library-check` 67/67; bar-popouts 25/25; frames/state 69/bento/
+  control-center/contrast/motion/perimeter/bar-presets/qml-comment and
+  audit-sweep 17/17 green.
+- t54 closed and moved to `chameleon-9jb` + Bento `glassChassis`; t4y resets
+  07:10; t4z Dec 5.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
