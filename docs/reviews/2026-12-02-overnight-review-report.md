@@ -52,6 +52,24 @@ Verdict: **commit as the verified overnight baseline**.
 - The main tree was a combined snapshot, so the baseline commit is a checkpoint,
   not a claim that every lane is independently reviewed.
 
+## Checkpoint 01:40 CET — vzd merged
+
+- Reviewed on a clean `review/vzd` worktree from `c3d54e9`, excluding docs-only
+  diffs that would have deleted the new plan/report.
+- `liquid-glass-check` 8/8; frames, state, bento, control-center, contrast,
+  qml-comment, geometry, motion, perimeter and bar-presets all pass.
+- Merged `0a6ad55` into main as `63ac97f`; suite re-run on main and green.
+- `chameleon-vzd` closed.
+
+Held:
+
+- `chameleon-x3l`: clean-worktree `bar-popouts-check` fails on ~50
+  `QQmlExpression: Attempted to evaluate an expression in an invalid context`
+  warnings. t54 is fixing the warning source or the component-load test before
+  it can merge.
+- `chameleon-aej`: prototype ready and checks reported green, but not yet
+  reviewed from a clean worktree.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
