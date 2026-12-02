@@ -11,7 +11,6 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Services.Pam
 import Quickshell.Services.UPower
 
 ShellRoot {
@@ -75,28 +74,16 @@ ShellRoot {
     property int attempts: 0
     property string phase: "idle"          // idle | bad | ok
     property string failMsg: ""
-    function submit() {
-        if (busy || phase === "ok" || pass === "") return
-        busy = true
-        if (preview) { previewCheck.restart(); return }
-        pam.start()
-    }
-    function fail(msg) { busy = false; pass = ""; attempts++; phase = "bad"; failMsg = msg || "" }
-    PamContext {
-        id: pam
-        config: "hyprlock"
-        user: root.user
-        onPamMessage: if (responseRequired) respond(root.pass)
-        onCompleted: result => {
-            if (result === PamResult.Success) { root.busy = false; root.unlock(); return }
-            root.fail(message && messageIsError ? message : "")
-        }
-        onError: err => root.fail("pam error: " + PamError.toString(err))
-    }
-    Timer { id: previewCheck; interval: 500; onTriggered: { root.busy = false; root.unlock() } }
+    // chameleon-7m7 follow-up prompt state; the PAM conversation itself is lock/LockAuth.qml
+    property string pamPrompt: ""
+    property bool pamEcho: false
+    property string pamInfo: ""
+    property int pamAnswers: 0
+    property bool previewAsked: false
+    LockAuth { id: auth; lock: root }
     function unlock() {
         if (phase === "ok") return
-        phase = "ok"; pass = ""
+        phase = "ok"; pass = ""; pamPrompt = ""; pamInfo = ""
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/sound.sh", "unlock"])
         outro.start()
     }
@@ -231,14 +218,15 @@ ShellRoot {
                     Row {
                         x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                         Repeater {
-                            model: Math.min(root.pass.length, 28)
+                            model: root.pamPrompt !== "" && root.pamEcho ? 0 : Math.min(root.pass.length, 28)
                             Rectangle { width: 5; height: 5; color: root.cText }
                         }
+                        Mono { visible: root.pamPrompt !== "" && root.pamEcho; text: root.pass; color: root.cText }
                     }
                     Mono {
                         visible: root.pass.length === 0
                         x: 10; anchors.verticalCenter: parent.verticalCenter
-                        text: root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cTextSecondary
+                        text: root.pamPrompt !== "" ? root.pamPrompt.toUpperCase() : root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cTextSecondary
                     }
                     Rectangle {   // blinking caret
                         visible: !root.busy && root.phase !== "ok"
@@ -254,9 +242,12 @@ ShellRoot {
                         echoMode: TextInput.Password
                         text: root.pass
                         onTextChanged: { root.pass = text; if (root.phase === "bad" && text.length) root.phase = "idle" }
-                        Keys.onReturnPressed: root.submit()
-                        Keys.onEnterPressed: root.submit()
-                        Keys.onEscapePressed: { root.pass = ""; if (root.preview) Qt.quit() }
+                        Keys.onReturnPressed: auth.submit()
+                        Keys.onEnterPressed: auth.submit()
+                        Keys.onEscapePressed: {
+                            if (root.pamPrompt !== "") { auth.cancelPrompt(); return }
+                            root.pass = ""; if (root.preview) Qt.quit()
+                        }
                         Component.onCompleted: forceActiveFocus()
                     }
                 }
@@ -269,7 +260,8 @@ ShellRoot {
                     }
                     Mono {
                         text: root.phase === "bad" ? "[!] AUTH FAILED" + (root.failMsg ? " — " + root.failMsg.toUpperCase() : "") + "  ·  ATTEMPT " + root.attempts
-                            : root.phase === "ok" ? "ACCESS GRANTED" : root.busy ? "PAM // VERIFYING" : "⏎ UNLOCK"
+                            : root.phase === "ok" ? "ACCESS GRANTED" : root.pamPrompt !== "" ? "⏎ ANSWER  ·  ESC CANCELS"
+                            : root.busy ? (root.pamInfo ? "PAM // " + root.pamInfo.toUpperCase() : "PAM // VERIFYING") : "⏎ UNLOCK"
                         color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cTextSecondary
                     }
                 }
