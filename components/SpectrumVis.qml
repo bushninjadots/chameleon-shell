@@ -38,8 +38,10 @@ Canvas {
     Component.onCompleted: sync()
     Component.onDestruction: if (holding) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1)
 
-    // ── repaint ──
-    onLvChanged: requestPaint()
+    // ── repaint ── (WS2: only while actually on screen: a hidden instance or a closed window costs no paints)
+    readonly property bool onScreen: visible && width > 0 && !!Window.window && Window.window.visible
+    onOnScreenChanged: if (onScreen) requestPaint()
+    onLvChanged: if (onScreen) requestPaint()
     onStyleChanged: { peaks = []; requestPaint() }
     onColourModeChanged: requestPaint()
     onWidthChanged: requestPaint()
@@ -47,7 +49,7 @@ Canvas {
     Connections { target: Theme; function onSignalChanged() { root.requestPaint() } }
     Timer {                                        // waves / strands sway even between audio frames
         interval: 33; repeat: true
-        running: root.visible && root.live && !Theme.reducedMotion
+        running: root.onScreen && root.live && !Theme.reducedMotion
                  && (root.style === "waves" || root.style === "strands")
         onTriggered: { root.t += 0.033; root.requestPaint() }
     }
