@@ -42,7 +42,7 @@ PopupWindow {
                        d: box.height, s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst }) : null
     readonly property string barFill: ShellState.barValue(bar.barId, "fill") || "solid"
     readonly property color outlineFill: barFill === "glass"
-        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.min(Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92), 0.55))
+        ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92), 0.55), Theme.glassFloor))   // WS3: same legibility floor as the bar on bright wallpapers
         : Theme.fill(barFill === "none" ? "solid" : barFill, Number(ShellState.barValue(bar.barId, "opacity") ?? 0.92))
 
     // the shared lists (modules/connections, modules/mixer) read these from their "drawer"
