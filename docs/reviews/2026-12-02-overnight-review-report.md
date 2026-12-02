@@ -148,6 +148,18 @@ Held:
 - Zen integration remains with the Zen owner; no local Zen profile is wired.
 - t4y continues in `chameleon-deadcode`; main frozen for it.
 
+## Checkpoint 03:05 CET — dead-code cluster 5 merged, WS2 starts
+
+- `1148ae0` — retired `geometry.dotVisualizer.*.dotMode` with a load migration
+  and validator enum removal. `state-check` 51/51, audit-sweep 17/17;
+  frames/motion/qml-comment green on main.
+- WS1 dead code is effectively exhausted; remaining items are owner decisions
+  (`BentoControlCenter.glassChassis`, `NightLightService.setTemperature`,
+  `components/vis` upstream-parity helpers, Zen integration).
+- t4y moves to **WS2 performance** in a new `chameleon-perf` worktree: baseline
+  frame time/RSS/idle CPU, timer/FrameAnimation/ShaderEffect/Canvas gating,
+  before/after evidence, no visual changes.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
