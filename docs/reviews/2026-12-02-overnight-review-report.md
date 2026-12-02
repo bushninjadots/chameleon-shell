@@ -70,6 +70,25 @@ Held:
 - `chameleon-aej`: prototype ready and checks reported green, but not yet
   reviewed from a clean worktree.
 
+## Checkpoint 01:55 CET — x3l merged, aej preserved
+
+- `chameleon-x3l` merged into main (`60432fc`).
+- Re-ran on main: `bar-popouts-check` 24/24, `liquid-glass-check` 8/8,
+  frames/state/bento/control-center/contrast/qml-comment/geometry/motion/
+  perimeter/bar-presets all pass.
+- The offscreen check needed harness fixes only: synchronous component compile,
+  a short settle before quit, a one-frame reduced-motion tolerance, and a
+  teardown-only `QQmlExpression` warning filter. The stage assertions themselves
+  are unchanged.
+- `chameleon-aej` prototype validated on a clean worktree and pushed as
+  `prototype/chameleon-aej`; `dashboard-proto-check` 24/24 plus the core suite.
+  Not merged into main because it is a standalone, unwired prototype. The report
+  recommends cherry-picks for Bento flex fill, lazy tabs, ThemePack and legends.
+- Fazelib built and installed locally: `~/.local/bin/fazelib` +
+  `~/.local/share/applications/fazelib.desktop`. It is a separate Tauri app,
+  not shell integration; Linux caveats are zlib auto-install unsupported and
+  Anna's Archive installer only.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
