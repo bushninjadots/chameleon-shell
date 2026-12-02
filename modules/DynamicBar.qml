@@ -88,7 +88,7 @@ PanelWindow {
     // Wave 2: droplet bevel rides with the rim; one glint per bar, fired only by discrete events
     GlintPulse { id: barGlint; active: win.visible && win.prismRimOn }
     readonly property real glintValue: barGlint.value
-    readonly property bool anyPanelOpen: drawerOpen || bentoView !== ""
+    readonly property bool anyPanelOpen: bentoView !== ""
     onAnyPanelOpenChanged: if (anyPanelOpen) barGlint.trigger()          // panel open
     onPrismRimOnChanged: if (prismRimOn) barGlint.trigger()              // glass phase lock
     Connections {
@@ -154,7 +154,7 @@ PanelWindow {
     property bool revealEventPeek: false
     readonly property bool revealActive: revealMode === "all" || keyMode || revealHoverOpen || revealPinned || revealEventPeek
                                       || anyExpanderOpen || (Ui.previewBarReveal && (!Ui.previewRevealBarId || Ui.previewRevealBarId === barId)) || Ui.editMode
-                                      || drawerOpen || bentoView !== ""
+                                      || bentoView !== ""
     property real revealFrac: revealActive ? 1.0 : 0.0
     Behavior on revealFrac { NumberAnimation { duration: Theme.animMs(230); easing.type: Easing.OutCubic } }
 
@@ -252,30 +252,8 @@ PanelWindow {
         const ov = modOv(section, key)
         return BarGeometry.ownsIsland(ov)
     }
-    property bool drawerOpen: false
-    property bool drawerKeyboardOpened: false
-    Loader {
-        id: drawer
-        onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: drawer failed to load"); win.drawerOpen = false }
-    }
-    // swapping Bento <-> Tactical Island: the closing popup's focus grab has to be gone before the next one starts,
-    // or Hyprland clears the new grab and that popup closes at once (seen intermittently in QA) — wait one short beat
-    onDrawerOpenChanged: {
-        // the media drawer grows out of the clock island it belongs to (set before the drawer loads)
-        if (drawerOpen && drawerOpener && drawerOpener.hostInfo) drawerHost = drawerOpener.hostInfo()
-        else if (!drawerOpen) drawerHost = null
-        const hadBento = bentoView !== ""
-        const hadKeys = keyMode
-        if (drawerOpen) drawerKeyboardOpened = hadKeys
-        if (drawerOpen) { bentoView = ""; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }
-        if (drawerOpen && (hadBento || hadKeys)) popupSwap.restart()
-        else if (drawerOpen) win.loadDrawer()
-        else drawer.source = ""
-    }
-    function loadDrawer() {
-        if (drawerOpen && !drawer.item) drawer.setSource("TacticalIsland.qml", { bar: win, keyboardOpened: drawerKeyboardOpened })
-    }
-    Timer { id: popupSwap; interval: 80; onTriggered: { win.loadDrawer(); win._loadBento() } }
+    // Wait one short beat after releasing the bar keyboard grab so Hyprland doesn't clear Bento's new focus grab
+    Timer { id: popupSwap; interval: 80; onTriggered: win._loadBento() }
 
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
@@ -283,8 +261,6 @@ PanelWindow {
     property real bentoAnchorX: width - 230                 // the opener's centre x in bar coords
     property var bentoOpener: null                          // the module Bento grows out of (keyboard / IPC opens too)
     property var bentoHost: null                            // its island (Module.hostInfo) at open time
-    property var drawerHost: null                           // the clock island the media drawer grows out of
-    property var drawerOpener: null                         // the clock module (keyboard / IPC opens grow out of it too)
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     readonly property alias popouts: barPopouts
@@ -311,13 +287,11 @@ PanelWindow {
     }
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
-        const hadDrawer = drawerOpen
         const hadKeys = keyMode
         if (bentoView && !bentoLoader.item) bentoKeyboardOpened = hadKeys
-        if (bentoView) { drawerOpen = false; Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
-        // load a turn later: a drawer closing in this same tick tears its focus grab down after ours starts,
-        // and Hyprland then clears ours too (the panel would close the instant it opened)
-        if (bentoView && !bentoLoader.item) { if (hadDrawer || hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
+        if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
+        // load a turn later: tearing down bar keyboard grab in this same tick can clear Bento's new grab on Hyprland
+        if (bentoView && !bentoLoader.item) { if (hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
         else if (!bentoView) bentoLoader.source = ""
     }
     function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win, keyboardOpened: bentoKeyboardOpened }) }

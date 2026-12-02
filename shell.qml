@@ -5,7 +5,7 @@
 //   qs ipc -p … call chameleon set geometry global.cornerRadius 18      (value is JSON: 18, "glass", true, [..])
 //   qs ipc -p … call chameleon get layout bars.top.shape
 //   qs ipc -p … call chameleon resetSafe                                  (panic recovery)
-//   qs ipc -p … call chameleon drawer | connections | mixer                (bar drawers on the focused screen)
+//   qs ipc -p … call chameleon bento home | connections | mixer          (panels on the focused screen)
 //   qs ipc -p … call chameleon deck TOOLS | keys                           (Command Deck, modules/deck)
 import QtQuick
 import Quickshell
@@ -182,8 +182,6 @@ ShellRoot {
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
         function library(): void { Ui.openLibrary("") }
         function librarySearch(query: string): void { Ui.openLibrary(query) }
-        // open/close the media & telemetry drawer on the focused screen
-        function drawer(): void { const b = shell.focusedBar(); if (b) b.drawerOpen = !b.drawerOpen }
         // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view
         function connections(): void { const b = shell.focusedBar(); if (b) b.toggleBento("wifi") }
         function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }

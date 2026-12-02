@@ -21,7 +21,7 @@ Module {
     Keys.onReturnPressed: root.toggleDrawer()
 
     function toggleDrawer() {
-        if (root.bar) { root.bar.drawerOpen = false; root.bar.bentoView = "" }
+        if (root.bar) root.bar.bentoView = ""
         Ui.notificationsOpen = !Ui.notificationsOpen
     }
 
