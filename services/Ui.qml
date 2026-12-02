@@ -13,7 +13,7 @@ Singleton {
     property int settingsIndex: 0
     property bool settingsAdvanced: false   // reveal raw Hyprland / niche geometry
     property bool settingsTipsSeen: false   // first-run tips dismissed
-    property string settingsTab: "home"         // home | bar | look | frames | hypr (old names still map: modules, geometry, theme, hud…)
+    property string settingsTab: "home"         // home | bar | look | windows (old names still map: modules, geometry, theme, hud, frames, hypr)
     property bool editMode: false
     // the one open island popup (modules/island): "<output>/<barId>/<moduleKey>", "" = none
     property string islandPopup: ""
@@ -31,7 +31,7 @@ Singleton {
         keyReturnTarget = bar.keyTarget !== undefined ? bar.keyTarget : (bar.outputName || "") + (bar.isBottom ? "/bottom" : "")   // rails too (89x)
         keyReturnTimer.restart()
     }
-    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: barKeys = keyReturnTarget }
+    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: if (!editMode && !launcherOpen && !deckOpen && !wallpaperOpen && !wallStudioOpen) barKeys = keyReturnTarget }
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
@@ -69,6 +69,7 @@ Singleton {
         const next = Object.assign({}, cornerSizes); next[key] = { w: w, h: h }; cornerSizes = next
     }
     property bool wallpaperOpen: false
+    property bool wallStudioOpen: false
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
     property bool deckOpen: false
     property string deckTab: "TOOLS"
@@ -115,12 +116,17 @@ Singleton {
     property var frameNotches: ({})
     function setFrameNotches(barKey, list) {
         const next = list || []
-        if (JSON.stringify(next) === JSON.stringify(frameNotches[barKey] || [])) return
+        const prev = frameNotches[barKey] || []     // per-frame during a morph: compare fields, no JSON round-trips
+        const keysOf = ["edge", "pos", "width", "depth", "slope", "radius", "curve"]   // NotchFit.plateBays fields
+        if (next.length === prev.length && next.every((b, i) => keysOf.every(k => b[k] === prev[i][k]))) return
         const map = Object.assign({}, frameNotches)
         if (next.length) map[barKey] = next; else delete map[barKey]
         frameNotches = map
     }
 
-    onEditModeChanged: if (!editMode) { selected = null; selectedNotch = null; selectedCorner = null; drag = null; notchDrag = null; addOpen = false }
+    onEditModeChanged: {
+        if (editMode) { keyReturnTimer.stop(); keyReturnItem = null; barKeys = ""; islandPopup = "" }
+        else { selected = null; selectedNotch = null; selectedCorner = null; drag = null; notchDrag = null; addOpen = false }
+    }
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }
