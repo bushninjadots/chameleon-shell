@@ -256,6 +256,13 @@ Held:
 - No other worktree has completed-but-unmerged work; in-progress lanes left
   untouched.
 
+## Checkpoint 04:10 CET — no new completed lanes
+
+- Main and `coverage/ws5` are clean; no new patches or completed work to review.
+- t4y resets at **07:10** (`kmv` + PAM queued), t54 is at its quota boundary for
+  the safe library (`d1s`), t4z remains out until **Dec 5**.
+- No merges this checkpoint; in-progress lanes untouched, side rails intact.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
