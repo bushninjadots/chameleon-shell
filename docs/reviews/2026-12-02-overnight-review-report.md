@@ -348,6 +348,19 @@ Held:
 - Merge `cd95329`; shell restarted, IPC answers, notification server re-registers
   (two transient overlap warnings only). t4y continues `chameleon-4x2` soak.
 
+## Checkpoint 07:25 CET — no completed lane to merge
+
+- Main clean at `df6f076`; side rails still mounted from `PerimeterHost`
+  (`SideRailBar` left/right) and untouched.
+- t54's `feat/bento-creation-perf` (worktree `chameleon-bento-perf`) is
+  **in progress**: six `modules/bento/` files (bay, slab, calendar/controls/
+  media/profile cards), +270/−277, no commit and no completion message. Its
+  last terminal line only says 10 suites passed on QA copies. Left untouched
+  per the "no in-progress merges" rule.
+- t4y's `chameleon-4x2` soak has been running ~30m; no report yet.
+- t4z still error until Dec 5.
+- No merges this checkpoint.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
