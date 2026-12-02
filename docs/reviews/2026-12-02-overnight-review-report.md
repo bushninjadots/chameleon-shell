@@ -415,6 +415,20 @@ Held:
   rail branch) is split into **`chameleon-if6`**.
 - No product code changed this checkpoint.
 
+## Checkpoint 08:25 CET — visual audit index consolidated
+
+- `3c9ba21` / merge `d86d413` — `chameleon-9tv` closed: the visual audit index now
+  marks the cited commits as merged, adding Matugen ink, audio spectrum, Bento,
+  x3l/vzd and the 2026-12-02 deep-review table (WS1–WS5 + 4x2 headline numbers).
+- Verified before merge: all seven commits (`fd0683c`, `177eddb`, `c2bf1cb`,
+  `b6679d5`, `9998789`, `08cd1c6`, `4c44caf`) are ancestors of `main`, and every
+  relative link in the index resolves.
+- Coverage status is now explicit: Orca spoken walk, a physical second monitor,
+  a live 2FA PAM stack and the notch-motion relayout remain uncovered; open
+  items carry owners (V2, V4/M6, 7m7, e9o item 1 incl. the 20s poll, 3ds, x0m,
+  if6).
+- t4y moves to `chameleon-if6` (updates/shot/record bar contract).
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
