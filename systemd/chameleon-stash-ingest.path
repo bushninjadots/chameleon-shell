@@ -1,0 +1,9 @@
+[Unit]
+Description=Import LocalSend drops into the Chameleon Stash
+
+[Path]
+PathChanged=%h/.local/share/localgo/history.jsonl
+Unit=chameleon-stash-ingest.service
+
+[Install]
+WantedBy=default.target
