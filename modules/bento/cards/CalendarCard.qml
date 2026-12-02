@@ -127,13 +127,14 @@ ColumnLayout {
                         : dayBox.modelData.inMonth ? Theme.text : Theme.muted
                     font { pixelSize: Theme.sizeXs; weight: dayBox.modelData.isToday ? Font.Bold : Font.Medium }
                 }
-                PanelAction {
-                    id: dateAction
-                    visible: ControlCenterService.calendarPath.length > 0
-                    enabled: visible
+                Loader {
+                    active: ControlCenterService.calendarPath.length > 0
                     anchors.fill: parent
-                    label: qsTr("Agenda for %1").arg(Qt.formatDate(dayBox.modelData.date, "ddd dd MMM yyyy"))
-                    onActivated: root.panel.openAgenda(dayBox.modelData.date, dateAction)
+                    sourceComponent: PanelAction {
+                        id: dateAction
+                        label: qsTr("Agenda for %1").arg(Qt.formatDate(dayBox.modelData.date, "ddd dd MMM yyyy"))
+                        onActivated: root.panel.openAgenda(dayBox.modelData.date, dateAction)
+                    }
                 }
             }
         }
@@ -143,7 +144,7 @@ ColumnLayout {
         interval: root.hasSeconds ? 1000 : 15000
         repeat: true
         running: root.visible && root.panel.visible
-        triggeredOnStart: true
+        triggeredOnStart: false
         onTriggered: root.now = new Date()
     }
 }

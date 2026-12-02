@@ -168,7 +168,7 @@ ShellRoot {
     property var lastSampleNames: []
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     function walkA11y(item, out, depth) {
-        if (!item || (depth || 0) > 14) return
+        if (!item || (depth || 0) > 24) return        // 24: lazy Loader layers legitimately deepen the tree (see bento perf lane)
         if (item.Accessible && item.Accessible.name && item.Accessible.name.length > 0) {
             out.push({ role: item.Accessible.role, name: item.Accessible.name, tab: item.activeFocusOnTab === true })
         }

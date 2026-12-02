@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 import qs.modules.bento
@@ -165,61 +164,65 @@ ColumnLayout {
         }
     }
 
-    GridLayout {
-        visible: root.panel.editLayout
-        columns: 2
-        columnSpacing: 4
-        rowSpacing: 4
+    Loader {
+        active: root.panel.editLayout
+        visible: active
         Layout.fillWidth: true
+        Layout.preferredHeight: active && item ? item.implicitHeight : 0
+        sourceComponent: GridLayout {
+            columns: 2
+            columnSpacing: 4
+            rowSpacing: 4
 
-        BentoLabel {
-            text: qsTr("PINNED CONTROLS")
-            Layout.columnSpan: 2
-            font.pixelSize: Theme.sizeMd
-        }
+            BentoLabel {
+                text: qsTr("PINNED CONTROLS")
+                Layout.columnSpan: 2
+                font.pixelSize: Theme.sizeMd
+            }
 
-        // one chip per pinned slot: ‹ › (or arrow keys) step through the controls; a control already pinned swaps places
-        Repeater {
-            model: LayoutMath.QUICK_SLOTS
-            Rectangle {
-                id: picker
-                required property int index
-                readonly property string key: ControlCenterService.quickControls[picker.index] || ""
-                function step(dir) {
-                    const all = LayoutMath.QUICK_CONTROLS
-                    const i = all.indexOf(picker.key)
-                    ControlCenterService.setQuickControl(picker.index, all[(i + (dir < 0 ? all.length - 1 : 1)) % all.length])
-                }
-                Layout.fillWidth: true
-                implicitHeight: 24
-                radius: 3
-                color: Theme.surface
-                border.width: 1
-                border.color: picker.activeFocus ? Theme.signal : Theme.hairline
-                activeFocusOnTab: true
-                Accessible.role: Accessible.SpinBox
-                Accessible.name: qsTr("Pinned control %1: %2. Left and right arrows change it").arg(picker.index + 1).arg(root.labels[picker.key] || "")
-                Keys.onLeftPressed: picker.step(-1)
-                Keys.onRightPressed: picker.step(1)
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 4; anchors.rightMargin: 4
-                    spacing: 2
-                    BentoLabel {
-                        text: "‹"; font.pixelSize: Theme.sizeLg; color: prevHit.containsMouse ? Theme.text : Theme.textSecondary
-                        Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
-                        MouseArea { id: prevHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(-1) }
+            // one chip per pinned slot: ‹ › (or arrow keys) step through the controls; a control already pinned swaps places
+            Repeater {
+                model: LayoutMath.QUICK_SLOTS
+                Rectangle {
+                    id: picker
+                    required property int index
+                    readonly property string key: ControlCenterService.quickControls[picker.index] || ""
+                    function step(dir) {
+                        const all = LayoutMath.QUICK_CONTROLS
+                        const i = all.indexOf(picker.key)
+                        ControlCenterService.setQuickControl(picker.index, all[(i + (dir < 0 ? all.length - 1 : 1)) % all.length])
                     }
-                    BentoLabel {
-                        text: (picker.index + 1) + " · " + (root.labels[picker.key] || "—")
-                        font.pixelSize: Theme.sizeMd
-                        horizontalAlignment: Text.AlignHCenter
-                        Layout.fillWidth: true
-                    }
-                    BentoLabel {
-                        text: "›"; font.pixelSize: Theme.sizeLg; color: nextHit.containsMouse ? Theme.text : Theme.textSecondary
-                        Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
-                        MouseArea { id: nextHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(1) }
+                    Layout.fillWidth: true
+                    implicitHeight: 24
+                    radius: 3
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: picker.activeFocus ? Theme.signal : Theme.hairline
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.SpinBox
+                    Accessible.name: qsTr("Pinned control %1: %2. Left and right arrows change it").arg(picker.index + 1).arg(root.labels[picker.key] || "")
+                    Keys.onLeftPressed: picker.step(-1)
+                    Keys.onRightPressed: picker.step(1)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 4; anchors.rightMargin: 4
+                        spacing: 2
+                        BentoLabel {
+                            text: "‹"; font.pixelSize: Theme.sizeLg; color: prevHit.containsMouse ? Theme.text : Theme.textSecondary
+                            Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
+                            MouseArea { id: prevHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(-1) }
+                        }
+                        BentoLabel {
+                            text: (picker.index + 1) + " · " + (root.labels[picker.key] || "—")
+                            font.pixelSize: Theme.sizeMd
+                            horizontalAlignment: Text.AlignHCenter
+                            Layout.fillWidth: true
+                        }
+                        BentoLabel {
+                            text: "›"; font.pixelSize: Theme.sizeLg; color: nextHit.containsMouse ? Theme.text : Theme.textSecondary
+                            Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter
+                            MouseArea { id: nextHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.step(1) }
+                        }
                     }
                 }
             }
