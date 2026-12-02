@@ -103,6 +103,20 @@ Held:
 - Overnight review loop runs every **60 minutes** until **08:00**, checking
   agent output, tests, merges, report and push.
 
+## Checkpoint 02:20 CET — keyboard and dead-code lanes split
+
+- `c371f84` — bar keyboard lane: `barKeys` focus mode, Tab/Shift+Tab/Space/Enter,
+  Escape closes a keyboard-opened popup and returns focus to its opener
+  (`Ui.returnKeys`), README + focus-return test. `4ss` and `3un` closed.
+- `9699176` — dead-code cluster 1: unused imports in Launcher, NotificationsDrawer,
+  TrayModule and LensOverlay, plus unused `RulerButton.qml`; evidence in
+  `docs/reviews/2026-12-02-dead-code.md`.
+- Post-split `bar-popouts-check` 24/24, frames/bento/qml-comment pass,
+  `git diff --check` clean.
+- t4y moved to `/home/bender/.config/quickshell/chameleon-deadcode` for clusters
+  2+; main is frozen for it. GeoBridge and BentoHome product decisions pending.
+- Live keystroke walk remains `chameleon-mrt` (no wtype / restart blocked).
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
