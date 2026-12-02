@@ -175,6 +175,21 @@ Held:
   audio no longer animates dots. t4y to verify the play/pause binding.
 - Next: timers/FrameAnimation/ShaderEffect/Canvas gating pass.
 
+## Checkpoint 03:00 CET — WS2 round 2 merged
+
+- Live play/pause passed: a throwaway MPRIS player made the shell's cava child
+  appear/disappear within 2s; `Mpris.players.values.some(isPlaying)` re-evaluates.
+  Non-MPRIS audio no longer animates dots; documented.
+- Gating audit: 30 repeating timers, 2 FrameAnimations, 3 Canvas, 4 ShaderEffects
+  all gated; idle re-check 0.07% CPU, only nmcli.
+- Usage profile: Creating 21.9k/636ms (was 69.4k/1.66s), Binding 1.06s (was
+  1.69s), p50/p95 17.24ms. Five >33ms frames come from Bento rebuilding its panel
+  on open — owner trade-off (t54).
+- Hidden startup overlays measured: all 8 lazy would save ~32MB RSS; launcher/
+  wallpaper each ~7MB. Recorded as a candidate, not changed.
+- `e074b27` doc, merge `af8b983`; t4y starts WS3 visual/motion in
+  `chameleon-visual`. t54 safe library at 03:35; t4z Dec 5.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
