@@ -667,20 +667,6 @@ PanelWindow {
         }
     }
 
-    // Covers the island's join border across the popout interface so solid/tinted/gradient islands flow into the panel
-    Rectangle {
-        z: 2
-        visible: !win.isRuler && win.shape !== "frameless" && !win.bezelMerged && !Ui.editMode
-                 && barPopouts.reveal > 0.05 && barPopouts.seamWidth > 4
-                 && barPopouts.barFill !== "glass" && barPopouts.barFill !== "none"
-        x: Math.round(barPopouts.seamX)
-        y: win.isBottom ? (barPopouts.barEdge - 0.5) : (barPopouts.barEdge - 2)
-        width: Math.round(barPopouts.seamWidth)
-        height: 2.5
-        color: barPopouts.panelFill
-        opacity: barPopouts.stageOpacity
-    }
-
     // publishes the live (animated) bays to this screen's bezel plate; see plateBays above
     FrameNotchReporter {
         barKey: win.outputName + ":" + win.barId
