@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
 import "./bar/ModuleCatalog.js" as Catalog
+import "./bar/BarKeys.js" as BarKeys
 import qs.modules.bar
 
 // SideRailBar — vertical left/right screen-edge bar with islands, pill, notch (left/right bays), and full topologies.
@@ -93,6 +95,35 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-" + barId + "-rail"
     WlrLayershell.layer: WlrLayer.Top
+    // chameleon-89x: keyboard mode, reached with F6 / Shift+F6 from any bar on this output (same contract as DynamicBar:
+    // Tab / Shift+Tab, Enter / Space, Escape leaves, a click elsewhere leaves, popups hand the keys back to the opener)
+    readonly property string keyTarget: BarKeys.target(outputName, barId)
+    readonly property bool keyMode: visible && BarKeys.railActive(cfg) && Ui.barKeys !== "" && Ui.barKeys === keyTarget
+    property bool keyboardGrabArmed: false
+    WlrLayershell.keyboardFocus: keyMode ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    onKeyModeChanged: {
+        keyboardGrabArmed = false
+        if (keyMode) { keyboardArm.restart(); Qt.callLater(win.focusFirstModule) } else keyboardArm.stop()
+    }
+    Timer { id: keyboardArm; interval: 100; onTriggered: win.keyboardGrabArmed = win.keyMode }
+    HyprlandFocusGrab {
+        windows: [win]
+        active: win.keyMode && win.keyboardGrabArmed
+        onCleared: if (win.keyMode) Ui.barKeys = ""
+    }
+    function focusFirstModule() {
+        const back = Ui.keyReturnItem
+        Ui.keyReturnItem = null
+        if (back && back.visible && back.Window.window === win.contentItem.Window.window) { back.forceActiveFocus(Qt.TabFocusReason); return }
+        const it = win.contentItem.nextItemInFocusChain(true); if (it) it.forceActiveFocus(Qt.TabFocusReason)
+    }
+    function keyRing() {
+        return BarKeys.ring(outputName, { bottom: BarGeometry.metrics(ShellState.bar("bottom"), true, {}, false).active,
+                                          left: BarKeys.railActive(ShellState.bar("left")), right: BarKeys.railActive(ShellState.bar("right")) })
+    }
+    Shortcut { enabled: win.keyMode; sequence: "Escape"; onActivated: Ui.barKeys = "" }
+    Shortcut { enabled: win.keyMode; sequence: "F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), 1) }
+    Shortcut { enabled: win.keyMode; sequence: "Shift+F6"; onActivated: Ui.barKeys = BarKeys.step(win.keyTarget, win.keyRing(), -1) }
     mask: Ui.editMode ? null : railMask
 
     Region {
