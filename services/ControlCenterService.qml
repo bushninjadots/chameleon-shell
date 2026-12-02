@@ -14,7 +14,8 @@ Singleton {
     readonly property string configPath: stateDir + "/control-center.json"
     readonly property string notesPath: stateDir + "/notes.json"
     readonly property string userName: Quickshell.env("USER") || "user"
-    readonly property string hostName: Quickshell.env("HOSTNAME") || ""
+    // HOSTNAME is rarely exported to a systemd user service: fall back to /etc/hostname (hostFile)
+    readonly property string hostName: Quickshell.env("HOSTNAME") || _fileHost
     readonly property string userLabel: hostName ? (userName + "@" + hostName) : userName
 
     property var bays: ([["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]])
@@ -22,6 +23,12 @@ Singleton {
     property string avatarPath: ""
     property string bannerPath: ""
     property bool syncBannerWithWallpaper: true
+    property bool cardBorders: false                                   // a hairline box around each card
+    property bool showLyrics: true                                     // synced lyrics under the media player
+    property string _fileHost: ""
+    property var profile: LayoutMath.normalizeProfile(null)          // { avatar: s|m|l, banner: s|m|l, span: card|wide }
+    readonly property var profileMetrics: LayoutMath.profileMetrics(profile)
+    readonly property bool wideProfile: profileMetrics.wide && hidden.indexOf("profile") < 0
     property var notes: []
     property string noteSaveError: ""
     property var quickControls: LayoutMath.defaultQuickControls()
@@ -51,12 +58,40 @@ Singleton {
         flushTimer.restart()
     }
 
+    // targetIndex is a slot in the bay as shown; the wide profile sits in its stored bay but is drawn above the bays
     function moveCard(cardId, targetBay, targetIndex) {
-        applyLayoutState(LayoutMath.moveCard(bays, hidden, cardId, targetBay, targetIndex))
+        const skip = wideProfile && cardId !== "profile" ? "profile" : ""
+        const real = LayoutMath.realIndex(bays[targetBay] || [], skip, targetIndex)
+        applyLayoutState(LayoutMath.moveCard(bays, hidden, cardId, targetBay, real))
     }
 
     function moveCardByDelta(cardId, dBay, dSlot) {
-        applyLayoutState(LayoutMath.moveCardByDelta(bays, hidden, cardId, dBay, dSlot))
+        applyLayoutState(LayoutMath.moveCardByDelta(bays, hidden, cardId, dBay, dSlot, wideProfile ? "profile" : ""))
+    }
+
+    // the bay as the user sees it (BentoBay)
+    function bayCards(index) {
+        return LayoutMath.visibleCards(bays[index] || [], wideProfile ? "profile" : "")
+    }
+
+    function setShowLyrics(on) {
+        showLyrics = Boolean(on)
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function setCardBorders(on) {
+        cardBorders = Boolean(on)
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function setProfile(key, value) {
+        const next = Object.assign({}, profile)
+        next[key] = value
+        profile = LayoutMath.normalizeProfile(next)
+        _layoutDirty = true
+        flushTimer.restart()
     }
 
     function hideCard(cardId) {
@@ -170,6 +205,9 @@ Singleton {
                 "avatarPath": root.avatarPath,
                 "bannerPath": root.bannerPath,
                 "syncBannerWithWallpaper": root.syncBannerWithWallpaper,
+                "profile": root.profile,
+                "cardBorders": root.cardBorders,
+                "showLyrics": root.showLyrics,
                 "quickControls": root.quickControls,
                 "calendarPath": root.calendarPath
             }, null, 2) + "\n")
@@ -197,6 +235,14 @@ Singleton {
     }
 
     FileView {
+        id: hostFile
+        path: "/etc/hostname"
+        preload: true
+        printErrors: false
+        onLoaded: root._fileHost = text().trim()
+    }
+
+    FileView {
         id: faceProbe
         path: root.home + "/.face"
         printErrors: false
@@ -218,6 +264,9 @@ Singleton {
                 if (typeof j.avatarPath === "string") root.avatarPath = j.avatarPath
                 if (typeof j.bannerPath === "string") root.bannerPath = j.bannerPath
                 if (typeof j.syncBannerWithWallpaper === "boolean") root.syncBannerWithWallpaper = j.syncBannerWithWallpaper
+                root.profile = LayoutMath.normalizeProfile(j.profile)
+                if (typeof j.cardBorders === "boolean") root.cardBorders = j.cardBorders
+                if (typeof j.showLyrics === "boolean") root.showLyrics = j.showLyrics
                 root.quickControls = LayoutMath.normalizeQuickControls(j.quickControls)
                 if (typeof j.calendarPath === "string") root.calendarPath = j.calendarPath
             } catch (e) {}

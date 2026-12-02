@@ -111,6 +111,9 @@ Item {
             hoverEnabled: true
             preventStealing: true
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            Accessible.role: Accessible.Button
+            Accessible.name: "Edit module " + slot.key + " on " + slot.barWin.barId + " bar"
+            Accessible.onPressAction: if (slot.barWin) Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId, x: 0, w: slot.width, y: slot.height, h: slot.height, screen: slot.barWin.screen }
             property bool moved: false
             property real sx: 0
             property real sy: 0

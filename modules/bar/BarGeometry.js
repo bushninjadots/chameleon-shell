@@ -5,20 +5,33 @@ function numberOr(value, fallback) {
     return value !== undefined && value !== null && Number.isFinite(Number(value)) ? Number(value) : fallback
 }
 
+function effectiveProfile(screenProfiles, outputName, logicalWidth, scale) {
+    const raw = (screenProfiles && outputName && screenProfiles[outputName]) || {}
+    const w = numberOr(logicalWidth, 1920)
+    const s = numberOr(scale, 1)
+    const fractional = s > 1 && Math.abs(s - Math.round(s)) > 0.01
+    const narrow = w > 0 && w <= 1366
+    const autoDensity = w > 0 && w < 640 ? "icon" : narrow ? "compact" : ""
+    return Object.assign({ narrow: narrow, scale: s, fractionalScale: fractional, density: autoDensity }, raw)
+}
+
 function metrics(cfg, bottom, profile, merged) {
+    const p = profile || {}
     const mode = cfg.mode || (bottom ? "off" : "normal")
     const ruler = bottom && mode === "ruler"
     const shape = bottom
         ? ({ dock: "full", notched: "notch", islands: "islands" })[mode] || cfg.shape || "islands"
-        : profile.barShape || cfg.shape || "islands"
-    const attach = merged ? "flush" : cfg.attach || (shape === "full" ? "flush" : "floating")
+        : p.barShape || cfg.shape || "islands"
+    const attach = merged ? "flush" : p.attach || cfg.attach || (shape === "full" ? "flush" : "floating")
     const single = !ruler && attach !== "center-flush" && ["pill", "notch", "full"].includes(shape)
     const active = cfg.enabled !== false && (!bottom || mode !== "off")
-    const configuredHeight = numberOr(cfg.height, 0)
+    const configuredHeight = p.height !== undefined ? numberOr(p.height, 0) : numberOr(cfg.height, 0)
     const height = ruler ? Math.min(28, configuredHeight > 0 ? configuredHeight : 22)
         : bottom && mode === "dock" ? (configuredHeight >= 26 ? configuredHeight : 36)
         : (configuredHeight > 0 ? configuredHeight : 30)
-    return { mode, ruler, shape, attach, single, active, height, inset: Math.max(0, numberOr(cfg.gapsOut, 6)) }
+    const rawGaps = p.gapsOut !== undefined ? Math.max(0, numberOr(p.gapsOut, 6)) : Math.max(0, numberOr(cfg.gapsOut, 6))
+    const inset = p.narrow && p.gapsOut === undefined ? Math.min(rawGaps, 4) : rawGaps
+    return { mode, ruler, shape, attach, single, active, height, inset, density: p.density || "" }
 }
 
 // ── frame modes (CHAM-27): how a bar sits in the bezel ──

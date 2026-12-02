@@ -1,0 +1,247 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as Controls
+import Quickshell
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+import "./ModuleCatalog.js" as Catalog
+
+// OverflowBadge — interactive +N badge for fitted notch & expander rows.
+// Opens a scrollable overflow view by pointer or keyboard (Enter/Space) and returns focus to +N on close.
+Item {
+    id: badge
+    required property var barWin
+    required property var hiddenKeys
+    property string sectionPrefix: "overflow"
+    property string accentName: ""
+    property string textRole: ""
+    property bool enabledTrigger: true
+    property bool inlinePreview: false
+    property bool open: false
+
+    readonly property int count: Array.isArray(hiddenKeys) ? hiddenKeys.length : 0
+    readonly property bool hasOverflow: count > 0
+    readonly property bool overflowOpen: open && hasOverflow
+    readonly property bool isBottom: Boolean(barWin && barWin.isBottom)
+    readonly property string barId: barWin && barWin.barId ? barWin.barId : "top"
+    readonly property string _notifyKey: "overflow:" + sectionPrefix
+    readonly property alias sheetItem: sheetLoader.item
+
+    function syncNotify() {
+        if (barWin && typeof barWin.notifyExpander === "function")
+            barWin.notifyExpander(badge._notifyKey, badge.overflowOpen)
+    }
+    function toggle() {
+        if (!enabledTrigger || !hasOverflow || Ui.editMode) return
+        if (open) close(); else open = true
+    }
+    function close(restoreFocus) {
+        if (!open) return
+        open = false
+        if (restoreFocus !== false) {
+            Qt.callLater(() => { if (badge.visible && badge.enabledTrigger) badge.forceActiveFocus(Qt.BacktabFocusReason) })
+        }
+    }
+
+    onOverflowOpenChanged: syncNotify()
+    onHasOverflowChanged: if (!hasOverflow && open) open = false
+    Connections {
+        target: Ui
+        function onEditModeChanged() { if (Ui.editMode && badge.open) badge.close(false) }
+    }
+    Component.onDestruction: {
+        if (barWin && typeof barWin.notifyExpander === "function") barWin.notifyExpander(badge._notifyKey, false)
+    }
+
+    visible: hasOverflow
+    implicitWidth: Math.max(24, lbl.implicitWidth + 10)
+    implicitHeight: 18
+    activeFocusOnTab: visible && enabledTrigger && !Ui.editMode
+    Accessible.role: Accessible.Button
+    Accessible.name: "Show " + count + " hidden modules"
+    Accessible.checked: open
+    Accessible.onPressAction: toggle()
+    Keys.onSpacePressed: toggle()
+    Keys.onReturnPressed: toggle()
+    Keys.onEnterPressed: toggle()
+    Keys.onEscapePressed: if (open) close()
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 4
+        color: badge.overflowOpen ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+             : (badgeMa.containsMouse || badge.activeFocus) ? Theme.elevated : Theme.surface
+        border.width: 1
+        border.color: badge.overflowOpen || badge.activeFocus ? Theme.signal : Theme.hairline
+        BarLabel {
+            id: lbl
+            anchors.centerIn: parent
+            text: "+" + badge.count
+            baseColor: badge.overflowOpen || badge.activeFocus ? Theme.signal : Theme.textSecondary
+            ignoreTextOverride: true
+            font.pixelSize: Theme.sizeXs
+            strong: badge.overflowOpen
+        }
+    }
+
+    MouseArea {
+        id: badgeMa
+        anchors.fill: parent
+        anchors.margins: -3
+        enabled: badge.enabledTrigger && !Ui.editMode
+        hoverEnabled: true
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: { badge.forceActiveFocus(Qt.MouseFocusReason); badge.toggle() }
+    }
+
+    component OverflowSheet: AdaptiveContainer {
+        id: sheet
+        readonly property alias closeButton: closeBtn
+        readonly property alias listView: overflowFlick
+        function focusEntry() { closeBtn.forceActiveFocus(Qt.TabFocusReason) }
+
+        barId: badge.barId
+        chassisProfile: "panel"
+        edge: badge.isBottom ? "bottom" : "top"
+        panelOpacity: 0.96
+        implicitWidth: 268
+        implicitHeight: Math.min(256, 36 + Math.min(206, overflowCol.implicitHeight + 8) + 12)
+        focus: true
+        Keys.onEscapePressed: badge.close()
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 6
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                BarLabel {
+                    text: "HIDDEN (" + badge.count + ")"
+                    baseColor: Theme.textSecondary
+                    font.pixelSize: Theme.sizeXs
+                    strong: true
+                }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    id: closeBtn
+                    width: 24; height: 24; radius: 4
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Close hidden modules"
+                    Accessible.onPressAction: badge.close()
+                    Keys.onSpacePressed: badge.close()
+                    Keys.onReturnPressed: badge.close()
+                    Keys.onEnterPressed: badge.close()
+                    Keys.onEscapePressed: badge.close()
+                    color: closeMa.containsMouse || activeFocus ? Theme.elevated : "transparent"
+                    border.width: activeFocus ? 1 : 0
+                    border.color: Theme.signal
+                    BarLabel { anchors.centerIn: parent; text: "✕"; baseColor: Theme.textSecondary; font.pixelSize: Theme.sizeSm }
+                    MouseArea {
+                        id: closeMa
+                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: badge.close()
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
+
+            Flickable {
+                id: overflowFlick
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(206, overflowCol.implicitHeight + 4)
+                contentWidth: width
+                contentHeight: overflowCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+                Keys.onEscapePressed: badge.close()
+                Controls.ScrollIndicator.vertical: Controls.ScrollIndicator {
+                    contentItem: Rectangle { implicitWidth: 2; color: Theme.textSecondary }
+                    visible: overflowFlick.interactive
+                    active: visible
+                }
+
+                Column {
+                    id: overflowCol
+                    width: overflowFlick.width - (overflowFlick.interactive ? 6 : 0)
+                    spacing: 4
+                    Repeater {
+                        model: badge.hiddenKeys || []
+                        Item {
+                            id: ovRow
+                            required property string modelData
+                            readonly property string src: badge.barWin && typeof badge.barWin.resolveModuleSource === "function"
+                                ? badge.barWin.resolveModuleSource(modelData) : ""
+                            width: overflowCol.width
+                            height: Math.max(28, ovMod.item ? ovMod.item.implicitHeight + 4 : 28)
+
+                            RowLayout {
+                                anchors.fill: parent
+                                spacing: 8
+                                BarLabel {
+                                    text: Catalog.label(ovRow.modelData)
+                                    baseColor: Theme.muted
+                                    font.pixelSize: Theme.sizeXs
+                                    Layout.preferredWidth: 88
+                                    elide: Text.ElideRight
+                                }
+                                Item { Layout.fillWidth: true }
+                                Loader {
+                                    id: ovMod
+                                    active: badge.overflowOpen && ovRow.src !== ""
+                                    source: active ? Qt.resolvedUrl("../" + ovRow.src) : ""
+                                    Layout.alignment: Qt.AlignVCenter
+                                    onLoaded: {
+                                        if (!item) return
+                                        item.barId = badge.barId
+                                        item.moduleKey = badge.barId + "." + badge.sectionPrefix + "." + ovRow.modelData
+                                        item.bar = badge.barWin
+                                        item.density = "compact"
+                                        if (badge.accentName) item.accentName = badge.accentName
+                                        if (badge.textRole) item.textRole = badge.textRole
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Loader {
+        active: badge.overflowOpen && !badge.inlinePreview
+        sourceComponent: PopupWindow {
+            id: popWin
+            visible: true
+            anchor.item: badge
+            anchor.edges: badge.isBottom ? Edges.Top : Edges.Bottom
+            anchor.gravity: badge.isBottom ? Edges.Top : Edges.Bottom
+            anchor.margins.top: badge.isBottom ? 0 : 6
+            anchor.margins.bottom: badge.isBottom ? 6 : 0
+            implicitWidth: popSheet.implicitWidth
+            implicitHeight: popSheet.implicitHeight
+            color: "transparent"
+            HyprlandFocusGrab {
+                windows: badge.barWin ? [popWin, badge.barWin] : [popWin]
+                active: popWin.visible
+                onCleared: badge.close()
+            }
+            OverflowSheet { id: popSheet; Component.onCompleted: Qt.callLater(popSheet.focusEntry) }
+        }
+    }
+
+    Loader {
+        id: sheetLoader
+        active: badge.overflowOpen && badge.inlinePreview
+        visible: active
+        x: 0; y: badge.height + 4
+        sourceComponent: OverflowSheet { id: inlineSheet; Component.onCompleted: Qt.callLater(inlineSheet.focusEntry) }
+    }
+}

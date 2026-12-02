@@ -1,0 +1,1392 @@
+diff --git a/docs/reviews/chameleon-aej-dashboard-rice.md b/docs/reviews/chameleon-aej-dashboard-rice.md
+new file mode 100644
+index 0000000..2c9da2c
+--- /dev/null
++++ b/docs/reviews/chameleon-aej-dashboard-rice.md
+@@ -0,0 +1,48 @@
++# `chameleon-aej`: `ForeverAlkash/rice` Dashboard & Control Centre Reference Analysis
++
++- **Bead:** `chameleon-aej`
++- **Branch / Worktree:** `feat/chameleon-aej` at `/home/bender/.config/quickshell/chameleon-aej` (prototype only — zero edits to main tree / `DynamicBar` / `SideRailBar`)
++- **Patch:** `/home/bender/.config/quickshell/chameleon-aej/chameleon-aej.patch`
++- **Reference Inspected:** `/tmp/opencode/rice/{quickshell/modules/dashboard/Dashboard.qml, HomeTab.qml, HomeWidget.qml, widgets/Card.qml, common/Themes.qml, Ipc.qml, themes/system24.json, themes/midnight.json, themes/README.md, screenshots/dashboard.png, screenshots/home-edit.png}`
++
++---
++
++## 1. Visual & Architectural Notes (`dashboard.png`, `home-edit.png`, QML)
++- **`Dashboard.qml` (`278L`):** Full-screen scrim (`0.35`) + downward clip-reveal panel (`1260×760` capped to screen) with an **`86px` 6-tab left rail** (`Home | System | Screen | Network | Audio | Settings`), gliding active tab pill (`Behavior on y`), `Ctrl+Tab`/`Backtab`/`1–6`/arrows navigation, **lazy `visited` page loaders** (`item.active = cur && open` so background pollers stay off until opened), and a **bottom-right diagonal edit ribbon** (`Shape` + rotated `MouseArea` fading in on corner hover or edit mode).
++- **`HomeTab.qml` + `HomeWidget.qml` + `Card.qml`:**
++  - Pinned full-width hero card at top (avatar, greeting, uptime/status chips, clock, weather) that dims to `"pinned"` during edit mode.
++  - **3-column asymmetrical widget board** (`[372, 395, 325]` base widths, `14px` gap) keeping empty columns as drop zones and sharing horizontal surplus evenly across columns.
++  - **Fixed + Flex dynamic vertical fill:** Fixed-height cards (`sliders: 174`, `ministats: 106`, `calendar: 280`, `timers: 92`) keep compact sizes while flex cards (`media`, `toggles`, `notes`, `weather`) absorb leftover vertical space proportionally, squeezing safely down to a `56px` floor if crowded.
++  - **`HomeWidget.qml`:** One `Loader` per registry key, staggered entrance (`opacity` + `Translate.y: 18 -> 0`, `delay`), edit-mode whole-card drag grip (`scale: 1.04`, `rebind()` after drop), optional TUI **fieldset top-border legend** (`labels: true` cuts the border with a `Theme.surface` label chip), and circular `✕` hide button into a floating bottom **Add-widget pill tray** + `↺` reset.
++- **`common/Themes.qml` (`526L`) + `Ipc.qml`:** Rich JSON theme packs (`colors`, `map`, `accents`, `shape: { rounding, border, flat, labels, alpha, glow, blur }`, `metrics: { pageWidth, pageGap, columns, ... }`, CSS `oklch()`/`hsl()`/`var(--token)` color parser, strictly whitelisted `hyprland` keys, live `curl` install by URL + font fetch). Notice `Themes.qml` uses `sh -c` in `listProc`/`hyprSnap`/`hyprApplyNow` and skips contrast guards (`README.md:29`).
++
++---
++
++## 2. Comparison vs Chameleon Bento & `SYS.CFG`
++
++| Feature Area | `ForeverAlkash/rice` | Chameleon `Bento` / `SYS.CFG` | Assessment |
++|---|---|---|---|
++| **Surface footprint & chrome** | Unified `1260×760` overlay (`86px` 6-tab rail) combining Control Centre, Telemetry, Wi-Fi/Audio, Settings | Split `BentoControlCenter` (`3-bay` popup anchored to trigger/notch) + draggable `SYS.CFG` inspector | Keep split quick-drawer **Bento** for daily speed; rice's 6-tab modal fits a full-screen hub (`Super+D` / Bento expand) cleanly |
++| **Column sizing & vertical fill** | `[372, 395, 325]` asymmetrical widths; fixed + flex vertical fill fills 100% board height with zero dead air | Equal/preset bays inside `Flickable`; fixed vertical stacking leaves trailing voids or scrolls early | **Borrow:** flex vertical fill + empty-column drop retention (`DashboardBoardMath.js`) improves Bento immediately |
++| **Card customization ergonomics** | Corner diagonal ribbon -> whole-card drag + floating pill `ADD:` tray + drop indicator + TUI fieldset legends | Header `EDIT LAYOUT` chip -> drag handle `::` + keyboard `Alt+Arrows`/`Delete` + `HIDDEN:` chips + `UNDO` | Keep Chameleon's keyboard `Alt+Arrows` + `UNDO` (missing in rice); borrow corner ribbon hover affordability & floating tray polish |
++| **Settings & Theme UX** | Clean categorized tabs (`SettingsTab`), slide-down Theme pack picker, JSON theme install by URL | 5 stacked tabs + **`Ctrl+K` fuzzy search** + **10s `AutoRevertToast`** safety net + live sliders/toggles | Chameleon's `Ctrl+K` search & 10s safety revert are much safer; rice's compact JSON Theme Packs (`oklch`/`var(--)` + layout metrics) complement Chameleon presets |
++| **Accessibility, security & Contrast** | No screen-reader `Accessible.*` roles, no `sh -c`-free process hygiene, theme packs bypass contrast checks | Full `Accessible.*` tree, zero `sh -c` in UI, `Theme.contrastFloor`, strict `ARCHITECTURE.md` size ceilings | Chameleon is strictly stronger on security, contrast, and a11y; any borrowed ThemePack engine **must** run through `Theme.contrastFloor` and HTTPS-only installer scripts |
++
++---
++
++## 3. Prototype Built in Worktree (`chameleon-aej`)
++Created a standalone, non-invasive prototype under `modules/dashboard/` (leaving `DynamicBar.qml`, `SideRailBar.qml`, and `Bento` untouched):
++- [`modules/bento/DashboardBoardMath.js`](../../modules/bento/DashboardBoardMath.js) — pure 3-col asymmetrical `[372, 395, 325]` geometry + fixed/flex vertical fill + drag insertion/add/remove/reset math.
++- [`services/theme/ThemePack.js`](../../services/theme/ThemePack.js) + [`tools/theme-install.sh`](../../tools/theme-install.sh) — pure `oklch()`/`hsl()`/`var(--)`/`#hex` JSON theme pack parser, Hyprland key whitelist (blocks `exec`/`bind`), HTTPS-only installer script (zero `sh -c` in QML).
++- [`modules/dashboard/DashboardSlot.qml`](../../modules/dashboard/DashboardSlot.qml) — per-slot `Loader`, staggered `opacity`+`Translate` entrance (`Theme.reducedMotion`-safe), hover border, TUI top-border legend, whole-card drag + `24px` `✕` button.
++- [`modules/dashboard/DashboardBoard.qml`](../../modules/dashboard/DashboardBoard.qml) — pinned hero banner + 3-col fixed/flex board + drop-line indicator + floating `ADD:` tray & 5s hint pill.
++- [`modules/dashboard/DashboardPanel.qml`](../../modules/dashboard/DashboardPanel.qml) & [`DashboardOverlay.qml`](../../modules/dashboard/DashboardOverlay.qml) — `1260×760` scrim/reveal host, `86px` 6-tab left rail with gliding indicator & lazy `visited` `Loader`s reusing Chameleon's live `BentoViews` (`wifi`/`audio`) + `TelemetryCard`/`CalendarCard` + corner edit ribbon + live pack installer preview.
++
++---
++
++## 4. Recommended Cherry-Picks for Main Chameleon
++1. **Dynamic fixed/flex vertical fill inside `BentoBay.qml`:** Adopt `DashboardBoardMath.js`'s vertical surplus fill so Bento bays feel balanced with zero awkward bottom gaps while keeping Chameleon's `Alt+Arrows` + `UNDO` safety.
++2. **Lazy `visited` tab loading inside `RuntimeCustomizer.qml` / future Hub tabs:** Only construct heavy tab bodies once visited and gate pollers on `current && visible`.
++3. **Rice Theme Pack importer (`ThemePack.js` + `tools/theme-install.sh`):** Allow importing community `system24`/`midnight`-style JSON theme packs safely (`https://` + Hyprland whitelist + `Theme.contrastFloor` enforcement) alongside Matugen/presets.
++4. **Optional `CARD LEGENDS` toggle in Bento:** Fieldset-style lowercase border labels (`showLegend`) pair natively with monochrome/cyber-cockpit hairline aesthetics.
++5. **Bottom-right corner edit ribbon + staggered `Card` entrances** (`Theme.animMs` / `reducedMotion`-gated) as an optional polish pass for Bento or a dedicated `Super+D` Dashboard view.
+diff --git a/modules/bento/DashboardBoardMath.js b/modules/bento/DashboardBoardMath.js
+new file mode 100644
+index 0000000..6dbe766
+--- /dev/null
++++ b/modules/bento/DashboardBoardMath.js
+@@ -0,0 +1,153 @@
++.pragma library
++
++// DashboardBoardMath — pure 3-column dynamic-fill board & drag-drop slot geometry (chameleon-aej).
++// Adapted from ForeverAlkash/rice HomeTab.qml (default base columns [372, 395, 325], pageGap 14).
++
++var DEFAULT_COLS = [372, 395, 325]
++
++function sanitizeColumns(rawCols, allKeys) {
++    var src = Array.isArray(rawCols) ? rawCols : [[], [], []]
++    var seen = {}
++    var out = [[], [], []]
++    for (var ci = 0; ci < 3; ci++) {
++        var list = Array.isArray(src[ci]) ? src[ci] : []
++        for (var i = 0; i < list.length; i++) {
++            var k = String(list[i] || "")
++            if (allKeys.indexOf(k) >= 0 && !seen[k]) {
++                out[ci].push(k)
++                seen[k] = true
++            }
++        }
++    }
++    return out
++}
++
++function computeColumns(boardW, colBase, gap) {
++    var base = Array.isArray(colBase) && colBase.length >= 3 ? colBase : DEFAULT_COLS
++    var g = gap === undefined ? 14 : Number(gap)
++    var out = [{ x: 0, w: 0 }, { x: 0, w: 0 }, { x: 0, w: 0 }]
++    if (!(boardW > 0)) return out
++    var share = Math.max(0, boardW - (base[0] + base[1] + base[2] + g * 2)) / 3
++    var x = 0
++    for (var i = 0; i < 3; i++) {
++        out[i].x = x
++        out[i].w = Math.round(base[i] + share)
++        x += out[i].w + g
++    }
++    var drift = boardW - g * 2 - (out[0].w + out[1].w + out[2].w)
++    out[1].w = Math.max(60, out[1].w + drift)
++    out[2].x = out[1].x + out[1].w + g
++    return out
++}
++
++function fixedHeightFor(spec) {
++    if (!spec) return 0
++    if (spec.fixed === false || spec.fixed === undefined) return 0
++    if (spec.fixed === true) return Number(spec.min) || 162
++    return Math.max(0, Number(spec.fixed) || 0)
++}
++
++function computeSlots(columns, specs, boardW, boardH, colBase, gap) {
++    var g = gap === undefined ? 14 : Number(gap)
++    var geo = computeColumns(boardW, colBase, g)
++    var out = {}
++    for (var k in specs) {
++        if (Object.prototype.hasOwnProperty.call(specs, k))
++            out[k] = { x: 0, y: 0, w: 0, h: 0, col: -1, index: -1 }
++    }
++    if (!(boardW > 0 && boardH > 0)) return { geo: geo, slots: out }
++    for (var ci = 0; ci < 3; ci++) {
++        var keys = columns[ci] || []
++        if (keys.length === 0) continue
++        var availH = Math.max(56, boardH - g * (keys.length - 1))
++        var nat = 0, flexSum = 0, natH = {}
++        for (var i = 0; i < keys.length; i++) {
++            var key = keys[i]
++            var fh = fixedHeightFor(specs[key])
++            var h = fh > 0 ? fh : (Number(specs[key] && specs[key].min) || 150)
++            natH[key] = h
++            nat += h
++            if (fh <= 0) flexSum += h
++        }
++        var delta = availH - nat
++        for (var j = 0; j < keys.length; j++) {
++            var ky = keys[j]
++            var fh2 = fixedHeightFor(specs[ky])
++            var hh = natH[ky]
++            if (delta >= 0) hh += (fh2 <= 0 && flexSum > 0) ? delta * (natH[ky] / flexSum) : 0
++            else hh = Math.max(56, hh * (availH / Math.max(1, nat)))
++            out[ky] = { x: geo[ci].x, y: 0, w: geo[ci].w, h: Math.round(hh), col: ci, index: j }
++        }
++        var y = 0, sumH = 0
++        for (var m = 0; m < keys.length; m++) {
++            var km = keys[m]
++            out[km].y = y
++            y += out[km].h + g
++            sumH += out[km].h
++        }
++        var over = sumH - availH
++        if (over > 0) {
++            var last = keys[keys.length - 1]
++            out[last].h = Math.max(56, out[last].h - Math.round(over))
++        }
++    }
++    return { geo: geo, slots: out }
++}
++
++function colAt(geo, bx, gap) {
++    var half = (gap === undefined ? 14 : Number(gap)) / 2
++    for (var ci = 0; ci < 3; ci++) {
++        if (geo[ci].w > 0 && bx >= geo[ci].x - half && bx <= geo[ci].x + geo[ci].w + half) return ci
++    }
++    return -1
++}
++
++function insertAt(columns, slots, ci, by, key) {
++    var col = columns[ci] || []
++    var remaining = col.filter(function (k) { return k !== key })
++    var idx = remaining.length
++    for (var i = 0; i < remaining.length; i++) {
++        var s = slots[remaining[i]]
++        if (s && by < s.y + s.h / 2) { idx = i; break }
++    }
++    return { idx: idx, remaining: remaining }
++}
++
++function dropHintRect(geo, slots, columns, ci, idx, key, gap) {
++    if (ci < 0 || ci >= 3) return { visible: false, x: 0, y: 0, w: 0, h: 4 }
++    var g = gap === undefined ? 14 : Number(gap)
++    var ins = insertAt(columns, slots, ci, key !== undefined ? 0 : 0, key)
++    var remaining = columns[ci].filter(function (k) { return k !== key })
++    var colX = geo[ci].x, colW = geo[ci].w
++    var hy = 0
++    if (idx === 0) hy = remaining.length && slots[remaining[0]] ? slots[remaining[0]].y - g / 2 : 0
++    else if (slots[remaining[idx - 1]]) hy = slots[remaining[idx - 1]].y + slots[remaining[idx - 1]].h + g / 2
++    return { visible: true, x: colX, y: Math.round(hy - 2), w: colW, h: 4 }
++}
++
++function moveWidget(columns, key, targetCol, targetIdx) {
++    var cols = [columns[0].slice(), columns[1].slice(), columns[2].slice()]
++    if (targetCol < 0 || targetCol > 2) return cols
++    for (var c = 0; c < 3; c++) {
++        var pos = cols[c].indexOf(key)
++        if (pos >= 0) cols[c].splice(pos, 1)
++    }
++    cols[targetCol].splice(Math.max(0, Math.min(targetIdx, cols[targetCol].length)), 0, key)
++    return cols
++}
++
++function removeWidget(columns, key) {
++    return [columns[0].filter(function (k) { return k !== key }),
++            columns[1].filter(function (k) { return k !== key }),
++            columns[2].filter(function (k) { return k !== key })]
++}
++
++function addWidget(columns, key) {
++    var cols = removeWidget(columns, key)
++    var best = 0
++    for (var i = 1; i < 3; i++) {
++        if (cols[i].length < cols[best].length) best = i
++    }
++    cols[best].push(key)
++    return cols
++}
+diff --git a/modules/dashboard/DashboardBoard.qml b/modules/dashboard/DashboardBoard.qml
+new file mode 100644
+index 0000000..77e3a55
+--- /dev/null
++++ b/modules/dashboard/DashboardBoard.qml
+@@ -0,0 +1,198 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++import qs.services
++import qs.components
++import qs.modules.bento
++import qs.modules.bento.cards
++import "../bento/DashboardBoardMath.js" as BoardMath
++
++// DashboardBoard — 3-column fixed/flex widget board (372/395/325) with drag-drop, hidden tray, and hero banner.
++Item {
++    id: root
++    required property var panelBridge
++    property bool active: false
++    property bool editing: false
++    property var colBase: [372, 395, 325]
++    property int pageGap: 14
++    property real cardRadius: 12
++    property int cardBorder: 1
++    property real surfaceAlpha: 0.92
++    property bool showLegends: false
++    property bool hintShown: false
++
++    readonly property var specs: ({
++        controls:  { file: "ControlsCard.qml",  fixed: 224, min: 200, delay: 60,  label: "Toggles" },
++        media:     { file: "MediaCard.qml",     fixed: false, min: 210, delay: 90, label: "Player" },
++        calendar:  { file: "CalendarCard.qml",  fixed: 260, min: 240, delay: 120, label: "Calendar" },
++        telemetry: { file: "TelemetryCard.qml", fixed: false, min: 190, delay: 150, label: "Telemetry" },
++        notes:     { file: "NotesCard.qml",     fixed: false, min: 150, delay: 180, label: "Notes" },
++        timers:    { file: "", fixed: 92, min: 92, delay: 100, label: "Timers", sub: "Stopwatch & countdown pill sync" },
++        workspaces:{ file: "", fixed: 84, min: 84, delay: 0, label: "Workspaces", sub: "Focused monitor workspace overview" }
++    })
++    readonly property var allKeys: ["controls", "media", "calendar", "telemetry", "notes", "timers", "workspaces"]
++    readonly property var defaultCols: [["controls", "timers"], ["media", "notes"], ["calendar", "telemetry"]]
++    property var columns: [["controls", "timers"], ["media", "notes"], ["calendar", "telemetry"]]
++    readonly property var hiddenKeys: allKeys.filter(k => !columns.some(c => c.indexOf(k) >= 0))
++    readonly property var layoutData: BoardMath.computeSlots(columns, specs, board.width, board.height, colBase, pageGap)
++    property string dragKey: ""
++    property var dropHint: ({ visible: false, x: 0, y: 0, w: 0, h: 4 })
++
++    onActiveChanged: if (!active) editing = false
++    onEditingChanged: {
++        if (editing) { hintShown = true; hintTimer.restart() }
++        else { hintShown = false; hintTimer.stop(); dropHint = ({ visible: false, x: 0, y: 0, w: 0, h: 4 }); dragKey = "" }
++    }
++    Timer { id: hintTimer; interval: 5000; onTriggered: root.hintShown = false }
++    SystemClock { id: heroClock; precision: SystemClock.Minutes }
++
++    function moveDrag(key, bx, by) {
++        const ci = BoardMath.colAt(layoutData.geo, bx, pageGap)
++        if (ci < 0) { dropHint = ({ visible: false, x: 0, y: 0, w: 0, h: 4 }); return }
++        const ins = BoardMath.insertAt(columns, layoutData.slots, ci, by, key)
++        dropHint = BoardMath.dropHintRect(layoutData.geo, layoutData.slots, columns, ci, ins.idx, key, pageGap)
++    }
++    function endDrag(key, bx, by) {
++        dragKey = ""
++        dropHint = ({ visible: false, x: 0, y: 0, w: 0, h: 4 })
++        const ci = BoardMath.colAt(layoutData.geo, bx, pageGap)
++        if (ci < 0) return
++        const ins = BoardMath.insertAt(columns, layoutData.slots, ci, by, key)
++        columns = BoardMath.moveWidget(columns, key, ci, ins.idx)
++    }
++    function removeWidget(key) { columns = BoardMath.removeWidget(columns, key) }
++    function addWidget(key) { columns = BoardMath.addWidget(columns, key) }
++    function resetLayout() { columns = defaultCols.map(c => c.slice()) }
++
++    ColumnLayout {
++        anchors.fill: parent
++        spacing: root.pageGap
++
++        // Pinned Hero Banner (stays fixed at top; dims in edit mode)
++        Rectangle {
++            id: hero
++            Layout.fillWidth: true
++            Layout.preferredHeight: 132
++            radius: root.cardRadius
++            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, root.surfaceAlpha)
++            border.width: root.cardBorder
++            border.color: Theme.hairline
++            clip: true
++
++            RowLayout {
++                anchors.fill: parent; anchors.margins: 16; spacing: 16
++                ProfileCard { panel: root.panelBridge; wide: true; Layout.fillWidth: true }
++                ColumnLayout {
++                    spacing: 2
++                    BentoLabel {
++                        Layout.alignment: Qt.AlignRight
++                        text: Qt.formatTime(heroClock.date, "HH:mm")
++                        font.pixelSize: Theme.sizeXl
++                        color: Theme.text
++                    }
++                    BentoLabel {
++                        Layout.alignment: Qt.AlignRight
++                        text: Qt.formatDate(heroClock.date, "ddd d MMM").toUpperCase()
++                        font.pixelSize: Theme.sizeSm
++                        color: Theme.textSecondary
++                    }
++                }
++            }
++            Rectangle {
++                anchors.fill: parent
++                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.58)
++                visible: root.editing
++                BentoLabel { anchors.centerIn: parent; text: qsTr("PINNED HERO"); font.pixelSize: Theme.sizeSm; color: Theme.textSecondary }
++            }
++        }
++
++        // 3-Column Fixed/Flex Board
++        Item {
++            id: board
++            Layout.fillWidth: true
++            Layout.fillHeight: true
++
++            // Drop slot target line
++            Rectangle {
++                visible: root.dropHint.visible
++                x: root.dropHint.x; y: root.dropHint.y
++                width: root.dropHint.w; height: root.dropHint.h; radius: 2
++                color: Theme.signal
++                z: 15
++            }
++
++            Repeater {
++                model: root.allKeys
++                DashboardSlot {
++                    required property string modelData
++                    readonly property var spec: root.specs[modelData]
++                    key: modelData
++                    legend: spec.label
++                    subtitle: spec.sub || ""
++                    cardUrl: spec.file ? Qt.resolvedUrl("../bento/cards/" + spec.file) : ""
++                    delay: spec.delay
++                    active: root.active
++                    editing: root.editing
++                    panelBridge: root.panelBridge
++                    showLegend: root.showLegends
++                    cardRadius: root.cardRadius
++                    cardBorder: root.cardBorder
++                    surfaceAlpha: root.surfaceAlpha
++                    slot: root.layoutData.slots[modelData] || ({ x: 0, y: 0, w: 0, h: 0 })
++                    onDragStarted: k => root.dragKey = k
++                    onDragMoved: (k, bx, by) => root.moveDrag(k, bx, by)
++                    onDragDropped: (k, bx, by) => root.endDrag(k, bx, by)
++                    onDeleteClicked: k => root.removeWidget(k)
++                }
++            }
++
++            // Floating hidden-widget tray + reset button in edit mode
++            Rectangle {
++                id: addTray
++                visible: root.editing
++                anchors.bottom: parent.bottom; anchors.bottomMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
++                width: trayRow.implicitWidth + 20; height: 34; radius: 17
++                z: 16
++                color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.94)
++                border.width: 1; border.color: Theme.signal
++
++                Row {
++                    id: trayRow
++                    anchors.centerIn: parent; spacing: 6
++                    BentoLabel { visible: root.hiddenKeys.length > 0; text: qsTr("ADD:"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
++                    Repeater {
++                        model: root.hiddenKeys
++                        Rectangle {
++                            required property string modelData
++                            readonly property var spec: root.specs[modelData]
++                            width: chipLbl.implicitWidth + 14; height: 24; radius: 12
++                            color: chipAct.containsMouse ? Theme.surface : Theme.base
++                            border.width: 1; border.color: chipAct.activeFocus ? Theme.signal : Theme.hairline
++                            BentoLabel { id: chipLbl; anchors.centerIn: parent; text: "+ " + parent.spec.label; font.pixelSize: Theme.sizeSm; color: Theme.text }
++                            PanelAction { id: chipAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Add %1").arg(parent.spec.label); onActivated: root.addWidget(modelData) }
++                        }
++                    }
++                    Rectangle {
++                        width: 24; height: 24; radius: 12
++                        color: rstAct.containsMouse ? Theme.warning : Theme.base
++                        border.width: 1; border.color: Theme.hairline
++                        BentoLabel { anchors.centerIn: parent; text: "↺"; font.pixelSize: Theme.sizeMd; color: rstAct.containsMouse ? Theme.base : Theme.textSecondary }
++                        PanelAction { id: rstAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Reset board layout"); onActivated: root.resetLayout() }
++                    }
++                }
++            }
++
++            // Transient edit hint pill (auto-fades after 5s)
++            Rectangle {
++                visible: opacity > 0.01
++                opacity: root.editing && root.hintShown ? 1 : 0
++                Behavior on opacity { NumberAnimation { duration: Theme.animMs(180) } }
++                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 84; anchors.bottomMargin: 8
++                width: hintTxt.implicitWidth + 16; height: 24; radius: 12
++                color: Theme.surface; border.width: 1; border.color: Theme.hairline
++                BentoLabel { id: hintTxt; anchors.centerIn: parent; text: qsTr("Drag widgets · × removes"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
++            }
++        }
++    }
++}
+diff --git a/modules/dashboard/DashboardOverlay.qml b/modules/dashboard/DashboardOverlay.qml
+new file mode 100644
+index 0000000..7b915af
+--- /dev/null
++++ b/modules/dashboard/DashboardOverlay.qml
+@@ -0,0 +1,53 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import Quickshell
++import Quickshell.Wayland
++import qs.services
++
++// DashboardOverlay — full-screen dimmed scrim + downward reveal wrapper for DashboardPanel (chameleon-aej prototype).
++PanelWindow {
++    id: win
++    property bool open: false
++    property real progress: open ? 1 : 0
++    readonly property int topClear: Math.round(ShellState.topBarReservedHeight + 12)
++
++    Behavior on progress {
++        enabled: !Theme.reducedMotion
++        NumberAnimation { duration: Theme.animMs(280); easing.type: Easing.OutCubic }
++    }
++
++    visible: open || progress > 0.01
++    anchors { top: true; bottom: true; left: true; right: true }
++    exclusionMode: ExclusionMode.Ignore
++    color: "transparent"
++    WlrLayershell.namespace: "chameleon-dashboard"
++    WlrLayershell.layer: WlrLayer.Overlay
++    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
++
++    Rectangle {
++        anchors.fill: parent
++        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35 * win.progress)
++        MouseArea {
++            anchors.fill: parent
++            onClicked: win.open = false
++        }
++    }
++
++    Item {
++        anchors.horizontalCenter: parent.horizontalCenter
++        y: win.topClear
++        width: Math.min(Number(dash.metrics.pageWidth || 1260), win.width - 48)
++        height: Math.min(760, Math.max(320, win.height - y - 24)) * Math.min(1, win.progress * 1.12)
++        clip: true
++
++        DashboardPanel {
++            id: dash
++            open: win.open
++            width: parent.width
++            height: Math.min(760, Math.max(320, win.height - parent.y - 24))
++            opacity: Math.min(1, win.progress * 1.5)
++            transform: Translate { y: (1 - win.progress) * -36 }
++            onCloseRequested: win.open = false
++        }
++    }
++}
+diff --git a/modules/dashboard/DashboardPanel.qml b/modules/dashboard/DashboardPanel.qml
+new file mode 100644
+index 0000000..e8add7d
+--- /dev/null
++++ b/modules/dashboard/DashboardPanel.qml
+@@ -0,0 +1,260 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Layouts
++import QtQuick.Shapes
++import Quickshell.Io
++import qs.services
++import qs.components
++import qs.modules.bento
++import qs.modules.bento.cards
++import qs.modules.connections
++import qs.modules.island
++import "../../services/theme/ThemePack.js" as ThemePack
++
++// DashboardPanel — 1260x760 modular dashboard surface with 86px 6-tab left rail, lazy pages, and corner edit ribbon.
++Rectangle {
++    id: panel
++    property bool open: false
++    property int tab: 0
++    property string themeUrlInput: ""
++    property string themeInstallStatus: ""
++    property var parsedTheme: null
++
++    readonly property var metrics: parsedTheme ? parsedTheme.metrics : ({ pageWidth: 1260, pageGap: 14, columns: [372, 395, 325] })
++    readonly property var shapeCfg: parsedTheme ? parsedTheme.shape : ({ rounding: 1, border: 1, labels: false, alpha: 0.94, blur: false })
++    readonly property real radiusScale: Math.max(0, Number(shapeCfg.rounding ?? 1))
++    readonly property int gap: Math.max(6, Number(metrics.pageGap || 14))
++    readonly property var tabs: [
++        { name: "HOME", icon: "⌂" }, { name: "SYSTEM", icon: "⊞" }, { name: "SCREEN", icon: "◷" },
++        { name: "NETWORK", icon: "◎" }, { name: "AUDIO", icon: "♫" }, { name: "SETTINGS", icon: "⚙" }
++    ]
++    readonly property alias homeBoard: homeBoardItem
++    signal closeRequested()
++
++    // Bridge object matching Bento Card expectations while mapping drill-downs to dashboard tabs
++    readonly property var panelBridge: QtObject {
++        property bool visible: panel.open
++        property string view: "home"
++        property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
++        property bool twoCol: true
++        property bool editLayout: homeBoardItem.editing
++        property date agendaDate: new Date()
++        property string pwTargetSsid: ""
++        property var bar: ({ barId: "top", prismRimOn: false })
++        signal changed()
++        function registerTextFocus() {}
++        function openSubView(v) {
++            if (v === "wifi" || v === "bt") panel.go(3)
++            else if (v === "audio") panel.go(4)
++            else if (v === "power") panel.go(1)
++            else if (v === "agenda") panel.go(2)
++        }
++        function openAgenda(d) { agendaDate = d; panel.go(2) }
++    }
++    BentoViews { id: dashViews; panel: panel.panelBridge }
++
++    function go(i) { tab = ((i % tabs.length) + tabs.length) % tabs.length }
++    function loadSamplePack(rawJson) {
++        const res = ThemePack.parseThemePack(rawJson)
++        if (!res.error) parsedTheme = res
++        return res
++    }
++    function installThemeUrl(urlText) {
++        const check = ThemePack.validateThemeUrl(urlText)
++        if (!check.ok) { themeInstallStatus = "[!] " + check.error; return false }
++        themeInstallStatus = "Fetching " + check.fileName + "…"
++        installProc.command = [Qt.resolvedUrl("../../tools/theme-install.sh").toString().replace(/^file:\/\//, ""), check.url]
++        installProc.running = true
++        return true
++    }
++
++    Process {
++        id: installProc
++        stdout: StdioCollector { onStreamFinished: panel.themeInstallStatus = text.trim() || "OK" }
++        stderr: StdioCollector { onStreamFinished: if (text.trim()) panel.themeInstallStatus = text.trim() }
++    }
++
++    radius: Math.round(16 * radiusScale)
++    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.75, Number(shapeCfg.alpha ?? 0.94)))
++    border.width: Math.max(0, Number(shapeCfg.border ?? 1))
++    border.color: Theme.hairline
++    clip: true
++    focus: true
++
++    Keys.onPressed: event => {
++        if (event.key === Qt.Key_Escape) { panel.closeRequested(); event.accepted = true }
++        else if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) { go(tab + 1); event.accepted = true }
++        else if (event.key === Qt.Key_Backtab) { go(tab - 1); event.accepted = true }
++        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) { go(tab + 1); event.accepted = true }
++        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) { go(tab - 1); event.accepted = true }
++        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) { go(event.key - Qt.Key_1); event.accepted = true }
++        else if (event.key === Qt.Key_E && tab === 0) { homeBoardItem.editing = !homeBoardItem.editing; event.accepted = true }
++    }
++
++    RowLayout {
++        anchors.fill: parent
++        anchors.margins: panel.gap
++        spacing: panel.gap
++
++        // 86px 6-Tab Left Rail with gliding active indicator
++        Rectangle {
++            Layout.fillHeight: true
++            Layout.preferredWidth: 86
++            radius: Math.round(12 * panel.radiusScale)
++            color: Theme.surface
++            border.width: 1; border.color: Theme.hairline
++
++            Rectangle {
++                x: 8; width: parent.width - 16; height: 58
++                y: railCol.y + panel.tab * (58 + railCol.spacing)
++                radius: Math.round(10 * panel.radiusScale)
++                color: Theme.signal
++                Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
++            }
++
++            Column {
++                id: railCol
++                anchors.horizontalCenter: parent.horizontalCenter
++                y: 10; spacing: 6
++                Repeater {
++                    model: panel.tabs
++                    Item {
++                        id: tabItem
++                        required property var modelData
++                        required property int index
++                        readonly property bool current: panel.tab === index
++                        width: 70; height: 58
++                        Column {
++                            anchors.centerIn: parent; spacing: 3
++                            BentoLabel { anchors.horizontalCenter: parent.horizontalCenter; text: tabItem.modelData.icon; font.pixelSize: Theme.sizeLg; color: tabItem.current ? Theme.base : Theme.textSecondary }
++                            BentoLabel { anchors.horizontalCenter: parent.horizontalCenter; text: tabItem.modelData.name; font.pixelSize: Theme.sizeXs; color: tabItem.current ? Theme.base : Theme.textSecondary }
++                        }
++                        PanelAction {
++                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
++                            Accessible.role: Accessible.PageTab
++                            label: qsTr("%1 dashboard tab").arg(tabItem.modelData.name)
++                            onActivated: panel.go(tabItem.index)
++                        }
++                    }
++                }
++            }
++
++            BentoLabel {
++                anchors.bottom: parent.bottom; anchors.bottomMargin: 10; anchors.horizontalCenter: parent.horizontalCenter
++                text: "CTRL+TAB"; font.pixelSize: Theme.sizeXs; color: Theme.muted
++            }
++        }
++
++        // Lazy-Visited Pages Host
++        Item {
++            Layout.fillWidth: true; Layout.fillHeight: true; clip: true
++
++            // Page 0: 3-col Widget Board (always mounted when visited)
++            Item {
++                anchors.fill: parent
++                readonly property bool cur: panel.tab === 0
++                property bool visited: true
++                visible: opacity > 0.01
++                opacity: cur ? 1 : 0
++                Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
++                DashboardBoard {
++                    id: homeBoardItem
++                    anchors.fill: parent
++                    active: parent.cur && panel.open
++                    panelBridge: panel.panelBridge
++                    colBase: panel.metrics.columns
++                    pageGap: panel.gap
++                    showLegends: panel.shapeCfg.labels === true
++                    cardRadius: Math.round(12 * panel.radiusScale)
++                    cardBorder: Number(panel.shapeCfg.border ?? 1)
++                    surfaceAlpha: Number(panel.shapeCfg.alpha ?? 0.92)
++                }
++            }
++
++            // Lazy pages 1..5
++            Repeater {
++                model: [
++                    { idx: 1, comp: sysComp }, { idx: 2, comp: screenComp },
++                    { idx: 3, comp: netComp }, { idx: 4, comp: audioComp }, { idx: 5, comp: cfgComp }
++                ]
++                Loader {
++                    id: pageLoader
++                    required property var modelData
++                    readonly property bool cur: panel.tab === modelData.idx
++                    property bool visited: false
++                    onCurChanged: if (cur) visited = true
++                    anchors.fill: parent
++                    active: visited
++                    sourceComponent: modelData.comp
++                    visible: opacity > 0.01
++                    opacity: cur ? 1 : 0
++                    Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
++                    transform: Translate {
++                        y: pageLoader.cur ? 0 : (pageLoader.modelData.idx > panel.tab ? 28 : -28)
++                        Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
++                    }
++                    onLoaded: if (item && item.active !== undefined) item.active = Qt.binding(() => pageLoader.cur && panel.open)
++                }
++            }
++        }
++    }
++
++    // Corner Edit Ribbon (bottom-right diagonal accent toggle on Home tab)
++    Item {
++        anchors.right: parent.right; anchors.bottom: parent.bottom
++        width: 110; height: 110
++        visible: panel.tab === 0
++        opacity: ribbonAct.containsMouse || homeBoardItem.editing ? 1 : 0.25
++        Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(150) } }
++
++        Shape {
++            anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
++            ShapePath {
++                strokeWidth: -1
++                fillColor: homeBoardItem.editing ? Theme.nominal : Theme.signal
++                PathMove { x: 110; y: 66 }
++                PathLine { x: 110; y: 110 }
++                PathLine { x: 66; y: 110 }
++                PathLine { x: 110; y: 66 }
++            }
++        }
++        BentoLabel {
++            x: 84; y: 84
++            text: homeBoardItem.editing ? "✓" : "✎"
++            font.pixelSize: Theme.sizeMd
++            color: Theme.base
++        }
++        PanelAction {
++            id: ribbonAct
++            anchors.fill: parent
++            hoverEnabled: true
++            cursorShape: Qt.PointingHandCursor
++            label: homeBoardItem.editing ? qsTr("Finish editing board") : qsTr("Customize dashboard widgets")
++            onActivated: homeBoardItem.editing = !homeBoardItem.editing
++        }
++    }
++
++    Component { id: sysComp; Item { property bool active: false; TelemetryCard { anchors.fill: parent; panel: panel.panelBridge } } }
++    Component { id: screenComp; Item { property bool active: false; CalendarCard { anchors.fill: parent; panel: panel.panelBridge } } }
++    Component { id: netComp; Item { property bool active: false; Loader { anchors.fill: parent; active: parent.active; sourceComponent: dashViews.wifi } } }
++    Component { id: audioComp; Item { property bool active: false; Loader { anchors.fill: parent; active: parent.active; sourceComponent: dashViews.audio } } }
++    Component {
++        id: cfgComp
++        ColumnLayout {
++            property bool active: false
++            spacing: 10
++            BentoLabel { text: qsTr("THEME PACK ENGINE // SYS.CFG INTEGRATION PREVIEW"); font.pixelSize: Theme.sizeMd; color: Theme.text }
++            BentoLabel {
++                text: panel.parsedTheme ? qsTr("Active pack: %1 (gap %2px · rounding %3x)").arg(panel.parsedTheme.name).arg(panel.gap).arg(panel.radiusScale) : qsTr("Using live Chameleon Matugen tokens")
++                font.pixelSize: Theme.sizeSm; color: Theme.textSecondary
++            }
++            RowLayout {
++                Layout.fillWidth: true; spacing: 6
++                IslandField { placeholder: qsTr("https://…/theme.json"); onTextChanged: panel.themeUrlInput = text; Layout.fillWidth: true; onAccepted: panel.installThemeUrl(panel.themeUrlInput) }
++                IslandButton { text: qsTr("INSTALL PACK"); label: qsTr("Install JSON theme pack"); onActivated: panel.installThemeUrl(panel.themeUrlInput) }
++            }
++            BentoLabel { visible: panel.themeInstallStatus.length > 0; text: panel.themeInstallStatus; font.pixelSize: Theme.sizeSm; color: panel.themeInstallStatus.indexOf("[!]") === 0 ? Theme.warning : Theme.nominal }
++            Item { Layout.fillHeight: true }
++        }
++    }
++}
+diff --git a/modules/dashboard/DashboardSlot.qml b/modules/dashboard/DashboardSlot.qml
+new file mode 100644
+index 0000000..2b4df47
+--- /dev/null
++++ b/modules/dashboard/DashboardSlot.qml
+@@ -0,0 +1,185 @@
++pragma ComponentBehavior: Bound
++import QtQuick
++import QtQuick.Shapes
++import qs.services
++import qs.components
++import qs.modules.bento
++
++// DashboardSlot — draggable card wrapper with per-slot Loader, staggered entrance, fieldset legend, and delete chip.
++Item {
++    id: wrapper
++
++    property string key: ""
++    property var slot: ({ x: 0, y: 0, w: 0, h: 0 })
++    property bool editing: false
++    property bool active: false
++    property int delay: 0
++    property url cardUrl: ""
++    property var panelBridge: null
++    property string legend: ""
++    property bool showLegend: false
++    property real cardRadius: 12
++    property int cardBorder: 1
++    property real surfaceAlpha: 0.92
++    property string subtitle: ""
++
++    signal dragStarted(string key)
++    signal dragMoved(string key, real bx, real by)
++    signal dragDropped(string key, real bx, real by)
++    signal deleteClicked(string key)
++
++    readonly property bool dragging: grip.drag.active
++    readonly property bool hovered: cardHover.hovered
++
++    visible: slot.w > 0 && slot.h > 0
++    x: slot.x
++    y: slot.y
++    width: slot.w
++    height: slot.h
++    z: dragging ? 12 : 0
++    scale: dragging && !Theme.reducedMotion ? 1.03 : 1.0
++    Behavior on scale { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
++    Behavior on x { enabled: !dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
++    Behavior on y { enabled: !dragging && !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
++
++    function rebind() {
++        x = Qt.binding(() => slot.x)
++        y = Qt.binding(() => slot.y)
++    }
++
++    Item {
++        id: entrance
++        anchors.fill: parent
++        opacity: Theme.reducedMotion ? 1 : 0
++        transform: Translate { id: enterTr; y: Theme.reducedMotion ? 0 : 18 }
++
++        function play() {
++            if (Theme.reducedMotion) { enterAnim.stop(); opacity = 1; enterTr.y = 0; return }
++            opacity = 0; enterTr.y = 18; enterAnim.restart()
++        }
++        onVisibleChanged: if (wrapper.active && wrapper.visible) play()
++        Component.onCompleted: if (wrapper.active && wrapper.visible) play()
++        Connections {
++            target: wrapper
++            function onActiveChanged() { if (wrapper.active && wrapper.visible) entrance.play() }
++        }
++        SequentialAnimation {
++            id: enterAnim
++            PauseAnimation { duration: Theme.animMs(wrapper.delay) }
++            ParallelAnimation {
++                NumberAnimation { target: entrance; property: "opacity"; to: 1; duration: Theme.animMs(260); easing.type: Easing.OutCubic }
++                NumberAnimation { target: enterTr; property: "y"; to: 0; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
++            }
++        }
++
++        Rectangle {
++            id: cardBg
++            anchors.fill: parent
++            radius: wrapper.cardRadius
++            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, wrapper.surfaceAlpha)
++            border.width: wrapper.editing ? Math.max(1, wrapper.cardBorder) : wrapper.cardBorder
++            border.color: wrapper.dragging ? Theme.signal
++                        : wrapper.editing ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.5)
++                        : wrapper.hovered ? Theme.textSecondary : Theme.hairline
++            Behavior on border.color { ColorAnimation { duration: Theme.animMs(140) } }
++            HoverHandler { id: cardHover }
++
++            Flickable {
++                id: cardFlick
++                anchors.fill: parent
++                anchors.margins: 10
++                contentHeight: cardLoader.item ? cardLoader.item.implicitHeight : fallbackCol.implicitHeight
++                interactive: !wrapper.editing && contentHeight > height
++                boundsBehavior: Flickable.StopAtBounds
++                clip: true
++
++                Loader {
++                    id: cardLoader
++                    width: cardFlick.width
++                    active: wrapper.visible && String(wrapper.cardUrl).length > 0
++                    function syncCard() {
++                        if (active && wrapper.panelBridge) setSource(wrapper.cardUrl, { panel: wrapper.panelBridge })
++                    }
++                    onActiveChanged: syncCard()
++                    Component.onCompleted: syncCard()
++                }
++                Connections { target: wrapper; function onCardUrlChanged() { cardLoader.syncCard() } }
++                Column {
++                    id: fallbackCol
++                    visible: !cardLoader.active
++                    width: cardFlick.width
++                    spacing: 4
++                    BentoLabel { text: wrapper.legend.toUpperCase(); font.pixelSize: Theme.sizeMd; color: Theme.text }
++                    BentoLabel { text: wrapper.subtitle; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
++                }
++            }
++        }
++    }
++
++    // Optional fieldset legend straddling the top border
++    Rectangle {
++        visible: wrapper.showLegend && wrapper.legend !== "" && wrapper.visible
++        x: 12; y: -Math.round(height / 2)
++        width: legLbl.implicitWidth + 8
++        height: legLbl.implicitHeight + 2
++        color: Theme.base
++        z: 6
++        BentoLabel {
++            id: legLbl
++            anchors.centerIn: parent
++            text: wrapper.legend.toLowerCase()
++            font.pixelSize: Theme.sizeSm
++            color: wrapper.hovered ? Theme.signal : Theme.muted
++        }
++    }
++
++    MouseArea {
++        id: grip
++        anchors.fill: parent
++        enabled: wrapper.editing
++        hoverEnabled: wrapper.editing
++        acceptedButtons: Qt.LeftButton
++        cursorShape: wrapper.editing ? Qt.SizeAllCursor : Qt.ArrowCursor
++        drag.target: wrapper
++        onEnabledChanged: if (!enabled) Qt.callLater(wrapper.rebind)
++        onPressed: wrapper.dragStarted(wrapper.key)
++        onPositionChanged: mouse => {
++            if (!drag.active || !wrapper.parent) return
++            const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
++            wrapper.dragMoved(wrapper.key, p.x, p.y)
++        }
++        onReleased: mouse => {
++            if (wrapper.parent) {
++                const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
++                wrapper.dragDropped(wrapper.key, p.x, p.y)
++            }
++            Qt.callLater(wrapper.rebind)
++        }
++        onCanceled: Qt.callLater(wrapper.rebind)
++    }
++
++    Rectangle {
++        id: delBtn
++        visible: wrapper.editing && wrapper.visible
++        anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
++        width: 24; height: 24; radius: 12
++        z: 10
++        color: delHit.containsMouse ? Theme.warning : Theme.elevated
++        border.width: 1; border.color: Theme.hairline
++        scale: delHit.pressed && !Theme.reducedMotion ? 0.9 : 1
++        BentoLabel {
++            anchors.centerIn: parent
++            text: "✕"
++            font.pixelSize: Theme.sizeMd
++            color: delHit.containsMouse ? Theme.base : Theme.textSecondary
++        }
++        PanelAction {
++            id: delHit
++            anchors.fill: parent
++            hoverEnabled: true
++            cursorShape: Qt.PointingHandCursor
++            label: qsTr("Remove %1 from board").arg(wrapper.legend)
++            onActivated: wrapper.deleteClicked(wrapper.key)
++        }
++    }
++}
+diff --git a/services/theme/ThemePack.js b/services/theme/ThemePack.js
+new file mode 100644
+index 0000000..8fdf697
+--- /dev/null
++++ b/services/theme/ThemePack.js
+@@ -0,0 +1,170 @@
++.pragma library
++
++// ThemePack — parser & validator for JSON theme packs (adapted from ForeverAlkash/rice common/Themes.qml).
++// Supports #rgb/#rgba/#rrggbb[aa], oklch(L% C H [/ A]) with sRGB gamut clamping, hsl()/hsla(),
++// recursive var(--name) tokens, shape metrics, and strict Hyprland decoration key whitelisting.
++
++var HYPR_WHITELIST = [
++    "decoration:rounding", "general:col.active_border", "general:col.inactive_border", "general:border_size",
++    "decoration:shadow:enabled", "decoration:shadow:color", "decoration:shadow:range", "decoration:shadow:render_power",
++    "plugin:hyprbars:enabled", "plugin:hyprbars:bar_height", "plugin:hyprbars:bar_color", "plugin:hyprbars:bar_text_font",
++    "plugin:hyprbars:bar_text_size", "plugin:hyprbars:bar_text_weight", "plugin:hyprbars:bar_text_align",
++    "plugin:hyprbars:bar_padding", "plugin:hyprbars:bar_precedence_over_border", "plugin:hyprbars:col.text"
++]
++
++function _clamp01(v) { return Math.max(0, Math.min(1, Number(v) || 0)) }
++function _hex2(n) { var s = Math.round(_clamp01(n) * 255).toString(16); return s.length < 2 ? "0" + s : s }
++function _qtHex(r, g, b, a) {
++    var alpha = a === undefined ? 1 : _clamp01(a)
++    if (alpha >= 0.999) return "#" + _hex2(r) + _hex2(g) + _hex2(b)
++    return "#" + _hex2(alpha) + _hex2(r) + _hex2(g) + _hex2(b)
++}
++
++function oklchToRgba(L, C, h, a) {
++    var rad = h * Math.PI / 180
++    function lin(chr) {
++        var A = chr * Math.cos(rad), B = chr * Math.sin(rad)
++        var l_ = L + 0.3963377774 * A + 0.2158037573 * B
++        var m_ = L - 0.1055613458 * A - 0.0638541728 * B
++        var s_ = L - 0.0894841775 * A - 1.2914855480 * B
++        var l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_
++        return [
++            4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
++           -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
++           -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
++        ]
++    }
++    var rgb = lin(C)
++    function oob(v) { return v[0] < 0 || v[0] > 1 || v[1] < 0 || v[1] > 1 || v[2] < 0 || v[2] > 1 }
++    if (oob(rgb)) {
++        var lo = 0, hi = C
++        for (var i = 0; i < 20; i++) {
++            var mid = (lo + hi) / 2
++            if (oob(lin(mid))) hi = mid; else lo = mid
++        }
++        rgb = lin(lo)
++    }
++    function gam(v) { return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055 }
++    return _qtHex(_clamp01(gam(rgb[0])), _clamp01(gam(rgb[1])), _clamp01(gam(rgb[2])), a)
++}
++
++function hslToRgba(H, S, L, a) {
++    var h = ((Number(H) % 360) + 360) % 360 / 360
++    var s = _clamp01(S / 100), l = _clamp01(L / 100)
++    if (s === 0) return _qtHex(l, l, l, a)
++    function q2rgb(p, q, t) {
++        if (t < 0) t += 1; if (t > 1) t -= 1
++        if (t < 1 / 6) return p + (q - p) * 6 * t
++        if (t < 1 / 2) return q
++        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
++        return p
++    }
++    var q = l < 0.5 ? l * (1 + s) : l + s - l * s
++    var p = 2 * l - q
++    return _qtHex(q2rgb(p, q, h + 1 / 3), q2rgb(p, q, h), q2rgb(p, q, h - 1 / 3), a)
++}
++
++function parseColor(str, colors, depth) {
++    var s = String(str || "").trim()
++    var d = depth || 0
++    var m = s.match(/^var\(--([\w-]+)\)$/)
++    if (m) return d < 8 && colors && colors[m[1]] !== undefined ? parseColor(colors[m[1]], colors, d + 1) : undefined
++    m = s.match(/^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)\s*)?\)$/i)
++    if (m) return oklchToRgba(Number(m[1]) / 100, Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4]))
++    m = s.match(/^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+)\s*)?\)$/i)
++    if (m) return hslToRgba(Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4]))
++    m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i)
++    if (!m) return undefined
++    var h = m[1], byteAt = function (i) { return parseInt(h.slice(i, i + 2), 16) / 255 }
++    if (h.length <= 4) {
++        var n = function (i) { return parseInt(h[i] + h[i], 16) / 255 }
++        return _qtHex(n(0), n(1), n(2), h.length === 4 ? n(3) : 1)
++    }
++    return _qtHex(byteAt(0), byteAt(2), byteAt(4), h.length === 8 ? byteAt(6) : 1)
++}
++
++function _named(val, colors) {
++    if (typeof val !== "string") return undefined
++    var key = val.trim()
++    return colors && colors[key] !== undefined ? parseColor(colors[key], colors, 0) : parseColor(key, colors, 0)
++}
++
++function parseThemePack(jsonText) {
++    var j = null
++    try { j = JSON.parse(String(jsonText || "")) } catch (e) { return { error: "invalid JSON" } }
++    if (!j || typeof j !== "object" || !j.colors || typeof j.colors !== "object" || !j.map || typeof j.map !== "object")
++        return { error: "theme JSON must contain objects \"colors\" and \"map\"" }
++    var roleMap = {}
++    for (var k in j.map) {
++        if (!Object.prototype.hasOwnProperty.call(j.map, k)) continue
++        var c = _named(j.map[k], j.colors)
++        if (c !== undefined) roleMap[k] = c
++    }
++    var spectrum = []
++    var acc = Array.isArray(j.accents) ? j.accents : []
++    for (var i = 0; i < acc.length; i++) {
++        var ac = _named(acc[i], j.colors)
++        if (ac !== undefined) spectrum.push(ac)
++    }
++    if (spectrum.length === 0 && roleMap.primary) spectrum.push(roleMap.primary)
++    var shape = j.shape && typeof j.shape === "object" ? j.shape : {}
++    var hyprland = {}
++    var rawH = j.hyprland && typeof j.hyprland === "object" ? j.hyprland : {}
++    for (var hk in rawH) {
++        if (HYPR_WHITELIST.indexOf(hk) >= 0) hyprland[hk] = String(rawH[hk])
++    }
++    var metricsRaw = j.metrics && typeof j.metrics === "object" ? j.metrics : {}
++    var tokens = {
++        chassisBase: roleMap.background || roleMap.surfaceLowest || "#111214",
++        chassisSurface: roleMap.surfaceContainer || roleMap.surface || "#1C1E22",
++        chassisElevated: roleMap.surfaceHighest || roleMap.surfaceHigh || "#25282E",
++        strokeHairline: roleMap.border || roleMap.outlineVariant || "#38E5E5E5",
++        textPrimary: roleMap.fg || "#F2F2F0",
++        textMuted: roleMap.fgDim || roleMap.outline || "#7A7E85",
++        accentSignal: roleMap.primary || "#FF4D29",
++        accentNominal: roleMap.ok || roleMap.tertiary || "#B8FF2C",
++        accentWarning: roleMap.warn || roleMap.danger || "#FFB800",
++        prismPrimary: spectrum[0] || roleMap.grad1 || roleMap.primary || "#FF4D29",
++        prismTertiary: spectrum[1] || roleMap.grad2 || roleMap.tertiary || "#B8FF2C",
++        prismSecondary: spectrum[2] || roleMap.grad3 || roleMap.secondary || "#7A7E85"
++    }
++    return {
++        error: "",
++        name: String(j.name || "custom"),
++        description: String(j.description || ""),
++        tokens: tokens,
++        roleMap: roleMap,
++        spectrum: spectrum,
++        shape: {
++            rounding: shape.rounding !== undefined ? Number(shape.rounding) : 1,
++            border: Math.max(0, Math.round(shape.border !== undefined ? Number(shape.border) : 1)),
++            flat: shape.flat === true,
++            labels: shape.labels === true,
++            alpha: shape.alpha !== undefined ? _clamp01(shape.alpha) : 1,
++            glow: shape.glow !== undefined ? Math.max(0, Number(shape.glow)) : 1,
++            blur: shape.blur === true
++        },
++        metrics: {
++            pageWidth: Number(metricsRaw.pageWidth) || 1260,
++            pageGap: Number(metricsRaw.pageGap) || 14,
++            columns: Array.isArray(metricsRaw.columns) && metricsRaw.columns.length >= 3 ? metricsRaw.columns.slice(0, 3).map(Number) : [372, 395, 325],
++            drawerWidth: Number(metricsRaw.drawerWidth) || 420,
++            notifWidth: Number(metricsRaw.notifWidth) || 400
++        },
++        font: j.font && typeof j.font === "object" ? j.font : {},
++        hyprland: hyprland
++    }
++}
++
++function validateThemeUrl(rawUrl) {
++    var u = String(rawUrl || "").trim()
++    if (!u || /[\s\x00-\x1f]/.test(u)) return { ok: false, error: "empty or invalid URL characters" }
++    if (u.indexOf("https://") !== 0) return { ok: false, error: "only https:// theme URLs are permitted" }
++    var noQuery = u.split("?")[0].split("#")[0]
++    if (noQuery.indexOf("..") >= 0) return { ok: false, error: "path traversal not permitted in theme URL" }
++    var segs = noQuery.split("/")
++    var base = segs[segs.length - 1] || ""
++    if (!/^[\w.-]+\.json$/.test(base) || base.charAt(0) === ".")
++        return { ok: false, error: "URL must end with a valid .json filename" }
++    return { ok: true, url: u, fileName: base, themeName: base.slice(0, -5), error: "" }
++}
+diff --git a/tools/dashboard-proto-check.mjs b/tools/dashboard-proto-check.mjs
+new file mode 100644
+index 0000000..05630c4
+--- /dev/null
++++ b/tools/dashboard-proto-check.mjs
+@@ -0,0 +1,209 @@
++#!/usr/bin/env node
++// dashboard-proto-check — verifies chameleon-aej (DashboardBoardMath.js, ThemePack.js,
++// tools/theme-install.sh, Dashboard* QML prototype ceilings/policies, and offscreen Quickshell runtime).
++import assert from "node:assert/strict"
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
++import { spawnSync } from "node:child_process"
++import { tmpdir } from "node:os"
++import { join } from "node:path"
++import { runInNewContext } from "node:vm"
++
++const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
++let pass = 0
++function ok(name, cond, detail) {
++    assert.ok(cond, name + (detail !== undefined ? " :: " + JSON.stringify(detail) : ""))
++    pass++
++}
++
++// 1. DashboardBoardMath unit checks
++const boardSrc = readFileSync(join(worktreeRoot, "modules/bento/DashboardBoardMath.js"), "utf8")
++const BM = runInNewContext(boardSrc.replace(/^\.pragma library\s*/m, "")
++    + "\n;({ DEFAULT_COLS, sanitizeColumns, computeColumns, computeSlots, colAt, insertAt, dropHintRect, moveWidget, removeWidget, addWidget })",
++    { Math, Number, String, Array, Object })
++
++const geo1260 = BM.computeColumns(1128, [372, 395, 325], 14) // 372+395+325+28 = 1120 -> 8px surplus split across 3
++ok("3-column board shares surplus across [372, 395, 325] & preserves exact width",
++    geo1260[0].w >= 372 && geo1260[2].w >= 325 && (geo1260[0].w + geo1260[1].w + geo1260[2].w + 28 === 1128), geo1260)
++
++const emptyColGeo = BM.computeColumns(1120, [372, 395, 325], 14)
++ok("empty column retains drop geometry width", emptyColGeo[1].w === 395 && emptyColGeo[2].x > emptyColGeo[1].x)
++
++const specs = {
++    controls: { fixed: 220, delay: 60 },
++    timers: { fixed: 90, delay: 90 },
++    media: { fixed: false, min: 200, delay: 90 },
++    notes: { fixed: false, min: 150, delay: 120 },
++    calendar: { fixed: 260, delay: 120 },
++    telemetry: { fixed: false, min: 190, delay: 150 }
++}
++const cols = [["controls", "timers"], ["media", "notes"], ["calendar", "telemetry"]]
++const resSurplus = BM.computeSlots(cols, specs, 1120, 560, [372, 395, 325], 14)
++ok("fixed cards keep fixed height on vertical surplus while flex cards expand",
++    resSurplus.slots.controls.h === 220 && resSurplus.slots.timers.h === 90 && resSurplus.slots.media.h > 200 && resSurplus.slots.notes.h > 150)
++ok("surplus middle flex pair fills column cleanly",
++    resSurplus.slots.media.h + 14 + resSurplus.slots.notes.h <= 560 && resSurplus.slots.media.h + 14 + resSurplus.slots.notes.h >= 556)
++
++const resShort = BM.computeSlots(cols, specs, 1120, 320, [372, 395, 325], 14)
++ok("shortage squeezes cards proportionally >= 56px without overflowing board",
++    resShort.slots.calendar.y + resShort.slots.calendar.h < 320 && resShort.slots.telemetry.y + resShort.slots.telemetry.h <= 320 && resShort.slots.telemetry.h >= 56)
++
++const afterRemove = BM.removeWidget(cols, "timers")
++const afterAdd = BM.addWidget(afterRemove, "timers")
++ok("remove & shortest-column add round-trip", afterRemove[0].length === 1 && afterAdd[0].indexOf("timers") === 1)
++const afterMove = BM.moveWidget(cols, "timers", 2, 0)
++ok("moveWidget transfers across columns cleanly", afterMove[0].length === 1 && afterMove[2][0] === "timers")
++
++// 2. ThemePack.js unit checks (parsing real rice JSON themes if cloned + synthetic tests)
++const tpSrc = readFileSync(join(worktreeRoot, "services/theme/ThemePack.js"), "utf8")
++const TP = runInNewContext(tpSrc.replace(/^\.pragma library\s*/m, "")
++    + "\n;({ parseColor, parseThemePack, validateThemeUrl })", { Math, Number, String, Array, Object, RegExp, JSON })
++
++ok("parseColor resolves oklch with gamut clamp, hsl, hex, and var(--ref)",
++    /^#[0-9a-f]{6}$/.test(TP.parseColor("oklch(75% 0.12 310)", {}))
++    && /^#[0-9a-f]{6}$/.test(TP.parseColor("hsl(220, 45%, 95%)", {}))
++    && TP.parseColor("var(--a)", { a: "var(--b)", b: "#ff4d29" }) === "#ff4d29")
++
++ok("parseThemePack drops unsafe exec/bind hyprland keys and accepts whitelisted ones", (() => {
++    const p = TP.parseThemePack(JSON.stringify({
++        name: "sec-test",
++        colors: { bg: "#101216", fg: "#f2f2f0", pri: "#ff4d29" },
++        map: { background: "bg", fg: "fg", primary: "pri" },
++        shape: { rounding: 1.4, border: 2, alpha: 0.7, blur: true },
++        metrics: { columns: [360, 410, 330], pageWidth: 1200, pageGap: 12 },
++        hyprland: { "decoration:rounding": 12, "exec-once": "rm -rf /", "bind": "SUPER,Q,exit" }
++    }))
++    return p.error === "" && p.metrics.pageWidth === 1200 && p.shape.blur === true
++        && p.hyprland["decoration:rounding"] === "12" && !("exec-once" in p.hyprland) && !("bind" in p.hyprland)
++})())
++
++ok("validateThemeUrl permits https .json and blocks http/traversal/bad names",
++    TP.validateThemeUrl("https://example.com/themes/midnight.json").ok
++    && !TP.validateThemeUrl("http://example.com/t.json").ok
++    && !TP.validateThemeUrl("https://example.com/../evil.json").ok
++    && !TP.validateThemeUrl("https://example.com/t.sh").ok)
++
++for (const riceTheme of ["/tmp/opencode/rice/quickshell/themes/system24.json", "/tmp/opencode/rice/quickshell/themes/midnight.json"]) {
++    if (existsSync(riceTheme)) {
++        const parsed = TP.parseThemePack(readFileSync(riceTheme, "utf8"))
++        ok("parses shipped rice theme " + riceTheme.split("/").pop(), parsed.error === "" && parsed.spectrum.length > 0, parsed.error)
++    }
++}
++
++// 3. Installer script syntax & URL validation
++const shChk = spawnSync("bash", ["-n", join(worktreeRoot, "tools/theme-install.sh")], { encoding: "utf8" })
++ok("tools/theme-install.sh passes bash -n", shChk.status === 0, shChk.stderr)
++const badUrl = spawnSync(join(worktreeRoot, "tools/theme-install.sh"), ["http://insecure.invalid/bad.json"], { encoding: "utf8" })
++ok("tools/theme-install.sh rejects non-https URL", badUrl.status !== 0 && badUrl.stderr.includes("ERR"))
++
++// 4. Policy & ceiling checks on prototype files
++for (const rel of [
++    "modules/dashboard/DashboardSlot.qml",
++    "modules/dashboard/DashboardBoard.qml",
++    "modules/dashboard/DashboardPanel.qml",
++    "modules/dashboard/DashboardOverlay.qml"
++]) {
++    const src = readFileSync(join(worktreeRoot, rel), "utf8")
++    const lines = src.split(/\r?\n/).length - 1
++    ok(rel + " <= 350L (" + lines + "L)", lines <= 350, lines)
++    ok(rel + " uses zero hardcoded hex, literal font.pixelSize, or sh -c",
++        !/#[0-9A-Fa-f]{3,8}|font\.pixelSize:\s*[0-9]+|sh\s+-c/.test(src))
++}
++
++// 5. Offscreen Quickshell runtime check on DashboardPanel
++const tmpDir = mkdtempSync(join(tmpdir(), "cham-aej-test-"))
++try {
++    const homeDir = join(tmpDir, "home"), runDir = join(tmpDir, "run"), shellDir = join(tmpDir, "shell")
++    mkdirSync(join(homeDir, ".config"), { recursive: true })
++    mkdirSync(join(homeDir, ".cache"), { recursive: true })
++    mkdirSync(runDir, { recursive: true })
++    mkdirSync(shellDir, { recursive: true })
++    for (const sub of ["services", "components", "modules", "tools", "presets"])
++        symlinkSync(join(worktreeRoot, sub), join(shellDir, sub))
++
++    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
++import Quickshell
++import qs.services
++import qs.modules.dashboard
++
++ShellRoot {
++    id: root
++    FloatingWindow {
++        visible: true
++        implicitWidth: 1280
++        implicitHeight: 780
++        DashboardPanel {
++            id: dash
++            open: true
++            width: 1260
++            height: 760
++        }
++    }
++
++    function fail(msg) { console.error("ASSERT_FAIL: " + msg); Qt.exit(1) }
++
++    Component.onCompleted: Qt.callLater(verify)
++    function verify() {
++        if (dash.tabs.length !== 6) fail("expected 6 tabs")
++        if (dash.homeBoard.hiddenKeys.indexOf("workspaces") < 0) fail("expected workspaces in hiddenKeys initially")
++
++        // Apply parsed theme pack live
++        const r = dash.loadSamplePack(JSON.stringify({
++            name: "midnight-sample",
++            colors: { bg: "#16181d", sur: "#1d2028", fg: "#eef2f8", pri: "#46aec5" },
++            map: { background: "bg", surfaceContainer: "sur", fg: "fg", primary: "pri" },
++            shape: { rounding: 1.4, labels: true, alpha: 0.78 },
++            metrics: { pageGap: 12, pageWidth: 1240, columns: [360, 400, 320] }
++        }))
++        if (r.error !== "" || dash.gap !== 12 || dash.homeBoard.showLegends !== true) fail("theme pack metrics failed")
++
++        // Edit mode + remove/add/reset round-trip
++        dash.homeBoard.editing = true
++        dash.homeBoard.removeWidget("timers")
++        if (dash.homeBoard.hiddenKeys.indexOf("timers") < 0) fail("removeWidget failed")
++        dash.homeBoard.addWidget("timers")
++        if (dash.homeBoard.hiddenKeys.indexOf("timers") >= 0) fail("addWidget failed")
++        dash.homeBoard.resetLayout()
++        dash.homeBoard.editing = false
++
++        // Tab cycling + lazy visited flags
++        dash.go(5)
++        if (dash.tab !== 5) fail("go(5) failed")
++        dash.installThemeUrl("http://not-https.example/bad.json")
++        if (!dash.themeInstallStatus.includes("[!]")) fail("URL validator did not reject insecure URL")
++        dash.go(0)
++
++        // ReducedMotion check
++        ShellState.set("theme", "reducedMotion", true)
++        if (!Theme.reducedMotion) fail("reducedMotion toggle failed")
++        ShellState.set("theme", "reducedMotion", false)
++
++        const ov = Qt.createComponent(Qt.resolvedUrl("modules/dashboard/DashboardOverlay.qml"))
++        if (ov.status === Component.Error && !ov.errorString().includes("No PanelWindow backend loaded"))
++            fail("DashboardOverlay compile error: " + ov.errorString())
++        ov.destroy()
++
++        console.log("AEJ_OFFSCREEN_PASS")
++        Qt.quit()
++    }
++}
++`)
++
++    const res = spawnSync("quickshell", ["-p", shellDir], {
++        env: Object.assign({}, process.env, { QT_QPA_PLATFORM: "offscreen", WAYLAND_DISPLAY: "", HOME: homeDir, XDG_RUNTIME_DIR: runDir }),
++        encoding: "utf8",
++        timeout: 15000
++    })
++    const out = (res.stdout || "") + "\n" + (res.stderr || "")
++    const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
++        && !/pipewire/i.test(l)
++        && !/quickshell\.service\.notifications/.test(l)
++        && !/Unable to assign \[undefined\]/.test(l)
++        && !/Unable to find hyprland socket/.test(l)
++        && !/This plugin does not support setting window masks/.test(l))
++    ok("offscreen quickshell runtime exited 0 and printed AEJ_OFFSCREEN_PASS", res.status === 0 && out.includes("AEJ_OFFSCREEN_PASS"), out)
++    ok("zero unexpected QML/binding warnings during offscreen run", warnLines.length === 0, warnLines)
++} finally {
++    rmSync(tmpDir, { recursive: true, force: true })
++}
++
++console.log(`dashboard-proto-check: ${pass}/${pass} checks passed`)
+diff --git a/tools/theme-install.sh b/tools/theme-install.sh
+new file mode 100755
+index 0000000..11907d4
+--- /dev/null
++++ b/tools/theme-install.sh
+@@ -0,0 +1,62 @@
++#!/usr/bin/env bash
++# theme-install.sh — download and validate a rice JSON theme pack without sh -c in QML.
++# Usage: tools/theme-install.sh <https-url-to-theme.json> [target-dir]
++set -euo pipefail
++
++if [[ $# -lt 1 ]]; then
++  echo "ERR missing theme URL" >&2
++  exit 2
++fi
++
++url="$1"
++target_dir="${2:-${XDG_DATA_HOME:-$HOME/.local/share}/chameleon/themes}"
++
++if [[ "$url" != https://* ]] || [[ "$url" =~ [[:space:]] ]]; then
++  echo "ERR only clean https:// URLs are permitted" >&2
++  exit 2
++fi
++
++clean="${url%%\?*}"
++clean="${clean%%\#*}"
++base="${clean##*/}"
++if [[ ! "$base" =~ ^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.json$ ]] || [[ "$base" == *".."* ]]; then
++  echo "ERR filename must match <name>.json" >&2
++  exit 2
++fi
++
++if ! command -v curl >/dev/null 2>&1; then
++  echo "ERR curl not installed" >&2
++  exit 3
++fi
++
++mkdir -p "$target_dir"
++tmp="$(mktemp "$target_dir/.tmp.XXXXXX")"
++trap 'rm -f "$tmp"' EXIT
++
++if ! curl -fsSL --proto =https --max-time 20 --max-filesize 262144 -o "$tmp" "$url"; then
++  echo "ERR failed to fetch $url" >&2
++  exit 4
++fi
++
++if command -v node >/dev/null 2>&1; then
++  node -e '
++    const fs = require("node:fs");
++    const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
++    if (!j || typeof j !== "object" || typeof j.colors !== "object" || typeof j.map !== "object") {
++      console.error("ERR invalid theme pack schema (needs colors + map)");
++      process.exit(5);
++    }
++  ' "$tmp"
++elif command -v python3 >/dev/null 2>&1; then
++  python3 -c '
++import json, sys
++j = json.load(open(sys.argv[1]))
++if not isinstance(j, dict) or not isinstance(j.get("colors"), dict) or not isinstance(j.get("map"), dict):
++    sys.stderr.write("ERR invalid theme pack schema (needs colors + map)\n")
++    sys.exit(5)
++' "$tmp"
++fi
++
++dest="$target_dir/$base"
++mv "$tmp" "$dest"
++echo "OK ${base%.json} $dest"

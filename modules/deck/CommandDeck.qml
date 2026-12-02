@@ -72,7 +72,7 @@ Scope {
 
             // scrim: the desktop stays readable behind the spine; click outside closes
             Rectangle { anchors.fill: parent; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35) }
-            MouseArea { anchors.fill: parent; onClicked: win.close() }
+            MouseArea { anchors.fill: parent; Accessible.role: Accessible.Button; Accessible.name: "Close command deck"; Accessible.onPressAction: win.close(); onClicked: win.close() }
 
             DeckBlade {
                 id: blade

@@ -25,7 +25,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Wallpaper"
-        description: "Your colours come from the wallpaper."
+        description: "Your colours come from the wallpaper. The switch effect is picked in the wallpaper picker (FX, or E)."
         badge: WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
         RowLayout {
             Layout.fillWidth: true; spacing: 4

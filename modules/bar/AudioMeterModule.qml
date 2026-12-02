@@ -8,6 +8,11 @@ Module {
     id: root
 
     implicitWidth: row.implicitWidth
+    Accessible.role: Accessible.Slider
+    Accessible.name: "Audio volume " + Math.round(AudioService.volume * 100) + "%" + (AudioService.muted ? ", muted" : "")
+    Accessible.onPressAction: AudioService.toggleMute()
+    Accessible.onIncreaseAction: AudioService.setVolume(AudioService.volume + 0.05)
+    Accessible.onDecreaseAction: AudioService.setVolume(AudioService.volume - 0.05)
 
     Row {
         id: row

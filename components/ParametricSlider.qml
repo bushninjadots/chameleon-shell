@@ -170,7 +170,7 @@ Item {
     MouseArea {
         id: sliderPointer
         hoverEnabled: root.settingsRow
-        anchors.fill: track; anchors.margins: -6
+        anchors { fill: track; topMargin: -9; bottomMargin: -9; leftMargin: -6; rightMargin: -6 }
         cursorShape: Qt.PointingHandCursor
         onPressed: e => { root.forceActiveFocus(Qt.MouseFocusReason); root.setFromX(e.x - 6) }
         onPositionChanged: e => { if (pressed) root.setFromX(e.x - 6) }
