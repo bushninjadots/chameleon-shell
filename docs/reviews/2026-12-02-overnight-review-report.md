@@ -487,6 +487,21 @@ Held:
   tunable per consumer. Follow-up **`chameleon-rdx`**: `LayoutModule` has no
   vertical branch, so its readout clips to `[MS` on a rail.
 
+## Checkpoint 08:45 CET — layout and audio meter on rails
+
+- `af95ce3` / merge `a0d66ee` — `chameleon-rdx`: `LayoutModule` gets the
+  `BarWell` + tab contract and a rail form that stacks tag over value
+  (`MST` / `55%`, no brackets); the top bar keeps `[MST // 55%]`.
+- Root cause of the clipped `[MS` was not the layout module: `AudioMeterModule`'s
+  horizontal `AUD` + 92px meter row measured **117px**, so the rail island grew
+  to 127px inside a 48px rail and centred its neighbours off screen. That module
+  now has the same contract and a narrow 8-segment rail meter (`AUD` over 24px).
+- Both disable their mouse in edit mode; audio meter gained Space/Enter mute and
+  Up/Down ±2 %. Top and rail screenshots inspected; all suites + `audit-sweep`
+  17/17, wheel QtTest 6/6. Shell restarted clean.
+- User layout has neither module placed, so nothing changes on screen until they
+  are added.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
