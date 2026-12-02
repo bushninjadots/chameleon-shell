@@ -518,6 +518,30 @@ Held:
 - Past the night window: t4y is writing the morning handoff instead of starting
   a new lane.
 
+## Checkpoint 11:15 CET — 7m7 supervised, app scopes merged
+
+- **`7m7` closed**: supervised real-PAM check in a QA copy, no session lock and
+  no `/etc/pam.d` change. Scratch stack `pam_unix + pam_echo + pam_stress`:
+  real PAM sent `Password:` then a hidden second prompt; the lock showed
+  `STRESS Password:`, took the typed answer through `pam.respond` and completed
+  Success with zero warnings. Single-prompt path confirmed separately. Not
+  exercised on real PAM: Escape/abort at the follow-up (user answered both
+  times). No fprint reader; the real hyprlock stack is password-only.
+- **`e9o` closed**: `tools/app-run.sh` starts apps with
+  `systemd-run --user --scope --slice=app.slice` (plain-exec fallback only when
+  the user manager socket is missing). Launcher (desktop commands with `--dir`
+  for `workingDirectory`, zen-browser, xdg-open) and `deck-run` term/tui use it;
+  `KillMode` untouched. The running herdr-app/herdr-core were moved into
+  `app-chameleon-herdr-app-moved.scope` without a restart, and the next
+  skillshare→codex poll landed there.
+- Review catch: this Quickshell has **no `ProcessContext` literal**, so
+  `execDetached({command…})` throws `Could not convert argument 0`. Replaced
+  with the array form plus a `--dir` flag in `app-run.sh`; verified a launcher
+  command runs in a scope and honours the directory.
+- Live after restart: `chameleon.service` holds only quickshell, `nmcli monitor`
+  and `hc`; unit memory **1611 → 295 MB**.
+- Merge `5a2bf24`; all suites + `audit-sweep` 17/17.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
