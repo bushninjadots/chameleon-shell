@@ -190,6 +190,19 @@ Held:
 - `e074b27` doc, merge `af8b983`; t4y starts WS3 visual/motion in
   `chameleon-visual`. t54 safe library at 03:35; t4z Dec 5.
 
+## Checkpoint 03:15 CET — WS3 V1 glass contrast merged
+
+- `d423311` / merge `61aa394` — glass fill in IslandPopup, TacticalIsland and
+  HerdrDrawer now uses `max(min(opacity, 0.55), Theme.glassFloor)`. Primary text
+  on white: 3.69:1 → 6.74:1; light-grey 8.29:1; normal setups unchanged.
+- Popout motion: 788/794 frames ≥50fps, fps p5 58. Reduced-motion parity passes;
+  2,177 outline recomputes disappear under reduced motion.
+- Open: V2 `textSecondary` on near-white glass 3.92:1 (design call); V4 width/
+  height morph and window-frame layout animation (measured smooth, by design);
+  V6 ~350 residual animation frames under reduced motion (source unidentified);
+  V7 `ConnWifiList` recreates every row per scan (~900 objects/18s) — keyed model.
+- t4y continues V7 then V6; V2 left for the design owner.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
