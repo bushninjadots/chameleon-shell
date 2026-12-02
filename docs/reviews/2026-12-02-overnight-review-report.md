@@ -263,6 +263,15 @@ Held:
   the safe library (`d1s`), t4z remains out until **Dec 5**.
 - No merges this checkpoint; in-progress lanes untouched, side rails intact.
 
+## Checkpoint 04:20 CET — still no new completed lanes
+
+- Main and `coverage/ws5` clean; no new patches or completed work.
+- The old `chameleon-aej`/`vzd`/`x3l` worktrees still carry their staged
+  baseline snapshots; their features are already merged or on the prototype
+  branch, so they are left untouched.
+- t4y resets **07:10**; t54 is still at its quota boundary for `d1s`; t4z is out
+  until **Dec 5**. No merges this checkpoint.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
