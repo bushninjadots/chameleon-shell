@@ -41,8 +41,8 @@ auto-send (loses the per-item "send or not" choice).
   `/usr/bin/timeout 45` so an unreachable phone cannot leave the queue stuck.
 - One batch at a time; a second right-click while busy is queued.
 - `localgo` is used instead of the official CLI so the same binary can hold the
-  receive port for the INBOX (the official CLI refuses to send while a receiver
-  owns port 53317).
+  receive port for the phone → Stash receiver (the official CLI refuses to send
+  while a receiver owns port 53317).
 
 **Feedback**
 - Drawer status line: `SENDING <name>…` → `SENT <name>` or `FAILED <name>`.
@@ -66,8 +66,8 @@ No new bar module, no `ModuleCatalog` change, no `shell.qml` change. Ceilings an
 
 `localgo` 0.6.9 is installed user-locally at `~/.local/bin/localgo`, so the service
 calls `localgo` from `PATH`. Phone: install **LocalSend** (Play Store / F-Droid),
-same Wi-Fi, and set the phone's LocalSend name once in the Stash drawer. The INBOX
-receiver uses the same binary via `chameleon-inbox.service`.
+same Wi-Fi, and set the phone's LocalSend name once in the Stash drawer. The
+phone → Stash receiver uses the same binary via `chameleon-inbox.service`.
 
 ## Non-goals
 
