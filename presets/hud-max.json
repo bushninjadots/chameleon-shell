@@ -10,7 +10,6 @@
       "borderSize": 1,
       "opacity": 0.95,
       "density": "compact",
-      "blur": 16,
       "hazardIntensity": 1,
       "visStyle": "led",
       "visColour": "gradient"

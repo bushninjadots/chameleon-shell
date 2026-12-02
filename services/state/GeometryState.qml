@@ -13,7 +13,6 @@ QtObject {
             borderSize: 1,
             opacity: 0.92,
             density: "compact",        // icon | compact | full
-            blur: 16,
             prismRim: false,           // Wave 1 prismatic chrome rim on bars (design/master-spec.md §2.2)
             visStyle: "strands",       // audio visualiser: waves bars mirror strands led spikes dots scope
             visColour: "gradient"      // gradient | accent | mono

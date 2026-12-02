@@ -44,6 +44,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Shell borders"
+        advanced: true
         description: "Set shell-wide outline defaults. For a single bar, use Bar. For the desktop bezel, use Frames → Screen frame."
         badge: (tab.shellStyle.border || "hairline").toUpperCase() + " · " + (tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1) + "PX"
         CustomizerLabel { text: "BORDER STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }

@@ -135,6 +135,7 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Bottom bar"
+        advanced: true
         description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
         badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
         CustomizerPicker {
