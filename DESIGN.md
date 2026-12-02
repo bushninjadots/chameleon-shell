@@ -18,7 +18,7 @@ Never hardcode hex colors in QML components or modules; bind exclusively to `The
   - `Theme.text` (`textPrimary`, default `#F2F2F0`) — primary readouts, active labels, focal clocks.
   - `Theme.textSecondary` (`Theme.text` @ `0.65` alpha) — interactive secondary labels, metadata, inactive controls.
   - `Theme.muted` (`textMuted`, default `#7A7E85`) — passive vernier ticks, structural dividers, disabled states only (never low-contrast interactive copy).
-  - `Theme.hudText` / `Theme.hudScrim` — background-adaptive contrast tokens (`auto` | `scrim` | `dark` | `light`) driven by `WallpaperService.bgLuminance`.
+  - `Theme.hudScrim` / `Theme.hudMuted` / `Theme.hudHairline` — background-adaptive contrast tokens (`auto` | `scrim` | `dark` | `light`) driven by `WallpaperService.bgLuminance`.
 - **Semantic Accents (Never Swap Roles):**
   - `Theme.signal` (`accentSignal`, default `#FF4D29` vermilion) — active workspace, focus brackets, selection, slider fill, critical alerts.
   - `Theme.nominal` (`accentNominal`, default `#B8FF2C` chartreuse) — healthy/connected/active status (`SYS.NOMINAL`, `NET // OK`, audio active).

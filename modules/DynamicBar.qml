@@ -280,7 +280,6 @@ PanelWindow {
     property string bentoView: ""
     property bool bentoKeyboardOpened: false
     property real bentoAnchorX: width - 230                 // the opener's centre x in bar coords
-    property real bentoAnchorW: 48                          // the opener island's width
     property var bentoOpener: null                          // the module Bento grows out of (keyboard / IPC opens too)
     property var bentoHost: null                            // its island (Module.hostInfo) at open time
     property var drawerHost: null                           // the clock island the media drawer grows out of
@@ -461,29 +460,6 @@ PanelWindow {
             if (d < bestD) { bestD = d; best = n }
         }
         return best
-    }
-    function moveModule(key, from, to, sceneX) {
-        const L = ShellState.clone(ShellState.layout)
-        const b = L.bars[win.barId]
-        const src = (b[from] || []).slice(), dst = from === to ? src : (b[to] || []).slice()
-        const i = src.indexOf(key); if (i < 0) return
-        src.splice(i, 1)
-        const slots = []
-        collectSlots(sectionItem(to), slots)
-        let idx = 0
-        for (let c = 0; c < slots.length; c++) {
-            const ch = slots[c]
-            if (!ch.key || ch.key === key) continue
-            const p = ch.mapToItem(null, ch.width / 2, 0)
-            if (p.x < sceneX) idx = dst.indexOf(ch.key) + 1
-        }
-        dst.splice(Math.min(idx, dst.length), 0, key)
-        b[from] = src; b[to] = dst
-        const oldK = win.barId + "." + from + "." + key, newK = win.barId + "." + to + "." + key
-        if (oldK !== newK && L.moduleOverrides && L.moduleOverrides[oldK]) { L.moduleOverrides[newK] = L.moduleOverrides[oldK]; delete L.moduleOverrides[oldK] }
-        ShellState.layout = L
-        ShellState.scheduleSave("layout")
-        Ui.selected = null
     }
     property string dragKey: ""
     property real dragX: 0

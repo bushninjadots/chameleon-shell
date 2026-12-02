@@ -18,7 +18,6 @@ Item {
     readonly property bool compactPressure: bar ? Boolean(bar.compactPressure) : false
     property bool verticalOverride: false
     readonly property bool vertical: verticalOverride || (bar ? Boolean(bar.vertical) : false)
-    readonly property bool inCorner: bar ? Boolean(bar.isCorner) : false
     implicitHeight: 20
     readonly property string section: moduleKey.split(".")[1] || ""
 
