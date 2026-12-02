@@ -446,6 +446,25 @@ Held:
   cycle, so keyboard users cannot reach them (F6 is top↔bottom only).
 - `chameleon-if6` closed.
 
+## Checkpoint 08:35 CET — F6 reaches the rails
+
+- `65839dc` / merge `fc63bbd` — `chameleon-89x`: F6 / Shift+F6 rotate
+  top → right rail → bottom → left rail over the bars that exist; a rail joins
+  the ring only when enabled and holding modules. Logic in `BarKeys.js`
+  (`target`/`railActive`/`ring`/`step`), `bar-keys-check` 15/15.
+- `SideRailBar` now implements the same key contract as `DynamicBar`
+  (Exclusive focus, 100ms grab arm, `HyprlandFocusGrab` outside-click, Escape,
+  `focusFirstModule` with the 3un return-to-opener, F6/Shift+F6).
+  `Ui.returnKeys` uses `bar.keyTarget`, so a rail popup closed with Escape
+  returns to that rail. Rails kept; `DynamicBar` 676/720, `SideRailBar` 296/350.
+- Review addition: README still had a `chameleon drawer` example (retired in
+  9jb) and a "media drawer" comment — both corrected to the Bento call.
+- Verified: all suites + `audit-sweep` 17/17, `git diff --check` clean, user
+  layout hash unchanged; t4y's live QA walk visited top → right (volume popup,
+  Escape returns) → bottom → left (Tab to shot) → Shift+F6 back.
+- Pre-existing nuance left as recorded: an enabled bottom bar with no modules
+  still joins the ring.
+
 ## Review policy for the rest of the night
 
 1. Wait for a lane to report complete; do not merge in-progress worktrees.
