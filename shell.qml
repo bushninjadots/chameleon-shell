@@ -18,11 +18,14 @@ import qs.modules.deck
 import qs.modules.lens
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
+import "modules/bento/BentoLogic.js" as BentoLogic
 
 ShellRoot {
     id: shell
     // IPC write path: validation errors come back as "ERR: …"; nothing here may throw into the log
     function write(file, path, value) {
+        const defs = ({ layout: ShellState.defaultLayout, geometry: ShellState.defaultGeometry, theme: ShellState.defaultTheme, hud: ShellState.defaultHud, hypr: ShellState.defaultHypr })[file]
+        const typeErr = value === undefined || !defs ? "" : V.checkIpcType(defs, path, value); if (typeErr) return typeErr
         try { return ShellState.set(file, path, value) || "OK" } catch (e) { return "ERR: " + e }
     }
     // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
@@ -164,16 +167,14 @@ ShellRoot {
             return p.error || shell.write(file, path, p.value)
         }
         function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
-        function get(file: string, path: string): string { return JSON.stringify(ShellState.get(file, path)) }
+        function get(file: string, path: string): string { const err = V.checkPath(file, path); if (err) return err; const v = ShellState.get(file, path); return v === undefined ? "ERR: no value at " + file + "." + path : JSON.stringify(v) }
         function resetSafe(): void { ShellState.resetSafe() }
         // network polling demand (CH-A08): "rate=<rateUsers> scan=<scanUsers>"; both 0 = no rate sampling, no 15s probes
         function netDemand(): string { return "rate=" + NetworkService.rateUsers + " scan=" + NetworkService.scanUsers }
         function edit(): void { Ui.editMode = !Ui.editMode }
         function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
         // do not disturb: `dnd on|off|toggle`; `dndState` prints 1 or 0 (game-mode.sh, focus-mode.sh)
-        function dnd(state: string): void {
-            NotificationService.setDnd(state === "toggle" ? !NotificationService.dnd : (state === "on" || state === "1" || state === "true"))
-        }
+        function dnd(state: string): string { const p = V.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
@@ -185,7 +186,7 @@ ShellRoot {
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function pet(): string { const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
-        function bento(view: string): string { const b = shell.focusedBar(); if (!b) return "ERR: no bar"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
+        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (!b) return "ERR: no bar"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
     function focusedBar() {
         const m = Hyprland.focusedMonitor

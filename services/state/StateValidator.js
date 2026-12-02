@@ -82,6 +82,33 @@ function checkPatch(patch, where) {
     return ""
 }
 
+// ── IPC-only checks (chameleon-mdm) ──
+// value at a dotted path, or undefined
+function lookup(obj, path) {
+    var o = obj, parts = String(path).split(".")
+    for (var i = 0; i < parts.length; i++) { if (o === undefined || o === null || typeof o !== "object") return undefined; o = o[parts[i]] }
+    return o
+}
+// IPC `set` keeps the type of a boolean or numeric default (`set theme reducedMotion "yes"` is refused). Keys with no
+// default, string defaults and objects pass: they may legitimately hold several types. UI writes do not go through here.
+function checkIpcType(defaults, path, value) {
+    if (value === undefined || value === null) return ""
+    var def = lookup(defaults, path)
+    if (typeof def === "boolean" && typeof value !== "boolean")
+        return "ERR: " + path + " must be true or false, got " + JSON.stringify(value)
+    if (typeof def === "number" && (typeof value !== "number" || !isFinite(value)))
+        return "ERR: " + path + " must be a finite number, got " + JSON.stringify(value)
+    return ""
+}
+// `dnd on|off|toggle` (also 1/0/true/false); anything else is an error and leaves DND alone
+function parseDnd(state) {
+    var s = String(state || "").toLowerCase()
+    if (s === "toggle") return { value: "toggle" }
+    if (s === "on" || s === "1" || s === "true") return { value: true }
+    if (s === "off" || s === "0" || s === "false") return { value: false }
+    return { error: "ERR: dnd expects on|off|toggle, got " + JSON.stringify(String(state)) }
+}
+
 // ── IPC payload decoding ──
 // set: JSON, or a bare word (letters, digits, . _ - : /) kept as a string, so `set layout bars.top.shape notch`,
 // `set layout clockFormat HH:mm` and `set layout clockTimezone Europe/Madrid` all work unquoted.

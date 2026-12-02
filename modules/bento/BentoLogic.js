@@ -6,6 +6,9 @@
 var views = ["home", "wifi", "bt", "audio", "agenda", "power", "media"]
 
 // "" (closed) stays ""; a known view passes; anything else opens the home face
+// IPC: "" (toggle home) or a known view
+function isView(v) { return v === "" || views.indexOf(String(v)) >= 0 }
+
 function normalizeView(v) {
     if (v === undefined || v === null || v === "") return ""
     return views.indexOf(String(v)) >= 0 ? String(v) : "home"
