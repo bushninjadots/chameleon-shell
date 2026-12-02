@@ -127,12 +127,19 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { root.matugenData = JSON.parse(text()) } catch (e) { root.matugenData = null } }
-        onLoadFailed: root.matugenData = null
+        onLoaded: { try { root.matugenData = JSON.parse(text()) } catch (e) { root.matugenData = null } root._matTried = true }
+        onLoadFailed: { root.matugenData = null; root._matTried = true }
     }
 
     readonly property bool reducedMotion: Boolean((ShellState.theme || {}).reducedMotion)
-    function animMs(ms) { return reducedMotion ? 0 : ms }
+    // WS3 V6: 0 until ShellState has loaded — the first ~0.4 s (defaults → saved theme / Matugen colours) is a state
+    // jump, not motion, and reduced motion is not known before theme.json is read
+    // settled: theme.json applied and the first Matugen read done (the flags are set after the data lands, so the
+    // load-time colour jump itself happens with 0 ms durations)
+    property bool _matTried: false
+    readonly property bool settled: ShellState.themeLoaded
+        && (ShellState.theme.source !== "matugen" || !ShellState.theme.matugenPath || _matTried)
+    function animMs(ms) { return reducedMotion || !settled ? 0 : ms }
     // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml
     readonly property var motionPresets: ({
         m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.3, 0, 0.8, 0.15, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],

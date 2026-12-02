@@ -39,6 +39,7 @@ Singleton {
     property alias hypr:     hudSlice.hypr
 
     property bool loaded: false
+    property bool themeLoaded: false   // set after theme.json is applied (Theme.animMs waits for it: WS3 V6)
     property bool _geometryReady: false
     property bool _hyprReady: false
     readonly property bool barGeometryReady: loaded && _geometryReady
@@ -326,7 +327,7 @@ Singleton {
         onFileChanged: if (!root.writing) reload()
         onSaveFailed: (error) => console.warn("chameleon: failed to save", path, "error", error)
     }
-    StateFile { id: themeFile;    name: "theme";    onLoaded: root.theme = root.parse(this, root.defaultTheme);       onLoadFailed: root.theme = root.defaultTheme }
+    StateFile { id: themeFile;    name: "theme";    onLoaded: { root.theme = root.parse(this, root.defaultTheme); root.themeLoaded = true } onLoadFailed: { root.theme = root.defaultTheme; root.themeLoaded = true } }
     StateFile { id: geometryFile; name: "geometry"; onLoaded: { const g = root.parse(this, root.defaultGeometry); if (H.stripRetiredGeometry(g)) root.scheduleSave("geometry"); root.geometry = g; root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
     StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }

@@ -4,10 +4,30 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../../components/MotionText.js" as MT
+import "NetListSync.js" as NLS
 
 Item {
     id: wifiList
     required property var drawer
+    // WS3 V7: rows are keyed by SSID and edited in place (NetListSync), so a scan that only changes signal or order
+    // keeps the existing delegates (open password prompt, connect-result flash) instead of rebuilding every row
+    readonly property var byKey: {
+        const m = {}
+        for (const n of NetworkService.networks) m[n.ssid] = n
+        return m
+    }
+    ListModel { id: netModel }
+    function syncRows() {
+        const cur = []
+        for (let i = 0; i < netModel.count; i++) cur.push(netModel.get(i).key)
+        for (const o of NLS.plan(cur, NetworkService.networks.map(n => n.ssid))) {
+            if (o.op === "remove") netModel.remove(o.index)
+            else if (o.op === "move") netModel.move(o.from, o.to, 1)
+            else netModel.insert(o.index, { key: o.key })
+        }
+    }
+    Connections { target: NetworkService; function onNetworksChanged() { wifiList.syncRows() } }
+    Component.onCompleted: syncRows()
     Layout.fillWidth: true
     implicitHeight: NetworkService.wifiOn
                   ? Math.min(184, Math.max(32, wifiListCol.implicitHeight + 6))
@@ -53,11 +73,12 @@ Item {
             spacing: 2
 
             Repeater {
-                model: NetworkService.networks
+                model: netModel
 
                 Column {
                     id: netEntry
-                    required property var modelData
+                    required property string key
+                    readonly property var modelData: wifiList.byKey[key] || ({ ssid: key, signal: 0, secured: false, saved: false, active: false })
                     readonly property bool isPromptOpen: wifiList.drawer.pwTargetSsid === modelData.ssid
                     readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
                     // R5: the outcome shows in place (OK / [!] FAIL) for a moment, then the row settles to LINKED / signal
