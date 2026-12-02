@@ -72,9 +72,13 @@ Item {
     // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
     property bool prismRim: false
     property point prismWindowOrigin: Qt.point(0, 0)
-    // Droplet-lens bevel (§2.3) under the content, and the host's one-shot glint value (GlintPulse, 0 = rest)
+    // Droplet-lens bevel (§2.3) under the content, and opt-in backdrop refraction (chameleon-vzd)
     property bool prismBevel: false
     property real prismGlint: 0
+    property bool glassRefract: false
+    property string refractSource: "wallpaper"
+    property var refractScreen: null
+    property real refractStrength: 0.72
     property Component surfaceEffect
     readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
@@ -96,6 +100,14 @@ Item {
     })
     function pathFor(inset) { return G.path(bodyWidth, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
 
+    Loader {
+        x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
+        active: root.glassRefract && root.bodyWidth > 0 && root.bodyHeight > 0 && root.refractScreen !== null
+        sourceComponent: GlassRefraction {
+            target: root; screen: root.refractScreen; sourceMode: root.refractSource
+            windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.refractStrength
+        }
+    }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

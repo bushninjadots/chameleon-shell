@@ -542,6 +542,8 @@ PanelWindow {
         }
         prismRim: win.prismRimOn
         prismBevel: win.prismRimOn
+        glassRefract: win.prismRimOn && singleBox.fillMode === "glass"
+        refractScreen: win.screen
         prismGlint: win.glintValue
         prismWindowOrigin: win.windowOrigin
         FrameTabReporter {     // TABS: the whole single bar (pill / notch / full) is one tab
