@@ -22,7 +22,8 @@ Scope {
             exclusiveZone: -1
             WlrLayershell.namespace: "chameleon-lens"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            // Exclusive while visible so ESC / C / E / T work from a keybind without clicking first
+            WlrLayershell.keyboardFocus: win.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             // ── state ───────────────────────────────────────────────────────────────────────────────
             property bool dragging: false
@@ -215,6 +216,7 @@ Scope {
                     onPressed: mouse => {
                         win.chosen = false
                         win.dragging = true
+                        win.mouseX = mouse.x; win.mouseY = mouse.y
                         win.startX = mouse.x; win.startY = mouse.y
                         win.curX = mouse.x; win.curY = mouse.y
                     }
@@ -224,6 +226,7 @@ Scope {
                         win.curX = mouse.x; win.curY = mouse.y
                     }
                     onReleased: mouse => {
+                        win.mouseX = mouse.x; win.mouseY = mouse.y
                         win.dragging = false
                         if (win.selW < 8 || win.selH < 8) { if (!win.pickWindow()) win.chosen = false }
                         else win.chosen = true
