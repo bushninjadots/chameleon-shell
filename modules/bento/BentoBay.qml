@@ -240,6 +240,8 @@ Item {
                                 x: parent.pad; y: parent.pad
                                 width: slot.width - parent.pad * 2
                                 readonly property url cardSrc: root.cardUrl(slot.modelData)
+                                readonly property bool failed: status === Loader.Error
+                                height: failed ? 48 : implicitHeight
                                 property url _loadedSrc: ""
                                 function reloadCard() {
                                     if (!cardSrc || String(cardSrc).length === 0 || !root.panel) return
@@ -249,6 +251,17 @@ Item {
                                 }
                                 onCardSrcChanged: reloadCard()
                                 Component.onCompleted: reloadCard()
+                                onStatusChanged: if (status === Loader.Error) _loadedSrc = ""
+                            }
+                            Text {
+                                anchors.fill: cardLoader
+                                visible: cardLoader.failed
+                                text: "[!] CARD UNAVAILABLE"
+                                color: Theme.warning
+                                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                                font.features: Theme.fontFeatures
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
                             }
                         }
                     }
