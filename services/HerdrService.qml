@@ -24,7 +24,6 @@ Singleton {
     property string traceZoom: "1H"          // drawer prefs, kept across opens and restarts (saved with the history)
     property int lastTab: 0
     property var machineIDs: []
-    property var machines: []
     property var machineGroups: []
     property var workspaces: []
     property var allWorkspaces: []
@@ -125,7 +124,6 @@ Singleton {
     function setMachineFilter(id) { machineFilter = String(id || ""); recompute(); updateTrace(Date.now()); savePrefs() }
     function toggleShowIdle() { showIdle = !showIdle; recompute(); savePrefs() }
     function fmtWait(s) { return HP.fmtWait(s) }
-    function fmtAge(ms) { return HP.fmtAge(ms) }
     function traceData(rangeSec, revision) { return HH.buildTrace(history, rangeSec || 3600, Date.now(), machineFilter, 12) }
 
     function recompute() {
@@ -133,7 +131,6 @@ Singleton {
         machineFilter = HP.effectiveFilter(m.machineIDs, machineFilter)
         agents = m.agents
         machineIDs = m.machineIDs
-        machines = m.machines
         machineGroups = m.machineGroups
         workspaces = m.workspaces
         allWorkspaces = m.allWorkspaces
