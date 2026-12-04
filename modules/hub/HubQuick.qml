@@ -68,9 +68,10 @@ HubSection {
 
     headerRight: HubText {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        readonly property bool low: quick.batteryPresent && BatteryWatch.pct < 0.15 && !quick.charging
         text: !quick.batteryPresent ? qsTr("AC power")
-            : qsTr("%1% battery").arg(Math.round(BatteryWatch.pct * 100)) + (quick.charging ? qsTr(" · charging") : "")
-        color: quick.batteryPresent && BatteryWatch.pct < 0.15 && !quick.charging ? Theme.warning : Theme.textSecondary
+            : (low ? "[!] " : "") + qsTr("%1% battery").arg(Math.round(BatteryWatch.pct * 100)) + (quick.charging ? qsTr(" · charging") : "")
+        color: low ? Theme.warning : Theme.textSecondary
         font.family: Theme.fontMono
         font.pixelSize: Theme.sizeSm
     }

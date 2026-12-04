@@ -63,7 +63,8 @@ Item {
         Accessible.checked: tog.on
         Accessible.description: tog.sub
         onActivated: tog.toggled()
-        onPressAndHold: if (tog.more !== "") tog.opened()
+        // only tiles with a detail panel claim the long press; elsewhere it must stay a click (an accepted pressAndHold eats it)
+        onPressAndHold: mouse => { if (tog.more !== "") tog.opened(); else mouse.accepted = false }
     }
     HubButton {
         id: chev

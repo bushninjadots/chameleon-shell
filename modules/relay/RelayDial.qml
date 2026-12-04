@@ -52,7 +52,8 @@ Item {
         Item {                                     // orbit marker
             width: 220; height: 220
             rotation: root.orbit
-            Behavior on rotation { enabled: root.animate; NumberAnimation { duration: Theme.animMs(600); easing.type: Easing.OutCubic } }
+            // clockwise always: the 59 -> 0 s wrap is one more 6° step, not a 354° sweep back
+            Behavior on rotation { enabled: root.animate; RotationAnimation { direction: RotationAnimation.Clockwise; duration: Theme.animMs(600); easing.type: Easing.OutCubic } }
             Rectangle { x: 109.5; y: 18; width: 1; height: 18; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.4) }
             Rectangle { x: 103; y: 3; width: 14; height: 14; radius: 7; color: Theme.base; border.width: 1.2; border.color: Theme.text }
             Rectangle {

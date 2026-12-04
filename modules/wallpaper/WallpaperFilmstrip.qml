@@ -34,6 +34,9 @@ Item {
     onItemsChanged: select(currentIndex)
     onSelectedIndexChanged: {
         strip.currentIndex = Qt.binding(() => root.selectedIndex)
+        // keys, clicks and the ruler land here first (strip.currentIndex then follows the binding, so its own handler sees no
+        // change): tell the picker host, which keeps the counter, the kept selection, the swatch and Wallhaven paging
+        if (root.selectedIndex >= 0 && root.selectedIndex !== root.currentIndex) root.selected(root.selectedIndex)
     }
 
     ListView {
@@ -55,10 +58,7 @@ Item {
         model: root.items
         currentIndex: root.selectedIndex
         focus: true
-        onCurrentIndexChanged: if (root.selectedIndex !== currentIndex) {
-            root.selectedIndex = currentIndex
-            root.selected(currentIndex)
-        }
+        onCurrentIndexChanged: if (root.selectedIndex !== currentIndex) root.selectedIndex = currentIndex   // the wheel path; selected() fires from onSelectedIndexChanged
         Keys.onPressed: event => {
             if (whBar.textFocused) return
             filmstripWheel.finish()

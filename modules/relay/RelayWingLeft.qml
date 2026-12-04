@@ -10,7 +10,8 @@ Item {
     required property var host
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool twelve: /ap/i.test(fmt)
-    readonly property string clockText: Qt.formatTime(host.now, twelve ? "hh:mm" : "HH:mm")
+    // Qt gives a 12-hour "hh" only when the same format carries AP: format with it, then drop the suffix (shown in `unit`)
+    readonly property string clockText: twelve ? Qt.formatTime(host.now, "hh:mm AP").replace(/\s*[AaPp][Mm]$/, "") : Qt.formatTime(host.now, "HH:mm")
     readonly property string unit: twelve ? Qt.formatTime(host.now, "AP").toUpperCase() : "HRS"
 
     // ── emblem: opens the launcher ──

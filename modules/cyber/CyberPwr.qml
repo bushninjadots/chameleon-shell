@@ -45,11 +45,18 @@ Row {
                 readonly property real flash: pwr.charging && pwr.motion ? Math.max(0, 1 - Math.abs(((pwr.wave - index * 0.107) % 1 + 1) % 1 - 0.4) * 4) : 0
                 x: 3 + index * 6; y: 3
                 width: 4; height: 9
-                color: pwr.low && on ? (pwr.blinkOn ? Theme.nominal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1))
+                color: pwr.low && on ? (pwr.blinkOn ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1))
                      : flash > 0 ? CM.mix(Theme.surface, Theme.signal, flash, 1)
                      : on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
             }
         }
+    }
+    Text {                                    // a low battery is a fault: warning + [!], never the healthy colour
+        anchors.verticalCenter: parent.verticalCenter
+        visible: pwr.low
+        text: "[!]"
+        font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+        color: Theme.warning
     }
     Text {
         anchors.verticalCenter: parent.verticalCenter

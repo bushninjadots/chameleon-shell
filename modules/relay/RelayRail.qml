@@ -110,7 +110,7 @@ Item {
             Accessible.role: Accessible.StaticText
             Accessible.name: qsTr("Time %1").arg(Qt.formatTime(root.host.now, root.twelve ? "hh:mm AP" : "HH:mm"))
             onActiveFocusChanged: activeFocus ? root.host.showCard("time", clock) : root.host.hideCard()
-            RelayReadout { text: Qt.formatTime(root.host.now, root.twelve ? "hh" : "HH"); pixelSize: Theme.sizeXl * 1.5; spacing: 0.8 }
+            RelayReadout { text: root.twelve ? Qt.formatTime(root.host.now, "hh AP").replace(/\s*[AaPp][Mm]$/, "") : Qt.formatTime(root.host.now, "HH"); pixelSize: Theme.sizeXl * 1.5; spacing: 0.8 }
             RelayReadout { text: Qt.formatTime(root.host.now, "mm"); pixelSize: Theme.sizeXl * 1.5; spacing: 0.8 }
             Rectangle {
                 width: unit.implicitWidth + 8; height: unit.implicitHeight + 2

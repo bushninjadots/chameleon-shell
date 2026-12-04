@@ -51,6 +51,7 @@ Rectangle {
             spacing: 8
             Text {
                 text: entry.modelData.appName
+                textFormat: Text.PlainText          // other apps' strings: never parsed as rich text
                 color: Theme.textSecondary
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeSm
@@ -75,6 +76,7 @@ Rectangle {
         Text {
             width: parent.width
             text: entry.modelData.summary || entry.modelData.appName
+            textFormat: Text.PlainText
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight

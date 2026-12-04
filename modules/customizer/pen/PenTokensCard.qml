@@ -33,7 +33,7 @@ CustomizerCard {
     function apply() {
         const p = TokensApply.plan(editor.text, card.domain)
         card.statusError = Boolean(p.error)
-        if (p.error) { card.status = p.error; return }
+        if (p.error) { card.status = "[!] " + p.error; return }
         let failed = ""
         card.ctx.risky("Apply tokens JSON", () => {
             for (const w of p.writes) {
