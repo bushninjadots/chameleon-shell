@@ -75,6 +75,8 @@ Item {
 
     Item {
         id: header
+        // above the track's drag area: its ↺ hit target is expanded by 4px into the track band
+        z: 1
         visible: root.showHeader
         width: parent.width; height: root.inlineHeader ? root.height : 13
         Text {

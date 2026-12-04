@@ -49,7 +49,8 @@ Item {
 
     readonly property color accent: isAlert ? Theme.warning : Theme.namedColor(accentName, Theme.decor)
     readonly property string resolvedBorderColor: isAlert ? "warning" : (borderColorName || ShellState.barValue(root.srcBar, "borderColor") || "")
-    readonly property bool isTransparentBg: frameStyle === "frameless" || fillOverride === "none"
+    readonly property string resolvedFill: fillOverride !== "" ? fillOverride : (ShellState.barValue(root.srcBar, "fill") || "solid")
+    readonly property bool isTransparentBg: frameStyle === "frameless" || resolvedFill === "none"
     readonly property real headerH: showHeaderTag ? 15 : 0
     readonly property real footerH: 0      // the coordinate footer was removed (2026-12-01); showFooter is kept for callers
     implicitWidth: bodySlot.childrenRect.width + padding * 2
@@ -73,8 +74,7 @@ Item {
         borderSize: root.borderSize
         accentName: root.isAlert ? "warning" : root.accentName
         borderColorName: root.resolvedBorderColor
-        fillMode: root.fillOverride !== "" ? root.fillOverride
-                : (ShellState.barValue(root.srcBar, "fill") || "solid")
+        fillMode: root.resolvedFill
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
                   : root.frameStyle === "stepped" ? "stepped"
                   : root.frameStyle === "hairline" || root.frameStyle === "cockpit"
