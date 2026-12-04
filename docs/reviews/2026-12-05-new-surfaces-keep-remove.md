@@ -96,3 +96,54 @@ Header: keep ":: SYS.CFG". The subtitle names what is on screen ("FAULTLINE · T
 3. Window layout actions (COL+/PROMOTE/…): keep in settings (LAB), or move to the command deck only?
 4. Colour roles: the themed skins use Theme.signal / Theme.nominal as decorative accents (round2-claude #26). Add per-skin decorative tokens, or document an exception for themed skins?
 5. Hub vs Bento long term: two control centres, one per bar family (today), or one surface that adapts?
+
+
+---
+
+## 4. Reconciled structure (folds in docs/reviews/2026-12-05-settings-ia-opencode.md; supersedes the §2 proposal)
+
+The two reviews agree on the core: task-based tabs, ADVANCED inline (never hides a tab), no "More" card, one source of truth per setting, task-language copy, and moving cards without rewriting their internals. Where they differ, the choice below keeps **five tabs** (six chips do not fit 416 px with readable labels) and uses opencode's **section chips** (one section at a time) instead of one long scroll.
+
+| Tab (id) | Section chips | Contents (source cards) |
+|---|---|---|
+| **HOME** (`home`) | — (one short page) | First-run tips · **Looks**: one gallery of all 18 presets grouped Everyday / Cockpit / Themed (SettingsPresets + PenLooksCard) · current-look summary · **Wallpaper** entry (picker + "procedural: STYLE ›" jump) · 4–6 quick switches, each writing the same key as its canonical control and jumping to it on long press · Edit bar. **More card removed.** |
+| **BAR** (`bar`) | STYLE · APPEARANCE · MODULES · CLOCK | **STYLE**: bar style (Classic, Cyber rail, Relay, Daybreak, Faultline) + workspace switcher. **APPEARANCE** shows only what the active style uses: *Classic* → top/bottom bar switcher, shape, height, gaps, background, outline, notches, auto-hide, notch motion; *themed* → edge, thickness, gap, length (penBar) plus one line: "Modules are fixed by this style." **MODULES**: ModuleListCard (classic only; for themed styles it shows that line, not dead controls). **CLOCK**: ClockCard. |
+| **STYLE** (`style`; `look` and `pen` map here) | COLOUR · SHAPE · GLASS · MOTION · DESKTOP | **COLOUR**: palette/scheme, readability, fine-tuning, wallpaper palette (PenLookRow). **SHAPE**: corners + shell borders (shell-wide, from GeometryTab). **GLASS**: glass & blur, prism, label density, hazard, plus one **Audio visualiser** card (spectrum + bar dots; duplicate switch removed). **MOTION**: one card (preset picker + spring graph + reduced motion; Theme MOTION PRESET and PenMotionCard merged). **DESKTOP**: procedural wallpaper parameters (PenWallCard), desktop widgets (Off / Plain / Relay HUD + position), corner reactor (on, corner, size), desk pet, CRT (Cyber), skin override (ADVANCED). |
+| **WINDOWS** (`windows`; `frames`, `hypr`, `hyprland`, `hud` map here) | FRAME · LAYOUT · EFFECTS | **FRAME**: screen frame (labelled "Screen frame (around the whole screen)") + window frames. **LAYOUT**: scrolling, dwindle/master settings. **EFFECTS**: gaps, rounding, border, blur, shadow, dim, animations, VRR (+ advanced rows inline). Always visible. |
+| **SYSTEM** (`system`; new) | RESET · TOOLS · ABOUT | **RESET**: theme / shape / layout / safe reset, each with scope + "10 s to undo" wording (moved from the footer). **TOOLS**: test events (PenEventsCard minus the duplicate CORNER REACTOR row), tokens JSON, window layout actions (COL+/PROMOTE/…), config folder. **ABOUT**: tips, version, diagnostics. |
+
+Header: ":: SYS.CFG"; the subtitle names what is on screen ("FAULTLINE · TOP 76 PX · 3 CHANGED"); chips ADVANCED (inline rows) · EDIT · ✕; the HOME chip is renamed "RESET POSITION" and moves to the header drag-handle tooltip/menu. The footer CLOSE [ESC] goes away.
+
+### Item-level reconciliation
+
+| Item | opencode | this review | Decision |
+|---|---|---|---|
+| Geometry (corners, borders, notches) | BAR › GEOMETRY | LOOK › Shape | Split: notches → BAR › APPEARANCE (classic bar only); corners + shell borders → STYLE › SHAPE (they also shape panels and the bezel). |
+| Pen looks/skins | STYLE › PEN | merge into HOME Looks + BAR style | Looks → HOME gallery; bar style → BAR › STYLE; skin → STYLE › DESKTOP (ADVANCED override). No separate "PEN" section, since that is an implementation name. |
+| Visualiser | keep under GLASS, remove the duplicate switch | merge two cards | One Audio visualiser card under STYLE › GLASS. |
+| Resets / config | SYSTEM | footer | SYSTEM › RESET. |
+| Events + tokens JSON | (not covered) | LAB | SYSTEM › TOOLS. |
+| Desk HUD / Reactor | NEEDS-USER | KEEP | KEEP (opt-in, off by default, used by the Relay and Faultline looks); one Desktop widgets choice. |
+| Cyber / Relay / Daybreak / Faultline as separate looks vs presets | NEEDS-USER | KEEP as bar styles + looks | They are both: a bar style (BAR › STYLE) and a preset that sets it (HOME Looks). Stays NEEDS-USER only if the user wants fewer looks. |
+| Dashboard / WorkspacePeek | NEEDS-USER | — | WorkspacePeek is now hosted by the Daybreak/Faultline bars (ffe7272). DashboardOverlay is still unhosted; not in the pen lane → NEEDS-USER. |
+| HudFrame footer dead props | REMOVE | — | components/ lane (opencode). |
+
+### Final NEEDS-USER list (merged)
+
+1. Presets: keep all 18 and regroup (recommended), or retire near-duplicates (§1 list)?
+2. Skin follows the bar style automatically, with an ADVANCED override (recommended)?
+3. Window layout actions: SYSTEM › TOOLS (recommended), or only in the command deck?
+4. Colour roles in the themed skins (round2-claude #26): per-skin decorative tokens, or a documented exception?
+5. Hub vs Bento long term: one control centre per bar family (today), or one adaptive surface?
+6. DashboardOverlay: host it or delete it?
+7. Fewer looks? Keep all four themed styles (recommended) or fold some into presets only.
+
+### Phase 2 waves (unchanged order, renamed)
+
+1. BAR › STYLE + active-style-only APPEARANCE/MODULES + header subtitle (fixes the two P1s).
+2. Section-chip navigation component + STYLE tab (COLOUR/SHAPE/GLASS/MOTION/DESKTOP), merging motion + visualiser; `look`/`pen` aliases.
+3. HOME: one Looks gallery, wallpaper entry, More removed, quick switches write canonical keys.
+4. WINDOWS always visible with FRAME/LAYOUT/EFFECTS; ADVANCED inline everywhere.
+5. SYSTEM tab (RESET/TOOLS/ABOUT); footer removed; header chip rename; search results grouped by tab + section.
+
+Each wave: qmlformat, line ceilings, Tab/Shift+Tab/Ctrl+K/Esc keyboard pass at 416 and 560 px, contrast, reduced motion, tools/*-check.mjs + an offscreen panel smoke.
