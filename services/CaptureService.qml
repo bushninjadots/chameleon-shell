@@ -129,28 +129,34 @@ Singleton {
     // ── Lens: read an existing still (the overlay crops first), QR + OCR into the launcher ───────
     property string lensFile: ""            // the capture the launcher previews
     signal lensCaptured(string path)        // the still exists: the launcher opens now, results follow
+    property int _lensSeq: 0                // per-request token: a stopped run must not publish its rows
+    property int _songSeq: 0
     function lens(path) {
         if (!path || lensProc.running) return
         if (!probed) probe()
         readLens(path)
     }
     function readLens(path) {
+        if (songProc.running) { songProc.running = false; root._songSeq++; root.listening = false; songProc.out = "" }
         lensFile = path
         lastShot = path
         rows = [{ kind: "INFO", text: "READING THE CAPTURE…" }]
         reading = true
         lensProc.command = [toolDir + "/lens.sh", "file", path]
+        lensProc.token = ++root._lensSeq
         lensProc.running = true
         lensCaptured(path)
     }
     Process {
         id: lensProc
         stdinEnabled: false
+        property int token: 0
         property string out: ""
         property string err: ""
         stdout: StdioCollector { onStreamFinished: lensProc.out = text }
         stderr: StdioCollector { onStreamFinished: lensProc.err = text.trim() }
         onExited: code => {
+            if (token !== root._lensSeq) { lensProc.out = ""; lensProc.err = ""; return }
             root.reading = false
             let j = null
             try { j = JSON.parse(lensProc.out) } catch (e) {}
@@ -172,18 +178,22 @@ Singleton {
     // ── Song ID ──────────────────────────────────────────────────────────────────────────────────
     function songId() {
         if (songProc.running) return
+        if (lensProc.running) { lensProc.running = false; root._lensSeq++; root.reading = false; lensProc.out = ""; lensProc.err = "" }
         if (probed && !hasSongrec) { rows = [{ kind: "WARN", text: "[!] SONGREC NOT INSTALLED — sudo pacman -S songrec" }]; return }
         lensFile = ""                                  // no stale Lens still behind the Song ID rows
         listening = true
         rows = [{ kind: "INFO", text: "LISTENING 8 S…" }]
+        songProc.token = ++root._songSeq
         songProc.running = true
     }
     Process {
         id: songProc
         command: [root.toolDir + "/song-id.sh"]
+        property int token: 0
         property string out: ""
         stdout: StdioCollector { onStreamFinished: songProc.out = text }
         onExited: code => {
+            if (token !== root._songSeq) { songProc.out = ""; return }
             root.listening = false
             let j = null
             try { j = JSON.parse(songProc.out) } catch (e) {}
