@@ -180,8 +180,7 @@ PanelWindow {
             height: Math.max(0, y1 - y0)
             Behavior on x { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
             Behavior on y { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: !win.bezelActive; NumberAnimation { duration: Theme.animMs(85); easing.type: Easing.OutCubic } }
+            // width/height snap: animating them rebuilds the AdaptiveContainer outline every frame
 
             // Perimeter frame: hairline / double-bevel / stepped for focused, hairline for unfocused
             AdaptiveContainer {

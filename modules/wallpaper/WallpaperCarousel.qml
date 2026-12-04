@@ -174,7 +174,8 @@ Item {
         height: width * 640 / 760
         x: root.width / 2 - width * 0.514
         y: root.ringY - height * 0.238 + (1 - root.entrance) * height * 0.52
-        visible: root.count > 0 && status === Image.Ready
+        // texture-only source: the MultiEffect below is the one rendered copy
+        visible: false
         opacity: root.entrance * 0.96
         z: 3
     }
@@ -183,7 +184,7 @@ Item {
         source: hand
         x: hand.x; y: hand.y
         width: hand.width; height: hand.height
-        visible: hand.visible
+        visible: root.count > 0 && hand.status === Image.Ready
         opacity: hand.opacity
         z: 4
         colorizationColor: Theme.prismPrimary

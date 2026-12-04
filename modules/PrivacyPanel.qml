@@ -21,6 +21,7 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     property var st: null
+    property string readError: ""
     property int currentIndex: 0
     property string busy: ""                       // row id while its command runs
 
@@ -68,7 +69,13 @@ Scope {
     Process {
         id: stater
         command: ["python3", root.backend, "state"]
-        stdout: StdioCollector { onStreamFinished: { try { root.st = JSON.parse(text) } catch (e) {} } }
+        onExited: code => { if (code !== 0) root.readError = qsTr("Sensor backend unavailable") }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.st = JSON.parse(text); root.readError = "" }
+                catch (e) { root.readError = qsTr("Sensor backend returned invalid data") }
+            }
+        }
     }
     Process {
         id: runner
@@ -134,7 +141,11 @@ Scope {
                     width: parent.width
                     spacing: 4
 
-                    Label { visible: root.st === null; text: "READING SENSORS…"; color: Theme.muted }
+                    Label {
+                        visible: root.st === null
+                        text: root.readError ? "[!] " + root.readError : "READING SENSORS…"
+                        color: root.readError ? Theme.warning : Theme.muted
+                    }
 
                     Repeater {
                         model: root.st === null ? [] : root.rows

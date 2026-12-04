@@ -12,7 +12,7 @@ Item {
     property color ink: status === "needs" ? Theme.signal : status === "fault" ? Theme.warning
                       : status === "working" ? Theme.nominal : Theme.muted
     readonly property bool square: status === "needs" || status === "fault"
-    readonly property bool live: visible && !Theme.reducedMotion
+    readonly property bool live: visible && !!Window.window && Window.window.visible && !Theme.reducedMotion
 
     implicitWidth: size; implicitHeight: size
     width: size; height: size

@@ -113,6 +113,9 @@ PanelWindow {
                 model: win.windows
                 currentIndex: win.selectedIndex
                 boundsBehavior: Flickable.StopAtBounds
+                // keep keyboard selection on screen: there is no highlight component to scroll it
+                onCurrentIndexChanged: if (currentIndex >= 0 && currentIndex < count) positionViewAtIndex(currentIndex, ListView.Contain)
+                onCountChanged: if (selectedIndex >= 0 && selectedIndex < count) positionViewAtIndex(selectedIndex, ListView.Contain)
 
                 delegate: Rectangle {
                     id: row
