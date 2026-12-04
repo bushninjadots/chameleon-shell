@@ -13,7 +13,9 @@ Item {
     signal laneHovered(string spaceID)
 
     readonly property int windowSec: zoom === "24H" ? 86400 : zoom === "6H" ? 21600 : 3600
-    readonly property var td: (HerdrService.traceData ? HerdrService.traceData(windowSec, HerdrService.historyRevision) : null)
+    // build the trace only while the TRACE tab is actually shown; a hidden StackLayout child would
+    // otherwise rebuild the whole dataset on every Herdr tick
+    readonly property var td: (trace.visible && HerdrService.traceData ? HerdrService.traceData(windowSec, HerdrService.historyRevision) : null)
                                 || ({ you: [], lanes: [], ticks: [], hidden: 0, waitedTotal: 0, waitingAgents: 0, recordingSinceText: "" })
     readonly property var lanes: td.lanes || []
     readonly property real labelW: 165
