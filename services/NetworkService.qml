@@ -187,9 +187,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = NP.nmStatus(text)
+                if (!r.parsed) return            // unreadable status: keep the previous state intact
                 root.connected = r.connected
                 root.state = r.state
-                if (!r.parsed) return            // unreadable status: keep wifiOn / ssid as they were
                 root.wifiOn = r.wifiOn
                 if (!r.connected) root.ssid = ""
             }

@@ -71,15 +71,15 @@ function nmStatus(text) {
 function ssid(text) {
     const sections = String(text || "").split(/^---$/m)
     const wifiSsid = (sections[0] || "").trim()
-    if (wifiSsid.length > 0) return wifiSsid
+    if (wifiSsid.length > 0) return splitEscaped(wifiSsid)[0]
     const activeLines = (sections[1] || "").trim().split("\n")
     let fallback = ""
     for (let i = 0; i < activeLines.length; i++) {
         const l = activeLines[i]
-        const idx = l.indexOf(":")
-        if (idx < 0) continue
-        const type = l.slice(0, idx).trim()
-        const name = l.slice(idx + 1).trim()
+        const cols = splitEscaped(l)
+        if (cols.length < 2) continue
+        const type = cols[0].trim()
+        const name = cols[1].trim()
         if (type === "loopback" || type === "bridge" || type === "tun") continue
         if (type === "802-11-wireless") return name
         if (!fallback && name) fallback = name

@@ -70,7 +70,33 @@ function checkValue(file, path, value) {
     var parts = path.split(".")
     return _walk(file, parts[parts.length - 1], value, path, 0)
 }
+function layoutContainerError(file, where, value) {
+    if (file !== "layout" || value === undefined || value === null) return ""
+    var parts = where.split(".")
+    var expected = ""
+    if (where === "bars" || (parts.length === 2 && parts[0] === "bars") ||
+            (parts.length === 3 && parts[0] === "bars" && ["reveal", "notchMotion"].indexOf(parts[2]) >= 0) ||
+            (parts.length === 4 && parts[0] === "bars" && parts[2] === "notches" && /^\d+$/.test(parts[3]))) {
+        expected = "object"
+    } else if (parts.length === 3 && parts[0] === "bars" && ["left", "center", "right", "top", "bottom", "notches"].indexOf(parts[2]) >= 0) {
+        expected = "list"
+    } else if ((parts.length === 5 && parts[0] === "bars" && parts[2] === "notches" && /^\d+$/.test(parts[3]) && parts[4] === "modules") ||
+            (parts.length === 4 && parts[0] === "bars" && parts[2] === "notchMotion" && ["modules", "peekOnEvents"].indexOf(parts[3]) >= 0) ||
+            (parts.length === 4 && parts[0] === "bars" && parts[2] === "reveal" && parts[3] === "peekOnEvents")) {
+        expected = "list"
+    } else if (where === "corners" || where === "profile" ||
+            where === "deskWidgets" || where === "reactor" || where === "penBar") {
+        expected = "object"
+    } else if (parts.length === 2 && parts[0] === "corners") {
+        expected = "list"
+    }
+    if (!expected) return ""
+    var valid = expected === "list" ? Array.isArray(value) : typeof value === "object" && !Array.isArray(value)
+    return valid ? "" : "ERR: " + where + " must be an " + expected
+}
 function _walk(file, key, value, where, depth) {
+    var shapeErr = layoutContainerError(file, where, value)
+    if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)
     if (err || value === null || typeof value !== "object" || depth > 8) return err
     for (var k in value) {
