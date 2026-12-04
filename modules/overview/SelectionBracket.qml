@@ -14,8 +14,9 @@ Item {
     function place(a, b, snap) {
         if (snap) { sa.snap(a); sb.snap(b); return }
         const fwd = a > sa.target
-        ;(fwd ? sa : sb).k = 1.5
-        ;(fwd ? sb : sa).k = 0.6
+        // stiffen the leading edge (right on a forward move, left on a backward move)
+        ;(fwd ? sb : sa).k = 1.5
+        ;(fwd ? sa : sb).k = 0.6
         sa.set(a); sb.set(b)
     }
 

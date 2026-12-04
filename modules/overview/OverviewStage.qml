@@ -27,12 +27,14 @@ Item {
         stage.backWs = stage.frontWs
         stage.frontWs = ws
         stage.dir = d
+        const mid = swapAnim.running && stage.swap > 0.001
         swapAnim.stop()
         if (d === 0 || Theme.animMs(300) === 0) { stage.swap = 1; return }
-        stage.swap = 0
+        // reversing mid-swap continues from the current blend instead of flashing the old mini back
+        if (!mid) stage.swap = 0
         swapAnim.restart()
     }
-    NumberAnimation { id: swapAnim; target: stage; property: "swap"; from: 0; to: 1; duration: Theme.animMs(300); easing.type: Easing.OutCubic }
+    NumberAnimation { id: swapAnim; target: stage; property: "swap"; to: 1; duration: Theme.animMs(300); easing.type: Easing.OutCubic }
 
     height: head.height + canvasBox.height + 14
     opacity: stage.reveal
