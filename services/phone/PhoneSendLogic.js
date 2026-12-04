@@ -15,7 +15,7 @@ function itemPayload(item) {
 }
 
 function buildCommand(cliPath, target, payload) {
-    const command = ["/usr/bin/timeout", "45", cliPath, "send", "--to", target]
+    const command = ["/usr/bin/timeout", "45", cliPath, "send", "--to", target, "--timeout", "45"]
     if (payload.kind === "files") return command.concat(payload.paths || [])
     return command.concat(["--stdin"])
 }

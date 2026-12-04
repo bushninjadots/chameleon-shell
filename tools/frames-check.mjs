@@ -19,7 +19,7 @@ const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + na
 
 // what each preset asks for (its own look): quiet presets get a hairline and nothing on unfocused windows
 const intent = {
-    "brutalist": ["hairline", "none"],
+    "brutalist": ["hairline", "none"], "classic-island": ["hairline", "none"],
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
     "whisper-minimal": ["hairline", "none"], "cyber-cockpit": ["hairline", "hairline"], "monochrome-wireframe": ["hairline", "hairline"],
     "hud-max": ["hairline", "hairline"], "tactical-cockpit": ["double-bevel", "hairline"],
@@ -27,7 +27,7 @@ const intent = {
     "shard": ["hairline", "none"], "monolith": ["hairline", "none"], "soft-drift": ["hairline", "none"], "signal-brutal": ["stepped", "none"],
     "neon-noir": ["glow", "none"], "overcast-relay": ["hairline", "none"], "faultline": ["hairline", "none"], "daybreak-desk": ["hairline", "none"]
 }
-const quiet = new Set(["brutalist", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
+const quiet = new Set(["classic-island", "brutalist", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
     const name = f.replace(/\.json$/, ""), p = JSON.parse(readFileSync(root + "presets/" + f, "utf8"))
     const g = H.merge(defaults, p.geometry || {}), m = W.modes(g)

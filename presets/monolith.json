@@ -32,10 +32,7 @@
         "shape": "full",
         "attach": "flush",
         "height": 32,
-        "center": [
-          "bento",
-          "clock"
-        ],
+        "center": [],
         "left": [],
         "right": []
       },

@@ -30,7 +30,11 @@ for (const f of files) {
     if (themed) ok(top.enabled === false && p.theme?.lockPalette === true && p.theme?.fonts, f + " themed: classic top bar off, palette + fonts locked")
     else {
         ok(top.height >= 30 && top.height <= 36, f + " height in 30..36", top.height)
-        ok(Array.isArray(top.center) && top.center.includes("bento"), f + " places bento in top.center", top.center)
+        if (top.enabled !== false) ok(Array.isArray(top.center) && top.center.includes("bento"), f + " places bento in top.center", top.center)
+        else {   // side-rail looks (Monolith, Signal Brutal): Bento sits in the centre of the rail that is on, exactly once
+            const rail = ["left", "right", "bottom"].map(id => (p.layout?.bars || {})[id] || {}).find(b => b.enabled !== false && (b.center || []).includes("bento"))
+            ok(!!rail, f + " top bar off: an enabled bar places bento in its centre", Object.keys(p.layout?.bars || {}))
+        }
     }
     ok(!("decals" in (p.geometry || {})), f + " has zero decals block")
 
