@@ -23,7 +23,7 @@ Module {
 
     function openDeck() { Ui.openDeck("COMMANDS", "yay") }
 
-    UsersDemand { service: UpdatesService; active: root.visible }
+    UsersDemand { service: UpdatesService; active: root.effectiveVisible }
 
     BarWell {
         id: well

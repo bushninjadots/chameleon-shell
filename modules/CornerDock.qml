@@ -230,9 +230,16 @@ Scope {
             objectName: "cornerStyleBtn"
             z: 5
             readonly property bool selCorner: Ui.selectedCorner !== null && Ui.selectedCorner.cornerId === pod.cornerId
+            function activate() {
+                Ui.selected = null; Ui.selectedNotch = null
+                Ui.selectedCorner = cornerStyleBtn.selCorner ? null : {
+                    cornerId: pod.cornerId, screen: scope.screen,
+                    x: pod.screenOriginX, y: pod.screenOriginY, w: pod.width, h: pod.height
+                }
+            }
             Accessible.role: Accessible.Button
             Accessible.name: "Configure corner " + pod.cornerId.toUpperCase()
-            Accessible.onPressAction: cBtnMa.clicked(null)
+            Accessible.onPressAction: cornerStyleBtn.activate()
             visible: Ui.editMode && pod.keys.length > 0
             x: pod.isRight ? 3 : Math.max(2, pod.width - width - 3)
             y: pod.isBottom ? 3 : Math.max(2, pod.height - height - 3)
@@ -247,13 +254,7 @@ Scope {
             MouseArea {
                 id: cBtnMa
                 anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    Ui.selected = null; Ui.selectedNotch = null
-                    Ui.selectedCorner = cornerStyleBtn.selCorner ? null : {
-                        cornerId: pod.cornerId, screen: scope.screen,
-                        x: pod.screenOriginX, y: pod.screenOriginY, w: pod.width, h: pod.height
-                    }
-                }
+                onClicked: cornerStyleBtn.activate()
             }
         }
 

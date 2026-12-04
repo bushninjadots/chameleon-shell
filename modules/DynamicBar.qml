@@ -468,16 +468,6 @@ PanelWindow {
         }
         return false
     }
-    function sectionAt(sceneX) {
-        let best = "right", bestD = 1e9
-        for (const n of ["left", "center", "right"]) {
-            const it = sectionItem(n)
-            const p = it.mapToItem(null, 0, 0)
-            const d = sceneX < p.x ? p.x - sceneX : sceneX > p.x + it.width ? sceneX - p.x - it.width : 0
-            if (d < bestD) { bestD = d; best = n }
-        }
-        return best
-    }
     property string dragKey: ""
     property real dragX: 0
     property real dragY: 0

@@ -26,7 +26,7 @@ Module {
     IslandPopupHost { id: popupHost; module: root; pageKey: "net"; popup: Qt.resolvedUrl("../island/NetPopup.qml") }
     function mbs(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : (b / 1024).toFixed(0) + "K" }
 
-    NetDemand { rates: root.full }
+    NetDemand { rates: root.full && root.effectiveVisible }
     BarWell {
         id: well
         mod: root

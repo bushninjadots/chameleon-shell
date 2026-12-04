@@ -119,7 +119,7 @@ Item {
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             Accessible.role: Accessible.Button
             Accessible.name: "Edit module " + slot.key + " on " + slot.barWin.barId + " bar"
-            Accessible.onPressAction: if (slot.barWin) Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId, x: 0, w: slot.width, y: slot.height, h: slot.height, screen: slot.barWin.screen }
+            Accessible.onPressAction: if (slot.barWin) selectSlot()
             property bool moved: false
             property real sx: 0
             property real sy: 0
@@ -128,6 +128,16 @@ Item {
                 const ox = slot.barWin && slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
                 const oy = slot.barWin && slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0
                 return { x: ox + p.x, y: oy + p.y }
+            }
+            // one screen-space selection path for pointer and assistive activation
+            function selectSlot() {
+                if (!slot.barWin) return
+                const p = slot.mapToItem(null, 0, 0)
+                const ox = slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
+                const oy = slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0
+                Ui.selectedNotch = null
+                Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId,
+                                                         x: ox + p.x, w: slot.width, y: oy + p.y + slot.height, h: slot.height, screen: slot.barWin.screen }
             }
             onPressed: e => { moved = false; sx = e.x; sy = e.y }
             onPositionChanged: e => {
@@ -159,14 +169,7 @@ Item {
                     if (slot.barWin.dragKey !== undefined) slot.barWin.dragKey = ""
                     Ui.updateDrag(pt.x, pt.y)
                     Ui.finishDrag()
-                } else {
-                    const p = slot.mapToItem(null, 0, 0)
-                    const ox = slot.barWin && slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
-                    const oy = slot.barWin && slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0
-                    Ui.selectedNotch = null
-                    Ui.selected = slot.isSelected ? null : { key: slot.key, section: slot.section, moduleKey: slot.moduleKey, barId: slot.barWin.barId,
-                                                             x: ox + p.x, w: slot.width, y: oy + p.y + slot.height, h: slot.height, screen: slot.barWin.screen }
-                }
+                } else selectSlot()
             }
             onCanceled: {
                 if (moved) {

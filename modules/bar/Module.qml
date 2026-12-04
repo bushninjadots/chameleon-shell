@@ -19,6 +19,8 @@ Item {
     readonly property real barCh: Number(ShellState.resolve(barId, moduleKey, "chamferSize")) || 0
     readonly property real wellRadius: barCh > 0 ? 0 : barCr >= 99 ? 12 : Math.min(Math.round(barCr * 0.6), 6)
     readonly property bool compactPressure: bar ? Boolean(bar.compactPressure) : false
+    // true only while the module can actually be seen: its slot, its parent chain and the bar window
+    readonly property bool effectiveVisible: visible && (!parent || parent.visible) && (!Window.window || Window.window.visible)
     property bool verticalOverride: false
     readonly property bool vertical: verticalOverride || (bar ? Boolean(bar.vertical) : false)
     implicitHeight: 20

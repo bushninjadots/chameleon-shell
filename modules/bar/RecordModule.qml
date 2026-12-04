@@ -23,7 +23,7 @@ Module {
 
     function toggle(mode) { CaptureService.recordToggle(mode) }
 
-    UsersDemand { service: CaptureService; active: root.visible }
+    UsersDemand { service: CaptureService; active: root.effectiveVisible }
 
     BarWell {
         id: well
