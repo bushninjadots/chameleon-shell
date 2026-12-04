@@ -343,4 +343,12 @@ PanelWindow {
             }
         }
     }
+
+    // The field's `text: query` binding is broken by the first keystroke; mirror resets back in.
+    Connections {
+        target: win.launcher
+        function onQueryChanged() {
+            if (searchInput.text !== win.launcher.query) searchInput.text = win.launcher.query
+        }
+    }
 }
