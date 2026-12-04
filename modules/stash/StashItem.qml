@@ -25,7 +25,7 @@ RowLayout {
         RowLayout {
             anchors.fill: parent
             Image {
-                visible: root.modelData.mime.startsWith("image/")
+                visible: root.modelData.kind === "file" && root.modelData.mime.startsWith("image/")
                 source: visible ? root.modelData.value : ""
                 sourceSize.width: 30
                 sourceSize.height: 30
@@ -67,7 +67,7 @@ RowLayout {
         onTapped: (point, button) => {
             menu.x = point.position.x
             menu.y = point.position.y
-            menu.popup()
+            menu.open()
         }
     }
 
@@ -76,9 +76,19 @@ RowLayout {
         font.family: Theme.font
         font.pixelSize: Theme.sizeSm
         palette.window: Theme.surface
+        palette.windowText: Theme.text
         palette.text: Theme.text
         palette.highlight: Theme.elevated
         palette.highlightedText: Theme.text
+        palette.light: Theme.elevated
+        palette.mid: Theme.hairline
+        palette.dark: Theme.base
+        background: Rectangle {
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.hairline
+            radius: 3
+        }
         Controls.MenuItem {
             text: qsTr("SEND TO PHONE")
             onTriggered: PhoneSendService.sendItem(root.modelData)

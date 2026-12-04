@@ -22,6 +22,7 @@ Item {
         done.restart()
     }
     Timer { id: done; onTriggered: root._cells = [] }
+    Connections { target: Theme; function onReducedMotionChanged() { if (Theme.reducedMotion) { done.stop(); root._cells = [] } } }
 
     Repeater {
         model: root._cells

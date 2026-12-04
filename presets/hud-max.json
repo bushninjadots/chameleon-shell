@@ -28,12 +28,12 @@
       }
     },
     "windowFocus": {
-      "mode": "clamps",
+      "mode": "hairline",
       "padding": 6
     },
     "frame": {
-      "activeFrameMode": "brackets",
-      "unfocusedFrameMode": "ticks",
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "hairline",
       "linkFrameGeometry": true,
       "showFrameTab": true,
       "frameTabStyle": "clipped"

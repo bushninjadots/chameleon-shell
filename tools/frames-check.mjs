@@ -21,8 +21,11 @@ const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + na
 const intent = {
     "brutalist": ["hairline", "none"],
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
-    "whisper-minimal": ["hairline", "none"], "cyber-cockpit": ["brackets", "ticks"], "monochrome-wireframe": ["brackets", "ticks"],
-    "hud-max": ["brackets", "ticks"], "tactical-cockpit": ["double-bevel", "ticks"]
+    "whisper-minimal": ["hairline", "none"], "cyber-cockpit": ["hairline", "hairline"], "monochrome-wireframe": ["hairline", "hairline"],
+    "hud-max": ["hairline", "hairline"], "tactical-cockpit": ["double-bevel", "hairline"],
+    // ported from the pen.dev sandbox (their own presets/*.json frame block)
+    "shard": ["hairline", "none"], "monolith": ["hairline", "none"], "soft-drift": ["hairline", "none"], "signal-brutal": ["stepped", "none"],
+    "neon-noir": ["glow", "none"], "overcast-relay": ["hairline", "none"], "faultline": ["hairline", "none"], "daybreak-desk": ["hairline", "none"]
 }
 const quiet = new Set(["brutalist", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
@@ -67,9 +70,9 @@ ok("focus change does not hide frames", W.settleMs("activewindowv2", { enabled: 
 ok("animations off: never hide", W.settleMs("workspacev2", { enabled: false, speed: 1 }) === 0)
 // two-tone hairline (inspiration #2, V-07, WF-19): a dark keyline 1px past each side of thin light borders,
 // so they hold on cream wallpapers as well as dark ones; not on coloured or decorative borders
-ok("hairline gets a keyline 1px past each side", G.keyline("hairline", 1, false).width === 3 && G.keyline("hairline", 1, false).alpha > 0.3, G.keyline("hairline", 1, false))
-ok("double-bevel outer line gets one too", G.keyline("double-bevel", 1.5, false).width === 3.5)
-ok("accent/glow/brackets/none: no keyline", ["accent", "glow", "brackets", "none", "stepped", "dashed"].every(m => G.keyline(m, 1, false).width === 0))
+ok("hairline gets a keyline half a pixel past each side", G.keyline("hairline", 1, false).width === 2 && G.keyline("hairline", 1, false).alpha > 0.3, G.keyline("hairline", 1, false))
+ok("double-bevel outer line gets one too, at the border size (no 1.5px floor)", G.keyline("double-bevel", 1, false).width === 2)
+ok("accent/glow/legacy brackets/none: no keyline", ["accent", "glow", "brackets", "none", "stepped", "dashed"].every(m => G.keyline(m, 1, false).width === 0))
 ok("zero-width border: no keyline", G.keyline("hairline", 0, false).width === 0)
 ok("selected (signal) line: no keyline", G.keyline("hairline", 1, true).width === 0)
 // WF-06 / WF-17: holes the frame layer is masked with (screen-local rects), so frames never draw over a floating
@@ -86,7 +89,7 @@ ok("scrolled past the right edge: a strip opens that side", cut.length === 1 && 
 ok("scrolled past the left edge too", W.frameHoles([{ addr: "l", x: -300, y: 100, w: 800, h: 600, floating: false }], 6, 1920, 1080).some(h => h.x === 0), W.frameHoles([{ addr: "l", x: -300, y: 100, w: 800, h: 600, floating: false }], 6, 1920, 1080))
 // FR-12: popups (HudFrame: launcher, notifications, toasts) speak the preset's border language like Bento / SYS.CFG do
 ok("double-bevel preset: panels bevel too", G.panelBorder("double-bevel") === "double-bevel")
-ok("brackets preset: hairline chassis (HudFrame adds the brackets)", G.panelBorder("brackets") === "hairline")
+ok("legacy brackets border: plain hairline chassis", G.panelBorder("brackets") === "hairline")
 ok("dashed / glow / accent pass through", ["dashed", "glow", "accent"].every(b => G.panelBorder(b) === b))
 ok("stepped never dents a panel", G.panelBorder("stepped") === "hairline")
 ok("none / unknown -> hairline", G.panelBorder("none") === "hairline" && G.panelBorder(undefined) === "hairline")
@@ -94,8 +97,8 @@ ok("none / unknown -> hairline", G.panelBorder("none") === "hairline" && G.panel
 const d = W.modes(defaults)
 ok("defaults: hairline, no unfocused, no tag, no coords", d.active === "hairline" && !d.showUnfocused && !d.showTab && !d.showCoords, d)
 ok("unfocused frames follow the frame block only", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "none" } })).showUnfocused === false)
-ok("unfocused ticks when asked", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "ticks" } })).showUnfocused === true)
-ok("legacy clamps still maps to brackets when no frame mode is set", W.modes({ windowFocus: { mode: "clamps" }, frame: {} }).active === "brackets")
+ok("legacy unfocused ticks draw a hairline", W.modes(H.merge(defaults, { frame: { unfocusedFrameMode: "ticks" } })).unfocused === "hairline")
+ok("legacy clamps / brackets fall back to a hairline frame", W.modes({ windowFocus: { mode: "clamps" }, frame: {} }).active === "hairline" && W.modes({ frame: { activeFrameMode: "brackets" } }).active === "hairline")
 // fullscreen vs maximized (Hyprland 0.57 clients[].fullscreen: 1 maximized, 2 fullscreen)
 const cl = fs => [{ workspace: { id: 1 }, fullscreen: fs }, { workspace: { id: 1 }, fullscreen: 0 }]
 ok("maximized keeps frames", W.hidesFrames(cl(1), 1) === false)
@@ -178,8 +181,9 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     const th = src("services/Theme.qml")
     ok("decor token exists", /readonly property color decor:/.test(th))
     ok("decor is a named colour", /name === "decor"\) return decor/.test(th))
-    ok("accent/glow borders and brackets default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/AdaptiveContainer.qml")))
-    ok("panel brackets and header tab default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/HudFrame.qml")))
+    ok("accent/glow borders default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/AdaptiveContainer.qml")))
+    ok("panel header tab defaults to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/HudFrame.qml")))
+    ok("corner brackets are gone", !/CornerBrackets/.test(src("components/HudFrame.qml") + src("components/AdaptiveContainer.qml") + src("modules/WindowFocusOverlay.qml")))
     ok("bezel corner caps are not signal", !/Theme\.signal/.test(src("modules/ScreenBezelLayer.qml")))
     ok("dock divider stripes are not signal", !/variant: "signal"; intensity/.test(src("modules/DynamicBar.qml")))
     let tiGone = true
@@ -272,7 +276,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
 
 // no coordinate readouts (W×H / XP / Y numbers) on window frames, panels or the ruler
 {
-    ok("no XP / Y readouts left", !/"XP "|XP -19/.test(src("modules/WindowFocusOverlay.qml") + src("modules/bar/BarRulerOverlay.qml") + src("components/HudFrame.qml") + src("components/CornerBrackets.qml")))
+    ok("no XP / Y readouts left", !/"XP "|XP -19/.test(src("modules/WindowFocusOverlay.qml") + src("modules/bar/BarRulerOverlay.qml") + src("components/HudFrame.qml")))
     ok("no Coordinates setting", !/showFrameCoords/.test(src("modules/customizer/FramesTab.qml") + src("services/state/GeometryState.qml") + src("modules/WindowFocusRules.js") + src("components/HudFrame.qml")))
     const presets = ["brutalist", "cyber-cockpit", "glass-pills", "hud-max", "minimal-islands", "monochrome-wireframe", "rounded-islands", "tactical-cockpit", "whisper-minimal"]
     ok("presets carry no coordinates switch", presets.every(p => !/showFrameCoords/.test(src("presets/" + p + ".json"))))

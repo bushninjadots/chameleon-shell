@@ -11,6 +11,7 @@ QtObject {
         motion: "m3",                  // motionPresets key in Theme.qml
         reducedMotion: false,
         hsl: { hue: 0, saturation: 0, contrast: 0 },
+        fonts: { ui: "JetBrains Mono", display: "JetBrains Mono", mono: "JetBrains Mono" },   // theme presets (Neon Noir, Overcast Relay) may swap families
         tokens: {
             chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E",
             strokeHairline: "#38E5E5E5", textPrimary: "#F2F2F0", textMuted: "#7A7E85",

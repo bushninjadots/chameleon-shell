@@ -99,13 +99,12 @@ Scope {
                 border.color: Theme.signal
             }
 
-            // Region border + clamps
+            // Region border
             Item {
                 x: win.selX; y: win.selY
                 width: win.selW; height: win.selH
                 visible: (win.dragging || win.chosen) && win.selW >= 4 && win.selH >= 4
                 Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: Theme.signal }
-                CornerBrackets { anchors.fill: parent; bracketSize: 14; chamfer: 0; strokeWidth: 1.5; color: Theme.signal }
                 Text {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom

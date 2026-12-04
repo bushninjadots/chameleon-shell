@@ -62,9 +62,9 @@ Module {
     readonly property real budget: {
         const override = Number((ov.maxWidth !== undefined ? ov.maxWidth : 0)) || 0
         if (override > 0) return Math.max(120, override)
-        const w = exp.bar && Number(exp.bar.width) > 0 ? Number(exp.bar.width) : 1920
+        const span = exp.bar && Number(exp.vertical ? exp.bar.height : exp.bar.width) > 0 ? Number(exp.vertical ? exp.bar.height : exp.bar.width) : 1920
         const frac = isShelf ? 0.9 : direction === "both" ? 0.34 : 0.44
-        return Math.max(140, Math.min(520, w * frac))
+        return Math.max(140, Math.min(520, span * frac))
     }
 
     function togglePin() {
@@ -125,7 +125,8 @@ Module {
         }
     }
     onIsOpenChanged: {
-        if (isOpen) { closing = false; reveal = 1 }
+        if (isOpen) { closeLayout.stop(); closing = false; reveal = 1 }
+        else if (Theme.reducedMotion) { closeLayout.stop(); closing = false; reveal = 0 }
         else { closing = true; reveal = 0; closeLayout.restart() }
         if (exp.bar && typeof exp.bar.notifyExpander === "function")
             exp.bar.notifyExpander(exp.moduleKey, isOpen)
@@ -137,7 +138,7 @@ Module {
         function onEditModeChanged() {
             if (!Ui.editMode) return
             exp.pinned = false; exp.hoverOpen = false; exp.eventPeek = false
-            exp.openTimer.stop(); exp.closeTimer.stop()
+            exp.openTimer.stop(); exp.closeTimer.stop(); exp.peekTimer.stop()
         }
     }
     Component.onDestruction: {
@@ -174,44 +175,42 @@ Module {
         function onValuesChanged() { exp.triggerEventPeek("music") }
     }
 
+    readonly property bool useChevron: glyphMode === "chevrons" && (isShelf || direction !== "both")
+    function glyphRot() {
+        if (isShelf) return isOpen ? (isBottom ? 0 : 180) : (isBottom ? 180 : 0)
+        if (vertical) return direction === "left" ? (isOpen ? 0 : 180) : (isOpen ? 180 : 0)
+        return direction === "left" ? (isOpen ? -90 : 90) : (isOpen ? 90 : -90)
+    }
     function glyphText() {
-        const open = exp.isOpen
-        if (glyphMode === "plus") return open ? "−" : "+"
-        if (glyphMode === "dots") return open ? "⋮" : "::"
-        if (glyphMode === "count") return open ? "›‹" : ("+" + childModules.length)
+        if (glyphMode === "plus") return isOpen ? "−" : "+"
+        if (glyphMode === "dots") return isOpen ? "⋮" : "::"
+        if (glyphMode === "count") return isOpen ? "›‹" : ("+" + childModules.length)
         if (glyphMode === "custom") return customLabel
-        // chevrons (direction-aware)
-        if (isShelf) return open ? (isBottom ? "▾" : "▴") : (isBottom ? "▴" : "▾")
-        if (direction === "left") return open ? "›" : "‹"
-        if (direction === "right") return open ? "‹" : "›"
-        return open ? "›‹" : "‹›"
+        return isOpen ? "›‹" : "‹›"
     }
 
     implicitWidth: mainRow.implicitWidth
-    implicitHeight: 20
+    implicitHeight: exp.vertical ? mainRow.implicitHeight : 20
 
-
-    Row {
+    Grid {
         id: mainRow
-        height: parent.height
+        columns: exp.vertical ? 1 : 3
         spacing: 0
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
 
-        // Left-expanding pocket
         ExpanderStrip {
             id: leftStrip
-            host: exp
-            keys: exp.leftChildren
-            slideFromRight: false
+            host: exp; keys: exp.leftChildren; slideFromRight: false
             maxW: exp.budget * (exp.direction === "both" ? 0.5 : 1)
             HoverHandler { id: leftHover }
         }
 
-        // Toggle chip
         Item {
             id: toggleChip
-            implicitWidth: chipRow.implicitWidth + 8
-            width: implicitWidth
-            height: 20
+            implicitWidth: exp.vertical ? 24 : chipRow.implicitWidth + 8
+            implicitHeight: exp.vertical ? chipRow.implicitHeight + 6 : 20
+            width: implicitWidth; height: implicitHeight
             activeFocusOnTab: !Ui.editMode && exp.childModules.length > 0
             Accessible.role: Accessible.Button
             Accessible.name: exp.isOpen ? "Collapse expander" : "Open expander"
@@ -223,91 +222,80 @@ Module {
 
             Rectangle {
                 anchors.fill: parent
-                color: exp.pinned
-                    ? Qt.rgba(exp.accentColor.r, exp.accentColor.g, exp.accentColor.b, 0.16)
-                    : (toggleHover.hovered || exp.isOpen ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.7) : "transparent")
+                color: exp.pinned ? Qt.rgba(exp.accentColor.r, exp.accentColor.g, exp.accentColor.b, 0.16)
+                     : (toggleHover.hovered || exp.isOpen ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.7) : "transparent")
                 border.width: (toggleChip.activeFocus || exp.pinned || toggleHover.hovered) ? 1 : 0
                 border.color: toggleChip.activeFocus ? Theme.text : exp.pinned ? exp.accentColor : Theme.hairline
             }
 
-            Row {
+            Grid {
                 id: chipRow
-                anchors.centerIn: parent
+                columns: exp.vertical ? 1 : 4
                 spacing: 4
-                Rectangle {
-                    visible: exp.pinned
-                    width: 4; height: 4; radius: 2
-                    color: exp.accentColor
-                    anchors.verticalCenter: parent.verticalCenter
+                horizontalItemAlignment: Grid.AlignHCenter
+                verticalItemAlignment: Grid.AlignVCenter
+                anchors.centerIn: parent
+                Rectangle { visible: exp.pinned; width: 4; height: 4; radius: 2; color: exp.accentColor }
+                LineIcon {
+                    visible: exp.useChevron; name: "chevron"; width: 10; height: 10
+                    color: exp.isOpen ? exp.accentColor : Theme.text
+                    rotation: exp.glyphRot()
+                    Behavior on rotation { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
                 }
-                BarLabel {
-                    text: exp.glyphText()
-                    baseColor: exp.isOpen ? exp.accentColor : Theme.text
-                    strong: exp.isOpen
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                BarLabel { visible: !exp.useChevron; text: exp.glyphText(); baseColor: exp.isOpen ? exp.accentColor : Theme.text; strong: exp.isOpen }
                 BarLabel {
                     visible: exp.showCount && !exp.isOpen && exp.glyphMode !== "count" && exp.childModules.length > 0
-                    text: "+" + exp.childModules.length
-                    baseColor: Theme.muted
-                    ignoreTextOverride: true
-                    font.pixelSize: Theme.sizeXs
-                    anchors.verticalCenter: parent.verticalCenter
+                    text: "+" + exp.childModules.length; baseColor: Theme.textSecondary; ignoreTextOverride: true; font.pixelSize: Theme.sizeXs
                 }
-                BarLabel {
-                    visible: exp.childModules.length === 0
-                    text: "0"
-                    baseColor: Theme.muted
-                    font.pixelSize: Theme.sizeXs
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                BarLabel { visible: exp.childModules.length === 0; text: "0"; baseColor: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
             }
 
             HoverHandler { id: toggleHover }
             MouseArea {
-                anchors.fill: parent
-                enabled: !Ui.editMode
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                cursorShape: Qt.PointingHandCursor
+                anchors.fill: parent; enabled: !Ui.editMode; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
                 onClicked: mouse => exp.togglePin()
             }
         }
 
-        // Right-expanding pocket
         ExpanderStrip {
             id: rightStrip
-            host: exp
-            keys: exp.rightChildren
-            slideFromRight: true
+            host: exp; keys: exp.rightChildren; slideFromRight: true
             maxW: exp.budget * (exp.direction === "both" ? 0.5 : 1)
             HoverHandler { id: rightHover }
         }
     }
 
-    // Detached Shelf Popup (for direction === "shelf")
     PopupWindow {
         id: shelfWin
         visible: exp.isShelf && exp.isOpen && !shelfFocus.waiting
         grabFocus: shelfFocus.keyboard
         onVisibleChanged: if (!visible && shelfFocus.keyboard && !shelfFocus.waiting) exp.closeFromKeyboard()
         anchor.item: toggleChip
-        anchor.edges: exp.isBottom ? Edges.Top : Edges.Bottom
-        anchor.gravity: exp.isBottom ? Edges.Top : Edges.Bottom
-        anchor.margins.top: exp.isBottom ? 0 : 6
-        anchor.margins.bottom: exp.isBottom ? 6 : 0
+        anchor.edges: exp.vertical ? (exp.bar && exp.bar.isRight ? Edges.Left : Edges.Right) : (exp.isBottom ? Edges.Top : Edges.Bottom)
+        anchor.gravity: anchor.edges
+        anchor.margins.top: exp.vertical || exp.isBottom ? 0 : 6
+        anchor.margins.bottom: exp.vertical ? 0 : (exp.isBottom ? 6 : 0)
+        anchor.margins.left: exp.vertical && !(exp.bar && exp.bar.isRight) ? 6 : 0
+        anchor.margins.right: exp.vertical && exp.bar && exp.bar.isRight ? 6 : 0
         implicitWidth: Math.max(64, shelfRow.implicitWidth + 20)
         implicitHeight: Math.max(30, shelfRow.implicitHeight + 12)
         color: "transparent"
+        HyprlandFocusGrab {
+            windows: exp.bar ? [shelfWin, exp.bar] : [shelfWin]
+            active: shelfWin.visible && !shelfFocus.keyboard
+            onCleared: { exp.pinned = false; exp.hoverOpen = false }
+        }
 
         AdaptiveContainer {
             focus: true
             Keys.onEscapePressed: exp.closeFromKeyboard()
-            anchors.fill: parent
-            chassisProfile: "panel"
-            barId: exp.barId
+            anchors.fill: parent; chassisProfile: "panel"; barId: exp.barId
+            useBezelFinish: Boolean(exp.bar && exp.bar.bezelMerged)
             moduleKey: exp.panelStyle === "detached" ? exp.moduleKey : ""
             edge: exp.isBottom ? "bottom" : "top"
-            panelOpacity: 0.96
+            prismRim: Boolean(exp.bar && exp.bar.prismRimOn); prismBevel: prismRim
+            glassRefract: Boolean(prismRim && fillMode === "glass")
+            refractScreen: exp.bar ? exp.bar.screen : null
 
             HoverHandler { onHoveredChanged: exp.shelfHovered = hovered }
 
@@ -320,8 +308,7 @@ Module {
                     Item {
                         id: sSlot
                         required property string modelData
-                        readonly property string src: exp.bar && typeof exp.bar.resolveModuleSource === "function"
-                            ? exp.bar.resolveModuleSource(modelData) : ""
+                        readonly property string src: exp.bar && typeof exp.bar.resolveModuleSource === "function" ? exp.bar.resolveModuleSource(modelData) : ""
                         implicitWidth: sLoader.item ? sLoader.item.implicitWidth : 0
                         implicitHeight: sLoader.item ? sLoader.item.implicitHeight : 20
                         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -332,12 +319,8 @@ Module {
                             anchors.verticalCenter: parent.verticalCenter
                             onLoaded: {
                                 if (!item) return
-                                item.barId = exp.barId
-                                item.moduleKey = exp.barId + ".exp." + sSlot.modelData
-                                item.density = Qt.binding(() => exp.density)
-                                item.bar = exp.bar
-                                item.accentName = Qt.binding(() => exp.accentName)
-                                item.textRole = Qt.binding(() => exp.textRole)
+                                item.barId = exp.barId; item.moduleKey = exp.barId + ".exp." + sSlot.modelData; item.bar = exp.bar
+                                item.density = Qt.binding(() => exp.density); item.accentName = Qt.binding(() => exp.accentName); item.textRole = Qt.binding(() => exp.textRole)
                             }
                         }
                     }

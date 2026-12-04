@@ -37,7 +37,7 @@ Item {
                    : b.shape === "frameless" ? "frameless" : "island"
         const edgeGap = ((b.isRuler || b.attach === "flush") ? 0 : b.inset) + (b.floatRimY || 0)
         const edge = b.isBottom ? b.height - (edgeGap + b.barH) : edgeGap + b.barH
-        let x1 = b.inset, x2 = b.width - b.inset, T = edge
+        let x1 = b.inset, x2 = b.width - b.inset, T = edge, hostItem = null
         if (kind === "ruler" || kind === "bezel" || (kind === "square" && b.attach === "flush")) { x1 = 0; x2 = b.width }
         if (kind === "bezel") T = b.isBottom ? b.height - Math.max(edgeGap + b.barH, ShellState.bezelRimBottom) : Math.max(edge, ShellState.bezelRimTop)
         if (kind === "notch") {
@@ -60,6 +60,7 @@ Item {
                 if (a.width >= mod.width + 8 && Math.abs(a.height - b.barH) <= 4) {
                     const q = a.mapToItem(b.contentItem, 0, 0)
                     x1 = q.x; x2 = q.x + a.width
+                    for (let c = a, j = 0; c && j < 6 && !hostItem; c = c.parent, j++) if (c.chassisProfile !== undefined) hostItem = c   // the island chassis (the popout seam cuts it; never read its cut here: a binding loop)
                     break
                 }
             }
@@ -73,7 +74,9 @@ Item {
                 if (!floats) { x1 -= 6; x2 += 6 }
             }
         }
-        return { kind: kind, x1: x1, x2: x2, T: T, mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
+        // Corner pods are not bars: the pod IS the island, so anchor to its inner edge instead of barH.
+        if (b.isCorner) T = b.isBottom ? 0 : b.height
+        return { kind: kind, x1: x1, x2: x2, T: T, item: hostItem, mid: p.x + mod.width / 2, bottom: b.isBottom, winW: b.width,
                  inset: b.inset,
                  radius: Number(ShellState.resolve(mod.barId, mod.moduleKey, "cornerRadius")) || 0,
                  chamfer: Number(ShellState.resolve(mod.barId, mod.moduleKey, "chamferSize")) || 0,

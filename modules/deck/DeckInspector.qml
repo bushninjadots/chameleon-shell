@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 
@@ -15,11 +16,11 @@ Item {
     readonly property var phs: it ? (it.placeholders || []) : []
     width: 340
     // the leaf hugs its content; CommandDeck caps it at the blade's height
-    readonly property real contentHeight: col.implicitHeight + 16 + 56
+    readonly property real contentHeight: col.implicitHeight + 16 + actions.implicitHeight + 22
     Component.onCompleted: if (!Theme.reducedMotion) unfold.start()
     ParallelAnimation {
         id: unfold
-        OpacityAnimator { target: leaf; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+        NumberAnimation { target: leaf; property: "opacity"; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
     }
 
     component Mono: Text {
@@ -33,11 +34,12 @@ Item {
     Flickable {
         id: scroller
         x: 18; y: 16; width: Math.max(0, parent.width - 36)
-        height: Math.max(0, parent.height - y - 44)
+        height: Math.max(0, actions.y - y - 10)
         contentWidth: width
         contentHeight: col.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
         Column {
             id: col
             width: scroller.width
@@ -78,9 +80,17 @@ Item {
                     Rectangle {
                         id: combo
                         required property string modelData
-                        width: comboT.implicitWidth + 12; height: 20
+                        width: Math.min(parent.width, comboT.implicitWidth + 12); height: Math.max(24, comboT.implicitHeight + 8)
                         color: "transparent"; border.width: 1; border.color: Theme.hairline
-                        Mono { id: comboT; anchors.centerIn: parent; text: combo.modelData; font.pixelSize: Theme.sizeMd }
+                        Mono {
+                            id: comboT
+                            anchors.centerIn: parent
+                            width: combo.width - 12
+                            wrapMode: Text.WrapAnywhere
+                            horizontalAlignment: Text.AlignHCenter
+                            text: combo.modelData
+                            font.pixelSize: Theme.sizeMd
+                        }
                     }
                 }
             }
@@ -115,11 +125,23 @@ Item {
                             color: part.ph ? Theme.nominal : Theme.text
                             visible: !part.active
                         }
+                        TapHandler {
+                            enabled: part.phIndex >= 0 && !part.active
+                            onTapped: leaf.deckWin.fillIndex = part.phIndex
+                        }
                         TextInput {
                             visible: part.active
                             x: 3; width: Math.max(0, parent.width - 6); clip: true; anchors.verticalCenter: parent.verticalCenter
                             focus: part.active
-                            onVisibleChanged: if (visible) forceActiveFocus()
+                            onVisibleChanged: if (visible) {
+                                forceActiveFocus()
+                                Qt.callLater(function() {
+                                    if (!part.active) return
+                                    const y = part.mapToItem(col, 0, 0).y
+                                    if (y < scroller.contentY || y + part.height > scroller.contentY + scroller.height)
+                                        scroller.contentY = Math.max(0, Math.min(y, scroller.contentHeight - scroller.height))
+                                })
+                            }
                             text: leaf.deckWin.values[part.ph] || ""
                             color: Theme.nominal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
                             onTextEdited: { const v = Object.assign({}, leaf.deckWin.values); v[part.ph] = text; leaf.deckWin.values = v }
@@ -150,10 +172,17 @@ Item {
                     Item {
                         id: tok
                         required property var modelData
-                        width: parent.width; height: 30
+                        width: parent.width
+                        height: tokenText.implicitHeight + detail.implicitHeight + 4
                         Rectangle { x: 4; width: 1; height: 14; color: Theme.signal }
-                        Mono { x: 14; text: tok.modelData[0] }
-                        Mono { x: 14; y: 15; text: tok.modelData[1]; color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs }
+                        Mono { id: tokenText; x: 14; width: parent.width - x; wrapMode: Text.WrapAnywhere; text: tok.modelData[0] }
+                        Mono {
+                            id: detail
+                            x: 14; y: tokenText.height + 2; width: parent.width - x
+                            text: tok.modelData[1]
+                            wrapMode: Text.WordWrap
+                            color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
+                        }
                     }
                 }
             }
@@ -177,15 +206,61 @@ Item {
     }
     onItChanged: scroller.contentY = 0
 
-    // hint rail: only the actions this row supports
-    Rectangle { x: 18; y: parent.height - 38; width: parent.width - 36; height: 1; color: Theme.hairline }
-    Rectangle { x: 18; y: parent.height - 42; width: 2; height: 8; color: Theme.signal }
-    Mono {
-        x: 26; y: parent.height - 28; width: parent.width - 44; elide: Text.ElideRight
-        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
-        text: !leaf.it ? "" : leaf.isKey ? "ALT+Y COPY · ALT+P PIN · ESC CLOSE"
-            : [leaf.it.installed ? "ENTER RUN" : "", leaf.it.installed && leaf.it.kind !== "ipc" && !leaf.it.tui ? "SHIFT+ENTER BG" : "",
-               "ALT+Y COPY", DeckService.isPinned(leaf.it.id) ? "ALT+P UNPIN" : "ALT+P PIN",
-               leaf.it.kind !== "ipc" ? "? HELP" : "", leaf.phs.length ? "RIGHT FILL" : ""].filter(s => s).join(" · ")
+    Rectangle { x: 18; y: actions.y - 6; width: actions.width; height: 1; color: Theme.hairline }
+    Flow {
+        id: actions
+        x: 18; y: parent.height - height - 10; width: Math.max(0, parent.width - 36)
+        spacing: 4
+
+        Repeater {
+            model: {
+                const item = leaf.it
+                if (!item) return []
+                const rows = []
+                if (!leaf.isKey && item.installed) {
+                    rows.push({ label: qsTr("Run"), shortcut: qsTr("Enter"), fn: () => leaf.deckWin.runCurrent(false) })
+                    if (item.kind !== "ipc" && !item.tui)
+                        rows.push({ label: qsTr("Background"), shortcut: qsTr("Shift+Enter"), fn: () => leaf.deckWin.runCurrent(true) })
+                }
+                if (leaf.phs.length)
+                    rows.push({ label: qsTr("Fill fields"), shortcut: qsTr("Right Arrow"), fn: () => { leaf.deckWin.endFill(); leaf.deckWin.startFill() } })
+                rows.push({ label: qsTr("Copy"), shortcut: qsTr("Alt+Y"), fn: () => DeckService.copy(item, leaf.deckWin.values) })
+                rows.push({ label: DeckService.isPinned(item.id) ? qsTr("Unpin") : qsTr("Pin"), shortcut: qsTr("Alt+P"), fn: () => leaf.deckWin.pinCurrent() })
+                if (!leaf.isKey && item.kind !== "ipc")
+                    rows.push({ label: qsTr("Help"), shortcut: qsTr("Alt+/"), fn: () => DeckService.loadHelp(item) })
+                return rows
+            }
+            delegate: Rectangle {
+                id: chip
+                required property var modelData
+                width: Math.min(actions.width, caption.implicitWidth + 12)
+                height: 24
+                color: action.containsMouse ? Theme.surface : "transparent"
+                border.width: 1
+                border.color: action.activeFocus ? Theme.signal : Theme.hairline
+
+                Mono {
+                    id: caption
+                    anchors.centerIn: parent
+                    width: Math.max(0, parent.width - 12)
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: chip.modelData.label + " · " + chip.modelData.shortcut
+                    font.pixelSize: Theme.sizeXs
+                }
+                PanelAction {
+                    id: action
+                    anchors.fill: parent
+                    label: chip.modelData.label
+                    hoverEnabled: true
+                    onActivated: {
+                        const invoke = chip.modelData.fn
+                        leaf.deckWin.endFill()
+                        invoke()
+                    }
+                    Keys.onEscapePressed: leaf.deckWin.endFill()
+                }
+            }
+        }
     }
 }

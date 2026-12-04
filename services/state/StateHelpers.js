@@ -28,7 +28,17 @@ function merge(base, over) {
 // Palette settings belong to the desktop, even when a preset supplies its own theme.
 function mergePresetTheme(defaults, preset, current) {
     const theme = merge(defaults, preset)
-    theme.source = current.source === "static" ? "static" : "matugen"
+    // Themed looks (Neon Noir, Overcast Relay) set lockPalette: their palette replaces Matugen until another preset
+    // is applied, which restores the source and tokens that were active before.
+    const was = current.lockPalette ? (current.restore || {}) : { source: current.source, tokens: current.tokens }
+    if (preset.lockPalette) {
+        theme.source = "static"
+        theme.restore = clone(was)
+    } else {
+        theme.source = was.source === "static" ? "static" : "matugen"
+        delete theme.lockPalette; delete theme.restore
+        if (!preset.tokens && current.lockPalette) theme.tokens = clone(was.tokens ?? defaults.tokens)
+    }
     theme.matugenPath = current.matugenPath ?? defaults.matugenPath
     theme.matugenScheme = current.matugenScheme ?? "auto"
     // Accessibility, colour fine-tuning and motion are desktop preferences, not preset looks.
@@ -36,7 +46,7 @@ function mergePresetTheme(defaults, preset, current) {
     theme.hsl = clone(current.hsl ?? defaults.hsl)
     theme.hudContrast = current.hudContrast ?? defaults.hudContrast
     theme.motion = current.motion ?? defaults.motion
-    if (!preset.tokens) theme.tokens = clone(current.tokens ?? defaults.tokens)
+    if (!preset.tokens && !current.lockPalette) theme.tokens = clone(current.tokens ?? defaults.tokens)
     return theme
 }
 
@@ -92,6 +102,46 @@ function stripRetiredLayoutKeys(layout) {
 }
 
 // Full layout migration used on load and preset apply.
+// Pinned apps is a user preference, not a preset trait: find its placement and carry it into a new layout.
+function findPinned(L) {
+    const bars = (L && L.bars) || {}
+    for (const bid of ["top", "bottom", "left", "right"]) {
+        const b = bars[bid]
+        if (!b) continue
+        for (const sec of ["left", "center", "right", "top", "bottom"]) {
+            const arr = b[sec]
+            if (Array.isArray(arr) && arr.indexOf("pinned") >= 0)
+                return { barId: bid, section: sec, index: arr.indexOf("pinned") }
+        }
+        for (let i = 0; i < (b.notches || []).length; i++)
+            if (((b.notches[i] || {}).modules || []).indexOf("pinned") >= 0) return { barId: bid, bay: i }
+    }
+    return null
+}
+function carryPinned(next, place, override) {
+    if (!place || !next || !next.bars) return next
+    const b = next.bars[place.barId]
+    if (!b) return next
+    if (place.section) {
+        const valid = (place.barId === "left" || place.barId === "right")
+            ? ["top", "center", "bottom"] : ["left", "center", "right"]
+        const sec = valid.indexOf(place.section) >= 0 ? place.section : valid[0]
+        const arr = (b[sec] || []).filter(k => k !== "pinned")
+        arr.splice(Math.min(place.index, arr.length), 0, "pinned")
+        b[sec] = arr
+        if (override) {
+            const mo = next.moduleOverrides || (next.moduleOverrides = {})
+            mo[place.barId + "." + sec + ".pinned"] = override
+        }
+        return next
+    }
+    const bays = b.notches || []
+    const idx = place.bay >= 0 && bays[place.bay] ? place.bay : 0
+    if (!bays[idx]) return next
+    bays[idx].modules = (bays[idx].modules || []).filter(k => k !== "pinned").concat(["pinned"])
+    return next
+}
+
 function normalizeLayout(layout) {
     const media = stripRetiredMedia(layout)
     const unused = normalizeUnused(layout)
@@ -124,4 +174,39 @@ function pruneEmpty(obj, parts) {
         if (!child || typeof child !== "object" || Array.isArray(child) || Object.keys(child).length > 0) break
         delete parent[parts[i]]
     }
+}
+
+// expander bay contents (ShellState.toggleExpanderModule): add or remove childKey in L's override for expanderMk; adding
+// it moves the module off the bar's sections, notch bays and notch-motion list unless moveFromBar is false. Mutates L.
+function toggleExpanderChild(L, bid, expanderMk, childKey, moveFromBar) {
+    var mo = L.moduleOverrides || (L.moduleOverrides = {}), ov = mo[expanderMk] || (mo[expanderMk] = {})
+    var cur = Array.isArray(ov.modules) ? ov.modules.slice() : []
+    var idx = cur.indexOf(childKey)
+    if (idx >= 0) cur.splice(idx, 1)
+    else {
+        cur.push(childKey)
+        if (moveFromBar && L.bars && L.bars[bid]) {
+            var b = L.bars[bid], drop = function (k) { return k !== childKey }
+            ;["left", "center", "right", "top", "bottom"].forEach(function (s) { if (Array.isArray(b[s])) b[s] = b[s].filter(drop) })
+            ;(b.notches || []).forEach(function (bay) { if (Array.isArray(bay.modules)) bay.modules = bay.modules.filter(drop) })
+            if (b.notchMotion && Array.isArray(b.notchMotion.modules)) b.notchMotion.modules = b.notchMotion.modules.filter(drop)
+        }
+    }
+    ov.modules = cur
+}
+
+// notch-motion contents (ShellState.toggleNotchModule): same rule for bars[bid].notchMotion.modules. false = no such bar.
+function toggleNotchChild(L, bid, childKey, moveFromBar) {
+    var b = (L.bars || {})[bid]
+    if (!b) return false
+    var nm = b.notchMotion || (b.notchMotion = {})
+    var cur = Array.isArray(nm.modules) ? nm.modules.slice() : []
+    var idx = cur.indexOf(childKey)
+    if (idx >= 0) cur.splice(idx, 1)
+    else {
+        cur.push(childKey)
+        if (moveFromBar) ["left", "center", "right"].forEach(function (s) { if (Array.isArray(b[s])) b[s] = b[s].filter(function (k) { return k !== childKey }) })
+    }
+    nm.modules = cur
+    return true
 }

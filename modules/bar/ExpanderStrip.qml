@@ -14,10 +14,12 @@ Item {
     required property real maxW
     required property var host
 
+    readonly property bool isVert: Boolean(host.vertical)
     readonly property bool isPill: host.panelStyle === "detached" && (Number(ShellState.resolve(host.barId, host.moduleKey, "cornerRadius")) >= 99 || (host.ov && host.ov.shapeOverride === "pill"))
     readonly property real padX: host.panelStyle === "detached" ? (isPill ? 10 : 8) : 2
     readonly property real innerBudget: Math.max(40, maxW - padX * 2)
     readonly property real naturalW: innerRow.implicitWidth + (innerRow.implicitWidth > 0 ? padX * 2 : 0)
+    readonly property real naturalH: innerRow.implicitHeight + (innerRow.implicitHeight > 0 ? 4 : 0)
     readonly property bool shown: keys.length > 0 && host.expanded
 
     property var widths: ({})
@@ -60,16 +62,16 @@ Item {
     }
     Component.onCompleted: refit()
 
-    visible: keys.length > 0 && (host.expanded || width > 0.5)
+    visible: keys.length > 0 && (host.expanded || (isVert ? height : width) > 0.5)
     clip: true
     implicitWidth: width
-    width: host.expanded ? Math.round(naturalW) : 0
-    implicitHeight: 20
-    height: 20
+    implicitHeight: height
+    width: host.expanded ? Math.round(isVert ? Math.max(24, naturalW) : naturalW) : 0
+    height: isVert ? (host.expanded ? Math.round(naturalH) : 0) : 20
     opacity: host.reveal
 
     AdaptiveContainer {
-        visible: host.panelStyle === "detached" && cs.width > 12
+        visible: host.panelStyle === "detached" && (cs.isVert ? cs.height : cs.width) > 12
         anchors.fill: parent
         chassisProfile: cs.isPill ? "inherit" : "island"
         barId: host.barId
@@ -79,14 +81,16 @@ Item {
         selected: host.pinned
     }
 
-    Row {
+    Grid {
         id: innerRow
-        height: parent.height
-        spacing: 12
-        x: (cs.slideFromRight
-            ? cs.padX
-            : Math.round(cs.width - implicitWidth - cs.padX))
-           + Math.round((1 - host.reveal) * (cs.slideFromRight ? 8 : -8))
+        columns: cs.isVert ? 1 : cs.shownKeys.length + 1
+        spacing: cs.isVert ? 8 : 12
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
+        x: cs.isVert ? Math.round((cs.width - implicitWidth) / 2)
+         : ((cs.slideFromRight ? cs.padX : Math.round(cs.width - implicitWidth - cs.padX)) + Math.round((1 - host.reveal) * (cs.slideFromRight ? 8 : -8)))
+        y: cs.isVert ? ((cs.slideFromRight ? 2 : Math.round(cs.height - implicitHeight - 2)) + Math.round((1 - host.reveal) * (cs.slideFromRight ? 8 : -8)))
+         : Math.round((cs.height - implicitHeight) / 2)
 
         Repeater {
             model: cs.shownKeys
@@ -97,13 +101,13 @@ Item {
                     ? host.bar.resolveModuleSource(modelData) : ""
                 implicitWidth: cLoader.item ? cLoader.item.implicitWidth : 0
                 implicitHeight: cLoader.item ? cLoader.item.implicitHeight : 20
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                onImplicitWidthChanged: if (implicitWidth > 0) cs.noteWidth(modelData, implicitWidth)
+                onImplicitWidthChanged: if (!cs.isVert && implicitWidth > 0) cs.noteWidth(modelData, implicitWidth)
+                onImplicitHeightChanged: if (cs.isVert && implicitHeight > 0) cs.noteWidth(modelData, implicitHeight)
                 Loader {
                     id: cLoader
                     active: cs.shown && cSlot.src !== ""
                     source: active ? Qt.resolvedUrl("../" + cSlot.src) : ""
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.centerIn: parent
                     onLoaded: {
                         if (!item) return
                         item.barId = host.barId
@@ -126,7 +130,6 @@ Item {
             accentName: cs.host.accentName
             textRole: cs.host.textRole
             enabledTrigger: !Ui.editMode && cs.host.expanded
-            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         }
     }
 }

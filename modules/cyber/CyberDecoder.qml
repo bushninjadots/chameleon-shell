@@ -1,0 +1,35 @@
+import QtQuick
+import qs.services
+import "CyberMath.js" as CM
+
+// CyberDecoder — the sandbox's decode text: a new value resolves left to right through block glyphs over
+// L * 22 + 160 ms. Bind a Text to `shown`, set `target`. 33 ms timer only while decoding; instant without motion.
+QtObject {
+    id: dec
+    property string target: ""
+    property bool motion: true
+    property bool autoPlay: true               // false: a new target lands as-is unless play() is called
+    property string shown: ""
+    property real _t0: 0
+    property bool _ready: false
+
+    function play() {
+        if (!dec.motion) { dec._tick.stop(); dec.shown = dec.target; return }
+        dec._t0 = Date.now()
+        dec.shown = CM.decodeFrame(dec.target, 0, Math.random)
+        dec._tick.restart()
+    }
+    onTargetChanged: if (_ready && autoPlay) play(); else if (!_tick.running) shown = target
+    onMotionChanged: if (!motion && _tick.running) { _tick.stop(); shown = target }
+    Component.onCompleted: { shown = target; _ready = true }
+
+    property Timer _tick: Timer {
+        interval: 33
+        repeat: true
+        onTriggered: {
+            const t = Date.now() - dec._t0
+            if (t >= CM.decodeMs(dec.target)) { stop(); dec.shown = dec.target }
+            else dec.shown = CM.decodeFrame(dec.target, t, Math.random)
+        }
+    }
+}

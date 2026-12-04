@@ -29,11 +29,11 @@ Item {
         telemetry: { file: "TelemetryCard.qml", fixed: false, min: 190, delay: 150, label: "Telemetry" },
         notes:     { file: "NotesCard.qml",     fixed: false, min: 150, delay: 180, label: "Notes" },
         timers:    { file: "", fixed: 92, min: 92, delay: 100, label: "Timers", sub: "Stopwatch & countdown pill sync" },
-        workspaces:{ file: "", fixed: 84, min: 84, delay: 0, label: "Workspaces", sub: "Focused monitor workspace overview" }
+        workspaces:{ file: "WorkspacesCard.qml", fixed: 104, min: 96, delay: 0, label: "Workspaces", sub: "Focused monitor workspace overview" }
     })
     readonly property var allKeys: ["controls", "media", "calendar", "telemetry", "notes", "timers", "workspaces"]
-    readonly property var defaultCols: [["controls", "timers"], ["media", "notes"], ["calendar", "telemetry"]]
-    property var columns: [["controls", "timers"], ["media", "notes"], ["calendar", "telemetry"]]
+    readonly property var defaultCols: [["controls", "timers", "workspaces"], ["media", "notes"], ["calendar", "telemetry"]]
+    property var columns: [["controls", "timers", "workspaces"], ["media", "notes"], ["calendar", "telemetry"]]
     readonly property var hiddenKeys: allKeys.filter(k => !columns.some(c => c.indexOf(k) >= 0))
     readonly property var layoutData: BoardMath.computeSlots(columns, specs, board.width, board.height, colBase, pageGap)
     property string dragKey: ""

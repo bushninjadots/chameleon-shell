@@ -73,7 +73,7 @@ Row {
                 PauseAnimation { duration: Theme.animMs(cell.c.delay) }
                 ParallelAnimation {
                     NumberAnimation { target: tBefore; property: "y"; to: -root._dir * cell.height; duration: Theme.animMs(240); easing.type: Easing.InOutCubic }
-                    NumberAnimation { target: tNow; property: "y"; to: 0; duration: Theme.animMs(260); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                    NumberAnimation { target: tNow; property: "y"; to: 0; duration: Theme.animMs(260); easing.type: Easing.OutCubic }
                 }
             }
         }

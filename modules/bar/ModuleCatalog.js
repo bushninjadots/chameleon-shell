@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -20,7 +20,24 @@ var registry = {
     visualizer: "bar/VisualizerModule.qml", notifications: "bar/NotificationsModule.qml",
     tray: "bar/TrayModule.qml", layout: "bar/LayoutModule.qml", herdr: "bar/HerdrModule.qml",
     updates: "bar/UpdatesModule.qml", shot: "bar/ShotModule.qml", record: "bar/RecordModule.qml",
-    bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml", player: "bar/PlayerModule.qml", stash: "bar/StashModule.qml"
+    bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml", player: "bar/PlayerModule.qml", stash: "bar/StashModule.qml", pinned: "bar/PinnedAppsModule.qml",
+    launcher: "bar/LauncherModule.qml", battery: "bar/BatteryModule.qml"
+}
+
+// Default launchers shown by the pinned module until the person edits the list in the customizer.
+var defaultPinnedApps = ["kitty", "zen", "antigravity-ide", "org.kde.dolphin", "herdr-app"]
+var maxPinnedApps = 5
+
+// One policy for every reader: absent -> defaults, then filter junk and duplicates and cap the list.
+function pinnedApps(ov) {
+    var src = ov && Array.isArray(ov.apps) ? ov.apps : defaultPinnedApps
+    var out = []
+    for (var i = 0; i < src.length && out.length < maxPinnedApps; i++) {
+        var id = src[i]
+        if (typeof id !== "string" || id.length === 0 || out.indexOf(id) >= 0) continue
+        out.push(id)
+    }
+    return out
 }
 function resolveModuleSource(k) {
     if (!k) return ""
@@ -32,6 +49,17 @@ function resolveModuleSource(k) {
 function keys() { return Object.keys(names).filter(function (k) { return k !== "expander" }) }
 function label(k) { return names[k] || String(k).toUpperCase() }
 function sectionsFor(barId) { return (barId === "left" || barId === "right") ? verticalSections : sections }
+// One key format for every host: bar sections are "<bar>.<section>.<module>", corners are "corner.<id>.<module>".
+function keyOf(barId, section, key) {
+    if (cornerIds.indexOf(section) >= 0) return "corner." + section + "." + key
+    return barId + "." + section + "." + key
+}
+function parseKey(mk) {
+    var p = String(mk || "").split(".")
+    if (p[0] === "corner" && p.length >= 3) return { corner: p[1], section: p[1], key: p[2] }
+    if (p.length >= 3) return { barId: p[0], section: p[1], key: p[2] }
+    return null
+}
 
 // Where a module currently lives on one bar: { section: "right" } | { bay: 1 } | null
 function locate(bar, key, barId) {
@@ -142,7 +170,7 @@ function _detachAnywhere(L, key) {
         var cid = cornerIds[c], carr = cs[cid] || []
         if (carr.indexOf(key) >= 0) {
             cs[cid] = carr.filter(function (k) { return k !== key })
-            return "corner." + cid + "." + key
+            return keyOf("", cid, key)
         }
     }
     return ""
@@ -181,7 +209,7 @@ function moveModuleAnywhere(L, key, target, insertIdx) {
         var idx = insertIdx !== undefined && insertIdx >= 0 ? Math.min(insertIdx, list.length) : list.length
         list.splice(idx, 0, key)
         cs[target.id] = list
-        newKey = "corner." + target.id + "." + key
+        newKey = keyOf("", target.id, key)
     } else if (target.kind === "notch" && barIds.indexOf(target.barId) >= 0) {
         var nb = _ensureTargetBar(L, target.barId)
         var bays = nb.notches || []

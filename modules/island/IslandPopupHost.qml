@@ -27,14 +27,19 @@ Item {
     function toggle() {
         if (!module.bar || Ui.editMode) return
         if (useStage) {
+            if (stageSwap.running) { stageSwap.stop(); return }   // a second click inside the swap window cancels it
             const fromKb = Boolean(module.bar.keyMode)
             const busy = module.bar.bentoView !== "" || (Ui.islandPopup !== "" && !module.bar.popouts.open)
-            if (module.bar.bentoView !== "") module.bar.bentoView = ""
+            if (module.bar.bentoView !== "") {   // animated close where the bar has one; rails/docks cut
+                if (typeof module.bar.toggleBento === "function") { if (!(module.bar.bentoPanel && module.bar.bentoPanel.closing)) module.bar.toggleBento(module.bar.bentoView) }
+                else module.bar.bentoView = ""
+            }
             Ui.barKeys = ""
             if (busy) { _pendingKb = fromKb; stageSwap.restart() }
             else module.bar.popouts.toggle(pageKey, module, host, fromKb)
             return
         }
+        if (swap.running) { swap.stop(); return }               // a second click inside the swap window cancels it
         if (open) { Ui.islandPopup = ""; return }
         keyboardOpened = !!module.bar.keyMode
         const busy = module.bar.bentoView !== "" || Ui.islandPopup !== "" || keyboardOpened
@@ -49,8 +54,18 @@ Item {
     onUseStageChanged: syncStageTrigger()
     onPageKeyChanged: syncStageTrigger()
     Component.onCompleted: syncStageTrigger()
-    Timer { id: swap; interval: 90; onTriggered: Ui.islandPopup = host.popupId }
-    Timer { id: stageSwap; interval: 85; onTriggered: if (host.useStage) host.module.bar.popouts.toggle(host.pageKey, host.module, host, host._pendingKb) }
+    // deferred opens never override a popup the user opened meanwhile (another island clicked inside the window)
+    Timer { id: swap; interval: 90; onTriggered: if (!Ui.editMode && Ui.islandPopup === "") Ui.islandPopup = host.popupId }
+    Timer {
+        id: stageSwap
+        interval: 85
+        onTriggered: {
+            if (Ui.editMode || !host.useStage) return
+            const st = host.module.bar.popouts
+            if (st.open && st.pinned && st.currentItem !== host.module) return
+            st.toggle(host.pageKey, host.module, host, host._pendingKb)
+        }
+    }
     onOpenChanged: {
         if (useStage) return
         if (open) loader.setSource(host.popup, { module: host.module, keyboardOpened: host.keyboardOpened })

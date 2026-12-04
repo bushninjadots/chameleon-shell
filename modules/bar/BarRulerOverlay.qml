@@ -28,6 +28,12 @@ Item {
     readonly property real tickL: bw + reach + 4
     readonly property real tickR: width - bw - reach - 4
     readonly property real textInset: fused ? bw + Math.max(8, Math.round(reach * 0.6)) : 16
+    readonly property real borderSize: 1
+
+    function pathFor(inset) {
+        return "M" + inset + "," + inset + "H" + (width - inset)
+            + "V" + (height - inset) + "H" + inset + "Z"
+    }
 
     readonly property string fusedSvg: {
         if (!fused || width <= 0) return ""
@@ -46,6 +52,15 @@ Item {
     }
 
     Rectangle { visible: !rulerBar.fused; anchors.fill: parent; color: Theme.hudScrim }
+
+    Loader {
+        active: rulerBar.visible && rulerBar.barWin.dotEnabled
+        sourceComponent: BarDotVisualizer {
+            bar: rulerBar.barWin
+            chassis: rulerBar
+            onBezel: rulerBar.fused
+        }
+    }
 
     Shape {
         anchors.fill: parent

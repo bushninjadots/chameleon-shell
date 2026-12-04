@@ -17,6 +17,7 @@ Item {
     property real eyeL: 0                  // gaze, radians
     property real eyeR: 0
     property string eyeMode: "open"        // open | closed | squint | happy
+    property real mouth: 0
     property real tongue: 0                // 0..1 extension
     property real tongueAngle: 0           // radians
     property real camo: 0                  // 0 awake .. 1 asleep (camouflaged)
@@ -30,6 +31,8 @@ Item {
     property color skinColor: Theme.prismTertiary   // DeskPet feeds the readable wallpaper sample
     property real camoMix: 0.85            // mood: day 0.85, night 0.92
     property real camoOpacity: 0.45        // mood: day 0.45, night 0.35
+
+    Behavior on mouth { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
 
     readonly property real cx: 40
     readonly property real cy: 46
@@ -107,6 +110,11 @@ Item {
                 fillColor: "transparent"; strokeColor: Qt.rgba(body.ink.r, body.ink.g, body.ink.b, 0.3); strokeWidth: 1.5
                 capStyle: ShapePath.RoundCap
                 PathSvg { path: "M 25 42 Q 23 49 26 56 M 30 44 Q 29 50 31 57 M 55 42 Q 57 49 54 56 M 50 44 Q 51 50 49 57" }
+            }
+            ShapePath {
+                fillColor: body.mouth > 0 && !body.headOnly ? body.ink : "transparent"
+                strokeColor: "transparent"
+                PathSvg { path: "M 28 51 Q 40 " + (51 - 5 * body.mouth) + " 52 51 Q 40 " + (52 + 17 * body.mouth) + " 28 51 Z" }
             }
             // tongue: out toward the pointer and back, once per approach
             ShapePath {

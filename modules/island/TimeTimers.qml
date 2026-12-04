@@ -10,12 +10,26 @@ ColumnLayout {
     id: root
     readonly property bool full: TimeService.timers.length >= 8
     property string fault: ""
+    // the timer list is rebuilt on every change (TimeService assigns a new array): keep keyboard focus on the same
+    // timer's PAUSE/RESUME after a toggle, or on the next row (else the presets) after a cancel
+    property string refocusId: ""
+    property int refocusIndex: -1
+    function refocusAfter(id, index) { refocusId = id; refocusIndex = index; Qt.callLater(root.restoreFocus) }
+    function restoreFocus() {
+        let target = null
+        for (let i = 0; i < timerRows.count && !target; i++) { const r = timerRows.itemAt(i); if (r && r.modelData.id === root.refocusId) target = r }
+        if (!target && timerRows.count > 0) target = timerRows.itemAt(Math.min(Math.max(0, root.refocusIndex), timerRows.count - 1))
+        if (target) target.toggleButton.takeFocus()
+        else if (presets.count > 0 && presets.itemAt(0)) presets.itemAt(0).takeFocus()
+        refocusId = ""; refocusIndex = -1
+    }
     spacing: 7
 
     RowLayout {
         spacing: 4
         Layout.fillWidth: true
         Repeater {
+            id: presets
             model: [5, 10, 25]
             IslandButton {
                 required property int modelData
@@ -39,10 +53,13 @@ ColumnLayout {
     BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeXs }
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
     Repeater {
+        id: timerRows
         model: TimeService.timers
         RowLayout {
             id: row
             required property var modelData
+            required property int index
+            property alias toggleButton: toggleBtn
             readonly property bool paused: row.modelData.pausedLeft !== null
             spacing: 6
             Layout.fillWidth: true
@@ -53,8 +70,17 @@ ColumnLayout {
                 Layout.preferredWidth: 72
             }
             BentoLabel { text: row.modelData.label + (row.paused ? "  //  " + qsTr("PAUSED") : ""); color: Theme.textSecondary; font.pixelSize: Theme.sizeSm; Layout.fillWidth: true }
-            IslandButton { text: row.paused ? qsTr("RESUME") : qsTr("PAUSE"); onActivated: TimeService.toggleTimer(row.modelData.id) }
-            IslandButton { text: "×"; label: qsTr("Cancel timer"); onActivated: TimeService.removeTimer(row.modelData.id) }
+            IslandButton {
+                id: toggleBtn
+                text: row.paused ? qsTr("RESUME") : qsTr("PAUSE")
+                onActivated: { const kb = toggleBtn.keyFocused; TimeService.toggleTimer(row.modelData.id); if (kb) root.refocusAfter(row.modelData.id, row.index) }
+            }
+            IslandButton {
+                id: cancelBtn
+                text: "×"
+                label: qsTr("Cancel timer")
+                onActivated: { const kb = cancelBtn.keyFocused; TimeService.removeTimer(row.modelData.id); if (kb) root.refocusAfter("", row.index) }
+            }
         }
     }
     BentoLabel {

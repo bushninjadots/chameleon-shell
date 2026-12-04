@@ -11,7 +11,8 @@ ColumnLayout {
     // the mode the shell actually draws (same fallback as ShellState.windowFocusStroke / WindowFocusOverlay)
     readonly property string frameMode: {
         const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
-        return fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : (wf.mode || "hairline"))
+        const m = fc.activeFrameMode || wf.mode || "hairline"
+        return m === "brackets" || m === "clamps" ? "hairline" : m
     }
     Layout.fillWidth: true
     spacing: 16
@@ -166,21 +167,21 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Window frames"
-        description: "These frames are drawn by Chameleon. Linked geometry follows the bezel or top bar. The bracket length applies in Brackets mode."
+        description: "These frames are drawn by Chameleon. Linked geometry follows the bezel or top bar."
         badge: framesTab.frameMode.toUpperCase()
         CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "brackets", t: "BRACK" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
+            options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
             current: framesTab.frameMode
             onChose: v => {
                 ShellState.set("geometry", "frame.activeFrameMode", v)
-                ShellState.set("geometry", "windowFocus.mode", v === "brackets" ? "clamps" : v)
+                ShellState.set("geometry", "windowFocus.mode", v)
             }
         }
         CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" }, { v: "ticks", t: "CORNER TICKS" } ]
-            current: ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"
+            options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" } ]
+            current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
             onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
         }
         CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -210,14 +211,6 @@ ColumnLayout {
                                onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Stroke"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
                                onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) } }
-        }
-        CustomizerCard {
-            title: "Advanced"
-            open: false
-            visible: framesTab.frameMode === "brackets"
-            CustomizerSlider { Layout.fillWidth: true; label: "Bracket length"; from: 6; to: 32; step: 1; unit: "px"; displayScale: 1
-                               value: ((ShellState.geometry || {}).frame || {}).bracketLength !== undefined ? Number(ShellState.geometry.frame.bracketLength) : 16
-                               onMoved: v => ShellState.set("geometry", "frame.bracketLength", v) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8

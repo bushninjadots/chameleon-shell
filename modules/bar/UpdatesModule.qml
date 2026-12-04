@@ -34,12 +34,19 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 3
+            columns: root.vertical ? 1 : 4
             rowSpacing: 3
             columnSpacing: 5
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
+            LineIcon {
+                visible: !root.failed && (!root.vertical || root.density === "icon")
+                name: "download"
+                width: 13; height: 13
+                color: root.total > 0 ? Theme.text : Theme.textSecondary
+            }
             BarLabel {
+                visible: root.failed || root.density !== "icon"
                 text: root.failed ? "[!] UPD" : "UPD"
                 baseColor: root.failed ? Theme.warning : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
@@ -48,7 +55,7 @@ Module {
             BarLabel {
                 visible: !root.failed && root.density !== "icon"
                 text: UpdatesService.checking && !UpdatesService.checked ? "··" : String(root.total)
-                baseColor: root.total > 0 ? Theme.text : Theme.muted
+                baseColor: root.total > 0 ? Theme.text : Theme.textSecondary
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: root.total > 0
             }

@@ -20,14 +20,6 @@ Item {
         border.color: Theme.hairline
     }
 
-    CornerBrackets {
-        visible: streamList.drawer.cockpit
-        anchors.fill: parent
-        bracketSize: 5
-        strokeWidth: 1
-        chamfer: 0
-    }
-
     MixerLabel {
         visible: AudioService.streams.length === 0
         anchors.centerIn: parent

@@ -22,7 +22,7 @@ Item {
     property color tint: Theme.text
     property color shade: Theme.base
 
-    readonly property bool drawing: active && path !== "" && width > 0 && height > 0
+    readonly property bool drawing: active && visible && !!Window.window && Window.window.visible && path !== "" && width > 0 && height > 0
     property bool _held: false
 
     Accessible.ignored: true

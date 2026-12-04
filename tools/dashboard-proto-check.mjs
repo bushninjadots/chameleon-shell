@@ -144,7 +144,7 @@ ShellRoot {
     Component.onCompleted: Qt.callLater(verify)
     function verify() {
         if (dash.tabs.length !== 6) fail("expected 6 tabs")
-        if (dash.homeBoard.hiddenKeys.indexOf("workspaces") < 0) fail("expected workspaces in hiddenKeys initially")
+        if (dash.homeBoard.hiddenKeys.indexOf("workspaces") >= 0) fail("expected workspaces visible initially")
 
         // Apply parsed theme pack live
         const r = dash.loadSamplePack(JSON.stringify({

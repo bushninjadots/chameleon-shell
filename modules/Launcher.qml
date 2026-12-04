@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import qs.modules.launcher
 import "./launcher/WebRow.js" as WebRow
+import "./launcher/LauncherCommands.js" as Commands
 
 // Launcher — compact keyboard-first DesktopEntries launcher + cliphist clipboard history (<= 460px wide).
 // Opens via Ui.launcherOpen with mode Ui.launcherMode ("apps" | "clip").
@@ -27,6 +28,7 @@ Scope {
     property int currentIndex: 0
     property var usage: ({})
     property var clipEntries: []               // [{ id, raw, text, isImage, imgMeta }]
+    property var emojis: []                    // modules/launcher/emojis.json, loaded once
 
     // ── Usage / frecency persistence (state/launcher.json) ──────────────────────────────────────────
     FileView {
@@ -38,6 +40,18 @@ Scope {
             try {
                 const parsed = JSON.parse(text())
                 if (parsed && typeof parsed === "object") root.usage = parsed
+            } catch (e) {}
+        }
+    }
+
+    FileView {
+        id: emojiFile
+        path: Quickshell.shellDir + "/modules/launcher/emojis.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text())
+                if (Array.isArray(parsed)) root.emojis = parsed
             } catch (e) {}
         }
     }
@@ -132,6 +146,10 @@ Scope {
 
     readonly property var results: {
         const q = root.query.trim().toLowerCase()
+        if (!root.clipMode) {
+            const commandRows = Commands.rows(root.query, root.emojis)
+            if (commandRows.length) return commandRows
+        }
         if (root.clipMode) {
             const list = root.clipEntries || []
             if (!q) return list.slice(0, 50)

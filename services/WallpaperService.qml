@@ -251,7 +251,8 @@ Singleton {
     // modules/WallpaperTransition.qml, which calls commit() once it covers the screen with the old picture
     readonly property string transition: WT.normalize(ShellState.layout.wallTransition)
     readonly property int transitionMs: Theme.animMs(Number(ShellState.layout.wallTransitionMs) || 700)
-    property var shaderJob: null            // { from, to, kind } while a shader switch plays
+    property var shaderJob: null            // { id, from, to, kind, committed, done } while a shader switch plays
+    property int _shaderSeq: 0
 
     function apply(path) {
         if (!path) return
@@ -260,8 +261,10 @@ Singleton {
         const shader = WT.isShader(kind) && !Theme.reducedMotion && from && from !== path
         current = path
         measureLuminance(path)
-        if (shader) root.shaderJob = { from: from, to: String(path), kind: kind }
-        else commit(path, WT.awwwType(kind, Theme.reducedMotion), WT.awwwPos(kind))
+        if (shader) {
+            root.shaderJob = { id: ++root._shaderSeq, from: from, to: String(path), kind: kind, done: {} }
+            shaderFailsafe.restart()
+        } else commit(path, WT.awwwType(kind, Theme.reducedMotion), WT.awwwPos(kind))
     }
     function commit(path, type, pos) {
         const scheme = root.activeScheme
@@ -269,7 +272,23 @@ Singleton {
         Quickshell.execDetached([root.toolDir + "/apply-wallpaper.sh", String(path), String(scheme), root.hasMatugen ? "1" : "0",
                                  type || "none", pos || "center", WT.durationSec(root.transitionMs)])
     }
-    function finishShader() { root.shaderJob = null }
+    // Each screen reports once. The old version let the first screen finish null the shared job and destroy
+    // every other screen's layer mid-animation; the failsafe covers a layer that never reports.
+    function finishShader(screenName, jobId) {
+        const job = root.shaderJob
+        if (!job || (jobId !== undefined && job.id !== jobId)) return
+        const done = Object.assign({}, job.done || {})
+        done[String(screenName)] = true
+        const names = Quickshell.screens.map(s => s.name)
+        const allDone = names.length > 0 && names.every(n => done[n] === true)
+        if (allDone) { shaderFailsafe.stop(); root.shaderJob = null }
+        else root.shaderJob = Object.assign({}, job, { done: done })
+    }
+    Timer {
+        id: shaderFailsafe
+        interval: Math.max(1500, root.transitionMs + 5000)
+        onTriggered: root.shaderJob = null
+    }
 
     // chameleon-kmv: a hotplugged output starts on awww's empty surface; paint the current picture on it only
     property list<string> _outputs: []      // a snapshot, not a binding: it must lag the screen list until the sync

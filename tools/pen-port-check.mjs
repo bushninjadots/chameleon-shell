@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// pen-port-check — offscreen smoke test for the pieces ported from the pen.dev shell sandbox: the 4 presets apply,
+// LauncherModule / BatteryModule / EqBars / PlayerModule (pillStyle "eq") / PlayerBody + ShardPlayerCard mount clean.
+// Relay console (modules/relay): PenBar.resolve(layout, "relay") + RelayGeom rules through vm, then RelayBarContent
+// offscreen on every edge (top 72 / 94 / 130, bottom, left, right) — strip + mask geometry, holo cards projecting away
+// from the edge, and the click routing: POWER / SYS / NET / MEM / MUSIC open the Control Hub on the right panel.
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
+import vm from "node:vm"
+import { spawnSync } from "node:child_process"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const dir = mkdtempSync(join(tmpdir(), "pen-port-smoke-"))
+let failed = 0
+try {
+    const shellDir = join(dir, "shell"), runtimeDir = join(dir, "runtime"), stateDir = join(dir, "state")
+    for (const d of [shellDir, runtimeDir, stateDir]) mkdirSync(d, { recursive: true })
+    for (const sub of ["services", "components", "modules", "presets", "tools"]) symlinkSync(join(root, sub), join(shellDir, sub))
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import qs.services
+import qs.components
+import qs.modules.bar
+import qs.modules.island
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+    FloatingWindow {
+        implicitWidth: 900; implicitHeight: 420; visible: true
+        QtObject {
+            id: stubBar
+            property var screen: null
+            property string barId: "top"
+            property bool isBottom: false
+            property string shape: "notch"
+            property string frameMode: "none"
+            property bool isRuler: false
+            property bool compactPressure: false
+            property real barH: 34
+            property real width: 1200
+            property real height: 48
+            signal settingsRequested()
+        }
+        Row {
+            id: row
+            spacing: 6
+            LauncherModule { id: launch; bar: stubBar; moduleKey: "top.left.launcher" }
+            BatteryModule { id: bat; bar: stubBar; moduleKey: "top.right.battery" }
+            EqBars { id: eq; playing: true }
+            Loader { id: playerLoader; active: false; sourceComponent: PlayerModule { bar: stubBar; moduleKey: "top.right.player" } }
+        }
+        PlayerBody { id: body; y: 60; width: 400; moduleKey: "top.right.player" }
+        Timer {
+            interval: 400; running: true
+            onTriggered: {
+                for (const p of ["shard", "monolith", "soft-drift", "signal-brutal"]) {
+                    const r = ShellState.applyPreset(p)
+                    if (r !== "OK") { root.fail("preset " + p + ": " + r); return }
+                }
+                const r = ShellState.applyPreset("shard")
+                if (ShellState.barValue("top", "corners")?.tl?.chamfer !== 0) { root.fail("shard top corners not resolved"); return }
+                playerLoader.active = true
+                check.start()
+            }
+        }
+        Timer {
+            id: check; interval: 500
+            onTriggered: {
+                const pm = playerLoader.item
+                if (!pm || !pm.eqPill) { root.fail("player eq pill not picked from shard preset"); return }
+                if (launch.implicitWidth !== 24 || launch.implicitHeight !== 24) { root.fail("launcher size " + launch.implicitWidth + "x" + launch.implicitHeight); return }
+                if (eq.width <= 0) { root.fail("eq width"); return }
+                if (!body.shard) { root.fail("player body not shard"); return }
+                console.log("CHECK_OK pen-port")
+                Qt.quit()
+            }
+        }
+    }
+}
+`)
+    const env = Object.assign({}, process.env, { QT_QPA_PLATFORM: "offscreen", XDG_RUNTIME_DIR: runtimeDir, XDG_STATE_HOME: stateDir, HOME: dir })
+    delete env.WAYLAND_DISPLAY
+    delete env.DBUS_SESSION_BUS_ADDRESS
+    const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 20000 })
+    const out = (res.stdout || "") + "\n" + (res.stderr || "")
+    const bad = out.split("\n").filter(l => !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+        && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type)|ERROR|WARN scene:/i.test(l))
+    const pass = out.includes("CHECK_OK pen-port") && !out.includes("CHECK_FAIL") && bad.length === 0
+    if (!pass) { failed++; console.log("FAIL pen-port smoke", JSON.stringify({ status: res.status, bad, tail: out.split("\n").slice(-25) }, null, 1)) }
+    else console.log("PASS pen-port smoke")
+    if (process.env.PEN_PORT_VERBOSE) console.log(out.split("\n").filter(l => /WARN|ERROR|CHECK/.test(l)).join("\n"))
+} finally {
+    rmSync(dir, { recursive: true, force: true })
+}
+
+// ---- relay: pure rules ----
+const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } }
+const load = (rel) => { const c = { Math, Number, isFinite, String }; vm.createContext(c); vm.runInContext(readFileSync(join(root, rel), "utf8").replace(/^\.pragma library\s*/, ""), c); return c }
+const PB = load("modules/PenBar.js"), RG = load("modules/relay/RelayGeom.js")
+const rr = (penBar) => PB.resolve({ penBar }, "relay")
+ok(JSON.stringify(rr(undefined)) === JSON.stringify({ edge: "top", vertical: false, height: 94, inset: 8, length: 1 }), "relay defaults " + JSON.stringify(rr(undefined)))
+for (const e of ["top", "bottom", "left", "right"]) ok(rr({ edge: e }).edge === e, "relay edge " + e)
+ok(rr({ edge: "left" }).vertical && rr({ edge: "right" }).vertical && !rr({ edge: "bottom" }).vertical, "relay vertical flag")
+ok(rr({ height: 10 }).height === 72 && rr({ height: 500 }).height === 130, "relay thickness clamps 72..130")
+const g94 = RG.frame(1600, 94, false)
+ok(g94.yW === 12 && g94.yC === 36 && g94.dip === 50, "frame 94 keeps the sandbox numbers " + JSON.stringify(g94))
+for (const h of [72, 94, 130]) {
+    const g = RG.frame(1600, h, false)
+    ok(g.yW >= 4 && g.yC > g.yW && g.yC + 32 + 17 <= h, "frame " + h + " fits the tags " + JSON.stringify(g))
+}
+const gf = RG.frame(1600, 94, true), pts = RG.wingPoints(gf)
+ok(pts[0].y === 94 - 12 && pts[4].y === 94 - 50 && RG.Y(gf, 41, 17) === 94 - 41 - 17, "bottom edge mirrors the wing")
+const vl = RG.vframe(1000, 94, false), vr = RG.vframe(1000, 94, true)
+ok(RG.vwingPoints(vl)[0].x === vl.cW && RG.vwingPoints(vr)[0].x === 94 - vr.cW && RG.vwingPoints(vl)[9].y === 1000, "vertical wing transposed / mirrored")
+console.log(failed ? "FAIL relay rules" : "PASS relay rules")
+
+// ---- relay: offscreen smoke ----
+const rdir = mkdtempSync(join(tmpdir(), "pen-relay-smoke-"))
+try {
+    const shellDir = join(rdir, "shell"), runtimeDir = join(rdir, "runtime"), stateDir = join(rdir, "state")
+    for (const d of [shellDir, runtimeDir, stateDir]) mkdirSync(d, { recursive: true })
+    for (const sub of ["services", "components", "modules", "presets", "tools"]) symlinkSync(join(root, sub), join(shellDir, sub))
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import qs.services
+import qs.modules.relay
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+    FloatingWindow {
+        implicitWidth: 1920; implicitHeight: 1100; visible: true
+        Item {
+            id: stage
+            anchors.fill: parent
+            Rectangle { anchors.fill: parent; color: Theme.surface }
+            RelayBarContent { id: top72; width: 1600; height: 72 + 260; edge: "top"; barH: 72 }
+            RelayBarContent { id: top94; y: 120; width: 1600; height: 94 + 260; edge: "top"; barH: 94 }
+            RelayBarContent { id: top130; y: 240; width: 1600; height: 130 + 260; edge: "top"; barH: 130 }
+            RelayBarContent { id: bot; y: 380; width: 1600; height: 94 + 260; edge: "bottom"; barH: 94 }
+            RelayBarContent { id: left; x: 0; y: 60; width: 94 + 260; height: 1000; edge: "left"; barH: 94 }
+            RelayBarContent { id: right; x: 1500; y: 60; width: 130 + 260; height: 1000; edge: "right"; barH: 130 }
+        }
+        Timer {
+            interval: 3200; running: true
+            onTriggered: {
+                const bars = [[top72, 72], [top94, 94], [top130, 130], [bot, 94], [left, 94], [right, 130]]
+                for (const [b, t] of bars) {
+                    const h = b.barHit, want = b.edge === "top" ? [0, 0, b.width, t] : b.edge === "bottom" ? [0, b.height - t, b.width, t]
+                              : b.edge === "left" ? [0, 0, t, b.height] : [b.width - t, 0, t, b.height]
+                    const got = [h.x, h.y, h.width, h.height]
+                    if (JSON.stringify(got) !== JSON.stringify(want)) { root.fail(b.edge + " " + t + " strip " + JSON.stringify(got) + " want " + JSON.stringify(want)); return }
+                    for (const k of ["rd-pwr", "rd-sys", "rd-net", "rd-mem", "relay-music"]) {
+                        const p = b.part(k)
+                        if (!p) { root.fail(b.edge + " " + t + ": no " + k); return }
+                        if (!p.activeFocusOnTab || !/open/i.test(p.Accessible.name)) { root.fail(k + " not keyboard reachable / name '" + p.Accessible.name + "'"); return }
+                    }
+                }
+                // click routing (both console forms)
+                for (const b of [top94, left]) {
+                    for (const [k, view] of [["rd-pwr", ""], ["rd-sys", "system"], ["rd-net", "wifi"], ["rd-mem", "system"], ["relay-music", "music"]]) {
+                        Ui.controlHubOpen = false
+                        b.part(k).clicked()
+                        if (!Ui.controlHubOpen || Ui.controlHubView !== view) { root.fail(b.edge + " " + k + " -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "', want '" + view + "'"); return }
+                    }
+                }
+                Ui.controlHubOpen = false
+                // holo cards project away from the edge
+                bot.showCard("sys", bot.part("rd-sys"))
+                left.showCard("net", left.part("rd-net"))
+                right.showCard("mem", right.part("rd-mem"))
+                top94.showCard("pwr", top94.part("rd-pwr"))
+                cards.start()
+            }
+        }
+        Timer {
+            id: cards; interval: 700
+            onTriggered: {
+                const c = (b) => b.cardHit
+                const tp = top94.part("rd-pwr"), tpBottom = tp.mapToItem(top94, 0, tp.height).y
+                const bs = bot.part("rd-sys"), bsTop = bs.mapToItem(bot, 0, 0).y
+                if (c(top94).height <= 0 || c(top94).y < tpBottom) { root.fail("top card not below its readout: y " + c(top94).y + " readout bottom " + tpBottom); return }
+                if (c(bot).height <= 0 || c(bot).y + c(bot).height > bsTop || bsTop < bot.stripY) { root.fail("bottom card not above its readout: " + c(bot).y + "+" + c(bot).height + " readout top " + bsTop + " strip " + bot.stripY); return }
+                if (c(left).width <= 0 || c(left).x < left.barH) { root.fail("left card not beside the rail: x " + c(left).x); return }
+                if (c(right).width <= 0 || c(right).x + c(right).width > right.stripX) { root.fail("right card not beside the rail: x " + c(right).x); return }
+                if ("${process.env.PEN_RELAY_SHOT || ""}") stage.grabToImage(r => r.saveToFile("${process.env.PEN_RELAY_SHOT || ""}"))
+                done.start()
+            }
+        }
+        Timer { id: done; interval: 300; onTriggered: { console.log("CHECK_OK pen-relay"); Qt.quit() } }
+    }
+}
+`)
+    const env = Object.assign({}, process.env, { QT_QPA_PLATFORM: "offscreen", XDG_RUNTIME_DIR: runtimeDir, XDG_STATE_HOME: stateDir, HOME: rdir })
+    delete env.WAYLAND_DISPLAY
+    delete env.DBUS_SESSION_BUS_ADDRESS
+    delete env.HYPRLAND_INSTANCE_SIGNATURE
+    const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
+    const out = (res.stdout || "") + "\n" + (res.stderr || "")
+    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+        && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|ERROR|WARN scene:|qml:.*Error/i.test(l))
+    const pass = out.includes("CHECK_OK pen-relay") && !out.includes("CHECK_FAIL") && bad.length === 0
+    if (!pass) { failed++; console.log("FAIL pen-relay smoke", JSON.stringify({ status: res.status, bad, tail: out.split("\n").slice(-25) }, null, 1)) }
+    else console.log("PASS pen-relay smoke")
+    if (process.env.PEN_PORT_VERBOSE) console.log(out.split("\n").filter(l => /WARN|ERROR|CHECK/.test(l)).join("\n"))
+} finally {
+    rmSync(rdir, { recursive: true, force: true })
+}
+process.exit(failed ? 1 : 0)

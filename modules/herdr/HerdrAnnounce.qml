@@ -17,7 +17,8 @@ PopupWindow {
     readonly property bool loud: st === "needs" || st === "fault"
     readonly property color ink: st === "fault" ? Theme.warning : st === "needs" ? Theme.signal : st === "working" ? Theme.nominal : Theme.muted
     readonly property real ch: Math.min(6, host.chamfer || host.bezelChamfer || 6)
-    readonly property real barOpacity: Number(ShellState.barValue(module.bar.barId, "opacity") ?? 0.92)
+    readonly property var fillSpec: Theme.barPopoutFill(module.bar, host.T, module)
+    readonly property var line: Theme.barPopoutStroke(module.bar, module)
     readonly property real maxW: Math.min(360, host.winW - 16)
     readonly property real pw: Math.round(Math.min(maxW, label.implicitWidth + 32))
     readonly property real ph: 22
@@ -40,10 +41,13 @@ PopupWindow {
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
+            LinearGradient { id: annGrad; x1: 0; y1: 0; x2: 0; y2: ann.ph; GradientStop { position: 0; color: ann.fillSpec.start } GradientStop { position: 1; color: ann.fillSpec.end } }
             ShapePath {
-                fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, ann.barOpacity)
-                strokeColor: ann.st === "fault" ? Theme.warning : ann.loud ? Theme.signal : Theme.hairline
-                strokeWidth: 1
+                fillColor: ann.fillSpec.gradient ? "transparent" : ann.fillSpec.start
+                fillGradient: ann.fillSpec.gradient ? annGrad : null
+                strokeColor: ann.st === "fault" ? Theme.warning : ann.loud ? Theme.signal : ann.line.color
+                strokeWidth: (ann.st === "fault" || ann.loud) ? Math.max(1, ann.line.width) : (ann.line.on ? ann.line.width : 0)
+                strokeStyle: ann.line.dashed && !ann.loud && ann.st !== "fault" ? ShapePath.DashLine : ShapePath.SolidLine
                 PathSvg { path: Geom.panel(0.5, 0.5, ann.pw - 1, ann.ph - 1, ann.ch) }
             }
         }
@@ -80,7 +84,7 @@ PopupWindow {
         to: 0
         duration: Theme.animMs(160)
         easing.type: Easing.OutCubic
-        running: true
+        running: !Theme.reducedMotion
     }
     OpacityAnimator {
         target: body
@@ -88,6 +92,6 @@ PopupWindow {
         to: 1
         duration: Theme.animMs(160)
         easing.type: Easing.OutCubic
-        running: true
+        running: !Theme.reducedMotion
     }
 }

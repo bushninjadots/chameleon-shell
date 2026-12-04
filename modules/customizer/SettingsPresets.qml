@@ -10,7 +10,13 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 16
 
-    CustomizerLabel { text: "PRESETS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel {
+        text: qsTr("Presets replace the bar layout and module styles. Preview a preset before keeping it.")
+        color: Theme.textSecondary
+        font.pixelSize: Theme.sizeRead
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+    }
 
     GridLayout {
         Layout.fillWidth: true
@@ -43,7 +49,11 @@ ColumnLayout {
             columnSpacing: 4
             Repeater {
                 model: [ { v: "whisper-minimal", t: "WHISPER" }, { v: "rounded-islands", t: "ROUNDED" },
-                         { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" } ]
+                         { v: "tactical-cockpit", t: "TACTICAL" }, { v: "monochrome-wireframe", t: "MONO" },
+                         { v: "shard", t: "SHARD" }, { v: "monolith", t: "MONOLITH" },
+                         { v: "soft-drift", t: "SOFT DRIFT" }, { v: "signal-brutal", t: "SIGNAL BRUTAL" },
+                         { v: "neon-noir", t: "NEON NOIR" }, { v: "overcast-relay", t: "OVERCAST RELAY" },
+                         { v: "classic-island", t: "CLASSIC ISLAND" } ]
                 CustomizerChoice {
                     required property var modelData
                     text: modelData.t

@@ -38,13 +38,13 @@ Module {
             LineIcon {
                 name: (!root.hasOutput || AudioService.muted) ? "volMute" : "vol"
                 width: 13; height: 13
-                color: (!root.hasOutput || AudioService.muted) ? Theme.muted : Theme.text
+                color: (!root.hasOutput || AudioService.muted) ? Theme.textSecondary : Theme.text
             }
             RollingLabel {
                 visible: root.density !== "icon"
                 text: !root.hasOutput ? (root.vertical ? "--" : "NO OUT")
                       : AudioService.muted ? "MUTE" : Math.round(AudioService.volume * 100) + "%"
-                baseColor: AudioService.muted ? Theme.muted : Theme.text
+                baseColor: (!root.hasOutput || AudioService.muted) ? Theme.textSecondary : Theme.text
                 pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true
             }

@@ -72,15 +72,28 @@ PanelWindow {
     property real dragY: 0
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-    function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); bentoView = nxt }
-    function openBento(v) { bentoView = v || "home" }
+    function toggleBento(v) {   // same contract as DynamicBar: animated close, a press mid-close reopens
+        const want = v || "home"
+        if (bentoPanel && bentoPanel.closing) { bentoPanel.cancelClose(); if (v) bentoView = want; return }
+        const nxt = bentoView === want ? "" : want
+        if (nxt === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
+        else bentoView = nxt
+    }
+    readonly property var bentoPanel: bentoLoader.item
+    property bool bentoKeyboardOpened: false
+    Timer { id: bentoSwap; interval: 80; onTriggered: if (win.bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win, keyboardOpened: win.bentoKeyboardOpened }) }
+    function openBento(v) { if (bentoPanel && bentoPanel.closing) bentoPanel.cancelClose(); bentoView = v || "home" }
 
     function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) win.bentoView = "" }
     onBentoViewChanged: {
-        if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win })
-        else if (!bentoView) bentoLoader.source = ""
+        const hadKeys = win.keyMode
+        if (bentoView && !bentoLoader.item) win.bentoKeyboardOpened = hadKeys
+        if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = "" }
+        // a turn later when the rail held the keys: dropping its grab in this tick can clear Bento's new one (as DynamicBar)
+        if (bentoView && !bentoLoader.item) bentoSwap.restart()
+        else if (!bentoView) { bentoSwap.stop(); bentoLoader.source = "" }
     }
 
     visible: ShellState.barGeometryReady && activeRail
@@ -197,7 +210,7 @@ PanelWindow {
         width: win.barW + win.notchDepth
         height: Math.max(48, win.height - y * 2)
         notches: win.notchList
-        corners: win.attach === "flush" ? win.flatEdgeCorners : null
+        corners: win.attach === "flush" ? win.flatEdgeCorners : inh("corners", null)
         radius: (win.shape === "full" && win.attach === "flush") ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: win.bezelMerged ? 0 : 0.5
         borderMode: win.bezelMerged ? "none" : inh("border", "hairline")
@@ -279,6 +292,11 @@ PanelWindow {
         width: Math.max(win.barW, rCol.implicitWidth + 10)
         height: Math.max(win.barW, rCol.implicitHeight + 16)
         corners: win.attach === "flush" ? win.flatEdgeCorners : null
+        fillMode: win.bezelMerged ? "none" : inh("fill", "solid")
+        borderMode: win.bezelMerged ? "none" : inh("border", "hairline")
+        textFloor: win.bezelMerged ? 0 : 0.5
+        prismRim: ShellState.barValue(win.barId, "prismRim") === true && !win.bezelMerged
+        prismBevel: prismRim
         Column {
             id: rCol
             anchors.centerIn: parent

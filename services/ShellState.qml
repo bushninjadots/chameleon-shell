@@ -77,9 +77,9 @@ Singleton {
     function focusOuterExtent(borderSize) { return Math.max(windowFocusPadding, Math.max(0, Number(borderSize) || 0)) }   // WF-10: the focus frame's outer edge past the window (stroke draws inward); Hypr gaps and SYS.CFG's hint both use it
     readonly property real windowFocusStroke: {
         const wf = geometry.windowFocus || {}, fc = geometry.frame || {}
-        const mode = fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : wf.mode)
+        const mode = fc.activeFrameMode || wf.mode
         const inherited = fc.linkFrameGeometry === false ? BarGeometry.numberOr(fc.frameStrokeWidth, NaN) : NaN
-        const fallback = Number.isFinite(inherited) ? inherited : mode === "brackets" ? 2 : barValue("top", "borderSize") || 1
+        const fallback = Number.isFinite(inherited) ? inherited : barValue("top", "borderSize") || 1
         return Math.max(mode === "double-bevel" ? 1.5 : 1, BarGeometry.numberOr(wf.thickness, fallback))
     }
     function innerCorner(key, inheritedKey, fallback) {
@@ -242,36 +242,12 @@ Singleton {
     }
     function toggleExpanderModule(barId, expanderMk, childKey, moveFromBar) {
         if (!expanderMk || !childKey || isExpanderKey(childKey)) return
-        const bid = barId || "top", L = clone(layout)
-        const mo = L.moduleOverrides || (L.moduleOverrides = {}), ov = mo[expanderMk] || (mo[expanderMk] = {})
-        const cur = Array.isArray(ov.modules) ? ov.modules.slice() : []
-        const idx = cur.indexOf(childKey)
-        if (idx >= 0) cur.splice(idx, 1)
-        else {
-            cur.push(childKey)
-            if (moveFromBar !== false && L.bars && L.bars[bid]) {
-                const b = L.bars[bid]
-                for (const s of ["left", "center", "right", "top", "bottom"]) if (Array.isArray(b[s])) b[s] = b[s].filter(k => k !== childKey)
-                for (const bay of (b.notches || [])) if (Array.isArray(bay.modules)) bay.modules = bay.modules.filter(k => k !== childKey)
-                if (b.notchMotion && Array.isArray(b.notchMotion.modules)) b.notchMotion.modules = b.notchMotion.modules.filter(k => k !== childKey)
-            }
-        }
-        ov.modules = cur; layout = L; scheduleSave("layout")
+        const L = clone(layout); H.toggleExpanderChild(L, barId || "top", expanderMk, childKey, moveFromBar !== false); layout = L; scheduleSave("layout")
     }
     function toggleNotchModule(barId, childKey, moveFromBar) {
         if (!childKey || isExpanderKey(childKey)) return
-        const bid = barId || "top", L = clone(layout), b = (L.bars || {})[bid]
-        if (!b) return
-        const nm = b.notchMotion || (b.notchMotion = {})
-        const cur = Array.isArray(nm.modules) ? nm.modules.slice() : []
-        const idx = cur.indexOf(childKey)
-        if (idx >= 0) cur.splice(idx, 1)
-        else {
-            cur.push(childKey)
-            if (moveFromBar !== false)
-                for (const s of ["left", "center", "right"]) if (Array.isArray(b[s])) b[s] = b[s].filter(k => k !== childKey)
-        }
-        nm.modules = cur; layout = L; scheduleSave("layout")
+        const L = clone(layout); if (!H.toggleNotchChild(L, barId || "top", childKey, moveFromBar !== false)) return
+        layout = L; scheduleSave("layout")
     }
 
     function applyPreset(name) {
@@ -293,10 +269,15 @@ Singleton {
             root.geometry = g; root.scheduleSave("geometry")
         }
         if (p.layout) {
+            const pinPlace = H.findPinned(root.layout)
+            const pinOverride = pinPlace && pinPlace.section
+                ? root.clone(((root.layout.moduleOverrides || {})[pinPlace.barId + "." + pinPlace.section + ".pinned"]) || null)
+                : null
             const next = root.merge(root.defaultLayout, p.layout)
             // Layout preferences live outside presets: keep the clock, wallpaper transition and output profiles.
-            for (const key of ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "screenProfiles"])
+            for (const key of ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "screenProfiles", "pinnedApps"])
                 if (p.layout[key] === undefined && root.layout[key] !== undefined) next[key] = root.clone(root.layout[key])
+            H.carryPinned(next, pinPlace, pinOverride)
             H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout")
         }
         if (p.theme) { root.theme = H.mergePresetTheme(root.defaultTheme, p.theme, root.theme); root.scheduleSave("theme") }

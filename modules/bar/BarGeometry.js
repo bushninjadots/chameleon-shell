@@ -20,7 +20,7 @@ function metrics(cfg, bottom, profile, merged) {
     const mode = cfg.mode || (bottom ? "off" : "normal")
     const ruler = bottom && mode === "ruler"
     const shape = bottom
-        ? ({ dock: "full", notched: "notch", islands: "islands" })[mode] || cfg.shape || "islands"
+        ? ({ dock: "full", notched: "notch", islands: "islands", frameless: "frameless" })[mode] || cfg.shape || "islands"
         : p.barShape || cfg.shape || "islands"
     const attach = merged ? "flush" : p.attach || cfg.attach || (shape === "full" ? "flush" : "floating")
     const single = !ruler && attach !== "center-flush" && ["pill", "notch", "full"].includes(shape)
@@ -90,7 +90,7 @@ function resolveAttach(cfg, id, mode, override, bezelCfg, profile) {
 
 function frameIslands(cfg, id, mode, bezelCfg, overrides, profile) {
     const base = resolveAttach(cfg, id, mode, {}, bezelCfg, profile)
-    if (!base.bar.active || base.bar.ruler || mode === "none") return []
+    if (!base.bar.active || base.bar.ruler || base.bar.shape === "frameless" || mode === "none") return []
     const groups = ["left", "center", "right"]
     if (base.bar.single) return mode === "tabs" ? [base] : []
     const islands = []

@@ -22,6 +22,7 @@ QtObject {
     }
     onTargetChanged: if (_ready) play(); else shown = target
     Component.onCompleted: { shown = target; _ready = true }   // the first value appears as-is, no decode at startup
+    property Connections _rmConn: Connections { target: Theme; function onReducedMotionChanged() { if (Theme.reducedMotion && root._tick.running) { root._tick.stop(); root.shown = root.target } } }
 
     property Timer _tick: Timer {
         interval: 33

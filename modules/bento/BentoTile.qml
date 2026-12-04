@@ -25,6 +25,7 @@ Item {
         color: body.containsMouse ? Theme.elevated : (tile.on ? Theme.surface : "transparent")
         border.width: 1
         border.color: Theme.hairline
+        Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
     }
     BentoLabel {
         x: 7; y: 6

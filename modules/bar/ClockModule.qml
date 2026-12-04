@@ -14,18 +14,20 @@ Module {
         && (bar.cfg.center || []).every(k => k === "clock" || (k === "visualizer" && !playing && !Ui.editMode))
     readonly property string format: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool open: popupHost.open
+    readonly property var activity: activitySrc.current          // IslandActivity: recording, charger, Song ID, timers
     readonly property string timeText: Qt.formatDateTime(ChronoService.zoned(clock.date), format)
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
-    Accessible.name: timeText + (TimeService.pillText ? ", " + TimeService.pillText : "") + (open ? ", close calendar and timers" : ", open calendar and timers")
+    Accessible.name: timeText + (activity ? ", " + activity.text : "") + (open ? ", close calendar and timers" : ", open calendar and timers")
     Accessible.onPressAction: toggleDrawer()
     Keys.onSpacePressed: toggleDrawer()
     Keys.onReturnPressed: toggleDrawer()
     function toggleDrawer() { popupHost.toggle() }
     IslandPopupHost { id: popupHost; module: root; pageKey: "time"; popup: Qt.resolvedUrl("../island/TimePopup.qml") }
 
+    IslandActivitySource { id: activitySrc; bar: root.bar; active: root.bar !== null && root.density !== "icon" }
     SystemClock { id: clock; precision: root.format.indexOf("s") >= 0 ? SystemClock.Seconds : SystemClock.Minutes }
     BarWell {
         id: well
@@ -46,12 +48,23 @@ Module {
                 pixelSize: Theme.sizeLg
                 anchors.verticalCenter: parent.verticalCenter
             }
-            BarLabel {
-                visible: TimeService.pillText !== "" && root.density !== "icon"
-                text: TimeService.pillText
-                baseColor: Theme.nominal
-                font.pixelSize: Theme.sizeSm
+            Row {
+                visible: root.activity !== null
+                spacing: 4
                 anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                    visible: root.activity !== null && root.activity.tone === "live"
+                    width: 6; height: 6; radius: 3
+                    color: Theme.signal
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                BarLabel {
+                    text: root.activity ? root.activity.text : ""
+                    baseColor: !root.activity ? Theme.textSecondary : root.activity.tone === "nominal" ? Theme.nominal
+                             : root.activity.tone === "live" ? Theme.text : Theme.textSecondary
+                    font.pixelSize: Theme.sizeSm
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
             Item {
                 id: chevWrap

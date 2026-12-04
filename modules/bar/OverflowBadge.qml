@@ -33,17 +33,23 @@ Item {
         if (barWin && typeof barWin.notifyExpander === "function")
             barWin.notifyExpander(badge._notifyKey, badge.overflowOpen)
     }
+    function openFromKeyboard() {
+        if (!open) shelfFocus.begin()
+        toggle()
+    }
     function toggle() {
         if (!enabledTrigger || !hasOverflow || Ui.editMode) return
         if (open) close(); else open = true
     }
     function close(restoreFocus) {
+        shelfFocus.end()
         if (!open) return
         open = false
         if (restoreFocus !== false) {
             Qt.callLater(() => { if (badge.visible && badge.enabledTrigger) badge.forceActiveFocus(Qt.BacktabFocusReason) })
         }
     }
+    ExpanderShelfFocus { id: shelfFocus; bar: badge.barWin; opener: badge; onDismissed: badge.close() }
 
     onOverflowOpenChanged: syncNotify()
     onHasOverflowChanged: if (!hasOverflow && open) open = false
@@ -57,15 +63,15 @@ Item {
 
     visible: hasOverflow
     implicitWidth: Math.max(24, lbl.implicitWidth + 10)
-    implicitHeight: 18
+    implicitHeight: 20
     activeFocusOnTab: visible && enabledTrigger && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "Show " + count + " hidden modules"
     Accessible.checked: open
     Accessible.onPressAction: toggle()
-    Keys.onSpacePressed: toggle()
-    Keys.onReturnPressed: toggle()
-    Keys.onEnterPressed: toggle()
+    Keys.onSpacePressed: openFromKeyboard()
+    Keys.onReturnPressed: openFromKeyboard()
+    Keys.onEnterPressed: openFromKeyboard()
     Keys.onEscapePressed: if (open) close()
 
     Rectangle {
@@ -104,8 +110,12 @@ Item {
 
         barId: badge.barId
         chassisProfile: "panel"
+        useBezelFinish: Boolean(badge.barWin && badge.barWin.bezelMerged)
         edge: badge.isBottom ? "bottom" : "top"
-        panelOpacity: 0.96
+        prismRim: Boolean(badge.barWin && badge.barWin.prismRimOn)
+        prismBevel: prismRim
+        glassRefract: Boolean(prismRim && fillMode === "glass")
+        refractScreen: badge.barWin && badge.barWin.screen ? badge.barWin.screen : null
         implicitWidth: 268
         implicitHeight: Math.min(256, 36 + Math.min(206, overflowCol.implicitHeight + 8) + 12)
         focus: true
@@ -200,7 +210,7 @@ Item {
                                     onLoaded: {
                                         if (!item) return
                                         item.barId = badge.barId
-                                        item.moduleKey = badge.barId + "." + badge.sectionPrefix + "." + ovRow.modelData
+                                        item.moduleKey = Catalog.keyOf(badge.barId, badge.sectionPrefix, ovRow.modelData)
                                         item.bar = badge.barWin
                                         item.density = "compact"
                                         if (badge.accentName) item.accentName = badge.accentName
@@ -219,7 +229,9 @@ Item {
         active: badge.overflowOpen && !badge.inlinePreview
         sourceComponent: PopupWindow {
             id: popWin
-            visible: true
+            visible: !shelfFocus.waiting
+            grabFocus: shelfFocus.keyboard
+            onVisibleChanged: if (!visible && shelfFocus.keyboard && !shelfFocus.waiting) badge.close()
             anchor.item: badge
             anchor.edges: badge.isBottom ? Edges.Top : Edges.Bottom
             anchor.gravity: badge.isBottom ? Edges.Top : Edges.Bottom
@@ -230,7 +242,7 @@ Item {
             color: "transparent"
             HyprlandFocusGrab {
                 windows: badge.barWin ? [popWin, badge.barWin] : [popWin]
-                active: popWin.visible
+                active: popWin.visible && !shelfFocus.keyboard
                 onCleared: badge.close()
             }
             OverflowSheet { id: popSheet; Component.onCompleted: Qt.callLater(popSheet.focusEntry) }

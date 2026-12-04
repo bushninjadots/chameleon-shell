@@ -1,0 +1,111 @@
+{
+  "name": "Daybreak Desk",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 8,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 1,
+      "density": "compact"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": false,
+        "edge": "top",
+        "shape": "pill",
+        "attach": "floating",
+        "height": 36,
+        "gapsOut": 16,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces"
+        ],
+        "center": [
+          "clock",
+          "bento"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "settings"
+        ],
+        "unused": []
+      },
+      "bottom": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.left.workspaces": {
+        "workspaceStyle": "pills"
+      }
+    },
+    "barStyle": "daybreak",
+    "skin": "daybreak",
+    "crt": 0,
+    "deskHud": false,
+    "reactor": {
+      "enabled": false,
+      "corner": "bottom-right",
+      "size": 180
+    },
+    "wallProcedural": "daybreak",
+    "wallProceduralParams": {
+      "entry": "Daybreak",
+      "seed": 27,
+      "hue": 227,
+      "saturation": 0.78,
+      "speed": 0.45
+    },
+    "switcherStyle": "index",
+    "deskWidgets": {
+      "enabled": true,
+      "x": 48,
+      "y": 155
+    },
+    "penBar": {
+      "edge": "top",
+      "height": 54,
+      "inset": 16
+    }
+  },
+  "theme": {
+    "lockPalette": true,
+    "fonts": {
+      "ui": "Instrument Sans",
+      "display": "Instrument Serif",
+      "mono": "IBM Plex Mono"
+    },
+    "tokens": {
+      "chassisBase": "#F0E9DD",
+      "chassisSurface": "#FFFAF0",
+      "chassisElevated": "#E8E4DE",
+      "strokeHairline": "#3D354365",
+      "textPrimary": "#171F37",
+      "textMuted": "#4F5771",
+      "accentSignal": "#264AC9",
+      "accentNominal": "#AF3B22",
+      "accentWarning": "#B86E00"
+    }
+  }
+}

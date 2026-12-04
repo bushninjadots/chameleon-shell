@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bar-presets-check — validates the 9 redesigned bar presets (4 families), LineIcon coverage,
+// bar-presets-check — validates the 18 bar presets (9 redesigned + 9 ported from the pen.dev shell sandbox), LineIcon coverage,
 // AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -15,9 +15,9 @@ const ok = (cond, name, extra) => {
     else { failed++; console.log("FAIL " + name + (extra === undefined ? "" : " :: " + JSON.stringify(extra))) }
 }
 
-// 1. Preset matrix checks across all 9 files
+// 1. Preset matrix checks across every preset file
 const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
-ok(files.length === 9, "9 preset JSON files exist", files.length)
+ok(files.length === 18, "18 preset JSON files exist", files.length)
 
 const signatures = new Set()
 for (const f of files) {
@@ -26,11 +26,17 @@ for (const f of files) {
     const bot = p.layout?.bars?.bottom || {}
     const g = p.geometry?.global || {}
     const ov = p.layout?.moduleOverrides || {}
-    ok(top.height >= 30 && top.height <= 36, f + " height in 30..36", top.height)
-    ok(Array.isArray(top.center) && top.center.includes("bento"), f + " places bento in top.center", top.center)
+    const themed = (p.layout?.barStyle || "classic") !== "classic"   // Neon Noir / Overcast Relay draw their own bar
+    if (themed) ok(top.enabled === false && p.theme?.lockPalette === true && p.theme?.fonts, f + " themed: classic top bar off, palette + fonts locked")
+    else {
+        ok(top.height >= 30 && top.height <= 36, f + " height in 30..36", top.height)
+        ok(Array.isArray(top.center) && top.center.includes("bento"), f + " places bento in top.center", top.center)
+    }
     ok(!("decals" in (p.geometry || {})), f + " has zero decals block")
 
     const sig = JSON.stringify([
+        top.enabled !== false,
+        ["left", "right"].filter(r => p.layout?.bars?.[r]?.enabled === true).join("+"),
         top.shape || "islands",
         top.attach || (top.shape === "full" ? "flush" : "floating"),
         top.height,
@@ -41,17 +47,18 @@ for (const f of files) {
         (top.notches || []).length,
         Boolean(bot.enabled),
         ov["top.left.workspaces"]?.workspaceStyle || "",
-        (p.geometry?.bezel?.width || 0) > 0
+        (p.geometry?.bezel?.width || 0) > 0,
+        p.layout?.barStyle || "classic"
     ])
     signatures.add(sig)
 }
-ok(signatures.size === 9, "all 9 presets have distinct bar signatures", signatures.size)
+ok(signatures.size === files.length, "all " + files.length + " presets have distinct bar signatures", signatures.size)
 
 // 2. LineIcon & AdaptiveContainer contract checks
 const lineIconSrc = readFileSync(join(root, "components", "LineIcon.qml"), "utf8")
-const requiredIcons = ["region", "lens", "bento", "note", "wifi", "vol", "volMute", "bell", "gear", "chevron", "agents"]
+const requiredIcons = ["region", "panels", "apps", "bento", "lens", "wifi", "vol", "volMute", "wave", "bell", "gear", "clock", "power", "note", "record", "tray", "bars", "camera", "download", "book", "stash", "agents", "chevron", "close", "plus", "minus", "dots"]
 const missingIcons = requiredIcons.filter(k => !new RegExp(`\\b${k}:\\s*"`).test(lineIconSrc))
-ok(missingIcons.length === 0, "LineIcon defines all 11 icons", missingIcons)
+ok(missingIcons.length === 0, "LineIcon defines all " + requiredIcons.length + " icons", missingIcons)
 
 const containerSrc = readFileSync(join(root, "components", "AdaptiveContainer.qml"), "utf8")
 ok(/chassisProfile\s*===\s*"island"\s*\?\s*Math\.min\(14,\s*radius\)/.test(containerSrc), "AdaptiveContainer island clamp relaxed to 14")
@@ -128,7 +135,7 @@ ShellRoot {
                 anchors.centerIn: parent
                 spacing: 6
                 Repeater {
-                    model: ["region", "lens", "bento", "note", "wifi", "vol", "volMute", "bell", "gear", "chevron", "agents"]
+                    model: ["region", "panels", "apps", "bento", "lens", "wifi", "vol", "volMute", "wave", "bell", "gear", "clock", "power", "note", "record", "tray", "bars", "camera", "download", "book", "stash", "agents", "chevron", "close", "plus", "minus", "dots"]
                     LineIcon {
                         required property string modelData
                         name: modelData
@@ -145,6 +152,7 @@ ShellRoot {
                 TrayModule { id: trayMod; bar: stubBar; moduleKey: "top.right.tray"; anchors.verticalCenter: parent.verticalCenter }
                 VisualizerModule { id: visMod; bar: stubBar; moduleKey: "top.center.visualizer"; anchors.verticalCenter: parent.verticalCenter }
                 SettingsModule { id: cfgMod; bar: stubBar; moduleKey: "top.right.settings"; anchors.verticalCenter: parent.verticalCenter }
+                PinnedAppsModule { id: pinMod; bar: stubBar; moduleKey: "top.left.pinned"; anchors.verticalCenter: parent.verticalCenter }
             }
         }
 
@@ -163,6 +171,8 @@ ShellRoot {
                 if (cfgMod.implicitWidth !== 24 || cfgMod.implicitHeight !== 24) { root.fail("cfg size=" + cfgMod.implicitWidth + "x" + cfgMod.implicitHeight); return }
                 if (clockMod.implicitHeight !== 24) { root.fail("clock height=" + clockMod.implicitHeight); return }
                 if (clockMod.implicitWidth <= 0) { root.fail("clock width=" + clockMod.implicitWidth); return }
+                if (pinMod.implicitHeight !== 24) { root.fail("pinned height=" + pinMod.implicitHeight); return }
+                if (pinMod.implicitWidth <= 0) { root.fail("pinned width=" + pinMod.implicitWidth); return }
                 // Regression guard: BarWell inner box must size to its child and vertically center inside the 24px well
                 for (const pair of [["bento", bentoMod], ["clock", clockMod], ["net", netMod], ["settings", cfgMod]]) {
                     const well = pair[1].children.find(c => c && c.contentH !== undefined)

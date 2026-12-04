@@ -1,0 +1,13 @@
+{ "group": "WALLPAPERS // IMG", "items": [
+  { "name": "Wallpaper Studio GUI", "blurb": "Open Chameleon's Wallpaper Studio (check, 4x AI upscale, and make-panels).", "run": "qs ipc -p ~/.config/quickshell/chameleon call chameleon wallStudio", "bin": "qs" },
+  { "name": "check-wallpapers", "blurb": "Check a folder against monitor size & orientation; passing images move to passed/.", "run": "check-wallpapers.sh <dir>", "bin": "check-wallpapers.sh",
+    "anatomy": [["check-wallpapers.sh", "Chameleon wallpaper validator"], ["<dir>", "folder to scan (default .)"]] },
+  { "name": "check-wallpapers --upscale", "blurb": "Check a folder and auto-4x upscale small landscape images into passed/.", "run": "check-wallpapers.sh <dir> --upscale", "bin": "check-wallpapers.sh" },
+  { "name": "make-panels (strips/shards/slice)", "blurb": "Compose tall pictures into a widescreen panel wallpaper.", "run": "make-panels.sh <mode> <output> <img1> <img2>", "bin": "make-panels.sh",
+    "anatomy": [["make-panels.sh", "panel compositor"], ["<mode>", "strips, shards, or slice"], ["<output>", "destination image path"], ["<img1> <img2>", "two or more source pictures"]] },
+  { "name": "realesrgan-ncnn-vulkan", "blurb": "AI upscale an image 4x on the GPU.", "run": "realesrgan-ncnn-vulkan -i <input> -o <output> -n realesrgan-x4plus", "bin": "realesrgan-ncnn-vulkan",
+    "anatomy": [["realesrgan-ncnn-vulkan", "NCNN Vulkan Real-ESRGAN upscaler"], ["-i <input>", "source image"], ["-o <output>", "upscaled image"], ["-n realesrgan-x4plus", "4x model (or realesrgan-x4plus-anime)"]] },
+  { "name": "upscale-wallpaper", "blurb": "Upscale one image 4x into <stem>-4x.png.", "run": "upscale-wallpaper.sh <input>", "bin": "upscale-wallpaper.sh" },
+  { "name": "gallery-dl", "blurb": "Download full-size images from Pinterest or galleries.", "run": "gallery-dl -d <dir> <url>" },
+  { "name": "wall-index.sh", "blurb": "Rebuild Chameleon's incremental wallpaper colour/hue index.", "run": "~/.config/quickshell/chameleon/tools/wall-index.sh", "bin": "magick" }
+]}

@@ -1,0 +1,102 @@
+{
+  "name": "Monolith",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 0,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 1,
+      "density": "compact"
+    },
+    "bars": {
+      "left": {}
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": false,
+        "edge": "top",
+        "shape": "full",
+        "attach": "flush",
+        "height": 32,
+        "center": [
+          "bento",
+          "clock"
+        ],
+        "left": [],
+        "right": []
+      },
+      "bottom": {
+        "enabled": false
+      },
+      "left": {
+        "enabled": true,
+        "edge": "left",
+        "shape": "full",
+        "attach": "flush",
+        "width": 44,
+        "gapsOut": 0,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "top": [
+          "launcher",
+          "workspaces"
+        ],
+        "center": [
+          "bento",
+          "clock",
+          "player"
+        ],
+        "bottom": [
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "settings"
+        ]
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "left.center.player": {
+        "pillStyle": "eq",
+        "playerStyle": "shard"
+      }
+    },
+    "wallProcedural": "planes",
+    "wallProceduralParams": {
+      "entry": "Shard Field",
+      "hue": 30,
+      "hueSpread": 10,
+      "saturation": 0.15
+    },
+    "deskWidgets": {
+      "enabled": true,
+      "x": 64,
+      "y": 120
+    }
+  },
+  "theme": {
+    "fonts": {
+      "ui": "IBM Plex Mono",
+      "display": "IBM Plex Mono",
+      "mono": "IBM Plex Mono"
+    }
+  }
+}

@@ -12,12 +12,15 @@ Rectangle {
     property bool on: false
     property bool selected: false
     signal activated()
+    readonly property bool keyFocused: act.activeFocus
+    function takeFocus() { act.forceActiveFocus(Qt.TabFocusReason) }
     implicitWidth: Math.max(28, lbl.implicitWidth + 14)
     implicitHeight: 24
     radius: 2
     color: act.containsMouse && root.enabled ? Theme.surface : Theme.base
     border.width: 1
     border.color: act.activeFocus || root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.hairline
+    Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
     BentoLabel {
         id: lbl
         anchors.centerIn: parent

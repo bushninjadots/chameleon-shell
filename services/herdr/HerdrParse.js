@@ -13,6 +13,10 @@ function appName(app) {
 }
 
 function machineName(machine) { return machine || "local" }
+// the local machine's id is "" (the same as "all"), so its filter is the token "@local"
+const LOCAL = "@local"
+function machineKey(machine) { return machine ? machine : LOCAL }
+function matchesMachine(filter, machine) { return !filter || filter === machineKey(machine) }
 
 function snapshot(line) {
     const obj = parse(line)
@@ -86,7 +90,7 @@ function compare(a, b) {
 }
 
 function effectiveFilter(machineIDs, filter) {
-    return filter && machineIDs.length && !machineIDs.includes(filter) ? "" : filter || ""
+    return filter && machineIDs.length && !machineIDs.map(machineKey).includes(filter) ? "" : filter || ""
 }
 
 function enrich(agents, lay, now) {
@@ -117,7 +121,7 @@ function model(agents, lay, now, seenAtMs, machineFilter, showIdle) {
         allWorkspaces: [], workspaces: [], needsYouCount: 0, oldestWaitSeconds: 0,
         workingCount: 0, doneCount: 0, unseenFinishedCount: 0, idleSpacesCount: 0 }
     for (const a of list) {
-        if (filter && a.machine !== filter) continue
+        if (!matchesMachine(filter, a.machine)) continue
         if (RANK[a.state] === 0) {
             result.needsYouCount++
             result.oldestWaitSeconds = Math.max(result.oldestWaitSeconds, a.waitS)

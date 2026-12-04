@@ -12,7 +12,7 @@ ListView {
     model: list.deckWin.rows
     currentIndex: list.deckWin.sel
     highlightFollowsCurrentItem: false
-    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+    onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
     reuseItems: true
 
     component Mono: Text {
@@ -51,7 +51,7 @@ ListView {
             color: row.it.installed ? Theme.nominal : Theme.muted
         }
         Mono {
-            x: 20; y: 4; width: parent.width - 20 - tag.implicitWidth - 14
+            x: 20; y: 4; width: Math.max(0, parent.width - x - tag.width - 14)
             text: row.it.name
             elide: Text.ElideRight
             color: row.it.installed ? (row.on ? Theme.text : Theme.textSecondary) : Theme.muted
@@ -61,16 +61,20 @@ ListView {
             id: tag
             anchors.right: parent.right; anchors.rightMargin: 8; y: 6
             text: (DeckService.isPinned(row.it.id) ? "PIN " : "") + (row.it.kind === "key" ? row.it.keys[0] : row.it.tui ? "TUI" : row.it.kind.toUpperCase())
+            width: Math.min(implicitWidth, Math.floor(parent.width * 0.42))
+            horizontalAlignment: Text.AlignRight
+            elide: Text.ElideRight
             color: row.it.kind === "key" ? Theme.textSecondary : Theme.muted
             font.pixelSize: Theme.sizeXs
         }
         HoverHandler { id: hover }
         Accessible.role: Accessible.ListItem
-        Accessible.name: row.it.name
-        Accessible.onPressAction: { list.deckWin.sel = row.index; list.deckWin.runCurrent(false) }
+        Accessible.name: row.it.kind === "key" ? qsTr("%1, %2").arg(row.it.name).arg(row.it.keys.join(", ")) : row.it.name
+        Accessible.selected: row.on
+        Accessible.onPressAction: list.deckWin.select(row.index)
         TapHandler {
-            onTapped: list.deckWin.sel = row.index
-            onDoubleTapped: { list.deckWin.sel = row.index; list.deckWin.runCurrent(false) }
+            onTapped: list.deckWin.select(row.index)
+            onDoubleTapped: { list.deckWin.select(row.index); if (row.it.kind !== "key") list.deckWin.runCurrent(false) }
         }
     }
 }

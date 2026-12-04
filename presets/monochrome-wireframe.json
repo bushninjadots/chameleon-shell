@@ -40,12 +40,12 @@
       "mode": "off"
     },
     "windowFocus": {
-      "mode": "clamps",
+      "mode": "hairline",
       "padding": 6
     },
     "frame": {
-      "activeFrameMode": "brackets",
-      "unfocusedFrameMode": "ticks",
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "hairline",
       "showFrameTab": true,
       "frameTabStyle": "clipped"
     }

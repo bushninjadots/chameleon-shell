@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 import qs.services
+import qs.components
 
 // TrayModule — Quickshell SystemTray (StatusNotifierItem) wrapped in BarWell.
 Module {
@@ -24,12 +25,12 @@ Module {
             verticalItemAlignment: Grid.AlignVCenter
             spacing: root.density === "full" ? 6 : 4
 
-            BarLabel {
+            LineIcon {
                 visible: root.trayItems.length === 0 && Ui.editMode
-                text: "TRAY"
-                baseColor: Theme.muted
-                font.pixelSize: Theme.sizeSm
-                strong: true
+                name: "tray"
+                width: 13
+                height: 13
+                color: Theme.muted
             }
 
             Repeater {
@@ -42,12 +43,12 @@ Module {
                     height: 20
 
                     Rectangle {
-                        visible: mouse.containsMouse
+                        visible: mouse.containsMouse || mouse.activeFocus
                         anchors.fill: parent
                         radius: Math.min(root.wellRadius, 6)
                         color: Theme.elevated
                         border.width: 1
-                        border.color: root.accentName ? root.accentColor : Theme.hairline
+                        border.color: mouse.activeFocus ? Theme.signal : (root.accentName ? root.accentColor : Theme.hairline)
                     }
 
                     IconImage {
@@ -66,6 +67,10 @@ Module {
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         enabled: !Ui.editMode
+                        activeFocusOnTab: enabled
+                        Keys.onSpacePressed: slot.modelData.activate()
+                        Keys.onReturnPressed: slot.modelData.activate()
+                        Keys.onEnterPressed: slot.modelData.activate()
                         Accessible.role: Accessible.Button
                         Accessible.name: slot.modelData.title || slot.modelData.id || "System tray item"
                         Accessible.onPressAction: slot.modelData.activate()

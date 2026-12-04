@@ -1,0 +1,84 @@
+{
+  "name": "Neon Noir",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "accent",
+      "cornerRadius": 0,
+      "chamferSize": 8,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.88,
+      "density": "full"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "glow",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": false
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "barStyle": "cyber",
+    "skin": "cyber",
+    "crt": 0.55,
+    "deskHud": false,
+    "reactor": {
+      "enabled": true,
+      "corner": "bottom-left",
+      "size": 230
+    },
+    "wallProcedural": "grid",
+    "wallProceduralParams": {
+      "entry": "Synth Horizon",
+      "seed": 3,
+      "hue": 185
+    },
+    "deskWidgets": {
+      "enabled": true,
+      "x": 64,
+      "y": 120
+    },
+    "penBar": {
+      "edge": "top",
+      "height": 40,
+      "inset": 0
+    }
+  },
+  "theme": {
+    "lockPalette": true,
+    "fonts": {
+      "ui": "Rajdhani",
+      "display": "Orbitron",
+      "mono": "Share Tech Mono"
+    },
+    "tokens": {
+      "chassisBase": "#07060B",
+      "chassisSurface": "#0C0A14",
+      "chassisElevated": "#171328",
+      "strokeHairline": "#8019F0FF",
+      "textPrimary": "#E4F3FF",
+      "textMuted": "#7D7F9E",
+      "accentSignal": "#19F0FF",
+      "accentNominal": "#FF2E88",
+      "accentWarning": "#FFB800"
+    }
+  }
+}

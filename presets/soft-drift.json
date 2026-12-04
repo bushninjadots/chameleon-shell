@@ -1,0 +1,90 @@
+{
+  "name": "Soft Drift",
+  "geometry": {
+    "global": {
+      "fill": "glass",
+      "border": "hairline",
+      "cornerRadius": 18,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.55,
+      "density": "compact"
+    },
+    "bars": {
+      "top": {}
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "pill",
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 12,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces"
+        ],
+        "center": [
+          "bento",
+          "clock",
+          "player"
+        ],
+        "right": [
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "settings"
+        ],
+        "unused": []
+      },
+      "bottom": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.left.workspaces": {
+        "workspaceStyle": "pills"
+      },
+      "top.center.player": {
+        "pillStyle": "eq",
+        "playerStyle": "shard"
+      }
+    },
+    "wallProcedural": "field",
+    "wallProceduralParams": {
+      "entry": "Flow Rose",
+      "hue": 340,
+      "hueSpread": 80,
+      "saturation": 0.45
+    },
+    "deskWidgets": {
+      "enabled": true,
+      "x": 64,
+      "y": 120
+    }
+  },
+  "theme": {
+    "fonts": {
+      "ui": "Inter Tight",
+      "display": "Fraunces",
+      "mono": "JetBrains Mono"
+    }
+  }
+}

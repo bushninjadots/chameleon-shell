@@ -1,0 +1,91 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.components
+
+// BentoSeam — the Bento slab's join with its bar, repainted on the bar's chassis under the modules (z 0.5 below
+// AdaptiveContainer's body at z 1): covers the bar's edge and double-bevel inner line across the mouth, runs the
+// slab's inner line up to meet the bar's, and never paints over a module.
+Item {
+    id: seam
+    required property var pop
+    required property Item slab
+    readonly property Item chassis: pop.bar && pop.bar.chassis ? pop.bar.chassis : null
+    parent: pop.morph && pop.visible && pop.openT > 0.02 && pop.bar && pop.bar.contentItem ? (chassis ? chassis : pop.bar.contentItem) : null
+    z: chassis ? 0.5 : 1000
+    visible: pop.morph && pop.visible && pop.openT > 0.02 && slab.height > 0
+    // the chassis leaves its lines (and its fill below the edge) out across the mouth: the join keeps the bar's exact
+    // colour, and this band only adds the slab's own lines
+    readonly property bool cutOpen: chassis !== null
+    // the opening is ours only while this seam shows: cleared on hide and on destruction (a Binding destroyed with
+    // its popup would leave the bar cut open)
+    readonly property var cutValue: {
+        if (!seam.visible || !seam.cutOpen) return null
+
+        const cx = seam.chassis ? seam.chassis.x : 0, cy = seam.chassis ? seam.chassis.y : 0
+        const T = Math.round(seam.pop.host ? seam.pop.host.T : 0) - cy
+        const x0 = seam.winX + seam.pop.margin - cx, x1 = x0 + seam.pop.panelW, s = seam.pop.st.s, i = seam.bevel
+        return { x1: x0 - s, x2: x1 + s, fillTop: T, edgeTop: Math.floor(T - seam.bw - 1.5),
+                 ix1: i > 0 ? x0 + i + 0.5 : x0 - s, ix2: i > 0 ? x1 - i - 0.5 : x1 + s, lineTop: i > 0 ? Math.floor(T - i - 1) : Math.floor(T - seam.bw - 1.5) }
+    }
+    property var appliedCut: null
+    property Item cutTarget: null
+    function applyCut() {
+        if (seam.cutTarget && seam.cutTarget !== seam.chassis && seam.cutTarget.cut === seam.appliedCut) seam.cutTarget.cut = null
+        seam.cutTarget = seam.chassis
+        if (!seam.chassis) { seam.appliedCut = null; return }
+        if (seam.cutValue === null && seam.chassis.cut !== seam.appliedCut) { seam.appliedCut = null; return }   // someone else's opening
+        seam.chassis.cut = seam.cutValue
+        seam.appliedCut = seam.cutValue
+    }
+    onCutValueChanged: applyCut()
+    onChassisChanged: applyCut()
+    Component.onDestruction: if (seam.cutTarget && seam.appliedCut !== null && seam.cutTarget.cut === seam.appliedCut) seam.cutTarget.cut = null
+    readonly property real bw: pop.line.on ? Math.max(1, pop.line.width) : 0
+    // the bar's double-bevel inner line (AdaptiveContainer.bevelInset): lifted out of the mouth, met by the slab's own
+    readonly property real bevel: chassis && pop.line.on && pop.line.doubleBevel ? Math.max(1, pop.line.width) + ((pop.bar.barH || 34) < 32 ? 1.5 : 3.5) : 0
+    readonly property real lift: Math.max(bw, bevel) + 1
+    readonly property real dip: Math.max(0, Number(pop.bar ? pop.bar.notchDepth : 0) || 0)
+    readonly property real winX: Math.round(pop.x0)
+    readonly property real winY: Math.round(pop.host ? pop.host.T : 0) - lift
+    readonly property var seamSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); return s ? { gradient: s.gradient, start: f(s.start), end: f(s.end) } : null }
+    x: winX - (chassis ? chassis.x : 0); y: winY - (chassis ? chassis.y : 0)
+    width: pop.implicitWidth; height: lift + dip; clip: true; opacity: pop.revealAlpha
+    Item {
+        y: pop.anchor.rect.y - seam.winY; width: pop.implicitWidth; height: pop.implicitHeight
+        transform: Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
+        Rectangle {
+            visible: seam.bevel > 0 && seam.seamSpec !== null && !seam.cutOpen
+            x: pop.margin + seam.bevel + 0.5; width: Math.max(0, pop.panelW - 2 * seam.bevel - 1)
+            y: pop.topPad - seam.bevel - 1.5; height: seam.bevel + 2
+            color: seam.seamSpec ? seam.seamSpec.start : "transparent"
+        }
+        Rectangle {   // the bar's fill ends half a pixel short of its edge: top that row up to the bar's own opacity
+            readonly property color c: seam.chassis ? seam.chassis.fillColor : "transparent"
+            visible: seam.cutOpen && seam.chassis !== null
+            x: pop.margin - pop.st.s; width: pop.panelW + 2 * pop.st.s
+            y: pop.topPad - 1; height: 1
+            color: Qt.rgba(c.r, c.g, c.b, Math.max(0, 1 - (1 - c.a) / Math.max(0.001, 1 - c.a / 2)))
+        }
+        Rectangle {   // the one row between the bar edge and the slab window's clip (module wells overhang it): slab fill, exact
+            visible: seam.cutOpen && seam.pop.fillSpec !== null
+            x: pop.margin - pop.st.s; width: pop.panelW + 2 * pop.st.s
+            y: pop.topPad; height: 1
+            color: seam.pop.fillSpec ? seam.pop.fillSpec.start : "transparent"
+        }
+        PopoutOutline {   // the same finish repainted over the bar at the join (glow + bevel stay continuous)
+            anchors.fill: parent
+            line: pop.line; fillSpec: seam.seamSpec
+            fillPath: !seam.cutOpen && pop.outline ? pop.outline.fill : ""
+            strokePath: seam.bw > 0 && pop.outline ? pop.outline.stroke : ""
+            innerX1: seam.bevel > 0 ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
+            innerNear: pop.topPad - seam.bevel; innerFar: pop.topPad + slab.height
+            innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"; innerInset: seam.bevel
+            gradTop: pop.topPad; gradBottom: pop.topPad + slab.height
+        }
+        PrismRim {
+            visible: Boolean(pop.bar && pop.bar.prismRimOn && seam.bw > 0); active: seam.visible && visible
+            width: pop.implicitWidth; height: pop.implicitHeight; path: pop.outline ? pop.outline.stroke : ""; rimWidth: Math.max(1.25, seam.bw); windowOrigin: pop.prismOrigin
+        }
+    }
+}

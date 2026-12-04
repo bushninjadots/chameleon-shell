@@ -23,12 +23,12 @@
       "mode": "off"
     },
     "windowFocus": {
-      "mode": "clamps",
+      "mode": "hairline",
       "padding": 6
     },
     "frame": {
       "activeFrameMode": "double-bevel",
-      "unfocusedFrameMode": "ticks",
+      "unfocusedFrameMode": "hairline",
       "linkFrameGeometry": true,
       "showFrameTab": true,
       "frameTabStyle": "clipped"

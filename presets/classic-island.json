@@ -1,0 +1,82 @@
+{
+  "name": "Classic Island",
+  "geometry": {
+    "global": {
+      "fill": "glass",
+      "border": "hairline",
+      "cornerRadius": 14,
+      "chamferSize": 0,
+      "borderSize": 1,
+      "opacity": 0.78,
+      "density": "compact"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": true,
+        "edge": "top",
+        "shape": "notch",
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 8,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [
+          {
+            "edge": "bottom",
+            "pos": 0.5,
+            "width": 280,
+            "depth": 16,
+            "slope": 16,
+            "radius": 10
+          }
+        ],
+        "notchMotion": {
+          "behavior": "extend",
+          "trigger": "hover+click",
+          "openDelayMs": 60,
+          "closeDelayMs": 650,
+          "extendDepth": 26,
+          "extendWidth": 180,
+          "modules": [],
+          "peekOnEvents": [
+            "notifications",
+            "volume",
+            "music",
+            "workspace"
+          ],
+          "peekHoldMs": 3000
+        },
+        "left": [
+          "workspaces",
+          "pinned"
+        ],
+        "center": [
+          "bento",
+          "clock"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "notifications"
+        ]
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    }
+  }
+}

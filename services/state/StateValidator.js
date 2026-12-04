@@ -10,19 +10,25 @@ var files = ["layout", "geometry", "theme", "hud", "hypr"]
 var ranges = {
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], borderWidth: [1, 4], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
-    padX: [0, 200], dotIntensity: [0, 1], wallTransitionMs: [200, 4000]
+    padX: [0, 200], dotIntensity: [0, 1], crt: [0, 1], wallTransitionMs: [200, 4000],
+    inset: [0, 64], length: [0.3, 1]   // layout.penBar (modules/PenBar.js)
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
     wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "glitch"],   // = WallTransition.ALL
     borderColorMode: ["shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
-    border: ["hairline", "double-bevel", "brackets", "stepped", "accent", "glow", "dashed", "none"],
+    border: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"],
     shape: ["islands", "frameless", "pill", "notch", "full"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
     workspaceStyle: ["pills", "chevrons"],
-    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"]
+    shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
+    barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],
+    skin: ["none", "cyber", "relay", "daybreak", "faultline"],
+    switcherStyle: ["overview", "index"],
+    edge: ["top", "bottom", "left", "right"],   // layout.bars.<id>.edge, layout.penBar.edge
+    wallProcedural: ["", "contours", "planes", "field", "grid", "terrain", "faultline", "daybreak"]
 }
 
 function checkPath(file, path) {
@@ -46,12 +52,13 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be \"\" (local) or a zoneinfo name like \"Europe/Madrid\", got " + JSON.stringify(value)
     if (key === "borderCustomColor" && !(typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)))
         return "ERR: " + where + " must be a six-digit RGB hex color"
-    var r = ranges[key]
+    var own = function (o) { return Object.prototype.hasOwnProperty.call(o, key) ? o[key] : undefined }   // "toString" etc. are not settings
+    var r = own(ranges)
     if (r) {
         if (typeof value !== "number" || !isFinite(value)) return "ERR: " + where + " must be a finite number, got " + (typeof value === "number" ? String(value) : JSON.stringify(value))
         if (value < r[0] || value > r[1]) return "ERR: " + where + " out of range " + r[0] + ".." + r[1] + ", got " + value
     }
-    var e = enums[key]
+    var e = own(enums)
     if (e && (file === "layout" || file === "geometry")) {
         if (typeof value !== "string" || e.indexOf(value) < 0) return "ERR: " + where + " must be one of " + e.join("|") + ", got " + JSON.stringify(value)
     }
@@ -101,6 +108,11 @@ function checkIpcType(defaults, path, value) {
         return "ERR: " + path + " must be true or false, got " + JSON.stringify(value)
     if (typeof def === "number" && (typeof value !== "number" || !isFinite(value)))
         return "ERR: " + path + " must be a finite number, got " + JSON.stringify(value)
+    // containers keep their shape: a string pasted over bars.top.notches would break every reader of the list
+    if (Array.isArray(def) && !Array.isArray(value))
+        return "ERR: " + path + " must be a list, got " + JSON.stringify(value)
+    if (def !== null && typeof def === "object" && !Array.isArray(def) && (typeof value !== "object" || Array.isArray(value)))
+        return "ERR: " + path + " must be an object, got " + JSON.stringify(value)
     return ""
 }
 // `dnd on|off|toggle` (also 1/0/true/false); anything else is an error and leaves DND alone

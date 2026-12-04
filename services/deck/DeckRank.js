@@ -92,12 +92,32 @@ function anchors(rows) {
     return out
 }
 
+function placeholderValue(values, name) {
+    if (!values || !Object.prototype.hasOwnProperty.call(values, name)) return ""
+    return String(values[name])
+}
+
 function fill(run, values) {
-    values = values || {}
-    return String(run || "").replace(/<([a-z0-9_-]+)>/g, function (m, name) {
-        var v = values[name]
-        return v !== undefined && String(v).length ? String(v) : m
+    return String(run || "").replace(/<([a-z0-9_-]+)>/g, function (match, name) {
+        var value = placeholderValue(values, name)
+        if (!value.trim()) return match
+        return "'" + value.replace(/['\\]/g, function (character) { return "\\" + character }) + "'"
     })
+}
+
+function invocation(run, values) {
+    var args = [], missing = []
+    var command = String(run || "").replace(/<([a-z0-9_-]+)>/g, function (match, name) {
+        var value = placeholderValue(values, name)
+        if (!value.trim()) { missing.push(name); return match }
+        args.push(value)
+        return "$argv[" + args.length + "]"
+    })
+    return { command: command, args: args, missing: missing }
+}
+
+function runMode(item, background) {
+    return item.kind === "ipc" ? "quiet" : item.tui ? "tui" : background ? "bg" : "term"
 }
 
 // usage after one run: count + 1, last = now

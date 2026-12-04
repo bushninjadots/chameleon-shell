@@ -3,6 +3,7 @@ import QtQuick
 import qs.services
 import qs.components
 import "./BarGeometry.js" as BarGeometry
+import "./ModuleCatalog.js" as Catalog
 
 // SectionStrip — one bar section (left / center / right) as islands: split modules get their own island, the rest
 // share one. Extracted from DynamicBar (the host window is `barWin`).
@@ -34,6 +35,9 @@ Item {
     Component.onCompleted: clusters = JSON.parse(_clusterJson)
 
     readonly property bool pinned: strip.barWin.isSectionPinned(name)
+    // SideFit: the width this side wants with every module shown (one shared island), and the room it gets
+    readonly property real need: clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
+    readonly property real sideBudget: strip.barWin.sideFit ? (strip.barWin.sideFit[name] ?? -1) : -1
     readonly property real revealSlideDx: {
         const w = strip.barWin
         if (pinned || w.revealMode === "all") return 0
@@ -74,6 +78,7 @@ Item {
         x: strip.name === "center" ? Math.round((strip.width - implicitWidth) / 2) : 0
 
         Repeater {
+            id: clRep
             model: strip.clusters
             AdaptiveContainer {
                 id: cl
@@ -82,9 +87,10 @@ Item {
                 chassisProfile: cl.pillShape ? "inherit" : "island"
                 required property var modelData
                 readonly property var win: strip.barWin
+                readonly property real need: clSec.fullW + modPad * 2
                 readonly property bool isSplit: Boolean(modelData && modelData.split)
                 readonly property string splitKey: isSplit ? String(modelData.key || "") : ""
-                readonly property string splitMk: isSplit ? (win.barId + "." + strip.name + "." + splitKey) : ""
+                readonly property string splitMk: isSplit ? Catalog.keyOf(win.barId, strip.name, splitKey) : ""
                 readonly property var ov: isSplit ? ((ShellState.layout.moduleOverrides || {})[splitMk] || {}) : ({})
                 readonly property string effAttach: {
                     if (isSplit && ov.attach && ov.attach !== "inherit") return ov.attach
@@ -94,7 +100,7 @@ Item {
                 }
                 // CHAM-27: tab = drawn by the bezel from the rim; float = own chassis (one gap below the rim in TABS)
                 readonly property var placement: BarGeometry.resolveAttach(win.cfg, win.barId, win.frameMode, ov, ShellState.bezelCfg, ShellState.screenProfile(win.outputName))
-                readonly property bool isTab: placement.effective === "tab"
+                readonly property bool isTab: win.shape !== "frameless" && placement.effective === "tab"
                 readonly property bool hangsBelowRim: placement.effective === "float" && win.frameMode === "tabs"
                 readonly property real tabRest: placement.depth
                 readonly property real frameY: isTab ? win.frameRim + Math.max(0, (tabRest - win.barH) / 2)
@@ -133,11 +139,10 @@ Item {
                 chamfer: (isNotch && ((isSplit && ov.chamferSize === undefined && ov.cornerRadius === undefined) || (!isSplit && win.shape === "notch")))
                        ? Math.max(10, inh("chamferSize", 0))
                        : inh("chamferSize", 0)
-                readonly property bool chassisless: isTab || (win.bezelMerged && placement.effective !== "float") || (!isSplit && win.shape === "frameless")
-                fillMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.fill === undefined ? "none" : inh("fill", "solid"))
-                // frameless strips have no plate: on bright wallpapers they get the HUD contrast floor (0 on dark ones), V-08
-                textFloor: (isTab || (win.bezelMerged && placement.effective !== "float")) ? 0 : win.shape === "frameless" ? Theme.glassFloor : 0.5
-                borderMode: chassisless ? "none" : (isSplit && win.shape === "frameless" && ov.border === undefined ? "none" : inh("border", "hairline"))
+                readonly property bool chassisless: win.shape === "frameless" || isTab || (win.bezelMerged && placement.effective !== "float")
+                fillMode: chassisless ? "none" : inh("fill", "solid")
+                textFloor: 0
+                borderMode: chassisless ? "none" : inh("border", "hairline")
                 prismRim: win.prismRimOn && !chassisless
                 prismBevel: win.prismRimOn && !chassisless
                 glassRefract: win.prismRimOn && !chassisless && cl.fillMode === "glass"
@@ -148,7 +153,7 @@ Item {
                 Component {
                     id: islandDots
                     BarDotVisualizer {
-                        bar: cl.win; chassis: cl; onBezel: cl.chassisless
+                        bar: cl.win; chassis: cl; onBezel: cl.chassisless && cl.win.shape !== "frameless"
                         sceneX: strip.x + clusterRow.x + cl.x + strip.revealSlideDx
                         sceneY: strip.y + cl.y + strip.revealSlideDy
                     }
@@ -179,6 +184,7 @@ Item {
                     name: strip.name
                     customKeys: cl.modelData ? cl.modelData.keys : []
                     insideSplitIsland: cl.isSplit
+                    budget: strip.sideBudget >= 0 && !cl.isSplit && strip.clusters.length === 1 ? Math.max(0, strip.sideBudget - cl.modPad * 2) : -1
                     x: (strip.name === "center" && !cl.isSplit && strip.clusters.length === 1)
                        ? Math.round((cl.width - width) / 2)
                        : cl.modPad

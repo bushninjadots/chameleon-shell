@@ -6,6 +6,7 @@ import qs.services
 import qs.components
 import qs.modules.bento
 import "ControlCenterLayout.js" as LayoutMath
+import "../../components/Geometry.js" as G
 
 // BentoBay — one scrollable column of cards in the 3-Bay Cockpit Slab.
 // Hosts drag-drop handles/drop-slot indicators in edit mode, and the in-place sub-view slide stack
@@ -26,6 +27,16 @@ Item {
     readonly property real desiredHeight: Math.max(120, cardsCol.implicitHeight)
 
     clip: true
+    // the light follows the pointer across the whole bay, gaps included, so card rims never swing back to the window
+    // centre between cards (PrismRim holds Light.users while drawing)
+    readonly property bool lit: Boolean(root.panel && root.panel.visible !== false && root.homeCurrent)
+    HoverHandler {
+        enabled: root.lit
+        onPointChanged: if (hovered) {
+            const o = root.panel.prismOrigin ?? Qt.point(0, 0), p = root.mapToItem(null, point.position.x, point.position.y)
+            Light.pointerAt(o.x + p.x, o.y + p.y)
+        }
+    }
 
     function focusDetail() {
         if (drillLoader.item) drillLoader.item.focusDetail()
@@ -113,7 +124,7 @@ Item {
 
             Column {
                 id: cardsCol
-                width: homeFlick.width
+                width: homeFlick.width - (homeFlick.interactive ? 6 : 0)   // clear of the scroll indicator
                 spacing: 8
 
                 Repeater {
@@ -211,10 +222,19 @@ Item {
                                 border.width: 1
                                 border.color: Theme.hairline
                             }
-                            // reflection under the card's content, following the pointer (the card's own controls
-                            // keep their hover: a parent HoverHandler stays hovered over child MouseAreas)
+                            // per-card edge light (liquid-glass ChromeEdge idea on the shared PrismRim): a faint glass rim at
+                            // rest that faces the one desktop light (the pointer), brightens on hover and laps once on press
                             HoverHandler { id: cardHover; enabled: !root.panel.editLayout && root.panel.dragCardId === "" }
-                            CardSheen { anchors.fill: parent; lit: cardHover.hovered; pointer: cardHover.point.position }
+                            PrismRim {
+                                anchors.fill: parent
+                                z: 2                                   // above the content: it only draws a 1.25px rim
+                                active: root.lit && !root.panel.editLayout && ShellState.barValue(root.panel.bar ? root.panel.bar.barId : "top", "prismRim") === true
+                                path: G.path(width, height, { radius: 4, inset: 0.75 })
+                                windowOrigin: root.panel.prismOrigin ?? Qt.point(0, 0)
+                                baseLevel: 0.22; echo: 0.4
+                                intensity: cardHover.hovered ? 0.95 : 0.4
+                                Behavior on intensity { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+                            }
                             Loader {
                                 id: cardLoader
                                 x: parent.pad; y: parent.pad

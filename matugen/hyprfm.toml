@@ -1,0 +1,34 @@
+# HyprFM theme generated from Matugen. Do not edit; Matugen rewrites it.
+[colors]
+base    = "{{colors.surface_container_lowest.dark.hex | set_lightness: 6.0}}"
+mantle  = "{{colors.surface_container.dark.hex | set_lightness: 10.0}}"
+crust   = "{{colors.surface_container_lowest.dark.hex | set_lightness: 3.0}}"
+surface = "{{colors.surface_container_high.dark.hex | set_lightness: 15.0}}"
+overlay = "{{colors.outline.dark.hex}}"
+text    = "{{colors.on_surface.dark.hex}}"
+subtext = "{{colors.on_surface_variant.dark.hex}}"
+muted   = "{{colors.outline.dark.hex}}"
+accent  = "{{colors.primary.dark.hex}}"
+success = "{{colors.nominal.dark.hex}}"
+warning = "{{colors.warning.dark.hex}}"
+error   = "{{colors.error.dark.hex}}"
+
+[terminal]
+palette = [
+    "{{colors.surface_container_lowest.dark.hex}}",
+    "{{colors.error.dark.hex}}",
+    "{{colors.nominal.dark.hex}}",
+    "{{colors.warning.dark.hex}}",
+    "{{colors.primary.dark.hex}}",
+    "{{colors.secondary.dark.hex}}",
+    "{{colors.tertiary.dark.hex}}",
+    "{{colors.on_surface.dark.hex}}",
+    "{{colors.outline.dark.hex}}",
+    "{{colors.error.dark.hex | set_lightness: 75.0}}",
+    "{{colors.nominal.dark.hex | set_lightness: 75.0}}",
+    "{{colors.warning.dark.hex | set_lightness: 75.0}}",
+    "{{colors.primary.dark.hex | set_lightness: 75.0}}",
+    "{{colors.secondary.dark.hex | set_lightness: 75.0}}",
+    "{{colors.tertiary.dark.hex | set_lightness: 75.0}}",
+    "{{colors.on_surface_variant.dark.hex}}",
+]

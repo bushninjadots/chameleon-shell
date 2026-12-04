@@ -42,7 +42,7 @@ Module {
             LineIcon {
                 name: "bell"
                 width: 13; height: 13
-                color: root.dnd ? Theme.muted : (root.count > 0 ? Theme.text : Theme.textSecondary)
+                color: root.dnd ? Theme.textSecondary : (root.count > 0 ? Theme.text : Theme.textSecondary)
             }
             Rectangle {
                 visible: !root.dnd && root.count > 0
@@ -64,7 +64,7 @@ Module {
             BarLabel {
                 visible: root.dnd && root.density !== "icon"
                 text: "DND"
-                baseColor: Theme.muted
+                baseColor: Theme.textSecondary
                 font.pixelSize: Theme.sizeSm
                 font.strikeout: true
                 strong: true

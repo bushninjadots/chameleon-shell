@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import qs.components
+import "ModuleCatalog.js" as Catalog
 
 Item {
     id: slot
@@ -12,7 +13,8 @@ Item {
     property bool insideSplitIsland: false
     property bool inSingleBar: false
     property bool forceVertical: false
-    readonly property string moduleKey: slot.barWin.barId + "." + slot.section + "." + slot.key
+    property bool overflowHidden: false        // moved behind the section's +N badge (SideFit); still measured
+    readonly property string moduleKey: Catalog.keyOf(slot.barWin.barId, slot.section, slot.key)
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[slot.moduleKey] || {}
     readonly property bool isSplit: slot.ov.split === true || Boolean(slot.ov.attach && slot.ov.attach !== "inherit")
     readonly property string modAttach: (slot.ov.attach && slot.ov.attach !== "inherit") ? slot.ov.attach : "floating"
@@ -32,7 +34,7 @@ Item {
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
     opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
-    visible: slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode)
+    visible: !slot.overflowHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode))
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
         AdaptiveContainer {

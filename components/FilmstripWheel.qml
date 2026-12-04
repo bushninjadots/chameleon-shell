@@ -138,6 +138,7 @@ Item {
     }
 
     onVisibleChanged: if (!visible) cancel()
+    Connections { target: Theme; function onReducedMotionChanged() { if (Theme.reducedMotion && scroller.gliding) { scroller.view.contentX = scroller.glideX; scroller._vel = 0; scroller.gliding = false; scroller._wheelMode = false; scroller._syncNearestIndex() } } }
     WheelHandler {
         orientation: Qt.Vertical | Qt.Horizontal
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -164,7 +165,7 @@ Item {
     // critically damped spring (x'' = w^2 (target - x) - 2 w x'), stepped in <= 4 ms slices for stability; it keeps its
     // velocity when the target moves, so wheel motion blends into one continuous glide. Runs only while gliding.
     FrameAnimation {
-        running: scroller.gliding && scroller.visible
+        running: scroller.gliding && scroller.visible && !Theme.reducedMotion
         onTriggered: {
             const w = scroller.omega
             let x = scroller.view.contentX, v = scroller._vel

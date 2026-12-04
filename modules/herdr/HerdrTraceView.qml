@@ -23,6 +23,12 @@ Item {
     readonly property real lanesH: lanes.reduce((h, l) => h + (l.isChild ? 18 : 24), 0)
     readonly property real naturalHeight: 24 + 22 + 5 + Math.max(lanesH, 40) + (td.hidden > 0 ? 18 : 0) + 18
     property string pendingSpace: ""
+    property string hoverSpace: ""            // every lane of the hovered space lights, not just the one under the pointer
+    property string tipText: ""
+    property point tipAt: Qt.point(0, 0)
+    function stateWord(s) { return s === "needs" ? qsTr("needs you") : s === "fault" ? qsTr("error") : s === "working" ? qsTr("working") : s === "done" ? qsTr("done") : qsTr("idle") }
+    function showTip(item, text) { const p = item.mapToItem(trace, item.width / 2, 0); tipAt = Qt.point(p.x, p.y); tipText = text }
+    function hideTip(text) { if (tipText === text) tipText = "" }
 
     function inkOf(s) { return s === "needs" ? Theme.signal : s === "fault" ? Theme.warning : s === "working" ? Theme.nominal : Theme.muted }
     function spanX(x0) { return trackX + Math.max(0, x0) * trackW }
@@ -89,6 +95,8 @@ Item {
                     height: 10
                     y: 6
                     color: Theme.text
+                    readonly property string tip: qsTr("You: ") + (modelData.space || "") + ", " + (modelData.when || "")
+                    HoverHandler { onHoveredChanged: hovered ? trace.showTip(youBar, youBar.tip) : trace.hideTip(youBar.tip) }
                     HerdrLabel {
                         visible: youBar.width > 40
                         anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
@@ -125,7 +133,8 @@ Item {
                         width: laneCol.width
                         height: child ? 18 : 24
 
-                        Rectangle { anchors.fill: parent; color: laneHover.hovered ? Theme.surface : "transparent" }
+                        Rectangle { anchors.fill: parent; color: laneHover.hovered || (lane.spaceID !== "" && trace.hoverSpace === lane.spaceID) ? Theme.surface : "transparent" }
+                        Component.onDestruction: if (laneHover.hovered) { trace.hoverSpace = ""; trace.tipText = "" }
                         Row {
                             x: lane.indent
                             width: trace.labelW - lane.indent - 10
@@ -148,8 +157,12 @@ Item {
                         Repeater {
                             model: lane.modelData.segments || []
                             delegate: Rectangle {
+                                id: seg
                                 required property var modelData
                                 readonly property bool trail: modelData.state === "done"
+                                readonly property string tip: (lane.meta.space || lane.meta.title || "") + ": " + trace.stateWord(modelData.state) + ", " + (modelData.when || "")
+                                HoverHandler { id: segHover; margin: 3; onHoveredChanged: hovered ? trace.showTip(seg, seg.tip) : trace.hideTip(seg.tip) }
+                                Component.onDestruction: if (segHover.hovered) trace.hideTip(seg.tip)
                                 visible: modelData.state !== "idle"
                                 x: trace.spanX(modelData.x0)
                                 width: trace.spanW(modelData.x0, modelData.x1, 2)
@@ -171,6 +184,10 @@ Item {
                             }
                         }
                         HerdrLabel {
+                            id: fig
+                            readonly property string tip: lane.modelData.waited >= 60 && lane.modelData.unattended >= 60
+                                ? qsTr("%1 of that unattended").arg(lane.modelData.unattendedText) : ""
+                            HoverHandler { enabled: fig.tip !== ""; onHoveredChanged: hovered ? trace.showTip(fig, fig.tip) : trace.hideTip(fig.tip) }
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             width: trace.figW
                             horizontalAlignment: Text.AlignRight
@@ -183,8 +200,11 @@ Item {
                             id: laneHover
                             cursorShape: Qt.PointingHandCursor
                             onHoveredChanged: {
-                                if (hovered) { trace.pendingSpace = lane.spaceID; dwell.restart() }
-                                else if (trace.pendingSpace === lane.spaceID) dwell.stop()
+                                if (hovered) { trace.pendingSpace = lane.spaceID; trace.hoverSpace = lane.spaceID; dwell.restart() }
+                                else {
+                                    if (trace.pendingSpace === lane.spaceID) dwell.stop()
+                                    if (trace.hoverSpace === lane.spaceID) trace.hoverSpace = ""
+                                }
                             }
                         }
                         PanelAction {
@@ -237,5 +257,16 @@ Item {
                 size: "xs"; color: Theme.signal
             }
         }
+    }
+
+    Rectangle {   // one shared hover tooltip for spans, YOU spans and the unattended figure
+        visible: trace.tipText !== ""
+        z: 100
+        width: tipLabel.implicitWidth + 12; height: tipLabel.implicitHeight + 6
+        x: Math.round(Math.max(0, Math.min(trace.width - width, trace.tipAt.x - width / 2)))
+        y: Math.round(trace.tipAt.y - height - 4 < 0 ? trace.tipAt.y + 16 : trace.tipAt.y - height - 4)
+        color: Theme.elevated
+        border { width: 1; color: Theme.hairline }
+        HerdrLabel { id: tipLabel; anchors.centerIn: parent; text: trace.tipText; size: "xs"; strong: false; color: Theme.text }
     }
 }

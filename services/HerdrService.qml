@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "herdr/HerdrParse.js" as HP
 import "herdr/HerdrHistory.js" as HH
+import "herdr/HerdrDemo.js" as HD
 
 Singleton {
     id: root
@@ -20,6 +21,8 @@ Singleton {
     property var offlineMachines: []
     property string machineFilter: ""
     property bool showIdle: false
+    property string traceZoom: "1H"          // drawer prefs, kept across opens and restarts (saved with the history)
+    property int lastTab: 0
     property var machineIDs: []
     property var machines: []
     property var machineGroups: []
@@ -34,7 +37,6 @@ Singleton {
     property var announcement: null
     property string recentEventBanner: announcement ? announcement.shortText : ""
     property var miniTraceLanes: []
-    property var miniTraceBuckets: Array(12).fill("quiet")
     property int historyRevision: 0
     readonly property bool herdrFocused: Hypr.activeWindow !== null && Hypr.activeWindow.class === "herdr-app"
     property bool tailLoading: false
@@ -50,10 +52,23 @@ Singleton {
     property double seenAtMs: Date.now()
     property bool historyReady: false
     property bool streamOn: true
+    // demo: invented agents + history (HerdrDemo.js) for screenshots / QA; herdr is not queried and nothing is saved
+    property bool demo: false
+    onDemoChanged: {
+        if (demo) { cancelRead(); applyDemo() }
+        else { historyReady = false; available = false; dismissAnnouncement(); snapshot = ({}); agents = ({}); history = HH.emptyHistory(); if (active) { historyFile.reload(); restartStream(100); poll() } }
+    }
+    function applyDemo() {
+        const now = Date.now()
+        lay = null; offlineMachines = []; foc = ({}); historyReady = true
+        history = HD.history(now)
+        applySnapshot(HP.snapshot(HD.line(now)))
+    }
     property int announcementId: 0
     onActiveChanged: {
         if (active) {
             Hypr.windowUsers++
+            if (demo) { applyDemo(); return }
             if (!historyReady) historyFile.reload()
             streamOn = true
             snapshotDeadline.restart()
@@ -79,7 +94,7 @@ Singleton {
             dismissAnnouncement()
         }
     }
-    onHerdrFocusedChanged: if (active) {
+    onHerdrFocusedChanged: if (active && !demo) {
         if (herdrFocused) statusProc.running = true
         else { foc = ({}); record() }
     }
@@ -93,6 +108,7 @@ Singleton {
         target: "herdr"
         function toggle(): void { root.toggleRequested(root.ipcOwner) }
         function openTab(tabIndex: int): void { root.openTabRequested(root.ipcOwner, tabIndex) }
+        function demo(on: bool): void { root.demo = on }
         function status(): string {
             return JSON.stringify({ available: root.available, errorMessage: root.errorMessage, needsYou: root.needsYouCount,
                 working: root.workingCount, done: root.doneCount, unseenFinished: root.unseenFinishedCount,
@@ -100,10 +116,14 @@ Singleton {
                 machineFilter: root.machineFilter, showIdle: root.showIdle })
         }
     }
-    function markSeen() { seenAtMs = Date.now(); recompute() }
+    function markSeen() { seenAtMs = Date.now(); recompute(); savePrefs() }
+    function setTraceZoom(z) { if (traceZoom !== z) { traceZoom = z; savePrefs() } }
+    function setLastTab(i) { if (lastTab !== i) { lastTab = i; savePrefs() } }
+    property bool prefsTouched: false        // changed before the file loaded: keep these, don't restore older ones
+    function savePrefs() { if (!historyReady) { prefsTouched = true; return } if (!saveTimer.running) saveTimer.start() }
     function dismissAnnouncement() { announcement = null; bannerTimer.stop() }
-    function setMachineFilter(id) { machineFilter = String(id || ""); recompute(); updateTrace(Date.now()) }
-    function toggleShowIdle() { showIdle = !showIdle; recompute() }
+    function setMachineFilter(id) { machineFilter = String(id || ""); recompute(); updateTrace(Date.now()); savePrefs() }
+    function toggleShowIdle() { showIdle = !showIdle; recompute(); savePrefs() }
     function fmtWait(s) { return HP.fmtWait(s) }
     function fmtAge(ms) { return HP.fmtAge(ms) }
     function traceData(rangeSec, revision) { return HH.buildTrace(history, rangeSec || 3600, Date.now(), machineFilter, 12) }
@@ -126,6 +146,7 @@ Singleton {
     }
 
     function applySnapshot(next) {
+        if (!next) return
         const hadBefore = available
         const before = agents
         snapshot = next
@@ -139,7 +160,6 @@ Singleton {
     }
     function updateTrace(now) {
         miniTraceLanes = HH.miniLanes(history, now, machineFilter)
-        miniTraceBuckets = HH.buckets(history, now)
         historyRevision++
     }
 
@@ -156,7 +176,7 @@ Singleton {
     }
 
     function poll() {
-        if (!active) return
+        if (!active || demo) return
         lsProc.running = true
         if (herdrFocused) statusProc.running = true
         if (!offlinePoll.running) { offlineProc.running = true; offlinePoll.start() }
@@ -175,6 +195,7 @@ Singleton {
         }
         tailAddress = next
         if (!next) { cancelRead(); tailParagraphs = []; return }
+        if (demo) { tailLoading = false; tailParagraphs = HD.tail(); return }
         queueRead({ address: next, generation: readGeneration, tail: true })
     }
     function cancelRead() { readGeneration++; readPending = null; tailLoading = false }
@@ -211,6 +232,7 @@ Singleton {
 
     property var jumpCommands: []
     function jumpToAgent(rawSpaceId, address) {
+        if (demo) return
         const local = id => String(id || "").split("/").pop()
         jumpCommands = []
         if (rawSpaceId) jumpCommands.push(root.cmd("herdr-app", ["do", "space.select", "--id", local(rawSpaceId)]))
@@ -230,6 +252,7 @@ Singleton {
     }
     function restartStream(delay) { snapshotDeadline.stop(); resnap.stop(); streamOn = false; retryTimer.interval = delay; retryTimer.restart() }
     function streamFailed() {
+        if (demo) return
         available = false
         errorMessage = "Herdr isn’t answering. Open Herdr to start it."
         record()
@@ -238,7 +261,7 @@ Singleton {
     Process {
         id: eventsProc
         command: root.cmd("hc", ["events", "--json"])
-        running: root.active && root.streamOn
+        running: root.active && root.streamOn && !root.demo
         stdout: SplitParser {
             onRead: line => {
                 if (!root.active || !root.streamOn) return
@@ -255,17 +278,17 @@ Singleton {
     Process {
         id: lsProc
         command: root.cmd("herdr-app", ["ls"])
-        stdout: StdioCollector { onStreamFinished: if (root.active) { const l = HP.layout(text); if (l) { root.lay = l; root.recompute(); root.record() } } }
+        stdout: StdioCollector { onStreamFinished: if (root.active && !root.demo) { const l = HP.layout(text); if (l) { root.lay = l; root.recompute(); root.record() } } }
     }
     Process {
         id: statusProc
         command: root.cmd("herdr-app", ["status"])
-        stdout: StdioCollector { onStreamFinished: if (root.active && root.herdrFocused) { root.foc = HP.focus(text); root.record() } }
+        stdout: StdioCollector { onStreamFinished: if (root.active && root.herdrFocused && !root.demo) { root.foc = HP.focus(text); root.record() } }
     }
     Process {
         id: offlineProc
         command: root.cmd("hc", ["ls", "--json"])
-        stdout: StdioCollector { onStreamFinished: if (root.active) { const names = HP.offlineMachines(text); if (names !== null) root.offlineMachines = names } }
+        stdout: StdioCollector { onStreamFinished: if (root.active && !root.demo) { const names = HP.offlineMachines(text); if (names !== null) root.offlineMachines = names } }
     }
     Process {
         id: readProc
@@ -278,14 +301,24 @@ Singleton {
     Timer { id: offlinePoll; interval: 15000 }
     Timer { id: bannerTimer; interval: 5000; onTriggered: root.dismissAnnouncement() }
     function loadHistory(data) {
-        if (historyReady) return
+        if (historyReady || demo) return
         history = HH.normalizeOnLoad(data, data ? data.savedAtMs : 0, Date.now())
+        const p = prefsTouched ? {} : ((data && data.prefs) || {})
+        if (typeof p.machine === "string") machineFilter = p.machine
+        if (typeof p.showIdle === "boolean") showIdle = p.showIdle
+        if (["1H", "6H", "24H"].indexOf(p.zoom) >= 0) traceZoom = p.zoom
+        if (p.tab === 0 || p.tab === 1) lastTab = p.tab
+        if (Number(p.seenAt) > 0 && Number(p.seenAt) <= Date.now()) seenAtMs = Number(p.seenAt)   // unseen count survives restarts
         historyReady = true
+        recompute()
+        if (prefsTouched) { prefsTouched = false; savePrefs() }
         record()
     }
     function saveHistory() {
         saveTimer.stop()
-        historyFile.setText(JSON.stringify(Object.assign({ savedAtMs: Date.now() }, history)) + "\n")
+        if (demo) return
+        const prefs = { machine: machineFilter, showIdle: showIdle, zoom: traceZoom, tab: lastTab, seenAt: seenAtMs }
+        historyFile.setText(JSON.stringify(Object.assign({ savedAtMs: Date.now(), prefs: prefs }, history)) + "\n")
     }
     FileView {
         id: historyFile

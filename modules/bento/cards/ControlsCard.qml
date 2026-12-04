@@ -100,21 +100,23 @@ ColumnLayout {
         function onQuickControlsChanged() { root.refreshPower() }
     }
 
-    RowLayout {
-        spacing: 8
+    // VOL spans the card like LUM (same header + track geometry); the per-app link rides in its label slot, after
+    // the label, instead of squeezing the track from the side
+    ParametricSlider {
+        id: volRow
+        settingsRow: true
+        label: "VOL"
+        striped: root.panel.cockpit
+        value: AudioService.volume; to: 1
         Layout.fillWidth: true
-        ParametricSlider {
-            settingsRow: true
-            label: "VOL"
-            striped: root.panel.cockpit
-            value: AudioService.volume; to: 1
-            Layout.fillWidth: true
-            onMoved: v => AudioService.setVolume(v)
-        }
+        onMoved: v => AudioService.setVolume(v)
+        TextMetrics { id: volLabelMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; text: volRow.label }
         BentoLabel {
-            text: "APPS ›"
-            font.pixelSize: Theme.sizeMd
-            color: appsHit.containsMouse ? Theme.text : Theme.textSecondary
+            x: Math.ceil(volLabelMetrics.advanceWidth + volRow.label.length * 0.8) + 10
+            y: volRow.inlineHeader ? Math.round((volRow.height - height) / 2) : Math.round((13 - height) / 2)
+            text: qsTr("APPS ›")
+            font.pixelSize: Theme.sizeXs
+            color: appsHit.containsMouse || appsHit.activeFocus ? Theme.text : Theme.textSecondary
             PanelAction {
                 id: appsHit
                 anchors.fill: parent; anchors.margins: -4

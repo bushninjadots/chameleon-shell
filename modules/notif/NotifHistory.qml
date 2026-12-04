@@ -10,7 +10,9 @@ import qs.components
 PanelWindow {
     required property var drawer
     id: drawerWin
-    visible: Ui.notificationsOpen
+    // the daybreak / faultline bars bring their own drawer (modules/daybreak) on the same Ui.notificationsOpen flag
+    visible: Ui.notificationsOpen && ["daybreak", "faultline"].indexOf(ShellState.layout.barStyle) < 0
+             && ["daybreak", "faultline"].indexOf(ShellState.layout.skin) < 0
     screen: drawerWin.drawer.screenNow
     anchors { top: true; right: true; bottom: true }
     margins { top: drawerWin.drawer.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petLift(drawerWin.drawer.screenNow) }

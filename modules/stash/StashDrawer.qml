@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
+import qs.components
 import qs.modules.island
 import qs.modules.bento
 import "StashPlacement.js" as Placement
@@ -41,12 +42,12 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    Rectangle {
+    HudFrame {   // same chassis as the other floating panels (notifications, privacy, clipboard)
         anchors.fill: parent
-        color: Theme.base
-        border.color: Theme.hairline
-        border.width: 1
-        radius: 4
+        tagText: "STASH // BOX"
+        barId: root.bar?.barId ?? ""
+        frameStyle: "hairline"
+        showFooter: false
     }
 
     FileDialog {
@@ -63,7 +64,7 @@ PanelWindow {
         spacing: 8
         Keys.onEscapePressed: StashService.opened = false
 
-        BentoLabel { text: qsTr("Stash Box"); font.pixelSize: Theme.sizeLg }
+        Item { implicitHeight: 6 }   // room under the frame tag
 
         RowLayout {
             Layout.fillWidth: true

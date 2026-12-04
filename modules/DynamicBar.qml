@@ -8,6 +8,7 @@ import qs.services
 import qs.components
 import "./bar/BarGeometry.js" as BarGeometry
 import "./bar/NotchFit.js" as NotchFit
+import "./bar/SideFit.js" as SideFit
 import "./bar/BarKeys.js" as BarKeys
 import "./bar/ModuleCatalog.js" as Catalog
 import "./bento/BentoLogic.js" as BentoLogic
@@ -20,10 +21,10 @@ import qs.modules.island
 PanelWindow {
     id: win
     readonly property var dotSettings: ShellState.geometry.dotVisualizer?.[barId] || ({})
-    readonly property bool dotListening: visible && activeBar && !isRuler && shape !== "frameless"
-                                         && !Ui.editMode && !AudioService.muted && dotSettings.dotEnabled === true
+    readonly property bool dotListening: visible && activeBar && !Ui.editMode
+                                         && !AudioService.muted && dotSettings.dotEnabled !== false
                                          && (dotSettings.dotIntensity ?? 0.65) > 0
-                                         && Mpris.players.values.some(p => p.isPlaying)   // WS2: cava only during playback (it was held 24/7)
+                                         && AudioService.streams.length > 0
     // Restarting the timer toggles running. Keep the renderer mounted across those transitions.
     property bool dotPlaying: false
     readonly property bool dotEnabled: dotListening && dotPlaying
@@ -48,8 +49,18 @@ PanelWindow {
         }
     }
     QtObject {
-        property bool holding: win.dotListening
-        onHoldingChanged: AudioService.spectrumUsers += holding ? 1 : -1
+        id: dotSpectrum
+        property bool holding: false
+        function syncHold() {
+            if (holding === win.dotListening) return
+            holding = win.dotListening
+            AudioService.spectrumUsers += holding ? 1 : -1
+        }
+        Component.onCompleted: syncHold()
+        property Connections listener: Connections {
+            target: win
+            function onDotListeningChanged() { dotSpectrum.syncHold() }
+        }
         Component.onDestruction: if (holding) AudioService.spectrumUsers--
     }
 
@@ -256,7 +267,7 @@ PanelWindow {
     }
 
     function modOv(section, key) {
-        return (ShellState.layout.moduleOverrides || {})[win.barId + "." + section + "." + key] || {}
+        return (ShellState.layout.moduleOverrides || {})[Catalog.keyOf(win.barId, section, key)] || {}
     }
     function isModSplit(section, key) {
         const ov = modOv(section, key)
@@ -274,6 +285,7 @@ PanelWindow {
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
     readonly property var bentoPanel: bentoLoader.item
     readonly property alias popouts: barPopouts
+    readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
         if (!bentoOpener || !bentoOpener.hostInfo) return
         bentoHost = bentoOpener.hostInfo()
@@ -295,14 +307,17 @@ PanelWindow {
         if (next === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
         else bentoView = next
     }
+    Timer { id: bentoPark; interval: 20000; onTriggered: if (!win.bentoView) bentoLoader.source = "" }   // closed Bento stays built 20 s (BentoPark)
     Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
     onBentoViewChanged: {
-        const hadKeys = keyMode
-        if (bentoView && !bentoLoader.item) bentoKeyboardOpened = hadKeys
+        const hadKeys = keyMode, parked = bentoPark.running
+        if (bentoView) bentoPark.stop()
+        if (bentoView && parked && hadKeys) bentoLoader.source = ""   // a keyboard open needs a fresh focus grab: rebuild
+        if (bentoView && (!bentoLoader.item || parked)) bentoKeyboardOpened = hadKeys
         if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
         // load a turn later: tearing down bar keyboard grab in this same tick can clear Bento's new grab on Hyprland
         if (bentoView && !bentoLoader.item) { if (hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
-        else if (!bentoView) { popupSwap.stop(); bentoLoader.source = "" }
+        else if (!bentoView) { popupSwap.stop(); if (bentoLoader.item) bentoPark.restart(); else bentoLoader.source = "" }
     }
     function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win, keyboardOpened: bentoKeyboardOpened }) }
 
@@ -479,6 +494,7 @@ PanelWindow {
     }
     BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
     BarRulerOverlay { id: rulerBar; barWin: win }
+    BarWheel { bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     // clear the end chamfer's diagonal, and a pill's rounded end caps (cornerRadius 999 → barH / 2)
@@ -497,6 +513,11 @@ PanelWindow {
     readonly property var _cR: Ui.cornerSizes[outputName + ":" + (isBottom ? "br" : "tr")] || null
     readonly property real cornerClearL: (_cL && _cL.w > 0) ? (_cL.w + islandGap) : 0
     readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
+    // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)
+    readonly property var sideFit: Ui.editMode ? ({ left: -1, right: -1 }) : single
+        ? SideFit.budgets(singleBox.width - pad * 2 - (secC.width > 0 ? secC.width + pad * 2 : pad), secL.fullW, secR.fullW, notchDepth > 0)
+        : SideFit.budgets(width - Math.max(stripInset, cornerClearL) - Math.max(stripInset, cornerClearR) - (centerBox.visible ? centerBox.width + islandGap * 2 : islandGap),
+                          leftBox.visible ? leftBox.need : 0, rightBox.visible ? rightBox.need : 0, false)
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
@@ -532,7 +553,7 @@ PanelWindow {
             barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: Math.max(win.tabBase, win.barH)
             active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width
         }
-        corners: dockedEdge ? win.flatEdgeCorners : null
+        corners: dockedEdge ? win.flatEdgeCorners : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")
@@ -553,7 +574,7 @@ PanelWindow {
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         BarSection {
             barWin: win; parent: singleBody
-            id: secL; name: "left"; inSingleBar: true; x: win.pad; height: win.barH
+            id: secL; name: "left"; inSingleBar: true; budget: win.sideFit.left; x: win.pad; height: win.barH
             readonly property bool pinned: win.isSectionPinned("left")
             visible: pinned || win.revealFrac > 0.01
             opacity: pinned ? 1.0 : win.revealFrac
@@ -573,7 +594,7 @@ PanelWindow {
         }
         BarSection {
             barWin: win; parent: singleBody
-            id: secR; name: "right"; inSingleBar: true; x: Math.round(singleBox.width - width - win.pad); height: win.barH
+            id: secR; name: "right"; inSingleBar: true; budget: win.sideFit.right; x: Math.round(singleBox.width - width - win.pad); height: win.barH
             readonly property bool pinned: win.isSectionPinned("right")
             visible: pinned || win.revealFrac > 0.01
             opacity: pinned ? 1.0 : win.revealFrac

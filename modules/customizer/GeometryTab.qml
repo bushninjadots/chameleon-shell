@@ -55,7 +55,7 @@ ColumnLayout {
             rowSpacing: 3
             columnSpacing: 3
             Repeater {
-                model: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACKETS" }, { v: "stepped", t: "STEPPED" },
+                model: [ { v: "hairline", t: "HAIRLINE" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEPPED" },
                          { v: "accent", t: "ACCENT" }, { v: "glow", t: "GLOW" }, { v: "dashed", t: "DASHED" }, { v: "none", t: "NONE" } ]
                 CustomizerChoice {
                     required property var modelData

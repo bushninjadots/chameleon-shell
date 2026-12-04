@@ -6,9 +6,11 @@
 function modes(geometry) {
     var fc = (geometry && geometry.frame) || {}, wf = (geometry && geometry.windowFocus) || {}
     var leg = wf.mode || "hairline"
-    var active = fc.activeFrameMode || (leg === "clamps" ? "brackets" : leg)
+    var active = fc.activeFrameMode || leg
+    if (active === "brackets" || active === "clamps") active = "hairline"   // corner brackets were removed (2026-12-03)
     // one switch for unfocused windows: the frame block's own mode
     var unfocused = fc.unfocusedFrameMode !== undefined ? fc.unfocusedFrameMode : "none"
+    if (unfocused === "ticks") unfocused = "hairline"
     return {
         active: active,
         unfocused: unfocused,

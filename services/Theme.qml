@@ -136,7 +136,7 @@ Singleton {
         const colorName = finish ? finish.borderColor : prop("borderColor")
         const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)
             : (mode === "accent" || mode === "glow") ? accentInk : hairline
-        return { on: true, color: color, width: mode === "double-bevel" ? Math.max(1.5, size) : size, dashed: mode === "dashed",
+        return { on: true, color: color, width: size, dashed: mode === "dashed",
                  doubleBevel: mode === "double-bevel", innerColor: Qt.rgba(color.r, color.g, color.b, 0.68),
                  halo: mode === "glow" ? Qt.rgba(color.r, color.g, color.b, finish ? 0.18 : 0.22) : "transparent",   // +3px: the bezel's / bar's inner glow
                  halo2: mode === "glow" && !finish ? Qt.rgba(color.r, color.g, color.b, 0.10) : "transparent",   // +7px: the bar's outer glow (AdaptiveContainer)
@@ -188,7 +188,10 @@ Singleton {
     }
 
     // type
-    readonly property string font: "JetBrains Mono"
+    readonly property var fonts: ShellState.theme.fonts || {}
+    readonly property string font: root.fonts.ui || "JetBrains Mono"
+    readonly property string fontDisplay: root.fonts.display || root.font     // big clocks / headings in themed skins
+    readonly property string fontMono: root.fonts.mono || "JetBrains Mono"   // readouts
     readonly property var fontFeatures: ({ "tnum": 1 })
     readonly property int sizeXs: 8
     readonly property int sizeSm: 9

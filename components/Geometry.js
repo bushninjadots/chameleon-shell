@@ -429,7 +429,7 @@ function bevelBridgePath(w, h, outerInset, innerInset, opts) {
 // Coloured / decorative borders (accent, glow, stepped, brackets) and the selected signal line already carry contrast.
 function keyline(borderMode, borderSize, selected) {
     if (selected || !(borderSize > 0) || (borderMode !== "hairline" && borderMode !== "double-bevel")) return { width: 0, alpha: 0 }
-    var w = (borderMode === "double-bevel" ? Math.max(1.5, borderSize) : borderSize) + 2
+    var w = borderSize + 1   // half a pixel of dark edge each side: holds on light wallpaper without reading as a thick border
     return { width: w, alpha: 0.55 }
 }
 
@@ -448,7 +448,7 @@ function bezelFinish(cfg, bar, shell) {
     const pick = k => cfg[k] !== undefined && cfg[k] !== "" ? cfg[k] : bar[k]
     const border = pick("border") || "hairline"
     const op = Number(pick("opacity"))
-    const width = Number(cfg.borderWidth ?? 1)
+    const width = Number(cfg.borderWidth !== undefined ? cfg.borderWidth : (bar.borderSize ?? 1))
     const colorMode = cfg.borderColorMode || (cfg.borderColor ? "override" : "shell")
     const shellAccent = shell && (shell.border === "accent" || shell.border === "glow")
     const shellColor = shell && (shell.borderColor || (shellAccent ? shell.accent || "decor" : "hairline"))

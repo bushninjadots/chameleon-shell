@@ -1,0 +1,85 @@
+{
+  "name": "Overcast Relay",
+  "geometry": {
+    "global": {
+      "fill": "glass",
+      "border": "hairline",
+      "cornerRadius": 0,
+      "chamferSize": 10,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 0.7,
+      "density": "full"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": false
+      },
+      "bottom": {
+        "mode": "off"
+      },
+      "left": {
+        "enabled": false
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "barStyle": "relay",
+    "skin": "relay",
+    "crt": 0,
+    "deskHud": true,
+    "reactor": {
+      "enabled": true,
+      "corner": "bottom-right",
+      "size": 230
+    },
+    "wallProcedural": "terrain",
+    "wallProceduralParams": {
+      "entry": "Overcast Route",
+      "seed": 14,
+      "hue": 205,
+      "saturation": 0.14
+    },
+    "deskWidgets": {
+      "enabled": false,
+      "x": 48,
+      "y": 128
+    },
+    "penBar": {
+      "edge": "top",
+      "height": 94,
+      "inset": 8
+    }
+  },
+  "theme": {
+    "lockPalette": true,
+    "fonts": {
+      "ui": "Barlow",
+      "display": "Barlow Condensed",
+      "mono": "IBM Plex Mono"
+    },
+    "tokens": {
+      "chassisBase": "#0C0F12",
+      "chassisSurface": "#12161A",
+      "chassisElevated": "#1B2127",
+      "strokeHairline": "#33E9E6DF",
+      "textPrimary": "#E9E6DF",
+      "textMuted": "#8A9096",
+      "accentSignal": "#FF6B1F",
+      "accentNominal": "#8FD3DA",
+      "accentWarning": "#FFB800"
+    }
+  }
+}

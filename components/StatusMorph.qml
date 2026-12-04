@@ -17,7 +17,7 @@ Item {
 
     implicitWidth: lbl.implicitWidth
     implicitHeight: lbl.implicitHeight
-    onTextChanged: swap.restart()
+    onTextChanged: { if (Theme.reducedMotion) { swap.stop(); _shown = text; _shownColor = color; shift.y = 0; lbl.opacity = 1 } else swap.restart() }
     onColorChanged: if (!swap.running) _shownColor = color
     Component.onCompleted: { _shown = text; _shownColor = color }
 
@@ -39,7 +39,7 @@ Item {
         }
         ScriptAction { script: { root._shown = root.text; root._shownColor = root.color; shift.y = Theme.reducedMotion ? 0 : -6 * root.direction } }
         ParallelAnimation {
-            NumberAnimation { target: shift; property: "y"; to: 0; duration: Theme.animMs(root.direction > 0 ? 220 : 180); easing.type: root.direction > 0 ? Easing.OutBack : Easing.OutCubic }
+            NumberAnimation { target: shift; property: "y"; to: 0; duration: Theme.animMs(root.direction > 0 ? 220 : 180); easing.type: Easing.OutCubic }
             NumberAnimation { target: lbl; property: "opacity"; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
         }
     }

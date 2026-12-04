@@ -11,7 +11,7 @@ CustomizerCard {
     property string edge: "top"
     readonly property string path: "dotVisualizer." + edge + "."
     readonly property var config: ShellState.geometry.dotVisualizer?.[edge] || ({})
-    readonly property bool on: config.dotEnabled === true
+    readonly property bool on: config.dotEnabled !== false
 
     function write(key, value) { ShellState.set("geometry", path + key, value) }
 

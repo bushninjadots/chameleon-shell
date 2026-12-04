@@ -31,7 +31,7 @@ Singleton {
         keyReturnTarget = bar.keyTarget !== undefined ? bar.keyTarget : (bar.outputName || "") + (bar.isBottom ? "/bottom" : "")   // rails too (89x)
         keyReturnTimer.restart()
     }
-    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: if (!editMode && !launcherOpen && !deckOpen && !wallpaperOpen && !wallStudioOpen) barKeys = keyReturnTarget }
+    property Timer keyReturnTimer: Timer { interval: 120; onTriggered: if (!editMode && !launcherOpen && !deckOpen && !wallpaperOpen && !wallpaperCarouselOpen && !wallStudioOpen) barKeys = keyReturnTarget }
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
@@ -69,6 +69,7 @@ Singleton {
         const next = Object.assign({}, cornerSizes); next[key] = { w: w, h: h }; cornerSizes = next
     }
     property bool wallpaperOpen: false
+    property bool wallpaperCarouselOpen: false
     property bool wallStudioOpen: false
     // Command Deck (modules/deck): open flag, active tab (KEYS | TOOLS | COMMANDS) and a query to start with
     property bool deckOpen: false
@@ -84,6 +85,18 @@ Singleton {
     }
     property bool notificationsOpen: false
     property bool launcherOpen: false
+    property bool workspaceOverviewOpen: false
+    property bool controlHubOpen: false          // full-screen Control Hub (modules/hub), from the daybreak/faultline bars and `chameleon hub`
+    property string controlHubView: ""          // "" | wifi | bt | audio | music | system: the Hub opens with that panel in front
+    // the themed bars' way into settings surfaces (Bento lives on the classic top bar, which they replace).
+    // Same view again while open closes the Hub; another view switches panels.
+    function openHub(view) {
+        const v = view || ""
+        if (controlHubOpen && controlHubView === v) { controlHubOpen = false; return }
+        controlHubView = v; controlHubOpen = true
+    }
+    property bool windowSwitcherOpen: false
+    property bool updatesPanelOpen: false
     property string launcherMode: "apps"        // apps | clip
     property bool launcherLensPending: false    // reopen the launcher with Lens results when the read finishes
     property bool powerOpen: false

@@ -6,7 +6,7 @@ QtObject {
     readonly property var defaults: ({
         global: {
             fill: "solid",             // solid | glass | none
-            border: "hairline",        // hairline | double-bevel | brackets | none
+            border: "hairline",        // hairline | double-bevel | stepped | accent | glow | dashed | none
             cornerRadius: 4,           // px, clamped to min(value, w/2, h/2)
             chamferSize: 0,            // px, 0 = no cut
             chamferAngle: 45,          // degrees, 15–75
@@ -21,13 +21,12 @@ QtObject {
         dotVisualizer: {},
         windowFocus: { mode: "hairline", padding: 6 },  // legacy mirror of frame.activeFrameMode
         frame: {
-            activeFrameMode: "hairline",    // none | brackets | hairline | double-bevel | stepped (quiet by default; presets opt in)
-            unfocusedFrameMode: "none",     // none | hairline | ticks
+            activeFrameMode: "hairline",    // none | hairline | double-bevel | stepped (quiet by default; presets opt in)
+            unfocusedFrameMode: "none",     // none | hairline
             linkFrameGeometry: true,        // inherit cornerRadius / chamferSize / chamferAngle / borderSize from global
             frameChamfer: 8,
             frameRadius: 0,
             frameStrokeWidth: 2,
-            bracketLength: 16,
             showFrameTab: false,            // nameplate + class chip (opt-in)
             frameTabStyle: "clipped"       // clipped | minimal | pill
         },

@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../services/deck/DeckRank.js", import.meta.url)), "utf8")
 const R = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(R, { rank, anchors, fill, bump, togglePin, frecency, score, tokensOf })", { R, Math, Object, String })
+    "\n;Object.assign(R, { rank, anchors, fill, invocation, runMode, bump, togglePin, frecency, score, tokensOf })", { R, Math, Object, String })
 
 let fails = 0
 const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }
@@ -46,8 +46,15 @@ rows = R.rank(items.concat([{ id: "k.out", tab: "KEYS", group: "KEYS // SYSTEM",
 check("strewn letters do not match (git ≠ 'Log out (no confirmation)')", !rows.some(r => r.item.id === "k.out"), rows.map(r => r.item.id))
 check("a query keeps each group together", R.anchors(rows).length === new Set(rows.map(r => r.sect)).size, rows.map(r => r.sect))
 
-check("fill replaces typed placeholders", R.fill("git log -n <count>", { count: "30" }) === "git log -n 30", R.fill("git log -n <count>", { count: "30" }))
-check("fill keeps untyped placeholders", R.fill("rg <pattern> <path>", { pattern: "x" }) === "rg x <path>", R.fill("rg <pattern> <path>", { pattern: "x" }))
+check("fill replaces typed placeholders", R.fill("git log -n <count>", { count: "30" }) === "git log -n '30'", R.fill("git log -n <count>", { count: "30" }))
+check("fill keeps untyped placeholders", R.fill("rg <pattern> <path>", { pattern: "x" }) === "rg 'x' <path>", R.fill("rg <pattern> <path>", { pattern: "x" }))
+
+const filled = R.invocation("printf %s <file>.png <message> <file>", { file: "summer notes", message: "it's <fine>" })
+check("command arguments remain separate from Fish source", filled.command === "printf %s $argv[1].png $argv[2] $argv[3]"
+    && filled.args.join("|") === "summer notes|it's <fine>|summer notes" && filled.missing.length === 0, filled)
+check("blank and inherited fields remain missing", R.invocation("run <file> <constructor>", { file: "  " }).missing.join(",") === "file,constructor", null)
+check("background shortcut preserves modes for interactive tools and IPC", R.runMode({ tui: true }, true) === "tui"
+    && R.runMode({ kind: "ipc" }, true) === "quiet" && R.runMode({}, true) === "bg", null)
 
 const u1 = R.bump({}, "git.log", now), u2 = R.bump(u1, "git.log", now + 10)
 check("bump counts and stamps", u2.use["git.log"][0] === 2 && u2.use["git.log"][1] === now + 10, u2)

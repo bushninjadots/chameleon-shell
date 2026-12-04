@@ -9,7 +9,7 @@ import qs.components
 //   notch-ears  left ear (needs · RUN) | reticle | right ear (+N · mini-trace · [!] offline), ears kept symmetric
 //   telemetry   reticle · AGT readout · mini-trace · machine / offline tag
 // With announcements off, a 4s inline event pill replaces the extras so the module width stays steady.
-// Opens HerdrDrawer: 180ms hover dwell, 300ms close grace, a 12px hover bridge toward the drawer, tap pins.
+// Opens HerdrDrawer: Theme.hoverOpenMs dwell, Theme.hoverCloseMs close grace, a 12px hover bridge toward the drawer, tap pins.
 Module {
     id: root
 
@@ -31,7 +31,7 @@ Module {
     readonly property string machineTag: {
         const f = HerdrService.machineFilter || ""
         const ids = HerdrService.machineIDs || []
-        return (f !== "" ? f : ids.length > 1 ? "ALL" : (ids[0] || "local")).toUpperCase()
+        return (f === "@local" ? "local" : f !== "" ? f : ids.length > 1 ? "ALL" : (ids[0] || "local")).toUpperCase()
     }
 
     readonly property string machineLabel: offline > 0 ? "[!] " + offline + " OFF" : machineTag
@@ -42,6 +42,13 @@ Module {
     property int _seen: -1   // set in onCompleted; a plain binding would already equal the new count inside the handler
     onUnseenChanged: { if (_seen >= 0 && unseen > _seen) lapTrail.play(); _seen = unseen }
     LapTrail { id: lapTrail; anchors.fill: parent; anchors.margins: -2 }
+    // herdr-notch bump: the module nudges once when something new asks for attention (scale only; instant w/ reduced motion)
+    Connections { target: HerdrService; function onAnnouncementChanged() { if (HerdrService.announcement && !root.isOpen) bump.restart() } }
+    SequentialAnimation {
+        id: bump
+        ScaleAnimator { target: content; from: 1; to: 1.08; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
+        ScaleAnimator { target: content; from: 1.08; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
+    }
 
     property bool pinned: false
     property bool hoverDrawer: false
@@ -83,15 +90,20 @@ Module {
     onOtherPopupOpenChanged: if (otherPopupOpen) { pinned = false; isOpen = false; openTimer.stop(); closeTimer.stop() }
     Connections { target: Ui; function onEditModeChanged() { if (Ui.editMode) { root.pinned = false; root.isOpen = false; openTimer.stop(); closeTimer.stop() } } }
     onAnnounceWantedChanged: syncAnnounce()
+    function drawerUnload() { if (!isOpen) drawerLoader.source = "" }
     onWantOpenChanged: {
         if (wantOpen) { closeTimer.stop(); openTimer.restart() }
         else { openTimer.stop(); closeTimer.restart() }
     }
     onIsOpenChanged: {
         if (bar && "herdrOpen" in bar) bar.herdrOpen = isOpen
-        if (isOpen) HerdrService.markSeen()
+        if (isOpen) { HerdrService.markSeen(); HerdrService.dismissAnnouncement() }   // the drawer answers the banner
         else requestedTab = -1
-        if (isOpen && bar) drawerLoader.setSource(Qt.resolvedUrl("../HerdrDrawer.qml"), { module: root })
+        if (isOpen && bar) {
+            if (drawerLoader.item && drawerLoader.item.closing) drawerLoader.item.cancelClose()   // reopened mid-close
+            else drawerLoader.setSource(Qt.resolvedUrl("../HerdrDrawer.qml"), { module: root })
+        }
+        else if (drawerLoader.item && !Theme.reducedMotion && !Ui.editMode) drawerLoader.item.playClose()
         else drawerLoader.source = ""
     }
 

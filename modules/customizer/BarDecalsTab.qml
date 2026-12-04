@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 import "../bar/BarGeometry.js" as BarGeometry
@@ -50,13 +51,13 @@ ColumnLayout {
         const b = barTab.ctx.bar()
         const out = []
         for (const sec of ["left", "center", "right"]) {
-            for (const k of (b[sec] || [])) out.push({ key: k, section: sec, mk: barTab.ctx.barId + "." + sec + "." + k })
+            for (const k of (b[sec] || [])) out.push({ key: k, section: sec, mk: Catalog.keyOf(barTab.ctx.barId, sec, k) })
         }
         return out
     }
     readonly property var unusedMods: {
         const b = barTab.ctx.bar()
-        return allModKeys.filter(k => Catalog.locate(b, k) === null)   // in no section and no notch bay
+        return allModKeys.filter(k => Catalog.locate(b, k, barTab.ctx.barId) === null)   // in no section and no notch bay
     }
 
     function addMod(k, sec) {
@@ -67,6 +68,56 @@ ColumnLayout {
     function removeMod(k, sec) {
         const arr = (barTab.ctx.bar()[sec] || []).filter(x => x !== k)
         barTab.ctx.setBar(sec, arr)
+    }
+
+    // ── pinned apps ────────────────────────────────────────────────────────────────
+    readonly property int pinnedCap: Catalog.maxPinnedApps
+    function pinnedApps(ov) {
+        const shared = ShellState.layout.pinnedApps
+        if (Array.isArray(shared)) return Catalog.pinnedApps({ apps: shared })
+        return Catalog.pinnedApps(ov)
+    }
+    function _writePinned(apps) {
+        const err = ShellState.set("layout", "pinnedApps", apps)
+        if (err) console.warn("chameleon: pinned apps:", err)
+    }
+    function appLabel(id) {
+        const apps = DesktopEntries.applications.values || []
+        for (const e of apps) if (e && e.id === id) return e.name
+        return id
+    }
+    function addPinnedApp(mk, ov, id) {
+        if (!id) return
+        const cur = pinnedApps(ov).slice()
+        if (cur.indexOf(id) >= 0 || cur.length >= Catalog.maxPinnedApps) return
+        cur.push(id)
+        _writePinned(cur)
+    }
+    function removePinnedApp(mk, ov, id) {
+        _writePinned(pinnedApps(ov).filter(x => x !== id))
+    }
+    function movePinnedApp(mk, ov, id, delta) {
+        const cur = pinnedApps(ov).slice()
+        const i = cur.indexOf(id)
+        if (i < 0) return
+        const j = Math.max(0, Math.min(cur.length - 1, i + delta))
+        if (i === j) return
+        cur.splice(i, 1); cur.splice(j, 0, id)
+        _writePinned(cur)
+    }
+    function pinnedCandidates(ov, query) {
+        const q = String(query || "").trim().toLowerCase()
+        const taken = pinnedApps(ov)
+        const all = DesktopEntries.applications.values || []
+        const out = []
+        for (const e of all) {
+            if (!e || e.noDisplay || !e.id || !e.name) continue
+            if (taken.indexOf(e.id) >= 0) continue
+            if (q && e.name.toLowerCase().indexOf(q) < 0 && e.id.toLowerCase().indexOf(q) < 0) continue
+            out.push(e)
+        }
+        out.sort((a, b) => a.name.localeCompare(b.name))
+        return out.slice(0, 30)
     }
     function splitModule(key, patch) {
         if (patch.split && ["pill", "notch", "full"].includes(ctx.bar().shape))
@@ -79,7 +130,7 @@ ColumnLayout {
         const b = L.bars[barTab.ctx.barId]
         b[fromSec] = (b[fromSec] || []).filter(x => x !== k)
         const dst = (b[toSec] || []).slice(); dst.push(k); b[toSec] = dst
-        const oldK = barTab.ctx.barId + "." + fromSec + "." + k, newK = barTab.ctx.barId + "." + toSec + "." + k
+        const oldK = Catalog.keyOf(barTab.ctx.barId, fromSec, k), newK = Catalog.keyOf(barTab.ctx.barId, toSec, k)
         if (L.moduleOverrides && L.moduleOverrides[oldK]) {
             L.moduleOverrides[newK] = L.moduleOverrides[oldK]
             delete L.moduleOverrides[oldK]

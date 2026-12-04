@@ -29,6 +29,8 @@ PanelWindow {
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35 * win.progress)
         MouseArea {
             anchors.fill: parent
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Dismiss dashboard")
             onClicked: win.open = false
         }
     }

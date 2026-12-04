@@ -11,18 +11,22 @@ Item {
     required property var popouts
     required property Component bodyComponent
     property real maxBodyH: 460
+    property real maxPanelH: 100000            // the stage's window room: the whole page must fit inside it
     readonly property bool here: popouts.open && popouts.shownName === name
+    property bool prepared: false            // built once (first hover or open), then kept warm: reopening never rebuilds
+    onHereChanged: if (here) prepared = true
     readonly property var body: bodyLoader.item
     readonly property real panelW: body ? (body.panelW || 360) : 360
     readonly property string titleText: body && body.title ? String(body.title) : ""
     readonly property string metaText: body && body.meta ? String(body.meta) : ""
     readonly property color metaCol: body && body.metaColor ? body.metaColor : Theme.textSecondary
-    readonly property real headerH: titleText.length > 0 ? 24 : 0
+    // chrome: header row (10 + 18) and rule gap (12) above the body, or a 10px top pad; a 12px pad below, matching the sides
+    readonly property real topChrome: titleText.length > 0 ? 40 : 10
     readonly property real bodyH: body ? Math.max(0, body.implicitHeight) : 0
-    readonly property real flickH: Math.min(maxBodyH, bodyH)
+    readonly property real flickH: Math.max(0, Math.min(maxBodyH, maxPanelH - topChrome - 12, bodyH))
 
     implicitWidth: panelW
-    implicitHeight: flickH + headerH + 24
+    implicitHeight: flickH + topChrome + 12
     width: implicitWidth
     height: implicitHeight
     anchors.top: popouts.isBottom ? undefined : parent.top
@@ -46,7 +50,7 @@ Item {
     Behavior on opacity {
         enabled: !page.popouts.instant && !Theme.reducedMotion
         NumberAnimation {
-            duration: Theme.animMs(Math.round(300 * Theme.motionPreset.speed))
+            duration: Theme.animMs(300)
             easing.type: Easing.OutCubic
         }
     }
@@ -82,7 +86,7 @@ Item {
         Loader {
             id: bodyLoader
             width: flick.width
-            active: page.here || (page.visible && page.popouts.reveal > 0)
+            active: page.prepared || page.here || (page.visible && page.popouts.reveal > 0)
             sourceComponent: page.bodyComponent
         }
     }

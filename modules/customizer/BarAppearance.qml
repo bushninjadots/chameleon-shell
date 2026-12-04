@@ -42,7 +42,7 @@ ColumnLayout {
     CustomizerPicker {
         visible: !root.frameless && !root.joined
         options: [{ v: "", t: qsTr("Inherit") }, { v: "none", t: qsTr("None") }, { v: "hairline", t: qsTr("Thin line") },
-                  { v: "double-bevel", t: qsTr("Bevel") }, { v: "brackets", t: qsTr("Brackets") },
+                  { v: "double-bevel", t: qsTr("Bevel") },
                   { v: "stepped", t: qsTr("Stepped") }, { v: "accent", t: qsTr("Accent") },
                   { v: "glow", t: qsTr("Glow") }, { v: "dashed", t: qsTr("Dashed") }]
         current: root.overrideValue("border")

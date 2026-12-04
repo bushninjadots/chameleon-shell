@@ -3,7 +3,7 @@ import qs.services
 import qs.components
 import qs.modules.bar
 
-// AudioMeterModule — compact "AUD" muted label + 16-segment nominal meter inside BarWell. Click / Space / Enter mutes,
+// AudioMeterModule — wave glyph + 16-segment nominal meter inside BarWell (vertical rails keep a small AUD tag). Click / Space / Enter mutes,
 // scroll or Up / Down adjusts. On the left / right rails it stacks: "AUD" over a narrow 8-segment meter (chameleon-rdx;
 // the 117 px row used to widen the rail island past the rail and push its neighbours off screen).
 Module {
@@ -30,16 +30,23 @@ Module {
         focused: root.activeFocus
 
         Grid {
-            columns: root.vertical ? 1 : 2
+            columns: root.vertical ? 1 : 3
             rowSpacing: 3
             columnSpacing: 6
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
+            LineIcon {
+                visible: !root.vertical
+                name: "wave"
+                width: 11
+                height: 11
+                color: root.accentName ? root.accentColor : Theme.textSecondary
+            }
             BarLabel {
-                visible: root.density !== "icon"
+                visible: root.vertical && root.density !== "icon"
                 text: "AUD"
-                baseColor: Theme.muted
-                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
+                baseColor: Theme.textSecondary
+                font.pixelSize: Theme.sizeXs
                 strong: true
             }
             SegmentedMeter {

@@ -1,9 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import "SideFit.js" as SideFit
 
 // BarSection — one row of bar modules (a section, or the modules of one island). Extracted from DynamicBar.
 // shown / contentW count only modules taking room: a folded module's slot leaves the Row (see BarModuleSlot).
+// budget >= 0 (side sections that can't fit beside the centre): modules past it move, from the inner end, behind a
+// +N badge (SideFit.js); fullW is the width with everything shown, the input to the budgets.
 Row {
     id: sec
     required property var barWin
@@ -12,12 +15,43 @@ Row {
     property bool insideSplitIsland: false
     property bool inSingleBar: false
     property real targetWidth: 0
+    property real budget: -1
     readonly property var keys: customKeys !== null ? customKeys : (barWin.cfg[name] || [])
-    readonly property var _m: { let w = 0, n = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ } } return { w: w, n: n } }
+    readonly property var _all: {
+        const widths = {}
+        let w = 0, n = 0
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i)
+            if (!it) continue
+            widths[it.key] = it.implicitWidth
+            if (it.implicitWidth > 0.5 || Ui.editMode) { w += it.implicitWidth; n++ }
+        }
+        return { widths: widths, full: w + Math.max(0, n - 1) * sec.gap }
+    }
+    readonly property real fullW: _all.full
+    readonly property bool trimStart: name === "right"
+    readonly property var hiddenKeys: (budget < 0 || Ui.editMode) ? [] : SideFit.hidden(keys, _all.widths, budget, gap, 28 + gap, trimStart)
+    readonly property var _m: {
+        let w = 0, n = 0
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i)
+            if (it && !it.overflowHidden && (it.implicitWidth > 0.5 || Ui.editMode)) { w += it.implicitWidth; n++ }
+        }
+        if (hiddenKeys.length > 0) { w += (trimStart ? badgeStart : badgeEnd).implicitWidth; n++ }
+        return { w: w, n: n }
+    }
     readonly property real contentW: _m.w
     readonly property int shown: _m.n
     readonly property real gap: (!inSingleBar && (barWin.shape === "islands" || barWin.shape === "pill")) ? 6 : 8
     spacing: shown > 1 && targetWidth > 0 ? Math.max(gap, (targetWidth - contentW) / (shown - 1)) : gap
+    OverflowBadge {
+        id: badgeStart
+        barWin: sec.barWin
+        hiddenKeys: sec.trimStart ? sec.hiddenKeys : []
+        sectionPrefix: sec.name
+        enabledTrigger: !Ui.editMode
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    }
     Repeater {
         id: rep
         model: sec.keys
@@ -28,7 +62,16 @@ Row {
             section: sec.name
             insideSplitIsland: sec.insideSplitIsland
             inSingleBar: sec.inSingleBar
+            overflowHidden: sec.hiddenKeys.indexOf(modelData) >= 0
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         }
+    }
+    OverflowBadge {
+        id: badgeEnd
+        barWin: sec.barWin
+        hiddenKeys: sec.trimStart ? [] : sec.hiddenKeys
+        sectionPrefix: sec.name
+        enabledTrigger: !Ui.editMode
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     }
 }

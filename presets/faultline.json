@@ -1,0 +1,111 @@
+{
+  "name": "Faultline",
+  "geometry": {
+    "global": {
+      "fill": "solid",
+      "border": "hairline",
+      "cornerRadius": 0,
+      "chamferSize": 0,
+      "chamferAngle": 45,
+      "borderSize": 1,
+      "opacity": 1,
+      "density": "compact"
+    },
+    "bezel": {
+      "enabled": false,
+      "mode": "off"
+    },
+    "frame": {
+      "activeFrameMode": "hairline",
+      "unfocusedFrameMode": "none",
+      "showFrameTab": false
+    }
+  },
+  "layout": {
+    "bars": {
+      "top": {
+        "enabled": false,
+        "edge": "top",
+        "shape": "islands",
+        "attach": "floating",
+        "height": 34,
+        "gapsOut": 20,
+        "islandGap": 10,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces"
+        ],
+        "center": [
+          "bento",
+          "clock"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "notifications",
+          "settings"
+        ],
+        "unused": []
+      },
+      "bottom": {
+        "enabled": false
+      }
+    },
+    "moduleOverrides": {
+      "top.right.player": {
+        "pillStyle": "eq"
+      }
+    },
+    "barStyle": "faultline",
+    "skin": "faultline",
+    "crt": 0,
+    "deskHud": false,
+    "reactor": {
+      "enabled": true,
+      "corner": "bottom-right",
+      "size": 154
+    },
+    "wallProcedural": "faultline",
+    "wallProceduralParams": {
+      "entry": "Faultline",
+      "seed": 39,
+      "hue": 13,
+      "saturation": 0.86,
+      "speed": 0.6
+    },
+    "switcherStyle": "index",
+    "deskWidgets": {
+      "enabled": true,
+      "x": 112,
+      "y": 165
+    },
+    "penBar": {
+      "edge": "top",
+      "height": 76,
+      "inset": 24
+    }
+  },
+  "theme": {
+    "lockPalette": true,
+    "fonts": {
+      "ui": "Inter",
+      "display": "Barlow Condensed",
+      "mono": "IBM Plex Mono"
+    },
+    "tokens": {
+      "chassisBase": "#101014",
+      "chassisSurface": "#17171D",
+      "chassisElevated": "#23232C",
+      "strokeHairline": "#99656174",
+      "textPrimary": "#EEEBEE",
+      "textMuted": "#B3ADBA",
+      "accentSignal": "#FF6542",
+      "accentNominal": "#FF937A",
+      "accentWarning": "#FFB800"
+    }
+  }
+}

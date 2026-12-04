@@ -14,8 +14,8 @@ Item {
                                : mode === "fault" ? Theme.warning
                                : mode === "working" ? Theme.nominal : Theme.muted
     readonly property color pipInk: mode === "working" ? Theme.text : ink
-    readonly property bool breathing: (mode === "working" || mode === "needs") && root.visible && !Theme.reducedMotion
-    readonly property int halfBreathMs: mode === "needs" ? 900 : 1600
+    readonly property bool breathing: (mode === "working" || mode === "needs") && root.visible && !!Window.window && Window.window.visible && !Theme.reducedMotion
+    readonly property int halfBreathMs: Theme.animMs(mode === "needs" ? 900 : 1600)
 
     implicitWidth: size
     implicitHeight: size

@@ -87,7 +87,7 @@ Scope {
         const target = toSec.indexOf("corner.") === 0 ? { kind: "corner", id: toSec.slice(7) } : { kind: "bar", barId: root.barId, section: toSec }
         ShellState.layout = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), sel.key, target)
         ShellState.scheduleSave("layout")
-        const mk = target.kind === "corner" ? ("corner." + target.id + "." + sel.key) : (root.barId + "." + toSec + "." + sel.key)
+        const mk = target.kind === "corner" ? Catalog.keyOf("", target.id, sel.key) : Catalog.keyOf(root.barId, toSec, sel.key)
         Ui.selected = Object.assign({}, sel, { section: target.kind === "corner" ? target.id : toSec, moduleKey: mk })
     }
 

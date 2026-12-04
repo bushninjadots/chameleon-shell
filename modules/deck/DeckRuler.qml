@@ -30,13 +30,14 @@ Item {
             required property var modelData
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Jump to %1").arg(anchorTick.modelData.sect)
+            Accessible.onPressAction: r.deckWin.select(anchorTick.modelData.index)
             y: r.yOf(modelData.index) - 4
             width: r.width; height: 9
             Rectangle { y: 4; width: 12; height: 1; color: Theme.text }
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: r.deckWin.sel = anchorTick.modelData.index
+                onClicked: r.deckWin.select(anchorTick.modelData.index)
             }
         }
     }

@@ -12,7 +12,7 @@ PanelWindow {
     id: win
     required property var modelData
     // the job as it was when this layer opened (commitShader replaces the object; the pictures stay the same)
-    readonly property var job: WallpaperService.shaderJob ? { from: WallpaperService.shaderJob.from, to: WallpaperService.shaderJob.to, kind: WallpaperService.shaderJob.kind } : null
+    readonly property var job: WallpaperService.shaderJob ? { id: WallpaperService.shaderJob.id, from: WallpaperService.shaderJob.from, to: WallpaperService.shaderJob.to, kind: WallpaperService.shaderJob.kind } : null
     readonly property bool ready: fromImg.status === Image.Ready && toImg.status === Image.Ready
     readonly property bool failed: fromImg.status === Image.Error || toImg.status === Image.Error
     property real progress: 0
@@ -34,7 +34,7 @@ PanelWindow {
         anim.start()
     }
     onReadyChanged: if (win.ready) win.start()
-    onFailedChanged: if (win.failed && win.job && !win.started) { win.started = true; WallpaperService.commit(win.job.to, "fade", "center"); WallpaperService.finishShader() }
+    onFailedChanged: if (win.failed && win.job && !win.started) { win.started = true; WallpaperService.commit(win.job.to, "fade", "center"); WallpaperService.finishShader(String(win.modelData.name), win.job.id) }
 
     Image {
         id: fromImg
@@ -79,5 +79,5 @@ PanelWindow {
         onFinished: hold.start()
     }
     // a beat at the end so awww has surely painted the new picture before this layer disappears
-    Timer { id: hold; interval: 250; onTriggered: WallpaperService.finishShader() }
+    Timer { id: hold; interval: 250; onTriggered: WallpaperService.finishShader(String(win.modelData.name), win.job ? win.job.id : undefined) }
 }

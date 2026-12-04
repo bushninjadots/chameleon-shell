@@ -132,4 +132,53 @@ eq(BL.isView(""), true);
 eq(BL.isView("wifi"), true);
 eq(BL.isView("bogus"), false);
 
+// pinned apps survive a preset switch: placement + saved app override are carried into the new layout
+const pinnedBefore = { bars: { top: { left: ["workspaces", "pinned", "herdr"] } }, moduleOverrides: { "top.left.pinned": { apps: ["kitty", "zen"] } } };
+const pinnedPlace = H.findPinned(pinnedBefore);
+eq(pinnedPlace, { barId: "top", section: "left", index: 1 });
+const pinnedNext = { bars: { top: { left: ["workspaces"] } }, moduleOverrides: {} };
+H.carryPinned(pinnedNext, pinnedPlace, { apps: ["kitty", "zen"] });
+eq(pinnedNext.bars.top.left, ["workspaces", "pinned"]);
+eq(pinnedNext.moduleOverrides["top.left.pinned"], { apps: ["kitty", "zen"] });
+eq(H.findPinned({ bars: { top: { left: ["clock"] } } }), null);
+const noPin = { bars: { top: { left: ["clock"] } } };
+H.carryPinned(noPin, null, null);
+eq(noPin.bars.top.left, ["clock"]);
+const railPlace = H.findPinned({ bars: { left: { bottom: ["pinned", "settings"] } } });
+eq(railPlace, { barId: "left", section: "bottom", index: 0 });
+const railNext = { bars: { left: { center: ["workspaces"] } } };
+H.carryPinned(railNext, railPlace, null);
+eq(railNext.bars.left.bottom, ["pinned"]);
+const bayPlace = H.findPinned({ bars: { top: { notches: [{ modules: ["pinned"] }] } } });
+eq(bayPlace, { barId: "top", bay: 0 });
+
+// audit wave 1: Hypr's overlay ring honours the border saved by `hypr general:col:active_border …` (persisted with ':')
+eq(/extra\["general:col:active_border"\] === undefined/.test(readFileSync(new URL("../services/Hypr.qml", import.meta.url), "utf8")), true);
+// audit wave 1 (CHAM-AUDIT-W1-STATE): prototype-named keys are not settings and never throw
+for (const k of ["toString", "valueOf", "constructor", "hasOwnProperty"]) {
+    eq(V.checkValue("layout", "moduleOverrides.x." + k, "anything"), "");
+    eq(V.checkValue("layout", "bars.top." + k, 3), "");
+}
+eq(V.checkValue("layout", "barStyle", "toString").startsWith("ERR"), true);
+// IPC writes keep container shapes (lists stay lists, objects stay objects)
+const ipcDefs = { bars: { top: { notches: [], left: ["clock"] } }, reactor: { enabled: false } };
+eq(V.checkIpcType(ipcDefs, "bars.top.notches", "oops").startsWith("ERR"), true);
+eq(V.checkIpcType(ipcDefs, "bars.top.notches", [{ pos: 0.5 }]), "");
+eq(V.checkIpcType(ipcDefs, "reactor", [1]).startsWith("ERR"), true);
+eq(V.checkIpcType(ipcDefs, "reactor", "on").startsWith("ERR"), true);
+eq(V.checkIpcType(ipcDefs, "reactor", { enabled: true }), "");
+eq(V.checkIpcType(ipcDefs, "bars.top", null), "");
+// expander / notch toggles moved into StateHelpers keep their behaviour
+const TL = { bars: { top: { left: ["clock"], right: ["volume", "net"], notches: [{ modules: ["volume"] }], notchMotion: { modules: ["volume"] } } }, moduleOverrides: {} };
+H.toggleExpanderChild(TL, "top", "top.right.expander", "volume", true);
+eq(TL.moduleOverrides["top.right.expander"].modules, ["volume"]);
+eq([TL.bars.top.right, TL.bars.top.notches[0].modules, TL.bars.top.notchMotion.modules], [["net"], [], []]);
+H.toggleExpanderChild(TL, "top", "top.right.expander", "volume", true);
+eq(TL.moduleOverrides["top.right.expander"].modules, []);
+eq(H.toggleNotchChild(TL, "nope", "clock", true), false);
+eq(H.toggleNotchChild(TL, "top", "clock", true), true);
+eq([TL.bars.top.notchMotion.modules, TL.bars.top.left], [["clock"], []]);
+H.toggleNotchChild(TL, "top", "clock", false);
+eq(TL.bars.top.notchMotion.modules, []);
+
 console.log(`StateHelpers: ${checks} assertions passed`);

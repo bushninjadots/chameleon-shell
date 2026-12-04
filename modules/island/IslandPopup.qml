@@ -24,10 +24,11 @@ PopupWindow {
 
     readonly property var bar: module.bar
     readonly property var host: module.hostInfo() || ({ kind: "island", x1: 0, x2: 200, T: 36, mid: 100, bottom: false, winW: 400, inset: 0, radius: 8, chamfer: 0, bezelChamfer: 17 })
-    readonly property bool morph: !host.bottom
+    readonly property bool lateral: Boolean(bar && (bar.vertical || bar.isCorner))
+    readonly property bool morph: !host.bottom && !lateral
     readonly property real gap: morph ? 0 : 6
     readonly property var st: morph ? Geom.style(host.kind === "frameless" ? "pill" : host.kind, host.radius || 8, host.chamfer, host.bezelChamfer) : ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
-    readonly property real margin: morph ? st.s + 2 : 0
+    readonly property real margin: morph ? st.s + line.bleed : 0
     readonly property real topPad: morph ? st.s + st.hr + 3 : 0
     readonly property real maxBodyH: Math.max(160, (bar.screen ? bar.screen.height : 900) * 0.72 - 60)
     readonly property real dx1: {
@@ -52,7 +53,7 @@ PopupWindow {
     }
 
     // the shared lists (modules/connections, modules/mixer) read these from their "drawer"
-    readonly property bool cockpit: (ShellState.bar(bar.barId).shape || "") === "notch"
+    readonly property bool cockpit: (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch"   // effective shape (notched bottom bars, screen profiles)
     property string pwTargetSsid: ""
     signal changed()
 
@@ -60,14 +61,18 @@ PopupWindow {
     property bool keyboardOpened: false
 
     implicitWidth: panelW + margin * 2
-    implicitHeight: morph ? topPad + box.height + 2 : box.height + gap
+    implicitHeight: morph ? topPad + box.height + line.bleed : box.height + gap
     color: "transparent"
     visible: true
     grabFocus: pop.keyboardOpened
     onVisibleChanged: if (!visible && pop.keyboardOpened) pop.close()
     anchor.window: bar
-    anchor.rect.x: Math.round(dx1 - margin)
-    anchor.rect.y: morph ? Math.round(host.T - topPad) : Math.round(host.T - implicitHeight)
+    anchor.rect.x: bar && bar.vertical ? (bar.isRight ? -panelW - 6 : bar.width + 6)
+                 : bar && bar.isCorner ? (bar.isRight ? bar.width - panelW : 0) : Math.round(dx1 - margin)
+    anchor.rect.y: bar && bar.vertical ? Math.round(Math.max(8, Math.min((bar.height || 600) - implicitHeight - 8, host.mid - implicitHeight / 2)))
+                 : morph ? Math.round(host.T - topPad)
+                 : (bar && bar.isCorner && !host.bottom) ? bar.height - 2
+                 : Math.round(host.T - implicitHeight)
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -75,25 +80,16 @@ PopupWindow {
         onCleared: pop.close()
     }
 
-    Shape {                                             // the fused island + popup outline
+    PopoutOutline {                                     // the fused island + popup outline (shared popout finish)
         visible: pop.morph
         width: pop.implicitWidth; height: pop.implicitHeight
-        preferredRendererType: Shape.CurveRenderer
-        LinearGradient { id: ipGrad; x1: 0; y1: pop.topPad; x2: 0; y2: pop.topPad + box.height; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
-        ShapePath {
-            fillColor: pop.fillSpec.gradient ? "transparent" : pop.outlineFill
-            fillGradient: pop.fillSpec.gradient ? ipGrad : null
-            strokeColor: "transparent"
-            PathSvg { path: pop.outline ? pop.outline.fill : "" }
-        }
-        ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.outline ? pop.outline.stroke : "" } }   // glow halo, under the line
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: pop.line.color
-            strokeWidth: pop.line.on ? pop.line.width : -1
-            strokeStyle: pop.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
-            PathSvg { path: pop.outline ? pop.outline.stroke : "" }
-        }
+        line: pop.line; fillSpec: pop.fillSpec; solidFill: pop.outlineFill
+        fillPath: pop.outline ? pop.outline.fill : ""
+        strokePath: pop.outline ? pop.outline.stroke : ""
+        innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
+        innerNear: pop.topPad; innerFar: pop.topPad + box.height
+        innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
+        gradTop: pop.topPad; gradBottom: pop.topPad + box.height
     }
     PrismRim {
         readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)
@@ -102,8 +98,8 @@ PopupWindow {
         width: pop.implicitWidth; height: pop.implicitHeight
         path: pop.outline ? pop.outline.stroke : ""
         rimWidth: Math.max(1.25, pop.line.width)
-        windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0)) + pop.anchor.rect.x,
-                               (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0)) + pop.anchor.rect.y)
+        windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : (pop.bar.screenOriginX || 0) + (pop.bar.screen ? pop.bar.screen.x : 0)) + pop.anchor.rect.x,
+                               (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : (pop.bar.screenOriginY || 0) + (pop.bar.screen ? pop.bar.screen.y : 0)) + pop.anchor.rect.y)
     }
 
     AdaptiveContainer {
@@ -114,8 +110,9 @@ PopupWindow {
         y: pop.morph ? pop.topPad : 0
         width: pop.panelW
         height: Math.min(pop.maxBodyH, col.implicitHeight) + header.height + 26
-        fillMode: pop.morph ? "none" : box.inh("fill", "solid")      // morph: the outline is the chassis
-        borderMode: pop.morph ? "none" : box.inh("border", "hairline")
+        useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
+        fillMode: pop.morph ? "none" : box._bezelOn ? ShellState.bezelFinish.fill : box.inh("fill", "solid")      // morph: the outline is the chassis
+        borderMode: pop.morph ? "none" : box._bezelOn ? ShellState.bezelFinish.border : box.inh("border", "hairline")
         textFloor: 0
         corners: pop.morph ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
         focus: true

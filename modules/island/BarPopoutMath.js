@@ -1,4 +1,5 @@
 .pragma library
+.import "../../components/ContinuousCorner.js" as CC
 
 // BarPopoutMath — pure geometry, timing, and hover-intent math for BarPopoutStage (chameleon-x3l).
 // Adapted from quickshell-dots Popouts.qml + Bar.qml, generalized for top + bottom Chameleon bars.
@@ -55,41 +56,50 @@ function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR) {
 
 // Outline of a popout panel hanging off a bar edge: { fill (closed under the bar), stroke (open, along the panel) }.
 // Built for a top bar and mirrored about barEdge for bottom bars. shoulders: sideFlares() result (optional).
-function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corner, isBottom, shoulders) {
+function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corner, isBottom, shoulders, chamfered) {
     if (!(panelW > 0 && panelH > 0)) return { fill: "", stroke: "" }
     const e = Number(barEdge) || 0
     const x0 = panelX, x1 = panelX + panelW
-    const c = Math.max(0, Math.min(corner, panelW / 2, panelH / 2))
+    const c = Math.max(0, chamfered ? Math.min(corner, panelW * 0.45, panelH * 0.45) : Math.min(corner, panelW / 2, panelH / 2))
     const f = v => Number(v).toFixed(2)
     const fy = v => isBottom ? 2 * e - v : v                  // top-bar coordinates -> real
     const near = isBottom ? 2 * e - (panelY + panelH) : panelY   // panel edge nearest the bar, in top-bar coordinates
     const far = near + panelH
     const sweep = v => isBottom ? 1 - v : v                     // mirroring flips arc direction
-    const P = (x, y) => f(x) + "," + f(fy(y))
-    const A = (r, s, x, y) => " A" + f(r) + "," + f(r) + " 0 0 " + sweep(s) + " " + P(x, y)
+    let pen = [0, 0]                                            // current point, top-bar coordinates
+    const P = (x, y) => { pen = [x, y]; return f(x) + "," + f(fy(y)) }
+    // round corners: a continuous (squircle) corner between the arc's end points (components/ContinuousCorner.js)
+    const A = (r, s, x, y) => { const p0 = pen; pen = [x, y]; return CC.arc(p0[0], fy(p0[1]), x, fy(y), sweep(s), f) }
+    const J = (r, s, x, y) => chamfered ? " L" + P(x, y) : A(r, s, x, y)   // shoulders: straight diagonals on chamfered bars
     const ls = shoulders && shoulders.leftShoulder, rs = shoulders && shoulders.rightShoulder
     let start, arch
     if (ls) {
         const tr = Math.max(0, Math.min(c, ls.hx - x0 - ls.s))
         start = [ls.hx, e - ls.s]
-        arch = A(ls.s, 1, ls.hx - ls.s, e) + " L" + P(x0 + tr, e) + (tr > 0.5 ? A(tr, 0, x0, e + tr) : "")
+        pen = start
+        arch = J(ls.s, 1, ls.hx - ls.s, e) + " L" + P(x0 + tr, e) + (tr > 0.5 ? J(tr, 0, x0, e + tr) : "")
     } else {
         start = [x0 - rL, e]
-        arch = rL > 0.5 ? A(rL, 1, x0, e + rL) : ""
+        pen = start
+        arch = rL > 0.5 ? J(rL, 1, x0, e + rL) : ""
     }
-    arch += " L" + P(x0, far - c) + (c > 0.5 ? A(c, 0, x0 + c, far) : "")
-        + " L" + P(x1 - c, far) + (c > 0.5 ? A(c, 0, x1, far - c) : "")
+    const cut = (x, y) => c > 0.5 ? (chamfered ? " L" + P(x, y) : A(c, 0, x, y)) : ""   // far corners: arc or chamfer like the bar
+    arch += " L" + P(x0, far - c) + cut(x0 + c, far)
+        + " L" + P(x1 - c, far) + cut(x1, far - c)
     let end
     if (rs) {
         const tr = Math.max(0, Math.min(c, x1 - rs.hx - rs.s))
-        arch += " L" + P(x1, e + tr) + (tr > 0.5 ? A(tr, 0, x1 - tr, e) : "") + " L" + P(rs.hx + rs.s, e) + A(rs.s, 1, rs.hx, e - rs.s)
+        arch += " L" + P(x1, e + tr) + (tr > 0.5 ? J(tr, 0, x1 - tr, e) : "") + " L" + P(rs.hx + rs.s, e) + J(rs.s, 1, rs.hx, e - rs.s)
         end = [rs.hx, e - rs.s]
     } else {
-        arch += " L" + P(x1, e + rR) + (rR > 0.5 ? A(rR, 1, x1 + rR, e) : "")
+        arch += " L" + P(x1, e + rR) + (rR > 0.5 ? J(rR, 1, x1 + rR, e) : "")
         end = [x1 + rR, e]
     }
     // close under the bar: the overlap band (or a 1.5px seam strip) so no wallpaper shows at the join
-    const cap = Math.min(near, e) - (overlap > 0 ? overlap : 1.5)
+    // stepped shoulders (a panel wider than its floating island): rise to the shoulder tops behind the island, so its
+    // cut-away lower corners show the panel, not the wallpaper
+    const rise = Math.max(ls ? ls.s : 0, rs ? rs.s : 0)
+    const cap = Math.min(near, e) - Math.max(overlap > 0 ? overlap : 1.5, rise)
     const stroke = "M" + P(start[0], start[1]) + arch
     const fill = stroke + " L" + P(end[0], Math.min(end[1], cap)) + " L" + P(end[0], cap)
         + " L" + P(start[0], cap) + " L" + P(start[0], Math.min(start[1], cap)) + " Z"
@@ -131,4 +141,23 @@ function revealScale(p, style, reducedMotion) {
     if (style === "pop") return 0.6 + 0.4 * v
     if (style === "zoom") return 1.1 - 0.1 * Math.min(1, v)
     return 1
+}
+
+// The notch (top/bottom edge) whose span holds x, centred in a bar box starting at bx, bw wide: { cx, w } or null.
+function notchAt(list, bx, bw, x) {
+    const l = list || []
+    for (let i = 0; i < l.length; i++) {
+        const n = l[i]
+        if (n.edge === "left" || n.edge === "right") continue
+        const w = Number(n.width) || 0, pos = Number(n.pos)
+        const cx = pos > 1 ? bx + pos : bx + (pos || 0.5) * bw
+        if (w > 0 && Math.abs(x - cx) <= w / 2) return { cx: cx, w: w, docked: Array.isArray(n.modules) && n.modules.length > 0 }
+    }
+    return null
+}
+
+// Hover opens a module's popout, except over a notch bay that holds modules (a dock): the panel would grow out of
+// that bay and cover what the pointer is heading for, so those triggers open on click only.
+function hoverOpens(notch) {
+    return !(notch && notch.docked)
 }

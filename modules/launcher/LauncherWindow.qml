@@ -253,7 +253,7 @@ PanelWindow {
 
                             Rectangle {
                                 visible: !appImg.visible
-                                Layout.preferredWidth: rowItem.modelData.smart ? 30 : 14; Layout.preferredHeight: 14
+                                Layout.preferredWidth: rowItem.modelData.command ? 44 : (rowItem.modelData.smart ? 30 : 14); Layout.preferredHeight: 14
                                 color: Theme.elevated
                                 border.width: 1; border.color: Theme.hairline
                                 LauncherLabel {
@@ -275,7 +275,7 @@ PanelWindow {
 
                             LauncherLabel {
                                 Layout.fillWidth: true
-                                text: rowItem.modelData.smart ? "" : (rowItem.modelData.sub || "")
+                                text: rowItem.modelData.command ? (rowItem.modelData.sub || "") : (rowItem.modelData.smart ? "" : (rowItem.modelData.sub || ""))
                                 color: Theme.muted
                                 font.pixelSize: Theme.sizeXs
                                 font.weight: Font.Medium

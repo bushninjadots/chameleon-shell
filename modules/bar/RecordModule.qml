@@ -40,9 +40,11 @@ Module {
             columnSpacing: 5
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
-            Rectangle {
+            LineIcon {
                 visible: !root.missing
-                width: 7; height: 7; radius: 3.5
+                name: "record"
+                width: 10
+                height: 10
                 color: root.live ? Theme.signal : Theme.muted
             }
             BarLabel {

@@ -45,21 +45,35 @@ Module {
         pressed: mouse.pressed
         focused: mod.activeFocus
 
-        Column {
-            spacing: 2
-            BarLabel {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: mod.vertical ? mod.tag : mod.readout
-                baseColor: mod.lay === "scrolling" ? mod.accentColor : Theme.text
-                strong: Hypr.layoutApplying
-                font.pixelSize: (mod.vertical || mod.density === "icon") ? Theme.sizeSm : Theme.sizeMd
+        Grid {
+            columns: mod.vertical ? 1 : 2
+            rowSpacing: 2
+            columnSpacing: 5
+            horizontalItemAlignment: Grid.AlignHCenter
+            verticalItemAlignment: Grid.AlignVCenter
+
+            LineIcon {
+                name: "panels"
+                width: 11
+                height: 11
+                color: mod.lay === "scrolling" ? mod.accentColor : Theme.textSecondary
             }
-            BarLabel {
-                visible: mod.vertical && mod.value !== "" && mod.density !== "icon"
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: mod.value
-                baseColor: Theme.textSecondary
-                font.pixelSize: Theme.sizeXs
+            Column {
+                spacing: 2
+                BarLabel {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: mod.vertical ? mod.tag : mod.readout
+                    baseColor: mod.lay === "scrolling" ? mod.accentColor : Theme.text
+                    strong: Hypr.layoutApplying
+                    font.pixelSize: (mod.vertical || mod.density === "icon") ? Theme.sizeSm : Theme.sizeMd
+                }
+                BarLabel {
+                    visible: mod.vertical && mod.value !== "" && mod.density !== "icon"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: mod.value
+                    baseColor: Theme.textSecondary
+                    font.pixelSize: Theme.sizeXs
+                }
             }
         }
     }

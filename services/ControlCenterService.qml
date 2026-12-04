@@ -30,6 +30,7 @@ Singleton {
     readonly property bool wideProfile: profileMetrics.wide && hidden.indexOf("profile") < 0
     property var notes: []
     property string noteSaveError: ""
+    property string layoutSaveError: ""      // Control Center layout/profile write failed; the edit stays pending and retries on the next change
     property var quickControls: LayoutMath.defaultQuickControls()
     property string calendarPath: ""
     property string calendarPickError: ""
@@ -254,6 +255,11 @@ Singleton {
         path: root.configPath
         printErrors: false
         atomicWrites: true
+        onSaved: root.layoutSaveError = ""
+        onSaveFailed: {
+            root._layoutDirty = true
+            root.layoutSaveError = qsTr("Control Center layout could not be saved. Change anything to retry.")
+        }
         onLoaded: {
             try {
                 const j = JSON.parse(text())

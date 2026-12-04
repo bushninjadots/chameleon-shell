@@ -18,6 +18,7 @@ Item {
         if (Theme.reducedMotion || dash.travel <= 0) return
         lap.restart()
     }
+    Connections { target: Theme; function onReducedMotionChanged() { if (Theme.reducedMotion && lap.running) { lap.stop(); lap.complete() } } }
 
     Shape {
         anchors.fill: parent

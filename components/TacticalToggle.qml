@@ -175,7 +175,7 @@ Rectangle {
                 transform: Scale { origin.x: thumb.width / 2; origin.y: thumb.height / 2; xScale: mouseArea.pressed && root.interactive ? 1.15 : 1
                                    Behavior on xScale { NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } } }
 
-                Behavior on x { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                Behavior on x { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
             }
         }
@@ -183,6 +183,8 @@ Rectangle {
 
     MouseArea {
         id: mouseArea
+        // below the content so the ↺ reset glyph (inside the content Item) wins the click
+        z: -1
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: true

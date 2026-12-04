@@ -133,7 +133,6 @@ PanelWindow {
                         EditorChip { text: "GLASS"; hint: "Split into a floating island with a glass pill"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
                         EditorChip { text: "NOTCH"; hint: "Split and attach a chamfered notch to the edge"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 8 }) }
                         EditorChip { text: "COCKPIT"; hint: "Split into a floating island with a double-bevel border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 8 }) }
-                        EditorChip { text: "BRACKETS"; hint: "Split into a floating island with corner brackets"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
                         EditorChip { text: "FRAMELESS"; hint: "Split into a floating island with no fill or border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                     }
                 }
@@ -172,11 +171,11 @@ PanelWindow {
                         options: ["solid", "glass", "gradient", "tinted", "none"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "fill", v) }))
                     }
                     EditorRow {
-                        readonly property var bn: ({ hairline: "Hair", "double-bevel": "Bevel", brackets: "Brack", stepped: "Step", accent: "Acc", glow: "Glow", dashed: "Dash", none: "None" })
+                        readonly property var bn: ({ hairline: "Hair", "double-bevel": "Bevel", brackets: "Line", stepped: "Step", accent: "Acc", glow: "Glow", dashed: "Dash", none: "None" })
                         title: "BORDER"; value: bn[insp.cur("border") || "hairline"]; overridden: insp.isOv("border")
                         parentText: insp.parentTier("border") + " / " + bn[insp.parentVal("border") || "hairline"]
                         resetFn: () => ShellState.resetModule(insp.mk, "border")
-                        options: ["hairline", "double-bevel", "brackets", "stepped", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
+                        options: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
                     }
                     EditorRow {
                         readonly property var dn: ({ icon: "Icon", compact: "Compact", full: "Full" })

@@ -11,7 +11,10 @@ import { runInNewContext } from "node:vm"
 
 const worktreeRoot = new URL("..", import.meta.url).pathname.replace(/\/$/, "")
 const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js"), "utf8")
-const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale })", { Math, Number, isFinite })
+const ccSrc = readFileSync(join(worktreeRoot, "components/ContinuousCorner.js"), "utf8").replace(/^\.pragma library\s*/m, "")
+const f2 = v => Number(v).toFixed(2)
+const CC = runInNewContext(ccSrc + "\n;({ via, arc, at })", { Math, String })
+const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale, notchAt, hoverOpens })", { Math, Number, isFinite, CC })
 
 let pass = 0
 function ok(name, cond, detail) {
@@ -51,10 +54,10 @@ ok("sideFlares ignores sub-2px overhang (flush edge)", M.sideFlares(14, 100, 380
 const shf = M.sideFlares(14, 100, 380, 120, 486, false, 14)
 const shTop = M.panelSvg(100, 40, 380, 200, 40, 0, shf.left, shf.right, 12, false, shf)
 ok("overhang shoulder steps out of the host wall: concave join then rounded top corner, stroked",
-    shTop.stroke.startsWith("M120.00,30.00 A10.00,10.00 0 0 1 110.00,40.00") && shTop.stroke.includes(" A10.00,10.00 0 0 0 100.00,50.00"), shTop.stroke)
-ok("overhang fill closes on a 1.5px seam under the host and stays Z-closed", shTop.fill.includes(",38.50") && shTop.fill.endsWith(" Z"), shTop.fill)
+    shTop.stroke.startsWith("M120.00,30.00" + CC.arc(120, 30, 110, 40, 1, f2)) && shTop.stroke.includes(CC.arc(110, 40, 100, 50, 0, f2)), shTop.stroke)
+ok("overhang fill rises behind the host to the shoulder tops (cut-away island corners show panel) and stays Z-closed", shTop.fill.includes(",30.00 Z") && !shTop.fill.includes(",38.50") && shTop.fill.endsWith(" Z"), shTop.fill)
 const shBot = M.panelSvg(100, 200, 380, 200, 400, 0, shf.left, shf.right, 12, true, shf)
-ok("overhang shoulder mirrors on bottom bars", shBot.stroke.startsWith("M120.00,410.00 A10.00,10.00 0 0 0 110.00,400.00") && shBot.fill.includes(",401.50"), shBot.stroke)
+ok("overhang shoulder mirrors on bottom bars", shBot.stroke.startsWith("M120.00,410.00" + CC.arc(120, 410, 110, 400, 0, f2)) && shBot.fill.includes(",410.00"), shBot.stroke)
 const topSvg = M.panelSvg(200, 40, 360, 280, 40, 6, 14, 14, 12, false)
 const botSvg = M.panelSvg(200, 120, 360, 280, 400, 6, 14, 14, 12, true)
 ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
@@ -175,7 +178,7 @@ ShellRoot {
 
         // chameleon-3un: a keyboard-opened popout closed with Escape returns the keys to its opener
         mockBar.keyMode = true
-        stage.reveal = 0
+        stage.revealRaw = 0
         hTime.toggle()
         if (!stage.keyboardOpened || stage.current !== "time") fail("keyboard toggle did not mark the popout as keyboard-opened: kb=" + stage.keyboardOpened + " cur=" + stage.current + " open=" + stage.open + " ui=" + Services.Ui.islandPopup + " useStage=" + hTime.useStage)
         if (Services.Ui.barKeys !== "") fail("opening a popout must release the bar keyboard")
@@ -184,24 +187,24 @@ ShellRoot {
         if (stage.open) fail("escape did not close the popout")
         if (Services.Ui.keyReturnItem !== timeMod || Services.Ui.keyReturnTarget !== "TEST-1") fail("escape did not queue the focus return to the opener")
         // a pointer-opened popout closed with Escape must not grab the keyboard back
-        stage.reveal = 0
+        stage.revealRaw = 0
         hTime.toggle()
         Services.Ui.keyReturnItem = null
         stage.escapeFromKeyboard()
         if (Services.Ui.keyReturnItem !== null) fail("pointer-opened popout must not return keys on escape")
 
         // Queued open when closing from far side
-        stage.reveal = 0.5
+        stage.revealRaw = 0.5
         stage.drawnCenter = 1195
         stage.show("player", playerMod, hPlayer, false)
         if (!stage.queued || stage.queued.name !== "player" || stage.open) fail("expected queued show while closing on far side")
-        stage.reveal = 0
+        stage.revealRaw = 0
         if (!stage.open || stage.current !== "player") fail("reveal===0 failed to flush queued popout")
         stage.close()
 
         // Bottom bar geometry mirror check
         mockBar.isBottom = true
-        stage.reveal = 1
+        stage.revealRaw = 1
         stage.show("net", netMod, hNet, true)
         if (!stage.isBottom || !(stage.outlineSvg.stroke.length > 0)) fail("bottom bar SVG failed")
         stage.close()
@@ -281,9 +284,26 @@ ShellRoot {
         dySrc.includes("back.Window.window === win.contentItem.Window.window") && !/back\.Window\.window === win\)/.test(dySrc))
     const stSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutStage.qml"), "utf8")
     const ipSrc = readFileSync(join(worktreeRoot, "modules/island/IslandPopup.qml"), "utf8")
+    const smSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutSeam.qml"), "utf8")
+    ok("stage mounts the seam (BarPopoutSeam) over the bar",
+        stSrc.includes("BarPopoutSeam { id: seam; popouts: root; panel: panel"))
     ok("seam repaints the panel outline in a clipped band (no rectangular ears) and only when the host covers the panel",
-        stSrc.includes("visible: root.reveal > 0 && root.hostCoversPanel && panel.width > 0") && /id: seam[\s\S]*clip: true[\s\S]*root\.outlineSvg\.fill[\s\S]*root\.outlineSvg\.stroke/.test(stSrc) && !/color: root\.panelFill\s*\n\s*opacity: stage\.opacity/.test(stSrc))
-    ok("seam follows the stage pop / zoom Scale", /id: seam[\s\S]*M\.revealScale\(root\.reveal/.test(stSrc))
+        smSrc.includes("visible: p.reveal > 0 && p.hostCoversPanel && panel.width > 0") && /clip: true[\s\S]*seam\.p\.outlineSvg\.fill[\s\S]*seam\.p\.outlineSvg\.stroke/.test(smSrc))
+    ok("seam lifts the bar's double-bevel inner line out of the mouth and runs the panel's inner line up to it",
+        smSrc.includes("seam.p.barBevel") && smSrc.includes("innerInset: seam.p.barBevel") && stSrc.includes("innerInset: root.barBevel"))
+    ok("seam follows the stage pop / zoom Scale", /M\.revealScale\(seam\.p\.reveal/.test(smSrc))
+    // a module over a notch bay that holds modules (a dock) opens on click, never on hover
+    const dockBay = [{ edge: "bottom", pos: 0.5, width: 300, depth: 32, modules: ["pinned"] }], bareBay = [{ edge: "bottom", pos: 0.5, width: 300, depth: 12 }]
+    ok("notchAt marks a bay holding modules as docked", M.notchAt(dockBay, 0, 1920, 960).docked === true && M.notchAt(bareBay, 0, 1920, 960).docked === false)
+    ok("hover opens off-notch and over a bare notch", M.hoverOpens(null) && M.hoverOpens(M.notchAt(bareBay, 0, 1920, 960)))
+    ok("hover does not open over a docked bay", !M.hoverOpens(M.notchAt(dockBay, 0, 1920, 960)))
+    ok("stage gates hover triggers through hoverOpens", /M\.hoverOpens\(notchFor\(/.test(stSrc))
+    ok("stage reveal runs on a spring, not a Bezier NumberAnimation", /SpringTravel \{ id: revealAnim; target: root; property: "revealRaw"/.test(stSrc) && !/NumberAnimation \{ id: revealAnim/.test(stSrc) && stSrc.includes("revealAnim.go(open ? 1 : 0)"))
+    const pgSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutPage.qml"), "utf8")
+    const bwSrc = readFileSync(join(worktreeRoot, "modules/bar/BarWheel.qml"), "utf8")
+    ok("popout pages stay warm once prepared, and a trigger hover prepares them", /active: page\.prepared \|\|/.test(pgSrc) && /pageMap\[raw\.name\]\.prepared = true/.test(stSrc))
+    ok("bar wheel leaves module spots and the space past the bar strip alone", /anySlotAt\(p\.x, p\.y\)/.test(bwSrc) && /inStrip/.test(bwSrc) && /wheelLevels"\) !== false/.test(bwSrc))
+    ok("slide pushes the panel out from behind the bar, mirrored on bottom bars", /Translate \{ y: root\.slideReveal \? \(root\.isBottom \? 1 : -1\) \* \(1 - root\.reveal\)/.test(stSrc) && !stSrc.includes("unrolled"))
     ok("panel is a FocusScope with Tab / Shift+Tab trapped while pinned and first-control focus on keyboard open",
         stSrc.includes("FocusScope {\n                id: panel") && stSrc.includes('sequences: ["Tab"]') && stSrc.includes('sequences: ["Backtab", "Shift+Tab"]') && stSrc.includes("keyboardOpened ? focusables()[0]"))
     ok("stage and IslandPopup share one popup fill (Theme.popupFill, Theme.fill fallback)",

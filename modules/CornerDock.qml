@@ -30,12 +30,15 @@ Scope {
         readonly property string attach: ShellState.bar(cornerId.indexOf("b") >= 0 ? "bottom" : "top").attach || "floating"
         readonly property real barH: 32
         readonly property real rawInset: Math.max(0, BarGeometry.numberOr(ShellState.bar("top").gapsOut, 6))
+        // consumed by Module.hostInfo(); the pod hugs its corner, so only the popup anchor matters
+        readonly property real inset: 0
         readonly property var keys: (ShellState.layout.corners || {})[cornerId] || []
         readonly property bool lMode: keys.length >= 3
 
         readonly property var cornerStyle: (ShellState.layout.cornerStyles || {})[cornerId] || ({})
         readonly property bool bezelOn: ShellState.bezelWidth > 0
         readonly property string vBarId: isBottom ? "bottom" : "top"
+        readonly property string barId: vBarId
         readonly property bool bezelFusedCorner: bezelOn && ShellState.frameModeOf(vBarId) === "fused"
         readonly property bool bezelMerged: bezelFusedCorner
         readonly property bool topFlush: bezelFusedCorner || ShellState.bar(vBarId).attach === "flush" || ShellState.bar(vBarId).shape === "full"
@@ -52,15 +55,24 @@ Scope {
         property real bentoAnchorX: isRight && screen ? screen.width - 40 : 40
         signal settingsRequested()
         onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
-        function toggleBento(v) { const nxt = bentoView === (v || "home") ? "" : (v || "home"); bentoView = nxt }
-        function openBento(v) { bentoView = v || "home" }
+        function toggleBento(v) {   // same contract as DynamicBar: animated close, a press mid-close reopens
+            const want = v || "home"
+            if (bentoPanel && bentoPanel.closing) { bentoPanel.cancelClose(); if (v) bentoView = want; return }
+            const nxt = bentoView === want ? "" : want
+            if (nxt === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
+            else bentoView = nxt
+        }
+        readonly property var bentoPanel: bentoLoader.item
+        property bool bentoKeyboardOpened: false
+        Timer { id: bentoSwap; interval: 80; onTriggered: if (pod.bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: pod, keyboardOpened: pod.bentoKeyboardOpened }) }
+        function openBento(v) { if (bentoPanel && bentoPanel.closing) bentoPanel.cancelClose(); bentoView = v || "home" }
         function resolveModuleSource(k) { return Catalog.resolveModuleSource(k) }
 
         Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) pod.bentoView = "" }
         onBentoViewChanged: {
             if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = "" }
-            if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: pod })
-            else if (!bentoView) bentoLoader.source = ""
+            if (bentoView && !bentoLoader.item) bentoSwap.restart()
+            else if (!bentoView) { bentoSwap.stop(); bentoLoader.source = "" }
         }
 
         readonly property var topBarCfg: ShellState.bar("top")

@@ -31,7 +31,8 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             readonly property string query: Ui.deckQuery    // Ui.deckQuery is the one source; DeckSearch writes it
-            property int sel: 0
+            property string selectedId: ""
+            readonly property int sel: Math.max(0, rows.findIndex(row => row.item.id === selectedId))
             property var values: ({})             // placeholder name to typed value, for the selected row
             property string message: ""           // why ENTER did nothing (placeholders left, not installed…)
             property int fillIndex: -1             // active placeholder chip in the inspector, -1 = typing filters
@@ -43,24 +44,39 @@ Scope {
             readonly property real leftX: Math.max(8, ShellState.bezelWidth + ShellState.bezelInnerGap)
 
             readonly property real usableHeight: Math.max(0, height - topY - bottomY)
-            readonly property bool stacked: width - leftX < 630
+            readonly property real usableWidth: Math.max(0, width - 2 * leftX)
+            readonly property bool stacked: usableWidth < 520
+            readonly property real compactInspectorHeight: Math.min(inspector.contentHeight,
+                Math.max(0, Math.min(usableHeight * 0.56, usableHeight - 232)))
 
-            onQueryChanged: { sel = 0; message = "" }
+            onQueryChanged: { selectedId = ""; message = "" }
+            Connections {
+                target: Ui
+                function onDeckTabChanged() { if (!win.query) win.selectedId = "" }
+            }
             onCurrentChanged: { values = ({}); message = ""; fillIndex = -1 }
             Component.onCompleted: { DeckService.scan(); blade.focusSearch() }
 
-            function move(d) { if (rows.length) sel = Math.max(0, Math.min(rows.length - 1, sel + d)) }
+            function select(index) {
+                if (rows.length) selectedId = rows[Math.max(0, Math.min(rows.length - 1, index))].item.id
+            }
+            function pinCurrent() {
+                if (!current) return
+                selectedId = current.id
+                DeckService.togglePin(selectedId)
+            }
+            function move(d) { select(sel + d) }
             function jumpGroup(d) {
                 const starts = anchorsList.map(a => a.index)
                 if (!starts.length) return
                 let i = starts.findIndex(s => s > sel)
-                if (d < 0) { const back = starts.filter(s => s < sel); sel = back.length ? back[back.length - 1] : 0 }
-                else sel = i >= 0 ? starts[i] : sel
+                if (d < 0) { const back = starts.filter(s => s < sel); select(back.length ? back[back.length - 1] : 0) }
+                else if (i >= 0) select(starts[i])
             }
             function cycleTab(d) {
                 const t = DeckService.tabs, i = t.indexOf(Ui.deckTab)
                 Ui.deckTab = t[(i + d + t.length) % t.length]
-                sel = 0
+                selectedId = ""
             }
             function runCurrent(background) {
                 message = DeckService.run(current, values, background)
@@ -79,20 +95,21 @@ Scope {
                 deckWin: win
                 x: win.leftX
                 y: win.topY
-                width: win.stacked ? Math.min(420, win.width - win.leftX - 8) : 260
-                height: win.stacked && win.current ? Math.round(win.usableHeight * 0.5) : win.usableHeight
-                transform: Translate { id: bladeSlide; x: -260 }
-                Component.onCompleted: slideIn.start()
+                width: win.stacked ? Math.min(420, win.usableWidth) : Math.min(260, Math.floor(win.usableWidth * 0.43))
+                height: win.stacked && win.current ? Math.max(0, win.usableHeight - win.compactInspectorHeight - 8) : win.usableHeight
+                transform: Translate { id: bladeSlide; x: Theme.reducedMotion ? 0 : -260 }
+                Component.onCompleted: if (!Theme.reducedMotion) slideIn.start()
                 NumberAnimation { id: slideIn; target: bladeSlide; property: "x"; to: 0; duration: Theme.animMs(160); easing.type: Easing.OutExpo }
             }
 
             DeckInspector {
+                id: inspector
                 deckWin: win
                 visible: win.current !== null
-                width: win.stacked ? blade.width : 340
+                width: win.stacked ? blade.width : Math.min(340, win.usableWidth - blade.width - 8)
                 x: win.stacked ? blade.x : blade.x + blade.width + 8
                 y: win.stacked ? blade.y + blade.height + 8 : blade.y + 44
-                height: Math.max(0, Math.min(contentHeight, win.height - win.bottomY - y))
+                height: win.stacked ? win.compactInspectorHeight : Math.max(0, Math.min(contentHeight, win.height - win.bottomY - y))
             }
         }
     }

@@ -90,7 +90,7 @@ function ssid(text) {
 // nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY → sorted, de-duplicated list
 function wifiList(raw, savedMap) {
     const lines = String(raw || "").split("\n")
-    const bySsid = {}
+    const bySsid = Object.create(null)   // null prototype: an SSID named "constructor"/"__proto__" stays data
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i]
         if (!line || line.length < 3) continue
@@ -109,7 +109,7 @@ function wifiList(raw, savedMap) {
                 security: sec === "--" ? "" : sec,
                 secured: sec.length > 0 && sec !== "--",
                 active: active || (prev ? prev.active : false),
-                saved: !!(savedMap && savedMap[name])
+                saved: !!(savedMap && Object.prototype.hasOwnProperty.call(savedMap, name) && savedMap[name])
             }
         }
     }
@@ -124,7 +124,7 @@ function wifiList(raw, savedMap) {
 // the device is used to disconnect the link actually carrying the active connection.
 function savedConns(text) {
     const lines = String(text || "").split("\n")
-    const saved = {}
+    const saved = Object.create(null)
     const vpns = []
     let activeWifi = "", activeWifiDevice = ""
     for (let i = 0; i < lines.length; i++) {

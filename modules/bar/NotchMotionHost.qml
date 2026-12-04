@@ -115,6 +115,8 @@ Item {
             readonly property string trigger: (cfg && cfg.trigger) ? cfg.trigger : (host.bar ? host.bar.nmTrigger : "hover+click")
             readonly property var events: (cfg && Array.isArray(cfg.events)) ? cfg.events : (host.bar ? host.bar.nmEvents : [])
             readonly property bool isDyn: (cfg !== null || islandSlot) && behavior !== "static"
+            // a bay holding modules is a dock: hover never folds it away from under the pointer (events and click still do)
+            readonly property bool docked: Boolean(cfg && Array.isArray(cfg.modules) && cfg.modules.length > 0)
             readonly property bool watchAgents: isDyn && events.indexOf("agents") >= 0
             readonly property bool hoverEnabled: trigger === "hover" || trigger === "hover+click"
             readonly property bool clickEnabled: trigger === "click" || trigger === "hover+click"
@@ -137,7 +139,7 @@ Item {
             property bool hoverOpen: false
             property bool pinned: false
             property bool eventPeek: false
-            readonly property bool effHovered: hovered || (islandSlot && Boolean(host.bar && host.bar.notchHovered))
+            readonly property bool effHovered: hovered || lipMa.containsMouse || (islandSlot && Boolean(host.bar && host.bar.notchHovered))
             readonly property bool effPinned: pinned || (islandSlot && Boolean(host.bar && host.bar.notchPinned))
             readonly property bool agentsNeed: watchAgents && HerdrService.needsYouCount > 0
             readonly property bool _bayActive: hoverOpen || effPinned || eventPeek || agentsNeed
@@ -155,7 +157,7 @@ Item {
                 host.setProgress(index, 0)
             }
             function syncHover() {
-                if (!isDyn || Ui.editMode || !hoverEnabled) return
+                if (!isDyn || Ui.editMode || !hoverEnabled || (behavior === "fold-away" && docked)) return
                 if (effHovered && !host.popoutBusy) {
                     closeTimer.stop()
                     if (!hoverOpen) {
@@ -180,6 +182,14 @@ Item {
             Timer { id: peekTimer; interval: host.bar ? host.bar.nmHoldMs : 3000; onTriggered: baySlot.eventPeek = false }
 
             Connections {
+                target: Ui
+                function onEditModeChanged() {
+                    if (!Ui.editMode) return
+                    baySlot.hovered = false; baySlot.hoverOpen = false; baySlot.pinned = false; baySlot.eventPeek = false
+                    openTimer.stop(); closeTimer.stop(); peekTimer.stop()
+                }
+            }
+            Connections {
                 target: host
                 function onBarEvent(kind) {
                     if (!baySlot.isDyn || Ui.editMode || !host._ready) return
@@ -203,10 +213,10 @@ Item {
 
             Item {
                 id: hoverZone
-                x: Math.max(0, baySlot.restBay.x0 - 18)
-                y: (host.bar && host.bar.isBottom) ? Math.max(0, host.hostBox.height - host.bar.barH - Math.max(20, baySlot.restBay.depth)) : 0
-                width: Math.min(host.hostBox.width - x, baySlot.restBay.width + 36)
-                height: (host.bar ? host.bar.barH : 32) + Math.max(20, baySlot.restBay.depth)
+                x: Math.max(0, baySlot.liveBay.x0 - 18)
+                y: (host.bar && host.bar.isBottom) ? Math.max(0, host.hostBox.height - host.bar.barH - Math.max(20, baySlot.liveBay.depth)) : 0
+                width: Math.min(host.hostBox.width - x, baySlot.liveBay.width + 36)
+                height: (host.bar ? host.bar.barH : 32) + Math.max(20, baySlot.liveBay.depth)
                 HoverHandler {
                     enabled: baySlot.isDyn && baySlot.hoverEnabled && !Ui.editMode
                     onHoveredChanged: baySlot.hovered = hovered

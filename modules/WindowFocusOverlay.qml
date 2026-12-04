@@ -9,7 +9,7 @@ import qs.components
 import "WindowFocusRules.js" as WFR
 
 // WindowFocusOverlay — click-through layer framing focused & unfocused windows using the unified
-// ShellState.geometry.frame contract (none | brackets | hairline | double-bevel | stepped).
+// ShellState.geometry.frame contract (none | hairline | double-bevel | stepped).
 // Fullscreen windows are never framed. Hidden cleanly when inactive so Wayland unmaps the surface.
 PanelWindow {
     id: win
@@ -29,7 +29,6 @@ PanelWindow {
     readonly property real innerWidth: width - 2 * ShellState.bezelWidth
     readonly property real innerHeight: height - ShellState.bezelRimTop - ShellState.bezelRimBottom
     readonly property var cutoutInsets: ShellState.bezelFocusInsets(innerWidth, innerHeight)
-    readonly property real bracketLen: fc.bracketLength !== undefined ? Number(fc.bracketLength) : 16
     readonly property string focusColorName: wf.color || ""
     readonly property color focusColor: Theme.namedColor(focusColorName, activeMode === "hairline" ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.5) : Theme.signal)
     // a pill bar (cornerRadius 999) must not round a window frame into an ellipse: inherited radius caps at 14, like the chamfer
@@ -157,7 +156,7 @@ PanelWindow {
             readonly property var w: win.byAddr[modelData] || ({ x: 0, y: 0, w: 0, h: 0, cls: "", focused: false })
             readonly property bool focused: w.focused
             readonly property bool show: focused ? win.activeMode !== "none" : win.showUnfocused
-            readonly property bool heavy: focused && (win.activeMode === "brackets" || win.activeMode === "double-bevel" || win.activeMode === "stepped")
+            readonly property bool heavy: focused && (win.activeMode === "double-bevel" || win.activeMode === "stepped")
             // a tiled frame stays inside its half of the gap (WF-09); floating windows keep the full pad
             readonly property real p: focused ? WFR.effectivePad(win.pad, win.gapsIn, w.floating === true) : 2
             readonly property real strokeInset: win.bezelActive ? (focused ? win.thickness : 1) / 2 : 0
@@ -172,10 +171,9 @@ PanelWindow {
             readonly property real chamfer: Math.max(0, Math.min(win.focusChamfer, cornerLimit))
             // concentric with Hyprland's rounded window corner when the frame is round (WF-04)
             readonly property real radius: Math.max(0, Math.min(WFR.frameRadius(win.hyprRounding, p, win.linkGeo, win.focusChamfer, win.focusRadius), cornerLimit))
-            // lock-on: when a window gains focus its brackets settle onto the frame from 6px out, once
+            // when a window gains focus its plate and tag decode in, once
             // (180ms OutCubic; instant with reduced motion via Theme.animMs; nothing runs at rest)
-            property real lock: 1
-            onFocusedChanged: if (focused) { lock = 0; lockAnim.restart(); plateDec.play(); tagDec.play() }
+            onFocusedChanged: if (focused) { plateDec.play(); tagDec.play() }
             visible: show && x1 > x0 && y1 > y0
             x: x0; y: y0
             width: Math.max(0, x1 - x0)
@@ -200,15 +198,6 @@ PanelWindow {
                 strokeColor: frame.focused ? win.focusColor : Theme.hairline
             }
 
-            // Corner ticks on unfocused windows
-            CornerBrackets {
-                anchors.fill: parent
-                visible: !frame.focused && win.unfocusedMode === "ticks"
-                bracketSize: 6; strokeWidth: 1
-                chamfer: Math.min(frame.chamfer, 3)
-                chamferAngle: win.focusAngle
-                color: Theme.muted
-            }
             Rectangle {
                 visible: !frame.focused && win.showTab && frame.chipsAbove && frame.width >= wtab.implicitWidth + 14
                 x: 6; y: -14; height: 12; width: wtab.implicitWidth + 8
@@ -220,24 +209,7 @@ PanelWindow {
 
             Decoder { id: plateDec; target: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]" }
             Decoder { id: tagDec; target: frame.w.cls }
-            NumberAnimation { id: lockAnim; target: frame; property: "lock"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
 
-            // Heavy corner clamps on focused window (brackets mode, or subtle reinforcement on double-bevel)
-            CornerBrackets {
-                anchors.fill: parent
-                opacity: 0.35 + 0.65 * frame.lock
-                transform: Scale {
-                    origin.x: frame.width / 2; origin.y: frame.height / 2
-                    xScale: 1 + (1 - frame.lock) * 12 / Math.max(1, frame.width)
-                    yScale: 1 + (1 - frame.lock) * 12 / Math.max(1, frame.height)
-                }
-                visible: frame.focused && win.activeMode === "brackets"
-                bracketSize: win.bracketLen
-                strokeWidth: Math.max(1, win.thickness)
-                chamfer: Math.min(frame.cornerLimit, frame.chamfer > 0 ? Math.min(frame.chamfer, 6) : 3)
-                chamferAngle: win.focusAngle
-                color: win.focusColor
-            }
 
             // Active window nameplate tab (respects showFrameTab & frameTabStyle)
             Rectangle {

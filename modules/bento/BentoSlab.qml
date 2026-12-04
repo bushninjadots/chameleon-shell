@@ -268,6 +268,7 @@ AdaptiveContainer {
                     visible: !root.focusedMedia || isDrillBay
                     Layout.fillWidth: root.panel.twoCol
                     Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 238
+                    Layout.minimumWidth: 200   // the three bays shrink to the viewport instead of running under its edge
                     Layout.preferredHeight: root.focusedMedia ? 290 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 290 : baysGrid.firstHeight) : baysGrid.bayH
                     Layout.row: root.singleColumn && !root.focusedMedia ? 1 : 0
                     Layout.column: 0
@@ -277,6 +278,7 @@ AdaptiveContainer {
                     visible: !root.focusedMedia || isDrillBay
                     Layout.fillWidth: true
                     Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 272
+                    Layout.minimumWidth: 200
                     Layout.preferredHeight: root.focusedMedia ? 290 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 290 : baysGrid.secondHeight) : baysGrid.bayH
                     Layout.row: root.focusedMedia ? 0 : root.singleColumn ? 2 : root.panel.twoCol ? 1 : 0
                     Layout.column: root.panel.twoCol ? 0 : 1
@@ -286,6 +288,7 @@ AdaptiveContainer {
                     visible: !root.focusedMedia || isDrillBay
                     Layout.fillWidth: root.singleColumn || root.focusedMedia
                     Layout.preferredWidth: 266
+                    Layout.minimumWidth: 220
                     Layout.preferredHeight: root.focusedMedia ? 290 : root.singleColumn ? Math.max(showingSubView ? 290 : 150, Math.min(380, desiredHeight))
                         : baysGrid.stacked ? baysGrid.firstHeight + baysGrid.secondHeight + baysGrid.rowSpacing : baysGrid.bayH
                     Layout.row: 0; Layout.column: root.singleColumn || root.focusedMedia ? 0 : baysGrid.stacked ? 1 : 2

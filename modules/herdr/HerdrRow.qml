@@ -11,6 +11,7 @@ Item {
     required property var workspace
     property bool selected: false
     property bool compact: false
+    property bool glide: false            // the list draws a gliding selection behind it
     signal hovered(var ws)
     signal activated(var ws)
 
@@ -30,7 +31,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: row.selected ? Theme.elevated : rowHover.hovered ? Theme.surface : "transparent"
+        color: row.selected ? (row.glide ? "transparent" : Theme.elevated) : rowHover.hovered ? Theme.surface : "transparent"
     }
     Rectangle {   // state accent
         width: 2
@@ -38,14 +39,13 @@ Item {
         color: row.accent
         opacity: row.quiet && !row.selected ? 0.5 : 1
     }
-    Rectangle {   // status mark: square = needs/fault, ring = working, dot = done/idle
+    HerdrMark {   // status mark: square = needs/fault (needs breathes), turning ring = working, dot = done/idle
         id: mark
         x: 12
         anchors.verticalCenter: parent.verticalCenter
-        width: 7; height: 7
-        radius: row.st === "needs" || row.st === "fault" ? 0 : 3.5
-        color: row.st === "working" ? "transparent" : row.accent
-        border { width: row.st === "working" ? 1.5 : 0; color: row.accent }
+        size: 7
+        status: row.st
+        ink: row.accent
     }
 
     Column {

@@ -1,0 +1,58 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+
+// AppCatalog — one adapter over DesktopEntries for the bar, the dashboard and any other surface that needs an
+// application's name, icon or launcher. One map, one icon-path rule, one launch fallback.
+Singleton {
+    id: root
+
+    readonly property var entries: {
+        const map = ({})
+        const apps = DesktopEntries.applications.values || []
+        for (const e of apps) if (e && e.id) map[e.id] = e
+        return map
+    }
+    // class / startup-class -> entry, so Hyprland clients can find their .desktop icon without a per-window lookup
+    readonly property var byClass: {
+        const map = ({})
+        for (const id in root.entries) {
+            const e = root.entries[id]
+            const keys = [e.startupClass, e.id, String(e.id || "").replace(/\.desktop$/, "")]
+            for (const raw of keys) {
+                const k = String(raw || "").toLowerCase()
+                if (k && !map[k]) map[k] = e
+            }
+        }
+        return map
+    }
+
+    function entryFor(id) { return root.entries[id] || null }
+    function entryForClass(cls) {
+        const k = String(cls || "").toLowerCase()
+        if (!k) return null
+        if (root.byClass[k]) return root.byClass[k]
+        return DesktopEntries.heuristicLookup(cls) || null
+    }
+    function labelFor(id) {
+        const e = root.entryFor(id)
+        return e && e.name ? e.name : id
+    }
+    function labelForEntry(e, fallback) {
+        return e && e.name ? e.name : (fallback || "")
+    }
+    function iconForEntry(e) {
+        if (!e || !e.icon) return ""
+        const ic = String(e.icon)
+        if (ic.charAt(0) === "/") return "file://" + ic
+        return Quickshell.iconPath(ic, true)
+    }
+    function iconFor(id) { return root.iconForEntry(root.entryFor(id)) }
+    function launch(id) {
+        const e = root.entryFor(id)
+        if (e) {
+            try { e.execute(); return } catch (err) { console.warn("chameleon: app launch failed:", id, err) }
+        }
+        Quickshell.execDetached(["gtk-launch", id])
+    }
+}

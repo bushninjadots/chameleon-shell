@@ -14,7 +14,8 @@ ColumnLayout {
     readonly property var bz: (ShellState.geometry || {}).bezel || {}
     readonly property string frameMode: {
         const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
-        return fc.activeFrameMode || (wf.mode === "clamps" ? "brackets" : (wf.mode || "hairline"))
+        const m = fc.activeFrameMode || wf.mode || "hairline"
+        return m === "brackets" || m === "clamps" ? "hairline" : m
     }
     readonly property bool visOn: ["top", "bottom"].some(bid => ["left", "center", "right", "top", "bottom"].some(sec => (ShellState.bar(bid)[sec] || []).indexOf("visualizer") !== -1))
 

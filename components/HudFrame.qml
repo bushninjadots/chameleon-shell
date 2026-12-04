@@ -5,14 +5,20 @@ import "Geometry.js" as G
 
 // HudFrame — the universal wrapper for floating HUD cards, drawers and panels.
 // Reads the unified ShellState.geometry.frame contract (linkFrameGeometry, frameChamfer, frameRadius,
-// frameStrokeWidth, bracketLength, showFrameTab, frameTabStyle) while honoring per-panel overrides.
+// frameStrokeWidth, showFrameTab, frameTabStyle) while honoring per-panel overrides. Border, fill, size and colour follow
+// the bar the panel was opened from (barId), else the first bar on screen, the same way bar popouts follow theirs.
 Item {
     id: root
     readonly property var fc: (ShellState.geometry && ShellState.geometry.frame) || {}
     readonly property bool linkGeo: fc.linkFrameGeometry !== false
+    property string barId: ""                          // the bar this panel was opened from, when the caller knows it
+    readonly property string srcBar: barId || ["top", "bottom", "left", "right"].find(id => {
+        const b = ShellState.bar(id)
+        return b.enabled !== false && (b.mode || "normal") !== "off"
+    }) || "top"
 
     property string tagText: ""
-    property string frameStyle: "cockpit"            // cockpit | double-bevel | brackets | stepped | hairline | frameless
+    property string frameStyle: "cockpit"            // cockpit | double-bevel | stepped | hairline | frameless
     property real chamferOverride: -1
     property real radiusOverride: -1
     property real chamferAngleOverride: -1
@@ -20,16 +26,15 @@ Item {
     property string borderColorName: ""
 
     property real chamfer: chamferOverride >= 0 ? chamferOverride
-                         : linkGeo ? (frameStyle === "cockpit" ? Math.max(6, ShellState.barValue("top", "chamferSize") || 0) : (ShellState.barValue("top", "chamferSize") || 0))
+                         : linkGeo ? (frameStyle === "cockpit" ? Math.max(6, ShellState.barValue(root.srcBar, "chamferSize") || 0) : (ShellState.barValue(root.srcBar, "chamferSize") || 0))
                          : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)
     property real radius: radiusOverride >= 0 ? radiusOverride
-                        : linkGeo ? Math.min(ShellState.barValue("top", "cornerRadius") || 0, 12)   // pill bar (999) ≠ capsule card
+                        : linkGeo ? Math.min(ShellState.barValue(root.srcBar, "cornerRadius") || 0, 12)   // pill bar (999) ≠ capsule card
                         : (fc.frameRadius !== undefined ? Number(fc.frameRadius) : 0)
-    property real chamferAngle: chamferAngleOverride >= 0 ? chamferAngleOverride : (ShellState.barValue("top", "chamferAngle") || 45)
+    property real chamferAngle: chamferAngleOverride >= 0 ? chamferAngleOverride : (ShellState.barValue(root.srcBar, "chamferAngle") || 45)
     property real borderSize: borderSizeOverride >= 0 ? borderSizeOverride
-                            : linkGeo ? (ShellState.barValue("top", "borderSize") !== undefined ? Number(ShellState.barValue("top", "borderSize")) : 1)
+                            : linkGeo ? (ShellState.barValue(root.srcBar, "borderSize") !== undefined ? Number(ShellState.barValue(root.srcBar, "borderSize")) : 1)
                             : (fc.frameStrokeWidth !== undefined ? Number(fc.frameStrokeWidth) : 2)
-    readonly property real bracketLen: fc.bracketLength !== undefined ? Number(fc.bracketLength) : 12
     readonly property string tabStyle: fc.frameTabStyle || "clipped"    // clipped | minimal | pill
 
     property bool showHeaderTag: tagText.length > 0 && frameStyle !== "frameless" && (fc.showFrameTab !== false)
@@ -43,14 +48,14 @@ Item {
     default property alias content: bodySlot.data
 
     readonly property color accent: isAlert ? Theme.warning : Theme.namedColor(accentName, Theme.decor)
-    readonly property string resolvedBorderColor: isAlert ? "warning" : (borderColorName || ShellState.barValue("top", "borderColor") || "")
-    readonly property bool isTransparentBg: frameStyle === "brackets" || frameStyle === "frameless" || fillOverride === "none"
+    readonly property string resolvedBorderColor: isAlert ? "warning" : (borderColorName || ShellState.barValue(root.srcBar, "borderColor") || "")
+    readonly property bool isTransparentBg: frameStyle === "frameless" || fillOverride === "none"
     readonly property real headerH: showHeaderTag ? 15 : 0
     readonly property real footerH: 0      // the coordinate footer was removed (2026-12-01); showFooter is kept for callers
     implicitWidth: bodySlot.childrenRect.width + padding * 2
     implicitHeight: headerH + bodySlot.childrenRect.height + padding * 2 + footerH
 
-    // Adaptive scrim for transparent / brackets / frameless cards on bright wallpapers
+    // Adaptive scrim for transparent / frameless cards on bright wallpapers
     Rectangle {
         anchors.fill: parent
         visible: root.isTransparentBg
@@ -61,6 +66,7 @@ Item {
     AdaptiveContainer {
         anchors.fill: parent
         visible: root.frameStyle !== "frameless" || root.fillOverride !== ""
+        useBezelFinish: root.fillOverride === "" && root.frameStyle !== "double-bevel" && root.frameStyle !== "stepped"
         radius: root.radius
         chamfer: Math.min(root.chamfer, root.width * 0.45, root.height * 0.45)
         chamferAngle: root.chamferAngle
@@ -68,26 +74,14 @@ Item {
         accentName: root.isAlert ? "warning" : root.accentName
         borderColorName: root.resolvedBorderColor
         fillMode: root.fillOverride !== "" ? root.fillOverride
-                : root.frameStyle === "brackets" ? "none" : (ShellState.barValue("top", "fill") || "solid")
+                : (ShellState.barValue(root.srcBar, "fill") || "solid")
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
                   : root.frameStyle === "stepped" ? "stepped"
                   : root.frameStyle === "hairline" || root.frameStyle === "cockpit"
-                    ? G.panelBorder(ShellState.barValue("top", "border"))   // one border language with Bento / SYS.CFG (FR-12)
+                    ? G.panelBorder(ShellState.barValue(root.srcBar, "border"))   // one border language with Bento / SYS.CFG (FR-12)
                   : "none"
         strokeColor: root.isAlert ? Theme.warning : (root.resolvedBorderColor ? Theme.namedColor(root.resolvedBorderColor, Theme.hairline) : Theme.hairline)
-        panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.85, ShellState.barValue("top", "opacity") || 0.92)
-    }
-
-    // heavy corner clamps (cockpit / brackets / alert)
-    CornerBrackets {
-        anchors.fill: parent
-        anchors.margins: root.frameStyle === "brackets" ? 0 : -2
-        visible: (root.frameStyle === "cockpit" || root.frameStyle === "brackets" || root.isAlert) && root.borderSize > 0
-        bracketSize: Math.min(root.bracketLen, root.width / 4, root.height / 4)
-        strokeWidth: root.frameStyle === "cockpit" ? Math.max(1.5, root.borderSize + 0.5) : Math.max(1, root.borderSize)
-        chamfer: root.chamfer > 0 ? Math.min(root.chamfer, 6) : 0
-        chamferAngle: root.chamferAngle
-        color: root.isAlert ? Theme.warning : (root.borderColorName ? Theme.namedColor(root.borderColorName, root.accent) : root.accent)
+        panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.98, ShellState.barValue(root.srcBar, "opacity") || 0.92)   // floating panels sit over text: keep what is behind from reading through
     }
 
     // header tab (clipped polygon | minimal text | pill badge)

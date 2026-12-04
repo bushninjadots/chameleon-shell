@@ -9,7 +9,7 @@ function plan(oldKeys, newKeys) {
     const cur = (oldKeys || []).slice()
     const next = (newKeys || []).slice()
     const ops = []
-    const wanted = {}
+    const wanted = Object.create(null)   // null prototype: an SSID named "constructor" must not look present
     for (let i = 0; i < next.length; i++) wanted[next[i]] = true
     for (let i = cur.length - 1; i >= 0; i--) {                 // gone rows first, from the end (indices stay valid)
         if (!wanted[cur[i]]) { ops.push({ op: "remove", index: i }); cur.splice(i, 1) }

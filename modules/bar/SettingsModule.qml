@@ -5,7 +5,7 @@ import qs.components
 // Gear button inside BarWell → toggles SYS.CFG (RuntimeCustomizer). Also bound to Super+I.
 Module {
     id: root
-    implicitWidth: 24; implicitHeight: 24
+    implicitWidth: well.implicitWidth; implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "Settings (SYS.CFG, Super+I)"
@@ -14,6 +14,7 @@ Module {
     Keys.onReturnPressed: if (root.bar && !Ui.editMode) root.bar.settingsRequested()
 
     BarWell {
+        id: well
         mod: root
         padX: 0
         active: Ui.settingsOpen

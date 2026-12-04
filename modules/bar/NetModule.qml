@@ -55,15 +55,23 @@ Module {
             BarLabel {
                 id: netWord
                 visible: root.density !== "icon"
-                text: !root.connected ? (root.vertical ? "OFF" : "[!] OFF") : root.limited ? "LIM" : (root.vertical || root.density === "compact" || root.compactPressure) ? "OK" : "NET // OK"
+                text: !root.connected ? "[!] OFF" : root.limited ? "[!] LIM" : (root.vertical || root.density === "compact" || root.compactPressure) ? "OK" : "NET // OK"
                 ignoreTextOverride: !root.healthy
                 baseColor: root.healthy ? Theme.text : Theme.warning
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true
                 // R5: a status change drops the new word in where you look (no toast); instant under reduced motion
                 transform: Translate { id: netDrop }
-                onTextChanged: netMorph.restart()
-                NumberAnimation { id: netMorph; target: netDrop; property: "y"; from: -5; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutBack }
+                onTextChanged: if (Theme.reducedMotion) { netMorph.stop(); netDrop.y = 0 } else netMorph.restart()
+                NumberAnimation { id: netMorph; target: netDrop; property: "y"; from: -5; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
+            }
+            BarLabel {   // icon-only density: the fault still reads as [!] (warnings always carry the marker)
+                visible: root.density === "icon" && !root.healthy
+                text: "[!]"
+                baseColor: Theme.warning
+                ignoreTextOverride: true
+                font.pixelSize: Theme.sizeXs
+                strong: true
             }
             BarLabel {
                 visible: !root.vertical && root.full && root.connected

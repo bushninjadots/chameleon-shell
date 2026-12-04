@@ -24,10 +24,8 @@ Singleton {
     function nowSec() { return Math.floor(Date.now() / 1000) }
     function rank(query, tab) { return Rank.rank(items, query, tab, usage, nowSec()) }
     function anchors(rows) { return Rank.anchors(rows) }
-    function fill(run, values) { return Rank.fill(run, values) }
     function count(tab) { return items.reduce((n, it) => n + (it.tab === tab ? 1 : 0), 0) }
     function isPinned(id) { return (usage.pins || []).indexOf(id) >= 0 }
-    function placeholdersLeft(cmd) { return /<[a-z0-9_-]+>/.test(cmd) }
 
     function scan() {
         if (scanProc.running) return
@@ -68,18 +66,19 @@ Singleton {
     function run(item, values, background) {
         if (!item) return "nothing selected"
         if (item.kind === "key") return "keys run from the keyboard; Alt+Y copies the combo"
-        const cmd = fill(item.run, values)
-        if (placeholdersLeft(cmd)) return "fill the <placeholders> first (Tab)"
+        const call = Rank.invocation(item.run, values)
+        if (call.missing.length) return qsTr("Fill in the required fields first (Right Arrow).")
+        if (call.args.some(value => value.indexOf("\0") !== -1)) return qsTr("Command fields cannot contain a NUL character.")
         if (!item.installed) return item.name + " is not installed"
-        const mode = item.kind === "ipc" ? "quiet" : background ? "bg" : item.tui ? "tui" : "term"
-        Quickshell.execDetached([toolDir + "/deck-run.sh", mode, cmd])
+        const mode = Rank.runMode(item, background)
+        Quickshell.execDetached([toolDir + "/deck-run.sh", mode, call.command].concat(call.args))
         saveUsage(Rank.bump(usage, item.id, nowSec()))
         return ""
     }
 
     function copy(item, values) {
         if (!item) return
-        const text = item.kind === "key" ? (item.keys || [item.name]).join("  /  ") : fill(item.run, values)
+        const text = item.kind === "key" ? (item.keys || [item.name]).join("  /  ") : Rank.fill(item.run, values)
         Quickshell.execDetached(["wl-copy", "--", text])
     }
 

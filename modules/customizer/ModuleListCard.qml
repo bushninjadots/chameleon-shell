@@ -73,6 +73,106 @@ CustomizerCard {
                             checked: mrow.ov.pillLyrics === true
                             onToggled: on => ShellState.setModule(mrow.mk, "pillLyrics", on)
                         }
+                        ColumnLayout {
+                            id: pinBox
+                            visible: mrow.modelData.key === "pinned"
+                            Layout.fillWidth: true
+                            spacing: 5
+                            property string pinQuery: ""
+
+                            CustomizerLabel {
+                                text: "PINNED APPS · " + card.tab.pinnedApps(mrow.ov).length + " / " + card.tab.pinnedCap
+                                color: Theme.text; font.pixelSize: Theme.sizeRead
+                            }
+                            CustomizerLabel {
+                                visible: card.tab.pinnedApps(mrow.ov).length === 0
+                                text: "NO PINS · THE MODULE IS HIDDEN"
+                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Repeater {
+                                    model: card.tab.pinnedApps(mrow.ov)
+                                    Row {
+                                        required property string modelData
+                                        spacing: 2
+                                        CustomizerChoice {
+                                            text: "←"
+                                            hint: "Move " + card.tab.appLabel(modelData) + " left"
+                                            implicitWidth: 20; implicitHeight: 19
+                                            onPicked: card.tab.movePinnedApp(mrow.mk, mrow.ov, modelData, -1)
+                                        }
+                                        CustomizerChoice {
+                                            text: card.tab.appLabel(modelData) + "  ×"
+                                            hint: "Remove " + card.tab.appLabel(modelData)
+                                            implicitWidth: Math.max(60, text.length * 6 + 14)
+                                            implicitHeight: 19
+                                            onPicked: card.tab.removePinnedApp(mrow.mk, mrow.ov, modelData)
+                                        }
+                                        CustomizerChoice {
+                                            text: "→"
+                                            hint: "Move " + card.tab.appLabel(modelData) + " right"
+                                            implicitWidth: 20; implicitHeight: 19
+                                            onPicked: card.tab.movePinnedApp(mrow.mk, mrow.ov, modelData, 1)
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 22
+                                color: Theme.base
+                                border.width: 1
+                                border.color: pinInput.activeFocus ? Theme.signal : Theme.hairline
+                                TextInput {
+                                    id: pinInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.text
+                                    selectionColor: Theme.signal
+                                    selectedTextColor: Theme.base
+                                    font.family: Theme.font
+                                    font.features: Theme.fontFeatures
+                                    font.pixelSize: Theme.sizeRead
+                                    clip: true
+                                    text: pinBox.pinQuery
+                                    onTextEdited: pinBox.pinQuery = text
+                                    Accessible.role: Accessible.EditableText
+                                    Accessible.name: qsTr("Search installed apps")
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: pinInput.text.length === 0
+                                        text: "SEARCH INSTALLED APPS…"
+                                        color: Theme.textSecondary
+                                        font.family: Theme.font
+                                        font.features: Theme.fontFeatures
+                                        font.pixelSize: Theme.sizeRead
+                                    }
+                                }
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Repeater {
+                                    model: card.tab.pinnedCandidates(mrow.ov, pinBox.pinQuery)
+                                    CustomizerChoice {
+                                        required property var modelData
+                                        text: "+ " + modelData.name
+                                        hint: modelData.comment || modelData.id
+                                        implicitWidth: Math.max(60, text.length * 6 + 14)
+                                        implicitHeight: 19
+                                        onPicked: {
+                                            card.tab.addPinnedApp(mrow.mk, mrow.ov, modelData.id)
+                                            pinBox.pinQuery = ""
+                                            pinInput.text = ""
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         // Expander-specific configuration when this module is an expander*
                         ColumnLayout {
                             id: expCol
@@ -154,7 +254,6 @@ CustomizerCard {
                             CustomizerChoice { text: "GLASS"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
                             CustomizerChoice { text: "NOTCH"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
                             CustomizerChoice { text: "COCKPIT"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
-                            CustomizerChoice { text: "BRACKETS"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "brackets", cornerRadius: 0, chamferSize: 4 }) }
                             CustomizerChoice { text: "FRAMELESS"; hint: "No fill, no border"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
                         }
                         CustomizerPicker {
@@ -166,7 +265,7 @@ CustomizerCard {
                             current: mrow.ov.fill || ""; onChose: v => ShellState.setModule(mrow.mk, "fill", v || undefined)
                         }
                         CustomizerPicker {
-                            options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "brackets", t: "BRACK" }, { v: "stepped", t: "STEP" }, { v: "accent", t: "ACC" }, { v: "none", t: "NONE" } ]
+                            options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" }, { v: "accent", t: "ACC" }, { v: "none", t: "NONE" } ]
                             current: mrow.ov.border || ""; onChose: v => ShellState.setModule(mrow.mk, "border", v || undefined)
                         }
                         CustomizerPicker {

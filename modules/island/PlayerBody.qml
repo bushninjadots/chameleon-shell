@@ -13,12 +13,15 @@ ColumnLayout {
     property bool cockpit: false
     property string moduleKey: ""
     property real panelW: 400
-    readonly property bool showVis: ((ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}).vis === true
+    readonly property var ov: (ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}
+    readonly property bool showVis: root.ov.vis === true
+    // module override playerStyle: "classic" (MediaCard) | "shard" (pen.dev sandbox island card, ShardPlayerCard)
+    readonly property bool shard: root.ov.playerStyle === "shard"
     readonly property string title: qsTr("MEDIA")
     readonly property string meta: MprisService.hasPlayer ? (MprisService.playing ? qsTr("PLAYING") : qsTr("PAUSED")) : qsTr("NO PLAYER")
     readonly property color metaColor: MprisService.playing ? Theme.nominal : Theme.textSecondary
     property bool _mprisHeld: false
-    readonly property bool isBusy: root.active && mediaCard.busy
+    readonly property bool isBusy: root.active && card.item !== null && card.item.busy === true
     signal changed()
 
     function syncMpris() {
@@ -46,5 +49,11 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 34
     }
-    MediaCard { id: mediaCard; panel: root; Layout.fillWidth: true }
+    Loader {
+        id: card
+        Layout.fillWidth: true
+        sourceComponent: root.shard ? shardCard : classicCard
+    }
+    Component { id: classicCard; MediaCard { panel: root } }
+    Component { id: shardCard; ShardPlayerCard { panel: root } }
 }

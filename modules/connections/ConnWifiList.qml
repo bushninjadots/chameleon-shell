@@ -40,14 +40,6 @@ Item {
         border.color: Theme.hairline
     }
 
-    CornerBrackets {
-        visible: wifiList.drawer.cockpit
-        anchors.fill: parent
-        bracketSize: 5
-        strokeWidth: 1
-        chamfer: 0
-    }
-
     ConnLabel {
         visible: !NetworkService.wifiOn || NetworkService.networks.length === 0
         anchors.centerIn: parent

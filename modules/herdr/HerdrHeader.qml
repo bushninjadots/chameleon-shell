@@ -18,9 +18,9 @@ Item {
     signal closeRequested()
 
     readonly property var machineIds: HerdrService.machineIDs || []
-    readonly property var pills: tab === 0
-        ? (machineIds.length > 1 ? [{ id: "", t: "ALL" }].concat(machineIds.map(m => ({ id: m, t: String(m).toUpperCase() }))) : [])
-        : [{ id: "1H", t: "1H" }, { id: "6H", t: "6H" }, { id: "24H", t: "24H" }]
+    // machine filter on both tabs (trace filters by machine too); zoom pills only on TRACE
+    readonly property var pills: (machineIds.length > 1 ? [{ id: "", t: "ALL", kind: "m" }].concat(machineIds.map(m => ({ id: m || "@local", t: m ? String(m).toUpperCase() : qsTr("LOCAL"), kind: "m" }))) : [])
+        .concat(tab === 1 ? [{ id: "1H", t: "1H", kind: "z" }, { id: "6H", t: "6H", kind: "z" }, { id: "24H", t: "24H", kind: "z" }] : [])
 
     implicitHeight: 24
     Layout.preferredHeight: 24
@@ -61,8 +61,9 @@ Item {
             delegate: Rectangle {
                 id: pill
                 required property var modelData
-                readonly property bool on: hdr.tab === 0 ? (HerdrService.machineFilter || "") === modelData.id : hdr.zoom === modelData.id
+                readonly property bool on: modelData.kind === "m" ? (HerdrService.machineFilter || "") === modelData.id : hdr.zoom === modelData.id
                 Layout.preferredHeight: 14
+                Layout.leftMargin: modelData.kind === "z" && modelData.id === "1H" && hdr.machineIds.length > 1 ? 8 : 0   // gap between the two groups
                 Layout.preferredWidth: pillLabel.implicitWidth + 10
                 color: on ? Theme.signal : pillHover.hovered ? Theme.elevated : "transparent"
                 border { width: 1; color: on ? Theme.signal : Theme.hairline }
@@ -74,7 +75,7 @@ Item {
                     Accessible.role: Accessible.RadioButton
                     Accessible.checked: pill.on
                     onActivated: {
-                        if (hdr.tab === 0) HerdrService.setMachineFilter(pill.modelData.id)
+                        if (pill.modelData.kind === "m") HerdrService.setMachineFilter(pill.modelData.id)
                         else hdr.zoomPicked(pill.modelData.id)
                     }
                 }

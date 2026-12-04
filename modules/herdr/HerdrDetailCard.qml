@@ -97,12 +97,13 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
                     Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } color: lineHover.hovered ? Theme.elevated : "transparent" }
-                    Rectangle {
+                    HerdrMark {
                         id: dot
                         x: line.child ? 24 : 12
                         anchors.verticalCenter: parent.verticalCenter
-                        width: line.child ? 4 : 6; height: width; radius: width / 2
-                        color: card.inkOf(line.modelData.state)
+                        size: line.child ? 4 : 6
+                        status: line.modelData.state || "idle"
+                        ink: card.inkOf(line.modelData.state)
                     }
                     HerdrLabel {
                         id: app

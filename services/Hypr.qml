@@ -7,9 +7,9 @@ import "./hypr"
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
-    property var activeWorkspace: ({ id: 1, name: "1" })
-    property var activeWindow: null
-    property var clients: []
+    readonly property var activeWorkspace: winQuery.workspace
+    readonly property var activeWindow: winQuery.window
+    readonly property var clients: winQuery.clients
     signal windowsUpdated()
     property bool lua: false
     property bool _backendReady: false
@@ -335,7 +335,7 @@ Singleton {
             for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
             o[parts[parts.length - 1]] = extra[k]
         }
-        if (overlayRing && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
+        if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
         tree.general.gaps_out = effectiveGaps
         const lines = [
             "-- Managed by Chameleon Shell (SYS.CFG -> HYPR). Rewritten atomically on every change.",
@@ -362,33 +362,34 @@ Singleton {
         if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")
         else Hyprland.dispatch("workspace " + w)
     }
+    // Move one window to a workspace without changing focus; used by the workspace overview drag-and-drop.
+    function moveWindowToWorkspace(address, wsId, follow) {
+        if (!address || wsId === undefined || wsId === null) return
+        const sel = "address:" + address
+        const ws = Number(wsId)
+        if (lua) {
+            const call = "hl.dispatch(hl.dsp.window.move({ workspace = " + (isFinite(ws) ? ws : JSON.stringify(String(wsId)))
+                + ", window = " + JSON.stringify(sel) + ", follow = " + (follow ? "true" : "false") + " }))"
+            Quickshell.execDetached(["hyprctl", "eval", call])
+        } else {
+            Quickshell.execDetached(["hyprctl", "dispatch", "movetoworkspacesilent", ws + "," + sel])
+        }
+    }
+    function closeWindow(address) {
+        if (!address) return
+        const sel = "address:" + address
+        if (lua) Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.window.close({ window = " + JSON.stringify(sel) + " }))"])
+        else Quickshell.execDetached(["hyprctl", "dispatch", "closewindow", sel])
+    }
     property int windowUsers: 0
     readonly property bool windowsWanted: windowUsers > 0
     onWindowsWantedChanged: if (windowsWanted) refreshWindows()
-    function refreshWindows() {
-        if (windowsWanted && !winQueryProc.running) winQueryProc.running = true
-    }
-    Process {
-        id: winQueryProc
+    function refreshWindows() { winQuery.request() }
+    WindowQuery {
+        id: winQuery
+        wanted: root.windowsWanted
         command: [root.toolDir + "/hypr-query.sh", "windows"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = text.split(/^---$/m)
-                try {
-                    const ws = JSON.parse(parts[0] || "{}")
-                    if (ws && ws.id !== undefined) root.activeWorkspace = ws
-                } catch (e) {}
-                try {
-                    const aw = JSON.parse(parts[1] || "null")
-                    root.activeWindow = (aw && aw.address) ? aw : null
-                } catch (e) {}
-                try {
-                    const all = JSON.parse(parts[2] || "[]")
-                    root.clients = Array.isArray(all) ? all : []
-                } catch (e) {}
-                root.windowsUpdated()
-            }
-        }
+        onSnapshotReady: root.windowsUpdated()
     }
     Timer {
         id: winDebounce

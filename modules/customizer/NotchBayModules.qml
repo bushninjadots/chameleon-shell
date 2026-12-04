@@ -61,7 +61,7 @@ ColumnLayout {
             model: bay.picking ? Catalog.keys().filter(k => bay.mods.indexOf(k) < 0) : []
             CustomizerChoice {
                 required property string modelData
-                readonly property var at: Catalog.locate(bay.ctx.bar(), modelData)
+                readonly property var at: Catalog.locate(bay.ctx.bar(), modelData, bay.ctx.barId)
                 width: implicitWidth; implicitWidth: Math.ceil(pl.advanceWidth) + 14; Layout.fillWidth: false
                 text: Catalog.label(modelData)
                 hint: at ? "Move from " + (at.section ? at.section.toUpperCase() : "BAY " + (at.bay + 1)) + " into this bay" : "Add to this bay"

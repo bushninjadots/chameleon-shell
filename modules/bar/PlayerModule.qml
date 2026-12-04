@@ -10,6 +10,17 @@ Module {
     id: root
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[root.moduleKey] || {}
     readonly property bool showVis: root.ov.vis === true
+    // override pillStyle "eq" (pen.dev sandbox island): bouncing bars + title + elapsed time; the pill leans toward the pointer
+    readonly property bool eqPill: root.ov.pillStyle === "eq"
+    readonly property bool showTime: root.eqPill && MprisService.hasPlayer && MprisService.length > 0 && !root.vertical && root.density !== "icon"
+    property bool _mprisHeld: false
+    function syncMpris() {
+        if (root.showTime === root._mprisHeld) return
+        root._mprisHeld = root.showTime
+        MprisService.users = Math.max(0, MprisService.users + (root.showTime ? 1 : -1))
+    }
+    onShowTimeChanged: root.syncMpris()
+    function fmt(s) { const t = Math.max(0, Math.floor(s)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0") }
     // override pillLyrics: the pill shows the line being sung instead of the title (holds LyricsService while playing)
     readonly property bool lyricLine: root.ov.pillLyrics === true && MprisService.playing && !root.vertical
     readonly property string pillText: root.lyricLine && LyricsService.current ? LyricsService.current
@@ -31,8 +42,11 @@ Module {
         LyricsService.users = Math.max(0, LyricsService.users + (root.lyricLine ? 1 : -1))
     }
     onLyricLineChanged: root.syncLyrics()
-    Component.onCompleted: root.syncLyrics()
-    Component.onDestruction: if (root._lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
+    Component.onCompleted: { root.syncLyrics(); root.syncMpris() }
+    Component.onDestruction: {
+        if (root._lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
+        if (root._mprisHeld) MprisService.users = Math.max(0, MprisService.users - 1)
+    }
 
     IslandPopupHost { id: popupHost; module: root; pageKey: "player"; popup: Qt.resolvedUrl("../island/PlayerPopup.qml") }
 
@@ -43,12 +57,22 @@ Module {
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
+        transform: Translate {
+            x: lean.hovered && root.eqPill && !Theme.reducedMotion && !root.vertical ? Math.max(-3, Math.min(3, (lean.point.position.x - well.width / 2) * 0.05)) : 0
+            Behavior on x { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+        }
 
         Row {
             spacing: 6
+            EqBars {
+                visible: root.eqPill && MprisService.playing
+                playing: MprisService.playing
+                anchors.verticalCenter: parent.verticalCenter
+            }
             LineIcon {
+                visible: !(root.eqPill && MprisService.playing)
                 name: "note"
-                width: 11; height: 11
+                width: 13; height: 13
                 anchors.verticalCenter: parent.verticalCenter
                 color: MprisService.playing ? Theme.nominal : root.open || root.activeFocus ? Theme.signal : Theme.textSecondary
             }
@@ -68,8 +92,16 @@ Module {
                 font.pixelSize: Theme.sizeSm
                 anchors.verticalCenter: parent.verticalCenter
             }
+            BarLabel {
+                visible: root.showTime
+                text: root.fmt(MprisService.position)
+                baseColor: Theme.textSecondary
+                font.pixelSize: Theme.sizeSm
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
+    HoverHandler { id: lean; enabled: root.eqPill }
     MouseArea {
         id: mouse
         anchors.fill: parent

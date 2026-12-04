@@ -47,27 +47,28 @@ Item {
 
     // ── surface ──
     // fill:   solid | glass | gradient | tinted | none
-    // border: hairline | double-bevel | brackets | stepped | accent | glow | dashed | none
-    property string fillMode: inh("fill", "solid")
-    property string borderMode: inh("border", "hairline")
-    property string accentName: inh("accent", "")
-    property string borderColorName: inh("borderColor", "")
+    // border: hairline | double-bevel | stepped | accent | glow | dashed | none  (a legacy saved "brackets" draws as a plain line)
+    property bool useBezelFinish: false
+    readonly property bool _bezelOn: useBezelFinish && ShellState.bezelMerged
+    property string fillMode: _bezelOn ? ShellState.bezelFinish.fill : inh("fill", "solid")
+    property string borderMode: _bezelOn ? ShellState.bezelFinish.border : inh("border", "hairline")
+    property string accentName: _bezelOn ? ShellState.bezelFinish.accent : inh("accent", "")
+    property string borderColorName: _bezelOn ? ShellState.bezelFinish.borderColor : inh("borderColor", "")
     readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.decor)
-    property real panelOpacity: inh("opacity", 0.92)
-    property real borderSize: inh("borderSize", 1)
+    readonly property color _fillBase: _bezelOn ? Theme.namedColor(ShellState.bezelFinish.fillColor, Theme.base) : Theme.base
+    property real panelOpacity: _bezelOn ? ShellState.bezelFinish.opacity : inh("opacity", 0.92)
+    property real borderSize: _bezelOn ? ShellState.bezelFinish.borderWidth : inh("borderSize", 1)
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
     // base under its body, so labels never sit straight on a bright wallpaper. 0 = truly empty (frames, tabs).
     property real textFloor: 0
     // double-bevel inner line inset: 3.5px past the border, 1.5px in bodies under 32px tall (22-30px bar islands)
     readonly property real bevelInset: Math.max(1, borderSize) + (bodyHeight < 32 ? 1.5 : 3.5)
-    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(textFloor, Theme.glassFloor))
+    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, Theme.glassFloor))
         : fillMode === "tinted"
-        ? Qt.rgba(Theme.base.r * 0.86 + resolvedAccent.r * 0.14, Theme.base.g * 0.86 + resolvedAccent.g * 0.14, Theme.base.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
-        : fillMode === "glass" ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(Math.min(panelOpacity, 0.78), Theme.glassFloor))
-        : Theme.fill(fillMode, panelOpacity)
+        ? Qt.rgba(_fillBase.r * 0.86 + resolvedAccent.r * 0.14, _fillBase.g * 0.86 + resolvedAccent.g * 0.14, _fillBase.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
+        : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(Math.min(panelOpacity, 0.78), Theme.glassFloor))
+        : Theme.fill(fillMode, panelOpacity, _fillBase)
     property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.hairline) : Theme.hairline
-    property color bracketColor: borderColorName ? Theme.namedColor(borderColorName, resolvedAccent) : resolvedAccent
-    property real bracketSize: Math.min(16, width / 4, height / 3)
     property bool selected: false
     // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
     property bool prismRim: false
@@ -80,7 +81,7 @@ Item {
     property var refractScreen: null
     property real refractStrength: 0.72
     property Component surfaceEffect
-    readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed"].indexOf(borderMode) !== -1
+    readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "brackets"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
         : borderColorName ? Theme.namedColor(borderColorName, resolvedAccent)
         : (borderMode === "accent" || borderMode === "glow" ? resolvedAccent : strokeColor)
@@ -108,64 +109,39 @@ Item {
             windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.refractStrength
         }
     }
-    Shape {
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        // glow halo (under the main line)
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: root.borderMode === "glow" ? Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.10) : "transparent"
-            strokeWidth: Math.max(1, root.borderSize) + 7
-            PathSvg { path: root.borderMode === "glow" ? root.pathFor(root.borderSize / 2) : "" }
+    // the drawn surface, with an optional opening cut out of it for a popout's mouth (top-edge bars). cut (container
+    // coordinates): { x1, x2, fillTop, edgeTop, ix1, ix2, lineTop }: no fill across [x1, x2] below fillTop, no lines
+    // across [ix1, ix2] below lineTop (the double-bevel inner line) or across [x1, x2] below edgeTop (the edge line)
+    property var cut: null
+    function cutRegions(bands) {
+        const P = 24, W = width, H = height
+        if (!bands.length) return [{ x: -P, y: -P, w: W + 2 * P, h: H + 2 * P }]
+        const out = [{ x: -P, y: -P, w: W + 2 * P, h: Math.max(0, bands[0].y + P) }]
+        for (let i = 0; i < bands.length; i++) {
+            const y0 = bands[i].y, y1 = i + 1 < bands.length ? bands[i + 1].y : H + P
+            out.push({ x: -P, y: y0, w: Math.max(0, bands[i].x1 + P), h: Math.max(0, y1 - y0) })
+            out.push({ x: bands[i].x2, y: y0, w: Math.max(0, W + P - bands[i].x2), h: Math.max(0, y1 - y0) })
         }
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: root.borderMode === "glow" ? Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.22) : "transparent"
-            strokeWidth: Math.max(1, root.borderSize) + 3
-            PathSvg { path: root.borderMode === "glow" ? root.pathFor(root.borderSize / 2) : "" }
+        return out
+    }
+    readonly property var fillRegions: cutRegions(cut ? [{ y: cut.fillTop, x1: cut.x1, x2: cut.x2 }] : [])
+    readonly property var lineRegions: cutRegions(cut ? [{ y: cut.lineTop, x1: cut.ix1, x2: cut.ix2 }, { y: cut.edgeTop, x1: cut.x1, x2: cut.x2 }] : [])
+    property alias fillGrad: grad
+    property alias sheenGrad: sheen
+    Repeater {
+        model: root.fillRegions
+        Item {
+            required property var modelData
+            x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; clip: root.cut !== null
+            ChassisShape { box: root; part: "fill"; x: -parent.x; y: -parent.y; width: root.width; height: root.height }
         }
-        // two-tone hairline: dark keyline 1px past each side of a thin light border, under it (G.keyline;
-        // V-07 / WF-19): holds the edge on cream wallpapers, disappears on dark ones
-        ShapePath {
-            readonly property var k: G.keyline(root.borderMode, root.borderSize, root.selected)
-            fillColor: "transparent"
-            strokeColor: k.width > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, k.alpha) : "transparent"
-            strokeWidth: Math.max(0.01, k.width)
-            joinStyle: ShapePath.MiterJoin
-            PathSvg { path: G.keyline(root.borderMode, root.borderSize, root.selected).width > 0 ? root.pathFor(root.borderSize / 2) : "" }
-        }
-        // body
-        ShapePath {
-            fillColor: root.fillMode === "gradient" ? "transparent" : root.fillColor
-            fillGradient: root.fillMode === "gradient" ? grad : null
-            strokeColor: (root.selected || (root.lineBorder && root.borderSize > 0)) ? root.lineColor : "transparent"
-            strokeWidth: root.selected ? Math.max(1, root.borderSize)
-                       : (root.borderMode === "double-bevel" ? Math.max(1.5, root.borderSize) : root.borderSize)
-            strokeStyle: root.borderMode === "dashed" && !root.selected ? ShapePath.DashLine : ShapePath.SolidLine
-            dashPattern: [4, 3]
-            joinStyle: ShapePath.MiterJoin
-            PathSvg { path: root.pathFor(root.borderSize / 2) }
-        }
-        // glass sheen
-        ShapePath {
-            strokeColor: "transparent"
-            fillColor: "transparent"
-            fillGradient: root.fillMode === "glass" ? sheen : null
-            PathSvg { path: root.fillMode === "glass" ? root.pathFor(root.borderSize + 0.5) : "" }
-        }
-        // double-bevel: inner 1px hairline inset by bevelInset (CH-A14: tighter in compact bodies so it clears module content)
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 ? Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.72) : "transparent"
-            strokeWidth: 1
-            PathSvg { path: root.borderMode === "double-bevel" ? root.pathFor(root.bevelInset) : "" }
-        }
-        // double-bevel: 45° corner bridge ticks linking outer & inner bevels
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: root.borderMode === "double-bevel" && root.borderSize > 0 && root.effSkew === 0 ? root.lineColor : "transparent"
-            strokeWidth: 1
-            PathSvg { path: root.borderMode === "double-bevel" && root.effSkew === 0 ? G.bevelBridgePath(root.bodyWidth, root.bodyHeight, root.borderSize / 2, root.bevelInset, root.shapeOpts) : "" }
+    }
+    Repeater {
+        model: root.lineRegions
+        Item {
+            required property var modelData
+            x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; clip: root.cut !== null
+            ChassisShape { box: root; part: "line"; x: -parent.x; y: -parent.y; width: root.width; height: root.height }
         }
     }
 
@@ -207,30 +183,18 @@ Item {
         GradientStop { position: 1; color: Theme.glassSheenEdge }
     }
 
-    // brackets: parametric corner clamps following borderSize, chamfer, chamferAngle, and bracketColor
-    CornerBrackets {
-        visible: root.borderMode === "brackets" && root.borderSize > 0
-        x: root.leftDepth - 2
-        y: root.topDepth - 2
-        width: root.bodyWidth + 4
-        height: root.bodyHeight + 4
-        bracketSize: root.bracketSize
-        strokeWidth: Math.max(1, root.borderSize)
-        chamfer: root.effChamfer > 0 ? Math.min(root.effChamfer, root.bracketSize * 0.45) : 0
-        chamferAngle: root.chamferAngle
-        color: root.bracketColor
-    }
-
     Loader { sourceComponent: root.surfaceEffect }
 
     Item {
         id: bodyItem
+        z: 1   // content above anything laid on the surface at z < 1 (the bar popout seam sits at 0.5)
         x: root.leftDepth; y: root.topDepth
         width: root.bodyWidth; height: root.bodyHeight
     }
 
     Loader {
         anchors.fill: parent
+        z: 2
         active: root.prismRim && root.width > 0 && root.bodyHeight > 0
         sourceComponent: PrismRim {
             id: rim

@@ -15,7 +15,7 @@ QtObject {
                 islandGap: 8,
                 exclusiveZone: true,
                 notches: [],           // [{ edge:"bottom", pos:0.5, width:300, depth:28, slope:28, radius:0 }]
-                left: ["workspaces"],
+                left: ["workspaces", "pinned"],
                 center: ["bento", "clock"],
                 right: ["net", "volume"],
                 reveal: {
@@ -108,6 +108,16 @@ QtObject {
             }
         },
         corners: { tl: [], tr: [], bl: [], br: [] },
+        // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
+        barStyle: "classic",            // classic | cyber (Neon Noir rail) | relay (Overcast Relay console) | daybreak | faultline
+        skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
+        penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
+        switcherStyle: "overview",      // workspace switcher (Super+W): overview (miniatures) | index (typographic list, sandbox wsindex.js)
+        profile: { name: "" },          // Control Hub display name (the banner image is ControlCenterService.bannerPath, shared with Bento)
+        deskWidgets: { enabled: false, x: 64, y: 120 },   // plain desktop clock/date/sparklines on the wallpaper (sandbox widgets.js)
+        deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
+        reactor: { enabled: false, corner: "bottom-left" },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right
+        wallProcedural: "",             // "" (image wallpaper) | contours | planes | field | grid | terrain | faultline | daybreak
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

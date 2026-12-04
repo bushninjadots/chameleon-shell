@@ -39,6 +39,14 @@ Item {
     readonly property real naturalHeight: 24 + (HerdrService.errorMessage ? 20 : 0) + (offline.length ? 20 : 0)
                                           + Math.max(listCol.implicitHeight, 44, split ? detail.implicitHeight - 24 : 0) + 4
     property var pendingWorkspace: null
+    property real hlY: 0                       // the selection glides between rows (herdr-notch matchedGeometry)
+    property real hlH: 0
+    function glideTo(item) {
+        if (!item || !item.selected) return
+        listCol.forceLayout()                   // rows are rebuilt each tick; position them before measuring
+        for (let p = item.parent; p && p !== listCol; p = p.parent) if (p.forceLayout) p.forceLayout()
+        const pt = item.mapToItem(listCol, 0, 0); hlY = pt.y; hlH = item.height
+    }
 
     function indexOf(ws) { for (let i = 0; i < flat.length; i++) if (flat[i].id === ws.id) return i; return -1 }
     function inspect(ws) {
@@ -77,7 +85,7 @@ Item {
         HazardBar { variant: "warning"; Layout.preferredWidth: 22; Layout.preferredHeight: 6; stripeWidth: 3; stripeGap: 3 }
         HerdrLabel { Layout.fillWidth: true; text: "[!] " + notice.text; size: "xs"; color: Theme.warning }
     }
-    Timer { id: dwell; interval: 160; onTriggered: { view.selectedIndex = Math.max(0, view.indexOf(view.pendingWorkspace)); view.inspect(view.pendingWorkspace) } }
+    Timer { id: dwell; interval: view.inspectedWorkspace ? 140 : 220; onTriggered: { view.selectedIndex = Math.max(0, view.indexOf(view.pendingWorkspace)); view.inspect(view.pendingWorkspace) } }
 
     ColumnLayout {
         width: view.listW
@@ -112,6 +120,16 @@ Item {
 
         Flickable {
             id: flick
+            Rectangle {   // more below: the list fades out at the bottom edge (herdr-notch)
+                parent: flick
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: 18; z: 5
+                visible: flick.contentHeight > flick.height && !flick.atYEnd
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 1; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.7) }
+                }
+            }
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: 4
@@ -119,6 +137,12 @@ Item {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
 
+            Rectangle {   // gliding selection, behind the rows
+                width: listCol.width; height: view.hlH; y: view.hlY
+                visible: view.activeWorkspace !== null && view.hlH > 0
+                color: Theme.elevated
+                Behavior on y { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            }
             Column {
                 id: listCol
                 width: flick.width
@@ -140,11 +164,15 @@ Item {
                         Repeater {
                             model: sec.modelData.workspaces || []
                             delegate: HerdrRow {
+                                id: rowDel
                                 required property var modelData
                                 width: sec.width
                                 workspace: modelData
                                 compact: view.layoutMode === "compact"
                                 selected: view.activeWorkspace !== null && view.activeWorkspace.id === modelData.id
+                                glide: true
+                                onSelectedChanged: if (selected) Qt.callLater(view.glideTo, rowDel)
+                                Component.onCompleted: if (selected) Qt.callLater(view.glideTo, rowDel)
                                 onHovered: ws => { view.pendingWorkspace = ws; dwell.restart() }
                                 onActivated: ws => { view.selectedIndex = Math.max(0, view.indexOf(ws)); view.activate() }
                             }

@@ -3,8 +3,6 @@
 // IPC (also for keybinds):
 //   qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
 //   qs ipc -p … call chameleon set geometry global.cornerRadius 18      (value is JSON: 18, "glass", true, [..])
-//   qs ipc -p … call chameleon get layout bars.top.shape
-//   qs ipc -p … call chameleon resetSafe                                  (panic recovery)
 //   qs ipc -p … call chameleon bento home | connections | mixer          (panels on the focused screen)
 //   qs ipc -p … call chameleon deck TOOLS | keys                           (Command Deck, modules/deck)
 import QtQuick
@@ -20,7 +18,7 @@ import qs.modules.stash
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
-
+import "modules/hub/HubRoute.js" as HubRoute
 ShellRoot {
     id: shell
     // IPC write path: validation errors come back as "ERR: …"; nothing here may throw into the log
@@ -60,7 +58,7 @@ ShellRoot {
         active: ShellState.bezelWidth > 0
         Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } }
     }
-
+    PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer {}
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
@@ -77,11 +75,14 @@ ShellRoot {
     LiveBarEditor {}
     PerimeterHost {}
     WallpaperSwitcher {}
+    WallpaperCarouselSwitcher {}
     LazyLoader { active: Ui.wallStudioOpen; WallpaperStudio {} }
     CommandDeck {}
     Launcher {}
     PowerMenu {}
     PrivacyPanel {}
+    LazyLoader { active: Ui.windowSwitcherOpen; WindowSwitcher {} }
+    LazyLoader { active: Ui.updatesPanelOpen; UpdatesPanel {} }
     SetupsPanel {}
     CaptureToast { id: captureToast }
     LensOverlay {}
@@ -91,21 +92,7 @@ ShellRoot {
         active: WallpaperService.shaderJob !== null
         Variants { model: Quickshell.screens; WallpaperTransition {} }
     }
-    // caffeine: a 1 px layer surface holding the Wayland idle inhibitor, only while CaffeineService is on
-    LazyLoader {
-        active: CaffeineService.enabled
-        PanelWindow {
-            id: caffeineWin
-            anchors { top: true; left: true }
-            implicitWidth: 1; implicitHeight: 1
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            mask: Region {}
-            WlrLayershell.layer: WlrLayer.Background
-            WlrLayershell.namespace: "chameleon-caffeine"
-            IdleInhibitor { window: caffeineWin; enabled: true }
-        }
-    }
+    CaffeineInhibitor {}        // caffeine: idle inhibitor surface while CaffeineService is on
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
@@ -135,8 +122,10 @@ ShellRoot {
         function record(mode: string): void { CaptureService.recordToggle(mode === "region" ? "region" : "screen") }
         function lens(): void { LensService.openLens() }
         function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
-        // pending updates: "repo=<n> aur=<n> ok=<0|1>" (checks only run while something shows them)
+        function reactor(): void { pen.toggleReactor() }   // Alt+M: pin the Corner Reactor dial on the focused screen
+        function switcher(): void { Ui.windowSwitcherOpen = !Ui.windowSwitcherOpen }
         function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }
+        function updatesPanel(): void { Ui.updatesPanelOpen = !Ui.updatesPanelOpen }
         function launcher(): void {
             if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false
             else { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
@@ -175,23 +164,23 @@ ShellRoot {
         function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
         function get(file: string, path: string): string { const err = V.checkPath(file, path); if (err) return err; const v = ShellState.get(file, path); return v === undefined ? "ERR: no value at " + file + "." + path : JSON.stringify(v) }
         function resetSafe(): void { ShellState.resetSafe(); Hypr.refreshRuntime() }
-        // network polling demand (CH-A08): "rate=<rateUsers> scan=<scanUsers>"; both 0 = no rate sampling, no 15s probes
         function netDemand(): string { return "rate=" + NetworkService.rateUsers + " scan=" + NetworkService.scanUsers }
         function edit(): void { Ui.editMode = !Ui.editMode }
         function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
-        // do not disturb: `dnd on|off|toggle`; `dndState` prints 1 or 0 (game-mode.sh, focus-mode.sh)
+        function workspaces(): void { Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
+        function hub(): void { Ui.controlHubOpen = !Ui.controlHubOpen }   // full-screen Control Hub (modules/hub)
         function dnd(state: string): string { const p = V.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
-        // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view
-        function connections(): void { const b = shell.focusedBar(); if (b) b.toggleBento("wifi") }
-        function mixer(): void { const b = shell.focusedBar(); if (b) b.toggleBento("audio") }
+        // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view (a themed bar: the Control Hub panel)
+        function connections(): void { const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) Ui.openHub("wifi"); else b.toggleBento("wifi") }
+        function mixer(): void { const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) Ui.openHub("audio"); else b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
         function pet(): string { const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
-        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (!b) return "ERR: no bar"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
+        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) { Ui.openHub(HubRoute.hubView(view)); return "OK" } if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
     function focusedBar() {
         const m = Hyprland.focusedMonitor

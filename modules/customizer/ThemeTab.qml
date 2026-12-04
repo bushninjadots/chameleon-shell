@@ -29,7 +29,9 @@ ColumnLayout {
         CustomizerPicker {
             visible: ShellState.theme.source === "matugen"
             options: [ { v: "auto", t: "AUTO" }, { v: "scheme-fidelity", t: "FIDELITY" }, { v: "scheme-tonal-spot", t: "TONAL" },
-                       { v: "scheme-expressive", t: "EXPR" }, { v: "scheme-monochrome", t: "MONO" } ]
+                       { v: "scheme-expressive", t: "EXPR" }, { v: "scheme-monochrome", t: "MONO" },
+                       { v: "scheme-vibrant", t: "VIBRANT" }, { v: "scheme-content", t: "CONTENT" },
+                       { v: "scheme-neutral", t: "NEUTRAL" }, { v: "scheme-rainbow", t: "RAINBOW" } ]
             current: ShellState.theme.matugenScheme || "auto"
             onChose: v => ShellState.set("theme", "matugenScheme", v)
         }

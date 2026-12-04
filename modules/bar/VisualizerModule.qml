@@ -15,9 +15,13 @@ Module {
     implicitWidth: root.shown ? well.implicitWidth : 0
     implicitHeight: root.vertical ? (root.shown ? well.implicitHeight : 0) : 24
     visible: root.shown
+    activeFocusOnTab: root.shown && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "Visualizer style " + String(vis.style || "")
     Accessible.onPressAction: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
+    Keys.onSpacePressed: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
+    Keys.onReturnPressed: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
+    Keys.onEnterPressed: ShellState.set("geometry", "global.visStyle", V.nextVisualizer(vis.style))
 
     BarWell {
         id: well
@@ -25,11 +29,18 @@ Module {
         active: false
         hovered: mouse.containsMouse
         pressed: mouse.pressed
-        opacity: root.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+        focused: root.activeFocus
 
         Row {
             spacing: 6
+            LineIcon {
+                visible: !root.playing && Ui.editMode
+                name: "bars"
+                width: 13
+                height: 13
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.muted
+            }
             SpectrumVis {
                 id: vis
                 width: root.visW

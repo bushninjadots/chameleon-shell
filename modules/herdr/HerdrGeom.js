@@ -1,4 +1,5 @@
 .pragma library
+.import "../../components/ContinuousCorner.js" as CC
 // HerdrGeom — drawer outline that grows out of the host (bar / island / notch tab) with the host's corner language.
 // All coordinates are popup-local, top-bar orientation (bottom bars mirror the Shape). T = host bottom edge.
 // Traversal: left junction → down the left side → bottom → up the right side → right junction (counter-clockwise on
@@ -7,7 +8,7 @@
 
 function corner(style, r, cp, to, sweep) {
     if (style === "square" || r <= 0) return " L" + cp[0] + " " + cp[1] + " L" + to[0] + " " + to[1]
-    if (style === "round") return " A" + r + " " + r + " 0 0 " + sweep + " " + to[0] + " " + to[1]
+    if (style === "round") return CC.at(cp[0], cp[1], to[0], to[1], sweep)   // continuous (squircle) corner
     return " L" + to[0] + " " + to[1]   // chamfer / notch slope
 }
 
@@ -64,7 +65,12 @@ function style(kind, hostRadius, hostChamfer, bezelChamfer) {
     case "pill":   return { s: 10, sh: "round", br: 4, bst: "round", hr: 0 }
     case "square": return { s: 0, sh: "square", br: 0, bst: "square", hr: 0 }
     case "ruler":  return { s: 6, sh: "chamfer", br: 6, bst: "chamfer", hr: 0 }
-    case "bezel":  return { s: 6, sh: "chamfer", br: Math.min(8, bezelChamfer || 6), bst: "chamfer", hr: 0 }
+    case "bezel": {
+        const c = bezelChamfer > 0 ? Math.min(8, bezelChamfer) : 0
+        const r = Math.min(6, hostRadius || 6)
+        return c > 0 ? { s: 6, sh: "chamfer", br: c, bst: "chamfer", hr: 0 }
+                     : { s: r, sh: "round", br: r, bst: "round", hr: 0 }
+    }
     default:
         if (hostChamfer > 0) {
             const cut = Math.min(8, hostChamfer)

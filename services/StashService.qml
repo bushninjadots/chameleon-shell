@@ -11,7 +11,9 @@ Singleton {
     property var anchorModule: null
     property var _modules: []
     property bool feedMode: false
-    readonly property bool busy: worker.running
+    property bool _encoding: false
+    property var _enc: null
+    readonly property bool busy: worker.running || _encoding
     property bool _feeding: false
     property string _payload: ""
     property string _signature: ""
@@ -19,7 +21,7 @@ Singleton {
     signal gulp()
 
     function run(action, value, feeding) {
-        if (worker.running) return
+        if (worker.running || _encoding) return
         _feeding = !!feeding
         if (_feeding) feedTimeout.stop()
         status = ""
@@ -37,22 +39,31 @@ Singleton {
         return !busy && (event.hasUrls || event.hasText || !!imageType(event))
     }
 
-    function encodeImage(bytes) {
+    // Base64 in ~48 KB slices across event-loop turns: a 20 MB drop no longer runs the whole loop
+    // synchronously on the GUI thread. Every non-final slice is a multiple of 3 bytes, so padding
+    // only happens at the true end.
+    function _encodeStep() {
+        const e = root._enc
+        if (!e) { encodeTimer.stop(); return }
         const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-        const chunks = []
+        const start = e.offset
+        const end = Math.min(e.bytes.length, start + 49152)
         let chunk = ""
-        for (let i = 0; i < bytes.length; i += 3) {
-            const a = bytes[i], b = bytes[i + 1] || 0, c = bytes[i + 2] || 0
+        for (let i = start; i < end; i += 3) {
+            const a = e.bytes[i], b = e.bytes[i + 1] || 0, c = e.bytes[i + 2] || 0
             chunk += alphabet[a >> 2] + alphabet[((a & 3) << 4) | (b >> 4)]
-                + (i + 1 < bytes.length ? alphabet[((b & 15) << 2) | (c >> 6)] : "=")
-                + (i + 2 < bytes.length ? alphabet[c & 63] : "=")
-            if (chunk.length >= 16384) {
-                chunks.push(chunk)
-                chunk = ""
-            }
+                + (i + 1 < e.bytes.length ? alphabet[((b & 15) << 2) | (c >> 6)] : "=")
+                + (i + 2 < e.bytes.length ? alphabet[c & 63] : "=")
         }
-        chunks.push(chunk)
-        return chunks.join("")
+        e.chunks.push(chunk)
+        e.offset = end
+        if (end < e.bytes.length) return
+        const value = e.chunks.join("")
+        const type = e.type, feeding = e.feeding
+        root._enc = null
+        root._encoding = false
+        encodeTimer.stop()
+        root.run("add", JSON.stringify([{ kind: type, value: value }]), feeding)
     }
 
     function addUrls(urls, feeding) {
@@ -73,7 +84,9 @@ Singleton {
                 }
                 return
             }
-            run("add", JSON.stringify([{ kind: type, value: encodeImage(bytes) }]), feeding)
+            _enc = { bytes: bytes, type: type, feeding: !!feeding, offset: 0, chunks: [] }
+            _encoding = true
+            encodeTimer.restart()
         } else {
             const text = event.text
             const kind = /^(https?:\/\/|mailto:)\S+$/i.test(text.trim()) ? "url" : "text"
@@ -128,6 +141,12 @@ Singleton {
         id: feedTimeout
         interval: 20000
         onTriggered: root.feedMode = false
+    }
+    Timer {
+        id: encodeTimer
+        interval: 1
+        repeat: true
+        onTriggered: root._encodeStep()
     }
     Timer {
         interval: 4000

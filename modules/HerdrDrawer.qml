@@ -25,7 +25,7 @@ PopupWindow {
     readonly property bool frameless: kind === "frameless"
     readonly property string layoutName: module.drawerLayout
     property int tab: 0
-    property string zoom: "1H"
+    readonly property string zoom: HerdrService.traceZoom
     property string traceSpace: ""
 
     // primary panel
@@ -41,10 +41,10 @@ PopupWindow {
         return Math.round(a)
     }
     readonly property real gapY: frameless ? 8 : 0
-    readonly property real margin: st.s + 2
+    readonly property real margin: st.s + line.bleed
     readonly property real topPad: st.s + st.hr + 3
     readonly property real x0: dx1 - margin
-    readonly property real ph: topPad + gapY + dd + 2
+    readonly property real ph: topPad + gapY + dd + line.bleed   // room for the glow past the far edge
     readonly property var outline: frameless ? null
         : Geom.paths({ hx1: host.x1 - x0, hx2: host.x2 - x0, dx1: margin, dx2: margin + dw, T: topPad, d: dd,
                        s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst })
@@ -88,7 +88,7 @@ PopupWindow {
     anchor.rect.y: Math.round(flip ? host.T - totalH + topPad : host.T - topPad)
 
     onTabChanged: traceSpace = ""
-    Component.onCompleted: tab = module.requestedTab >= 0 ? module.requestedTab : layoutName === "trace" ? 1 : 0
+    Component.onCompleted: tab = module.requestedTab >= 0 ? module.requestedTab : layoutName === "trace" ? 1 : HerdrService.lastTab
     Connections { target: pop.module; function onTabRequested(index) { pop.tab = index } }
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
@@ -104,38 +104,42 @@ PopupWindow {
         Item {   // primary outline, fused with the host
             x: pop.ox; y: pop.oy
             width: pop.dw + pop.margin * 2; height: pop.ph
-            Shape {
+            PopoutOutline {   // shared popout finish; the frameless panel's paths follow as extra children
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
                 transform: Scale { yScale: pop.flip ? -1 : 1; origin.y: pop.ph / 2 }
+                line: pop.line; fillSpec: pop.fillSpec; solidFill: pop.fillColor
+                fillPath: pop.frameless ? "" : pop.outline.fill
+                strokePath: pop.frameless ? "" : pop.outline.stroke
+                innerX1: pop.frameless ? NaN : pop.margin; innerX2: pop.margin + pop.dw
+                innerNear: pop.topPad; innerFar: pop.topPad + pop.dd
+                innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
+                gradTop: pop.topPad; gradBottom: pop.topPad + pop.dd
                 LinearGradient { id: herdrGrad; x1: 0; y1: pop.topPad; x2: 0; y2: pop.topPad + pop.dd; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
-                ShapePath {
-                    fillColor: pop.fillSpec.gradient ? "transparent" : pop.fillColor
-                    fillGradient: pop.fillSpec.gradient ? herdrGrad : null
-                    strokeColor: "transparent"
-                    PathSvg { path: pop.frameless ? "" : pop.outline.fill }
-                }
-                ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.frameless ? "" : pop.outline.stroke } }   // glow halo, under the line
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: pop.line.color
-                    strokeWidth: pop.line.on ? pop.line.width : -1
-                    strokeStyle: pop.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
-                    PathSvg { path: pop.frameless ? "" : pop.outline.stroke }
-                }
+                ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.frameless && pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.frameless ? Geom.panel(pop.margin, pop.topPad + pop.gapY, pop.dw, pop.dd, 6) : "" } }
                 ShapePath {   // frameless: a standalone chamfered panel below a short connector
                     fillColor: pop.fillSpec.gradient ? "transparent" : pop.fillColor
                     fillGradient: pop.fillSpec.gradient ? herdrGrad : null
-                    strokeColor: Theme.hairline
-                    strokeWidth: 1
+                    strokeColor: pop.line.color
+                    strokeWidth: pop.frameless && pop.line.on ? pop.line.width : -1
+                    strokeStyle: pop.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
                     PathSvg { path: pop.frameless ? Geom.panel(pop.margin, pop.topPad + pop.gapY, pop.dw, pop.dd, 6) : "" }
                 }
+            }
+            PrismRim {   // the prism edge light every other popout continues on a prism bar
+                readonly property bool rimOn: Boolean(!pop.frameless && pop.bar && pop.bar.prismRimOn && pop.line.on)
+                visible: rimOn; active: rimOn
+                anchors.fill: parent
+                transform: Scale { yScale: pop.flip ? -1 : 1; origin.y: pop.ph / 2 }
+                path: rimOn ? pop.outline.stroke : ""
+                rimWidth: Math.max(1.25, pop.line.width)
+                windowOrigin: Qt.point((pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.x : 0) + pop.anchor.rect.x + pop.ox,
+                                       (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : 0) + pop.anchor.rect.y + pop.oy)
             }
             Rectangle {
                 visible: pop.frameless
                 x: Math.round(pop.host.mid - pop.x0 - 1); width: 2; height: 12
                 y: pop.flip ? pop.ph - pop.topPad - 12 + 4 : pop.topPad - 4
-                color: Theme.signal
+                color: Theme.decor   // structural connector (signal is focus only; matches Bento's)
             }
         }
 
@@ -153,8 +157,8 @@ PopupWindow {
                 tab: pop.tab
                 zoom: pop.zoom
                 pinned: pop.module.pinned
-                onTabPicked: index => pop.tab = index
-                onZoomPicked: name => pop.zoom = name
+                onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index) }
+                onZoomPicked: name => HerdrService.setTraceZoom(name)
                 onPinToggled: pop.module.pinned = !pop.module.pinned
                 onCloseRequested: pop.close()
             }
@@ -215,24 +219,26 @@ PopupWindow {
             x: pop.sideX; y: pop.sideY
             width: pop.sideW; height: pop.sideH
             onVisibleChanged: if (visible) fadeIn.restart()
-            Rectangle {
-                visible: pop.sideC === 0
-                anchors.fill: parent
-                radius: pop.sideR
-                color: pop.fillColor
-                border { width: 1; color: Theme.hairline }
-            }
             Shape {
-                visible: pop.sideC > 0
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
+                LinearGradient { id: sideGrad; x1: 0; y1: 0; x2: 0; y2: pop.sideH; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
+                ShapePath { fillColor: pop.fillSpec.gradient ? "transparent" : pop.fillColor; fillGradient: pop.fillSpec.gradient ? sideGrad : null; strokeColor: "transparent"; PathSvg { path: pop.sideC > 0 ? Geom.panel(0.5, 0.5, pop.sideW - 1, pop.sideH - 1, pop.sideC) : "" } }
+                ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.sideC > 0 ? Geom.panel(0.5, 0.5, pop.sideW - 1, pop.sideH - 1, pop.sideC) : "" } }
                 ShapePath {
-                    fillColor: pop.fillColor
-                    strokeColor: Theme.hairline
-                    strokeWidth: 1
-                    PathSvg { path: Geom.panel(0.5, 0.5, pop.sideW - 1, pop.sideH - 1, pop.sideC) }
+                    fillColor: "transparent"; strokeColor: pop.line.color; strokeWidth: pop.line.on ? pop.line.width : -1
+                    strokeStyle: pop.line.dashed ? ShapePath.DashLine : ShapePath.SolidLine
+                    PathSvg { path: pop.sideC > 0 ? Geom.panel(0.5, 0.5, pop.sideW - 1, pop.sideH - 1, pop.sideC) : "" }
                 }
             }
+            Rectangle {
+                visible: pop.sideC === 0; anchors.fill: parent; radius: pop.sideR
+                gradient: pop.fillSpec.gradient ? rectSideGrad : null
+                color: pop.fillSpec.gradient ? "transparent" : pop.fillColor
+                border { width: pop.line.on ? pop.line.width : 0; color: pop.line.color }
+                Gradient { id: rectSideGrad; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
+            }
+            OpacityAnimator { id: fadeIn; target: sideBox; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
             HerdrDetailCard {
                 id: sideCard
                 width: pop.sideW
@@ -242,7 +248,6 @@ PopupWindow {
                 workspace: pop.sideWorkspace
                 onJumped: pop.close()
             }
-            OpacityAnimator { id: fadeIn; target: sideBox; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
         }
 
         HoverHandler { onHoveredChanged: pop.module.hoverDrawer = hovered }
@@ -253,8 +258,8 @@ PopupWindow {
         Keys.onPressed: event => {
             const k = event.key
             if (k === Qt.Key_Escape) pop.close()
-            else if (k === Qt.Key_1) pop.tab = 0
-            else if (k === Qt.Key_2) pop.tab = 1
+            else if (k === Qt.Key_1) { pop.tab = 0; HerdrService.setLastTab(0) }
+            else if (k === Qt.Key_2) { pop.tab = 1; HerdrService.setLastTab(1) }
             else if (k === Qt.Key_I) HerdrService.toggleShowIdle()
             else if (pop.tab !== 0) return
             else if (k === Qt.Key_J || k === Qt.Key_Down) wsView.move(1)
@@ -265,14 +270,25 @@ PopupWindow {
         }
     }
 
-    // open: 160ms OutCubic slide out of the bar (render thread); none with reduced motion
+    // close: fade + slide back into the bar (Theme.surfaceCloseMs, ease-in), then HerdrModule unloads it
+    property bool closing: false
+    function playClose() { closing = true; openSlide.stop(); closeAnim.restart() }
+    function cancelClose() { closeAnim.stop(); closing = false; body.opacity = 1; body.y = 0 }
+    ParallelAnimation {
+        id: closeAnim
+        OpacityAnimator { target: body; to: 0; duration: Theme.surfaceCloseMs; easing.type: Easing.InCubic }
+        YAnimator { target: body; to: pop.flip ? 8 : -8; duration: Theme.surfaceCloseMs; easing.type: Easing.InCubic }
+        onFinished: if (pop.closing && !pop.module.isOpen) pop.module.drawerUnload()
+    }
+    // open: shared surface timing (Theme.surfaceOpenMs) slide out of the bar (render thread); none with reduced motion
     YAnimator {
+        id: openSlide
         target: body
         from: pop.flip ? 8 : -8
         to: 0
-        duration: Theme.animMs(160)
+        duration: Theme.surfaceOpenMs
         easing.type: Easing.OutCubic
-        running: true
+        running: !Theme.reducedMotion
     }
     Component.onDestruction: module.hoverDrawer = false
 }

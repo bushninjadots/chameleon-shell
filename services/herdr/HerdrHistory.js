@@ -146,12 +146,13 @@ function buildTrace(h, rangeSec, nowMs, machineFilter, limit) {
     const clip = s => [Math.max(start, s.start), Math.min(end, s.end ?? end)]
     const focus = h.you.map(s => ({ s, bounds: clip(s) })).filter(y => y.bounds[1] > y.bounds[0])
     const you = focus.map(({ s, bounds }) => ({
-        x0: fraction(bounds[0]), x1: fraction(bounds[1]), space: s.space, spaceID: s.spaceID
+        x0: fraction(bounds[0]), x1: fraction(bounds[1]), space: s.space, spaceID: s.spaceID,
+        when: clock(bounds[0]) + "–" + clock(bounds[1]) + " · " + fmtDuration((bounds[1] - bounds[0]) / 1000)
     }))
     const all = []
     for (const [id, spans] of Object.entries(h.spans)) {
         const meta = h.meta[id] || fallbackMeta(id)
-        if (!spans.length || (machineFilter && meta.machine !== machineFilter)) continue
+        if (!spans.length || (machineFilter && (machineFilter === "@local" ? meta.machine !== "" : meta.machine !== machineFilter))) continue
         const last = spans[spans.length - 1], current = last.end == null ? last.state : null
         const attention = focus.filter(y => y.s.spaceID === meta.spaceID).map(y => y.bounds)
         const segments = [], yours = attention.map(([a, b]) => ({ x0: fraction(a), x1: fraction(b) }))
@@ -160,7 +161,8 @@ function buildTrace(h, rangeSec, nowMs, machineFilter, limit) {
             const [a, b] = clip(s)
             if (b <= a) continue
             const lengthSec = (b - a) / 1000
-            segments.push({ x0: fraction(a), x1: fraction(b), state: s.state, lengthSec })
+            segments.push({ x0: fraction(a), x1: fraction(b), state: s.state, lengthSec,
+                when: clock(a) + "–" + (s.end == null && b >= end ? "now" : clock(b)) + " · " + fmtDuration(lengthSec) })
             if (s.state === "working") ran += lengthSec
             if (!waiting(s.state)) continue
             waited += lengthSec
@@ -171,6 +173,7 @@ function buildTrace(h, rangeSec, nowMs, machineFilter, limit) {
         const rank = waiting(current) ? 0 : waited > 0 ? 1 : current === "working" ? 2 : 3
         all.push({ rank, metric: rank < 2 ? waited : rank === 2 ? ran : last.start, lane: {
             id, meta, segments, yours, waited, unattended: Math.max(0, waited - attended), ran,
+            unattendedText: fmtDuration(Math.max(0, waited - attended)),
             waitedText: fmtDuration(waited), ranText: fmtDuration(ran), current, isChild: Boolean(meta.parent), depth: 0
         } })
     }
@@ -189,7 +192,7 @@ function buildTrace(h, rangeSec, nowMs, machineFilter, limit) {
     const waitedTotal = all.reduce((sum, row) => sum + row.lane.waited, 0)
     return { start, end, you, lanes, hidden: Math.max(0, tops.length - max), waitedTotal,
         waitedTotalText: fmtDuration(waitedTotal), waitingAgents: all.filter(row => row.lane.waited > 0).length,
-        recordingSince: h.since, recordingSinceText: clock(h.since), ticks: traceTicks(start, end, range) }
+        recordingSince: h.since, recordingSinceText: h.since > start ? clock(h.since) : "", ticks: traceTicks(start, end, range) }
 }
 
 function miniLanes(h, nowMs, machineFilter) {

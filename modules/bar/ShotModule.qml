@@ -33,8 +33,8 @@ Module {
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             LineIcon {
-                width: 11; height: 11
-                name: "region"
+                width: 13; height: 13
+                name: "camera"
                 color: area.containsMouse || root.activeFocus ? Theme.text : Theme.textSecondary
             }
             BarLabel {

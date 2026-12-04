@@ -76,6 +76,7 @@ Canvas {
         requestPaint()
     }
     onLevelsChanged: {
+        if (!visible) return
         if (motion) audioMoving = true
         else {
             audioMoving = false
