@@ -5,6 +5,7 @@ import qs.components
 
 // lifted from MixerDrawer.qml (was inline component Label)
 Text {
+    textFormat: Text.PlainText
     color: Theme.text
     font.family: Theme.font
     font.features: Theme.fontFeatures

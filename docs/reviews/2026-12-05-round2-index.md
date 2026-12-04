@@ -28,4 +28,11 @@
 
 ## Known-good
 
-48/51 checks before Round 2. The 3 above are the only pre-existing failures.
+48/51 checks before Round 2; the 3 above were the only pre-existing failures and are now green.
+
+## Open questions (need a product or live decision)
+
+- **Focus-grab re-arm** (`NotifHistory`, `BentoControlCenter`, `LauncherWindow`, `SetupsPanel`): if a compositor clear writes `active = false`, the declarative binding is destroyed after the first outside-click. Re-arm on open, or switch to a `Binding` with a restore mode. Needs a live open/click/reopen test.
+- **HudFrame `useBezelFinish`**: should HUD panels inherit the full bezel finish (fill, border, opacity, size) or only the fill colour?
+- **Clock popout timezone**: should the calendar and title follow `layout.clockTimezone`, or stay system-local?
+- **WallpaperService 2.2 s scan**: must externally added wallpapers appear while the picker is closed, or can the scan be gated on picker visibility?

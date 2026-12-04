@@ -10,7 +10,7 @@ Row {
     id: acts
     required property var launcher
     spacing: 2
-    UsersDemand { service: CaptureService }
+    UsersDemand { service: CaptureService; active: Ui.launcherOpen }
 
     Rectangle { width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Theme.hairline }
     Item { width: 4; height: 1 }
