@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 import "ReactorGeom.js" as G
+import "../PenWheel.js" as PenWheel
 
 // ReactorDialHit — the dial's input disc (also CornerReactor's elliptical mask item): press on the progress ring to
 // scrub (drag round it), press elsewhere to pin / unpin the panel, wheel to seek ±5 s; Space/Enter pin from the keyboard.
@@ -39,7 +40,8 @@ Item {
         onPositionChanged: mouse => { if (area.dragging) area.seekAt(mouse.x, mouse.y) }
         onReleased: area.dragging = false
         onCanceled: area.dragging = false
-        onWheel: wheel => MprisService.seek(wheel.angleDelta.y > 0 ? -5 : 5)
+        property real acc: 0
+        onWheel: wheel => { const r = PenWheel.take(acc, wheel); acc = r.acc; if (r.steps) MprisService.seek(-5 * r.steps) }
     }
 
     Rectangle {                                          // keyboard focus ring

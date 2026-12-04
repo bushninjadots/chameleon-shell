@@ -107,7 +107,7 @@ The two reviews agree on the core: task-based tabs, ADVANCED inline (never hides
 | Tab (id) | Section chips | Contents (source cards) |
 |---|---|---|
 | **HOME** (`home`) | — (one short page) | First-run tips · **Looks**: one gallery of all 18 presets grouped Everyday / Cockpit / Themed (SettingsPresets + PenLooksCard) · current-look summary · **Wallpaper** entry (picker + "procedural: STYLE ›" jump) · 4–6 quick switches, each writing the same key as its canonical control and jumping to it on long press · Edit bar. **More card removed.** |
-| **BAR** (`bar`) | STYLE · APPEARANCE · MODULES · CLOCK | **STYLE**: bar style (Classic, Cyber rail, Relay, Daybreak, Faultline) + workspace switcher. **APPEARANCE** shows only what the active style uses: *Classic* → top/bottom bar switcher, shape, height, gaps, background, outline, notches, auto-hide, notch motion; *themed* → edge, thickness, gap, length (penBar) plus one line: "Modules are fixed by this style." **MODULES**: ModuleListCard (classic only; for themed styles it shows that line, not dead controls). **CLOCK**: ClockCard. |
+| **BAR** (`bar`) | SURFACE · APPEARANCE · MODULES · CLOCK | **SURFACE**: bar style (Classic, Cyber rail, Relay, Daybreak, Faultline) + workspace switcher. **APPEARANCE** shows only what the active style uses: *Classic* → top/bottom bar switcher, shape, height, gaps, background, outline, notches, auto-hide, notch motion; *themed* → edge, thickness, gap, length (penBar) plus one line: "Modules are fixed by this style." **MODULES**: ModuleListCard (classic only; for themed styles it shows that line, not dead controls). **CLOCK**: ClockCard. |
 | **STYLE** (`style`; `look` and `pen` map here) | COLOUR · SHAPE · GLASS · MOTION · DESKTOP | **COLOUR**: palette/scheme, readability, fine-tuning, wallpaper palette (PenLookRow). **SHAPE**: corners + shell borders (shell-wide, from GeometryTab). **GLASS**: glass & blur, prism, label density, hazard, plus one **Audio visualiser** card (spectrum + bar dots; duplicate switch removed). **MOTION**: one card (preset picker + spring graph + reduced motion; Theme MOTION PRESET and PenMotionCard merged). **DESKTOP**: procedural wallpaper parameters (PenWallCard), desktop widgets (Off / Plain / Relay HUD + position), corner reactor (on, corner, size), desk pet, CRT (Cyber), skin override (ADVANCED). |
 | **WINDOWS** (`windows`; `frames`, `hypr`, `hyprland`, `hud` map here) | FRAME · LAYOUT · EFFECTS | **FRAME**: screen frame (labelled "Screen frame (around the whole screen)") + window frames. **LAYOUT**: scrolling, dwindle/master settings. **EFFECTS**: gaps, rounding, border, blur, shadow, dim, animations, VRR (+ advanced rows inline). Always visible. |
 | **SYSTEM** (`system`; new) | RESET · TOOLS · ABOUT | **RESET**: theme / shape / layout / safe reset, each with scope + "10 s to undo" wording (moved from the footer). **TOOLS**: test events (PenEventsCard minus the duplicate CORNER REACTOR row), tokens JSON, window layout actions (COL+/PROMOTE/…), config folder. **ABOUT**: tips, version, diagnostics. |
@@ -119,12 +119,12 @@ Header: ":: SYS.CFG"; the subtitle names what is on screen ("FAULTLINE · TOP 76
 | Item | opencode | this review | Decision |
 |---|---|---|---|
 | Geometry (corners, borders, notches) | BAR › GEOMETRY | LOOK › Shape | Split: notches → BAR › APPEARANCE (classic bar only); corners + shell borders → STYLE › SHAPE (they also shape panels and the bezel). |
-| Pen looks/skins | STYLE › PEN | merge into HOME Looks + BAR style | Looks → HOME gallery; bar style → BAR › STYLE; skin → STYLE › DESKTOP (ADVANCED override). No separate "PEN" section, since that is an implementation name. |
+| Pen looks/skins | STYLE › PEN | merge into HOME Looks + BAR style | Looks → HOME gallery; bar style → BAR › SURFACE; skin → STYLE › DESKTOP (ADVANCED override). No separate "PEN" section, since that is an implementation name. |
 | Visualiser | keep under GLASS, remove the duplicate switch | merge two cards | One Audio visualiser card under STYLE › GLASS. |
 | Resets / config | SYSTEM | footer | SYSTEM › RESET. |
 | Events + tokens JSON | (not covered) | LAB | SYSTEM › TOOLS. |
 | Desk HUD / Reactor | NEEDS-USER | KEEP | KEEP (opt-in, off by default, used by the Relay and Faultline looks); one Desktop widgets choice. |
-| Cyber / Relay / Daybreak / Faultline as separate looks vs presets | NEEDS-USER | KEEP as bar styles + looks | They are both: a bar style (BAR › STYLE) and a preset that sets it (HOME Looks). Stays NEEDS-USER only if the user wants fewer looks. |
+| Cyber / Relay / Daybreak / Faultline as separate looks vs presets | NEEDS-USER | KEEP as bar styles + looks | They are both: a bar style (BAR › SURFACE) and a preset that sets it (HOME Looks). Stays NEEDS-USER only if the user wants fewer looks. |
 | Dashboard / WorkspacePeek | NEEDS-USER | — | WorkspacePeek is now hosted by the Daybreak/Faultline bars (ffe7272). DashboardOverlay is still unhosted; not in the pen lane → NEEDS-USER. |
 | HudFrame footer dead props | REMOVE | — | components/ lane (opencode). |
 
@@ -140,7 +140,7 @@ Header: ":: SYS.CFG"; the subtitle names what is on screen ("FAULTLINE · TOP 76
 
 ### Phase 2 waves (unchanged order, renamed)
 
-1. BAR › STYLE + active-style-only APPEARANCE/MODULES + header subtitle (fixes the two P1s).
+1. BAR › SURFACE + active-style-only APPEARANCE/MODULES + header subtitle (fixes the two P1s).
 2. Section-chip navigation component + STYLE tab (COLOUR/SHAPE/GLASS/MOTION/DESKTOP), merging motion + visualiser; `look`/`pen` aliases.
 3. HOME: one Looks gallery, wallpaper entry, More removed, quick switches write canonical keys.
 4. WINDOWS always visible with FRAME/LAYOUT/EFFECTS; ADVANCED inline everywhere.

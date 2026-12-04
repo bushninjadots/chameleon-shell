@@ -40,7 +40,7 @@ Item {
     Shape {
         anchors.fill: parent
         opacity: root.host.bootIn(900, 500)
-        preferredRendererType: Shape.CurveRenderer
+        // default (geometry) renderer: these polylines change every frame, which is the CurveRenderer's most expensive case
         ShapePath {                               // mid line, second accent
             strokeColor: root.host.a(root.host.on2Ink, 0.7)
             strokeWidth: 1.4

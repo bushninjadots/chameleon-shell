@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.services
+import "../PenWheel.js" as PenWheel
 
 // RelayBanks — the console's two segmented meter banks and their tags (sandbox .rl-bank / .rl-tags):
 //   left  "SECTOR METER": one skewed cell per workspace (click, drag to scrub, wheel to step), window pips under it,
@@ -103,7 +104,8 @@ Item {
             function go(px) { const id = wsBank.idxAt(px) + 1; if (id !== root.host.activeWs) Hypr.focusWorkspace(id) }
             onPressed: mouse => go(mouse.x)
             onPositionChanged: mouse => { if (pressed) go(mouse.x) }
-            onWheel: wheel => Hypr.focusWorkspace((wheel.angleDelta.y || wheel.angleDelta.x) < 0 ? "e+1" : "e-1")
+            property real acc: 0
+            onWheel: wheel => { const r = PenWheel.take(acc, wheel); acc = r.acc; if (r.steps) Hypr.focusWorkspace(r.steps < 0 ? "e+1" : "e-1") }
         }
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../PenWheel.js" as PenWheel
 
 // HubSlider — the hub's range input (sandbox input[type=range]): hairline track, primary fill and knob, focus ring
 // in signal. Drag or click to set; arrows / wheel step `stepSize`. Emits moved(0..1); the caller writes the service.
@@ -51,6 +52,7 @@ Item {
         function set(px) { s.emitAt(px / Math.max(1, s.width)) }
         onPressed: mouse => { s.forceActiveFocus(Qt.MouseFocusReason); set(mouse.x) }
         onPositionChanged: mouse => { if (pressed) set(mouse.x) }
-        onWheel: wheel => s.emitAt(s.value + (wheel.angleDelta.y > 0 ? s.stepSize : -s.stepSize))
+        property real acc: 0
+        onWheel: wheel => { const r = PenWheel.take(acc, wheel); acc = r.acc; if (r.steps) s.emitAt(s.value + r.steps * s.stepSize) }
     }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 import "RelayGeom.js" as RG
+import "../PenWheel.js" as PenWheel
 
 // RelayRailBanks — the vertical console's meter banks (RelayRail, left / right edge): the workspace bank stacked above
 // the dip (click, drag to scrub, wheel to step, Tab + Return per cell), the 8-cell CPU load bank below it (lit from the
@@ -80,7 +81,8 @@ Item {
             function go(py) { const id = wsBank.idxAt(py) + 1; if (id !== root.host.activeWs) Hypr.focusWorkspace(id) }
             onPressed: mouse => go(mouse.y)
             onPositionChanged: mouse => { if (pressed) go(mouse.y) }
-            onWheel: wheel => Hypr.focusWorkspace((wheel.angleDelta.y || wheel.angleDelta.x) < 0 ? "e+1" : "e-1")
+            property real acc: 0
+            onWheel: wheel => { const r = PenWheel.take(acc, wheel); acc = r.acc; if (r.steps) Hypr.focusWorkspace(r.steps < 0 ? "e+1" : "e-1") }
         }
     }
 

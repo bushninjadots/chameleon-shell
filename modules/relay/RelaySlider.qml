@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../PenWheel.js" as PenWheel
 
 // RelaySlider — the holo card's hairline slider (sandbox .rl-slider): 1 px track, 2 px accent fill, diamond knob.
 // Drag or click to set; Left/Right (and wheel) step 5 %.
@@ -34,6 +35,7 @@ Item {
         function set(px) { root.moved(Math.max(0, Math.min(1, px / Math.max(1, root.width)))) }
         onPressed: mouse => set(mouse.x)
         onPositionChanged: mouse => { if (pressed) set(mouse.x) }
-        onWheel: wheel => root.moved(Math.max(0, Math.min(1, root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))))
+        property real acc: 0
+        onWheel: wheel => { const r = PenWheel.take(acc, wheel); acc = r.acc; if (r.steps) root.moved(Math.max(0, Math.min(1, root.value + 0.05 * r.steps))) }
     }
 }
