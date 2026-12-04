@@ -34,11 +34,6 @@ CustomizerCard {
         case "dnd": NotificationService.setDnd(!NotificationService.dnd); break
         case "night": NightLightService.setEnabled(!NightLightService.enabled); break
         case "reactorPin": ReactorState.toggle(Hyprland.focusedMonitor?.name || ""); break
-        case "reactor": {
-            const on = ((ShellState.layout || {}).reactor || {}).enabled !== true
-            card.ctx.risky(on ? "Corner reactor on" : "Corner reactor off", () => ShellState.set("layout", "reactor.enabled", on))
-            break
-        }
         }
     }
     function isOn(id) {
@@ -46,7 +41,6 @@ CustomizerCard {
         if (id === "mute") return AudioService.muted
         if (id === "night") return NightLightService.enabled
         if (id === "reactorPin") return ReactorState.pinned
-        if (id === "reactor") return ((ShellState.layout || {}).reactor || {}).enabled === true
         return false
     }
 
@@ -75,7 +69,6 @@ CustomizerCard {
                      { v: "control", t: "CONTROL CENTRE", h: "Toggle the Control Centre on the focused bar" },
                      { v: "dnd", t: "FOCUS MODE", h: "Toggle do-not-disturb" },
                      { v: "night", t: "NIGHT LIGHT", h: "Toggle the warm night-light filter" },
-                     { v: "reactor", t: "CORNER REACTOR", h: "Toggle the corner reactor (auto-revert)" },
                      { v: "reactorPin", t: "PIN REACTOR", h: "Unwind the corner reactor dial on this screen" },
                      { v: "burst", t: "BURST ×4", h: "Send four notifications in a row" } ]
             CustomizerChoice {

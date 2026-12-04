@@ -42,6 +42,8 @@ Rectangle {
         onTriggered: {
             if (!entry) return
             const card = entry.cardItem || entry.item
+            // a hit inside a closed section: open that section first (SettingsSection.reveal), then retry
+            for (let p = entry.item; p; p = p.parent) if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
             if (entry.cardItem && !entry.cardItem.visible) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
             if (entry.cardItem && entry.cardItem.open === false) { entry.cardItem.open = true; jumpTimer.restart(); return }
             const y = entry.item.mapToItem(root.contentArea, 0, 0).y

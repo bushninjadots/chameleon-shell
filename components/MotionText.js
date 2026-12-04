@@ -30,11 +30,11 @@ function snapEdges(fromL, fromR, toL, toR, base) {
     return toL > fromL ? { leftMs: base, rightMs: lead } : { leftMs: lead, rightMs: base }
 }
 
-// R5: what a finished connect attempt means for its row
-// (nmcli exited 0 = connected; the active flag arrives later with the next status poll)
-function connectResult(wasBusy, nowBusy, error) {
-    if (!wasBusy || nowBusy) return ""
-    return error ? "fail" : "ok"
+// R5: only the row that initiated a connect may display its completion; other rows ignore stale/superseded outcomes.
+// nmcli exit code 0 = connected; the active flag arrives later with the next status poll.
+function connectOutcomeResult(outcome, requestId, target) {
+    if (!outcome || requestId <= 0 || outcome.id !== requestId || outcome.target !== target) return ""
+    return outcome.error ? "fail" : "ok"
 }
 // the row's status chip; result lingers briefly (QML clears it), rest shows LINKED / signal %
 function wifiStatus(s) {

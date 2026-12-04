@@ -1,0 +1,54 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+import "../bar/BarGeometry.js" as BarGeometry
+
+// NotchesCard — BAR › APPEARANCE: the classic top bar's notch bays (count, position, size, the modules inside).
+CustomizerCard {
+    id: tab
+    required property var ctx
+    readonly property string bezelMode: ShellState.frameModeOf("top")
+    readonly property var topMetrics: BarGeometry.metrics(ctx.bar(), false, ShellState.screenProfile(ctx.screenNow?.name || ""), ShellState.barInFrame("top"))
+    readonly property bool drawsBays: bezelMode !== "tabs" && topMetrics.single && topMetrics.shape === "notch"
+    // classic bar only: a themed bar style has no notch bays
+    visible: (ShellState.layout.barStyle || "classic") === "classic" && tab.topMetrics.shape === "notch" && Ui.settingsAdvanced
+    title: "Notches"
+    advanced: true
+    description: tab.drawsBays ? "Position measures from the left. Width, depth and radius are in pixels." : tab.bezelMode === "tabs" ? "Tabs draws separate bezel projections. Choose Fused or Floating in Frames to use notch bays." : "Select the Notch bar shape and use Floating or Flush edge placement to edit these bays."
+    badge: tab.drawsBays ? (tab.ctx.bar().notches || []).length + " BAYS" : ""
+    RowLayout {
+        visible: tab.drawsBays
+        Layout.fillWidth: true
+        CustomizerLabel { text: "COUNT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+        CustomizerChoice { text: "−"; hint: "Remove the last notch"; enabled: (tab.ctx.bar().notches || []).length > 0; Layout.fillWidth: false; implicitWidth: 26
+                           onPicked: tab.ctx.setBar("notches", (tab.ctx.bar().notches || []).slice(0, -1)) }
+        CustomizerLabel { text: (tab.ctx.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }
+        CustomizerChoice { text: "+"; hint: "Add a notch, up to four"; enabled: (tab.ctx.bar().notches || []).length < 4; Layout.fillWidth: false; implicitWidth: 26
+                           onPicked: { const n = (tab.ctx.bar().notches || []).slice(); if (n.length < 4) { n.push({ edge: "bottom", pos: [0.5, 0.82, 0.18, 0.66][n.length], width: 260, depth: 24, slope: 24, radius: 0 }); tab.ctx.setBar("notches", n) } } }
+    }
+    Repeater {
+        model: tab.drawsBays ? (tab.ctx.bar().notches || []).length : 0
+        Rectangle {
+            id: nrow
+            required property int index
+            readonly property var modelData: (tab.ctx.bar().notches || [])[index] || ({ pos: 0.5, width: 0, depth: 0 })
+            function upd(k, v) { const n = ShellState.clone(tab.ctx.bar().notches); n[index][k] = v; if (k === "depth") n[index].slope = v; tab.ctx.setBar("notches", n) }
+            Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 8
+            color: "transparent"
+            ColumnLayout {
+                id: ncol; x: 6; y: 4; width: parent.width - 12; spacing: 3
+                CustomizerLabel { text:  "Notch " + (nrow.index + 1) + " · " + Math.round(nrow.modelData.pos * 100) + "%  ·  " + nrow.modelData.width + "×" + nrow.modelData.depth + "  r" + (nrow.modelData.radius || 0) }
+                GridLayout {
+                    columns: 2; Layout.fillWidth: true; rowSpacing: 5; columnSpacing: 6
+                    CustomizerSlider { Layout.fillWidth: true; label: "Position"; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
+                    CustomizerSlider { Layout.fillWidth: true; label: "Width"; unit: "px"; displayScale: 1; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
+                    CustomizerSlider { Layout.fillWidth: true; label: "Depth"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
+                    CustomizerSlider { Layout.fillWidth: true; label: "Radius"; unit: "px"; displayScale: 1; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
+                }
+                NotchBayModules { ctx: tab.ctx; bayIndex: nrow.index; notch: nrow.modelData }
+            }
+        }
+    }
+}

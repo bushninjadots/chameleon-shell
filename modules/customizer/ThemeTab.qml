@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 
+// ThemeTab — STYLE › COLOUR: palette, readability and colour fine-tuning. Motion lives in STYLE › MOTION.
 ColumnLayout {
     id: tab
     required property var ctx
@@ -74,24 +75,5 @@ ColumnLayout {
         CustomizerSlider { Layout.fillWidth: true; label: "Accent hue shift"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: (ShellState.theme.hsl || {}).hue || 0; onMoved: v => ShellState.set("theme", "hsl.hue", v) }
         CustomizerChoice { text: "↺ RESET COLOR SHIFTS"; onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
-    }
-
-    CustomizerCard {
-        title: "Motion"
-        description: "Reduced motion shortens Chameleon transitions. Hyprland window animations are controlled in Hypr."
-        badge: Theme.reducedMotion ? "REDUCED" : Theme.motionName.toUpperCase()
-        CustomizerLabel { text: "MOTION PRESET"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker {
-            options: [ { v: "m3", t: "M3" }, { v: "snappy", t: "SNAPPY" }, { v: "fluid", t: "FLUID" },
-                       { v: "bouncy", t: "BOUNCY" }, { v: "smooth", t: "SMOOTH" }, { v: "fade", t: "FADE" },
-                       { v: "pop", t: "POP" }, { v: "zoom", t: "ZOOM" } ]
-            current: Theme.motionName
-            onChose: v => ShellState.set("theme", "motion", v)
-        }
-        TacticalToggle { settingsRow: true;
-            label: "Reduced motion"
-            checked: Theme.reducedMotion
-            onToggled: on => ShellState.set("theme", "reducedMotion", on)
-        }
     }
 }

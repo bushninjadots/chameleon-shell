@@ -114,10 +114,15 @@ Scope {
     function resetDomain(file, label) { risky("Reset " + label, () => ShellState.resetDomain(file)) }
 
     // four plain tabs; old names (and search entries from the sub-tabs) map onto them
+    // section chips: the open section per tab (in memory; a tab with no entry opens its first section)
+    property var sections: ({})
+    function sectionOf(tab) { return root.sections[tab] || "" }
+    function showSection(tab, s) { const m = Object.assign({}, root.sections); m[tab] = s; root.sections = m }
+
     readonly property string activeTab: {
         const t = Ui.settingsTab || "home"
         if (t === "modules" || t === "bar" || t === "geometry") return "bar"
-        if (t === "theme" || t === "look") return "look"
+        if (t === "theme" || t === "look" || t === "style" || t === "pen") return "look"
         if (t === "hyprland" || t === "hypr" || t === "hud" || t === "frames" || t === "windows") return "windows"
         return "home"
     }

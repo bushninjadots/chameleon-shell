@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // pen-editor-check — offscreen smoke test for the SYS.CFG port of the pen.dev sandbox inspector (modules/customizer/pen,
-// PenTab): every card mounts clean, the spring graph plots, a look reads its palette, layout keys write through ctx.risky,
+// mounted in STYLE): every card mounts clean, the spring graph plots, a look reads its palette, layout keys write through ctx.risky,
 // and the tokens JSON card rejects bad input and applies good input. Also runs TokensApply.plan in node via vm.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -67,7 +67,6 @@ ShellRoot {
             ColumnLayout {
                 id: col
                 width: 400
-                PenTab { ctx: ctx }
                 PenShellCard { id: shellCard; ctx: ctx }
                 PenWallCard { id: wallCard; ctx: ctx; open: true }
                 PenMotionCard { id: motionCard; ctx: ctx }

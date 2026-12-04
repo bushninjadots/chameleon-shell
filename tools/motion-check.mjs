@@ -8,7 +8,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const M = {}
 vm.runInNewContext(readFileSync(root + "components/MotionText.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectResult, wifiStatus, rollPlan, rollDirection, lapDash, revealCells })", { M, Math, String, Number })
+    + "\n;Object.assign(M, { decodeFrame, decodeDurationMs, snapEdges, connectOutcomeResult, wifiStatus, rollPlan, rollDirection, lapDash, revealCells })", { M, Math, String, Number })
 let fails = 0
 const ok = (n, c, got) => { if (!c) { fails++; console.log("FAIL " + n + (got === undefined ? "" : "  got: " + JSON.stringify(got))) } }
 const zero = () => 0   // deterministic "random": always the first glyph
@@ -32,10 +32,11 @@ ok("no move: no animation", M.snapEdges(0, 20, 0, 20, 200).leftMs === 0)
 
 // R5 in-place status for the Wi-Fi row
 // nmcli's exit code decides (NetworkService sets lastError right after clearing connectingSsid; the row reads it after)
-ok("busy -> done, no error = ok", M.connectResult(true, false, "") === "ok")
-ok("busy -> error = fail", M.connectResult(true, false, "Failed to connect") === "fail")
-ok("still busy = no result", M.connectResult(true, true, "") === "")
-ok("not a transition = no result", M.connectResult(false, false, "") === "")
+ok("matching request success = ok", M.connectOutcomeResult({ id: 7, target: "Home", error: "" }, 7, "Home") === "ok")
+ok("matching request error = fail", M.connectOutcomeResult({ id: 7, target: "Home", error: "Failed to connect" }, 7, "Home") === "fail")
+ok("superseded request id is ignored", M.connectOutcomeResult({ id: 8, target: "Other", error: "" }, 7, "Home") === "")
+ok("another row outcome is ignored", M.connectOutcomeResult({ id: 7, target: "Other", error: "Failed" }, 7, "Home") === "")
+ok("missing request id is ignored", M.connectOutcomeResult({ id: 0, target: "Home", error: "" }, 0, "Home") === "")
 const s = (o) => M.wifiStatus(Object.assign({ busy: false, active: false, signal: 62, result: "" }, o))
 ok("busy shows a working mark in signal", s({ busy: true }).role === "signal" && s({ busy: true }).text.length > 0, s({ busy: true }))
 ok("ok result shows OK in nominal", s({ result: "ok", active: true }).text === "OK" && s({ result: "ok" }).role === "nominal")

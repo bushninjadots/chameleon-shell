@@ -6,7 +6,7 @@ import qs.services
 
 CustomizerCard {
     id: card
-    title: "Bar dot visualiser"
+    title: "Bar dots"
     description: "Dots appear inside the bar while audio is playing. Enable either bar or both."
     property string edge: "top"
     readonly property string path: "dotVisualizer." + edge + "."

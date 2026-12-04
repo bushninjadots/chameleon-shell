@@ -19,7 +19,6 @@ ColumnLayout {
         }
         return out
     }
-    DotVisualizerCard {}
     CustomizerCard {
         title: "Glass & blur"
         description: "Set shell-wide background defaults. For a single bar, use its Background control in Bar."
@@ -50,8 +49,8 @@ ColumnLayout {
     }
 
     CustomizerCard {
-        title: "Visualiser"
-        description: "Select a spectrum style and colour. Enable the visualiser below to put it on the top bar."
+        title: "Audio visualiser"
+        description: "Spectrum style and colour. Add the visualiser to a bar in BAR › MODULES (or Home quick switches). Bar dots draw inside the bar itself."
         badge: (root.tab.ctx.g("visStyle") || "strands").toUpperCase()
         GridLayout {
             Layout.fillWidth: true; columns: 4; rowSpacing: 4; columnSpacing: 4
@@ -76,19 +75,7 @@ ColumnLayout {
         }
         CustomizerPicker { options: [ { v: "gradient", t: "GRADIENT" }, { v: "accent", t: "ACCENT" }, { v: "mono", t: "MONO" } ]
                            current: root.tab.ctx.g("visColour") || "gradient"; onChose: v => root.tab.ctx.setG("visColour", v) }
-        RowLayout {
-            Layout.fillWidth: true
-            TacticalToggle { settingsRow: true;
-                label: "Visualiser on top bar"
-                checked: ["left", "center", "right"].some(sec => (root.tab.ctx.bar()[sec] || []).indexOf("visualizer") !== -1)
-                onToggled: on => {
-                    for (const sec of ["left", "center", "right"]) {
-                        const arr = (root.tab.ctx.bar()[sec] || []).filter(k => k !== "visualizer")
-                        if (on && sec === "center") arr.push("visualizer")
-                        root.tab.ctx.setBar(sec, arr)
-                    }
-                }
-            }
-        }
+        // bar dots: the in-bar variant, folded in here so there is one visualiser card
+        DotVisualizerCard { open: false }
     }
 }

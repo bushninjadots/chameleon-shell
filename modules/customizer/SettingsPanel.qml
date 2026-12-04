@@ -22,9 +22,9 @@ PanelWindow {
     // full-screen transparent layer; the chassis is what moves, so dragging never fights the compositor
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
-    readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" },
+    readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" },
                                      { v: "windows", t: "WINDOWS" } ]
-    readonly property var simpleTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "LOOK" } ]
+    readonly property var simpleTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" } ]
     readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
@@ -202,17 +202,7 @@ PanelWindow {
                 // Sub-tabs (loaded modularly from modules/customizer/)
                 HomeTab      { visible: host.activeTab === "home";     ctx: host }
                 BarDecalsTab { visible: host.activeTab === "bar";      ctx: host }
-                ColumnLayout {                                  // LOOK: colours, glass, motion, corners, borders
-                    id: lookTab
-                    readonly property var ctx: host
-                    readonly property string settingsTab: "look"
-                    visible: host.activeTab === "look"
-                    Layout.fillWidth: true
-                    spacing: 16
-                    ThemeTab     { ctx: host }
-                    DecalsFxCard { tab: lookTab }
-                    PenTab { ctx: host }
-                }
+                StyleTab     { visible: host.activeTab === "look";     ctx: host }
                 ColumnLayout {                                  // WINDOWS: screen frame, focus frames, compositor
                     id: windowsTab
                     readonly property var ctx: host

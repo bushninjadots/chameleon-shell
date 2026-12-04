@@ -29,7 +29,7 @@ CustomizerCard {
     title: "Bar surface"
     badge: card.themedBar ? card.barStyle.toUpperCase() + " · " + String(card.barGeo.edge).toUpperCase() : "CLASSIC"
     description: card.themedBar
-        ? "A themed bar replaces the classic bar. Its modules are fixed by the style; edge, thickness, inset and length are yours."
+        ? "A themed bar replaces the classic bar. Its modules are fixed by the style; edge, thickness, inset and length are yours. Pick CLASSIC to return."
         : "The classic bar is fully configurable below: shape, modules, auto-hide. Pick a themed bar to swap it out."
 
     CustomizerLabel { text: "BAR STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }

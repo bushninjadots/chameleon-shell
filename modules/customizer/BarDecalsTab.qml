@@ -141,91 +141,112 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
-    BarSurfaceCard { ctx: barTab.ctx }
+    // BAR = SURFACE · APPEARANCE · MODULES · CLOCK, one section at a time; a themed style only has SURFACE and CLOCK
+    SectionChips {
+        id: chips
+        ctx: barTab.ctx
+        tabId: "bar"
+        options: barTab.classicBar
+            ? [ { v: "surface", t: "SURFACE" }, { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" }, { v: "clock", t: "CLOCK" } ]
+            : [ { v: "surface", t: "SURFACE" }, { v: "clock", t: "CLOCK" } ]
+    }
 
-    CustomizerCard {
-        visible: barTab.classicBar
-        title: "Top bar"
-        description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
-        badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
-        CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker {
-            options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
-            current: barTab.topMetrics.shape
-            onChose: v => {
-                if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
-                    barTab.ctx.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
-                barTab.ctx.setBar("shape", v)
-            }
-        }
-        BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
-        CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker {
-            enabled: !ShellState.barInFrame("top")
-            options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-            current: barTab.topMetrics.attach
-            onChose: v => barTab.ctx.setBar("attach", v)
-        }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "Split gap"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
-        }
-        RowLayout {
-            Layout.fillWidth: true; spacing: 10
-            TacticalToggle { settingsRow: true;
-                label: "Top visible"; checked: barTab.ctx.bar().enabled !== false
-                onToggled: on => {
-                    const botOff = !barTab.bottomVisible
-                    if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))
-                    else barTab.ctx.setBar("enabled", on)
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "surface"; chips: chips
+        BarSurfaceCard { ctx: barTab.ctx }
+    }
+
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "appearance"; chips: chips
+        CustomizerCard {
+            visible: barTab.classicBar
+            title: "Top bar"
+            description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
+            badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
+            CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            CustomizerPicker {
+                options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
+                current: barTab.topMetrics.shape
+                onChose: v => {
+                    if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
+                        barTab.ctx.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
+                    barTab.ctx.setBar("shape", v)
                 }
             }
-            TacticalToggle { settingsRow: true;
-                label: "Reserve edge"; enabled: !ShellState.barInFrame("top"); checked: barTab.ctx.bar().exclusiveZone !== false
-                onToggled: on => on ? barTab.ctx.setBar("exclusiveZone", true) : barTab.ctx.risky("Exclusive zone disabled", () => barTab.ctx.setBar("exclusiveZone", false))
+            BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
+            CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            CustomizerPicker {
+                enabled: !ShellState.barInFrame("top")
+                options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                current: barTab.topMetrics.attach
+                onChose: v => barTab.ctx.setBar("attach", v)
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
+                CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
+                CustomizerSlider { Layout.fillWidth: true; label: "Split gap"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10
+                TacticalToggle { settingsRow: true;
+                    label: "Top visible"; checked: barTab.ctx.bar().enabled !== false
+                    onToggled: on => {
+                        const botOff = !barTab.bottomVisible
+                        if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))
+                        else barTab.ctx.setBar("enabled", on)
+                    }
+                }
+                TacticalToggle { settingsRow: true;
+                    label: "Reserve edge"; enabled: !ShellState.barInFrame("top"); checked: barTab.ctx.bar().exclusiveZone !== false
+                    onToggled: on => on ? barTab.ctx.setBar("exclusiveZone", true) : barTab.ctx.risky("Exclusive zone disabled", () => barTab.ctx.setBar("exclusiveZone", false))
+                }
             }
         }
+
+        CustomizerCard {
+            title: "Bottom bar"
+            advanced: true
+            visible: barTab.classicBar && Ui.settingsAdvanced   // replaces the card's own advanced gate
+            description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
+            badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
+            CustomizerPicker {
+                options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
+                current: barTab.bottomVisible ? barTab.bottomConfig.mode : "off"
+                onChose: v => barTab.setBottomMode(v)
+            }
+            BarAppearance {
+                barId: "bottom"
+                frameless: barTab.bottomMetrics.shape === "frameless"
+                visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
+            }
+            CustomizerPicker {
+                visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
+                enabled: !ShellState.barInFrame("bottom")
+                options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                current: barTab.bottomMetrics.attach
+                onChose: v => ShellState.set("layout", "bars.bottom.attach", v)
+            }
+            RowLayout {
+                visible: barTab.bottomVisible
+                Layout.fillWidth: true; spacing: 8
+                CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
+                                   value: barTab.bottomMetrics.height; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
+                CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                                   value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6; onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v) }
+            }
+        }
+        BarMotionCard  { visible: barTab.classicBar; tab: barTab }
+        NotchesCard    { ctx: barTab.ctx }
     }
 
-    CustomizerCard {
-        title: "Bottom bar"
-        advanced: true
-        visible: barTab.classicBar && Ui.settingsAdvanced   // replaces the card's own advanced gate
-        description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
-        badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
-        CustomizerPicker {
-            options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
-            current: barTab.bottomVisible ? barTab.bottomConfig.mode : "off"
-            onChose: v => barTab.setBottomMode(v)
-        }
-        BarAppearance {
-            barId: "bottom"
-            frameless: barTab.bottomMetrics.shape === "frameless"
-            visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
-        }
-        CustomizerPicker {
-            visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
-            enabled: !ShellState.barInFrame("bottom")
-            options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
-            current: barTab.bottomMetrics.attach
-            onChose: v => ShellState.set("layout", "bars.bottom.attach", v)
-        }
-        RowLayout {
-            visible: barTab.bottomVisible
-            Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
-                               value: barTab.bottomMetrics.height; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                               value: ShellState.bar("bottom").gapsOut !== undefined ? Number(ShellState.bar("bottom").gapsOut) : 6; onMoved: v => ShellState.set("layout", "bars.bottom.gapsOut", v) }
-        }
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
+        ModuleListCard { visible: barTab.classicBar; tab: barTab }
     }
 
-    ModuleListCard { visible: barTab.classicBar; tab: barTab }
-
-    ClockCard      {}
-    BarMotionCard  { visible: barTab.classicBar; tab: barTab }
-
-    GeometryTab { Layout.fillWidth: true; ctx: barTab.ctx }
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "clock"; chips: chips
+        ClockCard {}
+    }
 }
