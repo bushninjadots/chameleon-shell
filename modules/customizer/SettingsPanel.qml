@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import "../PenBar.js" as PenBar
 
 // SettingsPanel — the SYS.CFG window, extracted from RuntimeCustomizer (WS2 performance). RuntimeCustomizer keeps the
 // state, IPC and the 10 s auto-revert; this window (~3,300 controls, ~80 MB) is created on the first open and kept.
@@ -114,7 +115,10 @@ PanelWindow {
                     Layout.fillWidth: true; Layout.minimumWidth: 40; spacing: 1   // the subtitle elides; the chips keep their width
                     CustomizerLabel { text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
                     CustomizerLabel {
-                        text: (host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase()
+                        readonly property string style: ShellState.layout.barStyle || "classic"
+                        readonly property var pen: PenBar.resolve(ShellState.layout, style)
+                        text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
+                                                   : (host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
                               + (host.changedCount > 0 ? " · " + host.changedCount + " CHANGED" : "")
                         color: Theme.muted; font.pixelSize: Theme.sizeRead
                         Layout.fillWidth: true; elide: Text.ElideRight   // "· 19 CHANGED" pushed the header (and every row under it) off the panel

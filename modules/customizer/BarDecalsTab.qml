@@ -38,6 +38,8 @@ ColumnLayout {
         if (i >= 0) cur.splice(i, 1); else cur.push(ev)
         ShellState.setModule(mk, "peekOnEvents", cur)
     }
+    // BAR › SURFACE decides which cards apply: the classic-bar cards edit a bar that a themed style hides
+    readonly property bool classicBar: (ShellState.layout.barStyle || "classic") === "classic"
     readonly property var topMetrics: BarGeometry.metrics(ctx.bar(), false, ShellState.screenProfile(ctx.screenNow?.name || ""), ShellState.barInFrame("top"))
     readonly property var bottomMetrics: BarGeometry.metrics(bottomConfig, true, {}, ShellState.barInFrame("bottom"))
     readonly property var bottomConfig: ShellState.bar("bottom")
@@ -139,7 +141,10 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
+    BarSurfaceCard { ctx: barTab.ctx }
+
     CustomizerCard {
+        visible: barTab.classicBar
         title: "Top bar"
         description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
         badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
@@ -187,6 +192,7 @@ ColumnLayout {
     CustomizerCard {
         title: "Bottom bar"
         advanced: true
+        visible: barTab.classicBar && Ui.settingsAdvanced   // replaces the card's own advanced gate
         description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
         badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
         CustomizerPicker {
@@ -216,10 +222,10 @@ ColumnLayout {
         }
     }
 
-    ModuleListCard { tab: barTab }
+    ModuleListCard { visible: barTab.classicBar; tab: barTab }
 
     ClockCard      {}
-    BarMotionCard  { tab: barTab }
+    BarMotionCard  { visible: barTab.classicBar; tab: barTab }
 
     GeometryTab { Layout.fillWidth: true; ctx: barTab.ctx }
 }
