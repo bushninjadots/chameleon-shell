@@ -22,7 +22,7 @@ Canvas {
     property real cascadeH: 0
     property bool sandbox: false
     property var levels: []
-    readonly property bool motion: visible && !Theme.reducedMotion
+    readonly property bool motion: visible && !!Window.window && Window.window.visible && !Theme.reducedMotion
     readonly property real strength: Math.max(0, Math.min(1, intensity)) * (1 - 0.38 * Theme.bgLuma)
     readonly property var inks: {
         const colors = [Theme.prismPrimary, Theme.prismSecondary, Theme.prismTertiary]

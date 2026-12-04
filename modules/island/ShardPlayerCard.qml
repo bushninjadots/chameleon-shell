@@ -30,6 +30,7 @@ ColumnLayout {
 
         Item {
             id: art
+            clip: true
             readonly property bool hasArt: cover.status === Image.Ready
             readonly property real c: width * 16 / 60
             Layout.preferredWidth: 104

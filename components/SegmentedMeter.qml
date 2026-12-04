@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 
@@ -37,7 +38,7 @@ Rectangle {
         spacing: root.gap
 
         readonly property int count: Math.max(1, root.segments)
-        readonly property real segW: Math.max(1, Math.floor((width - (count - 1) * spacing) / count))
+        readonly property real segW: Math.max(1, (width - (count - 1) * spacing) / count)
 
         Repeater {
             model: segRow.count

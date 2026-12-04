@@ -12,8 +12,8 @@ ColumnLayout {
     required property var panel
 
     property date now: new Date()
-    property int viewYear: now.getFullYear()
-    property int viewMonth: now.getMonth()
+    property int viewYear: root.zonedNow.getFullYear()
+    property int viewMonth: root.zonedNow.getMonth()
     readonly property string clockFmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool hasSeconds: root.clockFmt.indexOf("s") >= 0
     readonly property date zonedNow: ChronoService.zoned(root.now)

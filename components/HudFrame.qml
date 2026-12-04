@@ -91,7 +91,9 @@ Item {
         visible: root.showHeaderTag
         x: root.frameStyle === "cockpit" ? Math.max(8, root.chamfer) : 8
         y: root.tabStyle === "minimal" ? 3 : -1
-        width: tagLabel.implicitWidth + (tab.clipped ? 18 : root.tabStyle === "pill" ? 12 : 0)
+        readonly property real pad: tab.clipped ? 18 : root.tabStyle === "pill" ? 12 : 0
+        readonly property real maxTagW: Math.max(0, root.width - tab.x - pad - 8)
+        width: tagLabel.width + pad
         height: 13
 
         Shape {
@@ -116,6 +118,9 @@ Item {
             id: tagLabel
             x: tab.clipped || root.tabStyle === "pill" ? 6 : 0
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, tab.maxTagW)
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: (root.isAlert ? "[!] " : "") + root.tagText
             color: (root.tabStyle === "pill" || tab.clipped)
                  ? Theme.base

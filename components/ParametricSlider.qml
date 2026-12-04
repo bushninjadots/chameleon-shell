@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import "../services/settings/Touched.js" as Touched
