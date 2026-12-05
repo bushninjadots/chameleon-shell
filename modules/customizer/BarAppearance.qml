@@ -22,7 +22,7 @@ ColumnLayout {
     CustomizerChoice {
         visible: root.joined && !root.frameless
         text: qsTr("Open screen frame settings")
-        onPicked: Ui.settingsTab = "windows"
+        onPicked: Ui.settingsTab = "windows/frame"
     }
     CustomizerLabel {
         visible: !root.frameless && !root.joined

@@ -83,9 +83,11 @@ Rectangle {
                         font.pixelSize: Theme.sizeRead
                         elide: Text.ElideRight
                     }
-                    CustomizerLabel {
-                        text: String(row.modelData.card || row.modelData.tab).toUpperCase()
-                        color: Theme.muted
+                    CustomizerLabel {                    // "STYLE › MOTION" on the first hit of each group
+                        readonly property string group: SettingsIndex.groupOf(row.modelData)
+                        readonly property bool first: row.index === 0 || SettingsIndex.groupOf(root.results[row.index - 1]) !== group
+                        text: first ? group : String(row.modelData.card || "").toUpperCase()
+                        color: first ? Theme.textSecondary : Theme.muted
                         font.pixelSize: Theme.sizeRead
                         elide: Text.ElideRight
                         Layout.maximumWidth: 150

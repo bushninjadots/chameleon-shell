@@ -24,7 +24,7 @@ PanelWindow {
     readonly property string outputName: screen ? screen.name : ""
     // every tab is always visible; ADVANCED only expands advanced cards and rows inside them
     readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" },
-                                     { v: "windows", t: "WINDOWS" } ]
+                                     { v: "windows", t: "WINDOWS" }, { v: "system", t: "SYSTEM" } ]
     readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
@@ -138,7 +138,7 @@ PanelWindow {
                     HoverHandler { cursorShape: Qt.SizeAllCursor }
                 }
                 CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Expand the advanced options inside each section (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-                CustomizerChoice { text: "RESET POSITION"; hint: "Move the panel back to its home position and size"; Layout.fillWidth: false; implicitWidth: 100; implicitHeight: 20; onPicked: panel.resetPos() }
+                CustomizerChoice { text: "RESET POS"; hint: "Reset the panel position and size"; Accessible.name: qsTr("Reset panel position"); Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 20; onPicked: panel.resetPos() }
                 CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
                 CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
             }
@@ -192,18 +192,7 @@ PanelWindow {
                 BarDecalsTab { visible: host.activeTab === "bar";      ctx: host }
                 StyleTab     { visible: host.activeTab === "look";     ctx: host }
                 WindowsTab   { visible: host.activeTab === "windows";  ctx: host }
-
-                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 4
-                    CustomizerChoice { text: "↺ THEME"; hint: "Reset colours, contrast and motion to factory defaults"; onPicked: host.resetDomain("theme", "theme") }
-                    CustomizerChoice { text: "↺ SHAPE"; hint: "Reset corner, border and notch geometry"; onPicked: host.resetDomain("geometry", "shape") }
-                    CustomizerChoice { text: "↺ LAYOUT"; hint: "Reset bar modules, shapes and presets"; onPicked: host.resetDomain("layout", "layout") }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 6
-                    CustomizerChoice { text: "↺ SAFE RESET"; hint: "Restore all shell defaults. You have 10 seconds to undo."; onPicked: host.risky("Reset to safe defaults", () => { ShellState.resetSafe(); Hypr.refreshRuntime() }) }
-                    CustomizerChoice { text: "CONFIG"; hint: "Open the state folder"; onPicked: Quickshell.execDetached(["xdg-open", ShellState.dir]) }                }
+                SystemTab    { visible: host.activeTab === "system";   ctx: host }
             }
         }
 

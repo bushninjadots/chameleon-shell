@@ -2,7 +2,7 @@
 
 // SettingsIndex — the runtime registry behind Ctrl+K. Cards register themselves and their sliders register
 // a labelled entry, so the index can never drift from the QML the way a hand-written table would.
-// Entries: { tab, card, label, kind, keywords, item }
+// Entries: { tab, section, card, label, kind, keywords, item }
 
 var entries = []
 
@@ -10,6 +10,22 @@ function add(e) {
     if (!e || !e.tab || !e.label) return
     for (var i = 0; i < entries.length; i++) if (entries[i].item === e.item) return
     entries.push(e)
+}
+
+// the tab chip a registered tab id lives under (sub-tabs keep their old ids)
+function tabName(t) {
+    if (t === "modules" || t === "bar" || t === "geometry") return "BAR"
+    if (t === "theme" || t === "look" || t === "style" || t === "pen") return "STYLE"
+    if (t === "hyprland" || t === "hypr" || t === "hud" || t === "frames" || t === "windows") return "WINDOWS"
+    if (t === "system") return "SYSTEM"
+    return "HOME"
+}
+function groupOf(e) { return tabName(e.tab) + (e.section ? " › " + String(e.section).toUpperCase() : "") }
+
+// the nearest enclosing SettingsSection id, read at registration
+function sectionOf(item) {
+    for (var p = item ? item.parent : null; p; p = p.parent) if (typeof p.settingsSection === "string") return p.settingsSection
+    return ""
 }
 
 function score(q, s) {
@@ -58,5 +74,14 @@ function search(q) {
         seen[k] = true
         res.push(e)
     }
-    return res
+    // grouped by tab + section: groups keep the order of their best hit, hits keep score order inside a group
+    var order = [], groups = {}
+    for (var r = 0; r < res.length; r++) {
+        var g = groupOf(res[r])
+        if (!groups[g]) { groups[g] = []; order.push(g) }
+        groups[g].push(res[r])
+    }
+    var grouped = []
+    for (var o = 0; o < order.length; o++) grouped = grouped.concat(groups[order[o]])
+    return grouped
 }

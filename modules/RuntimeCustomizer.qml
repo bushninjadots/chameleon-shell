@@ -132,12 +132,23 @@ Scope {
         if (on && !(Number(bz.width) > 0)) ShellState.set("geometry", "bezel.width", 12)
     }
 
-    readonly property string activeTab: {
-        const t = Ui.settingsTab || "home"
+    function normTab(t) {
         if (t === "modules" || t === "bar" || t === "geometry") return "bar"
         if (t === "theme" || t === "look" || t === "style" || t === "pen") return "look"
         if (t === "hyprland" || t === "hypr" || t === "hud" || t === "frames" || t === "windows") return "windows"
+        if (t === "system" || t === "lab" || t === "reset") return "system"
         return "home"
+    }
+    readonly property string activeTab: root.normTab(String(Ui.settingsTab || "home").split("/")[0])
+    // deep links: Ui.settingsTab = "windows/layout" (or `cfg open windows/layout`) opens a tab at a section
+    Connections {
+        target: Ui
+        function onSettingsTabChanged() {
+            const t = String(Ui.settingsTab || ""), i = t.indexOf("/")
+            if (i <= 0) return
+            root.showSection(root.normTab(t.slice(0, i)), t.slice(i + 1))
+            Ui.settingsTab = t.slice(0, i)
+        }
     }
 
     IpcHandler {

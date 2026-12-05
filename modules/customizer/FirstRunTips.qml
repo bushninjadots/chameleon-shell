@@ -43,12 +43,12 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Chips under each tab switch sections. ADVANCED expands extra options in place. Drag the :: header to move; RESET POSITION puts it back.")
+            text: qsTr("Chips under each tab switch sections. ADVANCED expands extra options in place. Drag the :: header to move; RESET POS puts it back.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("Risky changes get a 10 second undo. THEME / SHAPE / LAYOUT reset one domain.")
+            text: qsTr("Risky changes get a 10 second undo. SYSTEM › RESET resets one domain at a time.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
     }

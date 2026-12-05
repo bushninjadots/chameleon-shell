@@ -87,7 +87,7 @@ Module {
         cursorShape: Qt.PointingHandCursor
         onClicked: e => {
             if (e.button === Qt.RightButton) {
-                Ui.settingsTab = "windows"
+                Ui.settingsTab = "windows/layout"
                 Ui.settingsOpen = true
             } else {
                 mod.forceActiveFocus(Qt.MouseFocusReason)

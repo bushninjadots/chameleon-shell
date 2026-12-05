@@ -35,7 +35,7 @@ ColumnLayout {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "layout"; chips: tab.chips
         CustomizerCard {
             title: "Window layout"
-            description: "Choose the default tiling layout. The scrolling buttons act on the current workspace and focused column."
+            description: "Choose the default tiling layout. One-off column actions (resize, promote, swap) are in SYSTEM › TOOLS."
             badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" // " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
 
             CustomizerPicker {
@@ -53,23 +53,6 @@ ColumnLayout {
                 color: Theme.textSecondary
             }
 
-            CustomizerLabel {
-                visible: tab.liveLayout === "scrolling"
-                text: "ACTIONS FOR THE FOCUSED SCROLLING WORKSPACE"
-                color: Theme.muted; font.pixelSize: Theme.sizeRead
-            }
-            GridLayout {
-                visible: tab.liveLayout === "scrolling"
-                Layout.fillWidth: true; columns: 4; rowSpacing: 3; columnSpacing: 3
-                CustomizerChoice { text: "COL +"; onPicked: Hypr.layoutMsg("colresize +conf") }
-                CustomizerChoice { text: "COL −"; onPicked: Hypr.layoutMsg("colresize -conf") }
-                CustomizerChoice { text: "PROMOTE"; onPicked: Hypr.layoutMsg("promote") }
-                CustomizerChoice { text: "CENTER"; onPicked: Hypr.layoutMsg("center") }
-                CustomizerChoice { text: "FIT ACT"; onPicked: Hypr.layoutMsg("fit active") }
-                CustomizerChoice { text: "FIT ALL"; onPicked: Hypr.layoutMsg("fit visible") }
-                CustomizerChoice { text: "SWAP ←"; onPicked: Hypr.layoutMsg("swapcol l") }
-                CustomizerChoice { text: "SWAP →"; onPicked: Hypr.layoutMsg("swapcol r") }
-            }
         }
 
         CustomizerCard {

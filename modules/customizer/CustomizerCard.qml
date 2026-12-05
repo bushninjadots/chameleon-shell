@@ -78,14 +78,15 @@ Item {
             if (p.settingsTab !== undefined) tab = p.settingsTab
             p = p.parent
         }
-        SettingsIndex.add({ tab: tab, card: card.title, label: card.title, kind: "card",
+        const section = SettingsIndex.sectionOf(card)
+        SettingsIndex.add({ tab: tab, section: section, card: card.title, label: card.title, kind: "card",
                             keywords: card.title + " " + card.description, item: card, cardItem: card })
         // toggles carry their own label; register them so "reduced motion" lands on the switch itself
         function walk(item) {
             for (let i = 0; i < item.children.length; i++) {
                 const c = item.children[i]
                 if (c && typeof c.label === "string" && c.label.length > 0 && c.checked !== undefined)
-                    SettingsIndex.add({ tab: tab, card: card.title, label: c.label, kind: "toggle",
+                    SettingsIndex.add({ tab: tab, section: section, card: card.title, label: c.label, kind: "toggle",
                                         keywords: card.title + " " + c.label, item: c, cardItem: card })
                 if (c && c.children) walk(c)
             }
