@@ -118,6 +118,20 @@ Scope {
     property var sections: ({})
     function sectionOf(tab) { return root.sections[tab] || "" }
     function showSection(tab, s) { const m = Object.assign({}, root.sections); m[tab] = s; root.sections = m }
+    // HOME quick switches: open a control's tab + section (WINDOWS still needs ADVANCED until it is always visible)
+    function jumpTo(tab, s) {
+        if (tab === "windows") Ui.settingsAdvanced = true
+        if (s) root.showSection(tab, s)
+        Ui.settingsTab = tab
+        if (panelLoader.item) panelLoader.item.scrollTop()
+    }
+    // the screen frame switch, shared by HOME and WINDOWS › Screen frame so both write the same keys
+    function setScreenFrame(on) {
+        const bz = (ShellState.geometry || {}).bezel || {}
+        ShellState.set("geometry", "bezel.mode", on ? (bz.mode && bz.mode !== "off" ? bz.mode : "solid") : "off")
+        ShellState.set("geometry", "bezel.enabled", on)
+        if (on && !(Number(bz.width) > 0)) ShellState.set("geometry", "bezel.width", 12)
+    }
 
     readonly property string activeTab: {
         const t = Ui.settingsTab || "home"

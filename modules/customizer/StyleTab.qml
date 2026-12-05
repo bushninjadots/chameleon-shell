@@ -25,7 +25,6 @@ ColumnLayout {
     SettingsSection {
         ctx: styleTab.ctx; tabId: "look"; settingsSection: "colour"; chips: chips
         ThemeTab     { ctx: styleTab.ctx }
-        PenLooksCard { ctx: styleTab.ctx }
     }
     SettingsSection {
         ctx: styleTab.ctx; tabId: "look"; settingsSection: "shape"; chips: chips

@@ -51,11 +51,7 @@ ColumnLayout {
         TacticalToggle { settingsRow: true
             label: "Screen frame"
             checked: bezelCard.housed
-            onToggled: on => {
-                ShellState.set("geometry", "bezel.mode", on ? (bezelCard.bz.mode && bezelCard.bz.mode !== "off" ? bezelCard.bz.mode : "solid") : "off")
-                ShellState.set("geometry", "bezel.enabled", on)
-                if (on && !(Number(bezelCard.bz.width) > 0)) ShellState.set("geometry", "bezel.width", 12)
-            }
+            onToggled: on => framesTab.ctx.setScreenFrame(on)
         }
         FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
         CustomizerSlider {
