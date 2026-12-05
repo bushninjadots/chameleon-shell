@@ -36,7 +36,7 @@ for (const f of readdirSync(hubDir).filter(n => n.endsWith(".qml"))) {
     vm.runInNewContext(src, HR)
     ok(HR.useHub({ barStyle: "classic" }, { activeBar: true }) === false, "HubRoute: classic + active bar keeps Bento")
     ok(HR.useHub({}, { activeBar: true }) === false, "HubRoute: no barStyle reads as classic")
-    ok(HR.useHub({ barStyle: "daybreak" }, { activeBar: true }) === true, "HubRoute: themed bar uses the Hub")
+    ok(HR.useHub({ barStyle: "faultline" }, { activeBar: true }) === true, "HubRoute: themed bar uses the Hub")
     ok(HR.useHub({ barStyle: "classic" }, { activeBar: false }) === true, "HubRoute: inactive top bar uses the Hub")
     ok(HR.useHub({ barStyle: "classic" }, null) === true, "HubRoute: no bar uses the Hub")
     ok(HR.hubView("wifi") === "wifi" && HR.hubView("bt") === "bt" && HR.hubView("audio") === "audio", "HubRoute: wifi/bt/audio map through")

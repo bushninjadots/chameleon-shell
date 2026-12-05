@@ -7,20 +7,19 @@ import qs.modules.reactor
 import qs.modules.daybreak
 import "../PenBar.js" as PenBar
 
-// DaybreakBarContent — the Daybreak Desk / Faultline bar (pen sandbox daybreak.js), a plain Item so DaybreakBar's
-// PanelWindow hosts it and tools/pen-daybreak-check.mjs can mount it offscreen. One data model, two looks:
-//   daybreak  — a rounded paper strip: launcher · named stations · index · now playing · wallpaper · bell · system
-//   faultline — no chassis: a big workspace number (opens the index), launcher + tools hung in the far corner.
+// DaybreakBarContent — the Faultline bar (pen sandbox daybreak.js), a plain Item so DaybreakBar's PanelWindow hosts it
+// and tools/pen-daybreak-check.mjs can mount it offscreen. No chassis: a big workspace number, launcher + tools hung in
+// the far corner. (The Daybreak paper-strip variant was removed with the pen trim; the module keeps its daybreak/ name.)
 // Geometry follows PenBar.resolve(layout, variant): edge top | bottom | left | right, thickness = the short side.
-// Vertical bars stack everything in a column (DaybreakDayColumn / DaybreakFaultColumn); the sandbox forces
+// Vertical bars stack everything in a column (DaybreakFaultColumn); the sandbox forces
 // compact + tight there, so station names and media / battery labels drop to numerals and icons.
 // Workspace occupancy comes from Hyprland's own toplevel lists, so the bar needs no hyprctl polling.
 Item {
     id: root
 
     property var screen: null
-    property string variant: (ShellState.layout || {}).barStyle === "faultline" ? "faultline" : "daybreak"
-    readonly property bool fault: root.variant === "faultline"
+    readonly property string variant: "faultline"
+    readonly property bool fault: true
     readonly property var geo: PenBar.resolve(ShellState.layout, root.variant)
     property string edge: root.geo.edge
     property real thickness: root.geo.height
@@ -31,11 +30,11 @@ Item {
     readonly property bool compact: root.vertical || root.length < 850
     readonly property bool tight: root.vertical || root.length < 495
 
-    // input mask: the daybreak strip, or faultline's three islands
-    readonly property Item rowFace: root.fault ? (root.vertical ? faultCol.item : faultRow.item) : (root.vertical ? dayCol.item : dayRow.item)
-    readonly property Item hitA: root.rowFace ? (root.fault ? root.rowFace.wsHit : root.rowFace) : noHit
-    readonly property Item hitB: root.fault && root.rowFace ? root.rowFace.launchHit : noHit
-    readonly property Item hitC: root.fault && root.rowFace ? root.rowFace.toolsHit : noHit
+    // input mask: faultline's three islands
+    readonly property Item rowFace: root.vertical ? faultCol.item : faultRow.item
+    readonly property Item hitA: root.rowFace ? root.rowFace.wsHit : noHit
+    readonly property Item hitB: root.rowFace ? root.rowFace.launchHit : noHit
+    readonly property Item hitC: root.rowFace ? root.rowFace.toolsHit : noHit
     Item { id: noHit; width: 0; height: 0 }
 
     // ── workspaces ──
@@ -93,7 +92,7 @@ Item {
     function toggleOverview() { DaybreakState.closeInbox(); root.peekWs = -1; Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
     function toggleWallpaper() { DaybreakState.closeInbox(); Ui.wallpaperOpen = !Ui.wallpaperOpen }
     function toggleHub() { DaybreakState.closeInbox(); Ui.openHub("") }
-    // the Corner Reactor's dial when it is on; otherwise the Hub's music panel (Daybreak Desk ships the reactor off)
+    // the Corner Reactor's dial when it is on; otherwise the Hub's music panel
     function toggleMusic() {
         DaybreakState.closeInbox()
         if (root.reactorOn) ReactorState.toggle(root.screen ? root.screen.name : "")
@@ -105,9 +104,7 @@ Item {
     implicitHeight: root.vertical ? 0 : root.thickness
     implicitWidth: root.vertical ? root.thickness : 0
 
-    // only the face for the current look + orientation exists
-    Loader { id: dayRow; anchors.fill: parent; active: !root.fault && !root.vertical; sourceComponent: DaybreakDayRow { host: root } }
-    Loader { id: dayCol; anchors.fill: parent; active: !root.fault && root.vertical; sourceComponent: DaybreakDayColumn { host: root } }
-    Loader { id: faultRow; anchors.fill: parent; active: root.fault && !root.vertical; sourceComponent: DaybreakFaultRow { host: root } }
-    Loader { id: faultCol; anchors.fill: parent; active: root.fault && root.vertical; sourceComponent: DaybreakFaultColumn { host: root } }
+    // only the face for the current orientation exists
+    Loader { id: faultRow; anchors.fill: parent; active: !root.vertical; sourceComponent: DaybreakFaultRow { host: root } }
+    Loader { id: faultCol; anchors.fill: parent; active: root.vertical; sourceComponent: DaybreakFaultColumn { host: root } }
 }

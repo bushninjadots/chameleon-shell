@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// DaybreakState — what the Daybreak / Faultline bars and their event rail share across screens (pen sandbox daybreak.js).
+// DaybreakState — what the Faultline bar and its event rail share across screens (pen sandbox daybreak.js).
 // NotificationService keeps no read flag, so the inbox's read/unread split lives here as a set of notification ids,
 // pruned to the live history whenever it is rewritten. The bell toggles Ui.notificationsOpen; a click that closed the
 // rail through the focus grab must not reopen it on the same press, hence closedAt.

@@ -21,7 +21,7 @@ const hosts = [
     ["CyberBar", /barStyle === "cyber"/, "modules/cyber/CyberBar.qml"],
     ["RelayBar", /barStyle === "relay"/, "modules/relay/RelayBar.qml"],
     ["CornerReactor", /reactor \|\| \{\}\)\.enabled === true/, "modules/reactor/CornerReactor.qml"],
-    ["DaybreakBar", /barStyle === "daybreak" \|\| ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],
+    ["DaybreakBar", /active: ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],
     ["DaybreakInbox", /active: root\.dayInbox/, "modules/daybreak/DaybreakInbox.qml"],
 ]
 // single-window surfaces (no Variants): hosted and gated

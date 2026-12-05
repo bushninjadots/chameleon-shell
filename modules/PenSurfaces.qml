@@ -26,7 +26,18 @@ Scope {
                 ShellState.set("layout", "wallProcedural", "")
         }
     }
-    Component.onCompleted: root._lastWall = WallpaperService.current
+    // looks removed in the pen trim: a saved state that still names one falls back to the classic bar, so it never
+    // starts with no bar at all (the classic top bar is hidden while a themed style is set)
+    readonly property var removedStyles: ["daybreak"]
+    function dropRemovedLooks() {
+        const L = ShellState.layout || {}
+        if (root.removedStyles.indexOf(L.barStyle) >= 0) {
+            ShellState.set("layout", "barStyle", "classic")
+            ShellState.set("layout", "bars.top.enabled", true)
+        }
+        if (root.removedStyles.indexOf(L.skin) >= 0) ShellState.set("layout", "skin", "none")
+    }
+    Component.onCompleted: { root._lastWall = WallpaperService.current; root.dropRemovedLooks() }
     LazyLoader {
         active: (ShellState.layout.wallProcedural || "") !== ""
         Variants { model: Quickshell.screens; ProceduralWallpaper {} }
@@ -39,11 +50,10 @@ Scope {
         active: ShellState.layout.barStyle === "relay"
         Variants { model: Quickshell.screens; RelayBar {} }
     }
-    // Daybreak / Faultline bars and their notification drawer (modules/daybreak); NotifHistory steps aside for it
-    readonly property bool dayInbox: ["daybreak", "faultline"].indexOf(ShellState.layout.barStyle) >= 0
-                                     || ["daybreak", "faultline"].indexOf(ShellState.layout.skin) >= 0
+    // the Faultline bar and its event rail (modules/daybreak); NotifHistory steps aside for it
+    readonly property bool dayInbox: ShellState.layout.barStyle === "faultline" || ShellState.layout.skin === "faultline"
     LazyLoader {
-        active: ShellState.layout.barStyle === "daybreak" || ShellState.layout.barStyle === "faultline"
+        active: ShellState.layout.barStyle === "faultline"
         Variants { model: Quickshell.screens; DaybreakBar {} }
     }
     LazyLoader {

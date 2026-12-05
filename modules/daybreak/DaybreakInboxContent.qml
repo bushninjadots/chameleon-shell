@@ -3,15 +3,14 @@ import QtQuick
 import qs.services
 import qs.modules.daybreak
 
-// DaybreakInboxContent — the Daybreak notification drawer / Faultline event rail (sandbox .day-inbox), a plain item so
-// DaybreakInbox's window hosts it and the check tool mounts it offscreen. rail = layout.skin "faultline": a full-height
-// edge rail that slides in; otherwise a floating paper card that drops in under a top bar (rises over a bottom one).
+// DaybreakInboxContent — the Faultline event rail (sandbox .day-inbox): a full-height edge rail that slides in, a plain
+// item so DaybreakInbox's window hosts it and the check tool mounts it offscreen. (The Daybreak paper-card variant was
+// removed with the pen trim; the module keeps its daybreak/ name because Faultline grew out of it.)
 // edge = the bar's edge: a left bar puts the panel on the left and slides it in from there, any other on the right.
 // History, All/Unread filter, mark read, clear all — over NotificationService's live history, read flags in DaybreakState.
 FocusScope {
     id: root
 
-    property bool rail: (ShellState.layout || {}).skin === "faultline"
     property bool open: false
     property real t: root.open ? 1 : 0
     property string filter: "all"
@@ -19,8 +18,8 @@ FocusScope {
     readonly property bool leftSide: root.edge === "left"
     readonly property bool fromBottom: root.edge === "bottom"
 
-    readonly property real panelW: Math.min(root.width, root.rail ? 520 : 410)
-    readonly property real padX: root.rail ? 23 : 18
+    readonly property real panelW: Math.min(root.width, 520)
+    readonly property real padX: 23
     readonly property Item panelHit: panel
     readonly property var entries: DaybreakState.entries
     readonly property var shown: {
@@ -36,40 +35,40 @@ FocusScope {
     Rectangle {
         id: panel
         x: root.leftSide ? 0 : root.width - width
-        y: root.rail || !root.fromBottom ? 0 : root.height - height
+        y: 0
         width: root.panelW
-        height: root.rail ? root.height : Math.min(root.height, root.chromeH + root.listH)
-        color: root.rail ? Theme.base : Theme.surface
-        radius: root.rail ? 0 : 10
-        border.width: root.rail ? 0 : 1
+        height: root.height
+        color: Theme.base
+        radius: 0
+        border.width: 0
         border.color: Theme.hairline
-        opacity: root.rail ? 1 : root.t
+        opacity: 1
         Accessible.role: Accessible.Pane
         Accessible.name: "Notifications"
         transform: Translate {
-            x: root.rail ? (root.leftSide ? -1 : 1) * (panel.width + 4) * (1 - root.t) : 0
-            y: root.rail ? 0 : (root.fromBottom ? 10 : -10) * (1 - root.t)
+            x: (root.leftSide ? -1 : 1) * (panel.width + 4) * (1 - root.t)
+            y: 0
         }
 
-        // header: inverse ink band on the card, a bare display title on the rail
+        // header: a bare display title
         Rectangle {
             id: header
             width: parent.width
-            height: root.rail ? 28 + title.height + 18 : 24 + Math.max(title.height, 32)
-            color: root.rail ? "transparent" : Theme.text
+            height: 28 + title.height + 18
+            color: "transparent"
             topLeftRadius: panel.radius
             topRightRadius: panel.radius
             Text {
                 id: title
-                x: root.rail ? 22 : root.padX
-                y: root.rail ? 28 : (header.height - height) / 2
+                x: 22
+                y: 28
                 width: header.width - x - closeBtn.width - root.padX - 8
-                text: root.rail ? "NOTIFICATIONS" : "Notifications"
-                color: root.rail ? Theme.text : Theme.base
+                text: "NOTIFICATIONS"
+                color: Theme.text
                 font.family: Theme.fontDisplay
-                font.pixelSize: root.rail ? Theme.sizeXl * 3.5 : Theme.sizeXl * 2      // sandbox 74 / 37 px display
-                font.weight: root.rail ? Font.Bold : Font.Normal
-                font.letterSpacing: root.rail ? -1.5 : -0.8
+                font.pixelSize: Theme.sizeXl * 3.5      // sandbox 74 px display
+                font.weight: Font.Bold
+                font.letterSpacing: -1.5
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Theme.sizeXl
                 lineHeight: 0.9
@@ -82,8 +81,8 @@ FocusScope {
                 height: 34
                 icon: "close"
                 iconSize: 17
-                square: root.rail
-                ink: root.rail ? Theme.text : Theme.base
+                square: true
+                ink: Theme.text
                 accessibleName: "Close notifications"
                 onActivated: DaybreakState.closeInbox()
             }
@@ -109,12 +108,12 @@ FocusScope {
                         height: 32
                         minW: 0
                         padX: 9
-                        square: root.rail
+                        square: true
                         label: chip.modelData.label
-                        labelFamily: root.rail ? Theme.fontMono : Theme.font
+                        labelFamily: Theme.fontMono
                         active: root.filter === chip.modelData.key
-                        activeFill: root.rail ? Theme.signal : Theme.elevated
-                        activeInk: root.rail ? Theme.base : Theme.signal
+                        activeFill: Theme.signal
+                        activeInk: Theme.base
                         accessibleName: "Show " + chip.modelData.label.toLowerCase() + (chip.active ? ", selected" : "")
                         onActivated: root.filter = chip.modelData.key
                     }
@@ -126,9 +125,9 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 height: 32
                 minW: 0
-                square: root.rail
+                square: true
                 label: "Mark all read"
-                labelFamily: root.rail ? Theme.fontMono : Theme.font
+                labelFamily: Theme.fontMono
                 enabled: DaybreakState.unread > 0
                 onActivated: DaybreakState.markAllRead()
             }
@@ -137,7 +136,7 @@ FocusScope {
 
         ListView {
             id: list
-            x: root.rail ? 22 : 0
+            x: 22
             y: header.height + tools.height
             width: panel.width - x * 2
             height: Math.max(0, panel.height - root.chromeH)
@@ -164,7 +163,7 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.filter === "unread" ? "No unread notifications" : "No notifications yet"
                 color: Theme.textSecondary
-                font.family: root.rail ? Theme.fontMono : Theme.font
+                font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeLg
             }
             Item { width: 1; height: 40 - parent.spacing }
@@ -182,9 +181,9 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 height: 32
                 minW: 0
-                square: root.rail
+                square: true
                 label: "Clear all"
-                labelFamily: root.rail ? Theme.fontMono : Theme.font
+                labelFamily: Theme.fontMono
                 ink: Theme.textSecondary
                 enabled: root.entries.length > 0
                 onActivated: DaybreakState.clearAll()
@@ -192,6 +191,6 @@ FocusScope {
         }
 
         // the rail's lit edge (sandbox border-left: 2px accent)
-        Rectangle { visible: root.rail; x: root.leftSide ? parent.width - 2 : 0; width: 2; height: parent.height; color: Theme.text }
+        Rectangle { x: root.leftSide ? parent.width - 2 : 0; width: 2; height: parent.height; color: Theme.text }
     }
 }

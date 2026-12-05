@@ -3,23 +3,22 @@ import QtQuick
 import qs.services
 import qs.modules.daybreak
 
-// DaybreakEntry — one history row of the Daybreak inbox / Faultline rail (sandbox .day-entry): glyph badge, app + time,
+// DaybreakEntry — one history row of the Faultline rail (sandbox .day-entry): glyph badge, app + time,
 // summary, body, and a mark-read check while unread. Critical urgency gets warning ink with an explicit [!] tag.
 Rectangle {
     id: entry
     required property var modelData
     required property var host
 
-    readonly property bool rail: entry.host.rail
     readonly property bool read: DaybreakState.readIds[String(entry.modelData.id)] === true
     readonly property bool critical: entry.modelData.urgency === "critical"
-    readonly property real padX: entry.rail ? 0 : 17
-    readonly property real padY: entry.rail ? 20 : 14
-    readonly property real gap: entry.rail ? 12 : 10
+    readonly property real padX: 0
+    readonly property real padY: 20
+    readonly property real gap: 12
     readonly property string bodyText: String(entry.modelData.body || "").replace(/<[^>]*>/g, "").trim()
 
     implicitHeight: Math.max(glyph.height, textCol.implicitHeight) + entry.padY * 2
-    color: !entry.rail && !entry.read ? Theme.elevated : "transparent"
+    color: "transparent"
     Accessible.role: Accessible.ListItem
     Accessible.name: (entry.critical ? "Critical, " : "") + (entry.read ? "" : "Unread, ") + entry.modelData.appName + ": "
                      + entry.modelData.summary + (entry.bodyText ? ". " + entry.bodyText : "")
@@ -28,16 +27,16 @@ Rectangle {
         id: glyph
         x: entry.padX
         y: entry.padY
-        width: entry.rail ? 31 : 29
+        width: 31
         height: width
-        radius: entry.rail ? 0 : width / 2
+        radius: 0
         color: entry.critical ? Theme.warning : "transparent"
         border.width: 1
         border.color: entry.critical ? Theme.warning : Theme.hairline
         DaybreakIcon {
             anchors.centerIn: parent
             name: "bell"
-            color: entry.critical ? Theme.base : entry.rail && entry.read ? Theme.muted : Theme.textSecondary
+            color: entry.critical ? Theme.base : entry.read ? Theme.muted : Theme.textSecondary
         }
     }
 
@@ -80,11 +79,11 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight
-            color: entry.rail && entry.critical ? Theme.warning : Theme.text
-            font.family: entry.rail ? Theme.fontDisplay : Theme.font
-            font.pixelSize: entry.rail ? Theme.sizeXl * 1.25 : Theme.sizeXl * 0.78      // sandbox 23 / 14 px
+            color: entry.critical ? Theme.warning : Theme.text
+            font.family: Theme.fontDisplay
+            font.pixelSize: Theme.sizeXl * 1.25 // sandbox 23 / 14 px
             font.weight: Font.Bold
-            lineHeight: entry.rail ? 1 : 1.15
+            lineHeight: 1
         }
         Text {
             visible: entry.bodyText !== ""
@@ -109,7 +108,7 @@ Rectangle {
         minW: 30
         padX: 0
         icon: "check"
-        square: entry.rail
+        square: true
         ink: Theme.text
         accessibleName: "Mark notification read"
         onActivated: DaybreakState.markRead(entry.modelData.id)

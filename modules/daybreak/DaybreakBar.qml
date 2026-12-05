@@ -5,12 +5,12 @@ import qs.services
 import qs.modules.daybreak
 import "../PenBar.js" as PenBar
 
-// DaybreakBar — Daybreak Desk / Faultline bar (pen sandbox, layout.barStyle = "daybreak" | "faultline"). A layer-shell
+// DaybreakBar — the Faultline bar (pen sandbox, layout.barStyle = "faultline"). A layer-shell
 // strip on the edge PenBar.resolve(layout, variant) names (top | bottom | left | right): it reserves thickness + inset,
 // and hosts DaybreakBarContent inset from the screen edge, spanning layout.penBar.length of the edge, centred. The
-// input mask keeps only the daybreak strip (or faultline's three islands) clickable; the rest passes through to the
+// input mask keeps only faultline's three islands clickable; the rest passes through to the
 // windows beneath. DaybreakPeek hangs the workspace peek off the bar while a station is hovered.
-// Enable from shell.qml with: LazyLoader { active: barStyle is daybreak/faultline; Variants { … DaybreakBar } }
+// Enable from shell.qml with: LazyLoader { active: barStyle is faultline; Variants { … DaybreakBar } }
 PanelWindow {
     id: win
     required property var modelData
