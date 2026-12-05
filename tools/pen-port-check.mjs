@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pen-port-check — offscreen smoke test for the pieces ported from the pen.dev shell sandbox: the 4 presets apply,
+// pen-port-check — offscreen smoke test for the pieces ported from the pen.dev shell sandbox: the 3 themed presets apply,
 // LauncherModule / BatteryModule / EqBars / PlayerModule (pillStyle "eq") / PlayerBody + ShardPlayerCard mount clean.
 // Relay console (modules/relay): PenBar.resolve(layout, "relay") + RelayGeom rules through vm, then RelayBarContent
 // offscreen on every edge (top 72 / 94 / 130, bottom, left, right) — strip + mask geometry, holo cards projecting away
@@ -56,12 +56,12 @@ ShellRoot {
         Timer {
             interval: 400; running: true
             onTriggered: {
-                for (const p of ["shard", "monolith", "soft-drift", "signal-brutal"]) {
+                for (const p of ["faultline", "neon-noir", "overcast-relay"]) {
                     const r = ShellState.applyPreset(p)
                     if (r !== "OK") { root.fail("preset " + p + ": " + r); return }
                 }
-                const r = ShellState.applyPreset("shard")
-                if (ShellState.barValue("top", "corners")?.tl?.chamfer !== 0) { root.fail("shard top corners not resolved"); return }
+                // the shard player card and eq pill are module overrides (their preset was removed in the pen trim)
+                ShellState.setModuleMany("top.right.player", { playerStyle: "shard", pillStyle: "eq" })
                 playerLoader.active = true
                 check.start()
             }
@@ -70,7 +70,7 @@ ShellRoot {
             id: check; interval: 500
             onTriggered: {
                 const pm = playerLoader.item
-                if (!pm || !pm.eqPill) { root.fail("player eq pill not picked from shard preset"); return }
+                if (!pm || !pm.eqPill) { root.fail("player eq pill not picked from the override"); return }
                 if (launch.implicitWidth !== 24 || launch.implicitHeight !== 24) { root.fail("launcher size " + launch.implicitWidth + "x" + launch.implicitHeight); return }
                 if (eq.width <= 0) { root.fail("eq width"); return }
                 if (!body.shard) { root.fail("player body not shard"); return }

@@ -38,8 +38,6 @@
     },
     "barStyle": "cyber",
     "skin": "cyber",
-    "crt": 0.55,
-    "deskHud": false,
     "reactor": {
       "enabled": true,
       "corner": "bottom-left",
@@ -50,11 +48,6 @@
       "entry": "Synth Horizon",
       "seed": 3,
       "hue": 185
-    },
-    "deskWidgets": {
-      "enabled": true,
-      "x": 64,
-      "y": 120
     },
     "penBar": {
       "edge": "top",

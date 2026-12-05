@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// pen-cyber-check — the Neon Noir HUD rail + CRT overlay (modules/cyber): pure rules in CyberMath.js through vm, then an
-// offscreen smoke test that mounts CyberBarContent (wide + narrow) and CrtLayer in a FloatingWindow, opens and closes the
+// pen-cyber-check — the Neon Noir HUD rail (modules/cyber): pure rules in CyberMath.js through vm, then an
+// offscreen smoke test that mounts CyberBarContent (wide + narrow) in a FloatingWindow, opens and closes the
 // telemetry deck, cycles the clock, and fails on any QML warning / TypeError / ReferenceError / "is not a type".
 // Geometry: PenBar.resolve(layout, "cyber") (edges top/bottom, min/default/max thickness) and the content at 32 / 40 / 64 px
 // on both edges (bottom: rail at the bottom, deck opening upward, mask anchored to the edge). Clicks: NET / CPU / VOL / PWR
@@ -73,7 +73,6 @@ ShellRoot {
             CyberBarContent { id: fat; x: 1000; y: 300; width: 900; height: implicitHeight; thick: 64; atBottom: true; screen: null; active: true }
             CyberBarContent { id: low; y: 300; width: 900; height: implicitHeight; atBottom: true; screen: null; active: true }
             Rectangle { y: 520; width: 900; height: 180; color: Theme.textSecondary }
-            CrtLayer { id: crt; y: 520; width: 900; height: 180; intensity: 0.55; roll: true }
         }
         Timer {
             interval: 600; running: true

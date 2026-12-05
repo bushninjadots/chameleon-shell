@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bar-presets-check — validates the 18 bar presets (9 redesigned + 9 ported from the pen.dev shell sandbox), LineIcon coverage,
+// bar-presets-check — validates the 13 bar presets (10 classic + 3 themed kept from the pen.dev port), LineIcon coverage,
 // AdaptiveContainer island radius clamp, and offscreen FloatingWindow mount of all upgraded bar modules.
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -17,7 +17,7 @@ const ok = (cond, name, extra) => {
 
 // 1. Preset matrix checks across every preset file
 const files = readdirSync(join(root, "presets")).filter(f => f.endsWith(".json")).sort()
-ok(files.length === 18, "18 preset JSON files exist", files.length)
+ok(files.length === 13, "13 preset JSON files exist", files.length)
 
 const signatures = new Set()
 for (const f of files) {

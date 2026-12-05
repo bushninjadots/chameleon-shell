@@ -38,8 +38,6 @@
     },
     "barStyle": "relay",
     "skin": "relay",
-    "crt": 0,
-    "deskHud": true,
     "reactor": {
       "enabled": true,
       "corner": "bottom-right",
@@ -51,11 +49,6 @@
       "seed": 14,
       "hue": 205,
       "saturation": 0.14
-    },
-    "deskWidgets": {
-      "enabled": false,
-      "x": 48,
-      "y": 128
     },
     "penBar": {
       "edge": "top",

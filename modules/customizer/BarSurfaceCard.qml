@@ -35,17 +35,9 @@ CustomizerCard {
     CustomizerLabel { text: "BAR STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         settingFile: "layout"; settingPath: "barStyle"
-        options: [ { v: "classic", t: "CLASSIC" }, { v: "cyber", t: "CYBER RAIL" }, { v: "relay", t: "RELAY" },
-                   { v: "daybreak", t: "DAYBREAK" }, { v: "faultline", t: "FAULTLINE" } ]
+        options: [ { v: "classic", t: "CLASSIC" }, { v: "cyber", t: "CYBER RAIL" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
         current: card.barStyle
         onChose: v => card.setStyle(v)
-    }
-    CustomizerLabel { text: "WORKSPACE SWITCHER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-    CustomizerPicker {
-        settingFile: "layout"; settingPath: "switcherStyle"
-        options: [ { v: "overview", t: "OVERVIEW" }, { v: "index", t: "INDEX" } ]
-        current: card.lay.switcherStyle || "overview"
-        onChose: v => card.put("Switcher " + String(v).toUpperCase(), "switcherStyle", v)
     }
     CustomizerLabel { visible: card.themedBar; text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {

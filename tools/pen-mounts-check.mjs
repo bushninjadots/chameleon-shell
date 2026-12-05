@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // pen-mounts-check — the pen.dev inspector (modules/customizer/pen) only works if every surface it switches on is
-// hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle cyber/relay, skin+crt, deskHud,
+// hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle cyber/relay/faultline,
 // reactor.enabled), each hosted window takes Variants' modelData, and the reactor IPC exists. Smoke part: mounts
-// RelayDeskContent offscreen and fails on any QML warning / TypeError / ReferenceError / "is not a type".
+// DotMatrixText (the Relay dot-matrix clock) offscreen and fails on any QML warning / TypeError / ReferenceError / "is not a type".
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -20,15 +20,13 @@ const hosts = [
     ["ProceduralWallpaper", /ShellState\.layout\.wallProcedural/, "modules/wallpaper/ProceduralWallpaper.qml"],
     ["CyberBar", /barStyle === "cyber"/, "modules/cyber/CyberBar.qml"],
     ["RelayBar", /barStyle === "relay"/, "modules/relay/RelayBar.qml"],
-    ["CrtOverlay", /skin === "cyber"/, "modules/cyber/CrtOverlay.qml"],
-    ["RelayDesk", /deskHud === true/, "modules/relay/RelayDesk.qml"],
     ["CornerReactor", /reactor \|\| \{\}\)\.enabled === true/, "modules/reactor/CornerReactor.qml"],
     ["DaybreakBar", /barStyle === "daybreak" \|\| ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],
     ["DaybreakInbox", /active: root\.dayInbox/, "modules/daybreak/DaybreakInbox.qml"],
 ]
 // single-window surfaces (no Variants): hosted and gated
-ok(/active: ShellState\.layout\.switcherStyle === "index"; WorkspaceIndex \{\}/.test(shell), "shell.qml does not host WorkspaceIndex for switcherStyle index")
-ok(/!== "index"; WorkspaceOverview \{\}/.test(shell), "WorkspaceOverview is not gated off for switcherStyle index")
+ok(/^\s*WorkspaceOverview \{\}/m.test(shell), "PenSurfaces does not host WorkspaceOverview")
+for (const gone of ["CrtOverlay", "RelayDesk {", "DeskWidgets", "WorkspaceIndex"]) ok(!shell.includes(gone), "PenSurfaces still hosts removed " + gone)
 ok(/\bControlHub \{\}/.test(shell) && /function hub\(\)/.test(shellQml), "ControlHub not hosted or hub IPC missing")
 for (const [type, gate, file] of hosts) {
     ok(new RegExp("\\b" + type + " \\{\\}").test(shell), "shell.qml does not host " + type)
@@ -46,7 +44,7 @@ try {
     writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
 import Quickshell
 import qs.services
-import qs.modules.relay
+import qs.components
 
 ShellRoot {
     id: root
@@ -56,12 +54,12 @@ ShellRoot {
             id: stage
             anchors.fill: parent
             Rectangle { anchors.fill: parent; color: Theme.base }
-            RelayDeskContent { id: desk; x: 20; y: 20; width: implicitWidth; height: implicitHeight }
+            DotMatrixText { id: desk; x: 20; y: 20; text: "12:34"; dot: 4 }
         }
         Timer {
             interval: 1500; running: true
             onTriggered: {
-                if (desk.implicitHeight < 200) { console.log("CHECK_FAIL desk too short " + desk.implicitHeight); Qt.quit(); return }
+                if (desk.implicitHeight < 20 || desk.implicitWidth < 60) { console.log("CHECK_FAIL dot-matrix clock size " + desk.implicitWidth + "x" + desk.implicitHeight); Qt.quit(); return }
                 if ("${process.env.PEN_MOUNTS_SHOT || ""}") stage.grabToImage(r => r.saveToFile("${process.env.PEN_MOUNTS_SHOT || ""}"))
                 done.start()
             }

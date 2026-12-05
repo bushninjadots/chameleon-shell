@@ -62,8 +62,6 @@
     },
     "barStyle": "faultline",
     "skin": "faultline",
-    "crt": 0,
-    "deskHud": false,
     "reactor": {
       "enabled": true,
       "corner": "bottom-right",
@@ -76,12 +74,6 @@
       "hue": 13,
       "saturation": 0.86,
       "speed": 0.6
-    },
-    "switcherStyle": "index",
-    "deskWidgets": {
-      "enabled": true,
-      "x": 112,
-      "y": 165
     },
     "penBar": {
       "edge": "top",
