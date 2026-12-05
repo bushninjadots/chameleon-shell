@@ -22,9 +22,9 @@ PanelWindow {
     // full-screen transparent layer; the chassis is what moves, so dragging never fights the compositor
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
+    // every tab is always visible; ADVANCED only expands advanced cards and rows inside them
     readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" },
                                      { v: "windows", t: "WINDOWS" } ]
-    readonly property var simpleTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" } ]
     readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
@@ -137,28 +137,16 @@ PanelWindow {
                     }
                     HoverHandler { cursorShape: Qt.SizeAllCursor }
                 }
-                CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Show every option (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-                CustomizerChoice { text: "HOME"; hint: "Reset the panel position and size"; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 20; onPicked: panel.resetPos() }
+                CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Expand the advanced options inside each section (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+                CustomizerChoice { text: "RESET POSITION"; hint: "Move the panel back to its home position and size"; Layout.fillWidth: false; implicitWidth: 100; implicitHeight: 20; onPicked: panel.resetPos() }
                 CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
                 CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
             }
 
-            // Simple mode keeps three tabs; Frames/Windows are reachable from Home or ADVANCED.
-            Connections {
-                target: Ui
-                function onSettingsAdvancedChanged() {
-                    if (!Ui.settingsAdvanced && Ui.settingsTab === "windows") Ui.settingsTab = "home"
-                }
-                function onSettingsTabChanged() {
-                    if (Ui.settingsTab === "windows" && !Ui.settingsAdvanced) Ui.settingsAdvanced = true
-                }
-            }
-
-            // 5 Modular Tabs
             RowLayout {
                 Layout.fillWidth: true; spacing: 3
                 Repeater {
-                    model: Ui.settingsAdvanced ? panel.allTabs : panel.simpleTabs
+                    model: panel.allTabs
                     CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
                                        active: host.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
                 }
@@ -203,16 +191,7 @@ PanelWindow {
                 HomeTab      { visible: host.activeTab === "home";     ctx: host }
                 BarDecalsTab { visible: host.activeTab === "bar";      ctx: host }
                 StyleTab     { visible: host.activeTab === "look";     ctx: host }
-                ColumnLayout {                                  // WINDOWS: screen frame, focus frames, compositor
-                    id: windowsTab
-                    readonly property var ctx: host
-                    readonly property string settingsTab: "windows"
-                    visible: host.activeTab === "windows"
-                    Layout.fillWidth: true
-                    spacing: 16
-                    FramesTab { ctx: host }
-                    HyprTab   { ctx: host }
-                }
+                WindowsTab   { visible: host.activeTab === "windows";  ctx: host }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                 RowLayout {
@@ -224,9 +203,7 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     CustomizerChoice { text: "↺ SAFE RESET"; hint: "Restore all shell defaults. You have 10 seconds to undo."; onPicked: host.risky("Reset to safe defaults", () => { ShellState.resetSafe(); Hypr.refreshRuntime() }) }
-                    CustomizerChoice { text: "CONFIG"; hint: "Open the state folder"; onPicked: Quickshell.execDetached(["xdg-open", ShellState.dir]) }
-                    CustomizerChoice { text: "CLOSE  [ESC]"; onPicked: Ui.settingsOpen = false }
-                }
+                    CustomizerChoice { text: "CONFIG"; hint: "Open the state folder"; onPicked: Quickshell.execDetached(["xdg-open", ShellState.dir]) }                }
             }
         }
 

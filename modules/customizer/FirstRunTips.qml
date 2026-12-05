@@ -43,7 +43,7 @@ Rectangle {
         }
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: qsTr("ADV reveals raw Hyprland and niche geometry. Drag the :: header to move; HOME resets it.")
+            text: qsTr("Chips under each tab switch sections. ADVANCED expands extra options in place. Drag the :: header to move; RESET POSITION puts it back.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         CustomizerLabel {

@@ -118,9 +118,8 @@ Scope {
     property var sections: ({})
     function sectionOf(tab) { return root.sections[tab] || "" }
     function showSection(tab, s) { const m = Object.assign({}, root.sections); m[tab] = s; root.sections = m }
-    // HOME quick switches: open a control's tab + section (WINDOWS still needs ADVANCED until it is always visible)
+    // HOME quick switches: open a control's tab + section (search turns ADVANCED on only when it lands on an advanced card)
     function jumpTo(tab, s) {
-        if (tab === "windows") Ui.settingsAdvanced = true
         if (s) root.showSection(tab, s)
         Ui.settingsTab = tab
         if (panelLoader.item) panelLoader.item.scrollTop()

@@ -45,13 +45,13 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "look"; section: "glass"
                 checked: (ShellState.hud.pet || {}).enabled === true
                 onToggled: on => ShellState.set("hud", "pet.enabled", on) }
-            QuickSwitch { ctx: root.ctx; label: "Blur"; tab: "windows"
+            QuickSwitch { ctx: root.ctx; label: "Blur"; tab: "windows"; section: "effects"
                 checked: Hypr.blurEnabled
                 onToggled: on => Hypr.setBlur(on) }
-            QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "windows"
+            QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "windows"; section: "frame"
                 checked: ShellState.bezelWidth > 0
                 onToggled: on => root.ctx.setScreenFrame(on) }
-            QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"
+            QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"; section: "frame"
                 checked: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none")
                 onToggled: on => {
                     ShellState.set("geometry", "frame.activeFrameMode", on ? "hairline" : "none")
