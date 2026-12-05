@@ -26,6 +26,11 @@ Singleton {
     property var networks: []                  // [{ ssid, signal, security, secured, active, saved }]
     property bool scanning: false
     property string connectingSsid: ""
+    property int connectingRequestId: 0
+    property int _wifiRequestSequence: 0
+    property var wifiConnectOutcome: ({ id: 0, target: "", error: "" })
+    property var _queuedWifiConnect: null
+    property bool wifiActionSettling: false
     property var btDevices: []                 // [{ mac, name, connected }]
     property string btBusyMac: ""
     property var vpns: []                      // [{ name, type, active }]
@@ -70,11 +75,30 @@ Singleton {
         }
     }
     function connect(targetSsid, password) {
-        if (!targetSsid) return
-        root.lastError = ""; root.connectingSsid = targetSsid
-        const pw = (password !== undefined && password !== null) ? String(password) : ""
-        const a = NA.connect(targetSsid, pw, root._savedWifi && root._savedWifi[targetSsid], root.toolDir)
-        wifiConnectProc.running = false
+        if (!targetSsid) return 0
+        const request = { id: ++root._wifiRequestSequence, target: targetSsid,
+                          password: (password !== undefined && password !== null) ? String(password) : "" }
+        if (wifiConnectProc.running || root.wifiActionSettling) {
+            // Stop the active request, but don't reuse its Process until its exited handler has captured its token.
+            // Multiple clicks while it shuts down coalesce to the latest requested network.
+            root._queuedWifiConnect = request
+            wifiConnectProc._superseded = true
+            wifiConnectProc.running = false
+            return request.id
+        }
+        _startWifiConnect(request)
+        return request.id
+    }
+    function _startWifiConnect(request) {
+        root.lastError = ""
+        root.connectingSsid = request.target
+        root.connectingRequestId = request.id
+        const pw = request.password
+        const a = NA.connect(request.target, request.password, root._savedWifi && root._savedWifi[request.target], root.toolDir)
+        wifiConnectProc._requestId = request.id
+        wifiConnectProc._requestKind = "connect"
+        wifiConnectProc._requestTarget = request.target
+        wifiConnectProc._superseded = false
         wifiConnectProc._pendingPassword = pw
         wifiConnectProc.stdinEnabled = a.stdin
         wifiConnectProc.command = a.command
@@ -82,10 +106,62 @@ Singleton {
     }
     function disconnectWifi() {
         if (!root.ssid) return
-        root.lastError = ""; root.connectingSsid = root.ssid
-        wifiConnectProc.running = false; wifiConnectProc.stdinEnabled = false
-        wifiConnectProc.command = NA.disconnect(root._activeWifiDevice, root._activeWifiUuid, root.ssid)
+        const request = { kind: "disconnect", target: root.ssid }
+        root._queuedWifiConnect = request
+        if (wifiConnectProc.running || root.wifiActionSettling) {
+            wifiConnectProc._superseded = true
+            wifiConnectProc.running = false
+        } else {
+            root._queuedWifiConnect = null
+            _startWifiDisconnect(request.target)
+        }
+    }
+    function _startWifiDisconnect(target) {
+        root.lastError = ""; root.connectingSsid = target; root.connectingRequestId = 0
+        wifiConnectProc._requestId = 0
+        wifiConnectProc._requestKind = "disconnect"
+        wifiConnectProc._requestTarget = target
+        wifiConnectProc._superseded = false
+        wifiConnectProc.stdinEnabled = false
+        wifiConnectProc.command = NA.disconnect(root._activeWifiDevice, root._activeWifiUuid, target)
         wifiConnectProc.running = true
+    }
+    function _completeWifiAction(code, missingExitSignal) {
+        if (!wifiConnectProc._requestKind) {
+            root.wifiActionSettling = false
+            wifiActionSettleTimer.stop()
+            return
+        }
+        const requestId = wifiConnectProc._requestId
+        const requestKind = wifiConnectProc._requestKind
+        const target = wifiConnectProc._requestTarget
+        const wasSuperseded = wifiConnectProc._superseded
+        const error = missingExitSignal
+            ? "Wi-Fi command stopped without an exit signal"
+            : (code !== 0 ? (wifiConnectProc._errOut || ("Failed to connect to " + target)) : "")
+        if (!wasSuperseded && requestKind === "connect" && root.connectingRequestId === requestId) {
+            root.connectingSsid = ""
+            root.connectingRequestId = 0
+            if (error) root.lastError = error
+            root.wifiConnectOutcome = { id: requestId, target, error }
+        } else if (!wasSuperseded && requestKind === "disconnect") {
+            root.connectingSsid = ""
+            if (error) root.lastError = error
+        }
+        wifiConnectProc._errOut = ""
+        wifiConnectProc._pendingPassword = ""
+        wifiConnectProc._requestId = 0
+        wifiConnectProc._requestKind = ""
+        wifiConnectProc._requestTarget = ""
+        root._pollNetwork()
+        netRefreshTimer.restart()
+        const next = root._queuedWifiConnect
+        root._queuedWifiConnect = null
+        root.wifiActionSettling = false
+        if (next) {
+            if (next.kind === "disconnect") root._startWifiDisconnect(next.target)
+            else root._startWifiConnect(next)
+        }
     }
     function btConnect(mac) { btAction(mac, true) }
     function btDisconnect(mac) { btAction(mac, false) }
@@ -241,20 +317,30 @@ Singleton {
 
     Process {
         id: wifiConnectProc
+        property int _requestId: 0
+        property string _requestKind: ""
+        property string _requestTarget: ""
+        property bool _superseded: false
         property string _errOut: ""
         property string _pendingPassword: ""
+        onRunningChanged: if (!running && _requestKind !== "") {
+            root.wifiActionSettling = true
+            wifiActionSettleTimer.restart()
+        }
         stderr: StdioCollector { onStreamFinished: wifiConnectProc._errOut = text.trim() }
         onStarted: if (_pendingPassword.length > 0) { write(_pendingPassword + "\n"); _pendingPassword = "" }
         onExited: (code) => {
-            const target = root.connectingSsid
-            root.connectingSsid = ""
-            if (code !== 0) {
-                root.lastError = wifiConnectProc._errOut || ("Failed to connect to " + target)
-            }
-            wifiConnectProc._errOut = ""
-            wifiConnectProc._pendingPassword = ""
-            root._pollNetwork()
-            netRefreshTimer.restart()
+            wifiActionSettleTimer.stop()
+            root._completeWifiAction(code, false)
+        }
+    }
+    Timer {
+        id: wifiActionSettleTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (!wifiConnectProc.running && root.wifiActionSettling)
+                root._completeWifiAction(-1, true)
         }
     }
 

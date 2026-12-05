@@ -72,19 +72,17 @@ Item {
                     required property string key
                     readonly property var modelData: wifiList.byKey[key] || ({ ssid: key, signal: 0, secured: false, saved: false, active: false })
                     readonly property bool isPromptOpen: wifiList.drawer.pwTargetSsid === modelData.ssid
-                    readonly property bool isBusy: NetworkService.connectingSsid === modelData.ssid
+                    property int requestId: 0
+                    readonly property bool isBusy: requestId > 0 && NetworkService.connectingRequestId === requestId
                     // R5: the outcome shows in place (OK / [!] FAIL) for a moment, then the row settles to LINKED / signal
                     property string result: ""
-                    property bool _wasBusy: false
-                    onIsBusyChanged: {
-                        const was = _wasBusy
-                        _wasBusy = isBusy
-                        if (isBusy) { result = ""; return }
-                        // NetworkService records lastError just after it clears connectingSsid: read it after this handler
-                        Qt.callLater(() => {
-                            netEntry.result = MT.connectResult(was, false, NetworkService.lastError)
+                    Connections {
+                        target: NetworkService
+                        function onWifiConnectOutcomeChanged() {
+                            const outcome = NetworkService.wifiConnectOutcome
+                            netEntry.result = MT.connectOutcomeResult(outcome, netEntry.requestId, netEntry.modelData.ssid)
                             if (netEntry.result) resultClear.restart()
-                        })
+                        }
                     }
                     Timer { id: resultClear; interval: netEntry.result === "fail" ? 2500 : 1200; onTriggered: netEntry.result = "" }
                     readonly property var status: MT.wifiStatus({ busy: isBusy, active: modelData.active, signal: modelData.signal, result: result })
@@ -153,7 +151,8 @@ Item {
                                     wifiList.drawer.pwTargetSsid = (wifiList.drawer.pwTargetSsid === n.ssid) ? "" : n.ssid
                                 } else {
                                     wifiList.drawer.pwTargetSsid = ""
-                                    NetworkService.connect(n.ssid, "")
+                                    netEntry.result = ""
+                                    netEntry.requestId = NetworkService.connect(n.ssid, "")
                                 }
                             }
                         }
@@ -193,7 +192,8 @@ Item {
                                     if (text.length > 0) {
                                         const pw = text
                                         wifiList.drawer.pwTargetSsid = ""
-                                        NetworkService.connect(netEntry.modelData.ssid, pw)
+                                        netEntry.result = ""
+                                        netEntry.requestId = NetworkService.connect(netEntry.modelData.ssid, pw)
                                     }
                                 }
                                 Keys.onEscapePressed: wifiList.drawer.pwTargetSsid = ""
@@ -221,7 +221,8 @@ Item {
                                         if (pwInput.text.length > 0) {
                                             const pw = pwInput.text
                                             wifiList.drawer.pwTargetSsid = ""
-                                            NetworkService.connect(netEntry.modelData.ssid, pw)
+                                            netEntry.result = ""
+                                            netEntry.requestId = NetworkService.connect(netEntry.modelData.ssid, pw)
                                         }
                                     }
                                 }
