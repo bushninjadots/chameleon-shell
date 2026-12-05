@@ -14,8 +14,9 @@ ColumnLayout {
 
     CustomizerCard {
         title: "Colours"
-        description: "Generate colours from the current wallpaper. Scheme changes apply while Autogen Palette is on."
+        description: "Pick a colour set, or generate colours from the current wallpaper. Scheme changes apply while Autogen Palette is on."
         badge: WallpaperService.activeScheme.replace("scheme-", "").toUpperCase()
+        ColourSetPicker {}
         TacticalToggle { settingsRow: true;
             label: "Autogen palette"
             checked: ShellState.theme.source === "matugen"

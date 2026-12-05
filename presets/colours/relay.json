@@ -1,0 +1,15 @@
+{
+  "name": "Relay",
+  "description": "Burnt orange and pale teal on dark slate (from Overcast Relay)",
+  "tokens": {
+    "chassisBase": "#0C0F12",
+    "chassisSurface": "#12161A",
+    "chassisElevated": "#1B2127",
+    "strokeHairline": "#33E9E6DF",
+    "textPrimary": "#E9E6DF",
+    "textMuted": "#8A9096",
+    "accentSignal": "#FF6B1F",
+    "accentNominal": "#8FD3DA",
+    "accentWarning": "#FFB800"
+  }
+}

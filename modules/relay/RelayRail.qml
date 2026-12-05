@@ -5,10 +5,9 @@ import qs.services
 import "RelayGeom.js" as RG
 
 // RelayRail — the Overcast Relay console stood on its side (left / right edge; no sandbox original): the hairline wing
-// runs along the screen edge and steps in to the console floor around the middle, where the meter banks stack
-// (RelayRailBanks) around the waveform dip. Above the console: launcher emblem, the clock in two lines, date, state
-// badge and target; below it: the readouts as a column (MSG, POWER, SYS, NET, MEM), MUSIC and SYS.CFG. Columns read
-// top-down at the bar's own width, values elide; when the edge is short, the target and then the last readouts drop.
+// runs along the screen edge and steps in to the console floor around the middle, where the waveform dip holds the
+// play key (RelayRailPlay). Above the console: launcher emblem, the dot-matrix clock in two lines, date and state badge;
+// below it: MUSIC and CFG. The meter banks, target and readouts were removed in the pen trim.
 // Mirrors for the right edge through RG.vx. host = RelayBarContent.
 Item {
     id: root
@@ -21,9 +20,6 @@ Item {
     readonly property real topRoom: v.cL - v.sl - 12
     readonly property real botY: v.cR + v.sl + 8
     readonly property real botRoom: height - botY - 4
-    readonly property real pct: host.batteryPresent ? Math.round(host.battery * 100) : -1
-    readonly property string link: NetworkService.state === "ok" ? (NetworkService.ssid || "ONLINE")
-                                   : NetworkService.state === "limited" ? "LIMITED" : "OFFLINE"
     readonly property string fmt: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool twelve: /ap/i.test(fmt)
     readonly property string wingPath: RG.svg(RG.vwingPoints(v))
@@ -66,7 +62,7 @@ Item {
         }
     }
     RelayWave { host: root.host; rail: root.v; width: root.width; height: root.height }
-    RelayRailBanks { host: root.host; v: root.v; width: root.width; height: root.height }
+    RelayRailPlay { host: root.host; v: root.v; width: root.width; height: root.height }
 
     // ── above the console ──
     Column {
@@ -151,81 +147,16 @@ Item {
                 HazardBar { visible: root.host.critical; variant: "warning"; width: 30; height: 5; anchors.horizontalCenter: parent.horizontalCenter }
             }
         }
-        Column {                                       // target: focused window class, node index
-            visible: root.topRoom >= 240
-            width: parent.width
-            spacing: 3
-            RelayMicro { text: "TGT //" }
-            RelayReadout { text: root.host.node; family: Theme.fontDisplay; pixelSize: Theme.sizeMd; spacing: 1.4; maxWidth: parent.width }
-            RelayMicro { width: parent.width; text: "NODE " + root.host.pad2(root.host.activeWs) + "/" + root.host.pad2(root.host.wsCount) }
-        }
     }
 
     // ── below the console: readouts, most important first; the tail drops when the edge is short ──
     Column {
         id: bot
-        objectName: "relayRailReadouts"
+        objectName: "relayRailLinks"
         x: root.colX; y: root.botY
         width: root.colW
         opacity: root.host.bootIn(1000, 900)
-        readonly property int fits: Math.max(1, Math.floor((root.botRoom - 58) / 46))
 
-        RelayRd {
-            objectName: "rd-msg"
-            host: root.host; stacked: true; divider: false; width: parent.width
-            label: "MSG"; clickable: true
-            accessibleName: qsTr("%1 messages. Opens the notification center").arg(NotificationService.unreadCount)
-            onClicked: Ui.notificationsOpen = !Ui.notificationsOpen
-            RelayReadout { text: root.host.pad2(NotificationService.unreadCount); pixelSize: Theme.sizeLg; color: NotificationService.unreadCount > 0 ? root.host.onInk : Theme.text }
-        }
-        RelayRd {
-            objectName: "rd-pwr"
-            visible: bot.fits >= 2
-            host: root.host; stacked: true; width: parent.width
-            label: "POWER"; clickable: true
-            accessibleName: (root.pct < 0 ? qsTr("Power: mains") : qsTr("Battery %1 %").arg(root.pct)) + qsTr(". Opens the Control Hub")
-            onClicked: Ui.openHub("")
-            Row {
-                spacing: 2
-                Repeater {
-                    model: 6
-                    Rectangle {
-                        required property int index
-                        readonly property bool on: root.pct >= 0 && index < Math.ceil(root.pct / (100 / 6))
-                        width: Math.max(3, (root.colW - 10) / 6); height: 6
-                        color: on ? root.host.onInk : root.host.dimInk
-                    }
-                }
-            }
-            RelayReadout { text: root.pct < 0 ? "AC" : root.pct + "%"; pixelSize: Theme.sizeLg }
-        }
-        RelayRd {
-            objectName: "rd-sys"
-            visible: bot.fits >= 3
-            host: root.host; stacked: true; width: parent.width
-            label: "SYS"; clickable: true
-            accessibleName: qsTr("CPU %1 %. Opens the system panel").arg(Math.round(root.host.cpu * 100))
-            onClicked: Ui.openHub("system")
-            RelayReadout { text: Math.round(root.host.cpu * 100) + "%"; pixelSize: Theme.sizeLg }
-        }
-        RelayRd {
-            objectName: "rd-net"
-            visible: bot.fits >= 4
-            host: root.host; stacked: true; width: parent.width
-            label: "NET"; clickable: true
-            accessibleName: qsTr("Network %1. Opens the Wi-Fi panel").arg(root.link)
-            onClicked: Ui.openHub("wifi")
-            RelayReadout { text: root.link.toUpperCase(); pixelSize: Theme.sizeMd; maxWidth: root.colW; color: NetworkService.state === "ok" ? Theme.text : Theme.muted }
-        }
-        RelayRd {
-            objectName: "rd-mem"
-            visible: bot.fits >= 5
-            host: root.host; stacked: true; width: parent.width
-            label: "MEM"; clickable: true
-            accessibleName: qsTr("Memory %1 % used. Opens the system panel").arg(Math.round(SystemStats.mem * 100))
-            onClicked: Ui.openHub("system")
-            RelayReadout { text: Math.round(SystemStats.mem * 100) + "%"; pixelSize: Theme.sizeLg }
-        }
         Item { width: 1; height: 8 }
         Flow {
             width: parent.width

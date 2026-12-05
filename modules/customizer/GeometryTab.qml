@@ -32,6 +32,15 @@ ColumnLayout {
             CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Chamfer cut"; to: 8; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
         }
+        CustomizerChoice {
+            text: "RELAY GLASS"
+            hint: "The Overcast Relay finish: 70 % glass panels, 10 px cut corners, hairline borders"
+            onPicked: {
+                tab.ctx.setG("fill", "glass"); tab.ctx.setG("opacity", 0.7)
+                tab.ctx.setG("cornerRadius", 0); tab.ctx.setG("chamferSize", 10); tab.ctx.setG("chamferAngle", 45)
+                tab.ctx.setG("border", "hairline"); tab.ctx.setG("borderSize", 1)
+            }
+        }
         CustomizerCard {
             title: "Advanced"
             open: false

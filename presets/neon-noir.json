@@ -52,11 +52,6 @@
   },
   "theme": {
     "lockPalette": true,
-    "fonts": {
-      "ui": "Rajdhani",
-      "display": "Orbitron",
-      "mono": "Share Tech Mono"
-    },
     "tokens": {
       "chassisBase": "#07060B",
       "chassisSurface": "#0C0A14",

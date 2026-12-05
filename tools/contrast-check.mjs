@@ -49,6 +49,10 @@ try { add("state/theme.json", JSON.parse(readFileSync(root + "state/theme.json",
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {
     try { add("presets/" + f, (JSON.parse(readFileSync(root + "presets/" + f, "utf8")).theme || {}).tokens) } catch (e) {}
 }
+// the colour sets (STYLE › COLOUR › Colour set)
+for (const f of readdirSync(root + "presets/colours").filter(f => f.endsWith(".json"))) {
+    try { add("presets/colours/" + f, JSON.parse(readFileSync(root + "presets/colours/" + f, "utf8")).tokens) } catch (e) {}
+}
 const mat = homedir() + "/.cache/matugen/chameleon.json"
 if (existsSync(mat)) { try { add("matugen cache", JSON.parse(readFileSync(mat, "utf8"))) } catch (e) {} }
 

@@ -97,8 +97,8 @@ ShellRoot {
                 tokens.refresh()
                 tokens.apply()
                 if (tokens.statusError) return root.fail("theme JSON rejected: " + tokens.status)
-                ctx.previewPreset("overcast-relay", "OVERCAST RELAY")
-                if (ShellState.layout.barStyle !== "relay") return root.fail("overcast-relay preview")
+                ctx.previewPreset("neon-noir", "NEON NOIR")
+                if (ShellState.layout.barStyle !== "cyber") return root.fail("neon-noir preview")
                 console.log("CHECK_OK pen-editor risks=" + ctx.risks)
                 Qt.quit()
             }

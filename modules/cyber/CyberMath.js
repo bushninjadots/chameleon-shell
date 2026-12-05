@@ -27,42 +27,6 @@ function framePaths(W, T, sw) {
     }
 }
 
-// fit: drop low-priority modules (in `order`) until the right side fits in `half`.
-// widths: { key: px } for every module currently eligible; returns { dropped: { key: true }, used: px }
-function fit(half, widths, order, spacing) {
-    var keys = Object.keys(widths), dropped = {}, used = 0, n = 0
-    for (var i = 0; i < keys.length; i++) { used += widths[keys[i]]; n++ }
-    used += Math.max(0, n - 1) * spacing
-    for (var j = 0; j < order.length && used > half; j++) {
-        var k = order[j]
-        if (widths[k] === undefined || dropped[k]) continue
-        dropped[k] = true; used -= widths[k] + spacing
-    }
-    return { dropped: dropped, used: Math.max(0, used) }
-}
-
-// bytes/s → a short readout: "512B", "12.4K", "3.1M"
-function fmtRate(bps) {
-    var v = Math.max(0, Number(bps) || 0)
-    if (v < 1000) return Math.round(v) + "B"
-    if (v < 1e6) return (v / 1024).toFixed(v < 1e5 ? 1 : 0) + "K"
-    if (v < 1e9) return (v / 1048576).toFixed(1) + "M"
-    return (v / 1073741824).toFixed(1) + "G"
-}
-
-// polyline / area path over a 0..1 history, drawn into w × h (newest at the right)
-function graphPath(hist, w, h, area) {
-    var n = hist ? hist.length : 0
-    if (n < 2) return ""
-    var s = ""
-    for (var i = 0; i < n; i++) {
-        var x = (i / (n - 1)) * w, y = h - 2 - clamp(Number(hist[i]) || 0, 0, 1) * (h - 4)
-        s += (i ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1)
-    }
-    return area ? s + " L" + w + " " + h + " L0 " + h + " Z" : s
-}
-function pushHist(hist, v, max) { var out = (hist || []).slice(-(max - 1)); out.push(v); return out }
-
 // clock modes: 0 time (HH:MM, ss, YYYY.DOY), 1 uptime, 2 hex epoch
 function clockParts(mode, d, uptimeS) {
     if (mode === 1) {

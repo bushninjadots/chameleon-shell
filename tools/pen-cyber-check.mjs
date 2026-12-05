@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // pen-cyber-check — the Neon Noir HUD rail (modules/cyber): pure rules in CyberMath.js through vm, then an
-// offscreen smoke test that mounts CyberBarContent (wide + narrow) in a FloatingWindow, opens and closes the
-// telemetry deck, cycles the clock, and fails on any QML warning / TypeError / ReferenceError / "is not a type".
+// offscreen smoke test that mounts CyberBarContent (wide + narrow) in a FloatingWindow, checks the trimmed rail
+// (sigil, sectors, letter-flip title, glitch clock, CTRL; no readouts, no telemetry deck), cycles the clock, and fails on
+// any QML warning / TypeError / ReferenceError / "is not a type".
 // Geometry: PenBar.resolve(layout, "cyber") (edges top/bottom, min/default/max thickness) and the content at 32 / 40 / 64 px
-// on both edges (bottom: rail at the bottom, deck opening upward, mask anchored to the edge). Clicks: NET / CPU / VOL / PWR
-// open the Control Hub (Ui.controlHubOpen + Ui.controlHubView) on the right panel.
+// on both edges (bottom: rail at the bottom, mask anchored to the edge).
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -25,16 +25,12 @@ const p0 = CM.framePaths(1000, 40, 0), p1 = CM.framePaths(1000, 40, 200)
 ok(p0.socket === "" && p1.socket.startsWith("M406 53"), "framePaths socket")
 ok(p0.fill.startsWith("M0 0 H1000 V26 L986 40") && p0.fill.endsWith("Z"), "framePaths fill " + p0.fill)
 ok(Math.abs(p0.edgeLength - (1000 - 28 + 28 * Math.SQRT2)) < 0.01, "edge length")
-const f = CM.fit(300, { net: 120, cpu: 100, vol: 60, msg: 50, clock: 90, ctrl: 50 }, ["net", "pwr", "cpu", "msg"], 4)
-ok(f.dropped.net && f.dropped.cpu && !f.dropped.msg && !f.dropped.vol && f.used <= 300, "fit drops in order " + JSON.stringify(f))
-ok(Object.keys(CM.fit(2000, { net: 120, cpu: 100 }, ["net"], 4).dropped).length === 0, "fit keeps all when wide")
-ok(CM.fmtRate(512) === "512B" && CM.fmtRate(12700) === "12.4K" && CM.fmtRate(3.3e6) === "3.1M", "fmtRate")
+ok(CM.fit === undefined && CM.fmtRate === undefined && CM.graphPath === undefined && CM.pushHist === undefined, "readout / deck helpers removed")
 ok(CM.decodeFrame("AB CD", 0, () => 0).charAt(2) === " " && CM.decodeFrame("AB CD", 1e6, Math.random) === "AB CD", "decodeFrame")
 const d = new Date(2026, 0, 5, 9, 7, 3)
 ok(JSON.stringify(CM.clockParts(0, d, 0)) === JSON.stringify({ t: "09:07", s: "03", d: "2026.005" }), "clock time")
 ok(CM.clockParts(1, d, 3725).t === "01:02" && CM.clockParts(1, d, 3725).s === "05", "clock uptime")
 ok(/^[0-9A-F]+$/.test(CM.clockParts(2, d, 0).t), "clock hex")
-ok(CM.graphPath([0, 1], 10, 10, false) === "M0.0 8.0 L10.0 2.0", "graphPath " + CM.graphPath([0, 1], 10, 10, false))
 // PenBar contract for the cyber look
 const pbSrc = readFileSync(join(root, "modules/PenBar.js"), "utf8").replace(/^\.pragma library\s*/, "")
 const pb = { Math, Number, isFinite }
@@ -77,59 +73,36 @@ ShellRoot {
         Timer {
             interval: 600; running: true
             onTriggered: {
-                console.log("WIDTHS " + JSON.stringify(wide.debugWidths()))
-                if (wide.fitRes.dropped.net) { root.fail("wide rail dropped NET (half " + wide.half + ", used " + wide.fitRes.used + ", " + JSON.stringify(wide.fitRes.dropped) + ")"); return }
-                if (!narrow.fitRes.dropped.net) { root.fail("narrow rail kept NET (half " + narrow.half + ")"); return }
                 if (narrow.titleRoom >= wide.titleRoom) { root.fail("title room not reduced on narrow"); return }
-                if (!wide.log.events.some(e => e.msg === "HUD RAIL ONLINE")) { root.fail("boot not logged: " + JSON.stringify(wide.log.events)); return }
-                // thickness + edge geometry
+                for (const gone of ["deckOpen", "setDeck", "modFor", "fitRes", "log", "deckH"]) if (wide[gone] !== undefined) { root.fail("removed rail API still present: " + gone); return }
+                let names = []
+                const walk = it => { for (const c of it.children) { if (c.bootIndex !== undefined && c.label) names.push(c.label); walk(c) } }
+                walk(wide)
+                if (names.length !== 5 || !names.some(n => /^Launcher/.test(n)) || !names.some(n => /^Workspaces/.test(n)) || !names.some(n => /^Focused window/.test(n)) || !names.some(n => /^Clock/.test(n)) || !names.some(n => /settings/.test(n))) { root.fail("rail modules " + JSON.stringify(names)); return }
+                // thickness + edge geometry: the mask is the rail
                 for (const [b, t, bot] of [[thin, 32, false], [wide, 40, false], [fat, 64, true], [low, 40, true]]) {
-                    if (b.implicitHeight !== t + b.deckH + 24) { root.fail("implicitHeight at " + t + ": " + b.implicitHeight); return }
+                    if (b.implicitHeight !== t + 24) { root.fail("implicitHeight at " + t + ": " + b.implicitHeight); return }
                     const ry = bot ? b.height - t : 0
                     if (b.railY !== ry) { root.fail("railY at " + t + (bot ? " bottom" : " top") + ": " + b.railY); return }
-                    if (b.hitArea.height !== t || b.hitArea.y !== ry) { root.fail("closed mask at " + t + ": y " + b.hitArea.y + " h " + b.hitArea.height); return }
+                    if (b.hitArea.height !== t || b.hitArea.y !== ry) { root.fail("mask at " + t + ": y " + b.hitArea.y + " h " + b.hitArea.height); return }
                 }
-                // click routing: every telemetry readout opens its Control Hub panel
-                Ui.controlHubOpen = false
-                const routes = [["net", "wifi"], ["cpu", "system"], ["vol", "audio"], ["pwr", ""]]
-                for (const [k, view] of routes) {
-                    const m = wide.modFor(k)
-                    if (!m) { root.fail("no module " + k); return }
-                    if (k === "vol") m.openMixer(); else m.activated()
-                    if (!Ui.controlHubOpen || Ui.controlHubView !== view) { root.fail(k + " opened hub " + Ui.controlHubOpen + " / '" + Ui.controlHubView + "', want '" + view + "'"); return }
-                    if (k !== "vol" && !m.interactive) { root.fail(k + " is not keyboard reachable"); return }
-                    if (!/open/i.test(m.label || m.Accessible.name)) { root.fail(k + " accessible name does not say what opens: " + (m.label || m.Accessible.name)); return }
-                }
-                if (!wide.modFor("vol").activeFocusOnTab || !/mixer/.test(wide.modFor("vol").Accessible.name)) { root.fail("volume dial not reachable / unnamed"); return }
-                Ui.openHub("")                                   // same view again closes
-                if (Ui.controlHubOpen) { root.fail("openHub same view did not close"); return }
-                wide.setDeck(true)
-                low.setDeck(true)
                 step2.start()
             }
         }
         Timer {
-            id: step2; interval: 1500
+            id: step2; interval: 900
             onTriggered: {
-                if (wide.deckT < 0.99) { root.fail("deck did not open: " + wide.deckT); return }
-                if (wide.hitArea.height < wide.thick + 150) { root.fail("mask did not grow with the deck"); return }
-                if (low.deckT < 0.99 || low.hitArea.y + low.hitArea.height !== low.height || low.hitArea.y > low.railY - 150) { root.fail("bottom deck did not open upward: y " + low.hitArea.y + " h " + low.hitArea.height); return }
-                low.setDeck(false)
+                let clockMod = null
+                const walk = it => { for (const c of it.children) { if (c.bootIndex !== undefined && /^Clock/.test(c.label || "")) clockMod = c; walk(c) } }
+                walk(wide)
+                const before = clockMod.label
+                clockMod.activated()
+                if (clockMod.label === before) { root.fail("clock did not change mode: " + before); return }
                 if ("${process.env.PEN_CYBER_SHOT || ""}") stage.grabToImage(r => r.saveToFile("${process.env.PEN_CYBER_SHOT || ""}"))
-                wide.setDeck(false)
-                step3.start()
+                done.start()
             }
         }
-        Timer {
-            id: step3; interval: 1500
-            onTriggered: {
-                if (wide.deckT > 0.01) { root.fail("deck did not close: " + wide.deckT); return }
-                if (wide.hitArea.height !== wide.thick) { root.fail("mask did not shrink"); return }
-                if (low.hitArea.height !== low.thick || low.hitArea.y !== low.railY) { root.fail("bottom mask did not shrink"); return }
-                console.log("CHECK_OK pen-cyber")
-                Qt.quit()
-            }
-        }
+        Timer { id: done; interval: 400; onTriggered: { console.log("CHECK_OK pen-cyber"); Qt.quit() } }
     }
 }
 `)

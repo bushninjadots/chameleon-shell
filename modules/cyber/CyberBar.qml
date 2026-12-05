@@ -6,8 +6,8 @@ import "../PenBar.js" as PenBar
 
 // CyberBar — Neon Noir HUD rail window (layout.barStyle === "cyber"): a PanelWindow on the top or bottom edge
 // (PenBar.resolve(layout, "cyber"): thickness, inset, centred length) that reserves thickness + inset and hosts
-// CyberBarContent. The surface is tall enough for the telemetry deck (it opens away from the edge); the input mask
-// follows the rail + the open part of the deck, so the rest stays click-through.
+// CyberBarContent. The surface also holds the socket glow below the rail; the input mask is the rail itself, so the
+// rest stays click-through.
 PanelWindow {
     id: win
     required property var modelData
@@ -21,7 +21,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.namespace: "chameleon-cyber-bar"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: content.deckOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: content.hitArea }
 
     CyberBarContent {

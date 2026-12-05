@@ -4,7 +4,8 @@ import qs.services
 import qs.components
 
 // RelayWingLeft — left wing (sandbox .rl-wing-l): launcher emblem, the dot-matrix clock (components/DotMatrixText) with
-// its unit block and local date (click: the Control Hub home with the calendar), the target readout (focused window class, workspace index, window count) and a dot grid.
+// its unit block and local date (click: the Control Hub home with the calendar) and a dot grid. The target readout
+// was removed in the pen trim.
 Item {
     id: root
 
@@ -106,28 +107,6 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: Ui.openHub("")
-        }
-    }
-
-    // ── target ──
-    Column {
-        id: tgt
-        x: clock.x + clock.width + 22
-        width: Math.max(0, dots.x - 22 - x)
-        spacing: 3
-        topPadding: 2
-        RelayMicro { text: "TGT //" }
-        RelayReadout {
-            text: root.host.node
-            family: Theme.fontDisplay
-            pixelSize: Theme.sizeXl
-            spacing: 2.2
-            maxWidth: tgt.width
-        }
-        RelayMicro {
-            width: Math.min(implicitWidth, tgt.width)
-            text: "NODE " + root.host.pad2(root.host.activeWs) + " / " + root.host.pad2(root.host.wsCount)
-                  + " · " + root.host.windowsOn(root.host.activeWs) + " PROC"
         }
     }
 

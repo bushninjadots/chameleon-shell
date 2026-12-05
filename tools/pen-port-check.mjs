@@ -2,9 +2,9 @@
 // pen-port-check — offscreen smoke test for the pieces ported from the pen.dev shell sandbox: the 3 themed presets apply,
 // LauncherModule / BatteryModule / EqBars / PlayerModule (pillStyle "eq") / PlayerBody + ShardPlayerCard mount clean.
 // Relay console (modules/relay): PenBar.resolve(layout, "relay") + RelayGeom rules through vm, then RelayBarContent
-// offscreen on every edge (top 72 / 94 / 130, bottom, left, right) — strip + mask geometry, no holo cards left, the
-// dot-matrix clock, and the click routing: clock / POWER / SYS / NET / MEM / MUSIC open the Control Hub on the right
-// panel and MSG the notification center (every readout that once had a hover card now opens a panel instead).
+// offscreen on every edge (top 72 / 94 / 130, bottom, left, right) — strip + mask geometry, the trimmed console (no
+// readouts, meter banks, tags or holo cards), the dot-matrix clock, and the click routing: clock → Hub home, MUSIC →
+// music panel, the menu → settings.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import vm from "node:vm"
 import { spawnSync } from "node:child_process"
@@ -57,7 +57,7 @@ ShellRoot {
         Timer {
             interval: 400; running: true
             onTriggered: {
-                for (const p of ["faultline", "neon-noir", "overcast-relay"]) {
+                for (const p of ["faultline", "neon-noir"]) {
                     const r = ShellState.applyPreset(p)
                     if (r !== "OK") { root.fail("preset " + p + ": " + r); return }
                 }
@@ -161,15 +161,15 @@ ShellRoot {
                     const walk = it => { for (const c of it.children) { if (c.toString().indexOf("DotMatrixText") === 0) dm++; walk(c) } }
                     walk(ck)
                     if (dm < 1) { root.fail(b.edge + " " + t + ": clock is not a dot-matrix readout"); return }
-                    for (const k of ["rd-pwr", "rd-sys", "rd-net", "rd-mem", "relay-music"]) {
-                        const p = b.part(k)
-                        if (!p) { root.fail(b.edge + " " + t + ": no " + k); return }
-                        if (!p.activeFocusOnTab || !/open/i.test(p.Accessible.name)) { root.fail(k + " not keyboard reachable / name '" + p.Accessible.name + "'"); return }
-                    }
+                    for (const k of ["rd-pwr", "rd-sys", "rd-net", "rd-mem", "rd-msg"]) if (b.part(k)) { root.fail(b.edge + " " + t + ": removed readout " + k + " still there"); return }
+                    const mu = b.part("relay-music")
+                    if (!mu || !mu.activeFocusOnTab || !/open/i.test(mu.Accessible.name)) { root.fail(b.edge + " " + t + ": MUSIC missing / unreachable"); return }
+                    if (!b.vertical && !b.part("relay-menu")) { root.fail(b.edge + " " + t + ": settings menu missing"); return }
+                    if (b.vertical && !b.part("relay-play")) { root.fail(b.edge + " " + t + ": rail play key missing"); return }
                 }
                 // click routing (both console forms)
                 for (const b of [top94, left]) {
-                    for (const [k, view] of [["rd-pwr", ""], ["rd-sys", "system"], ["rd-net", "wifi"], ["rd-mem", "system"], ["relay-music", "music"]]) {
+                    for (const [k, view] of [["relay-music", "music"]]) {
                         Ui.controlHubOpen = false
                         b.part(k).clicked()
                         if (!Ui.controlHubOpen || Ui.controlHubView !== view) { root.fail(b.edge + " " + k + " -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "', want '" + view + "'"); return }
@@ -181,12 +181,12 @@ ShellRoot {
                     b.part("relay-clock").Accessible.pressAction()
                     if (!Ui.controlHubOpen || Ui.controlHubView !== "") { root.fail(b.edge + " clock -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "'"); return }
                     Ui.controlHubOpen = false
-                    Ui.notificationsOpen = false
-                    b.part("rd-msg").clicked()
-                    if (!Ui.notificationsOpen) { root.fail(b.edge + " MSG did not open the notification center"); return }
-                    Ui.notificationsOpen = false
                 }
                 Ui.controlHubOpen = false
+                Ui.settingsOpen = false
+                top94.part("relay-menu").Accessible.pressAction()
+                if (!Ui.settingsOpen) { root.fail("relay menu did not open settings"); return }
+                Ui.settingsOpen = false
                 if ("${process.env.PEN_RELAY_SHOT || ""}") stage.grabToImage(r => r.saveToFile("${process.env.PEN_RELAY_SHOT || ""}"))
                 done.start()
             }

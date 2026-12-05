@@ -1,21 +1,20 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Services.UPower
 import qs.services
 import "RelayGeom.js" as RG
 
 // RelayBarContent — the Overcast Relay console bar (pen.dev sandbox relaybar.js), as a plain Item so RelayBar's
-// PanelWindow hosts it and tools/relay-check.mjs can mount it offscreen. Silhouette: two hairline wings step down
-// into a centre console; two segmented meter banks (workspaces left, CPU load right) meet at a V-dip carrying a live
-// waveform. Keybind tags sit under the banks. Bar states recolour line, meters and tags:
-//   idle · playing (wave alive) · charging (hatch + charge run) · focus lock (DND: signal, badge) · critical (battery
-//   < 15 % on battery: warning ink, [!] badge with stripes, pulsing line).
+// PanelWindow hosts it and tools/pen-port-check.mjs can mount it offscreen. Silhouette: two hairline wings step down
+// into a centre console with a V-dip carrying a live waveform; the left wing holds the dot-matrix clock, the right the
+// settings menu, the dip the now-playing line. Bar states recolour the line and badge:
+//   idle · playing (wave alive) · charging (runner) · focus lock (DND: signal, badge) · critical (battery < 15 % on
+//   battery: warning ink, [!] badge with stripes, pulsing line). The meter banks, keybind tags, target and readouts
+//   were removed in the pen trim.
 // This file owns geometry, data and service holds; the parts read it as `host`.
 // edge (PenBar.resolve(layout, "relay")): top · bottom (the same console mirrored) · left / right (RelayRail: the
 // console transposed into a vertical column). barH = thickness. The clock is a dot-matrix readout.
-// Every readout opens a panel (the holo cards were removed in the pen trim): clock / POWER → Hub home (calendar),
-// SYS / MEM → system, NET → wifi, MUSIC (and right-click on the track) → music, MSG → the notification center.
+// The clock opens the Hub home (calendar); MUSIC and a right-click on the track open the music panel.
 Item {
     id: root
 
@@ -37,29 +36,9 @@ Item {
     function pad2(n) { return RG.pad2(n) }
 
     // ── data ──
-    readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
-    readonly property int activeWs: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id
-                                  : Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-    readonly property int wsCount: {
-        let n = 6
-        for (const w of Hyprland.workspaces.values) if (w.id > n && w.id <= 10) n = w.id
-        return n
-    }
-    readonly property var wsWindows: {
-        const m = ({})
-        for (const c of (Hypr.clients || [])) { const id = c && c.workspace ? c.workspace.id : 0; m[id] = (m[id] || 0) + 1 }
-        return m
-    }
-    function windowsOn(id) { return wsWindows[id] || 0 }
-    readonly property string node: {
-        const w = Hypr.activeWindow
-        const n = w ? (w["class"] || w.initialClass || w.title || "") : ""
-        return n ? String(n).toUpperCase() : "STANDBY"
-    }
     readonly property bool batteryPresent: BatteryWatch.present
     readonly property real battery: BatteryWatch.pct
     readonly property bool charging: batteryPresent && BatteryWatch.device.state === UPowerDeviceState.Charging
-    readonly property real cpu: SystemStats.cpu
     readonly property string barState: RG.barState({ batteryPresent: batteryPresent, battery: battery, charging: charging,
                                                      dnd: NotificationService.dnd, playing: MprisService.playing })
     readonly property bool critical: barState === "critical"
@@ -79,8 +58,6 @@ Item {
     }
 
     // ── service holds: only while the bar is on screen ──
-    RelayHold { target: SystemStats; when: root.live }
-    RelayHold { target: Hypr; key: "windowUsers"; when: root.live }
     RelayHold { target: MprisService; when: root.live }
     RelayHold { target: AudioService; key: "spectrumUsers"; when: root.motion && MprisService.playing }
 
@@ -131,7 +108,6 @@ Item {
         sourceComponent: Item {
             RelayWingLine { host: root; width: root.width; height: root.barH }
             RelayWave { host: root; width: root.width; height: root.barH }
-            RelayBanks { host: root; width: root.width; height: root.barH }
             RelayCentre { host: root; width: root.width; height: root.barH }
             RelayWingLeft {
                 host: root
@@ -155,7 +131,7 @@ Item {
         width: root.barH; height: root.height
         sourceComponent: RelayRail { host: root; width: root.barH; height: root.height }
     }
-    // tools/pen-port-check.mjs: find a part by objectName (rd-pwr, rd-sys, rd-net, rd-mem, rd-msg, relay-music)
+    // tools/pen-port-check.mjs: find a part by objectName (relay-clock, relay-music, relay-menu, relay-play)
     function part(name, item) {
         item = item || root
         for (const c of item.children) { if (c.objectName === name) return c; const f = part(name, c); if (f) return f }
