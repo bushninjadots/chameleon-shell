@@ -3,15 +3,16 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "wallpaper/StudioJob.js" as SJ
 
 // WallpaperStudioService — orchestrates folder triage, drag-and-drop staging, 4x upscaling, panels, gallery-dl, and indexing.
+
 Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     readonly property string wallDir: home + "/Pictures/Wallpapers"
     readonly property string incomingDir: home + "/Pictures/incoming"
-
     property string folder: home + "/Pictures"
     property string filterMode: "all"        // all | dropped | pass | upscalable | portrait | small
     property string selectedPath: ""
@@ -31,17 +32,12 @@ Singleton {
     property bool outToWallpapers: true
     property string minOverride: ""          // "" = auto monitor, else "1920x1080" | "2560x1440" | "3840x2160"
     property string galleryUrl: ""
-
-    property var files: []
-    property int passedCount: 0
+    property var files: []; property int passedCount: 0
     property bool scanning: false
     property bool busy: false
-    property string busyAction: ""
-    property real progress: 0
-    property string statusLine: "Ready — choose a folder, browse files, or drag & drop images here."
-    property bool statusError: false
-    property string lastOutput: ""
-    property int outputRev: 0
+    property string busyAction: ""; property real progress: 0
+    property string statusLine: "Ready — choose a folder, browse files, or drag & drop images here."; property bool statusError: false
+    property string lastOutput: ""; property int outputRev: 0
 
     readonly property int minW: {
         if (minOverride) return parseInt(minOverride.split("x")[0], 10) || 1920
@@ -63,6 +59,7 @@ Singleton {
     function previewPath() {
         return (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/chameleon/panel-preview.jpg"
     }
+
     function schedulePanelPreview() {
         if (panelQueue.length < 2) {
             previewTimer.stop()
@@ -72,6 +69,7 @@ Singleton {
         }
         previewTimer.restart()
     }
+
     function renderPanelPreview() {
         if (panelQueue.length < 2) return
         if (previewProc.running) { previewProc.pending = true; return }
@@ -107,25 +105,14 @@ Singleton {
         return combinedFiles.filter(f => f.status === filterMode)
     }
 
-    function decodeUrlPath(u) {
-        let s = String(u || "").trim()
-        if (/^file:\/\//i.test(s)) {
-            const local = s.match(/^file:\/\/(?:localhost)?(\/.*)$/i)
-            if (!local) return ""
-            try { s = decodeURIComponent(local[1]) } catch (_) { return "" }
-        } else if (/^[a-z][a-z0-9+.-]*:/i.test(s)) {
-            return ""
-        }
-        return s.replace(/^~(?=\/|$)/, home)
-    }
     function openWith(folderPath, pickedPath) {
         if (folderPath && folderPath.length > 0) folder = folderPath
         if (pickedPath && pickedPath.length > 0) selectedPath = pickedPath
-        if (Ui.wallStudioOpen) scan()
-        else Ui.wallStudioOpen = true
+        if (Ui.wallStudioOpen) scan(); else Ui.wallStudioOpen = true
     }
+
     function setFolder(path) {
-        const p = decodeUrlPath(path)
+        const p = SJ.decodeUrlPath(path, home)
         if (!p || p === folder) { scan(); return }
         folder = p; selectedPath = ""; panelQueue = []
         scan()
@@ -142,7 +129,7 @@ Singleton {
     function acceptsDrop(event) { return event.hasUrls || event.hasText }
     function handleDrop(event) {
         const urls = event.hasUrls ? Array.from(event.urls, u => String(u)) : []
-        const paths = urls.map(decodeUrlPath).filter(Boolean)
+        const paths = urls.map(u => SJ.decodeUrlPath(u, home)).filter(Boolean)
         if (paths.length) { inspectDropped(paths); return }
         const text = event.hasText ? String(event.text || "").trim() : ""
         const web = urls.find(u => /^https?:\/\/\S+$/i.test(u)) || (/^https?:\/\/\S+$/i.test(text) ? text : "")
@@ -152,10 +139,11 @@ Singleton {
             statusError = false
             return
         }
-        const lines = text.split(/\r?\n/).map(decodeUrlPath).filter(p => p.startsWith("/"))
+        const lines = text.split(/\r?\n/).map(p => SJ.decodeUrlPath(p, home)).filter(p => p.startsWith("/"))
         if (lines.length) inspectDropped(lines)
         else { statusLine = "Drop a local image, a folder, or a web link."; statusError = true }
     }
+
     function inspectDropped(paths) {
         if (dropScanProc.running) {
             dropScanProc.pending = (dropScanProc.pending || []).concat(paths)
@@ -165,7 +153,6 @@ Singleton {
         dropScanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--paths", String(minW), String(minH)].concat(paths)
         dropScanProc.running = true
     }
-
     function queueIndex(path) { return panelQueue.indexOf(path) }
     function toggleQueue(path) {
         if (!path) return
@@ -175,7 +162,6 @@ Singleton {
         panelQueue = next
     }
     function clearQueue() { panelQueue = [] }
-
     function targetOutDir() { return outToWallpapers ? wallDir : (folder + "/passed") }
     function runCheck(dryRun, withUpscale) {
         if (busy) return
@@ -235,6 +221,16 @@ Singleton {
             toolDir + "/wall-index.sh", toolDir + "/wall-thumbs.sh", wallDir]
         jobProc.running = true
     }
+    function _finishJob(code, failedToStart) {
+        const result = SJ.finish(root.busyAction, jobProc._pendingOutput, jobProc.command, code, failedToStart)
+        if (!result) return
+        jobProc._pendingOutput = ""
+        root.busy = false; root.busyAction = ""; root.progress = result.progress; root.statusError = result.statusError
+        if (result.failedToStart) { root.lastOutput = ""; root.statusLine = result.statusLine; return }
+        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true) }
+        else if (result.rescan) WallpaperService.scan(true)
+        root.scan()
+    }
     function applyMatugen(srcPath) {
         if (!srcPath) return
         WallpaperService.apply(srcPath)
@@ -242,7 +238,6 @@ Singleton {
     }
     function pickFolder() { if (!pickProc.running) { pickProc._mode = "dir"; pickProc.command = [toolDir + "/pick-image.sh", "dir", folder]; pickProc.running = true } }
     function pickFiles() { if (!pickProc.running) { pickProc._mode = "files"; pickProc.command = [toolDir + "/pick-image.sh", "multi", folder]; pickProc.running = true } }
-
     Process {
         id: scanProc
         property bool pending: false
@@ -323,14 +318,20 @@ Singleton {
     Process {
         id: jobProc
         property string _pendingOutput: ""
+        onRunningChanged: if (!running && root.busyAction !== "") jobSettleTimer.restart()
         stdout: SplitParser { onRead: line => { const t = String(line || "").trim(); if (t) root.statusLine = t } }
         stderr: SplitParser { onRead: line => { const m = String(line || "").match(/([0-9]+(?:\.[0-9]+)?)%/); if (m) root.progress = Math.max(0, Math.min(1, parseFloat(m[1]) / 100)) } }
         onExited: code => {
-            const act = root.busyAction, pending = jobProc._pendingOutput
-            jobProc._pendingOutput = ""; root.busy = false; root.busyAction = ""; root.progress = code === 0 ? 1 : 0; root.statusError = code !== 0
-            if (code === 0 && pending) { root.lastOutput = pending; root.outputRev++; WallpaperService.scan(true) }
-            else if (code === 0 && (act === "import" || act === "check" || act === "index")) WallpaperService.scan(true)
-            root.scan()
+            jobSettleTimer.stop()
+            root._finishJob(code, false)
+        }
+    }
+    Timer {
+        id: jobSettleTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (!jobProc.running && root.busyAction !== "") root._finishJob(-1, true)
         }
     }
     Process {

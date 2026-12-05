@@ -1,0 +1,28 @@
+.pragma library
+
+function decodeUrlPath(value, home) {
+    let path = String(value || "").trim()
+    if (/^file:\/\//i.test(path)) {
+        const local = path.match(/^file:\/\/(?:localhost)?(\/.*)$/i)
+        if (!local) return ""
+        try { path = decodeURIComponent(local[1]) } catch (_) { return "" }
+    } else if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return ""
+    return path.replace(/^~(?=\/|$)/, home)
+}
+
+// Normalize Wallpaper Studio job completion and FailedToStart fallback state.
+function finish(action, pendingOutput, command, exitCode, failedToStart) {
+    if (!action) return null
+    const success = !failedToStart && exitCode === 0
+    const argv = Array.isArray(command) ? command : []
+    const executable = argv.length ? String(argv[0]).split("/").pop() : "external command"
+    return {
+        action: action,
+        failedToStart: failedToStart,
+        progress: success ? 1 : 0,
+        statusError: failedToStart || exitCode !== 0,
+        statusLine: failedToStart ? "Tool not found or failed to start: " + executable : "",
+        output: success ? String(pendingOutput || "") : "",
+        rescan: success && (action === "import" || action === "check" || action === "index")
+    }
+}
