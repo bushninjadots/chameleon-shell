@@ -3,7 +3,7 @@
   "geometry": {
     "global": {
       "fill": "solid",
-      "border": "hairline",
+      "border": "none",
       "cornerRadius": 0,
       "chamferSize": 0,
       "chamferAngle": 45,
@@ -16,7 +16,7 @@
       "mode": "off"
     },
     "frame": {
-      "activeFrameMode": "hairline",
+      "activeFrameMode": "none",
       "unfocusedFrameMode": "none",
       "showFrameTab": false
     }

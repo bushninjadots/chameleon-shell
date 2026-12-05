@@ -24,7 +24,7 @@ const intent = {
     "whisper-minimal": ["hairline", "none"], "cyber-cockpit": ["hairline", "hairline"], "monochrome-wireframe": ["hairline", "hairline"],
     "hud-max": ["hairline", "hairline"], "tactical-cockpit": ["double-bevel", "hairline"],
     // ported from the pen.dev sandbox (their own presets/*.json frame block)
-    "neon-noir": ["glow", "none"], "overcast-relay": ["hairline", "none"], "faultline": ["hairline", "none"]
+    "neon-noir": ["glow", "none"], "overcast-relay": ["hairline", "none"], "faultline": ["none", "none"]
 }
 const quiet = new Set(["classic-island", "brutalist", "glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"])
 for (const f of readdirSync(root + "presets").filter(f => f.endsWith(".json"))) {

@@ -67,6 +67,7 @@ Scope {
         active: (ShellState.layout.reactor || {}).enabled === true
         Variants { model: Quickshell.screens; CornerReactor {} }
     }
+    FaultlineBorders {}         // the Faultline look is borderless shell-wide; borders come back when it is off
     WorkspaceOverview {}        // Super+W / `workspaces` (the index switcher was removed with the pen trim)
     ControlHub {}               // full-screen Control Hub, shown only while Ui.controlHubOpen (modules/hub)
 }
