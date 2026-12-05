@@ -156,12 +156,22 @@ PanelWindow {
                     EditorRow {
                         visible: insp.sel?.key === "workspaces"
                         title: "WORKSPACE STYLE"
-                        value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : insp.ov.workspaceStyle === "pills" ? "Pills" : "Squares"
+                        value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : insp.ov.workspaceStyle === "pills" ? "Pills" : insp.ov.workspaceStyle === "sectors" ? "Sectors" : "Squares"
                         parentText: "Default / Squares"; overridden: insp.isOv("workspaceStyle")
                         resetFn: () => ShellState.resetModule(insp.mk, "workspaceStyle")
                         options: [{ t: "Squares", apply: () => ShellState.resetModule(insp.mk, "workspaceStyle") },
                                   { t: "Pills", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "pills") },
-                                  { t: "Chevrons", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "chevrons") }]
+                                  { t: "Chevrons", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "chevrons") },
+                                  { t: "Sectors", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "sectors") }]
+                    }
+                    EditorRow {
+                        visible: insp.sel?.key === "clock"
+                        title: "CLOCK STYLE"
+                        value: insp.ov.clockStyle === "glitch" ? "Glitch" : "Plain"
+                        parentText: "Default / Plain"; overridden: insp.isOv("clockStyle")
+                        resetFn: () => ShellState.resetModule(insp.mk, "clockStyle")
+                        options: [{ t: "Plain", apply: () => ShellState.resetModule(insp.mk, "clockStyle") },
+                                  { t: "Glitch", apply: () => ShellState.setModule(insp.mk, "clockStyle", "glitch") }]
                     }
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     EditorRow {

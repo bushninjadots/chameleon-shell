@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
-import qs.modules.cyber
 import qs.modules.relay
 import qs.modules.reactor
 import qs.modules.wallpaper
@@ -32,6 +31,9 @@ Scope {
     readonly property var removedStyles: ["daybreak"]
     function dropRemovedLooks() {
         const L = ShellState.layout || {}
+        // the Neon Noir rail became classic-bar modules (title, glitch clock, sector tabs): its look carries them over
+        if (L.barStyle === "cyber") { ShellState.applyPreset("neon-noir"); return }
+        if (L.skin === "cyber") ShellState.set("layout", "skin", "none")
         if (root.removedStyles.indexOf(L.barStyle) >= 0) {
             ShellState.set("layout", "barStyle", "classic")
             ShellState.set("layout", "bars.top.enabled", true)
@@ -44,10 +46,6 @@ Scope {
     LazyLoader {
         active: (ShellState.layout.wallProcedural || "") !== ""
         Variants { model: Quickshell.screens; ProceduralWallpaper {} }
-    }
-    LazyLoader {
-        active: ShellState.layout.barStyle === "cyber"
-        Variants { model: Quickshell.screens; CyberBar {} }
     }
     LazyLoader {
         active: ShellState.layout.barStyle === "relay"

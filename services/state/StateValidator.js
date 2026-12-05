@@ -22,9 +22,9 @@ var enums = {
     shape: ["islands", "frameless", "pill", "notch", "full"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
-    workspaceStyle: ["pills", "chevrons"],
+    workspaceStyle: ["pills", "chevrons", "sectors"],
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
-    barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],
+    barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak: retired, read only to migrate (PenSurfaces)
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],
     switcherStyle: ["overview", "index"],
     edge: ["top", "bottom", "left", "right"],   // layout.bars.<id>.edge, layout.penBar.edge

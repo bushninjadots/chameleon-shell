@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // pen-mounts-check — the pen.dev inspector (modules/customizer/pen) only works if every surface it switches on is
-// hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle cyber/relay/faultline,
+// hosted. Static part: shell.qml holds one LazyLoader per key (wallProcedural, barStyle relay/faultline,
 // reactor.enabled), each hosted window takes Variants' modelData, and the reactor IPC exists. Smoke part: mounts
 // DotMatrixText (the Relay dot-matrix clock) offscreen and fails on any QML warning / TypeError / ReferenceError / "is not a type".
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
@@ -18,7 +18,6 @@ const shellQml = readFileSync(join(root, "shell.qml"), "utf8")
 ok(/\bPenSurfaces \{/.test(readFileSync(join(root, "shell.qml"), "utf8")), "shell.qml does not host PenSurfaces")
 const hosts = [
     ["ProceduralWallpaper", /ShellState\.layout\.wallProcedural/, "modules/wallpaper/ProceduralWallpaper.qml"],
-    ["CyberBar", /barStyle === "cyber"/, "modules/cyber/CyberBar.qml"],
     ["RelayBar", /barStyle === "relay"/, "modules/relay/RelayBar.qml"],
     ["CornerReactor", /reactor \|\| \{\}\)\.enabled === true/, "modules/reactor/CornerReactor.qml"],
     ["DaybreakBar", /active: ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],

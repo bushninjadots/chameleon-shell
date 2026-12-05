@@ -35,7 +35,7 @@ CustomizerCard {
     CustomizerLabel { text: "BAR STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         settingFile: "layout"; settingPath: "barStyle"
-        options: [ { v: "classic", t: "CLASSIC" }, { v: "cyber", t: "CYBER RAIL" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
+        options: [ { v: "classic", t: "CLASSIC" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
         current: card.barStyle
         onChose: v => card.setStyle(v)
     }

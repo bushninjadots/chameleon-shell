@@ -22,7 +22,7 @@ CustomizerCard {
     CustomizerLabel { visible: Ui.settingsAdvanced; text: "SKIN OVERRIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         visible: Ui.settingsAdvanced
-        options: [ { v: "none", t: "NONE" }, { v: "cyber", t: "CYBER" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
+        options: [ { v: "none", t: "NONE" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
         current: card.lay.skin || "none"
         onChose: v => card.put("Skin " + String(v).toUpperCase(), "skin", v)
     }
@@ -46,8 +46,8 @@ CustomizerCard {
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5
         label: "Dial size"
-        from: 160; to: 340; step: 2
-        value: Number(card.reactor.size) || 230
+        from: 100; to: 300; step: 2
+        value: Number(card.reactor.size) || 150
         onMoved: v => card.put("Reactor size", "reactor.size", Math.round(v))
     }
 }

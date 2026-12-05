@@ -5,7 +5,7 @@ import qs.services
 import qs.components
 import qs.modules.island
 
-// Tabular clock inside BarWell. Click opens the Time popup (modules/island/TimePopup: calendar + notes, stopwatch,
+// Tabular clock inside BarWell (clockStyle "glitch": the multi-mode GlitchClock; right click cycles time / uptime / hex). Click opens the Time popup (modules/island/TimePopup: calendar + notes, stopwatch,
 // timers); while a timer or the stopwatch runs the pill shows it beside the time. Chevron becomes a signal bar while open.
 Module {
     id: root
@@ -15,6 +15,7 @@ Module {
     readonly property string format: ShellState.layout.clockFormat || "hh:mm AP"
     readonly property bool open: popupHost.open
     readonly property var activity: activitySrc.current          // IslandActivity: recording, charger, Song ID, timers
+    readonly property bool glitch: (ShellState.resolve(barId, moduleKey, "clockStyle") || "") === "glitch"
     readonly property string timeText: Qt.formatDateTime(ChronoService.zoned(clock.date), format)
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
@@ -42,7 +43,17 @@ Module {
             visible: !root.vertical
             spacing: 7
             Item { visible: root.balanced; width: chevWrap.width; height: 1 }
+            GlitchClock {
+                id: glitchRef
+                visible: root.glitch
+                anchors.verticalCenter: parent.verticalCenter
+                live: root.glitch && root.visible
+                motion: !Theme.reducedMotion
+                pixelSize: Theme.sizeLg
+                compact: root.density !== "full"
+            }
             RollingLabel {
+                visible: !root.glitch
                 text: root.timeText
                 strong: true
                 pixelSize: Theme.sizeLg
@@ -101,5 +112,9 @@ Module {
             }
         }
     }
-    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleDrawer() }
+    MouseArea {
+        id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: m => { if (m.button === Qt.RightButton && root.glitch) glitchRef.cycle(); else root.toggleDrawer() }
+    }
 }

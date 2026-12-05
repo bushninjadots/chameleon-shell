@@ -1,11 +1,11 @@
 import QtQuick
 import Quickshell.Io
 import qs.services
-import "CyberMath.js" as CM
+import "Flip.js" as CM
 
-// CyberClock — multi-mode CRT clock (sandbox .cb-clock): time / system uptime / hex epoch. A mode change decodes the
-// digits in and glitches the slot; chromatic fringes in both accents sit 1 px either side of the digits.
-// Display size: Theme.sizeXl * 1.33 (= the sandbox's 24 px; the scale tops out at sizeXl).
+// GlitchClock — the multi-mode glitch clock (from the Neon Noir rail): time / system uptime / hex epoch. cycle() moves
+// to the next mode and letter-flips the digits in; chromatic fringes in both accents sit 1 px either side.
+// pixelSize sets the main digits (default Theme.sizeXl * 1.33); compact drops the date column.
 Row {
     id: clk
     property bool live: true                   // ticks while shown (data)
@@ -13,12 +13,14 @@ Row {
     property int mode: 0
     property var now: new Date()
     property real uptime: 0
+    property real pixelSize: Math.round(Theme.sizeXl * 1.33)
+    property bool compact: false
     readonly property var parts: CM.clockParts(mode, now, uptime)
     readonly property string modeName: ["time", "uptime", "hex epoch"][mode]
     spacing: 4
 
     function cycle() { clk.mode = (clk.mode + 1) % 3; clk.tick(); dec.play() }
-    function tick() { clk.now = new Date(); uptimeFile.reload() }   // the deck shows uptime too
+    function tick() { clk.now = new Date(); if (clk.mode === 1) uptimeFile.reload() }
 
     Timer { interval: 1000; repeat: true; running: clk.live; triggeredOnStart: true; onTriggered: clk.tick() }
     FileView {
@@ -26,7 +28,7 @@ Row {
         path: "/proc/uptime"; blockLoading: true; printErrors: false
         onLoaded: clk.uptime = parseFloat(text().split(" ")[0]) || 0
     }
-    CyberDecoder { id: dec; target: clk.parts.t; motion: clk.motion; autoPlay: clk.mode !== 2 }
+    FlipDecoder { id: dec; target: clk.parts.t; motion: clk.motion; autoPlay: clk.mode !== 2 }
 
     Item {
         width: main.implicitWidth; height: main.implicitHeight
@@ -37,7 +39,7 @@ Row {
             id: main
             text: dec.shown
             font.family: Theme.fontMono
-            font.pixelSize: Math.round(Theme.sizeXl * 1.33)
+            font.pixelSize: clk.pixelSize
             font.letterSpacing: 1
             color: Theme.text
         }
@@ -51,6 +53,7 @@ Row {
         color: Theme.nominal
     }
     Text {
+        visible: !clk.compact
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 3
         leftPadding: 4

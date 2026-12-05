@@ -24,7 +24,31 @@
   "layout": {
     "bars": {
       "top": {
-        "enabled": false
+        "enabled": true,
+        "edge": "top",
+        "shape": "islands",
+        "attach": "floating",
+        "height": 36,
+        "gapsOut": 6,
+        "islandGap": 8,
+        "exclusiveZone": true,
+        "notches": [],
+        "left": [
+          "launcher",
+          "workspaces",
+          "title"
+        ],
+        "center": [
+          "bento",
+          "clock"
+        ],
+        "right": [
+          "player",
+          "net",
+          "volume",
+          "battery",
+          "settings"
+        ]
       },
       "bottom": {
         "mode": "off"
@@ -36,19 +60,22 @@
         "enabled": false
       }
     },
-    "barStyle": "cyber",
-    "skin": "cyber",
+    "moduleOverrides": {
+      "top.left.workspaces": {
+        "workspaceStyle": "sectors"
+      },
+      "top.center.clock": {
+        "clockStyle": "glitch"
+      }
+    },
+    "barStyle": "classic",
+    "skin": "none",
     "reactor": {
       "enabled": true,
       "corner": "bottom-left",
-      "size": 230
+      "size": 150
     },
-    "wallProcedural": "",
-    "penBar": {
-      "edge": "top",
-      "height": 40,
-      "inset": 0
-    }
+    "wallProcedural": ""
   },
   "theme": {
     "lockPalette": true,

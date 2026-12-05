@@ -21,7 +21,7 @@ const ok = (name, cond, got) => { if (!cond) { fails++; console.log("FAIL " + na
 const intent = {
     "classic-island": ["hairline", "none"],
     "glass-pills": ["hairline", "none"], "minimal-islands": ["hairline", "none"], "rounded-islands": ["hairline", "none"],
-    "whisper-minimal": ["hairline", "none"], "monochrome-wireframe": ["hairline", "hairline"],
+    "whisper-minimal": ["hairline", "none"],
     // ported from the pen.dev sandbox (their own presets/*.json frame block)
     "neon-noir": ["glow", "none"], "faultline": ["none", "none"]
 }
@@ -207,7 +207,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("desktop decal layer deleted", gone)
     ok("shell no longer creates decals", !/DecalLayer/.test(src("shell.qml")))
     ok("no decals switch in SYS.CFG", !/label: "Decals"|"DECALS"|showCrosshairs|Decal scale/.test(src("modules/customizer/DecalsFxCard.qml")))
-    const presets = ["glass-pills", "minimal-islands", "monochrome-wireframe", "rounded-islands", "whisper-minimal"]
+    const presets = ["glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"]
     ok("presets no longer set decals", presets.every(p => !/"decals"/.test(src("presets/" + p + ".json"))))
 }
 
@@ -267,7 +267,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     ok("Hypr has no HUD perimeter gaps", !/hudPerimeter|hudGaps/.test(src("services/Hypr.qml")))
     ok("SYS.CFG offers no HUD widgets or MAX HUD", !/HUD widgets|MAX HUD|SCREEN-EDGE HUD|hudLayout/.test(src("modules/customizer/FramesTab.qml") + src("modules/customizer/HomeTab.qml") + src("modules/customizer/DecalsFxCard.qml")))
     ok("defaults carry no HUD frames or hud layout", !/sys_diag|hudLayout/.test(src("services/state/HudState.qml") + src("services/state/GeometryState.qml")))
-    const presets = ["glass-pills", "minimal-islands", "monochrome-wireframe", "rounded-islands", "whisper-minimal"]
+    const presets = ["glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"]
     ok("presets set no HUD mode, layout or widget frames", presets.every(p => { const j = JSON.parse(src("presets/" + p + ".json")); return !((j.geometry || {}).global || {}).hud && !(j.geometry || {}).hudLayout && !((j.hud || {}).frames) }))
     ok("presets carry no hud block", readdirSync(root + "presets").filter(f => f.endsWith(".json")).every(f => !("hud" in JSON.parse(src("presets/" + f)))))
 }
@@ -276,7 +276,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
 {
     ok("no XP / Y readouts left", !/"XP "|XP -19/.test(src("modules/WindowFocusOverlay.qml") + src("modules/bar/BarRulerOverlay.qml") + src("components/HudFrame.qml")))
     ok("no Coordinates setting", !/showFrameCoords/.test(src("modules/customizer/FramesTab.qml") + src("services/state/GeometryState.qml") + src("modules/WindowFocusRules.js") + src("components/HudFrame.qml")))
-    const presets = ["glass-pills", "minimal-islands", "monochrome-wireframe", "rounded-islands", "whisper-minimal"]
+    const presets = ["glass-pills", "minimal-islands", "rounded-islands", "whisper-minimal"]
     ok("presets carry no coordinates switch", presets.every(p => !/showFrameCoords/.test(src("presets/" + p + ".json"))))
 }
 

@@ -22,7 +22,7 @@ Item {
     readonly property var side: G.corner(root.cfg.corner)
     readonly property bool atLeft: root.side.left
     readonly property bool atTop: root.side.top
-    readonly property real r0: Math.max(80, Math.min(170, (Number(root.cfg.size) || 230) / 2))
+    readonly property real r0: Math.max(50, Math.min(150, (Number(root.cfg.size) || 150) / 2))
 
     // ── skin ── (themed presets: signal = accent, nominal = accent2)
     readonly property string skin: ShellState.layout.skin || "none"

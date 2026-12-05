@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.customizer.pen
 
-// LooksGallery — HOME's one preset gallery: all 8 presets, grouped Everyday / Cockpit / Themed. It replaces the old
+// LooksGallery — HOME's one preset gallery: all 7 presets, grouped Everyday / Themed. It replaces the old
 // Presets card (HOME) and the Looks card (STYLE). Picking one previews it through the 10 s auto-revert (ctx.previewPreset).
 // Themed looks keep the rich row: their palette and display face, read from presets/<id>.json.
 CustomizerCard {
@@ -17,20 +17,18 @@ CustomizerCard {
         { v: "rounded-islands", t: "ROUNDED", h: "Solid rounded islands" },
         { v: "glass-pills", t: "GLASS PILLS", h: "Pill islands with glass fill" },
         { v: "whisper-minimal", t: "WHISPER", h: "Frameless, centred, barely there" } ]
-    readonly property var cockpit: [
-        { v: "monochrome-wireframe", t: "MONO WIRE", h: "Chamfered notch, monochrome lines" } ]
     readonly property var themed: [
         { v: "faultline", t: "Faultline", d: "Split corner controls, full-height event rail, windows pressed into a dot-field fault line" },
-        { v: "neon-noir", t: "Neon Noir", d: "Cyber rail with the letter-flip title, neon colours, glow borders" } ]
+        { v: "neon-noir", t: "Neon Noir", d: "Letter-flip window title, glitch clock, slanted workspace tabs, neon colours, glow borders" } ]
     function preview(v, label) { card.picked = v; card.ctx.previewPreset(v, label) }
     function live(v) { return card.picked === v && card.ctx.countdown > 0 }
 
     title: "Looks"
-    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : "8 LOOKS"
+    badge: card.picked.length > 0 && card.ctx.countdown > 0 ? "PREVIEW · " + card.picked.toUpperCase().replace(/-/g, " ") : "7 LOOKS"
     description: "A look replaces the bar, shape and colours together. Preview one: it reverts in 10 s unless you keep it."
 
     Repeater {
-        model: [ { g: "EVERYDAY", list: card.everyday }, { g: "COCKPIT", list: card.cockpit } ]
+        model: [ { g: "EVERYDAY", list: card.everyday } ]
         ColumnLayout {
             id: grp
             required property var modelData

@@ -20,8 +20,20 @@ Module {
     readonly property bool pillStyle: !root.frameless && (root.wsStyle === "pills" || root.barCr >= 99)
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: !root.frameless && root.wsStyle === "chevrons"
-    implicitWidth: row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
-    implicitHeight: root.vertical ? row.implicitHeight : (root.chevrons || root.pillStyle ? 24 : 26)
+    readonly property bool sectors: !root.vertical && root.wsStyle === "sectors"     // SectorTabs (from the Neon Noir rail)
+    property bool _held: false
+    readonly property bool _want: root.sectors && root.bar !== null && root.visible
+    on_WantChanged: { if (_want !== _held) { Hypr.windowUsers += _want ? 1 : -1; _held = _want } }
+    Component.onDestruction: if (_held) { Hypr.windowUsers -= 1; _held = false }
+    implicitWidth: root.sectors ? sectorTabs.implicitWidth : row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
+    implicitHeight: root.sectors ? 30 : root.vertical ? row.implicitHeight : (root.chevrons || root.pillStyle ? 24 : 26)
+    SectorTabs {
+        id: sectorTabs
+        visible: root.sectors
+        anchors.verticalCenter: parent.verticalCenter
+        screen: root.bar ? root.bar.screen : null
+        clients: root.sectors ? Hypr.clients : []
+    }
 
     // R3 (inspiration round 2): a selection line (or pill capsule in pills mode) snaps to the active item —
     // the leading edge arrives first, trailing edge catches up (no overshoot: DESIGN.md zero bounce). Translate + Scale only; still at rest.
@@ -32,7 +44,7 @@ Module {
         readonly property real tR: target ? tL + (root.vertical ? target.height : target.width) : 0
         property real l: 0
         property real r: 0
-        visible: !root.chevrons
+        visible: !root.chevrons && !root.sectors
         function move() {
             const e = MT.snapEdges(l, r, tL, tR, 220)
             la.stop(); ra.stop()

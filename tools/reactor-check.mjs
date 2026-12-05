@@ -48,7 +48,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     ok(r.status === 0, "CornerReactor.qml parse: " + (r.stderr || "").slice(0, 300))
     const t = readFileSync(p, "utf8")
     ok(/mask: Region \{\s*item: content\.dialHit/.test(t) && /item: content\.panelHit/.test(t), "CornerReactor mask covers dial + panel only")
-    ok(/WlrLayer\.Top/.test(t) && /exclusiveZone: 0/.test(t), "CornerReactor layer / exclusive zone")
+    ok(/WlrLayer\.Bottom/.test(t) && /exclusiveZone: 0/.test(t), "CornerReactor layer / exclusive zone")
 }
 
 // ── offscreen smoke ──
@@ -78,10 +78,10 @@ ShellRoot {
         onTriggered: {
             const s = root.stage++
             if (s === 0) {
-                if (!(rx.implicitWidth > 600 && rx.implicitHeight > 380)) return root.fail("size " + rx.implicitWidth + "x" + rx.implicitHeight)
+                if (!(rx.implicitWidth > 600 && rx.implicitHeight > 300 && rx.r0 === 75)) return root.fail("size " + rx.implicitWidth + "x" + rx.implicitHeight)
                 if (MprisService.users < 1) return root.fail("mpris not held")
                 if (rx.e !== 0 || rx.panelHit.width !== 0) return root.fail("not collapsed at start: e=" + rx.e + " hovered=" + rx.hovered + " pinned=" + rx.pinned)
-                if (!(rx.dialHit.width > 200)) return root.fail("dial hit " + rx.dialHit.width)
+                if (!(rx.dialHit.width > 140)) return root.fail("dial hit " + rx.dialHit.width)
                 root.grab("collapsed")
             } else if (s === 1) {
                 ShellState.set("layout", "skin", "cyber")

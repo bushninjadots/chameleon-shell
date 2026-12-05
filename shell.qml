@@ -103,8 +103,7 @@ ShellRoot {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
         function preset(name: string): string {
-            const alias = { whisper: "whisper-minimal", islands: "rounded-islands", cockpit: "monochrome-wireframe",
-                            monochrome: "monochrome-wireframe", minimal: "minimal-islands" }
+            const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
             const result = ShellState.applyPreset(Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name)
             if (result === "OK") Hypr.refreshRuntime()
             return result

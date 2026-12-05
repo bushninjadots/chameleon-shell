@@ -1,10 +1,11 @@
 import QtQuick
 import Quickshell.Hyprland
 import qs.services
-import "CyberMath.js" as CM
+import "Flip.js" as CM
 
-// CyberSectors — slanted workspace tabs (sandbox .cb-sectors): click to focus, wheel to step, press-and-drag to scrub.
+// SectorTabs — slanted workspace tabs (from the Neon Noir rail): click to focus, wheel to step, press-and-drag to scrub.
 // Occupied tabs light their number and show up to 4 window pips; the active one is a solid accent slab.
+// clients: Hypr.clients — the host holds Hypr.windowUsers while it shows them.
 Item {
     id: sec
     property var screen: null

@@ -1,9 +1,10 @@
 import QtQuick
 import qs.services
-import "CyberMath.js" as CM
+import "Flip.js" as CM
 
-// CyberDecoder — the sandbox's decode text: a new value resolves left to right through block glyphs over
-// L * 22 + 160 ms. Bind a Text to `shown`, set `target`. 33 ms timer only while decoding; instant without motion.
+// FlipDecoder — the letter-flip text engine (from the Neon Noir rail): set `target`, bind a Text to `shown`; a new value
+// resolves left to right through block glyphs over L * 22 + 160 ms. 33 ms timer only while decoding; instant without
+// motion. FlipText wraps it for the common case.
 QtObject {
     id: dec
     property string target: ""
