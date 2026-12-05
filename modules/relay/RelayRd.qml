@@ -2,14 +2,13 @@ import QtQuick
 import qs.services
 
 // RelayRd — one readout block on the right wing (sandbox .rl-rd): micro label over a value, hairline divider on its
-// left, label turns accent on hover, projects its holo card (cardKey) on hover or keyboard focus. Optional click
+// left, label turns accent on hover or keyboard focus; the click opens the Control Hub panel for it. Optional click
 // (Tab reachable either way; Return / Space / click when clickable). stacked: the vertical rail's form, divider on top.
 Item {
     id: root
 
     required property var host
     property string label: ""
-    property string cardKey: ""
     property bool divider: true
     property bool clickable: false
     property bool stacked: false
@@ -28,7 +27,6 @@ Item {
     Keys.onReturnPressed: if (root.clickable) root.clicked()
     Keys.onEnterPressed: if (root.clickable) root.clicked()
     Keys.onSpacePressed: if (root.clickable) root.clicked()
-    onActiveFocusChanged: if (cardKey) activeFocus ? host.showCard(cardKey, root) : host.hideCard()
 
     Rectangle {
         visible: root.divider
@@ -54,6 +52,5 @@ Item {
         cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         acceptedButtons: root.clickable ? Qt.LeftButton : Qt.NoButton
         onClicked: root.clicked()
-        onContainsMouseChanged: if (root.cardKey) containsMouse ? root.host.showCard(root.cardKey, root) : root.host.hideCard()
     }
 }

@@ -2,8 +2,9 @@
 // pen-port-check — offscreen smoke test for the pieces ported from the pen.dev shell sandbox: the 3 themed presets apply,
 // LauncherModule / BatteryModule / EqBars / PlayerModule (pillStyle "eq") / PlayerBody + ShardPlayerCard mount clean.
 // Relay console (modules/relay): PenBar.resolve(layout, "relay") + RelayGeom rules through vm, then RelayBarContent
-// offscreen on every edge (top 72 / 94 / 130, bottom, left, right) — strip + mask geometry, holo cards projecting away
-// from the edge, and the click routing: POWER / SYS / NET / MEM / MUSIC open the Control Hub on the right panel.
+// offscreen on every edge (top 72 / 94 / 130, bottom, left, right) — strip + mask geometry, no holo cards left, the
+// dot-matrix clock, and the click routing: clock / POWER / SYS / NET / MEM / MUSIC open the Control Hub on the right
+// panel and MSG the notification center (every readout that once had a hover card now opens a panel instead).
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import vm from "node:vm"
 import { spawnSync } from "node:child_process"
@@ -153,6 +154,13 @@ ShellRoot {
                               : b.edge === "left" ? [0, 0, t, b.height] : [b.width - t, 0, t, b.height]
                     const got = [h.x, h.y, h.width, h.height]
                     if (JSON.stringify(got) !== JSON.stringify(want)) { root.fail(b.edge + " " + t + " strip " + JSON.stringify(got) + " want " + JSON.stringify(want)); return }
+                    if (b.cardHit !== undefined || b.showCard !== undefined) { root.fail(b.edge + ": holo card API still present"); return }
+                    const ck = b.part("relay-clock")
+                    if (!ck || !ck.activeFocusOnTab || !/calendar/i.test(ck.Accessible.name)) { root.fail(b.edge + " " + t + ": clock missing or not reachable"); return }
+                    let dm = 0
+                    const walk = it => { for (const c of it.children) { if (c.toString().indexOf("DotMatrixText") === 0) dm++; walk(c) } }
+                    walk(ck)
+                    if (dm < 1) { root.fail(b.edge + " " + t + ": clock is not a dot-matrix readout"); return }
                     for (const k of ["rd-pwr", "rd-sys", "rd-net", "rd-mem", "relay-music"]) {
                         const p = b.part(k)
                         if (!p) { root.fail(b.edge + " " + t + ": no " + k); return }
@@ -167,25 +175,18 @@ ShellRoot {
                         if (!Ui.controlHubOpen || Ui.controlHubView !== view) { root.fail(b.edge + " " + k + " -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "', want '" + view + "'"); return }
                     }
                 }
+                // clock → Hub home (calendar); MSG → notification center (both console forms)
+                for (const b of [top94, left]) {
+                    Ui.controlHubOpen = false
+                    b.part("relay-clock").Accessible.pressAction()
+                    if (!Ui.controlHubOpen || Ui.controlHubView !== "") { root.fail(b.edge + " clock -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "'"); return }
+                    Ui.controlHubOpen = false
+                    Ui.notificationsOpen = false
+                    b.part("rd-msg").clicked()
+                    if (!Ui.notificationsOpen) { root.fail(b.edge + " MSG did not open the notification center"); return }
+                    Ui.notificationsOpen = false
+                }
                 Ui.controlHubOpen = false
-                // holo cards project away from the edge
-                bot.showCard("sys", bot.part("rd-sys"))
-                left.showCard("net", left.part("rd-net"))
-                right.showCard("mem", right.part("rd-mem"))
-                top94.showCard("pwr", top94.part("rd-pwr"))
-                cards.start()
-            }
-        }
-        Timer {
-            id: cards; interval: 700
-            onTriggered: {
-                const c = (b) => b.cardHit
-                const tp = top94.part("rd-pwr"), tpBottom = tp.mapToItem(top94, 0, tp.height).y
-                const bs = bot.part("rd-sys"), bsTop = bs.mapToItem(bot, 0, 0).y
-                if (c(top94).height <= 0 || c(top94).y < tpBottom) { root.fail("top card not below its readout: y " + c(top94).y + " readout bottom " + tpBottom); return }
-                if (c(bot).height <= 0 || c(bot).y + c(bot).height > bsTop || bsTop < bot.stripY) { root.fail("bottom card not above its readout: " + c(bot).y + "+" + c(bot).height + " readout top " + bsTop + " strip " + bot.stripY); return }
-                if (c(left).width <= 0 || c(left).x < left.barH) { root.fail("left card not beside the rail: x " + c(left).x); return }
-                if (c(right).width <= 0 || c(right).x + c(right).width > right.stripX) { root.fail("right card not beside the rail: x " + c(right).x); return }
                 if ("${process.env.PEN_RELAY_SHOT || ""}") stage.grabToImage(r => r.saveToFile("${process.env.PEN_RELAY_SHOT || ""}"))
                 done.start()
             }

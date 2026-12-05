@@ -102,7 +102,6 @@ Item {
         Keys.onReturnPressed: MprisService.togglePlay()
         Keys.onEnterPressed: MprisService.togglePlay()
         Keys.onSpacePressed: MprisService.togglePlay()
-        onActiveFocusChanged: activeFocus ? root.host.showCard("audio", play) : root.host.hideCard()
         Rectangle {
             anchors.centerIn: parent
             width: 9; height: 9; rotation: 45
@@ -117,7 +116,6 @@ Item {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => mouse.button === Qt.RightButton ? Ui.openHub("music") : MprisService.togglePlay()
-            onContainsMouseChanged: containsMouse ? root.host.showCard("audio", play) : root.host.hideCard()
         }
     }
 

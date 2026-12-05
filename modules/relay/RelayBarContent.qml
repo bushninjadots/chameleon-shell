@@ -11,10 +11,11 @@ import "RelayGeom.js" as RG
 // waveform. Keybind tags sit under the banks. Bar states recolour line, meters and tags:
 //   idle · playing (wave alive) · charging (hatch + charge run) · focus lock (DND: signal, badge) · critical (battery
 //   < 15 % on battery: warning ink, [!] badge with stripes, pulsing line).
-// This file owns geometry, data, service holds and the hover card; the parts read it as `host`.
-// edge (PenBar.resolve(layout, "relay")): top · bottom (the same console mirrored, holo cards hang upward) · left /
-// right (RelayRail: the console transposed into a vertical column, cards project sideways). barH = thickness.
-// Telemetry opens the Control Hub: POWER → home, SYS / MEM → system, NET → wifi, MUSIC → music (Ui.openHub).
+// This file owns geometry, data and service holds; the parts read it as `host`.
+// edge (PenBar.resolve(layout, "relay")): top · bottom (the same console mirrored) · left / right (RelayRail: the
+// console transposed into a vertical column). barH = thickness. The clock is a dot-matrix readout.
+// Every readout opens a panel (the holo cards were removed in the pen trim): clock / POWER → Hub home (calendar),
+// SYS / MEM → system, NET → wifi, MUSIC (and right-click on the track) → music, MSG → the notification center.
 Item {
     id: root
 
@@ -24,7 +25,7 @@ Item {
     readonly property bool vertical: edge === "left" || edge === "right"
     readonly property bool atBottom: edge === "bottom"
     readonly property bool atRight: edge === "right"
-    // the bar strip inside this item: along the top / bottom / left / right side, cards use the rest
+    // the bar strip inside this item: along the top / bottom / left / right side
     readonly property real stripX: atRight ? width - barH : 0
     readonly property real stripY: atBottom ? height - barH : 0
     readonly property bool live: visible && width > 0 && (Window.window ? Window.window.visible : false)
@@ -77,20 +78,11 @@ Item {
         onTriggered: root.now = new Date()
     }
 
-    // CPU history for the SYS card: 24 samples = 48 s at SystemStats' 2 s tick
-    property var cpuHist: []
-    Connections {
-        target: SystemStats
-        function onCpuChanged() { if (root.live) root.cpuHist = root.cpuHist.concat([SystemStats.cpu]).slice(-24) }
-    }
-
-    // ── service holds: only while the bar is on screen (cards: only while that card is open) ──
+    // ── service holds: only while the bar is on screen ──
     RelayHold { target: SystemStats; when: root.live }
     RelayHold { target: Hypr; key: "windowUsers"; when: root.live }
     RelayHold { target: MprisService; when: root.live }
     RelayHold { target: AudioService; key: "spectrumUsers"; when: root.motion && MprisService.playing }
-    RelayHold { target: NetworkService; key: "rateUsers"; when: root.live && root.cardKey === "net" }
-    RelayHold { target: LyricsService; when: root.live && root.cardKey === "audio" }
 
     // ── boot: the wing draws itself, cells pop in, wings scan in (sandbox .boot, 2.4 s) ──
     property real boot: 1
@@ -105,47 +97,18 @@ Item {
     }
     onLiveChanged: if (live) runBoot()
 
-    // ── holographic detail card ──
-    property string cardKey: ""
-    property real cardX: 0
-    property real cardY: 0
-    readonly property real cardW: 230
-    function showCard(key, item) {
-        hideTimer.stop()
-        if (vertical) {                              // beside the rail, vertically centred on the readout (RelayCard clamps)
-            const q = item.mapToItem(root, atRight ? 0 : item.width, item.height / 2)
-            cardX = atRight ? Math.max(0, stripX - 14 - cardW) : Math.min(width - cardW, barH + 14)
-            cardY = q.y
-        } else {
-            const p = item.mapToItem(root, item.width / 2, atBottom ? 0 : item.height)
-            cardX = RG.clamp(p.x - cardW / 2, 0, Math.max(0, width - cardW))
-            cardY = atBottom ? p.y - 14 : p.y + 14
-        }
-        cardKey = key
-    }
-    function keepCard() { hideTimer.stop() }
-    function hideCard() { hideTimer.restart() }
-    Timer { id: hideTimer; interval: 220; onTriggered: root.cardKey = "" }
-
     function toggleLauncher() {
         if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false
         else { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
     }
 
-    // input region for the window mask: the bar strip + the open card
+    // input region for the window mask: the bar strip
     readonly property Item barHit: barHitItem
-    readonly property Item cardHit: cardHitItem
     Item {
         id: barHitItem
         x: root.stripX; y: root.stripY
         width: root.vertical ? root.barH : root.width
         height: root.vertical ? root.height : root.barH
-    }
-    Item {
-        id: cardHitItem
-        x: card.x; y: card.y
-        width: card.visible ? card.width : 0
-        height: card.visible ? card.height : 0
     }
 
     // legibility veil behind the hairlines (sandbox .relaybar::before), dark at the screen edge
@@ -192,7 +155,6 @@ Item {
         width: root.barH; height: root.height
         sourceComponent: RelayRail { host: root; width: root.barH; height: root.height }
     }
-    RelayCard { id: card; host: root }
     // tools/pen-port-check.mjs: find a part by objectName (rd-pwr, rd-sys, rd-net, rd-mem, rd-msg, relay-music)
     function part(name, item) {
         item = item || root

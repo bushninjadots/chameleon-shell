@@ -107,11 +107,16 @@ Item {
             width: parent.width
             spacing: 2
             activeFocusOnTab: true
-            Accessible.role: Accessible.StaticText
-            Accessible.name: qsTr("Time %1").arg(Qt.formatTime(root.host.now, root.twelve ? "hh:mm AP" : "HH:mm"))
-            onActiveFocusChanged: activeFocus ? root.host.showCard("time", clock) : root.host.hideCard()
-            RelayReadout { text: root.twelve ? Qt.formatTime(root.host.now, "hh AP").replace(/\s*[AaPp][Mm]$/, "") : Qt.formatTime(root.host.now, "HH"); pixelSize: Theme.sizeXl * 1.5; spacing: 0.8 }
-            RelayReadout { text: Qt.formatTime(root.host.now, "mm"); pixelSize: Theme.sizeXl * 1.5; spacing: 0.8 }
+            objectName: "relay-clock"
+            readonly property bool hot: clockHover.hovered || activeFocus
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Time %1. Opens the Control Hub calendar").arg(Qt.formatTime(root.host.now, root.twelve ? "hh:mm AP" : "HH:mm"))
+            Accessible.onPressAction: Ui.openHub("")
+            Keys.onReturnPressed: Ui.openHub("")
+            Keys.onSpacePressed: Ui.openHub("")
+            // dot-matrix clock (components/DotMatrixText): hours over minutes
+            DotMatrixText { text: root.twelve ? Qt.formatTime(root.host.now, "hh AP").replace(/\s*[AaPp][Mm]$/, "") : Qt.formatTime(root.host.now, "HH"); dot: 3; gap: 1.2; onColor: clock.hot ? root.host.onInk : Theme.text }
+            DotMatrixText { text: Qt.formatTime(root.host.now, "mm"); dot: 3; gap: 1.2; onColor: clock.hot ? root.host.onInk : Theme.text }
             Rectangle {
                 width: unit.implicitWidth + 8; height: unit.implicitHeight + 2
                 color: root.host.onInk
@@ -124,7 +129,8 @@ Item {
                 }
             }
             RelayMicro { width: parent.width; text: Qt.formatDate(root.host.now, "ddd dd MMM") }
-            HoverHandler { onHoveredChanged: hovered ? root.host.showCard("time", clock) : root.host.hideCard() }
+            HoverHandler { id: clockHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: Ui.openHub("") }
         }
         Rectangle {                                    // state badge: focus lock (signal) / low power (warning + stripes)
             visible: root.host.critical || root.host.focusLock
@@ -167,7 +173,7 @@ Item {
         RelayRd {
             objectName: "rd-msg"
             host: root.host; stacked: true; divider: false; width: parent.width
-            label: "MSG"; cardKey: "msg"; clickable: true
+            label: "MSG"; clickable: true
             accessibleName: qsTr("%1 messages. Opens the notification center").arg(NotificationService.unreadCount)
             onClicked: Ui.notificationsOpen = !Ui.notificationsOpen
             RelayReadout { text: root.host.pad2(NotificationService.unreadCount); pixelSize: Theme.sizeLg; color: NotificationService.unreadCount > 0 ? root.host.onInk : Theme.text }
@@ -176,7 +182,7 @@ Item {
             objectName: "rd-pwr"
             visible: bot.fits >= 2
             host: root.host; stacked: true; width: parent.width
-            label: "POWER"; cardKey: "pwr"; clickable: true
+            label: "POWER"; clickable: true
             accessibleName: (root.pct < 0 ? qsTr("Power: mains") : qsTr("Battery %1 %").arg(root.pct)) + qsTr(". Opens the Control Hub")
             onClicked: Ui.openHub("")
             Row {
@@ -197,7 +203,7 @@ Item {
             objectName: "rd-sys"
             visible: bot.fits >= 3
             host: root.host; stacked: true; width: parent.width
-            label: "SYS"; cardKey: "sys"; clickable: true
+            label: "SYS"; clickable: true
             accessibleName: qsTr("CPU %1 %. Opens the system panel").arg(Math.round(root.host.cpu * 100))
             onClicked: Ui.openHub("system")
             RelayReadout { text: Math.round(root.host.cpu * 100) + "%"; pixelSize: Theme.sizeLg }
@@ -206,7 +212,7 @@ Item {
             objectName: "rd-net"
             visible: bot.fits >= 4
             host: root.host; stacked: true; width: parent.width
-            label: "NET"; cardKey: "net"; clickable: true
+            label: "NET"; clickable: true
             accessibleName: qsTr("Network %1. Opens the Wi-Fi panel").arg(root.link)
             onClicked: Ui.openHub("wifi")
             RelayReadout { text: root.link.toUpperCase(); pixelSize: Theme.sizeMd; maxWidth: root.colW; color: NetworkService.state === "ok" ? Theme.text : Theme.muted }
@@ -215,7 +221,7 @@ Item {
             objectName: "rd-mem"
             visible: bot.fits >= 5
             host: root.host; stacked: true; width: parent.width
-            label: "MEM"; cardKey: "mem"; clickable: true
+            label: "MEM"; clickable: true
             accessibleName: qsTr("Memory %1 % used. Opens the system panel").arg(Math.round(SystemStats.mem * 100))
             onClicked: Ui.openHub("system")
             RelayReadout { text: Math.round(SystemStats.mem * 100) + "%"; pixelSize: Theme.sizeLg }

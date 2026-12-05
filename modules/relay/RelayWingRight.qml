@@ -24,7 +24,6 @@ Item {
             host: root.host
             objectName: "rd-msg"
             label: "MSG"
-            cardKey: "msg"
             divider: false
             clickable: true
             accessibleName: qsTr("%1 messages").arg(root.unread)
@@ -40,7 +39,6 @@ Item {
             host: root.host
             objectName: "rd-pwr"
             label: "POWER"
-            cardKey: "pwr"
             clickable: true
             accessibleName: (root.pct < 0 ? qsTr("Power: mains") : qsTr("Battery %1 %%2").arg(root.pct).arg(root.host.charging ? qsTr(", charging") : ""))
                             + qsTr(". Opens the Control Hub")
@@ -68,7 +66,6 @@ Item {
             host: root.host
             objectName: "rd-sys"
             label: "SYS"
-            cardKey: "sys"
             clickable: true
             accessibleName: qsTr("CPU %1 %. Opens the system panel").arg(Math.round(root.host.cpu * 100))
             onClicked: Ui.openHub("system")
@@ -78,7 +75,6 @@ Item {
             host: root.host
             objectName: "rd-net"
             label: "NET"
-            cardKey: "net"
             clickable: true
             accessibleName: qsTr("Network %1. Opens the Wi-Fi panel").arg(root.link)
             onClicked: Ui.openHub("wifi")
@@ -93,7 +89,6 @@ Item {
             host: root.host
             objectName: "rd-mem"
             label: "MEM"
-            cardKey: "mem"
             clickable: true
             accessibleName: qsTr("Memory %1 % used. Opens the system panel").arg(Math.round(SystemStats.mem * 100))
             onClicked: Ui.openHub("system")

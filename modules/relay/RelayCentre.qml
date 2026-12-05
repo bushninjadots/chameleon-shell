@@ -29,7 +29,6 @@ Item {
         Accessible.onPressAction: MprisService.togglePlay()
         Keys.onReturnPressed: MprisService.togglePlay()
         Keys.onSpacePressed: MprisService.togglePlay()
-        onActiveFocusChanged: activeFocus ? root.host.showCard("audio", track) : root.host.hideCard()
 
         Row {
             id: trackRow
@@ -55,7 +54,6 @@ Item {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: mouse => mouse.button === Qt.RightButton ? Ui.openHub("music") : MprisService.togglePlay()
-            onContainsMouseChanged: containsMouse ? root.host.showCard("audio", track) : root.host.hideCard()
         }
     }
     RelayLink {

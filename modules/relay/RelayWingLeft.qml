@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.services
+import qs.components
 
-// RelayWingLeft — left wing (sandbox .rl-wing-l): launcher emblem, big clock with its unit block and local date
-// (hover: time card), the target readout (focused window class, workspace index, window count) and a dot grid.
+// RelayWingLeft — left wing (sandbox .rl-wing-l): launcher emblem, the dot-matrix clock (components/DotMatrixText) with
+// its unit block and local date (click: the Control Hub home with the calendar), the target readout (focused window class, workspace index, window count) and a dot grid.
 Item {
     id: root
 
@@ -57,21 +58,26 @@ Item {
     // ── clock ──
     Item {
         id: clock
+        objectName: "relay-clock"
+        readonly property bool hot: clockMouse.containsMouse || activeFocus
         x: emblem.x + emblem.width + 22
         width: Math.max(clockRow.implicitWidth, date.implicitWidth); height: clockRow.height + 5 + date.height
         activeFocusOnTab: true
-        Accessible.role: Accessible.StaticText
-        Accessible.name: qsTr("Time %1").arg(root.clockText)
-        onActiveFocusChanged: activeFocus ? root.host.showCard("time", clock) : root.host.hideCard()
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Time %1. Opens the Control Hub calendar").arg(root.clockText)
+        Accessible.onPressAction: Ui.openHub("")
+        Keys.onReturnPressed: Ui.openHub("")
+        Keys.onSpacePressed: Ui.openHub("")
 
         Row {
             id: clockRow
             spacing: 6
-            RelayReadout {
+            DotMatrixText {                         // 7 dots tall: 28 px on a thin bar, 38 px otherwise
                 text: root.clockText
-                family: Theme.fontDisplay
-                pixelSize: root.host.barH < 90 ? Theme.sizeXl * 1.5 : Theme.sizeXl * 2   // sandbox 38 px; smaller on a thin bar
-                spacing: 0.8
+                dot: root.host.barH < 90 ? 3 : 4
+                gap: root.host.barH < 90 ? 1.2 : 1.6
+                onColor: clock.hot ? root.host.onInk : Theme.text
+                sepColor: root.host.onInk
             }
             Rectangle {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 3
@@ -95,10 +101,11 @@ Item {
             text: "LOCAL // " + Qt.formatDate(root.host.now, "ddd dd MMM")
         }
         MouseArea {
+            id: clockMouse
             anchors.fill: parent
             hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            onContainsMouseChanged: containsMouse ? root.host.showCard("time", clock) : root.host.hideCard()
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Ui.openHub("")
         }
     }
 
