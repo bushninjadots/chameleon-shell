@@ -12,6 +12,8 @@ accent  = "{{colors.primary.dark.hex}}"
 success = "{{colors.nominal.dark.hex}}"
 warning = "{{colors.warning.dark.hex}}"
 error   = "{{colors.error.dark.hex}}"
+folder    = "{{colors.tertiary.dark.hex}}"
+highlight = "{{colors.secondary.dark.hex}}"
 
 [terminal]
 palette = [
