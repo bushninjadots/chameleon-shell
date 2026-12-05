@@ -3,13 +3,13 @@ import QtQuick
 import qs.services
 import "ProceduralCatalog.js" as Catalog
 
-// ProceduralWallpaperContent — one procedural wallpaper (port of the pen.dev sandbox wallpaper.js styles contours /
-// planes / field / grid / terrain) as a full-size ShaderEffect running components/shaders/wall-<style>.frag.qsb.
-// Plain Item so it can be mounted offscreen (tools/pen-wall-check.mjs); ProceduralWallpaper.qml hosts it per screen.
-// Motion: a Timer capped at the style's fps (15-30) advances `time` only while visible && active && !reducedMotion;
-// otherwise the last frame stays (no frames, no uniform writes). Renders at renderScale of the item size, upscaled.
-// Faultline only: a pointer lens (pointer / pointerInside, set by the host's HoverHandler) and an event ripple (pulse()),
-// both eased on the same capped tick as the sandbox's interaction (1 - exp(-9 dt) follow, 0.82 s pulse), 0 when idle.
+// ProceduralWallpaperContent — the Faultline procedural wallpaper (port of the pen.dev sandbox wallpaper.js) as a
+// full-size ShaderEffect running components/shaders/wall-faultline.frag.qsb. Plain Item so it can be mounted offscreen
+// (tools/pen-wall-check.mjs); ProceduralWallpaper.qml hosts it per screen.
+// Static: the picture is fixed by the seed and never drifts. Frames run only while something eases: the pointer lens
+// (pointer / pointerInside from the host's HoverHandler, 1 - exp(-9 dt) follow) or an event ripple (pulse(), 0.82 s).
+// Once both settle the timer stops, so an idle desktop costs no frames and no uniform writes. Gated on visible && active
+// && !reducedMotion.
 Item {
     id: root
 
@@ -18,15 +18,20 @@ Item {
     property bool active: true          // host: false while a fullscreen window covers the screen
     property Item imprintItem: null     // Faultline skin: window blocks (WallImprint), read as dot "pressure"
     readonly property var config: Catalog.resolve(root.choice, root.params)
-    readonly property bool animating: root.visible && root.active && !Theme.reducedMotion && root.config !== null && root.config.speed > 0 && root.width > 0
+    readonly property bool live: root.visible && root.active && !Theme.reducedMotion && root.config !== null && root.width > 0
     // status can sit at Uncompiled on a node that already draws (seen offscreen), so only Error counts as failure
     readonly property bool failed: fx.item !== null && fx.item.status === ShaderEffect.Error
     readonly property string shaderLog: fx.item ? fx.item.log : ""
-    property real time: 0
+    readonly property real time: 0              // the shader's drift phase; frozen (static picture)
     // faultline pointer lens + event ripple (sandbox wallpaper.js interaction)
     property point pointer: Qt.point(0.5, 0.5)    // target, 0..1 of the item
     property bool pointerInside: false
-    readonly property bool interactive: root.animating && root.config !== null && root.config.style === "faultline"
+    readonly property bool interactive: root.live
+    // true while the lens or a ripple still eases; the frame timer runs only then
+    property bool easing: false
+    readonly property bool animating: root.interactive && root.easing
+    onPointerChanged: if (root.interactive && root.pointerInside) root.easing = true
+    onPointerInsideChanged: if (root.interactive) root.easing = true
     property real lensX: 0.5
     property real lensY: 0.5
     property real lensStrength: 0
@@ -37,8 +42,9 @@ Item {
         if (!root.interactive) return
         root.pulseDir = direction === -1 ? -1 : 1
         root.pulsePhase = 0
+        root.easing = true
     }
-    onInteractiveChanged: if (!root.interactive) { root.lensStrength = 0; root.pulsePhase = 1 }
+    onInteractiveChanged: if (!root.interactive) { root.lensStrength = 0; root.pulsePhase = 1; root.easing = false }
     property double lastTick: 0
 
     Accessible.role: Accessible.Graphic
@@ -91,7 +97,7 @@ Item {
             property vector4d lens: Qt.vector4d(root.lensX, root.lensY, root.interactive ? root.lensStrength : 0, 0)
             property vector4d pulse: Qt.vector4d(root.pulseDir === -1 ? 1 - root.pulsePhase : root.pulsePhase, root.pulseStrength, 0, 0)
             property var imprint: imprintTex                            // only wall-faultline.frag samples it
-            fragmentShader: root.config ? Qt.resolvedUrl("../../components/shaders/wall-" + root.config.style + ".frag.qsb") : ""
+            fragmentShader: root.config ? Qt.resolvedUrl("../../components/shaders/wall-faultline.frag.qsb") : ""
         }
     }
 
@@ -104,14 +110,16 @@ Item {
             const now = Date.now();
             const dt = Math.min(0.25, Math.max(0, (now - root.lastTick) / 1000));
             root.lastTick = now;
-            root.time = (root.time + dt * root.config.speed) % 7200;
-            if (!root.interactive) return;
             const a = 1 - Math.exp(-dt * 9);
             root.lensX += (root.pointer.x - root.lensX) * a;
             root.lensY += (root.pointer.y - root.lensY) * a;
-            root.lensStrength += ((root.pointerInside ? 1 : 0) - root.lensStrength) * a;
+            const want = root.pointerInside ? 1 : 0;
+            root.lensStrength += (want - root.lensStrength) * a;
             if (root.lensStrength < 0.002) root.lensStrength = 0;
             if (root.pulsePhase < 1) root.pulsePhase = Math.min(1, root.pulsePhase + dt / 0.82);
+            // settled: the lens sits on the pointer at full (or zero) strength and no ripple runs, so stop drawing
+            if (Math.abs(root.pointer.x - root.lensX) < 0.001 && Math.abs(root.pointer.y - root.lensY) < 0.001
+                && Math.abs(want - root.lensStrength) < 0.002 && root.pulsePhase >= 1) root.easing = false;
         }
     }
 }

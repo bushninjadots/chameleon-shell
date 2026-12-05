@@ -87,7 +87,7 @@ ShellRoot {
                 shellCard.put("t", "reactor.corner", "top-right")
                 if (ShellState.layout.reactor.corner !== "top-right") return root.fail("reactor corner not written")
                 wallCard.put("t", "wallProceduralParams.seed", 42)
-                if (wallCard.param("seed") !== 42 || wallCard.param("bands") !== 9) return root.fail("wall params " + JSON.stringify(wallCard.params))
+                if (wallCard.param("seed") !== 42 || wallCard.param("saturation") !== 0.86) return root.fail("wall params " + JSON.stringify(wallCard.params))
                 tokens.open = true
                 if (tokens.status !== "" || tokens.snapshot().layout === undefined) return root.fail("tokens refresh")
                 tokens.domain = "layout"

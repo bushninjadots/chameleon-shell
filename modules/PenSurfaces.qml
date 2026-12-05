@@ -9,6 +9,7 @@ import qs.modules.wallpaper
 import qs.modules.overview
 import qs.modules.daybreak
 import qs.modules.hub
+import "wallpaper/ProceduralCatalog.js" as Catalog
 
 // PenSurfaces — every surface ported from the pen.dev shell sandbox, hosted once from shell.qml. Each one exists only
 // while the SYS.CFG > LOOK key that asks for it is set (modules/customizer/pen), so a plain classic setup builds none.
@@ -36,6 +37,8 @@ Scope {
             ShellState.set("layout", "bars.top.enabled", true)
         }
         if (root.removedStyles.indexOf(L.skin) >= 0) ShellState.set("layout", "skin", "none")
+        // only the Faultline procedural wallpaper is left: any other saved style falls back to the image wallpaper
+        if ((L.wallProcedural || "") !== "" && !Catalog.resolve(L.wallProcedural, null)) ShellState.set("layout", "wallProcedural", "")
     }
     Component.onCompleted: { root._lastWall = WallpaperService.current; root.dropRemovedLooks() }
     LazyLoader {

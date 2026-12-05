@@ -43,12 +43,7 @@
       "corner": "bottom-left",
       "size": 230
     },
-    "wallProcedural": "grid",
-    "wallProceduralParams": {
-      "entry": "Synth Horizon",
-      "seed": 3,
-      "hue": 185
-    },
+    "wallProcedural": "",
     "penBar": {
       "edge": "top",
       "height": 40,

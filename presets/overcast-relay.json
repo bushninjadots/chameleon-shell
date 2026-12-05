@@ -43,13 +43,7 @@
       "corner": "bottom-right",
       "size": 230
     },
-    "wallProcedural": "terrain",
-    "wallProceduralParams": {
-      "entry": "Overcast Route",
-      "seed": 14,
-      "hue": 205,
-      "saturation": 0.14
-    },
+    "wallProcedural": "",
     "penBar": {
       "edge": "top",
       "height": 94,
