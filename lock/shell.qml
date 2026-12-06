@@ -206,7 +206,7 @@ ShellRoot {
                     text: Qt.formatTime(clock.date, "hh:mm AP")
                     color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeDisplay; font.weight: Font.Bold
                 }
-                Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase() + "  ·  " + Qt.formatTime(clock.date, "ss") + "s"; color: root.cTextSecondary }
+                Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase(); color: root.cTextSecondary }
                 Item { width: 1; height: 6 }
                 // password field
                 Rectangle {
@@ -251,6 +251,27 @@ ShellRoot {
                         Component.onCompleted: forceActiveFocus()
                     }
                 }
+                // primary action: the only task on this screen
+                Rectangle {
+                    width: parent.width; height: 44
+                    radius: 2
+                    color: root.phase === "bad" ? root.cWarn : root.cSignal
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.phase === "ok" ? "UNLOCKED" : root.busy ? "VERIFYING…" : "UNLOCK"
+                        color: root.cBase
+                        font.family: root.font
+                        font.pixelSize: root.sizeMd
+                        font.weight: Font.Bold
+                        font.letterSpacing: 1.4
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: !root.busy && root.phase !== "ok"
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: auth.submit()
+                    }
+                }
                 // status line: amber + stripes + [!] only on failure
                 Row {
                     spacing: 8
@@ -261,7 +282,7 @@ ShellRoot {
                     Mono {
                         text: root.phase === "bad" ? "[!] AUTH FAILED" + (root.failMsg ? " — " + root.failMsg.toUpperCase() : "") + "  ·  ATTEMPT " + root.attempts
                             : root.phase === "ok" ? "ACCESS GRANTED" : root.pamPrompt !== "" ? "⏎ ANSWER  ·  ESC CANCELS"
-                            : root.busy ? (root.pamInfo ? "PAM // " + root.pamInfo.toUpperCase() : "PAM // VERIFYING") : "⏎ UNLOCK"
+                            : root.busy ? (root.pamInfo ? "PAM // " + root.pamInfo.toUpperCase() : "PAM // VERIFYING") : "ENTER PASSPHRASE · ENTER TO UNLOCK"
                         color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cTextSecondary
                     }
                 }

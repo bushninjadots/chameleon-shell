@@ -626,7 +626,7 @@ PanelWindow {
                 readonly property real liveD: Number(tabWrap.bayData && tabWrap.bayData.depth) || 0
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
                 readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, win.barH,
-                                                                 tabRow.implicitWidth, 22, win.isBottom)
+                                                                 tabRow.implicitWidth, Math.max(22, tabRow.implicitHeight), win.isBottom)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
                 property var widths: ({})

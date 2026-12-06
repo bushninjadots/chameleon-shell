@@ -31,17 +31,12 @@ Module {
 
     IslandPopupHost { id: popupHost; module: root; pageKey: "overview"; popup: Qt.resolvedUrl("../island/OverviewPopup.qml") }
 
-    IpcHandler {
-        target: "overview"
-        function toggle(): void { root.openPanel() }
-        function open(): void { if (!root.open) root.openPanel() }
-        function close(): void { if (root.open) root.openPanel() }
-        function style(next: string): string { return root.overviewStyle }
-    }
-
     Grid {
         id: strip
-        columns: root.vertical ? 1 : 5
+        // One switcher at a time: the island carries its own strip while open.
+        opacity: root.open ? 0 : 1
+        enabled: !root.open
+        columns: root.vertical ? 1 : 6
         spacing: 4
         Repeater {
             model: 5
@@ -50,19 +45,32 @@ Module {
                 required property int index
                 readonly property int workspaceId: root.firstWorkspaceId + workspaceCell.index
                 readonly property bool current: workspaceCell.workspaceId === root.wsId
-                width: root.vertical ? 20 : 22
-                height: root.vertical ? 22 : 20
+                width: 24
+                height: 24
                 activeFocusOnTab: !Ui.editMode
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Workspace %1%2").arg(workspaceCell.workspaceId).arg(workspaceCell.current ? qsTr(", current") : "")
+                Accessible.description: workspaceCell.current ? qsTr("Open the workspace overview") : qsTr("Switch to this workspace")
                 Accessible.onPressAction: root.selectWorkspace(workspaceCell.workspaceId)
                 Keys.onReturnPressed: root.selectWorkspace(workspaceCell.workspaceId)
                 Keys.onSpacePressed: root.selectWorkspace(workspaceCell.workspaceId)
 
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 1
+                    text: workspaceCell.workspaceId
+                    color: workspaceCell.current ? Theme.signal : Theme.textSecondary
+                    opacity: workspaceCell.current ? 1 : 0.6
+                    font.family: Theme.fontMono
+                    font.pixelSize: 7
+                    font.weight: Font.DemiBold
+                }
                 Rectangle {
-                    anchors.centerIn: parent
-                    width: root.vertical ? 2 : 22
-                    height: root.vertical ? 22 : 2
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 3
+                    width: 24
+                    height: 2
                     radius: 1
                     color: workspaceCell.current ? Theme.signal : root.wsOccupied(workspaceCell.workspaceId) ? Theme.text : Theme.muted
                     opacity: workspaceCell.current ? 1 : 0.3
@@ -74,6 +82,19 @@ Module {
                     onClicked: root.selectWorkspace(workspaceCell.workspaceId)
                 }
             }
+        }
+        // visible overview affordance: four dots
+        Item {
+            width: 18; height: 24
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Open workspace overview")
+            Accessible.onPressAction: root.openPanel()
+            Grid {
+                anchors.centerIn: parent
+                columns: 2; spacing: 2
+                Repeater { model: 4; Rectangle { width: 3; height: 3; radius: 1; color: root.open || root.activeFocus ? Theme.signal : Theme.textSecondary } }
+            }
+            MouseArea { anchors.fill: parent; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor; onClicked: root.openPanel() }
         }
     }
 }

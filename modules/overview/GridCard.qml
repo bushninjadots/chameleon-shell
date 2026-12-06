@@ -75,7 +75,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -8
+            anchors.verticalCenterOffset: -16
             text: OM.pad2(card.wsId)
             color: Theme.textSecondary
             opacity: card.current ? 0.20 : 0.12
@@ -84,13 +84,21 @@ Item {
             font.pixelSize: Math.round(Theme.sizeXl * 1.7)
             font.weight: Font.DemiBold
         }
-        Text {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 }
-            text: qsTr("DROP A WINDOW TO FILL")
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: Theme.sizeXs
-            font.letterSpacing: 0.6
+        Rectangle {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+            width: instr.width + 14; height: 18
+            radius: 2
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
+            border.width: 1; border.color: Theme.hairline
+            Text {
+                id: instr
+                anchors.centerIn: parent
+                text: qsTr("DROP A WINDOW TO FILL")
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: Theme.sizeSm
+                font.letterSpacing: 0.6
+            }
         }
     }
 

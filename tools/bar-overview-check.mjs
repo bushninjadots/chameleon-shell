@@ -16,8 +16,8 @@ const moduleSrc = readFileSync(join(root, "modules/bar/OverviewModule.qml"), "ut
 const titleSrc = readFileSync(join(root, "modules/bar/TitleModule.qml"), "utf8")
 const workspacesSrc = readFileSync(join(root, "modules/bar/WorkspacesModule.qml"), "utf8")
 if (!moduleSrc.includes('root.ov.style === "strip" ? "strip" : "pins"')) fail("bar overview must preserve live editor style selection")
-if (!moduleSrc.includes("model: 5") || !moduleSrc.includes("width: root.vertical ? 2 : 22")
-    || !moduleSrc.includes("height: root.vertical ? 22 : 2") || moduleSrc.includes("BarWell {")) fail("notch workspace indicator must be five plain thin bars")
+if (!moduleSrc.includes("model: 5") || !moduleSrc.includes("width: 24") || !moduleSrc.includes("height: 24")
+    || !moduleSrc.includes("Open workspace overview") || moduleSrc.includes("BarWell {")) fail("notch workspace strip must be five 24px cells with an overview affordance")
 if (!titleSrc.includes('toggleNamed("overview"') || !workspacesSrc.includes('toggleNamed("overview"')) fail("title and active-workspace triggers must open the bar island")
 
 // ---- pure math ----
@@ -148,7 +148,7 @@ ShellRoot {
             if (pinsBody.panelW <= 0 || pinsBody.panelW > 1000 || pinsBody.slots.length !== 5) { root.fail("body island/slots " + pinsBody.panelW + "/" + pinsBody.slots.length); return }
             if (moduleLoader.status !== Loader.Ready) { root.fail("OverviewModule load " + moduleLoader.status); return }
             if (moduleLoader.item.overviewStyle !== "pins") { root.fail("OverviewModule default style " + moduleLoader.item.overviewStyle); return }
-            if (moduleLoader.item.implicitWidth > 130 || moduleLoader.item.implicitHeight < 18) {
+            if (moduleLoader.item.implicitWidth > 170 || moduleLoader.item.implicitHeight < 24) {
                 root.fail("notch workspace strip does not fit compact content width: " + moduleLoader.item.implicitWidth + "x" + moduleLoader.item.implicitHeight); return
             }
             if (moduleLoader.item.implicitWidth <= 0) { root.fail("OverviewModule has no width"); return }
@@ -254,7 +254,7 @@ ShellRoot {
     delete env.HYPRLAND_INSTANCE_SIGNATURE
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 30000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.hyprland\.ipc: Error making request|quickshell\.ipc: Failed to start IPC server|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.hyprland\.ipc.*Error making request|quickshell\.ipc: Failed to start IPC server|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|qrc:|file:)|ERROR|WARN scene:|WARN qml:/i.test(l))
     const pass = out.includes("CHECK_OK bar-overview") && !out.includes("CHECK_FAIL") && bad.length === 0
     if (!pass) { failed++; console.log("FAIL bar overview smoke", JSON.stringify({ status: res.status, bad, tail: out.split("\n").slice(-40) }, null, 1)) }
