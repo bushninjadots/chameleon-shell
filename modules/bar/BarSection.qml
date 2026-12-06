@@ -14,6 +14,9 @@ Row {
     property var customKeys: null
     property bool insideSplitIsland: false
     property bool inSingleBar: false
+    // grouped: the modules share one well drawn by the host (DynamicBar groupPlate); they drop their own boxes
+    // and a hairline divider separates neighbours
+    property bool grouped: false
     property real targetWidth: 0
     property real budget: -1
     readonly property var keys: customKeys !== null ? customKeys : (barWin.cfg[name] || [])
@@ -42,7 +45,14 @@ Row {
     }
     readonly property real contentW: _m.w
     readonly property int shown: _m.n
-    readonly property real gap: (!inSingleBar && (barWin.shape === "islands" || barWin.shape === "pill")) ? 6 : 8
+    readonly property int firstShown: {
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i)
+            if (it && it.visible) return i
+        }
+        return -1
+    }
+    readonly property real gap: grouped ? 0 : (!inSingleBar && (barWin.shape === "islands" || barWin.shape === "pill")) ? 6 : 8
     spacing: shown > 1 && targetWidth > 0 ? Math.max(gap, (targetWidth - contentW) / (shown - 1)) : gap
     OverflowBadge {
         id: badgeStart
@@ -60,8 +70,10 @@ Row {
             barWin: sec.barWin
             key: modelData
             section: sec.name
-            insideSplitIsland: sec.insideSplitIsland
+            required property int index
+            insideSplitIsland: sec.insideSplitIsland || sec.grouped
             inSingleBar: sec.inSingleBar
+            dividerBefore: sec.grouped && index > sec.firstShown && sec.firstShown >= 0
             overflowHidden: sec.hiddenKeys.indexOf(modelData) >= 0
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         }

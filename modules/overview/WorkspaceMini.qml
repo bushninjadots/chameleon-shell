@@ -16,6 +16,7 @@ Item {
     property string liftedAddress: ""
     property bool showTitles: false
     property bool interactive: false
+    property int capture: 0             // passed to MiniWindow.capture
     property Item space: null
     signal grabbed(var rect, Item source, real x, real y)
     signal dragged(real x, real y)
@@ -56,6 +57,7 @@ Item {
             lifted: modelData.addr !== "" && modelData.addr === mini.liftedAddress
             showTitle: mini.showTitles
             interactive: mini.interactive
+            capture: mini.capture
             hoverLift: mini.showTitles
             space: mini.space
             onGrabbed: (r, src, x, y) => mini.grabbed(r, src, x, y)

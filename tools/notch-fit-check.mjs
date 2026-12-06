@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(here, "../modules/bar/NotchFit.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { bay, effective, content, fittedKeys, plateBays };")();
+const F = new Function(src + "\nreturn { bay, effective, effectiveBay, content, fittedKeys, plateBays };")();
 
 let failed = 0;
 function ok(cond, name, extra) {
@@ -96,6 +96,21 @@ const bottomAll = F.plateBays([{ edge: "top", pos: .5, width: 100, depth: 20 }],
 ok(bottomAll.length === 1, "bottom plate keeps every bay");
 const none = F.plateBays([{ edge: "bottom", pos: .5, width: 0, depth: 20 }], "bottom");
 ok(none.length === 0, "plate bays drop zero-width bays");
+
+// 11. notch ticker: a few px deeper and as wide as its line, over any behavior; never shrinks an opened bay
+const restN = { pos: .5, width: 280, depth: 16, slope: 16, radius: 10 };
+const tStatic = F.effectiveBay(Object.assign({ behavior: "static" }, restN), 0, "static", 22, 140, 0, { p: 1, depth: 8, width: 420 });
+ok(tStatic.depth === 24 && tStatic.width === 420, "ticker grows a static bay by its depth and to its width", JSON.stringify(tStatic));
+const tNone = F.effectiveBay(restN, 0, "extend", 26, 180, 0, null);
+ok(tNone.depth === 16 && tNone.width === 280, "no tick leaves the resting bay alone", JSON.stringify(tNone));
+const tOpen = F.effectiveBay(restN, 1, "extend", 26, 180, 0, { p: 1, depth: 8, width: 300 });
+ok(tOpen.depth === 42 && tOpen.width === 460, "an opened bay is not shrunk by the ticker", JSON.stringify(tOpen));
+const tHalf = F.effectiveBay(restN, 0, "extend", 26, 180, 0, { p: .5, depth: 8, width: 380 });
+ok(near(tHalf.depth, 20) && near(tHalf.width, 330), "ticker scales with its progress", JSON.stringify(tHalf));
+const tFold = F.effectiveBay(restN, 0, "fold-in", 22, 140, 0, { p: 1, depth: 8, width: 300 });
+ok(tFold.depth === 24 && tFold.slope >= 16, "a folded-in bay comes back for the line", JSON.stringify(tFold));
+const tBand = F.content(tStatic, 922, BAR, 360, 14, false);
+ok(tBand.visible && tBand.height >= 12, "the ticker line gets a visible band", JSON.stringify(tBand));
 
 // 10. the content band never leaves the bay for a spread of widths/slopes
 for (const width of [120, 160, 260, 340, 480]) {

@@ -80,6 +80,12 @@ Item {
         contentWidths = next
     }
 
+    // one-line notification / song note in bay 0 (DynamicBar feeds tick into NotchFit.effectiveBay)
+    NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox }
+    readonly property var tick: ticker.tick
+    readonly property bool tickerArmed: ticker.armed
+    readonly property real tickerDepth: ticker.extraDepth
+
     signal barEvent(string kind)
     Connections {
         target: NotificationService
@@ -194,6 +200,7 @@ Item {
                 function onBarEvent(kind) {
                     if (!baySlot.isDyn || Ui.editMode || !host._ready) return
                     if (baySlot.events.indexOf(kind) < 0) return
+                    if (baySlot.index === 0 && ticker.handles(kind)) return   // the ticker shows it, a few px instead of fully open
                     baySlot.eventPeek = true
                     peekTimer.restart()
                 }
@@ -226,7 +233,8 @@ Item {
             Rectangle {
                 id: lipPill
                 objectName: "notchMotionLip"
-                visible: baySlot.isDyn && !Ui.editMode
+                // hidden while the notch text uses bay 0: the pill would sit on the line
+                visible: baySlot.isDyn && !Ui.editMode && !(baySlot.index === 0 && ticker.open)
                 x: Math.round(Math.max(8, Math.min(host.hostBox.width - width - 8, baySlot.liveBay.cx - width / 2)))
                 y: (host.bar && host.bar.isBottom) ? 2 : ((host.bar ? host.bar.barH : 32) + Math.max(0, baySlot.liveBay.depth) - 4)
                 width: 32; height: 3; radius: 1.5

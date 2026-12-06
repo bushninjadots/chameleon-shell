@@ -247,12 +247,12 @@ PanelWindow {
     // effective (animated) bays come from NotchFit.effectiveBay so each notch can auto-hide or expand independently.
     readonly property var notchList: baseNotches.length === 0 ? []
         : (dragTargetsHere ? baseNotches : baseNotches.map((n, i) =>
-            NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i))))
+            NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i), i === 0 ? notchMotionHost.tick : null)))
     // FR-07: fused plate cuts the same bays the bar draws, but only while per-bay motion or edit drag changes their shape.
-    readonly property var plateBays: (frameMode === "fused" && (notchMotionHost.anyDynamic || dragTargetsHere))
+    readonly property var plateBays: (frameMode === "fused" && (notchMotionHost.anyDynamic || dragTargetsHere || notchMotionHost.tick !== null))
         ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-    readonly property real maxNotchDepth: baseNotches.reduce((m, n) => Math.max(m, Number(n.depth) || 0,
+    readonly property real maxNotchDepth: baseNotches.reduce((m, n, i) => Math.max(m, Number(n.depth) || 0, (i === 0 && notchMotionHost.tickerArmed ? (Number(n.depth) || 0) + notchMotionHost.tickerDepth : 0),
         ((n.behavior || nmBehavior) === "extend" ? ((Number(n.depth) || 0) + (n.extendDepth !== undefined ? Number(n.extendDepth) : nmExtDepth)) : 0),
         (Array.isArray(n.modules) && n.modules.length > 0 && (n.behavior || nmBehavior) === "fold-in" ? Math.max(Number(n.depth) || 0, 32) : 0)), 0)
     readonly property var flatEdgeCorners: isBottom
@@ -562,6 +562,18 @@ PanelWindow {
         NotchMotionHost { id: notchMotionHost; bar: win; hostBox: singleBox }
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
+        // one shared well behind the centre modules (bars.<id>.groupCenter, default on) instead of a box per module
+        readonly property bool groupCenter: win.cfg.groupCenter !== false && win.shape !== "frameless"
+        Rectangle {
+            id: groupPlate
+            parent: singleBody; z: -1     // reparenting can order it after the sections; keep it behind them
+            visible: singleBox.groupCenter && secC.visible && secC.shown > 0
+            x: secC.x; y: secC.y + Math.round((secC.height - height) / 2)
+            width: secC.width; height: 24
+            opacity: secC.opacity
+            radius: Number(singleBox.inh("chamferSize", 0)) > 0 ? 0 : Math.min(Math.round(Number(singleBox.inh("cornerRadius", 8)) * 0.6), 6)
+            color: Theme.surface; border.width: 1; border.color: Theme.hairline
+        }
         BarSection {
             barWin: win; parent: singleBody
             id: secL; name: "left"; inSingleBar: true; budget: win.sideFit.left; x: win.pad; height: win.barH
@@ -575,7 +587,7 @@ PanelWindow {
         }
         BarSection {
             barWin: win; parent: singleBody
-            id: secC; name: "center"; inSingleBar: true; x: win.notchDepth > 0 ? Math.round((singleBox.width - width) / 2) : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
+            id: secC; name: "center"; inSingleBar: true; grouped: singleBox.groupCenter; x: win.notchDepth > 0 ? Math.round((singleBox.width - width) / 2) : BarGeometry.centerX(singleBox.width, width, secL.visible ? secL.x + secL.width : 0, secR.visible ? secR.x : singleBox.width, win.pad); height: win.barH
             y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")

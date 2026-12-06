@@ -89,7 +89,6 @@ Module {
                 elide: Text.ElideRight
                 text: root.pillText
                 baseColor: MprisService.playing ? Theme.text : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
                 anchors.verticalCenter: parent.verticalCenter
             }
             BarLabel {

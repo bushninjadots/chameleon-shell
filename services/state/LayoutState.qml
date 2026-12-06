@@ -37,7 +37,8 @@ QtObject {
                     extendWidth: 140,
                     modules: [],
                     peekOnEvents: ["notifications", "volume", "music"],
-                    peekHoldMs: 3000
+                    peekHoldMs: 3000,
+                    ticker: { notifications: true, music: true, lyrics: false, style: "fade", depth: 8 }   // one-line note in the first bay (NotchTicker)
                 }
             },
             bottom: {
@@ -75,7 +76,8 @@ QtObject {
                     extendWidth: 140,
                     modules: [],
                     peekOnEvents: ["notifications", "volume", "music"],
-                    peekHoldMs: 3000
+                    peekHoldMs: 3000,
+                    ticker: { notifications: true, music: true, lyrics: false, style: "fade", depth: 8 }   // one-line note in the first bay (NotchTicker)
                 }
             },
             left: {

@@ -17,7 +17,8 @@ Item {
     property var _busySources: ({})
     readonly property bool busy: Object.keys(_busySources).length > 0
     readonly property bool open: current !== ""
-    readonly property Item hitbox: reveal > 0 ? panel : null
+    // mask the panel's resting rect (hitArea, untransformed): a Region on the sliding panel froze mid-reveal and cut off its lower half
+    readonly property Item hitbox: reveal > 0 ? hitArea : null
     // side flares: the bar's own corner size on chamfered bars (a 14px diagonal reads as a separate collar), 14 on round ones
     readonly property int flare: chamfered ? Math.max(6, corner) : 14
     readonly property int overlap: 2
@@ -337,9 +338,8 @@ Item {
             BarPopoutChrome { popouts: root; panel: panel; showDots: false }
         }
     }
-
+    Item { id: hitArea; x: panel.x; y: panel.y; width: panel.width; height: panel.height }
     BarPopoutSeam { id: seam; popouts: root; panel: panel; stageOpacity: stage.opacity }
-
     Component { id: timeComp; TimeBody { popouts: root; active: timePage.here; cockpit: root.cockpit } }
     Component { id: volumeComp; VolumeBody { popouts: root; active: volumePage.here; cockpit: root.cockpit } }
     Component { id: netComp; NetBody { popouts: root; active: netPage.here; cockpit: root.cockpit } }

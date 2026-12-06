@@ -212,6 +212,7 @@ function moveModuleAnywhere(L, key, target, insertIdx) {
         newKey = keyOf("", target.id, key)
     } else if (target.kind === "notch" && barIds.indexOf(target.barId) >= 0) {
         var nb = _ensureTargetBar(L, target.barId)
+        nb.enabled = true
         var bays = nb.notches || []
         if (bays[target.bayIndex]) {
             var tBay = bays[target.bayIndex]
@@ -224,6 +225,7 @@ function moveModuleAnywhere(L, key, target, insertIdx) {
         }
     } else if (target.kind === "bar" && barIds.indexOf(target.barId) >= 0) {
         var b = _ensureTargetBar(L, target.barId)
+        b.enabled = true      // a module dropped on a bar that is off would vanish; dropping there turns it on
         var validSecs = sectionsFor(target.barId)
         var sec = validSecs.indexOf(target.section) >= 0 ? target.section : validSecs[0]
         var arr = (b[sec] || []).filter(function (k) { return k !== key })

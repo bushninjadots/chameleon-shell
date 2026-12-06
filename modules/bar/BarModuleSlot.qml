@@ -13,6 +13,7 @@ Item {
     property bool insideSplitIsland: false
     property bool inSingleBar: false
     property bool forceVertical: false
+    property bool dividerBefore: false          // grouped section: hairline at this slot's leading edge
     property bool overflowHidden: false        // moved behind the section's +N badge (SideFit); still measured
     readonly property string moduleKey: Catalog.keyOf(slot.barWin.barId, slot.section, slot.key)
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[slot.moduleKey] || {}
@@ -51,6 +52,12 @@ Item {
             moduleKey: slot.moduleKey
             corners: slot.modDockedEdge ? slot.barWin.flatEdgeCorners : null
             chamfer: (slot.modNotch && slot.ov.chamferSize === undefined && slot.ov.cornerRadius === undefined) ? Math.max(10, inh("chamferSize", 0)) : inh("chamferSize", 0)
+        }
+        Rectangle {
+            visible: slot.dividerBefore && !slot.vertical
+            x: 0; width: 1; height: 14
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.hairline
         }
         Text {
             visible: slot.handleW > 0 || slot.handleH > 0

@@ -48,6 +48,7 @@ Item {
             wallpaper: th.host ? th.host.wallpaper : ""
             focusedAddress: th.host ? th.host.focusedAddress : ""
             liftedAddress: th.host ? th.host.dragAddr : ""
+            capture: th.host && th.host.live && th.host.shown ? 1 : 0
         }
         Row {
             width: col.width

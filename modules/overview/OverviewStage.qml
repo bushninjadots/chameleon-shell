@@ -139,6 +139,7 @@ Item {
             liftedAddress: stage.host ? stage.host.dragAddr : ""
             showTitles: true
             interactive: stage.swap >= 1
+            capture: stage.host && stage.host.live && stage.host.shown ? (stage.swap >= 1 ? 2 : 1) : 0
             space: stage.host
             onGrabbed: (r, src, x, y) => stage.host.grab(r, src, x, y)
             onDragged: (x, y) => stage.host.dragTo(x, y)

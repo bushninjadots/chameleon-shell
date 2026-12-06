@@ -47,14 +47,29 @@ function effective(base, progress, behavior, extDepth, extWidth) {
     })
 }
 
+// Notch ticker (NotchTicker.qml): grow toward base depth + tick.depth and at least tick.width, scaled by tick.p.
+// Only ever grows, so an already opened bay keeps its size and a folded one comes back just enough for one line.
+function withTick(r, n, tick) {
+    const p = tick ? clamp(Number(tick.p) || 0, 0, 1) : 0
+    if (p <= 0.001) return r
+    const baseD = Number(n.depth) || 0
+    const baseS = Number(n.slope !== undefined ? n.slope : baseD) || 0
+    const wantD = Math.max(r.depth, baseD + Math.max(0, Number(tick.depth) || 0))
+    const wantW = Math.max(r.width, Number(tick.width) || 0)
+    const wantS = Math.max(r.slope, baseS)
+    return Object.assign({}, r, { depth: r.depth + (wantD - r.depth) * p, width: r.width + (wantW - r.width) * p,
+                                  slope: r.slope + (wantS - r.slope) * p })
+}
+
 // Per-notch conditional geometry: auto-fits bay modules when a bay carries modules and respects per-bay behavior.
-function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW, measuredContentW) {
+// tick (optional): the ticker's { p, depth, width } for this bay, see withTick.
+function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW, measuredContentW, tick) {
     if (!n) return n
     const beh = n.behavior ? n.behavior : (fallbackBehavior || "static")
     const baseD = Number(n.depth) || 0
     const baseW = Number(n.width) || 0
     const baseS = Number(n.slope !== undefined ? n.slope : baseD) || 0
-    if (beh === "static") return Object.assign({}, n, { depth: baseD, width: baseW, slope: baseS })
+    if (beh === "static") return withTick(Object.assign({}, n, { depth: baseD, width: baseW, slope: baseS }), n, tick)
     const hasMods = Array.isArray(n.modules) && n.modules.length > 0
     const cw = Math.max(0, Number(measuredContentW) || 0)
     const p = clamp(Number(progress) || 0, 0, 1)
@@ -79,7 +94,7 @@ function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW,
         s = baseS + Math.min(extD * 0.5, 12) * p
         w = baseW + extW * p
     }
-    return Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s })
+    return withTick(Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s }), n, tick)
 }
 
 // Where content of contentW x contentH may live inside one bay. The horizontal inset is taken at the content

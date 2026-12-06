@@ -181,8 +181,13 @@ ColumnLayout {
                 model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]
                 CustomizerChoice {
                     required property var modelData
-                    text: modelData.t; implicitHeight: 17
-                    active: nmCard.nmEvents.indexOf(modelData.v) >= 0
+                    // Notch text shows these as a small line instead, so the full open is skipped
+                    readonly property bool byText: (modelData.v === "notifications" && (nmCard.nm.ticker || {}).notifications !== false)
+                        || (modelData.v === "music" && (nmCard.nm.ticker || {}).music !== false)
+                    text: byText ? modelData.t + " → TEXT" : modelData.t; implicitHeight: 17
+                    enabled: !byText
+                    hint: byText ? "Shown as a line by Notch text below. Turn it off there to open the notch fully." : ""
+                    active: !byText && nmCard.nmEvents.indexOf(modelData.v) >= 0
                     onPicked: root.tab.toggleMotionEvent("notchMotion", modelData.v)
                 }
             }
@@ -200,6 +205,55 @@ ColumnLayout {
                     onPicked: ShellState.toggleNotchModule(root.tab.motionBarId, modelData, true)
                 }
             }
+        }
+    }
+    CustomizerCard {
+        id: textCard
+        title: "Notch text"
+        description: "A small line in the first notch for new notifications, song changes and lyrics. The notch grows a few pixels instead of opening."
+        readonly property var tk: (root.tab.motionBar().notchMotion || {}).ticker || ({})
+        readonly property var shows: [tk.notifications !== false ? "NOTIF" : "", tk.music !== false ? "SONG" : "", tk.lyrics === true ? "LYRICS" : ""].filter(s => s)
+        badge: shows.length ? shows.join(" · ") : "OFF"
+        open: false
+        function setTk(key, v) { root.tab.setMotionBar("notchMotion", "ticker." + key, v) }
+
+        RowLayout {
+            Layout.fillWidth: true; spacing: 4
+            CustomizerChoice { text: "TOP BAR"; active: root.tab.motionBarId === "top"; onPicked: root.selectBar("top") }
+            CustomizerChoice { text: "BOT BAR"; active: root.tab.motionBarId === "bottom"; onPicked: root.selectBar("bottom") }
+        }
+        CustomizerLabel {
+            visible: !nmCard.canMorph
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            text: "This bar has no notch. Choose a Notch shape or Center Notch placement to use notch text."
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        }
+        CustomizerLabel { text: "SHOW"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 3
+            enabled: nmCard.canMorph
+            CustomizerChoice { text: "NOTIFICATIONS"; implicitHeight: 17; hint: "New notifications as one line. Click it to open the drawer."
+                               active: textCard.tk.notifications !== false; onPicked: textCard.setTk("notifications", !active) }
+            CustomizerChoice { text: "SONG CHANGE"; implicitHeight: 17; hint: "Artist and title when the song changes"
+                               active: textCard.tk.music !== false; onPicked: textCard.setTk("music", !active) }
+            CustomizerChoice { text: "LYRICS"; implicitHeight: 17; hint: "The current synced lyric line while music plays (looked up online at LRCLIB)"
+                               active: textCard.tk.lyrics === true; onPicked: textCard.setTk("lyrics", !active) }
+        }
+        CustomizerLabel { text: "TEXT STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerPicker {
+            enabled: nmCard.canMorph
+            options: [ { v: "fade", t: "FADE" }, { v: "type", t: "TYPEWRITER" }, { v: "roll", t: "TELEPROMPTER" } ]
+            current: ["fade", "type", "roll"].indexOf(textCard.tk.style) >= 0 ? textCard.tk.style : "fade"
+            onChose: v => textCard.setTk("style", v)
+        }
+        CustomizerLabel {
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            text: (textCard.tk.style === "type" ? "Typewriter: each line is typed out with a caret, in under a second."
+                 : textCard.tk.style === "roll" ? "Teleprompter: each new line rolls up and pushes the last one out. Best with lyrics."
+                 : "Fade: the line appears whole.")
+                + (Theme.reducedMotion ? " Reduced motion is on, so lines appear whole." : "")
+                + " Lines stay for the event hold time (Notch motion › Advanced); lyrics stay while lines keep coming."
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
     }
 }

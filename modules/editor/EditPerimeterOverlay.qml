@@ -15,6 +15,9 @@ PanelWindow {
     required property var editor
     readonly property string outputName: screen ? screen.name : ""
     readonly property bool draggingModule: Ui.drag !== null
+    // dropping on a bar that is off turns it on (ModuleCatalog.moveModuleAnywhere); say so before the drop
+    readonly property string offNote: hotTarget && hotTarget.barId && (ShellState.layout.bars?.[hotTarget.barId] || {}).enabled === false
+        ? " · TURNS THIS BAR ON" : ""
     readonly property var hotTarget: draggingModule ? PDrag.hitTarget(Ui.drag.x, Ui.drag.y, width, height, Ui.barRects, outputName) : null
 
     readonly property var notchItems: PDrag.collectNotchItems(Ui.barRects, Ui.notchDrag, ov.outputName)
@@ -156,7 +159,7 @@ PanelWindow {
             Text {
                 id: ghostLbl
                 anchors.centerIn: parent
-                text: Ui.drag ? (":: " + ov.editor.labelOf(Ui.drag.key) + (ov.hotTarget ? " → " + ov.hotTarget.label : "")) : ""
+                text: Ui.drag ? (":: " + ov.editor.labelOf(Ui.drag.key) + (ov.hotTarget ? " → " + ov.hotTarget.label + ov.offNote : "")) : ""
                 color: ov.hotTarget ? Theme.text : Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
         }
