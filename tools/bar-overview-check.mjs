@@ -140,7 +140,7 @@ ShellRoot {
             if (pinsBody.style !== "pins") { root.fail("body style override " + pinsBody.style); return }
             if (pinsBody.panelW <= 0 || pinsBody.slots.length < 5) { root.fail("body panel/slots " + pinsBody.panelW + "/" + pinsBody.slots.length); return }
             if (moduleLoader.status !== Loader.Ready) { root.fail("OverviewModule load " + moduleLoader.status); return }
-            if (moduleLoader.item.overviewStyle !== "strip") { root.fail("OverviewModule default style " + moduleLoader.item.overviewStyle); return }
+            if (moduleLoader.item.overviewStyle !== "pins") { root.fail("OverviewModule default style " + moduleLoader.item.overviewStyle); return }
             if (moduleLoader.item.implicitWidth <= 0) { root.fail("OverviewModule has no width"); return }
             moduleLoader.item.barId = "top"; moduleLoader.item.moduleKey = "top.left.overview"
             const err = ShellState.setModule("top.left.overview", "style", "pins")

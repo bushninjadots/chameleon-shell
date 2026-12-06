@@ -16,7 +16,7 @@ Module {
         : Hypr.activeWorkspace ? Hypr.activeWorkspace.id : -1
     readonly property string wsText: root.wsId > 0 ? String(root.wsId).padStart(2, "0") : "--"
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
-    readonly property string overviewStyle: root.ov.style === "pins" ? "pins" : "strip"
+    readonly property string overviewStyle: root.ov.style === "strip" ? "strip" : "pins"
     readonly property bool open: popupHost.open
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
