@@ -21,6 +21,11 @@ Module {
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: !root.frameless && root.wsStyle === "chevrons"
     readonly property bool sectors: !root.vertical && root.wsStyle === "sectors"     // SectorTabs (from the Neon Noir rail)
+    function selectWorkspace(id) {
+        if (id === root.activeId && root.bar && root.bar.popouts && typeof root.bar.popouts.toggleNamed === "function")
+            root.bar.popouts.toggleNamed("overview", false)
+        else Hypr.focusWorkspace(id)
+    }
     property bool _held: false
     readonly property bool _want: root.sectors && root.bar !== null && root.visible
     on_WantChanged: { if (_want !== _held) { Hypr.windowUsers += _want ? 1 : -1; _held = _want } }
@@ -182,10 +187,10 @@ Module {
                     activeFocusOnTab: !Ui.editMode
                     Accessible.role: Accessible.Button
                     Accessible.name: "Workspace " + pill.wsId + (pill.active ? ", active" : pill.occupied ? ", occupied" : ", empty")
-                    Accessible.onPressAction: Hypr.focusWorkspace(pill.wsId)
-                    Keys.onReturnPressed: Hypr.focusWorkspace(pill.wsId)
-                    Keys.onSpacePressed: Hypr.focusWorkspace(pill.wsId)
-                    onClicked: Hypr.focusWorkspace(pill.wsId)
+                    Accessible.onPressAction: root.selectWorkspace(pill.wsId)
+                    Keys.onReturnPressed: root.selectWorkspace(pill.wsId)
+                    Keys.onSpacePressed: root.selectWorkspace(pill.wsId)
+                    onClicked: root.selectWorkspace(pill.wsId)
                 }
             }
         }

@@ -262,6 +262,9 @@ ShellRoot {
     const warnLines = out.split(/\r?\n/).filter(l => /WARN|ERROR|ASSERT_FAIL|ReferenceError|TypeError|Binding loop/i.test(l)
         && !/pipewire/i.test(l)
         && !/Unable to assign \[undefined\]/.test(l)
+        // Isolated headless runs do not have a writable Quickshell IPC socket or session DBus.
+        && !/quickshell\.ipc: Failed to start IPC server on path/.test(l)
+        && !/quickshell\.service\.mpris\.watcher: Could not connect to DBus/.test(l)
         && !/This plugin does not support setting window masks/.test(l)
         // Offscreen component-create teardown emits this after the stage checks above pass.
         && !/QQmlExpression: Attempted to evaluate an expression in an invalid context/.test(l))

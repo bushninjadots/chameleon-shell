@@ -18,7 +18,7 @@ Item {
     readonly property bool drop: !card.fresh && card.host.dropWs === card.wsId
     readonly property bool ring: card.host.focusCard === card.index
     readonly property bool hovered: hit.containsMouse
-    readonly property var metrics: OM.cardMetrics(card.host.screenRect, card.host.style)
+    readonly property var metrics: card.host.metrics
     readonly property var wins: OM.windowsOn(card.host.clients, card.wsId)
     readonly property int count: card.wins.length
     readonly property real pad: card.metrics.pad || 8

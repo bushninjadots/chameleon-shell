@@ -20,9 +20,15 @@ Module {
     activeFocusOnTab: root.bar !== null && !Ui.editMode
     Accessible.role: Accessible.Button
     Accessible.name: "Focused window: " + root.label + ". Opens the workspace overview"
-    Accessible.onPressAction: Ui.workspaceOverviewOpen = true
-    Keys.onSpacePressed: Ui.workspaceOverviewOpen = true
-    Keys.onReturnPressed: Ui.workspaceOverviewOpen = true
+    Accessible.onPressAction: root.openOverview(true)
+    Keys.onSpacePressed: root.openOverview(true)
+    Keys.onReturnPressed: root.openOverview(true)
+
+    function openOverview(fromKeyboard) {
+        if (root.bar && root.bar.popouts && typeof root.bar.popouts.toggleNamed === "function")
+            root.bar.popouts.toggleNamed("overview", Boolean(fromKeyboard))
+        else Ui.workspaceOverviewOpen = true
+    }
 
     property bool _held: false
     readonly property bool _want: root.bar !== null && root.visible
@@ -63,5 +69,5 @@ Module {
             color: Theme.text
         }
     }
-    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor; onClicked: Ui.workspaceOverviewOpen = true }
+    MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: !Ui.editMode; cursorShape: Qt.PointingHandCursor; onClicked: root.openOverview(false) }
 }

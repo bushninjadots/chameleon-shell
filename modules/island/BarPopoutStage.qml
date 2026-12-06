@@ -174,7 +174,7 @@ Item {
         if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
         if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
         const nf = notchFor(item, name === "overview")
-        const x = nf ? nf.cx : item.mapToItem(root, item.width / 2, 0).x
+        const x = nf ? nf.cx : name === "overview" ? root.width / 2 : item.mapToItem(root, item.width / 2, 0).x
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
             return
@@ -196,14 +196,19 @@ Item {
     function toggle(name, item, host, fromKeyboard) {
         if (!bar || Ui.editMode) return
         if (open && current === name) {
+            if (name === "overview" && !fromKeyboard) { close(); return }
             if (!pinned && !fromKeyboard) { pinned = true; keyboardOpened = false; return }
             close()
             return
         }
         keyboardOpened = Boolean(fromKeyboard)
-        pinned = true
+        pinned = name !== "overview" || Boolean(fromKeyboard)
         Ui.barKeys = ""
         show(name, item, host, true)
+    }
+    function toggleNamed(name, fromKeyboard) {
+        const t = triggers.find(entry => entry.name === name)
+        if (t) toggle(name, t.item, t.host, Boolean(fromKeyboard))
     }
     // keyboard: a keyboard-opened panel focuses its first control; Tab / Shift+Tab cycle inside the pinned panel (3un)
     function inPanel(it) { for (let p = it; p; p = p.parent) if (p === panel) return true; return false }

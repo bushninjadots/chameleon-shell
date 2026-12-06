@@ -14,6 +14,7 @@ Item {
     property bool open: false
     property bool live: true
     property string style: "strip"              // strip | pins, from the module's overviewStyle override
+    property bool showNewSlot: true
     property real maxHeight: 10000              // pins: the bay's room before it scrolls vertically
     property var workspaces: []                 // [{ id, name }] on this monitor
     property var clients: []                    // Hypr.clients
@@ -30,18 +31,20 @@ Item {
     signal closeRequested()
 
     // layout
-    readonly property var slotList: OM.barSlots(view.workspaces)
+    readonly property var slotList: view.showNewSlot ? OM.barSlots(view.workspaces)
+        : (view.workspaces || []).map(w => ({ id: w.id, name: String(w.name || ""), fresh: false }))
     readonly property bool pins: view.style === "pins"
-    readonly property var metrics: OM.cardMetrics(view.screenRect, view.style)
+    readonly property var metrics: OM.cardMetrics(view.screenRect, view.style,
+        view.pins && view.pinCols > 0 ? Math.floor((view.width - view.gap * (view.pinCols - 1)) / view.pinCols) : 188)
     readonly property int cardW: view.metrics.w
     readonly property int cardH: view.metrics.h
     readonly property int gap: view.pins ? 12 : 8
     readonly property int padY: view.pins ? 14 : 10
     readonly property int rowW: OM.rowWidth(view.slotList.length, view.screenRect, view.gap)
-    readonly property int pinCols: OM.gridCols(view.slotList.length, view.screenRect, view.width, view.gap)
+    readonly property int pinCols: OM.gridCols(view.slotList.length, view.screenRect, view.width, view.gap, 104)
     readonly property int gridRows: view.pinCols > 0 ? Math.ceil(view.slotList.length / view.pinCols) : 0
-    readonly property int gridW: OM.gridWidth(view.pinCols, view.screenRect, view.gap)
-    readonly property int gridH: OM.gridHeight(view.slotList.length, view.pinCols, view.screenRect, view.gap)
+    readonly property int gridW: OM.gridWidth(view.pinCols, view.screenRect, view.gap, view.cardW)
+    readonly property int gridH: OM.gridHeight(view.slotList.length, view.pinCols, view.screenRect, view.gap, view.cardW)
     readonly property var activeRep: view.pins ? pinRep : cardRep
 
     // state

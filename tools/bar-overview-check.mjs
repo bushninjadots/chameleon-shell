@@ -12,6 +12,13 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 let failed = 0
 const fail = (m) => { failed++; console.log("FAIL " + m) }
+const moduleSrc = readFileSync(join(root, "modules/bar/OverviewModule.qml"), "utf8")
+const titleSrc = readFileSync(join(root, "modules/bar/TitleModule.qml"), "utf8")
+const workspacesSrc = readFileSync(join(root, "modules/bar/WorkspacesModule.qml"), "utf8")
+if (!moduleSrc.includes('root.ov.style === "strip" ? "strip" : "pins"')) fail("bar overview must preserve live editor style selection")
+if (!moduleSrc.includes("model: 5") || !moduleSrc.includes("width: root.vertical ? 2 : 22")
+    || !moduleSrc.includes("height: root.vertical ? 22 : 2") || moduleSrc.includes("BarWell {")) fail("notch workspace indicator must be five plain thin bars")
+if (!titleSrc.includes('toggleNamed("overview"') || !workspacesSrc.includes('toggleNamed("overview"')) fail("title and active-workspace triggers must open the bar island")
 
 // ---- pure math ----
 {
@@ -23,7 +30,7 @@ const fail = (m) => { failed++; console.log("FAIL " + m) }
     const m = ctx.cardMetrics(scr, "strip")
     if (m.h !== 166 || m.w < 220 || m.w > 232 || m.w <= m.miniW) fail("stripMetrics " + JSON.stringify(m))
     const p = ctx.cardMetrics(scr, "pins")
-    if (p.h !== 196 || p.w !== 262 || p.pad !== 12) fail("pinMetrics " + JSON.stringify(p))
+    if (p.h !== 139 || p.w !== 188 || p.pad !== 10) fail("pinMetrics " + JSON.stringify(p))
     if (ctx.rowWidth(12, scr, 8) <= 1400) fail("12 cards should overflow 1400px")
     if (ctx.gridCols(13, scr, 1680 - 48, 12) !== 5) fail("pins should fit 5 across")
     if (ctx.gridWidth(5, scr, 12) !== 5 * p.w + 4 * 12) fail("grid width")
@@ -112,7 +119,7 @@ ShellRoot {
             property real barSurfaceH: 38
             property real inset: 6
             property real floatRim: 0
-            property var screen: ({ width: 1920, height: 1080, name: "TEST-1", devicePixelRatio: 1 })
+            property var screen: null
             property var notchList: [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0, modules: [] }]
             property string bentoView: ""
             property bool keyMode: false
@@ -138,9 +145,12 @@ ShellRoot {
         interval: 1200; running: true
         onTriggered: {
             if (pinsBody.style !== "pins") { root.fail("body style override " + pinsBody.style); return }
-            if (pinsBody.panelW <= 0 || pinsBody.slots.length < 5) { root.fail("body panel/slots " + pinsBody.panelW + "/" + pinsBody.slots.length); return }
+            if (pinsBody.panelW <= 0 || pinsBody.panelW > 1000 || pinsBody.slots.length !== 5) { root.fail("body island/slots " + pinsBody.panelW + "/" + pinsBody.slots.length); return }
             if (moduleLoader.status !== Loader.Ready) { root.fail("OverviewModule load " + moduleLoader.status); return }
             if (moduleLoader.item.overviewStyle !== "pins") { root.fail("OverviewModule default style " + moduleLoader.item.overviewStyle); return }
+            if (moduleLoader.item.implicitWidth > 130 || moduleLoader.item.implicitHeight < 18) {
+                root.fail("notch workspace strip does not fit compact content width: " + moduleLoader.item.implicitWidth + "x" + moduleLoader.item.implicitHeight); return
+            }
             if (moduleLoader.item.implicitWidth <= 0) { root.fail("OverviewModule has no width"); return }
             moduleLoader.item.barId = "top"; moduleLoader.item.moduleKey = "top.left.overview"
             const err = ShellState.setModule("top.left.overview", "style", "pins")
@@ -152,11 +162,11 @@ ShellRoot {
             if (!stage.notchHosted || Math.abs(stage.notchCx - mockBar.width / 2) > 1) { root.fail("overview did not join the centre notch: " + stage.notchCx); return }
             if (stage.notchW !== 300) { root.fail("overview notch width " + stage.notchW); return }
             if (ov.slotList.length !== 13) { root.fail("slots " + ov.slotList.length); return }
-            if (ov.cardH < 128 || ov.rowW <= ov.width) { root.fail("expected one overflowing row h=" + ov.cardH + " row=" + ov.rowW + " w=" + ov.width); return }
+            if (ov.cardH < 128 || ov.rowW <= ov.width) { root.fail("expected strip test row h=" + ov.cardH + " row=" + ov.rowW + " w=" + ov.width); return }
             const cur = ov.focusCard
             if (cur !== 8) { root.fail("open focus current index " + cur); return }
             const cc = ov.cardItem(cur), p = cc.mapToItem(ov, 0, 0)
-            if (p.y !== 10) { root.fail("not a single row: y=" + p.y); return }
+            if (p.y !== 10) { root.fail("strip test card y=" + p.y); return }
             if (p.x < -0.5 || p.x + cc.width > ov.width + 0.5) { root.fail("current card not scrolled into view x=" + p.x + " w=" + cc.width); return }
             ov.moveCard(1)
             if (ov.focusCard !== 9) { root.fail("moveCard"); return }
@@ -197,14 +207,18 @@ ShellRoot {
     Timer {
         id: pinsTimer; interval: 500
         onTriggered: {
-            if (!ov.pins || ov.cardW !== 262 || ov.cardH !== 196) { root.fail("pins card metrics " + ov.cardW + "x" + ov.cardH); return }
+            if (!ov.pins || ov.cardW < 100 || ov.cardW > ov.width || ov.cardH < 100) { root.fail("pins card metrics " + ov.cardW + "x" + ov.cardH); return }
             if (!stage.page || !stage.page.body || stage.page.body.style !== "pins") { root.fail("stage body style"); return }
             if (stage.page.panelW < 700 || stage.page.implicitHeight <= 0) { root.fail("stage overview page sizing " + stage.page.panelW + "x" + stage.page.implicitHeight); return }
             stage.close()
+            stage.toggle("overview", ovTrigger, null, false)
+            if (!stage.open || stage.pinned) { root.fail("overview click must open unpinned for pointer-leave close"); return }
+            stage.toggle("overview", ovTrigger, null, false)
+            if (stage.open) { root.fail("second overview click must close the island"); return }
             if (ov.pinCols !== 5 || ov.gridRows !== 3) { root.fail("pins grid " + ov.pinCols + "x" + ov.gridRows); return }
             const c5 = ov.cardItem(5)
             if (!c5) { root.fail("pins card 5 missing"); return }
-            if (Math.round(c5.y) !== 208) { root.fail("pins row wrap y=" + c5.y); return }
+            if (Math.round(c5.y) !== ov.cardH + ov.gap) { root.fail("pins row wrap y=" + c5.y + " expected=" + (ov.cardH + ov.gap)); return }
             ov.focusCard = 12; ov.focusWin = -1
             ov.maxHeight = 300
             Qt.callLater(() => {
@@ -221,7 +235,8 @@ ShellRoot {
                 ov.release()
                 if (root.moved[root.moved.length - 1] !== "0xa>2") { root.fail("pins drop move " + JSON.stringify(root.moved)); return }
                 for (const p of ["modules/island/OverviewBody.qml", "modules/island/OverviewPopup.qml",
-                                 "modules/bar/OverviewModule.qml", "modules/overview/GridOverview.qml", "modules/overview/GridCard.qml"]) {
+                                 "modules/bar/OverviewModule.qml", "modules/overview/GridOverview.qml", "modules/overview/GridCard.qml",
+                                 "modules/overview/OverviewWorkspaceStrip.qml"]) {
                     const c = Qt.createComponent(Qt.resolvedUrl(p), Component.PreferSynchronous)
                     if (c.status === Component.Error) { root.fail("compile " + p + ": " + c.errorString()); return }
                 }
@@ -239,7 +254,7 @@ ShellRoot {
     delete env.HYPRLAND_INSTANCE_SIGNATURE
     const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 30000 })
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
-    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
+    const bad = out.split("\n").filter(l => !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.hyprland\.ipc: Error making request|quickshell\.ipc: Failed to start IPC server|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|qrc:|file:)|ERROR|WARN scene:|WARN qml:/i.test(l))
     const pass = out.includes("CHECK_OK bar-overview") && !out.includes("CHECK_FAIL") && bad.length === 0
     if (!pass) { failed++; console.log("FAIL bar overview smoke", JSON.stringify({ status: res.status, bad, tail: out.split("\n").slice(-40) }, null, 1)) }

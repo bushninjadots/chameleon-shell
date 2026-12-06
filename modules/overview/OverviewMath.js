@@ -56,30 +56,30 @@ function stripMetrics(screen) {
     const miniW = Math.round(miniH * sw / sh)
     return { h: h, miniH: miniH, miniW: miniW, w: miniW + 20, pad: 10 }
 }
-function pinMetrics(screen) {
+function pinMetrics(screen, requestedWidth) {
     const sw = screen && screen.w > 0 ? Number(screen.w) : 1920
     const sh = screen && screen.h > 0 ? Number(screen.h) : 1080
-    const w = Math.round(Math.max(232, Math.min(286, sw * 0.1365)))
-    const miniW = w - 24
+    const w = Math.floor(Math.max(104, Number(requestedWidth) || 188))
+    const miniW = Math.max(80, w - 20)
     const miniH = Math.round(miniW * sh / sw)
-    return { h: miniH + 62, miniH: miniH, miniW: miniW, w: w, pad: 12 }
+    return { h: miniH + 44, miniH: miniH, miniW: miniW, w: w, pad: 10 }
 }
-function cardMetrics(screen, style) { return style === "pins" ? pinMetrics(screen) : stripMetrics(screen) }
+function cardMetrics(screen, style, requestedWidth) { return style === "pins" ? pinMetrics(screen, requestedWidth) : stripMetrics(screen) }
 function rowWidth(n, screen, gap) {
     const m = stripMetrics(screen), g = gap === undefined ? 8 : gap
     return n > 0 ? n * m.w + (n - 1) * g : 0
 }
-function gridCols(n, screen, availW, gap) {
-    const m = pinMetrics(screen), g = gap === undefined ? 12 : gap
+function gridCols(n, screen, availW, gap, minCardWidth) {
+    const m = pinMetrics(screen, minCardWidth || 188), g = gap === undefined ? 12 : gap
     const fit = Math.floor((Math.max(0, availW) + g) / (m.w + g))
     return Math.max(1, Math.min(5, n || 1, Math.max(1, fit)))
 }
-function gridWidth(cols, screen, gap) {
-    const m = pinMetrics(screen), g = gap === undefined ? 12 : gap
+function gridWidth(cols, screen, gap, cardWidth) {
+    const m = pinMetrics(screen, cardWidth || 188), g = gap === undefined ? 12 : gap
     return cols > 0 ? cols * m.w + (cols - 1) * g : 0
 }
-function gridHeight(n, cols, screen, gap) {
-    const m = pinMetrics(screen), g = gap === undefined ? 12 : gap
+function gridHeight(n, cols, screen, gap, cardWidth) {
+    const m = pinMetrics(screen, cardWidth || 188), g = gap === undefined ? 12 : gap
     const rows = cols > 0 ? Math.ceil(n / cols) : 0
     return rows > 0 ? rows * m.h + (rows - 1) * g : 0
 }
