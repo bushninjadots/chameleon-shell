@@ -53,23 +53,17 @@ Module {
                 name: "bento"
                 width: 13; height: 13
                 anchors.verticalCenter: parent.verticalCenter
-                color: root.open || root.activeFocus ? Theme.signal : (mouse.containsMouse ? Theme.text : Theme.textSecondary)
+                color: root.open || root.activeFocus ? root.accentColor : (mouse.containsMouse ? Theme.text : Theme.textSecondary)
             }
             BarLabel {
                 visible: !root.vertical && root.density === "full" && !root.compactPressure
                 text: "CTRL"
                 font.pixelSize: Theme.sizeSm
                 strong: true
-                baseColor: root.open || root.activeFocus ? Theme.signal : Theme.text
+                baseColor: root.open || root.activeFocus ? root.accentColor : Theme.text
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
-    }
-    Rectangle {
-        visible: root.open
-        height: 2; radius: 1
-        color: Theme.signal
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: -2 }
     }
     MouseArea {
         id: mouse

@@ -10,6 +10,7 @@ Item {
     id: sec
     property var screen: null
     property var clients: []                   // Hypr.clients (held by the rail while visible)
+    property color accentColor: Theme.signal
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property int activeId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property int count: {
@@ -19,10 +20,10 @@ Item {
     }
     readonly property real cellW: 34
     readonly property real gap: 3
-    readonly property real pad: 6
+    readonly property real pad: 8
     readonly property real activeCenter: pad + (activeId - 1) * (cellW + gap) + cellW / 2
     implicitWidth: pad * 2 + count * cellW + (count - 1) * gap
-    implicitHeight: 26
+    implicitHeight: 28
 
     function windowsOn(id) {
         let n = 0
@@ -37,6 +38,7 @@ Item {
 
     MouseArea {   // drag-scrub + wheel for the whole strip; cells handle keyboard
         anchors.fill: parent
+        enabled: !Ui.editMode
         cursorShape: Qt.SizeHorCursor
         property bool scrub: false
         onPressed: mouse => { scrub = true; sec.go(sec.idAt(mouse.x)) }
@@ -59,7 +61,7 @@ Item {
             readonly property int wins: sec.windowsOn(wsId)
             readonly property bool lit: cellHover.hovered || activeFocus
             x: sec.pad + index * (sec.cellW + sec.gap)
-            y: (sec.height - 22) / 2
+            y: 2
             width: sec.cellW; height: 22
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -73,10 +75,10 @@ Item {
             Rectangle {   // skewX(-22deg) slab
                 anchors.fill: parent
                 antialiasing: true
-                color: cell.active ? Theme.signal
-                     : cell.lit ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12) : "transparent"
+                color: cell.active ? sec.accentColor
+                     : cell.lit ? Qt.rgba(sec.accentColor.r, sec.accentColor.g, sec.accentColor.b, 0.12) : "transparent"
                 border.width: 1
-                border.color: cell.active || cell.lit ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.28)
+                border.color: cell.active || cell.lit ? sec.accentColor : Qt.rgba(sec.accentColor.r, sec.accentColor.g, sec.accentColor.b, 0.28)
                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.404, 0, 0.404 * 11, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
             }
@@ -86,7 +88,7 @@ Item {
                 antialiasing: true
                 color: "transparent"
                 border.width: 3
-                border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.25)
+                border.color: Qt.rgba(sec.accentColor.r, sec.accentColor.g, sec.accentColor.b, 0.25)
                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.404, 0, 0.404 * 14, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
             }
             Text {
@@ -99,7 +101,7 @@ Item {
             }
             Row {   // window pips
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height + 3
+                y: parent.height + 2
                 spacing: 2
                 Repeater {
                     model: Math.min(cell.wins, 4)

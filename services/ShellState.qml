@@ -7,6 +7,7 @@ import "./state"
 import "./state/StateHelpers.js" as H
 import "./state/StateValidator.js" as V
 import "../modules/bar/BarGeometry.js" as BarGeometry
+import "../modules/PenBar.js" as PenBar
 import "../components/Geometry.js" as Geometry
 import "./settings/Touched.js" as Touched
 import "./state/StateDiff.js" as SD
@@ -122,6 +123,10 @@ Singleton {
 
     // ── computed reserved bar heights ───────────────────────────────────────────────────────────────
     readonly property real topBarReservedHeight: {
+        if (layout.barStyle === "faultline" || layout.barStyle === "relay") {
+            const pb = PenBar.resolve(layout, layout.barStyle)
+            return pb.edge === "top" ? Math.round(pb.height + pb.inset) : 0
+        }
         const b = bar("top")
         if (b.enabled === false) return 0
         const sh = b.shape || "islands"
@@ -134,13 +139,16 @@ Singleton {
         return Math.round(topG + h + nd + floatRim("top"))
     }
     readonly property real bottomBarReservedHeight: {
+        const penH = (layout.barStyle === "faultline" || layout.barStyle === "relay")
+            ? (() => { const pb = PenBar.resolve(layout, layout.barStyle); return pb.edge === "bottom" ? Math.round(pb.height + pb.inset) : 0 })()
+            : 0
         const b = bar("bottom")
         const metrics = BarGeometry.metrics(b, true, {}, barInFrame("bottom"))
-        if (!metrics.active) return 0
-        if (metrics.ruler) return frameModeOf("bottom") === "fused" ? bezelRimBottom : metrics.height
+        if (!metrics.active) return penH
+        if (metrics.ruler) return Math.max(penH, frameModeOf("bottom") === "fused" ? bezelRimBottom : metrics.height)
         const inset = metrics.attach === "flush" ? 0 : metrics.inset
         const depth = barNotches("bottom").reduce((max, notch) => Math.max(max, notch.depth), 0)
-        return Math.round(inset + metrics.height + depth + floatRim("bottom"))
+        return Math.max(penH, Math.round(inset + metrics.height + depth + floatRim("bottom")))
     }
     // ── public API ──────────────────────────────────────────────────────────────────────────────────
     function resolve(barId, moduleKey, key) {

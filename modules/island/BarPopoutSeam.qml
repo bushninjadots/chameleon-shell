@@ -24,6 +24,7 @@ Item {
     readonly property Item chassis: p.bar && p.bar.chassis ? p.bar.chassis : null
     parent: chassis ? chassis : (p.bar && p.bar.contentItem ? p.bar.contentItem : p)
     z: chassis ? 0.5 : 1000   // AdaptiveContainer keeps its body (the modules) at z 1
+    readonly property bool slideMode: Theme.motionStyle === "slide" && !Theme.reducedMotion
     visible: p.reveal > 0 && p.hostCoversPanel && panel.width > 0
     // top bars: the chassis leaves its lines (and its fill below the edge) out across the mouth, so nothing is painted
     // over the bar and the join keeps the bar's exact colour; this band only adds the panel's own lines
@@ -43,7 +44,7 @@ Item {
             const L = fl0.leftShoulder ? -24 : px - Math.max(0, fl0.left), R = fl0.rightShoulder ? seam.islandHost.width + 24 : px + seam.panel.width + Math.max(0, fl0.right)
             return { x1: L, x2: R, fillTop: seam.islandHost.height + 24, edgeTop: top, ix1: L, ix2: R, lineTop: top }
         }
-        if (!seam.visible || !seam.cutOpen) return null
+        if (!seam.visible || !seam.cutOpen || (seam.slideMode && p.reveal <= 0.08)) return null
 
         const cx = seam.chassis ? seam.chassis.x : 0, cy = seam.chassis ? seam.chassis.y : 0, T = seam.p.barEdge - cy
         const x0 = seam.panel.x - cx, x1 = x0 + seam.panel.width, fl = seam.p.flares, i = seam.p.barBevel
@@ -69,7 +70,7 @@ Item {
     y: (p.isBottom ? p.barEdge - dip : p.barEdge - lift) - (chassis ? chassis.y : 0)
     height: lift + dip
     clip: true
-    opacity: stageOpacity
+    opacity: slideMode ? Math.min(1, Math.max(0, (p.reveal - 0.06) * 3.5)) * stageOpacity : stageOpacity
 
     Item {
         x: 0; y: -(seam.y + (seam.chassis ? seam.chassis.y : 0)); width: seam.p.width; height: seam.p.height   // window coordinates

@@ -149,7 +149,7 @@ Item {
                 refractScreen: cl.win.screen
                 prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
-                surfaceEffect: win.dotEnabled && cl.visible && strip.visible ? islandDots : null
+                surfaceEffect: win.dotListening && cl.visible && strip.visible ? islandDots : null
                 Component {
                     id: islandDots
                     BarDotVisualizer {

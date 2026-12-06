@@ -12,6 +12,7 @@ import "../overview/OverviewMath.js" as OM
 // feed (held only while open), reserved work area, wallpaper, and the focus / move / close dispatchers.
 ColumnLayout {
     id: root
+    spacing: 8
     property var popouts: null
     property bool active: true
     property bool keyboardOpened: false
@@ -125,6 +126,7 @@ ColumnLayout {
         reserved: root.reserved
         wallpaper: WallpaperService.current
         style: root.style
+        padY: 4
         maxHeight: root.availableH
         leaveCloses: false
         onCloseRequested: root.closePanel()
@@ -138,8 +140,6 @@ ColumnLayout {
         activeId: root.activeId
         workspaces: root.wsList
         Layout.fillWidth: true
-        Layout.leftMargin: 8
-        Layout.rightMargin: 8
         onWorkspaceSelected: id => { Hypr.focusWorkspace(id); root.closePanel() }
         onNewWorkspaceRequested: { Hypr.focusWorkspace(root.nextWorkspaceId); root.closePanel() }
     }

@@ -74,6 +74,29 @@ CustomizerCard {
                             onToggled: on => ShellState.setModule(mrow.mk, "pillLyrics", on)
                         }
                         ColumnLayout {
+                            visible: mrow.modelData.key === "overview"
+                            Layout.fillWidth: true
+                            spacing: 4
+                            CustomizerLabel {
+                                text: "NOTCH SWITCHER"
+                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+                            }
+                            CustomizerPicker {
+                                options: [ { v: "cells", t: "CELLS" }, { v: "pins", t: "PINS" } ]
+                                current: mrow.ov.notchStyle === "pins" ? "pins" : "cells"
+                                onChose: v => ShellState.setModule(mrow.mk, "notchStyle", v === "cells" ? undefined : v)
+                            }
+                            CustomizerLabel {
+                                text: "OVERVIEW LAYOUT"
+                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+                            }
+                            CustomizerPicker {
+                                options: [ { v: "pins", t: "GRID" }, { v: "strip", t: "STRIP" } ]
+                                current: mrow.ov.style === "strip" ? "strip" : "pins"
+                                onChose: v => ShellState.setModule(mrow.mk, "style", v)
+                            }
+                        }
+                        ColumnLayout {
                             id: pinBox
                             visible: mrow.modelData.key === "pinned"
                             Layout.fillWidth: true

@@ -38,7 +38,7 @@ Item {
                 ShapePath {
                     strokeColor: panel.host.glow ? Qt.rgba(panel.host.ink.r, panel.host.ink.g, panel.host.ink.b, 0.2) : "transparent"
                     strokeWidth: 4
-                    fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.92)
+                    fillColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, ShellState.geometry.global?.opacity ?? 0.92)
                     joinStyle: ShapePath.MiterJoin
                     PathSvg { path: G.panelPath(plate.width, plate.height) }
                 }
@@ -51,7 +51,7 @@ Item {
                 }
                 ShapePath {
                     strokeColor: "transparent"
-                    fillColor: panel.host.cyber ? Qt.rgba(panel.host.ink2.r, panel.host.ink2.g, panel.host.ink2.b, 0.8)
+                    fillColor: panel.host.neon ? Qt.rgba(panel.host.ink2.r, panel.host.ink2.g, panel.host.ink2.b, 0.8)
                         : panel.host.relay ? panel.host.ink : Theme.muted
                     PathSvg { path: G.hatchPath(plate.width) }
                 }

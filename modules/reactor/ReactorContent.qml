@@ -28,15 +28,18 @@ Item {
     readonly property string skin: ShellState.layout.skin || "none"
     readonly property bool cyber: root.skin === "cyber"
     readonly property bool relay: root.skin === "relay"
-    readonly property color ink: root.skin === "none" ? Theme.decor : Theme.signal
-    readonly property color ink2: root.skin === "none" ? Theme.muted : Theme.nominal
-    readonly property color progInk: root.cyber ? Theme.nominal : Theme.signal
+    readonly property bool neon: root.cyber || (root.skin === "none" && ShellState.theme.lockPalette === true
+        && (ShellState.geometry.global?.border === "glow" || ShellState.geometry.global?.border === "accent"))
+    readonly property color ink: (root.skin === "none" && !root.neon) ? Theme.decor : Theme.signal
+    readonly property color ink2: (root.skin === "none" && !root.neon) ? Theme.muted : Theme.nominal
+    readonly property color progInk: root.neon ? Theme.nominal : Theme.signal
     readonly property color dim: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
-    readonly property color edge: root.relay ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
-        : root.cyber ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.6) : Theme.hairline
-    readonly property bool glow: root.cyber
-    readonly property real segW: root.relay ? 2 : root.cyber ? 7 : 4
-    readonly property real segWOpen: root.relay ? 1 : root.cyber ? 3 : 2
+    readonly property color edge: ShellState.geometry.global?.border === "none" ? "transparent"
+        : root.relay ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
+        : root.neon ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.6) : Theme.hairline
+    readonly property bool glow: root.neon
+    readonly property real segW: root.relay ? 2 : root.neon ? 7 : 4
+    readonly property real segWOpen: root.relay ? 1 : root.neon ? 3 : 2
 
     // ── expansion ── (progress/velocity are driven by SpringTravel)
     property real progress: 0

@@ -167,7 +167,7 @@ ColumnLayout {
         badge: framesTab.frameMode.toUpperCase()
         CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
-            options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" } ]
+            options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" }, { v: "glow", t: "GLOW" } ]
             current: framesTab.frameMode
             onChose: v => {
                 ShellState.set("geometry", "frame.activeFrameMode", v)

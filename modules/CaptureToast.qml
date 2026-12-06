@@ -69,8 +69,9 @@ Scope {
         objectName: "captureWin"
         visible: root.toastVisible
         screen: root.screenNow
-        anchors { bottom: true; right: true }
-        margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(root.screenNow); right: 16 }   // clears the desk pet
+        readonly property bool reactorBottomRight: Boolean(ShellState.layout.reactor && ShellState.layout.reactor.enabled === true && (ShellState.layout.reactor.corner || "bottom-left") === "bottom-right")
+        anchors { bottom: true; left: win.reactorBottomRight; right: !win.reactorBottomRight }
+        margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(root.screenNow); left: 16; right: 16 }   // clears the desk pet
         implicitWidth: 360
         implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
         exclusiveZone: 0

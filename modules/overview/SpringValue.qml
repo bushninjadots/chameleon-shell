@@ -21,6 +21,11 @@ QtObject {
     }
     function snap(v) { s.value = v; s.target = v; s.velocity = 0 }
 
+    property Connections _rmConn: Connections {
+        target: Theme
+        function onReducedMotionChanged() { if (Theme.reducedMotion && s.moving) s.snap(s.target) }
+    }
+
     readonly property FrameAnimation driver: FrameAnimation {
         running: s.enabled && s.moving && !Theme.reducedMotion
         onTriggered: {

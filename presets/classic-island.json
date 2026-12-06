@@ -83,5 +83,6 @@
         "enabled": false
       }
     }
-  }
+  },
+  "theme": {}
 }

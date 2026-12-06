@@ -18,7 +18,7 @@ Item {
     }) || "top"
 
     property string tagText: ""
-    property string frameStyle: "cockpit"            // cockpit | double-bevel | stepped | hairline | frameless
+    property string frameStyle: "hairline"           // cockpit | double-bevel | stepped | hairline | frameless
     property real chamferOverride: -1
     property real radiusOverride: -1
     property real chamferAngleOverride: -1
@@ -26,7 +26,7 @@ Item {
     property string borderColorName: ""
 
     property real chamfer: chamferOverride >= 0 ? chamferOverride
-                         : linkGeo ? (frameStyle === "cockpit" ? Math.max(6, ShellState.barValue(root.srcBar, "chamferSize") || 0) : (ShellState.barValue(root.srcBar, "chamferSize") || 0))
+                         : linkGeo ? (ShellState.barValue(root.srcBar, "chamferSize") || 0)
                          : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)
     property real radius: radiusOverride >= 0 ? radiusOverride
                         : linkGeo ? Math.min(ShellState.barValue(root.srcBar, "cornerRadius") || 0, 12)   // pill bar (999) ≠ capsule card
@@ -78,7 +78,9 @@ Item {
         borderMode: root.frameStyle === "double-bevel" ? "double-bevel"
                   : root.frameStyle === "stepped" ? "stepped"
                   : root.frameStyle === "hairline" || root.frameStyle === "cockpit"
-                    ? G.panelBorder(ShellState.barValue(root.srcBar, "border"))   // one border language with Bento / SYS.CFG (FR-12)
+                    ? ((ShellState.layout.skin === "faultline" && ShellState.barValue(root.srcBar, "border") === "none")
+                        ? "none"
+                        : G.panelBorder(ShellState.barValue(root.srcBar, "border")))   // one border language with Bento / SYS.CFG (FR-12)
                   : "none"
         strokeColor: root.isAlert ? Theme.warning : (root.resolvedBorderColor ? Theme.namedColor(root.resolvedBorderColor, Theme.hairline) : Theme.hairline)
         panelOpacity: root.opacityOverride >= 0 ? root.opacityOverride : Math.max(0.98, ShellState.barValue(root.srcBar, "opacity") || 0.92)   // floating panels sit over text: keep what is behind from reading through

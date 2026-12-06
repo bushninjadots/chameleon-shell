@@ -123,6 +123,7 @@ Item {
             readonly property bool isDyn: (cfg !== null || islandSlot) && behavior !== "static"
             // a bay holding modules is a dock: hover never folds it away from under the pointer (events and click still do)
             readonly property bool docked: Boolean(cfg && Array.isArray(cfg.modules) && cfg.modules.length > 0)
+            readonly property bool dockedContentVisible: baySlot.docked && baySlot.liveBay.depth >= 12
             readonly property bool watchAgents: isDyn && events.indexOf("agents") >= 0
             readonly property bool hoverEnabled: trigger === "hover" || trigger === "hover+click"
             readonly property bool clickEnabled: trigger === "click" || trigger === "hover+click"
@@ -233,8 +234,8 @@ Item {
             Rectangle {
                 id: lipPill
                 objectName: "notchMotionLip"
-                // hidden while the notch text uses bay 0: the pill would sit on the line
-                visible: baySlot.isDyn && !Ui.editMode && !(baySlot.index === 0 && ticker.open)
+                // hidden while the notch text or docked bay modules occupy the bay: the pill would collide with their row
+                visible: baySlot.isDyn && !Ui.editMode && !baySlot.dockedContentVisible && !(baySlot.index === 0 && ticker.open)
                 x: Math.round(Math.max(8, Math.min(host.hostBox.width - width - 8, baySlot.liveBay.cx - width / 2)))
                 y: (host.bar && host.bar.isBottom) ? 2 : ((host.bar ? host.bar.barH : 32) + Math.max(0, baySlot.liveBay.depth) - 4)
                 width: 32; height: 3; radius: 1.5
@@ -252,7 +253,7 @@ Item {
                 MouseArea {
                     id: lipMa
                     anchors.fill: parent; anchors.margins: -10
-                    enabled: !Ui.editMode && baySlot.isDyn
+                    enabled: !Ui.editMode && baySlot.isDyn && lipPill.visible
                     activeFocusOnTab: enabled && visible
                     acceptedButtons: baySlot.clickEnabled ? Qt.LeftButton : Qt.NoButton
                     hoverEnabled: true

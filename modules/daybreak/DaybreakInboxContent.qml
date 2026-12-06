@@ -191,6 +191,6 @@ FocusScope {
         }
 
         // the rail's lit edge (sandbox border-left: 2px accent)
-        Rectangle { x: root.leftSide ? parent.width - 2 : 0; width: 2; height: parent.height; color: Theme.text }
+        Rectangle { x: root.leftSide ? parent.width - 2 : 0; width: 2; height: parent.height; color: Theme.signal }
     }
 }

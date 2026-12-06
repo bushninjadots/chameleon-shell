@@ -11,7 +11,7 @@ Row {
     property bool live: true                   // ticks while shown (data)
     property bool motion: true
     property int mode: 0
-    property var now: new Date()
+    property var now: ChronoService.zoned(new Date())
     property real uptime: 0
     property real pixelSize: Math.round(Theme.sizeXl * 1.33)
     property bool compact: false
@@ -20,7 +20,7 @@ Row {
     spacing: 4
 
     function cycle() { clk.mode = (clk.mode + 1) % 3; clk.tick(); dec.play() }
-    function tick() { clk.now = new Date(); if (clk.mode === 1) uptimeFile.reload() }
+    function tick() { clk.now = ChronoService.zoned(new Date()); if (clk.mode === 1) uptimeFile.reload() }
 
     Timer { interval: 1000; repeat: true; running: clk.live; triggeredOnStart: true; onTriggered: clk.tick() }
     FileView {
@@ -45,17 +45,17 @@ Row {
         }
     }
     Text {
+        visible: clk.parts.s.length > 0
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 2
-        width: 14
+        anchors.verticalCenterOffset: clk.pixelSize <= 14 ? 1 : 2
         text: clk.parts.s
-        font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg
+        font.family: Theme.fontMono; font.pixelSize: Math.max(Theme.sizeXs, Math.round(clk.pixelSize * 0.72))
         color: Theme.nominal
     }
     Text {
         visible: !clk.compact
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 3
+        anchors.verticalCenterOffset: clk.pixelSize <= 14 ? 1 : 3
         leftPadding: 4
         text: clk.parts.d
         font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.1

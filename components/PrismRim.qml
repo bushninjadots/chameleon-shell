@@ -10,6 +10,7 @@ Item {
     property real rimWidth: 1.25
     property point windowOrigin: Qt.point(0, 0)
     property bool active: visible
+    property bool trackPointer: true
     property real intensity: 0.9
     property real baseLevel: 0.28
     property real echo: 0.35
@@ -52,7 +53,7 @@ Item {
 
     HoverHandler {
         id: hover
-        enabled: root.drawing
+        enabled: root.drawing && root.trackPointer
         onPointChanged: if (hover.hovered) {
             const o = root._origin()
             Light.pointerAt(o.x + hover.point.position.x, o.y + hover.point.position.y)

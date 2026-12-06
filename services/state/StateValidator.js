@@ -23,6 +23,7 @@ var enums = {
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
     workspaceStyle: ["pills", "chevrons", "sectors"],
+    notchStyle: ["cells", "pins"],
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
     barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak: retired, read only to migrate (PenSurfaces)
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],

@@ -15,7 +15,8 @@ QtObject {
     property bool _ready: false
 
     function play() {
-        if (!dec.motion) { dec._tick.stop(); dec.shown = dec.target; return }
+        const dur = Theme.animMs(CM.decodeMs(dec.target))
+        if (!dec.motion || dur <= 0) { dec._tick.stop(); dec.shown = dec.target; return }
         dec._t0 = Date.now()
         dec.shown = CM.decodeFrame(dec.target, 0, Math.random)
         dec._tick.restart()
@@ -23,14 +24,20 @@ QtObject {
     onTargetChanged: if (_ready && autoPlay) play(); else if (!_tick.running) shown = target
     onMotionChanged: if (!motion && _tick.running) { _tick.stop(); shown = target }
     Component.onCompleted: { shown = target; _ready = true }
+    property Connections _rmConn: Connections {
+        target: Theme
+        function onReducedMotionChanged() { if (Theme.reducedMotion && dec._tick.running) { dec._tick.stop(); dec.shown = dec.target } }
+    }
 
     property Timer _tick: Timer {
         interval: 33
         repeat: true
         onTriggered: {
+            const raw = CM.decodeMs(dec.target)
+            const dur = Theme.animMs(raw)
             const t = Date.now() - dec._t0
-            if (t >= CM.decodeMs(dec.target)) { stop(); dec.shown = dec.target }
-            else dec.shown = CM.decodeFrame(dec.target, t, Math.random)
+            if (dur <= 0 || t >= dur) { stop(); dec.shown = dec.target }
+            else dec.shown = CM.decodeFrame(dec.target, (t / dur) * raw, Math.random)
         }
     }
 }

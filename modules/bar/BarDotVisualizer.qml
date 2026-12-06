@@ -16,12 +16,13 @@ DotVisualizer {
     width: chassis.width
     aperture: onBezel
     outline: onBezel ? (contour.item?.cut(0) ?? "") : chassis.pathFor(0)
+    visible: bar.dotEnabled || lift > 0.005 || audioMoving
     outlineOffset: onBezel ? Qt.point(-sceneX, -bar.screenOriginY) : Qt.point(0, 0)
     fromTop: bar.isBottom !== (settings.dotFlip === true)
     pointerX: bar.dotPointer.x - sceneX
     pointerInside: pointerX >= 0 && pointerX < width && bar.dotPointer.y >= sceneY + y && bar.dotPointer.y < sceneY + y + height
     intensity: settings.dotIntensity ?? 0.65
-    levels: AudioService.spectrum
+    levels: bar.dotPlaying ? AudioService.spectrum : []
     edgeInset: onBezel ? 2 : Math.max(2, 1 + (chassis.borderMode === "double-bevel" ? chassis.bevelInset : chassis.borderSize))
     maxLift: Math.min(18, Math.max(5, bar.barH * 0.6))
     readonly property bool popoutMask: Boolean(bar.popouts && bar.popouts.reveal > 0.85 && bar.popouts.hostCoversPanel && settings.dotFlip !== true)

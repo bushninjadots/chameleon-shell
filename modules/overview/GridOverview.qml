@@ -39,7 +39,7 @@ Item {
     readonly property int cardW: view.metrics.w
     readonly property int cardH: view.metrics.h
     readonly property int gap: view.pins ? 12 : 8
-    readonly property int padY: view.pins ? 14 : 10
+    property int padY: view.pins ? 14 : 10
     readonly property int rowW: OM.rowWidth(view.slotList.length, view.screenRect, view.gap)
     readonly property int pinCols: OM.gridCols(view.slotList.length, view.screenRect, view.width, view.gap, 104)
     readonly property int gridRows: view.pinCols > 0 ? Math.ceil(view.slotList.length / view.pinCols) : 0

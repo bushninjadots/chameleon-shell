@@ -34,7 +34,7 @@ Item {
     opacity: card.reveal
     transform: Translate {
         y: (Theme.reducedMotion ? 0 : 12 * (1 - card.reveal)) + (card.drop ? -4 : 0)
-        Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: !Theme.reducedMotion && card.reveal >= 1; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
     }
 
     CutShape {
@@ -53,8 +53,9 @@ Item {
     }
     Rectangle {                              // current / drop accent rule on the card's floor
         visible: card.current || card.drop
-        x: 8; y: card.height - 3
-        width: card.width - 16; height: 2
+        x: card.pad; y: card.height - 3
+        width: card.width - card.pad * 2; height: 2
+        radius: 1
         color: Theme.signal
     }
 
@@ -67,15 +68,15 @@ Item {
         onClicked: card.host.pick(card.index)
     }
 
-    // empty card: the workspace number is the watermark, with the instruction under it
+    // empty card: the workspace number is the watermark, with the instruction inside the miniature frame
     Item {
-        anchors.fill: parent
+        anchors.fill: mini
         visible: !card.fresh && card.count === 0
         z: 2
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -16
+            anchors.verticalCenterOffset: -10
             text: OM.pad2(card.wsId)
             color: Theme.textSecondary
             opacity: card.current ? 0.20 : 0.12
@@ -85,18 +86,18 @@ Item {
             font.weight: Font.DemiBold
         }
         Rectangle {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
-            width: instr.width + 14; height: 18
-            radius: 2
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
+            width: instr.implicitWidth + 14; height: 18
+            radius: 4
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
             border.width: 1; border.color: Theme.hairline
             Text {
                 id: instr
                 anchors.centerIn: parent
                 text: qsTr("DROP A WINDOW TO FILL")
-                color: Theme.text
+                color: Theme.textSecondary
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: Theme.sizeXs
                 font.letterSpacing: 0.6
             }
         }
@@ -141,6 +142,7 @@ Item {
         height: card.headH
         Row {
             width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Text {
                 id: num
@@ -188,7 +190,7 @@ Item {
         focusedAddress: card.host.focusedAddress
         liftedAddress: card.host.dragAddr
         interactive: true
-        capture: card.host.live && card.host.shown ? 2 : 0
+        capture: card.host.live && card.host.shown ? ((card.current || card.hovered || card.ring) ? 2 : 1) : 0
         space: card.host
         onGrabbed: (r, src, x, y) => card.host.grab(card, r, src, x, y)
         onDragged: (x, y) => card.host.dragTo(x, y)
@@ -199,7 +201,7 @@ Item {
 
     Text {
         visible: !card.fresh
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 8; bottomMargin: 4 }
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 5 }
         text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : card.count > 0 ? qsTr("CLICK TO FOCUS") : qsTr("CLICK TO SWITCH")
         color: card.drop || card.current ? Theme.signal : Theme.muted
         font.family: Theme.font

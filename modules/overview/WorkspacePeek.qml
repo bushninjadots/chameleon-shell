@@ -18,6 +18,15 @@ Item {
     property string wallpaper: ""
     property bool fromBelow: false                // bar at the bottom: grows upwards
     readonly property int count: OM.windowsOn(peek.clients, peek.wsId).length
+    property bool borderless: false
+    property real chamfer: 8
+    property real chamferBl: 3
+    property real cornerRadius: 0
+    property color borderColor: Theme.hairline
+    property real borderWidth: 1
+    property bool borderDashed: false
+    property real bgOpacity: 0.92
+    readonly property color bgColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, bgOpacity)
     property bool _placed: false
 
     onTargetXChanged: peek._move()
@@ -49,10 +58,24 @@ Item {
                     Behavior on xScale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } } }
         ]
         CutShape {
+            visible: !peek.borderless && peek.chamfer > 0
             anchors.fill: parent
-            tr: 8; bl: 3
-            fill: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.92)
-            stroke: Theme.hairline
+            tl: peek.chamferBl === 3 && peek.chamfer === 8 ? 0 : peek.chamfer
+            tr: peek.chamfer
+            br: peek.chamferBl === 3 && peek.chamfer === 8 ? 0 : peek.chamfer
+            bl: peek.chamferBl
+            fill: peek.bgColor
+            stroke: peek.borderColor
+            strokeWidth: peek.borderWidth
+            dashed: peek.borderDashed
+        }
+        Rectangle {
+            visible: peek.borderless || peek.chamfer <= 0
+            anchors.fill: parent
+            radius: peek.borderless ? 0 : peek.cornerRadius
+            color: peek.bgColor
+            border.width: peek.borderless ? 0 : peek.borderWidth
+            border.color: peek.borderless ? "transparent" : peek.borderColor
         }
         Column {
             id: col

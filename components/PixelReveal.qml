@@ -16,12 +16,14 @@ Item {
     property var _cells: []
 
     function play() {
-        if (Theme.reducedMotion || width <= 0 || height <= 0) { _cells = []; return }
-        const r = MT.revealCells(width, height, cell, cut, fromTop, Math.random)
+        if (!visible || !Theme.settled || Theme.reducedMotion || width <= 0 || height <= 0) { _cells = []; return }
+        const effCell = Math.max(cell, Math.ceil(Math.sqrt((width * height) / 72)))
+        const r = MT.revealCells(width, height, effCell, cut, fromTop, Math.random)
         _cells = r.cells
         done.interval = Theme.animMs(r.totalMs) + 20
         done.restart()
     }
+    onVisibleChanged: if (!visible) { done.stop(); _cells = [] }
     Timer { id: done; onTriggered: root._cells = [] }
     Connections { target: Theme; function onReducedMotionChanged() { if (Theme.reducedMotion) { done.stop(); root._cells = [] } } }
 

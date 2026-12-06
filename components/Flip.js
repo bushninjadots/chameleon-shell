@@ -7,7 +7,7 @@ var GLYPHS = "▓▒░<>/\\|#%&*01ABCDEF"
 
 function pad2(n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n < 10 ? "0" + n : String(n) }
 
-function decodeMs(text) { return String(text || "").length * 22 + 160 }
+function decodeMs(text) { return Math.min(380, String(text || "").length * 22 + 160) }
 function decodeFrame(text, t, rnd) {
     var s = String(text || ""), L = s.length, pr = t / decodeMs(s), out = ""
     for (var i = 0; i < L; i++) {

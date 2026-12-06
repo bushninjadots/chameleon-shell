@@ -107,6 +107,7 @@ Item {
         sourceComponent: GlassRefraction {
             target: root; screen: root.refractScreen; sourceMode: root.refractSource
             windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.refractStrength
+            follow: Qt.point(root.x + (root.parent ? root.parent.x : 0), root.y + (root.parent ? root.parent.y : 0))
         }
     }
     // the drawn surface, with an optional opening cut out of it for a popout's mouth (top-edge bars). cut (container

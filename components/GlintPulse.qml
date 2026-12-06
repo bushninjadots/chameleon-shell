@@ -15,7 +15,7 @@ QtObject {
     property real value: 0
 
     function trigger() {
-        if (!root.active || Theme.reducedMotion) { root.reset(); return }
+        if (!root.active || Theme.animMs(root.durationMs) <= 0) { root.reset(); return }
         sweep.restart()
     }
 

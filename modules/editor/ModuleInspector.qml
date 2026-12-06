@@ -203,6 +203,15 @@ PanelWindow {
                         options: [{ t: "Strip", apply: () => ShellState.resetModule(insp.mk, "style") },
                                   { t: "Pins", apply: () => ShellState.setModule(insp.mk, "style", "pins") }]
                     }
+                    EditorRow {
+                        visible: insp.sel?.key === "overview"
+                        title: "NOTCH SWITCHER"
+                        value: insp.ov.notchStyle === "pins" ? "Pins" : "Cells"
+                        parentText: "Default / Cells"; overridden: insp.isOv("notchStyle")
+                        resetFn: () => ShellState.resetModule(insp.mk, "notchStyle")
+                        options: [{ t: "Cells", apply: () => ShellState.resetModule(insp.mk, "notchStyle") },
+                                  { t: "Pins", apply: () => ShellState.setModule(insp.mk, "notchStyle", "pins") }]
+                    }
                     CustomizerCard {
                         title: "Advanced surface"
                         open: false

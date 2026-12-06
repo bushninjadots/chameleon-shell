@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Services.UPower
 import qs.services
+import qs.modules.island
 
-// Battery cell (ported from the pen.dev shell sandbox bar): outlined cell whose fill tracks the charge.
+// Battery cell + island popout trigger (modules/island/BatteryPopup): outlined cell whose fill tracks the charge.
 // Charging = nominal; under 20 % while discharging = warning with the [!] prefix. Hidden on machines without a battery.
 // Event driven through UPower (BatteryWatch.device); no polling.
 Module {
@@ -19,23 +20,35 @@ Module {
     readonly property string tag: root.charging ? "CHG " : root.onMains ? "AC " : ""
     readonly property int secsLeft: !present ? 0 : root.charging ? Number(BatteryWatch.device.timeToFull) || 0
                                                                  : Number(BatteryWatch.device.timeToEmpty) || 0
+    readonly property bool open: popupHost.open
     function span(s) {
         const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60)
         return h > 0 ? qsTr("%1 h %2 min").arg(h).arg(m) : qsTr("%1 min").arg(m)
     }
+    function openPanel() { if (root.present) popupHost.toggle() }
     visible: root.present
     implicitWidth: root.present ? well.implicitWidth : 0
     implicitHeight: well.implicitHeight
-    Accessible.role: Accessible.StaticText
+    activeFocusOnTab: root.present && root.bar !== null && !Ui.editMode
+    Accessible.role: Accessible.Button
     Accessible.name: (root.charging ? qsTr("Battery %1 %, charging").arg(root.percent)
                     : root.onMains ? qsTr("Battery %1 %, on mains power").arg(root.percent)
                     : root.low ? qsTr("Battery low, %1 %").arg(root.percent) : qsTr("Battery %1 %").arg(root.percent))
                      + (root.secsLeft > 60 ? (root.charging ? qsTr(", full in %1") : qsTr(", %1 left")).arg(root.span(root.secsLeft)) : "")
+    Accessible.onPressAction: root.openPanel()
+    Keys.onSpacePressed: root.openPanel()
+    Keys.onReturnPressed: root.openPanel()
+
+    IslandPopupHost { id: popupHost; module: root; pageKey: "battery"; popup: Qt.resolvedUrl("../island/BatteryPopup.qml") }
 
     BarWell {
         id: well
         mod: root
+        active: root.open
         fault: root.low
+        hovered: mouse.containsMouse
+        pressed: mouse.pressed
+        focused: root.activeFocus
 
         Row {
             spacing: 5
@@ -65,10 +78,13 @@ Module {
                 }
                 Rectangle { x: 18.5; y: 3.5; width: 1.5; height: 4; color: root.tint }
                 Rectangle {
-                    x: 2.5; y: 2.5; height: 6
-                    width: Math.max(1, 13 * root.pct)
+                    x: 2.5; y: 2.5; width: 13; height: 6
                     color: root.tint
-                    Behavior on width { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                    transform: Scale {
+                        origin.x: 0
+                        xScale: Math.max(0.08, root.pct)
+                        Behavior on xScale { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+                    }
                 }
             }
             BarLabel {
@@ -80,5 +96,13 @@ Module {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
+    }
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        enabled: !Ui.editMode
+        onClicked: root.openPanel()
     }
 }

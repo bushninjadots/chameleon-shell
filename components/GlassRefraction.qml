@@ -20,7 +20,7 @@ Item {
     readonly property bool live: sourceMode === "screen"
     readonly property real lumaDamp: Math.max(0.28, 1.0 - Math.max(0, Theme.bgLuma - 0.45) * 0.9)
     readonly property real effStrength: Math.max(0, Math.min(1, strength)) * lumaDamp
-    readonly property bool wanted: effStrength > 0.01 && target !== null && target.visible && target.opacity > 0.01 && visible
+    readonly property bool wanted: effStrength > 0.01 && target !== null && target.visible && target.opacity > 0.01 && visible && (!Window.window || Window.window.visible)
     readonly property size screenSize: Qt.size(screen ? screen.width : 1920, screen ? screen.height : 1080)
     readonly property string wallPath: !live && wanted && WallpaperService.current ? ("file://" + WallpaperService.current) : ""
     readonly property var captureItem: captureLoader.item
@@ -76,7 +76,9 @@ Item {
             void root.target.x; void root.target.y; void root.target.width; void root.target.height
             void root.windowOrigin; void root.follow
             const p = root.mapToItem(null, 0, 0)
-            return Qt.vector2d(root.windowOrigin.x + p.x, root.windowOrigin.y + p.y)
+            const sx = root.screen ? Number(root.screen.x) || 0 : 0
+            const sy = root.screen ? Number(root.screen.y) || 0 : 0
+            return Qt.vector2d(root.windowOrigin.x - sx + p.x, root.windowOrigin.y - sy + p.y)
         }
         readonly property vector2d screenSize: Qt.vector2d(root.screenSize.width, root.screenSize.height)
         readonly property real radius: Math.max(0, root.radius)

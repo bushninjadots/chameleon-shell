@@ -60,7 +60,7 @@ Item {
     property Item currentItem: null
     property var currentHost: null
     property var lastPointer: null
-    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage })
+    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage })
     readonly property Item page: pageMap[shownName] || null
     readonly property bool cockpit: bar ? (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch" : false
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
@@ -91,6 +91,10 @@ Item {
     readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1, hostBounds.x2, continuousBar, maxR)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left)
     readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
+    function overlapsBay(bx, bw) {
+        if (!(reveal > 0.01 && panel.width > 0 && bw > 0)) return false
+        return mouthX2 > bx + 2 && mouthX1 < bx + bw - 2
+    }
     readonly property var outlineSvg: M.panelSvg(panel.x, panel.y, panel.width, panel.height, barEdge, effOverlap, flares.left, flares.right, corner, isBottom, flares, chamfered)
 
     function registerTrigger(name, item, host) {
@@ -338,6 +342,7 @@ Item {
                 BarPopoutPage { id: netPage; name: "net"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: netComp }
                 BarPopoutPage { id: playerPage; name: "player"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: playerComp }
                 BarPopoutPage { id: overviewPage; name: "overview"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: overviewComp }
+                BarPopoutPage { id: batteryPage; name: "battery"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: batteryComp }
             }
             BarPopoutChrome { popouts: root; panel: panel; showDots: false }
         }
@@ -352,4 +357,5 @@ Item {
         PlayerBody { popouts: root; active: playerPage.here; cockpit: root.cockpit; moduleKey: root.currentItem ? root.currentItem.moduleKey : "" }
     }
     Component { id: overviewComp; OverviewBody { popouts: root; active: overviewPage.here; cockpit: root.cockpit; module: root.currentItem; keyboardOpened: root.keyboardOpened } }
+    Component { id: batteryComp; BatteryBody { popouts: root; active: batteryPage.here; cockpit: root.cockpit } }
 }

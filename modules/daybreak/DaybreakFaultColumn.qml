@@ -62,6 +62,8 @@ Item {
             }
         }
 
+        Rectangle { width: Math.max(0, col.width - 10); height: 1; anchors.horizontalCenter: parent.horizontalCenter; color: Theme.hairline; opacity: 0.7 }
+
         DaybreakButton {
             id: launch
             width: col.width; height: col.cellH

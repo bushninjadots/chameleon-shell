@@ -21,6 +21,7 @@ QtObject {
         _tick.restart()
     }
     onTargetChanged: if (_ready) play(); else shown = target
+    onEnabledChanged: if (!enabled && _tick.running) { _tick.stop(); shown = target }
     Component.onCompleted: { shown = target; _ready = true }   // the first value appears as-is, no decode at startup
     property Connections _rmConn: Connections { target: Theme; function onReducedMotionChanged() { if (Theme.reducedMotion && root._tick.running) { root._tick.stop(); root.shown = root.target } } }
 
@@ -28,9 +29,10 @@ QtObject {
         interval: 33
         repeat: true
         onTriggered: {
+            const dur = Theme.animMs(MT.decodeDurationMs(root.target))
             const t = Date.now() - root._t0
-            if (t >= MT.decodeDurationMs(root.target)) { stop(); root.shown = root.target }
-            else root.shown = MT.decodeFrame(root.target, t, Math.random)
+            if (dur <= 0 || t >= dur) { stop(); root.shown = root.target }
+            else root.shown = MT.decodeFrame(root.target, (t / dur) * MT.decodeDurationMs(root.target), Math.random)
         }
     }
 }

@@ -229,11 +229,12 @@ Item {
                                 anchors.fill: parent
                                 z: 2                                   // above the content: it only draws a 1.25px rim
                                 active: root.lit && !root.panel.editLayout && ShellState.barValue(root.panel.bar ? root.panel.bar.barId : "top", "prismRim") === true
-                                path: G.path(width, height, { radius: 4, inset: 0.75 })
+                                trackPointer: false
+                                path: active ? G.path(width, height, { radius: 4, inset: 0.75 }) : ""
                                 windowOrigin: root.panel.prismOrigin ?? Qt.point(0, 0)
                                 baseLevel: 0.22; echo: 0.4
                                 intensity: cardHover.hovered ? 0.95 : 0.4
-                                Behavior on intensity { NumberAnimation { duration: Theme.animMs(320); easing.type: Easing.OutCubic } }
+                                Behavior on intensity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                             }
                             Loader {
                                 id: cardLoader

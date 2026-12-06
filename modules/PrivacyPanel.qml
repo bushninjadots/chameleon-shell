@@ -98,7 +98,7 @@ Scope {
         screen: root.screenNow
         anchors.top: true
         anchors.right: true
-        margins.top: 44
+        margins.top: Math.max(12, ShellState.topBarReservedHeight + 8)
         margins.right: 8
         implicitWidth: 340
         implicitHeight: Math.max(60, Math.round(frame.implicitHeight))

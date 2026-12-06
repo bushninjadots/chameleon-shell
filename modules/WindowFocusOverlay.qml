@@ -185,7 +185,7 @@ PanelWindow {
             // Perimeter frame: hairline / double-bevel / stepped for focused, hairline for unfocused
             AdaptiveContainer {
                 anchors.fill: parent
-                visible: frame.focused ? (win.activeMode === "hairline" || win.activeMode === "double-bevel" || win.activeMode === "stepped")
+                visible: frame.focused ? (win.activeMode === "hairline" || win.activeMode === "double-bevel" || win.activeMode === "stepped" || win.activeMode === "glow")
                                        : (win.unfocusedMode === "hairline" || win.unfocusedMode === "ticks")
                 fillMode: "none"
                 borderMode: frame.focused ? win.activeMode : "hairline"
@@ -206,8 +206,8 @@ PanelWindow {
                 Mono { id: wtab; anchors.centerIn: parent; text: "[WIN // " + frame.w.cls + "]"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             }
 
-            Decoder { id: plateDec; target: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]" }
-            Decoder { id: tagDec; target: frame.w.cls }
+            Decoder { id: plateDec; enabled: frame.focused && win.showTab; target: win.tabStyle === "minimal" ? frame.w.cls : "[SYS.CHECK // ACTIVE_WINDOW]" }
+            Decoder { id: tagDec; enabled: frame.focused && win.showTab; target: frame.w.cls }
 
 
             // Active window nameplate tab (respects showFrameTab & frameTabStyle)

@@ -528,7 +528,7 @@ PanelWindow {
             : (dockedEdge ? 0 : win.inset) + win.floatRimY
         width: Math.max(120, Math.min(baseEndX, win.width - win.cornerClearR) - x)
         notches: win.notchList
-        surfaceEffect: win.dotEnabled && visible ? singleDots : null
+        surfaceEffect: win.dotListening && visible ? singleDots : null
         Component {
             id: singleDots
             BarDotVisualizer { bar: win; chassis: singleBox; onBezel: win.bezelMerged }
@@ -665,19 +665,26 @@ PanelWindow {
                 onGapChanged: refit()
                 Component.onCompleted: refit()
                 parent: singleBox
+                readonly property real bayScreenX: singleBox.x + fitData.x
+                readonly property bool popoutCovers: barPopouts.overlapsBay(bayScreenX, fitData.width)
+                readonly property bool bentoCovers: win.bentoView !== "" && win.bentoPanel !== null && win.bentoPanel.openT > 0.01
+                    && win.bentoPanel.mouthX2 > bayScreenX + 2 && win.bentoPanel.mouthX1 < bayScreenX + fitData.width - 2
+                readonly property real coverReveal: popoutCovers ? barPopouts.reveal : (bentoCovers && win.bentoPanel ? win.bentoPanel.openT : 0)
+                readonly property bool coveredByOverlay: popoutCovers || bentoCovers
                 visible: keys.length > 0 && fitData.visible
+                enabled: !coveredByOverlay
                 clip: true
                 x: fitData.x
                 y: fitData.y
                 width: fitData.width
                 height: fitData.height
-                opacity: Math.min(1, Math.max(0, (liveD - 12) / 10))
+                opacity: Math.min(1, Math.max(0, (liveD - 12) / 10)) * Math.max(0, 1 - coverReveal * 2.5)
                 Keys.onShortcutOverride: event => {
                     if (event.key === Qt.Key_Escape && notchMotionHost.handlesEscape(tabWrap.index)) event.accepted = true
                 }
                 Keys.onEscapePressed: event => event.accepted = notchMotionHost.closeFromKeyboard(tabWrap.index)
                 Rectangle {
-                    visible: tabWrap.liveD >= 24 && tabWrap.fitData.innerWidth > 16
+                    visible: tabWrap.liveD >= 24 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
                     x: Math.round((parent.width - width) / 2)
                     y: win.isBottom ? parent.height - 1 : 0
                     width: Math.max(12, Math.min(tabWrap.fitData.innerWidth - 8, tabRow.implicitWidth + 12))

@@ -59,9 +59,9 @@ FocusScope {
         Rectangle {
             x: col.x - 20; y: col.y - 12
             width: col.width + 40; height: col.height + 32
-            radius: 4
+            radius: layer.host.faultline ? 0 : 4
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, layer.host.faultline ? 0.9 : 0.96)
-            border.width: 1
+            border.width: layer.host.faultline ? 0 : 1
             border.color: Theme.hairline
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }     // clicks inside never go back
         }

@@ -38,6 +38,7 @@ Module {
         anchors.verticalCenter: parent.verticalCenter
         screen: root.bar ? root.bar.screen : null
         clients: root.sectors ? Hypr.clients : []
+        accentColor: root.accentColor
     }
 
     // R3 (inspiration round 2): a selection line (or pill capsule in pills mode) snaps to the active item —
@@ -103,6 +104,7 @@ Module {
 
     Grid {
         id: row
+        visible: !root.sectors
         z: 1
         columns: root.vertical ? 1 : Math.max(1, root.count)
         horizontalItemAlignment: Grid.AlignHCenter
@@ -197,7 +199,7 @@ Module {
     }
     // one workspace per notch / 60 px of touchpad travel; up = previous, like the Super+wheel bind (chameleon-j8t)
     WheelStepper {
-        enabled: !Ui.editMode
+        enabled: !Ui.editMode && !root.sectors
         pxPerStep: 60
         onStepped: dir => Hypr.focusWorkspace(dir > 0 ? "e-1" : "e+1")
     }

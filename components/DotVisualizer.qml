@@ -49,6 +49,7 @@ Canvas {
     property bool dirty: true
     property var smoothed: []
     property bool audioMoving: false
+    property bool pointerSettling: false
     readonly property real pitch: 3
 
     function invalidate() { dirty = true; requestPaint() }
@@ -68,9 +69,12 @@ Canvas {
     onCascadeStartYChanged: invalidate()
     onCascadeHChanged: invalidate()
     onSandboxChanged: invalidate()
+    onPointerXChanged: if (pointerInside) pointerSettling = true
+    onPointerYChanged: if (pointerInside) pointerSettling = true
+    onPointerInsideChanged: pointerSettling = true
     onMotionChanged: {
         if (!motion) {
-            lift = 0; sandboxMoving = false
+            lift = 0; sandboxMoving = false; pointerSettling = false
             smoothed = levels.slice()
         }
         requestPaint()
@@ -87,7 +91,7 @@ Canvas {
 
     Accessible.ignored: true
     FrameAnimation {
-        running: view.motion && (view.audioMoving || view.pointerInside || view.lift > 0.005 || view.sandboxMoving)
+        running: view.motion && (view.audioMoving || view.pointerSettling || (view.lift > 0.005 && !view.pointerInside) || view.sandboxMoving)
         onTriggered: {
             const dt = Math.min(0.05, frameTime)
             view.phase = (view.phase + dt * 1.8) % (2 * Math.PI)
@@ -104,6 +108,16 @@ Canvas {
                 view.cursorVx *= 0.85; view.cursorVy *= 0.85
             }
             view.lift = Field.approach(view.lift, view.pointerInside ? 1 : 0, dt, view.pointerInside ? 0.035 : 0.09)
+            const liftGoal = view.pointerInside ? 1 : 0
+            const cursorDone = !view.pointerInside || (
+                Math.abs(view.cursorX - view.pointerX) < 0.25 &&
+                Math.abs(view.cursorY - targetY) < 0.25 &&
+                Math.abs(view.wakeX - view.cursorX) < 0.25
+            )
+            if (Math.abs(view.lift - liftGoal) < 0.005 && cursorDone) {
+                view.lift = liftGoal
+                view.pointerSettling = false
+            }
             if (view.audioMoving) {
                 let moving = false
                 view.smoothed = view.levels.map((target, i) => {
@@ -136,7 +150,8 @@ Canvas {
             cascadeSamples = cascadeH > 0 ? Field.sideSamples(ctx, width, height, cascadeStartY, cascadeH, pitch, edgeInset) : []
             if (sandbox) {
                 sandboxBounds = Field.buildSandbox(ctx, width, height, samples, fromTop, cascadeStartY, pitch, edgeInset)
-                sandboxPool = { list: [] }
+                if (!sandboxPool || !sandboxPool.list || sandboxPool.list.length === 0)
+                    sandboxPool = { list: [] }
                 if (sandboxBounds) Field.stepSandbox(sandboxPool, sandboxBounds, smoothed, {
                     fromTop: fromTop, cascade: cascadeH > 0, strength: strength, audioMoving: audioMoving,
                     phase: phase, cursorX: cursorX, cursorY: cursorY, cursorVx: 0, cursorVy: 0, lift: lift

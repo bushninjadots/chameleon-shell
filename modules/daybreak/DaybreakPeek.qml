@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.modules.overview
+import "../../components/Geometry.js" as G
 
 // DaybreakPeek — hosts modules/overview/WorkspacePeek for the Daybreak / Faultline bars: a click-through popup hung
 // off the bar content on the screen side (below a top bar, above a bottom one, beside a vertical one), as long as
@@ -44,6 +45,10 @@ PopupWindow {
     readonly property var mon: pop.scr ? Hyprland.monitorFor(pop.scr) : null
     readonly property var monReserved: pop.mon && pop.mon.lastIpcObject && Array.isArray(pop.mon.lastIpcObject.reserved)
                                        ? pop.mon.lastIpcObject.reserved : [0, 0, 0, 0]
+    readonly property var globalGeo: ShellState.geometry.global || ({})
+    readonly property bool faultline: ShellState.layout.skin === "faultline" || globalGeo.border === "none"
+    readonly property string peekBorderMode: faultline ? "none" : G.panelBorder(globalGeo.border || "hairline")
+    readonly property real peekChamfer: faultline ? 0 : Math.min(8, Math.max(0, Number(globalGeo.chamferSize ?? 0)))
 
     WorkspacePeek {
         id: peek
@@ -56,5 +61,16 @@ PopupWindow {
         screenRect: pop.scr ? { x: pop.scr.x, y: pop.scr.y, w: pop.scr.width, h: pop.scr.height } : { x: 0, y: 0, w: 1920, h: 1080 }
         targetX: pop.vertical ? pop.gap : Math.max(0, Math.min(pop.width - peek.width, pop.host.peekX - peek.width / 2))
         targetY: pop.vertical ? Math.max(0, Math.min(pop.height - peek.height, pop.host.peekY - peek.height / 2)) : pop.gap
+        borderless: pop.faultline || pop.peekBorderMode === "none"
+        chamfer: pop.peekChamfer
+        chamferBl: pop.peekChamfer
+        cornerRadius: pop.faultline || pop.peekChamfer > 0 ? 0 : Math.min(8, Math.max(0, Number(pop.globalGeo.cornerRadius ?? 8)))
+        borderWidth: pop.peekBorderMode === "none" ? 0 : Math.max(0, Number(pop.globalGeo.borderSize ?? 1))
+        borderColor: pop.peekBorderMode === "none" ? "transparent"
+            : pop.globalGeo.borderColor ? Theme.namedColor(pop.globalGeo.borderColor, Theme.decor)
+            : (pop.peekBorderMode === "accent" || pop.peekBorderMode === "glow") ? Theme.namedColor(pop.globalGeo.accent || "", Theme.decor)
+            : Theme.hairline
+        borderDashed: pop.peekBorderMode === "dashed"
+        bgOpacity: Math.max(0.84, Number(pop.globalGeo.opacity ?? 0.92))
     }
 }

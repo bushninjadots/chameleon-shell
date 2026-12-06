@@ -76,7 +76,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 4
+        radius: badge.barWin ? (Number(ShellState.barValue(badge.barWin.barId, "chamferSize")) > 0 ? 0
+              : Number(ShellState.barValue(badge.barWin.barId, "cornerRadius")) >= 99 ? 10
+              : Math.min(Math.round((Number(ShellState.barValue(badge.barWin.barId, "cornerRadius")) || 8) * 0.6), 6)) : 4
         color: badge.overflowOpen ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
              : (badgeMa.containsMouse || badge.activeFocus) ? Theme.elevated : Theme.surface
         border.width: 1

@@ -131,12 +131,12 @@ Singleton {
         const dock = Boolean(bar && bar.isBottom && bar.barMode === "dock")
         const mode = finish ? finish.border : (prop("border") || (dock ? "double-bevel" : "hairline"))
         const size = finish ? Number(finish.borderWidth) : Number(prop("borderSize") ?? 1)
-        if (mode === "none" || !(size > 0)) return { on: false, color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
+        if (mode === "none" || !(size > 0)) return { on: false, mode: "none", color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
         const accentInk = namedColor(finish ? finish.accent : prop("accent"), decor)
         const colorName = finish ? finish.borderColor : prop("borderColor")
         const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)
             : (mode === "accent" || mode === "glow") ? accentInk : hairline
-        return { on: true, color: color, width: size, dashed: mode === "dashed",
+        return { on: true, mode: mode, color: color, width: size, dashed: mode === "dashed",
                  doubleBevel: mode === "double-bevel", innerColor: Qt.rgba(color.r, color.g, color.b, 0.68),
                  halo: mode === "glow" ? Qt.rgba(color.r, color.g, color.b, finish ? 0.18 : 0.22) : "transparent",   // +3px: the bezel's / bar's inner glow
                  halo2: mode === "glow" && !finish ? Qt.rgba(color.r, color.g, color.b, 0.10) : "transparent",   // +7px: the bar's outer glow (AdaptiveContainer)
@@ -242,13 +242,13 @@ Singleton {
     })
     readonly property string motionName: (ShellState.theme || {}).motion || "m3"
     readonly property var motionPreset: motionPresets[motionName] || motionPresets.m3
-    readonly property real motionSpeed: reducedMotion ? 0 : motionPreset.speed
+    readonly property real motionSpeed: (reducedMotion || !settled) ? 0 : motionPreset.speed
     readonly property string motionStyle: motionPreset.style || "slide"
     readonly property var emphasizedDecel: motionPreset.decel
     readonly property var emphasizedAccel: motionPreset.accel
     readonly property var emphasized: motionPreset.emphasized
     readonly property var spatial: motionPreset.spatial
-    readonly property int animPanel: animMs(450)
+    readonly property int animPanel: animMs(220)
     // one timing table for surfaces that grow out of the bar (Bento, Herdr drawer) and hover intent (Herdr; the stage keeps
     // BarPopoutMath.closeDelayMs = 280, notch/expander keep their per-bar settings). Close ≈ 0.7× open, ease-in.
     readonly property int surfaceOpenMs: animMs(220)

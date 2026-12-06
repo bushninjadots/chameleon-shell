@@ -4,6 +4,7 @@
     "global": {
       "fill": "solid",
       "border": "accent",
+      "borderColor": "signal",
       "cornerRadius": 0,
       "chamferSize": 8,
       "chamferAngle": 45,
@@ -83,7 +84,7 @@
       "chassisBase": "#07060B",
       "chassisSurface": "#0C0A14",
       "chassisElevated": "#171328",
-      "strokeHairline": "#8019F0FF",
+      "strokeHairline": "#3D19F0FF",
       "textPrimary": "#E4F3FF",
       "textMuted": "#7D7F9E",
       "accentSignal": "#19F0FF",
