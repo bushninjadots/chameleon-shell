@@ -19,11 +19,13 @@ Singleton {
     property bool checking: false
     property bool checked: false          // at least one result since the shell started
     property double lastMs: 0
+    property bool refreshPending: false
+    property bool upgradePending: false
 
     readonly property int intervalMs: 30 * 60 * 1000
 
     function refresh() {
-        if (proc.running) return
+        if (proc.running) { refreshPending = true; checking = true; return }
         checking = true
         proc.running = true
     }
@@ -37,14 +39,26 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    // UPGRADE runs yay in a terminal; the count is checked again 5 min later (if still shown), and on the
-    // next first-user otherwise, since the terminal's lifetime is not visible from here
+    // The upgrade terminal runs outside the shell; its wrapper sends an IPC refresh when yay exits.
+    // Keep a 5-minute visible-user fallback in case the terminal cannot reach the shell IPC socket.
     function upgrade() {
-        Quickshell.execDetached([Quickshell.shellDir + "/tools/deck-run.sh", "tui", "yay -Syu"])
+        upgradePending = true
+        Quickshell.execDetached([Quickshell.shellDir + "/tools/deck-run.sh", "tui", Quickshell.shellDir + "/tools/upgrade-system.sh"])
         lastMs = 0
         recheck.restart()
     }
-    Timer { id: recheck; interval: 5 * 60 * 1000; onTriggered: if (root.users > 0) root.refresh() }
+    function upgradeFinished() {
+        upgradePending = false
+        recheck.stop()
+        lastMs = 0
+        refresh()
+    }
+    Timer { id: recheck; interval: 5 * 60 * 1000; onTriggered: if (root.upgradePending && root.users > 0) root.refresh() }
+
+    IpcHandler {
+        target: "chameleon-updates"
+        function upgradeFinished(): void { root.upgradeFinished() }
+    }
 
     Process {
         id: proc
@@ -64,6 +78,12 @@ Singleton {
                 root.checked = true
             }
         }
-        onExited: code => { if (code !== 0) { root.checking = false; root.ok = false; root.error = "check exit " + code } }
+        onExited: code => {
+            if (code !== 0) { root.checking = false; root.ok = false; root.error = "check exit " + code }
+            if (root.refreshPending) {
+                root.refreshPending = false
+                Qt.callLater(() => root.refresh())
+            }
+        }
     }
 }

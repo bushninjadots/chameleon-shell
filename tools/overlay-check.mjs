@@ -33,7 +33,15 @@ cat <<'JSON'
 ---
 [{"address":"0xa","class":"example","title":"Zulu","workspace":{"id":2}},{"address":"0xb","class":"example","title":"Alpha","workspace":{"id":2}},{"address":"0xc","class":"example","title":"Other","workspace":{"id":1}}]
 JSON`)
-    stub("tools/check-updates.sh", `printf '%s\\n' '{"ok":true,"repo":1,"aur":1,"list":["repo-pkg 1 -> 2","aur-pkg 3 -> 4"]}'`)
+    stub("tools/check-updates.sh", `COUNT=0
+    [ ! -f "$UPDATES_COUNT_FILE" ] || COUNT=$(cat "$UPDATES_COUNT_FILE")
+    COUNT=$((COUNT + 1))
+    printf '%s' "$COUNT" > "$UPDATES_COUNT_FILE"
+    if [ "$COUNT" -ge 3 ]; then
+        printf '%s\\n' '{"ok":true,"repo":0,"aur":0,"list":[]}'
+    else
+        printf '%s\\n' '{"ok":true,"repo":1,"aur":1,"list":["repo-pkg 1 -> 2","aur-pkg 3 -> 4"]}'
+    fi`)
 
     // Qt's offscreen backend cannot construct layer-shell windows. Keep the
     // real panel bodies and use FloatingWindow for the screen-level wrapper.
@@ -100,12 +108,23 @@ ShellRoot {
                         && UpdatesService.list[1] === "aur-pkg 3 -> 4", "updates payload")) return
                 UpdatesService.refresh()
                 if (!root.check(UpdatesService.checking, "refresh starts another check")) return
+                UpdatesService.refresh()
+                if (!root.check(UpdatesService.refreshPending, "refresh during an active check is queued")) return
                 root.phase++
                 break
             case 3:
                 if (UpdatesService.checking) return
                 Ui.updatesPanelOpen = false
                 if (!root.check(!updates.visible && UpdatesService.users === 0, "updates demand released")) return
+                if (!root.check(!UpdatesService.refreshPending, "queued refresh was drained")) return
+                UpdatesService.upgradeFinished()
+                if (!root.check(UpdatesService.checking, "upgrade completion starts a refresh without visible users")) return
+                root.phase++
+                break
+            case 4:
+                if (UpdatesService.checking) return
+                if (!root.check(UpdatesService.ok && UpdatesService.total === 0 && UpdatesService.list.length === 0,
+                    "post-upgrade count replaces the stale package list")) return
                 console.log("OVERLAY_PASS")
                 Qt.quit()
                 break
@@ -122,7 +141,8 @@ ShellRoot {
         XDG_CONFIG_HOME: join(fixture, "config"),
         XDG_CACHE_HOME: join(fixture, "cache"),
         XDG_RUNTIME_DIR: runtime,
-        XDG_STATE_HOME: join(fixture, "xdg-state")
+        XDG_STATE_HOME: join(fixture, "xdg-state"),
+        UPDATES_COUNT_FILE: join(fixture, "updates-count")
     }
     for (const key of ["WAYLAND_DISPLAY", "DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"]) delete env[key]
 

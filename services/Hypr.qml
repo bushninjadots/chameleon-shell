@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "./hypr"
+import "./hypr/HyprColor.js" as HyprColor
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -193,6 +194,8 @@ Singleton {
             : ["hyprctl", "dispatch", "layoutmsg", String(msg)])
     }
     readonly property var perimeterOverrides: (ShellState.geometry || {}).hyprPersist || {}
+    onLuaChanged: if (lua && ShellState.bezelGapsReady) runtimeWriteTimer.restart()
+    Connections { target: ShellState; function onGeometryChanged() { if (root.lua && ShellState.bezelGapsReady) runtimeWriteTimer.restart() } }
     readonly property bool overlayRing: (((ShellState.geometry || {}).frame || {}).activeFrameMode || "none") !== "none"; onOverlayRingChanged: { if (ShellState.bezelGapsReady) _reloadAfterSave = true; runtimeWriteTimer.restart() }   // one focus ring (frames audit RW-1): the overlay draws it, Hyprland's active border goes transparent
     readonly property var decoration: cfg.decoration || {}
     function decorationValue(name, fallback) {
@@ -262,6 +265,7 @@ Singleton {
         const a = alphaOverride !== undefined ? alphaOverride : c.a
         return "rgba(" + hex2(c.r) + hex2(c.g) + hex2(c.b) + hex2(a) + ")"
     }
+    function borderGradient(colors, angle) { return HyprColor.borderGradient(colors, angle, lua) }
     function persist(opts) {
         const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
         for (const k in opts) {
@@ -329,12 +333,18 @@ Singleton {
                 vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0
             }
         }
-        const extra = (ShellState.geometry || {}).hyprPersist || {}
+        const extra = (ShellState.geometry || {}).hyprPersist || {}; let migratedBorderGradient = false
         for (const k in extra) {
             const parts = k.split(":"); let o = tree
             for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
-            o[parts[parts.length - 1]] = extra[k]
+            let value = extra[k]
+            if (lua && (k === "general:col:active_border" || k === "general:col:inactive_border")) {
+                value = HyprColor.luaGradient(value)
+                if (value !== extra[k]) migratedBorderGradient = true
+            }
+            o[parts[parts.length - 1]] = value
         }
+        if (migratedBorderGradient) _reloadAfterSave = true
         if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
         tree.general.gaps_out = effectiveGaps
         const lines = [

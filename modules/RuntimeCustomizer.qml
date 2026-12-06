@@ -103,7 +103,7 @@ Scope {
             const c1 = Theme.namedColor(r, Theme.signal)
             const a1 = which === "inactive" ? 0.35 : 0.93
             val = (which !== "inactive" && hb.angle > 0)
-                ? Hypr.colorRgba(c1, a1) + " " + Hypr.colorRgba(Theme.hairline, 0.55) + " " + Math.round(hb.angle) + "deg"
+                ? Hypr.borderGradient([Hypr.colorRgba(c1, a1), Hypr.colorRgba(Theme.hairline, 0.55)], Math.round(hb.angle))
                 : Hypr.colorRgba(c1, a1)
         }
         hypr(key, val)

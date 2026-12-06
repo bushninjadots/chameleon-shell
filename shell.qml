@@ -181,6 +181,15 @@ ShellRoot {
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
         function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) { Ui.openHub(HubRoute.hubView(view)); return "OK" } if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
+    // Register once at the shell root; OverviewModule is instantiated once per screen/bar.
+    IpcHandler {
+        target: "overview"
+        function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
+        function toggle(): void { const b = shell.focusedBar(), t = _ov(b); if (t) b.popouts.toggle("overview", t.item, t.host, false) }
+        function open(): void { const b = shell.focusedBar(), t = _ov(b); if (t && (!b.popouts.open || b.popouts.current !== "overview")) b.popouts.toggle("overview", t.item, t.host, false) }
+        function close(): void { const b = shell.focusedBar(); if (b && b.popouts && b.popouts.open && b.popouts.current === "overview") b.popouts.close() }
+        function style(next: string): string { const t = _ov(shell.focusedBar()); return t && t.item ? t.item.overviewStyle : "pins" }
+    }
     function focusedBar() {
         const m = Hyprland.focusedMonitor
         return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]

@@ -4,6 +4,8 @@ import { runInNewContext } from "node:vm";
 
 const source = readFileSync(new URL("../services/state/StateHelpers.js", import.meta.url), "utf8");
 const H = runInNewContext(source.replace(/^\.pragma library\s*/m, "") + "\nthis");
+const hyprColorSource = readFileSync(new URL("../services/hypr/HyprColor.js", import.meta.url), "utf8");
+const HC = runInNewContext(hyprColorSource.replace(/^\.pragma library\s*/m, "") + "\nthis");
 let checks = 0;
 function eq(actual, expected) {
     assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
@@ -13,6 +15,20 @@ function eq(actual, expected) {
 // merge stays recursive; arrays replace
 eq(H.merge({ a: { b: 1, c: 2 }, list: [1, 2] }, { a: { c: 3 }, list: [9] }), { a: { b: 1, c: 3 }, list: [9] });
 eq(H.clone({ a: [1, { b: 2 }] }), { a: [1, { b: 2 }] });
+eq(HC.luaGradient("rgba(ffffffed) rgba(e2e2e58c) 120deg"), {
+    colors: ["rgba(ffffffed)", "rgba(e2e2e58c)"], angle: 120
+});
+eq(HC.luaGradient("rgba(ffffffed)"), "rgba(ffffffed)");
+eq(HC.borderGradient(["rgba(ffffffed)", "rgba(e2e2e58c)"], 120, true), {
+    colors: ["rgba(ffffffed)", "rgba(e2e2e58c)"], angle: 120
+});
+eq(HC.borderGradient(["rgba(ffffffed)", "rgba(e2e2e58c)"], 120, false),
+    "rgba(ffffffed) rgba(e2e2e58c) 120deg");
+const hyprSource = readFileSync(new URL("../services/Hypr.qml", import.meta.url), "utf8");
+eq(hyprSource.includes("value = HyprColor.luaGradient(value)"), true);
+eq(hyprSource.includes("if (migratedBorderGradient) _reloadAfterSave = true"), true);
+const customizerSource = readFileSync(new URL("../modules/RuntimeCustomizer.qml", import.meta.url), "utf8");
+eq(customizerSource.includes("Hypr.borderGradient([Hypr.colorRgba(c1, a1)"), true);
 
 // A preset can style the shell without changing the saved wallpaper palette preference.
 const themeDefaults = { source: "matugen", matugenPath: "default.json", tokens: { textPrimary: "#FFFFFF" } };
