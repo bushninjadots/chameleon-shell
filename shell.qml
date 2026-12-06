@@ -184,12 +184,12 @@ ShellRoot {
     // Register once at the shell root; OverviewModule is instantiated once per screen/bar.
     IpcHandler {
         target: "overview"
-        function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
-        function toggle(): void { const b = shell.focusedBar(), t = _ov(b); if (t) b.popouts.toggle("overview", t.item, t.host, false) }
-        function open(): void { const b = shell.focusedBar(), t = _ov(b); if (t && (!b.popouts.open || b.popouts.current !== "overview")) b.popouts.toggle("overview", t.item, t.host, false) }
+        function toggle(): void { const b = shell.focusedBar(), t = shell._ov(b); if (t) b.popouts.toggle("overview", t.item, t.host, false) }
+        function open(): void { const b = shell.focusedBar(), t = shell._ov(b); if (t && (!b.popouts.open || b.popouts.current !== "overview")) b.popouts.toggle("overview", t.item, t.host, false) }
         function close(): void { const b = shell.focusedBar(); if (b && b.popouts && b.popouts.open && b.popouts.current === "overview") b.popouts.close() }
-        function style(next: string): string { const t = _ov(shell.focusedBar()); return t && t.item ? t.item.overviewStyle : "pins" }
+        function style(next: string): string { const t = shell._ov(shell.focusedBar()); return t && t.item ? t.item.overviewStyle : "pins" }
     }
+    function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
     function focusedBar() {
         const m = Hyprland.focusedMonitor
         return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]
