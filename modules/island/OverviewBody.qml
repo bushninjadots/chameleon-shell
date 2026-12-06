@@ -75,13 +75,8 @@ ColumnLayout {
         : root.popouts && root.popouts.maxBodyH ? root.popouts.maxBodyH
         : Math.max(220, (root.screenNow ? root.screenNow.height : 900) * 0.62 - 60)
     property real panelW: Math.min(root.maxPanelW, Math.max(root.pins ? 860 : 520, root.contentW + 48))
-    readonly property string title: root.pins ? qsTr("WORKSPACES // PINS") : qsTr("WORKSPACES // LIVE PREVIEW")
-    readonly property string meta: root.slots.length + (root.pins ? qsTr(" PINS · ") : qsTr(" WORKSPACES · "))
-        + root.windowCount + (root.windowCount === 1 ? qsTr(" WINDOW · ") : qsTr(" WINDOWS · "))
-        + (root.pins ? qsTr("DRAG TO MOVE") : qsTr("ONE ROW"))
-    readonly property color metaColor: Theme.textSecondary
-    signal changed()
-    spacing: 0
+    // Inline like ArchEclipse: no popup header row; the bar itself is the title.
+    readonly property string title: ""
 
     // Hypr.clients is demand-driven: hold the feed only while the bay is open, like WorkspaceOverview does.
     property bool _held: false

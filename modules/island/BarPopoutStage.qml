@@ -173,7 +173,7 @@ Item {
         if (!name || !item || Ui.editMode) return
         if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
         if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
-        const nf = notchFor(item, name === "overview")
+        const nf = notchFor(item)
         const x = nf ? nf.cx : item.mapToItem(root, item.width / 2, 0).x
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
