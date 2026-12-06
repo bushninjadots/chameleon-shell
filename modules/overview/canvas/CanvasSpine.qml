@@ -1,0 +1,305 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import qs.services
+import "CanvasMath.js" as CM
+
+// CanvasSpine — dual-mode spatial workspace spine:
+// - Canvas mode: vertical graduated hairline with live clock, rotated diamond workspace nodes, pips & spectrum.
+// - Edit mode: flat horizontal workspace rail with diamond nodes & DONE trigger.
+Item {
+    id: spine
+
+    required property Item host
+    property bool editMode: false
+    property real spineLength: 420
+    property real railWidth: 1040
+    property real reveal: 1
+    property real flipAngle: 0
+
+    function wsAtScreen(px, py) {
+        const rep = editMode ? (horiz.visible ? horizNodeRep : null) : (vert.visible ? vertNodeRep : null)
+        if (!rep) return -1
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i)
+            if (!it || !it.modelData) continue
+            const p = it.mapFromItem(spine.host, px, py)
+            if (p.x >= 0 && p.x <= it.width && p.y >= 0 && p.y <= it.height) return it.modelData.id
+        }
+        return -1
+    }
+
+    readonly property var slots: host.wsList || []
+    readonly property string timeStr: Qt.formatDateTime(ChronoService.zoned(clock.date), "HH:mm:ss")
+    readonly property string dateStr: Qt.formatDateTime(ChronoService.zoned(clock.date), "ddd d MMM").toUpperCase()
+
+    SystemClock {
+        id: clock
+        precision: SystemClock.Seconds
+        enabled: !spine.editMode && spine.host.shown
+    }
+
+    // ── Vertical Spine (Canvas mode) ───────────────────────────────────────────
+    Item {
+        id: vert
+        visible: !spine.editMode
+        anchors.fill: parent
+        transform: [
+            Scale {
+                origin.x: vert.width * 0.5
+                origin.y: vert.height * 0.5
+                xScale: 1
+                yScale: Theme.reducedMotion ? 1 : (0.18 + 0.82 * spine.reveal)
+            },
+            Rotation {
+                origin.x: vert.width * 0.5
+                origin.y: vert.height * 0.5
+                axis { x: 0; y: 1; z: 0 }
+                angle: spine.flipAngle
+            }
+        ]
+
+        Column {
+            id: clkCol
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 0
+            spacing: 2
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: spine.timeStr
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; font.letterSpacing: 2
+                color: Theme.text
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: spine.dateStr
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.5
+                color: Theme.textSecondary
+            }
+        }
+
+        Item {
+            id: railBox
+            x: 0; y: clkCol.height + 10
+            width: parent.width
+            height: Math.max(220, spine.spineLength)
+
+            readonly property real cx: Math.round(width / 2)
+
+            Rectangle {
+                x: railBox.cx; y: 0; width: 1; height: parent.height
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.signal }
+                    GradientStop { position: 0.12; color: Theme.hairline }
+                    GradientStop { position: 0.88; color: Theme.hairline }
+                    GradientStop { position: 1.0; color: Theme.signal }
+                }
+            }
+            Rectangle { x: railBox.cx - 6; y: 0; width: 13; height: 1; color: Theme.signal }
+            Rectangle { x: railBox.cx - 6; y: parent.height - 1; width: 13; height: 1; color: Theme.signal }
+
+            Repeater {
+                model: Math.max(4, Math.floor(railBox.height / 16))
+                Rectangle {
+                    required property int index
+                    readonly property bool maj: index % 4 === 0
+                    x: railBox.cx + 6
+                    y: 8 + index * 16
+                    width: maj ? 7 : 3
+                    height: 1
+                    color: Theme.text
+                    opacity: maj ? 0.30 : 0.14
+                }
+            }
+
+            Repeater {
+                id: vertNodeRep
+                model: spine.slots
+                Item {
+                    id: node
+                    required property var modelData
+                    required property int index
+                    readonly property bool isAct: modelData.id === spine.host.activeId
+                    readonly property bool isSel: index === spine.host.selectedIdx
+                    readonly property int wins: spine.host.windowCount(modelData.id)
+                    readonly property real stepY: Math.min(38, Math.max(24, (railBox.height - 96) / Math.max(1, spine.slots.length)))
+                    x: 0
+                    y: 22 + index * stepY - height / 2
+                    width: railBox.width
+                    height: 22
+
+                    Text {
+                        x: railBox.cx - 38; width: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignRight
+                        text: node.modelData.isNew ? "+" : CM.pad2(node.modelData.id)
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
+                        font.weight: node.isAct ? Font.Bold : Font.Normal
+                        color: node.isAct ? Theme.signal : (nodeMa.containsMouse || node.isSel ? Theme.text : Theme.textSecondary)
+                    }
+
+                    Rectangle {
+                        x: railBox.cx - 4; y: parent.height / 2 - 4; width: 9; height: 9
+                        rotation: 45
+                        color: node.isAct ? Theme.signal : Theme.base
+                        border.width: 1
+                        border.color: node.isAct || node.isSel || nodeMa.containsMouse ? Theme.signal : Theme.hairline
+                    }
+
+                    Rectangle {
+                        visible: node.isAct
+                        x: railBox.cx - 8; y: parent.height / 2 - 8; width: 17; height: 17
+                        rotation: 45
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
+                    }
+
+                    Row {
+                        x: railBox.cx + 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+                        Repeater {
+                            model: Math.min(4, node.wins)
+                            Rectangle { width: 3; height: 3; color: node.isAct ? Theme.signal : Theme.textSecondary }
+                        }
+                    }
+
+                    MouseArea {
+                        id: nodeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Workspace %1").arg(node.modelData.id)
+                        onClicked: spine.host.activateCard(node.modelData)
+                    }
+                }
+            }
+
+            // Horizontal spectrum hairlines at bottom of vertical rail
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 12
+                spacing: 3
+                Repeater {
+                    model: 8
+                    Rectangle {
+                        required property int index
+                        readonly property real amp: (AudioService.spectrum && AudioService.spectrum.length)
+                            ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.round(6 + 28 * Math.max(0.12, amp))
+                        height: 1.5
+                        color: Theme.signal
+                        opacity: index % 2 === 0 ? 0.85 : 0.45
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Horizontal Edit Rail (Edit mode) ───────────────────────────────────────
+    Item {
+        id: horiz
+        visible: spine.editMode && spine.reveal > 0.01
+        opacity: spine.reveal
+        width: spine.railWidth
+        height: 54
+        anchors.horizontalCenter: parent.horizontalCenter
+        transform: [
+            Scale {
+                origin.x: horiz.width * 0.5
+                origin.y: horiz.height * 0.5
+                xScale: Theme.reducedMotion ? 1 : (0.72 + 0.28 * spine.reveal)
+                yScale: 1
+            },
+            Rotation {
+                origin.x: horiz.width * 0.5
+                origin.y: horiz.height * 0.5
+                axis { x: 1; y: 0; z: 0 }
+                angle: Theme.reducedMotion ? 0 : (1 - spine.reveal) * -75
+            }
+        ]
+
+        CanvasSurface { anchors.fill: parent; bgAlpha: 0.92 }
+
+        readonly property real trackLeft: 28
+        readonly property real trackRight: width - 98
+        readonly property real trackSpan: Math.max(80, trackRight - trackLeft)
+
+        Rectangle {
+            x: horiz.trackLeft; y: 27; width: horiz.trackSpan; height: 1
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.signal }
+                GradientStop { position: 0.1; color: Theme.hairline }
+                GradientStop { position: 0.9; color: Theme.hairline }
+                GradientStop { position: 1.0; color: Theme.signal }
+            }
+        }
+
+        Repeater {
+            id: horizNodeRep
+            model: spine.slots
+            Item {
+                id: hNode
+                required property var modelData
+                required property int index
+                readonly property bool isAct: modelData.id === spine.host.activeId
+                readonly property bool isOver: modelData.id === spine.host.dropWs
+                readonly property int wins: spine.host.windowCount(modelData.id)
+                readonly property real cx: horiz.trackLeft + 26 + (horiz.trackSpan - 52) * (spine.slots.length > 1 ? index / (spine.slots.length - 1) : 0.5)
+                x: cx - 32; y: 0; width: 64; height: 54
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 5
+                    text: hNode.modelData.isNew ? "+ NEW" : CM.pad2(hNode.modelData.id)
+                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.text
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 23; width: 9; height: 9; rotation: 45
+                    color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.base
+                    border.width: 1
+                    border.color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.hairline
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 38
+                    text: hNode.modelData.isNew ? qsTr("EMPTY") : qsTr("%1 WIN").arg(hNode.wins)
+                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs * 0.85
+                    color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.textSecondary
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: spine.host.activateCard(hNode.modelData)
+                }
+            }
+        }
+
+        Rectangle {
+            x: horiz.width - 84; y: 14; width: 70; height: 26
+            color: doneMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+            border.width: spine.host.faultline ? 0 : 1
+            border.color: Theme.signal
+            Text {
+                anchors.centerIn: parent
+                text: qsTr("DONE")
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1.5
+                color: doneMa.containsMouse ? Theme.base : Theme.signal
+            }
+            MouseArea {
+                id: doneMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: spine.host.toggleEdit()
+            }
+        }
+    }
+}

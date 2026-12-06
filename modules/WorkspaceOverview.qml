@@ -4,13 +4,10 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
-import qs.modules.overview
+import qs.modules.overview.canvas
 
-// WorkspaceOverview — Super+Tab workspace switcher (IPC `workspaces` toggles Ui.workspaceOverviewOpen). Port of the
-// pen.dev sandbox switcher: a stage with the selected workspace's real window layout over a strip of live miniatures
-// with a spring selection frame. Drag a window onto another thumbnail to move it there; arrows / Tab / wheel / hover
-// select, Shift+arrows carry the focused window, Enter or a click switches, 1-9 jump, middle-click closes, Esc closes.
-// The visuals live in modules/overview/ (OverviewContent is a plain Item); this file wires them to Hyprland.
+// WorkspaceOverview — Super+Tab spatial workspace canvas (IPC `workspaces` toggles Ui.workspaceOverviewOpen).
+// Visuals live in modules/overview/canvas/ (CanvasOverview is a plain Item); this file wires Hyprland and services.
 Scope {
     id: root
 
@@ -49,13 +46,29 @@ Scope {
     }
     Timer { id: refreshTimer; interval: 160; onTriggered: Hypr.refreshWindows() }
 
-    // Hypr.clients is demand-driven; hold the feed only while the switcher is open.
+    // Feed sensors and Hypr.clients only while the canvas is open.
     property bool _held: false
+    property bool _specHeld: false
+    function _syncSpectrum() {
+        const want = _held && !Theme.reducedMotion
+        if (want === _specHeld) return
+        _specHeld = want
+        AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (want ? 1 : -1))
+    }
     function _hold(on) {
         if (on === _held) return
         _held = on
-        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (on ? 1 : -1))
+        const delta = on ? 1 : -1
+        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + delta)
+        SystemStats.users = Math.max(0, SystemStats.users + delta)
+        MprisService.users = Math.max(0, MprisService.users + delta)
+        BrightnessService.users = Math.max(0, BrightnessService.users + delta)
+        _syncSpectrum()
         if (on) Hypr.refreshWindows()
+    }
+    Connections {
+        target: Theme
+        function onReducedMotionChanged() { root._syncSpectrum() }
     }
     Connections {
         target: Ui
@@ -85,7 +98,7 @@ Scope {
         Region { id: noInput }
         HyprlandFocusGrab { windows: [win]; active: Ui.workspaceOverviewOpen; onCleared: Ui.workspaceOverviewOpen = false }
 
-        OverviewContent {
+        CanvasOverview {
             id: content
             anchors.fill: parent
             open: Ui.workspaceOverviewOpen
@@ -98,17 +111,19 @@ Scope {
                                    : ({ x: 0, y: 0, w: win.width, h: win.height })
             reserved: root.reserved
             wallpaper: WallpaperService.current
+            outputName: win.screen ? win.screen.name : "DP-1"
+            appsList: DesktopEntries.applications.values || []
             onCloseRequested: Ui.workspaceOverviewOpen = false
             onGoWorkspace: id => { Hypr.focusWorkspace(id); Ui.workspaceOverviewOpen = false }
             onFocusWindow: addr => root.focusWindow(addr)
-            onMoveWindow: (addr, ws) => { Hypr.moveWindowToWorkspace(addr, ws, false); refreshTimer.restart() }
-            onPlaceWindow: (addr, ws, x, y) => {
-                // floating window dropped on the stage: needs Hypr.moveWindowTo (see report); until then only the workspace moves
-                if (typeof Hypr.moveWindowTo === "function") Hypr.moveWindowTo(addr, ws, x, y)
-                else Hypr.moveWindowToWorkspace(addr, ws, false)
-                refreshTimer.restart()
-            }
+            onMoveWindow: (addr, ws, mode) => { Hypr.moveWindowWithLayout(addr, ws, mode); refreshTimer.restart() }
             onCloseWindowRequested: addr => { Hypr.closeWindow(addr); refreshTimer.restart() }
+            onLaunchApp: id => { Ui.workspaceOverviewOpen = false; AppCatalog.launch(id) }
+            onRunCapture: kind => {
+                Ui.workspaceOverviewOpen = false
+                if (kind === "lens") LensService.openLens()
+                else CaptureService.shot(kind === "output" ? "output" : "region", 150)
+            }
         }
     }
 }

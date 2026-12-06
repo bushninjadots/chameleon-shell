@@ -30,6 +30,7 @@ Item {
     property real skewAngle: inh("skewAngle", 0)
     property var corners: null                           // { tl:{radius,chamfer}, … } per-corner overrides
     property var notches: []                             // see Geometry.js
+    property var cutout: null                            // { cx, w, h, gap, depthFrac, slant } inner cutout for floating center pill
     property real bodyWidth: width - leftDepth - rightDepth
     property real bodyHeight: height - topDepth - bottomDepth
 
@@ -96,7 +97,7 @@ Item {
 
     readonly property var shapeOpts: ({
         radius: effRadius, chamfer: effChamfer, chamferAngle: chamferAngle,
-        skewAngle: effSkew, corners: corners, notches: notches,
+        skewAngle: effSkew, corners: corners, notches: notches, cutout: cutout,
         edge: edge, invertNotches: invertNotches, stepped: borderMode === "stepped"
     })
     function pathFor(inset) { return G.path(bodyWidth, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }

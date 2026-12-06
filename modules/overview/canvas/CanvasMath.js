@@ -1,0 +1,372 @@
+.pragma library
+
+// CanvasMath — pure world-space layout, camera transforms, drop tiling previews, and search ranking
+// shared between modules/overview/canvas/*.qml and tools/canvas-overview-check.mjs.
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)) }
+function lerp(a, b, t) { return a + (b - a) * t }
+function smooth(a, b, t) {
+    if (b === a) return t >= b ? 1 : 0
+    const u = clamp((t - a) / (b - a), 0, 1)
+    return u * u * (3 - 2 * u)
+}
+
+function backOut(u, k) {
+    const c = k === undefined ? 1.15 : k
+    const x = clamp(u, 0, 1) - 1
+    return 1 + (c + 1) * x * x * x + c * x * x
+}
+
+function orbitPose(i, n, t, radius, turns) {
+    const tv = turns === undefined ? 0.65 : turns
+    const a = (i / Math.max(1, n)) * Math.PI * 2 + t * Math.PI * 2 * tv
+    const depth = Math.cos(a)
+    return {
+        x: radius * Math.sin(a),
+        y: radius * 0.16 * depth,
+        scale: 0.64 + 0.36 * (depth + 1) * 0.5,
+        depth: depth,
+        face: -a * 180 / Math.PI
+    }
+}
+
+function openingPose(i, n, t, slot, isActive, cw, ch) {
+    const tx = slot.x + slot.w * 0.5
+    const ty = slot.y + slot.h * 0.5
+    const p = orbitPose(i, n, t, cw * 0.95, 0.65)
+    const join = isActive ? smooth(0.0, 0.28, t) : 1
+    const ox = lerp(0, p.x, join)
+    const oy = lerp(0, p.y, join)
+    const oScale = lerp(1, p.scale, join)
+    const oFace = lerp(0, p.face, join)
+    const oDepth = lerp(1, p.depth, join)
+    const lag = n > 1 ? 0.14 * i / (n - 1) : 0
+    const landU = clamp((t - (0.34 + lag)) / (0.66 - lag), 0, 1)
+    const land = backOut(landU, 1.05)
+    const faceLand = smooth(0.42 + lag, 0.96, t)
+    const opacity = isActive ? 1 : smooth(0.04, 0.32, t)
+    return {
+        x: lerp(ox, tx, land),
+        y: lerp(oy, ty, land),
+        scale: lerp(oScale, 1, land),
+        depth: lerp(oDepth, 0, faceLand),
+        face: lerp(oFace, 0, faceLand),
+        opacity: opacity
+    }
+}
+
+function pad2(n) { return String(n).padStart(2, "0") }
+
+// Build sorted real workspaces (id > 0), include activeId even if empty, plus trailing +NEW card.
+function workspaceList(workspaces, activeId) {
+    const seen = {}
+    const out = []
+    const src = workspaces || []
+    for (let i = 0; i < src.length; i++) {
+        const ws = src[i]
+        if (!ws || !(ws.id > 0) || seen[ws.id]) continue
+        seen[ws.id] = true
+        out.push({ id: ws.id, name: String(ws.name || ""), isNew: false })
+    }
+    if (activeId > 0 && !seen[activeId]) {
+        seen[activeId] = true
+        out.push({ id: activeId, name: "", isNew: false })
+    }
+    if (out.length === 0) {
+        out.push({ id: 1, name: "", isNew: false })
+        seen[1] = true
+    }
+    out.sort(function (a, b) { return a.id - b.id })
+    let free = 1
+    while (seen[free]) free++
+    out.push({ id: free, name: "", isNew: true })
+    return out
+}
+
+// World slots flanking the center vertical spine at (0, 0):
+// Real workspaces sit in left/right columns; when <= 5 total cards (<= 4 real + 1 new),
+// the +NEW card sits cleanly to the right of the right column as a compact drop card.
+function flankSlots(list, cw, ch, gapX, gapY) {
+    const arr = list || []
+    const gx = gapX === undefined ? cw * 0.42 : gapX
+    const gy = gapY === undefined ? ch * 0.22 : gapY
+    const compactNew = arr.length >= 2 && arr.length <= 5 && arr[arr.length - 1].isNew
+    const realCount = compactNew ? arr.length - 1 : arr.length
+    const rows = Math.max(1, Math.ceil(realCount / 2))
+    const out = []
+    for (let i = 0; i < realCount; i++) {
+        const left = i % 2 === 0
+        const row = Math.floor(i / 2)
+        const yCenter = (row - (rows - 1) / 2) * (ch + gy)
+        out.push({
+            id: arr[i].id,
+            name: arr[i].name || "",
+            isNew: arr[i].isNew === true,
+            x: left ? (-gx * 0.5 - cw) : (gx * 0.5),
+            y: yCenter - ch / 2,
+            w: cw,
+            h: ch,
+            side: left ? -1 : 1
+        })
+    }
+    if (compactNew) {
+        const nw = Math.round(cw * 0.68)
+        const nh = Math.round(ch * 0.68)
+        out.push({
+            id: arr[arr.length - 1].id,
+            name: arr[arr.length - 1].name || "",
+            isNew: true,
+            x: gx * 0.5 + cw + Math.round(cw * 0.14),
+            y: -nh / 2,
+            w: nw,
+            h: nh,
+            side: 1
+        })
+    }
+    return out
+}
+
+// Edit mode: single centered horizontal row.
+function editRowSlots(list, cw, ch, gap) {
+    const arr = list || []
+    const n = arr.length
+    const g = gap === undefined ? cw * 0.08 : gap
+    const totalW = n * cw + Math.max(0, n - 1) * g
+    const x0 = -totalW / 2
+    const out = []
+    for (let i = 0; i < n; i++) {
+        out.push({
+            id: arr[i].id,
+            name: arr[i].name || "",
+            isNew: arr[i].isNew === true,
+            x: x0 + i * (cw + g),
+            y: -ch / 2,
+            w: cw,
+            h: ch,
+            side: 0
+        })
+    }
+    return out
+}
+
+function bounds(rects) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    const arr = rects || []
+    for (let i = 0; i < arr.length; i++) {
+        const r = arr[i]
+        if (!r) continue
+        x0 = Math.min(x0, r.x)
+        y0 = Math.min(y0, r.y)
+        x1 = Math.max(x1, r.x + r.w)
+        y1 = Math.max(y1, r.y + r.h)
+    }
+    if (!isFinite(x0)) return { x: 0, y: 0, w: 0, h: 0 }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+}
+
+function fitZoom(b, vw, vh, mx, topClear, botClear) {
+    const m = mx || 48
+    const tc = topClear || 160
+    const bc = botClear || 96
+    const availW = Math.max(120, vw - 2 * m)
+    const availH = Math.max(120, vh - tc - bc)
+    if (!b || b.w <= 0 || b.h <= 0) return 1
+    return clamp(Math.min(availW / b.w, availH / b.h), 0.15, 2.0)
+}
+
+function screenToWorld(cam, sx, sy, vw, vh) {
+    const z = Math.max(0.05, cam.z || 1)
+    return { x: (sx - vw * 0.5) / z + (cam.x || 0), y: (sy - vh * 0.5) / z + (cam.y || 0) }
+}
+
+function worldToScreen(cam, wx, wy, vw, vh) {
+    const z = Math.max(0.05, cam.z || 1)
+    return { x: (wx - (cam.x || 0)) * z + vw * 0.5, y: (wy - (cam.y || 0)) * z + vh * 0.5 }
+}
+
+function zoomAt(cam, factor, sx, sy, vw, vh, minZ, maxZ) {
+    const oldZ = Math.max(0.05, cam.z || 1)
+    const newZ = clamp(oldZ * factor, minZ || 0.35, maxZ || 2.4)
+    const wx = (sx - vw * 0.5) / oldZ + (cam.x || 0)
+    const wy = (sy - vh * 0.5) / oldZ + (cam.y || 0)
+    return {
+        x: wx - (sx - vw * 0.5) / newZ,
+        y: wy - (sy - vh * 0.5) / newZ,
+        z: newZ
+    }
+}
+
+// Live split/stack/float tiling preview geometry inside `area` ({ x, y, w, h }). Never mutates inputs.
+function dropLayout(existingRects, area, mode, gap) {
+    const g = gap === undefined ? 6 : gap
+    const A = area || { x: 0, y: 0, w: 300, h: 170 }
+    const ex = existingRects || []
+    const m = mode === "stack" || mode === "float" ? mode : "split"
+    if (ex.length === 0) {
+        if (m === "float") {
+            return {
+                rects: [],
+                slot: { x: A.x + A.w * 0.20, y: A.y + A.h * 0.16, w: A.w * 0.60, h: A.h * 0.68 }
+            }
+        }
+        return { rects: [], slot: { x: A.x, y: A.y, w: A.w, h: A.h } }
+    }
+    if (m === "stack") {
+        const halfH = (A.h - g) / 2
+        const eachW = (A.w - g * (ex.length - 1)) / ex.length
+        const rects = []
+        for (let i = 0; i < ex.length; i++) {
+            rects.push({ x: A.x + i * (eachW + g), y: A.y, w: eachW, h: halfH })
+        }
+        return { rects: rects, slot: { x: A.x, y: A.y + halfH + g, w: A.w, h: halfH } }
+    }
+    if (m === "float") {
+        const copies = []
+        for (let i = 0; i < ex.length; i++) {
+            const r = ex[i]
+            copies.push({ x: r.x, y: r.y, w: r.w, h: r.h })
+        }
+        return {
+            rects: copies,
+            slot: { x: A.x + A.w * 0.22, y: A.y + A.h * 0.18, w: A.w * 0.56, h: A.h * 0.64 }
+        }
+    }
+    const halfW = (A.w - g) / 2
+    const eachH = (A.h - g * (ex.length - 1)) / ex.length
+    const rects = []
+    for (let i = 0; i < ex.length; i++) {
+        rects.push({ x: A.x, y: A.y + i * (eachH + g), w: halfW, h: eachH })
+    }
+    return { rects: rects, slot: { x: A.x + halfW + g, y: A.y, w: halfW, h: A.h } }
+}
+
+function _commands() {
+    return [
+        { cmdId: "edit", primary: "Toggle Edit & Tiling Mode", secondary: "Ctrl+E · Horizontal rail + drop layouts", badge: "CMD" },
+        { cmdId: "hud", primary: "Toggle Controls & Telemetry HUD", secondary: "Ctrl+H · Sliders, toggles & media", badge: "CMD" },
+        { cmdId: "fold", primary: "Fold Inactive Workspaces", secondary: "Ctrl+F · Focus active workspace", badge: "CMD" },
+        { cmdId: "lens", primary: "Screen Lens (OCR / QR)", secondary: "Capture & read text on screen", badge: "CMD" },
+        { cmdId: "shot-region", primary: "Capture Region Screenshot", secondary: "Select area to clipboard & file", badge: "CMD" },
+        { cmdId: "shot-output", primary: "Capture Output Screenshot", secondary: "Save focused monitor screenshot", badge: "CMD" }
+    ]
+}
+
+function _scoreText(hay, q) {
+    if (!q) return 1
+    const h = String(hay || "").toLowerCase()
+    if (!h) return 0
+    if (h.indexOf(q) === 0) return 100
+    const idx = h.indexOf(q)
+    if (idx > 0) {
+        const prev = h.charAt(idx - 1)
+        if (prev === " " || prev === "-" || prev === "_" || prev === "." || prev === "/") return 80
+        return 60
+    }
+    let qi = 0
+    for (let hi = 0; hi < h.length && qi < q.length; hi++) {
+        if (h.charAt(hi) === q.charAt(qi)) qi++
+    }
+    return qi === q.length ? 30 : 0
+}
+
+function filterMatches(wsList, clients, apps, query, tab) {
+    const q = String(query || "").trim().toLowerCase()
+    const t = String(tab || "ALL").toUpperCase()
+    const scored = []
+
+    if (t === "ALL" || t === "WIN") {
+        const cl = clients || []
+        for (let i = 0; i < cl.length; i++) {
+            const c = cl[i]
+            if (!c || c.mapped === false || !c.workspace || !(c.workspace.id > 0)) continue
+            const cls = String(c["class"] || "")
+            const title = String(c.title || cls || "Window")
+            const score = q
+                ? Math.max(_scoreText(cls, q), _scoreText(title, q), _scoreText("ws" + c.workspace.id, q))
+                : 1
+            if (score <= 0) continue
+            const recency = typeof c.focusHistoryID === "number" ? c.focusHistoryID : 999
+            scored.push({
+                _score: score,
+                _prio: 3,
+                _recency: recency,
+                item: {
+                    kind: "win",
+                    primary: title,
+                    secondary: cls.toUpperCase(),
+                    badge: pad2(c.workspace.id),
+                    wsId: c.workspace.id,
+                    addr: String(c.address || ""),
+                    appId: "",
+                    cmdId: ""
+                }
+            })
+        }
+    }
+
+    if (t === "ALL" || t === "APPS") {
+        const appArr = apps || []
+        for (let i = 0; i < appArr.length; i++) {
+            const a = appArr[i]
+            if (!a || !a.id) continue
+            const name = String(a.name || a.id)
+            const comment = String(a.comment || a.genericName || a.id)
+            const score = q
+                ? Math.max(_scoreText(name, q), _scoreText(a.id, q), _scoreText(comment, q) * 0.8)
+                : 1
+            if (score <= 0) continue
+            scored.push({
+                _score: score,
+                _prio: 2,
+                _recency: i,
+                item: {
+                    kind: "app",
+                    primary: name,
+                    secondary: comment,
+                    badge: "APP",
+                    wsId: -1,
+                    addr: "",
+                    appId: String(a.id),
+                    cmdId: ""
+                }
+            })
+        }
+    }
+
+    if (t === "ALL" || t === "CMD") {
+        const cmds = _commands()
+        for (let i = 0; i < cmds.length; i++) {
+            const cm = cmds[i]
+            const score = q
+                ? Math.max(_scoreText(cm.cmdId, q), _scoreText(cm.primary, q), _scoreText(cm.secondary, q) * 0.8)
+                : 1
+            if (score <= 0) continue
+            scored.push({
+                _score: score,
+                _prio: 1,
+                _recency: i,
+                item: {
+                    kind: "cmd",
+                    primary: cm.primary,
+                    secondary: cm.secondary,
+                    badge: cm.badge,
+                    wsId: -1,
+                    addr: "",
+                    appId: "",
+                    cmdId: cm.cmdId
+                }
+            })
+        }
+    }
+
+    scored.sort(function (a, b) {
+        if (b._score !== a._score) return b._score - a._score
+        if (b._prio !== a._prio) return b._prio - a._prio
+        return a._recency - b._recency
+    })
+
+    const out = []
+    const cap = Math.min(12, scored.length)
+    for (let i = 0; i < cap; i++) out.push(scored[i].item)
+    return out
+}

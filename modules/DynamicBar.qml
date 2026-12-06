@@ -20,49 +20,12 @@ import qs.modules.island
 //   bottom: off (unmapped) | ruler (22px whisper calibration strip) | islands | dock | notched (upward mirrored notches)
 PanelWindow {
     id: win
-    readonly property var dotSettings: ShellState.geometry.dotVisualizer?.[barId] || ({})
-    readonly property bool dotListening: visible && activeBar && !Ui.editMode
-                                         && !AudioService.muted && dotSettings.dotEnabled !== false
-                                         && (dotSettings.dotIntensity ?? 0.65) > 0
-                                         && AudioService.streams.length > 0
-    // Restarting the timer toggles running. Keep the renderer mounted across those transitions.
-    property bool dotPlaying: false
-    readonly property bool dotEnabled: dotListening && dotPlaying
-    readonly property point dotPointer: dotHover.hovered ? dotHover.point.position : Qt.point(-1, -1)
-    HoverHandler { id: dotHover; enabled: win.dotEnabled && win.dotSettings.dotPointer !== false }
-    Timer { id: dotSilence; interval: 450; onTriggered: win.dotPlaying = false }
-    function noteDotAudio() {
-        if (!AudioService.spectrum.some(level => level > 0.02)) return
-        dotPlaying = true
-        dotSilence.restart()
-    }
-    Connections {
-        target: AudioService
-        enabled: win.dotListening
-        function onSpectrumChanged() { win.noteDotAudio() }
-    }
-    onDotListeningChanged: {
-        if (dotListening) noteDotAudio()
-        else {
-            dotSilence.stop()
-            dotPlaying = false
-        }
-    }
-    QtObject {
-        id: dotSpectrum
-        property bool holding: false
-        function syncHold() {
-            if (holding === win.dotListening) return
-            holding = win.dotListening
-            AudioService.spectrumUsers += holding ? 1 : -1
-        }
-        Component.onCompleted: syncHold()
-        property Connections listener: Connections {
-            target: win
-            function onDotListeningChanged() { dotSpectrum.syncHold() }
-        }
-        Component.onDestruction: if (holding) AudioService.spectrumUsers--
-    }
+    BarDotState { id: dotState; bar: win }
+    readonly property alias dotSettings: dotState.dotSettings
+    readonly property alias dotListening: dotState.dotListening
+    readonly property alias dotPlaying: dotState.dotPlaying
+    readonly property alias dotEnabled: dotState.dotEnabled
+    readonly property alias dotPointer: dotState.dotPointer
 
     property string barId: "top"
     property string edge: barId === "bottom" ? "bottom" : "top"
@@ -84,6 +47,10 @@ PanelWindow {
     readonly property bool isRuler: barMetrics.ruler
     readonly property bool activeBar: (cfg.enabled !== false && (!isBottom || (cfg.mode || "off") !== "off")) || dragTargetsHere
     readonly property string shape: barMetrics.shape
+    readonly property bool isCutout: barMetrics.cutout === true
+    readonly property bool isPillOnly: barMetrics.pillOnly === true
+    readonly property bool pillMode: barMetrics.pillMode === true
+    readonly property alias pillHost: dynPill
     readonly property string barMode: barMetrics.mode
     readonly property string attach: barMetrics.attach
     readonly property bool centerFlush: attach === "center-flush"
@@ -287,6 +254,11 @@ PanelWindow {
     readonly property alias popouts: barPopouts
     readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
+        if (win.pillMode && dynPill.visible) {
+            bentoHost = dynPill.hostInfo()
+            if (bentoHost) bentoAnchorX = bentoHost.mid
+            return
+        }
         if (!bentoOpener || !bentoOpener.hostInfo) return
         bentoHost = bentoOpener.hostInfo()
         if (bentoHost) bentoAnchorX = bentoHost.mid
@@ -424,9 +396,10 @@ PanelWindow {
         Region { item: win.isRuler ? rulerBar : null }
         Region { item: !win.isRuler && win.revealMode !== "all" && win.revealTrigger === "edge" ? edgeHotspot : null }
         Region { item: !win.isRuler && win.single ? singleBox : null }
-        Region { item: !win.isRuler && !win.single && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
-        Region { item: !win.isRuler && !win.single && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
-        Region { item: !win.isRuler && !win.single && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
+        Region { item: !win.isRuler && win.pillMode && dynPill.visible ? dynPill : null }
+        Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
+        Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
+        Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
         Region { item: !win.isRuler && barPopouts.reveal > 0 ? barPopouts.hitbox : null }
     }
     mask: Ui.editMode ? null : normalMask
@@ -444,6 +417,7 @@ PanelWindow {
 
     // ── edit mode: move a module (keeps its per-module overrides by renaming the override key) ──
     function sectionItem(name) {
+        if (win.pillMode && name === "center") return dynPill.centerSection
         if (win.single) return name === "left" ? secL : name === "center" ? secC : secR
         return name === "left" ? leftBox : name === "center" ? centerBox : rightBox
     }
@@ -505,9 +479,11 @@ PanelWindow {
     readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
     // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)
     readonly property var sideFit: Ui.editMode ? ({ left: -1, right: -1 }) : single
-        ? SideFit.budgets(singleBox.width - pad * 2 - (secC.width > 0 ? secC.width + pad * 2 : pad), secL.fullW, secR.fullW, notchDepth > 0)
+        ? SideFit.budgets(singleBox.width - pad * 2 - (win.isCutout ? dynPill.width + 24 + pad * 2 : (secC.width > 0 ? secC.width + pad * 2 : pad)), secL.fullW, secR.fullW, notchDepth > 0)
         : SideFit.budgets(width - Math.max(stripInset, cornerClearL) - Math.max(stripInset, cornerClearR) - (centerBox.visible ? centerBox.width + islandGap * 2 : islandGap),
                           leftBox.visible ? leftBox.need : 0, rightBox.visible ? rightBox.need : 0, false)
+
+    DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar; visible: win.pillMode && !win.isRuler; z: 5 }
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
@@ -543,7 +519,11 @@ PanelWindow {
             barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: Math.max(win.tabBase, win.barH)
             active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width
         }
-        corners: dockedEdge ? win.flatEdgeCorners : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
+        corners: dockedEdge ? win.flatEdgeCorners : (win.isCutout && !inh("corners", null))
+            ? (win.isBottom ? ({ tl: { chamfer: 14, radius: 0 }, tr: { chamfer: 0, radius: 0 }, br: { chamfer: 14, radius: 0 }, bl: { chamfer: 0, radius: 0 } })
+                            : ({ tl: { chamfer: 0, radius: 0 }, tr: { chamfer: 14, radius: 0 }, br: { chamfer: 0, radius: 0 }, bl: { chamfer: 14, radius: 0 } }))
+            : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
+        cutout: win.isCutout && dynPill.visible ? ({ cx: dynPill.x + dynPill.width / 2 - singleBox.x, w: dynPill.width, h: dynPill.height, gap: 10, depthFrac: 0.92, slant: 0.9 }) : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")
@@ -567,7 +547,7 @@ PanelWindow {
         Rectangle {
             id: groupPlate
             parent: singleBody; z: -1     // reparenting can order it after the sections; keep it behind them
-            visible: singleBox.groupCenter && secC.visible && secC.shown > 0
+            visible: singleBox.groupCenter && secC.visible && secC.shown > 0 && !win.isCutout
             x: secC.x; y: secC.y + Math.round((secC.height - height) / 2)
             width: secC.width; height: 24
             opacity: secC.opacity
@@ -591,7 +571,7 @@ PanelWindow {
             y: visible ? BarGeometry.centerSeat(win.notchList, win.bezelMerged ? ShellState.barNotches(win.barId) : win.notchList,
                                                 win.nmModules, singleBox.width, width, win.isBottom) : 0
             readonly property bool pinned: win.isSectionPinned("center")
-            visible: pinned || win.revealFrac > 0.01
+            visible: (pinned || win.revealFrac > 0.01) && !win.isCutout
             opacity: pinned ? 1.0 : win.revealFrac
         }
         BarSection {

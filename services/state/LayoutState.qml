@@ -9,7 +9,7 @@ QtObject {
                 enabled: true,
                 edge: "top",
                 mode: "normal",
-                shape: "islands",      // frameless | islands | pill | notch | full
+                shape: "islands",      // frameless | islands | pill | notch | full | cutout | pill-only
                 height: 30,
                 gapsOut: 6,            // inset from screen edges (islands / pill / notch)
                 islandGap: 8,
@@ -114,6 +114,12 @@ QtObject {
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
+        activityPill: {
+            magneticLean: true,
+            lyrics: false,
+            holdMs: 3000,
+            events: ["music", "notifications", "volume", "charging", "workspace"]
+        },
         switcherStyle: "overview",      // workspace switcher (Super+W): overview (miniatures) | index (typographic list, sandbox wsindex.js)
         profile: { name: "" },          // Control Hub display name (the banner image is ControlCenterService.bannerPath, shared with Bento)
         deskWidgets: { enabled: false, x: 64, y: 120 },   // plain desktop clock/date/sparklines on the wallpaper (sandbox widgets.js)

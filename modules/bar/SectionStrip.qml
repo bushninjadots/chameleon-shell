@@ -49,7 +49,7 @@ Item {
     readonly property real revealSlideDy: (!pinned && strip.barWin.revealMode !== "all" && strip.barWin.revealOrigin === "slide-y")
         ? (strip.barWin.isBottom ? 24 : -24) * (1.0 - strip.barWin.revealFrac) : 0
 
-    visible: !strip.barWin.isRuler && !strip.barWin.single && (pinned || strip.barWin.revealFrac > 0.01)
+    visible: !strip.barWin.isRuler && !strip.barWin.single && !strip.barWin.isPillOnly && (pinned || strip.barWin.revealFrac > 0.01)
              && ((strip.barWin.cfg[name] || []).length > 0 || (!strip.barWin.isBottom && Ui.editMode))
     opacity: pinned ? 1.0 : strip.barWin.revealFrac
     transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }

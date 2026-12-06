@@ -303,13 +303,8 @@ Singleton {
                 wrap_focus: sc.wrap_focus !== false,
                 explicit_column_widths: sc.explicit_column_widths || "0.333, 0.5, 0.667, 1.0"
             },
-            dwindle: {
-                preserve_split: dw.preserve_split !== false
-            },
-            master: {
-                mfact: Number(ma.mfact) || 0.55,
-                orientation: ma.orientation || "left"
-            },
+            dwindle: { preserve_split: dw.preserve_split !== false },
+            master: { mfact: Number(ma.mfact) || 0.55, orientation: ma.orientation || "left" },
             decoration: {
                 rounding: de.rounding !== undefined ? Math.round(Number(de.rounding)) : 4,
                 rounding_power: de.rounding_power ?? 2,
@@ -322,16 +317,10 @@ Singleton {
                     size: de.blur_size !== undefined ? Math.round(Number(de.blur_size)) : 6,
                     passes: de.blur_passes !== undefined ? Math.round(Number(de.blur_passes)) : 2
                 },
-                shadow: {
-                    enabled: de.shadow_enabled !== false
-                }
+                shadow: { enabled: de.shadow_enabled !== false }
             },
-            animations: {
-                enabled: an.enabled !== false
-            },
-            misc: {
-                vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0
-            }
+            animations: { enabled: an.enabled !== false },
+            misc: { vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0 }
         }
         const extra = (ShellState.geometry || {}).hyprPersist || {}; let migratedBorderGradient = false
         for (const k in extra) {
@@ -385,6 +374,19 @@ Singleton {
             Quickshell.execDetached(["hyprctl", "dispatch", "movetoworkspacesilent", ws + "," + sel])
         }
     }
+    function moveWindowWithLayout(address, wsId, mode) {
+        if (!/^0x[0-9a-f]+$/i.test(String(address || "")) || !(Number(wsId) > 0)) return
+        const sel = "address:" + address
+        if (root.activeWorkspace && Number(root.activeWorkspace.id) === Number(wsId)) {
+            if (mode === "split") Hyprland.dispatch("layoutmsg preselect r")
+            else if (mode === "stack") Hyprland.dispatch("layoutmsg preselect d")
+        }
+        moveWindowToWorkspace(address, wsId, false)
+        if (mode === "float") {
+            if (lua) Hyprland.dispatch("hl.dsp.window.float({ action = \"enable\", window = " + JSON.stringify(sel) + " })")
+            else Hyprland.dispatch("setfloating " + sel)
+        }
+    }
     function closeWindow(address) {
         if (!address) return
         const sel = "address:" + address
@@ -395,17 +397,8 @@ Singleton {
     readonly property bool windowsWanted: windowUsers > 0
     onWindowsWantedChanged: if (windowsWanted) refreshWindows()
     function refreshWindows() { winQuery.request() }
-    WindowQuery {
-        id: winQuery
-        wanted: root.windowsWanted
-        command: [root.toolDir + "/hypr-query.sh", "windows"]
-        onSnapshotReady: root.windowsUpdated()
-    }
-    Timer {
-        id: winDebounce
-        interval: 40
-        onTriggered: root.refreshWindows()
-    }
+    WindowQuery { id: winQuery; wanted: root.windowsWanted; command: [root.toolDir + "/hypr-query.sh", "windows"]; onSnapshotReady: root.windowsUpdated() }
+    Timer { id: winDebounce; interval: 40; onTriggered: root.refreshWindows() }
     Connections {
         target: Hyprland
         function onRawEvent(e) {

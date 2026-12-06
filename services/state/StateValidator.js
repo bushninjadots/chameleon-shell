@@ -11,7 +11,7 @@ var ranges = {
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], borderWidth: [1, 4], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
     padX: [0, 200], dotIntensity: [0, 1], crt: [0, 1], wallTransitionMs: [200, 4000],
-    inset: [0, 64], length: [0.3, 1]   // layout.penBar (modules/PenBar.js)
+    inset: [0, 64], length: [0.3, 1], holdMs: [1000, 8000]   // layout.penBar (modules/PenBar.js), activityPill.holdMs
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
@@ -19,7 +19,7 @@ var enums = {
     borderColorMode: ["shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"],
-    shape: ["islands", "frameless", "pill", "notch", "full"],
+    shape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
     workspaceStyle: ["pills", "chevrons", "sectors"],
@@ -47,6 +47,15 @@ function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
+        return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && where === "activityPill.events") {
+        var allowed = ["music", "notifications", "volume", "charging", "workspace"]
+        for (var j = 0; j < value.length; j++) {
+            if (typeof value[j] !== "string" || allowed.indexOf(value[j]) < 0)
+                return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
+        }
+    }
     if (key === "clockFormat" && !(typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)))
         return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))
@@ -86,9 +95,9 @@ function layoutContainerError(file, where, value) {
             (parts.length === 4 && parts[0] === "bars" && parts[2] === "reveal" && parts[3] === "peekOnEvents")) {
         expected = "list"
     } else if (where === "corners" || where === "profile" ||
-            where === "deskWidgets" || where === "reactor" || where === "penBar") {
+            where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill") {
         expected = "object"
-    } else if (parts.length === 2 && parts[0] === "corners") {
+    } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events") {
         expected = "list"
     }
     if (!expected) return ""

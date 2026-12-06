@@ -75,9 +75,14 @@ Item {
         const _legacy = typeof Theme.popupFill === "function" ? Theme.popupFill(mode, op) : Theme.fill(mode, op)
         return fillSpec ? fillSpec.start : _legacy
     }
+    readonly property real panelW: panel.width
     readonly property var hostBounds: {
         const _ = bar ? bar.width : 0
         const fallbackEdge = root.isBottom ? (root.height - (bar ? bar.barSurfaceH : 38)) : (bar ? bar.barSurfaceH : 38)
+        if (bar && bar.pillMode && bar.pillHost && bar.pillHost.visible) {
+            const h = bar.pillHost.hostInfo()
+            if (h) return { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null }
+        }
         if (currentItem && typeof currentItem.hostInfo === "function") {
             const h = currentItem.hostInfo()
             if (h) return { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null }
@@ -178,7 +183,9 @@ Item {
         if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
         if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
         const nf = notchFor(item, name === "overview")
-        const x = nf ? nf.cx : name === "overview" ? root.width / 2 : item.mapToItem(root, item.width / 2, 0).x
+        const x = (bar && bar.pillMode && bar.pillHost && bar.pillHost.visible)
+            ? (bar.pillHost.x + bar.pillHost.width / 2)
+            : nf ? nf.cx : name === "overview" ? root.width / 2 : item.mapToItem(root, item.width / 2, 0).x
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
             return

@@ -165,7 +165,7 @@ ColumnLayout {
             badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
             CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
-                options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" } ]
+                options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" }, { v: "cutout", t: "CUTOUT" }, { v: "pill-only", t: "PILL ONLY" } ]
                 current: barTab.topMetrics.shape
                 onChose: v => {
                     if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
@@ -174,6 +174,67 @@ ColumnLayout {
                 }
             }
             BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
+            ColumnLayout {
+                spacing: 4
+                visible: barTab.topMetrics.shape === "cutout" || barTab.topMetrics.shape === "pill-only"
+                Layout.fillWidth: true
+                TacticalToggle {
+                    settingsRow: true
+                    label: qsTr("Magnetic lean")
+                    checked: ActivityService.magneticLean
+                    onToggled: v => ShellState.set("layout", "activityPill.magneticLean", v)
+                }
+                TacticalToggle {
+                    settingsRow: true
+                    label: qsTr("Live lyrics")
+                    checked: ActivityService.lyricsEnabled
+                    onToggled: v => ShellState.set("layout", "activityPill.lyrics", v)
+                }
+                CustomizerLabel { text: qsTr("ACTIVITY EVENTS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                Flow {
+                    spacing: 4
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: ["music", "notifications", "volume", "charging", "workspace"]
+                        delegate: Rectangle {
+                            id: evChip
+                            required property string modelData
+                            readonly property bool active: ActivityService.hasEvent(modelData)
+                            implicitWidth: evLbl.implicitWidth + 14
+                            implicitHeight: 20
+                            radius: 3
+                            color: active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (evHover.hovered ? Theme.elevated : Theme.base)
+                            border.width: 1
+                            border.color: active ? Theme.signal : Theme.hairline
+                            HoverHandler { id: evHover; blocking: false }
+                            TapHandler {
+                                onTapped: {
+                                    const cur = Array.isArray(ActivityService.events) ? ActivityService.events.slice() : []
+                                    const idx = cur.indexOf(evChip.modelData)
+                                    if (idx >= 0) cur.splice(idx, 1)
+                                    else cur.push(evChip.modelData)
+                                    ShellState.set("layout", "activityPill.events", cur)
+                                }
+                            }
+                            Text {
+                                id: evLbl
+                                anchors.centerIn: parent
+                                text: evChip.modelData.toUpperCase()
+                                color: evChip.active ? Theme.text : Theme.textSecondary
+                                font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold }
+                            }
+                        }
+                    }
+                }
+                CustomizerSlider {
+                    label: qsTr("Event hold time")
+                    from: 1000; to: 8000; step: 500
+                    displayScale: 1; unit: " ms"
+                    value: ActivityService.holdMs
+                    Layout.fillWidth: true
+                    onMoved: v => ShellState.set("layout", "activityPill.holdMs", Math.round(v))
+                }
+            }
             CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
                 enabled: !ShellState.barInFrame("top")

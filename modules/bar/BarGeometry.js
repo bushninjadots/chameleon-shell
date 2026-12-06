@@ -22,16 +22,20 @@ function metrics(cfg, bottom, profile, merged) {
     const shape = bottom
         ? ({ dock: "full", notched: "notch", islands: "islands", frameless: "frameless" })[mode] || cfg.shape || "islands"
         : p.barShape || cfg.shape || "islands"
+    const cutout = shape === "cutout"
+    const pillOnly = shape === "pill-only"
+    const pillMode = cutout || pillOnly
     const attach = merged ? "flush" : p.attach || cfg.attach || (shape === "full" ? "flush" : "floating")
-    const single = !ruler && attach !== "center-flush" && ["pill", "notch", "full"].includes(shape)
+    const single = !ruler && attach !== "center-flush" && ["pill", "notch", "full", "cutout"].includes(shape)
     const active = cfg.enabled !== false && (!bottom || mode !== "off")
     const configuredHeight = p.height !== undefined ? numberOr(p.height, 0) : numberOr(cfg.height, 0)
     const height = ruler ? Math.min(28, configuredHeight > 0 ? configuredHeight : 22)
         : bottom && mode === "dock" ? (configuredHeight >= 26 ? configuredHeight : 36)
-        : (configuredHeight > 0 ? configuredHeight : 30)
-    const rawGaps = p.gapsOut !== undefined ? Math.max(0, numberOr(p.gapsOut, 6)) : Math.max(0, numberOr(cfg.gapsOut, 6))
+        : (configuredHeight > 0 ? configuredHeight : (cutout ? 36 : 30))
+    const defGaps = cutout ? 10 : 6
+    const rawGaps = p.gapsOut !== undefined ? Math.max(0, numberOr(p.gapsOut, defGaps)) : Math.max(0, numberOr(cfg.gapsOut, defGaps))
     const inset = p.narrow && p.gapsOut === undefined ? Math.min(rawGaps, 4) : rawGaps
-    return { mode, ruler, shape, attach, single, active, height, inset, density: p.density || "" }
+    return { mode, ruler, shape, attach, single, active, height, inset, density: p.density || "", cutout, pillOnly, pillMode }
 }
 
 // ── frame modes (CHAM-27): how a bar sits in the bezel ──
@@ -141,7 +145,7 @@ function notches(cfg, bottom, bar) {
 }
 
 function extent(cfg, id, bar, overrides) {
-    if (!bar.active) return 0
+    if (!bar.active || bar.pillOnly) return 0
     if (bar.ruler) return Math.ceil(bar.height)
     const motion = cfg.notchMotion || {}
     const extension = Math.max(8, numberOr(motion.extendDepth, 22))

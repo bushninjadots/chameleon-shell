@@ -16,7 +16,7 @@ PanelWindow {
     property real value: 0
     property bool muted: false
     property bool armed: false               // ignore the values PipeWire reports at startup
-    readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0
+    readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0 || ActivityService.ownsVolume
     visible: hideTimer.running
     screen: {
         const m = Hyprland.focusedMonitor

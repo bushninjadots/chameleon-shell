@@ -101,6 +101,24 @@ function path(w, h, opts) {
     const stepS = stepD
     const scx = (x0 + x1) * 0.5
 
+    // Optional reactive trapezoid cavity cut inward from the screen-facing edge around a center floating pill
+    const co = (opts.cutout && opts.cutout.w > 0 && opts.cutout.h > 0) ? opts.cutout : null
+    const coGap = co && co.gap !== undefined ? Number(co.gap) : 10
+    const coDepthFrac = co && co.depthFrac !== undefined ? Number(co.depthFrac) : 0.92
+    const coSlant = co && co.slant !== undefined ? Number(co.slant) : 0.9
+    const coNd = co ? clamp(Math.min(bh * coDepthFrac, Number(co.h) + 6), 0, Math.max(0, bh - 2.5)) : 0
+    const tlSpec = cornerSpec(opts, "tl"), trSpec = cornerSpec(opts, "tr")
+    const brSpec = cornerSpec(opts, "br"), blSpec = cornerSpec(opts, "bl")
+    const coMarginL = Math.max(tlSpec.chamfer, tlSpec.radius, blSpec.chamfer, blSpec.radius)
+    const coMarginR = Math.max(trSpec.chamfer, trSpec.radius, brSpec.chamfer, brSpec.radius)
+    const coAvail = Math.max(0, bw - coMarginL - coMarginR - 12)
+    const coSl = co ? clamp(coNd * coSlant, 0, coAvail * 0.25) : 0
+    const coNw = co ? clamp(Number(co.w) + coGap * 2, 0, Math.max(0, coAvail - coSl * 2)) : 0
+    const coLo = x0 + coMarginL + coNw * 0.5 + coSl + 4
+    const coHi = x1 - coMarginR - coNw * 0.5 - coSl - 4
+    const coCx = (co && coLo <= coHi) ? clamp(xLeft + (co.cx !== undefined ? Number(co.cx) : w * 0.5), coLo, coHi) : (x0 + x1) * 0.5
+    const drawCutout = Boolean(co && coLo <= coHi && coNd > 0.5 && coNw > 4)
+
     // top-left → walk clockwise
     pts.push(...corner("tl", tlX, y0, 1, 1))
     if (top.length > 0) {
@@ -117,6 +135,11 @@ function path(w, h, opts) {
                          { x: xLeft + n.x1 - s - n.slope, y: y0 - n.depth, r: n.radius }, { x: xLeft + n.x1 - s, y: y0, r: n.radius })
             }
         }
+    } else if (drawCutout && !invert) {
+        pts.push({ x: coCx - coNw * 0.5 - coSl, y: y0, r: 0 },
+                 { x: coCx - coNw * 0.5, y: y0 + coNd, r: 0 },
+                 { x: coCx + coNw * 0.5, y: y0 + coNd, r: 0 },
+                 { x: coCx + coNw * 0.5 + coSl, y: y0, r: 0 })
     } else if (stepped) {
         pts.push({ x: scx - stepW * 0.5, y: y0, r: 0 }, { x: scx - stepW * 0.5 + stepS, y: y0 + stepD, r: 0 },
                  { x: scx + stepW * 0.5 - stepS, y: y0 + stepD, r: 0 }, { x: scx + stepW * 0.5, y: y0, r: 0 })
@@ -154,6 +177,11 @@ function path(w, h, opts) {
                          { x: xLeft + n.x0 + s + n.slope, y: y1 + n.depth, r: n.radius }, { x: xLeft + n.x0 + s, y: y1, r: n.radius })
             }
         }
+    } else if (drawCutout && invert) {
+        pts.push({ x: coCx + coNw * 0.5 + coSl, y: y1, r: 0 },
+                 { x: coCx + coNw * 0.5, y: y1 - coNd, r: 0 },
+                 { x: coCx - coNw * 0.5, y: y1 - coNd, r: 0 },
+                 { x: coCx - coNw * 0.5 - coSl, y: y1, r: 0 })
     } else if (stepped) {
         pts.push({ x: scx + stepW * 0.5, y: y1, r: 0 }, { x: scx + stepW * 0.5 - stepS, y: y1 - stepD, r: 0 },
                  { x: scx - stepW * 0.5 + stepS, y: y1 - stepD, r: 0 }, { x: scx - stepW * 0.5, y: y1, r: 0 })

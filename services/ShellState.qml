@@ -130,10 +130,12 @@ Singleton {
         const b = bar("top")
         if (b.enabled === false) return 0
         const sh = b.shape || "islands"
+        if (sh === "pill-only") return 0
         const att = barInFrame("top") ? "flush" : (b.attach || (sh === "full" ? "flush" : "floating"))
-        const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : 6)
+        const defGap = sh === "cutout" ? 10 : 6
+        const gap = (sh === "full" && att === "flush") ? 0 : (b.gapsOut !== undefined ? Number(b.gapsOut) : defGap)
         const topG = att === "flush" ? 0 : gap
-        const h = Number(b.height) || 30
+        const h = Number(b.height) || (sh === "cutout" ? 36 : 30)
         const nd = (att !== "center-flush" && sh === "notch" && b.notches)
                  ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
         return Math.round(topG + h + nd + floatRim("top"))

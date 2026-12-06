@@ -1,0 +1,71 @@
+.pragma library
+
+// ActivityLogic — pure state arbitration, Roman formatting, and SVG octagon fallback math.
+
+var ALL_EVENTS = ["music", "notifications", "volume", "charging", "workspace"]
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+
+function eventKeyForKind(kind) {
+    return kind === "notify" ? "notifications" : kind
+}
+
+function _f(n) { return (Math.round(n * 100) / 100).toString() }
+function _p(x, y) { return _f(x) + " " + _f(y) }
+
+function toRoman(n) {
+    const map = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+    const k = Math.max(1, Math.round(Number(n) || 1))
+    return k < map.length ? map[k] : String(k)
+}
+
+function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0))
+    const m = Math.floor(s / 60)
+    const r = s % 60
+    return m + ":" + (r < 10 ? "0" : "") + r
+}
+
+function resolveState(input) {
+    const inp = input || {}
+    if (inp.expanded) return "expanded"
+    const allowed = Array.isArray(inp.events) ? inp.events : ALL_EVENTS
+    const has = function (k) { return allowed.indexOf(k) >= 0 }
+    const tk = inp.transientKind || ""
+    if (tk === "notify" && inp.transientUrgency === "critical" && has("notifications")) return "notify"
+    if (tk && (inp.isFocused !== false || inp.hovered)) {
+        if (tk === "notify" && has("notifications")) return "notify"
+        if (tk === "volume" && has("volume")) return "volume"
+        if (tk === "charging" && has("charging")) return "charging"
+        if (tk === "workspace" && has("workspace")) return "workspace"
+        if (tk === "music" && has("music")) return "media"
+    }
+    if ((inp.hovered || (inp.lyricsEnabled && inp.hasLyric)) && inp.hasPlayer && inp.playing && has("music")) {
+        return "media"
+    }
+    return "idle"
+}
+
+function pillSize(mode, barH, hasLyric, lyricsEnabled) {
+    const bh = Math.max(26, Math.round((Number(barH) || 36) - 6))
+    if (mode === "expanded") return { w: 410, h: 152 }
+    if (mode === "notify") return { w: 390, h: 66 }
+    if (mode === "media") return { w: (lyricsEnabled && hasLyric) ? 400 : 340, h: bh }
+    if (mode === "volume") return { w: 280, h: bh }
+    if (mode === "charging") return { w: 250, h: bh }
+    if (mode === "workspace") return { w: 214, h: bh }
+    return { w: 168, h: bh }
+}
+
+// 4-corner chamfered octagon for the floating island c(10, 10, 10, 10).
+function islandPath(w, h, chamfer, inset) {
+    if (!(w > 2) || !(h > 2)) return ""
+    const s = Number(inset) || 0.5
+    const x0 = s, x1 = w - s, y0 = s, y1 = h - s
+    const c = clamp(chamfer !== undefined ? Number(chamfer) : 10, 0, Math.min(x1 - x0, y1 - y0) * 0.42)
+    return "M " + _p(x0 + c, y0)
+        + " L " + _p(x1 - c, y0) + " L " + _p(x1, y0 + c)
+        + " L " + _p(x1, y1 - c) + " L " + _p(x1 - c, y1)
+        + " L " + _p(x0 + c, y1) + " L " + _p(x0, y1 - c)
+        + " L " + _p(x0, y0 + c) + " Z"
+}
