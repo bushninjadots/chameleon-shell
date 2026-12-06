@@ -18,13 +18,8 @@ Module {
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
     readonly property string overviewStyle: root.ov.style === "strip" ? "strip" : "pins"
     readonly property bool open: popupHost.open
-    readonly property var wsIds: {
-        const list = (Hyprland.workspaces.values || []).map(w => w.id).filter(id => id > 0)
-        const max = Math.min(10, Math.max(1, root.wsId, ...list))
-        const out = []
-        for (let id = 1; id <= max; id++) out.push(id)
-        return out
-    }
+    // Fixed ten, like ArchEclipse's workspace strip; empty ones stay dim until visited.
+    readonly property var wsIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     function wsOccupied(id) {
         return (Hyprland.workspaces.values || []).some(w => w.id === id && w.toplevels && w.toplevels.values && w.toplevels.values.length > 0)
     }

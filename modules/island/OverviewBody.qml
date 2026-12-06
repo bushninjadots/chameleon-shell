@@ -74,7 +74,11 @@ ColumnLayout {
     readonly property real availableH: root.maxBodyH > 0 ? root.maxBodyH
         : root.popouts && root.popouts.maxBodyH ? root.popouts.maxBodyH
         : Math.max(220, (root.screenNow ? root.screenNow.height : 900) * 0.62 - 60)
-    property real panelW: Math.min(root.maxPanelW, Math.max(root.pins ? 860 : 520, root.contentW + 48))
+    // In the bar popout the overview is the bar chassis growing downward: span the bar width.
+    // The standalone rail/corner popup still sizes to its content.
+    property real panelW: root.popouts
+        ? Math.max(520, (root.screenNow ? root.screenNow.width : 1920) - 2 * 24)
+        : Math.min(root.maxPanelW, Math.max(root.pins ? 860 : 520, root.contentW + 48))
     // Inline like ArchEclipse: no popup header row; the bar itself is the title.
     readonly property string title: ""
 
