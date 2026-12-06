@@ -37,7 +37,7 @@ Item {
     property real notchW: 0
     readonly property bool notchHosted: isFinite(notchCx)
     function notchFor(item, force) {
-        if (!bar || bar.shape !== "notch" || !bar.single || !item) return null
+        if (!bar || bar.shape !== "notch" || (!bar.single && !force) || !item) return null
         const bx = (Number(bar.inset) || 0) + (Number(bar.floatRim) || 0)
         if (force) return M.centralNotch(bar.notchList, bx, bar.width - 2 * bx)
         return M.notchAt(bar.notchList, bx, bar.width - 2 * bx, item.mapToItem(root, item.width / 2, 0).x)
@@ -173,7 +173,7 @@ Item {
         if (!name || !item || Ui.editMode) return
         if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
         if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
-        const nf = notchFor(item)
+        const nf = notchFor(item, name === "overview")
         const x = nf ? nf.cx : item.mapToItem(root, item.width / 2, 0).x
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
