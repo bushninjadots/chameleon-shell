@@ -18,6 +18,16 @@ Module {
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[moduleKey] || {}
     readonly property string overviewStyle: root.ov.style === "strip" ? "strip" : "pins"
     readonly property bool open: popupHost.open
+    readonly property var wsIds: {
+        const list = (Hyprland.workspaces.values || []).map(w => w.id).filter(id => id > 0)
+        const max = Math.min(10, Math.max(1, root.wsId, ...list))
+        const out = []
+        for (let id = 1; id <= max; id++) out.push(id)
+        return out
+    }
+    function wsOccupied(id) {
+        return (Hyprland.workspaces.values || []).some(w => w.id === id && w.toplevels && w.toplevels.values && w.toplevels.values.length > 0)
+    }
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
@@ -47,23 +57,49 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
-        Grid {
-            columns: root.vertical ? 1 : 2
-            rowSpacing: 3
-            columnSpacing: 6
-            horizontalItemAlignment: Grid.AlignHCenter
-            verticalItemAlignment: Grid.AlignVCenter
-            LineIcon {
-                name: "apps"
-                width: 13; height: 13
-                color: root.open || root.activeFocus ? Theme.signal : Theme.text
+        // Workspace switcher, ArchEclipse-style: one pip per workspace, active accented.
+        // Click the active pip (or the grid) to expand the overview; click another pip to switch.
+        Row {
+            spacing: 4
+            Repeater {
+                model: root.wsIds
+                Rectangle {
+                    required property int modelData
+                    width: root.vertical ? 12 : 3
+                    height: root.vertical ? 3 : 12
+                    radius: 1
+                    color: modelData === root.wsId ? Theme.signal
+                        : root.wsOccupied(modelData) ? Theme.text : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.55)
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Workspace ") + modelData + (modelData === root.wsId ? qsTr(", current") : "")
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !Ui.editMode
+                        onClicked: modelData === root.wsId ? root.openPanel() : Hypr.focusWorkspace(modelData)
+                    }
+                }
             }
-            BarLabel {
-                visible: root.density !== "icon"
-                text: root.density === "full" && !root.vertical ? "WS " + root.wsText : root.wsText
-                baseColor: root.open ? Theme.signal : Theme.text
-                font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
-                strong: true
+            Rectangle {
+                width: 13; height: 13
+                color: "transparent"
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 2
+                    Repeater {
+                        model: 4
+                        Rectangle {
+                            width: 4; height: 4; radius: 1
+                            color: root.open || root.activeFocus ? Theme.signal : Theme.text
+                        }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    enabled: !Ui.editMode
+                    onClicked: root.openPanel()
+                }
             }
         }
     }
