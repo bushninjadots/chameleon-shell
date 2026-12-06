@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import qs.services
 import qs.components
@@ -27,6 +29,15 @@ Module {
 
     function openPanel() { popupHost.toggle() }
     IslandPopupHost { id: popupHost; module: root; pageKey: "overview"; popup: Qt.resolvedUrl("../island/OverviewPopup.qml") }
+
+    // Scriptable: qs ipc call overview toggle|open|close
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { root.openPanel() }
+        function open(): void { if (!root.open) root.openPanel() }
+        function close(): void { if (root.open) root.openPanel() }
+        function style(next: string): string { return root.overviewStyle }
+    }
 
     BarWell {
         id: well

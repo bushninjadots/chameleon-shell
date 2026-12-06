@@ -50,7 +50,11 @@ ColumnLayout {
         })
         const list = (onMon.length ? onMon : all).slice().sort((a, b) => a.id - b.id)
         if (!list.length) return [1, 2, 3, 4].map(id => ({ id: id, name: String(id) }))
-        return list.slice(0, 12).map(w => ({ id: w.id, name: String(w.name || "") }))
+        // Fill gaps up to the active workspace so empty workspace numbers stay visible (ArchEclipse shows all pins).
+        const byId = new Map(list.map(w => [w.id, String(w.name || "")]))
+        const maxId = Math.max(root.activeId, ...list.map(w => w.id), 1)
+        for (let id = 1; id <= maxId; id++) if (!byId.has(id)) byId.set(id, "")
+        return Array.from(byId.keys()).sort((a, b) => a - b).slice(0, 12).map(id => ({ id: id, name: byId.get(id) }))
     }
     readonly property var reserved: {
         const o = root.monitor && root.monitor.lastIpcObject ? root.monitor.lastIpcObject : null
@@ -73,7 +77,8 @@ ColumnLayout {
     property real panelW: Math.min(root.maxPanelW, Math.max(root.pins ? 860 : 520, root.contentW + 48))
     readonly property string title: root.pins ? qsTr("WORKSPACES // PINS") : qsTr("WORKSPACES // LIVE PREVIEW")
     readonly property string meta: root.slots.length + (root.pins ? qsTr(" PINS · ") : qsTr(" WORKSPACES · "))
-        + root.windowCount + qsTr(" WINDOWS · ") + (root.pins ? qsTr("DRAG TO MOVE") : qsTr("ONE ROW"))
+        + root.windowCount + (root.windowCount === 1 ? qsTr(" WINDOW · ") : qsTr(" WINDOWS · "))
+        + (root.pins ? qsTr("DRAG TO MOVE") : qsTr("ONE ROW"))
     readonly property color metaColor: Theme.textSecondary
     signal changed()
     spacing: 0
