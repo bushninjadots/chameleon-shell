@@ -19,18 +19,15 @@ Item {
     readonly property bool open: current !== ""
     // mask the panel's resting rect (hitArea, untransformed): a Region on the sliding panel froze mid-reveal and cut off its lower half
     readonly property Item hitbox: reveal > 0 ? hitArea : null
-    // side flares: the bar's own corner size on chamfered bars (a 14px diagonal reads as a separate collar), 14 on round ones
     readonly property int flare: chamfered ? Math.max(6, corner) : 14
     readonly property int overlap: 2
     readonly property bool isBottom: Boolean(bar && bar.isBottom)
     readonly property bool continuousBar: bar ? (bar.shape === "full" || bar.shape === "notch" || bar.shape === "pill" || bar.bezelMerged) : false
-    // far corners follow the bar: chamfered bars get chamfered popouts (Bento / Herdr do the same through Geom.style)
     readonly property bool chamfered: Boolean(bar && bar.shape !== "pill" && Number(ShellState.barValue(bar.barId, "chamferSize")) > 0)
     readonly property int corner: !bar ? 12 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
         : Math.min(18, Math.max(4, Math.round(Number(ShellState.barValue(bar.barId, "cornerRadius") ?? 8)) + 4))
     readonly property bool slideReveal: Theme.motionStyle === "slide"
     readonly property real maxBodyH: Math.max(160, (bar && bar.screen ? bar.screen.height : 900) * 0.62 - 60)
-    // the whole panel must fit the window room past the bar edge (DynamicBar.popoutStageH) or its far edge is clipped
     readonly property real maxPanelH: Math.max(120, (isBottom ? barEdge : height - barEdge) - flare - 6)
     // the bar's double-bevel inner line inset (AdaptiveContainer.bevelInset); 0 when the bar draws no inner line
     readonly property real barBevel: line.on && line.doubleBevel ? Math.max(1, line.width) + ((bar ? bar.barH : 34) < 32 ? 1.5 : 3.5) : 0
@@ -39,9 +36,10 @@ Item {
     property real notchCx: NaN
     property real notchW: 0
     readonly property bool notchHosted: isFinite(notchCx)
-    function notchFor(item) {
+    function notchFor(item, force) {
         if (!bar || bar.shape !== "notch" || !bar.single || !item) return null
         const bx = (Number(bar.inset) || 0) + (Number(bar.floatRim) || 0)
+        if (force) return M.centralNotch(bar.notchList, bx, bar.width - 2 * bx)
         return M.notchAt(bar.notchList, bx, bar.width - 2 * bx, item.mapToItem(root, item.width / 2, 0).x)
     }
     // panel fill: the bar's finish with a legibility floor (window text must not read through the panel), and a
@@ -62,7 +60,7 @@ Item {
     property Item currentItem: null
     property var currentHost: null
     property var lastPointer: null
-    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage })
+    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage })
     readonly property Item page: pageMap[shownName] || null
     readonly property bool cockpit: bar ? (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch" : false
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
@@ -175,7 +173,7 @@ Item {
         if (!name || !item || Ui.editMode) return
         if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
         if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
-        const nf = notchFor(item)
+        const nf = notchFor(item, name === "overview")
         const x = nf ? nf.cx : item.mapToItem(root, item.width / 2, 0).x
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
@@ -334,6 +332,7 @@ Item {
                 BarPopoutPage { id: volumePage; name: "volume"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: volumeComp }
                 BarPopoutPage { id: netPage; name: "net"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: netComp }
                 BarPopoutPage { id: playerPage; name: "player"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: playerComp }
+                BarPopoutPage { id: overviewPage; name: "overview"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: overviewComp }
             }
             BarPopoutChrome { popouts: root; panel: panel; showDots: false }
         }
@@ -347,4 +346,5 @@ Item {
         id: playerComp
         PlayerBody { popouts: root; active: playerPage.here; cockpit: root.cockpit; moduleKey: root.currentItem ? root.currentItem.moduleKey : "" }
     }
+    Component { id: overviewComp; OverviewBody { popouts: root; active: overviewPage.here; cockpit: root.cockpit; module: root.currentItem; keyboardOpened: root.keyboardOpened } }
 }

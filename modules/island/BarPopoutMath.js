@@ -161,3 +161,19 @@ function notchAt(list, bx, bw, x) {
 function hoverOpens(notch) {
     return !(notch && notch.docked)
 }
+
+// a wide bay (the workspace overview) always joins the notch nearest the bar's centre, wherever its module sits
+function centralNotch(list, bx, bw) {
+    let best = null, bd = Infinity
+    const l = list || []
+    for (let i = 0; i < l.length; i++) {
+        const n = l[i]
+        if (n.edge === "left" || n.edge === "right") continue
+        const w = Number(n.width) || 0
+        if (w <= 0) continue
+        const pos = Number(n.pos), cx = pos > 1 ? bx + pos : bx + (pos || 0.5) * bw
+        const d = Math.abs(cx - (bx + bw / 2))
+        if (d < bd) { bd = d; best = { cx: cx, w: w, docked: Array.isArray(n.modules) && n.modules.length > 0 } }
+    }
+    return best
+}

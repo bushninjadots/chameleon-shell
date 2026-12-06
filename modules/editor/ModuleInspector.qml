@@ -194,6 +194,15 @@ PanelWindow {
                         resetFn: () => ShellState.resetModule(insp.mk, "density")
                         options: ["icon", "compact", "full"].map(v => ({ t: dn[v], apply: () => ShellState.setModule(insp.mk, "density", v) }))
                     }
+                    EditorRow {
+                        visible: insp.sel?.key === "overview"
+                        title: "OVERVIEW STYLE"
+                        value: insp.ov.style === "pins" ? "Pins" : "Strip"
+                        parentText: "Default / Strip"; overridden: insp.isOv("style")
+                        resetFn: () => ShellState.resetModule(insp.mk, "style")
+                        options: [{ t: "Strip", apply: () => ShellState.resetModule(insp.mk, "style") },
+                                  { t: "Pins", apply: () => ShellState.setModule(insp.mk, "style", "pins") }]
+                    }
                     CustomizerCard {
                         title: "Advanced surface"
                         open: false

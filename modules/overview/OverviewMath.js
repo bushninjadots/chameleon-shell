@@ -46,11 +46,58 @@ function zoneRect(screen, width, reserved) {
 function stageWidth(sw, sh) { return sh > 0 ? Math.round(Math.min(sw * 0.52, sh * 0.48 * (sw / sh))) : 0 }
 function thumbWidth(sw, n) { return n > 0 ? Math.max(60, Math.round(Math.min(168, (sw * 0.8 - (n - 1) * 12) / n))) : 0 }
 
+// Bar overview cards. strip = one shallow row (~226x166 at 1920), pins = a compact 5-wide grid bay (~262x196).
+// The miniature keeps the screen's aspect in both; the chrome around it differs (10px strip, 12px pins).
+function stripMetrics(screen) {
+    const sw = screen && screen.w > 0 ? Number(screen.w) : 1920
+    const sh = screen && screen.h > 0 ? Number(screen.h) : 1080
+    const h = Math.round(Math.max(128, Math.min(180, sh * 0.154)))
+    const miniH = h - 50                       // header + footer + card padding
+    const miniW = Math.round(miniH * sw / sh)
+    return { h: h, miniH: miniH, miniW: miniW, w: miniW + 20, pad: 10 }
+}
+function pinMetrics(screen) {
+    const sw = screen && screen.w > 0 ? Number(screen.w) : 1920
+    const sh = screen && screen.h > 0 ? Number(screen.h) : 1080
+    const w = Math.round(Math.max(232, Math.min(286, sw * 0.1365)))
+    const miniW = w - 24
+    const miniH = Math.round(miniW * sh / sw)
+    return { h: miniH + 62, miniH: miniH, miniW: miniW, w: w, pad: 12 }
+}
+function cardMetrics(screen, style) { return style === "pins" ? pinMetrics(screen) : stripMetrics(screen) }
+function rowWidth(n, screen, gap) {
+    const m = stripMetrics(screen), g = gap === undefined ? 8 : gap
+    return n > 0 ? n * m.w + (n - 1) * g : 0
+}
+function gridCols(n, screen, availW, gap) {
+    const m = pinMetrics(screen), g = gap === undefined ? 12 : gap
+    const fit = Math.floor((Math.max(0, availW) + g) / (m.w + g))
+    return Math.max(1, Math.min(5, n || 1, Math.max(1, fit)))
+}
+function gridWidth(cols, screen, gap) {
+    const m = pinMetrics(screen), g = gap === undefined ? 12 : gap
+    return cols > 0 ? cols * m.w + (cols - 1) * g : 0
+}
+function gridHeight(n, cols, screen, gap) {
+    const m = pinMetrics(screen), g = gap === undefined ? 12 : gap
+    const rows = cols > 0 ? Math.ceil(n / cols) : 0
+    return rows > 0 ? rows * m.h + (rows - 1) * g : 0
+}
+
 // strip slots: the monitor's workspaces plus one fresh empty workspace to drop a window onto
 function slots(wsList) {
     const list = (wsList || []).map(w => ({ id: w.id, name: String(w.name || ""), fresh: false }))
     const max = list.reduce((m, w) => Math.max(m, w.id), 0)
     if (list.length < 10) list.push({ id: max + 1, name: "", fresh: true })
+    return list
+}
+// bar overview: the same slots, but +NEW must always be reachable, even when the monitor already fills 10 workspaces
+function barSlots(wsList) {
+    const list = slots(wsList)
+    if (!list.some(w => w.fresh)) {
+        const max = list.reduce((m, w) => Math.max(m, w.id), 0)
+        list.push({ id: max + 1, name: "", fresh: true })
+    }
     return list
 }
 function indexOfId(list, id) {
