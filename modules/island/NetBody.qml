@@ -31,6 +31,7 @@ ColumnLayout {
         pwTargetSsid = ""
     }
     onPwTargetSsidChanged: if (pwTargetSsid !== "" && root.popouts && root.popouts.pin) root.popouts.pin()
+    onBtBusyMacChanged: if (NetworkService.btBusyMac !== "" && root.popouts && root.popouts.pin) root.popouts.pin()
     Component.onCompleted: if (active) {
         NetworkService.refresh()
         if (NetworkService.wifiOn) NetworkService.scan()
@@ -88,9 +89,18 @@ ColumnLayout {
             label: qsTr("Find nearby Bluetooth devices")
             enabled: NetworkService.btOn && !NetworkService.btScanning
             Layout.minimumWidth: 50
-            onActivated: NetworkService.scanBt()
+            onActivated: { if (root.popouts && root.popouts.pin) root.popouts.pin(); NetworkService.scanBt() }
         }
     }
+    ConnLabel {
+        visible: NetworkService.btBusyMac !== ""
+        text: NetworkService.btBusyMac !== "" ? qsTr("WAITING — CONFIRM ON THE DEVICE") : ""
+        color: Theme.signal
+        font.pixelSize: Theme.sizeXs
+        font.weight: Font.Medium
+        Layout.fillWidth: true
+    }
+    BentoFault { message: NetworkService.btDeviceError; Layout.fillWidth: true }
     ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
     BentoLabel {
         visible: !NetworkService.btAvailable
@@ -99,5 +109,4 @@ ColumnLayout {
         font.pixelSize: Theme.sizeMd
         Layout.fillWidth: true
     }
-    BentoFault { message: NetworkService.btDeviceError; Layout.fillWidth: true }
 }
