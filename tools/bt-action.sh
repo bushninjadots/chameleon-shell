@@ -24,8 +24,17 @@ EOF
       echo "pairing timed out" >&2
       exit 1
     fi
-    if printf '%s\n' "$out" | grep -qiE 'Failed to pair|Failed to connect'; then
+    if [ "$rc" -ne 0 ] || printf '%s\n' "$out" | grep -qiE 'Failed to pair|Failed to connect|not available'; then
       printf '%s\n' "$out" >&2
+      exit 1
+    fi
+    info="$(bluetoothctl info "$mac" 2>&1)"
+    if ! printf '%s\n' "$info" | grep -q 'Paired: yes'; then
+      echo "pairing did not complete — put the device in pairing mode and try again" >&2
+      exit 1
+    fi
+    if ! printf '%s\n' "$info" | grep -q 'Connected: yes'; then
+      echo "paired, but connection failed — turn the device on and try again" >&2
       exit 1
     fi
     ;;
