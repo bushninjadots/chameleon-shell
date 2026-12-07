@@ -14,6 +14,7 @@ ColumnLayout {
     property bool active: true
     property bool cockpit: false
     property real panelW: 380
+    readonly property string btBusyMac: NetworkService.btBusyMac
     property string pwTargetSsid: ""
     readonly property string title: qsTr("NETWORK")
     readonly property string meta: !NetworkService.connected ? "[!] " + qsTr("OFFLINE")
@@ -31,7 +32,7 @@ ColumnLayout {
         pwTargetSsid = ""
     }
     onPwTargetSsidChanged: if (pwTargetSsid !== "" && root.popouts && root.popouts.pin) root.popouts.pin()
-    onBtBusyMacChanged: if (NetworkService.btBusyMac !== "" && root.popouts && root.popouts.pin) root.popouts.pin()
+    onBtBusyMacChanged: if (root.btBusyMac !== "" && root.popouts && root.popouts.pin) root.popouts.pin()
     Component.onCompleted: if (active) {
         NetworkService.refresh()
         if (NetworkService.wifiOn) NetworkService.scan()
