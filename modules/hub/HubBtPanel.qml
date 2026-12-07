@@ -34,8 +34,22 @@ HubSection {
     ConnSectionHeader {
         width: parent.width
         title: qsTr("DEVICES")
-        meta: qsTr("%1 PAIRED").arg(NetworkService.btDevices.length)
+        meta: qsTr("%1 PAIRED · %2 NEARBY").arg(NetworkService.btDevices.length).arg(NetworkService.btNearby.length)
     }
+    HubButton {
+        width: parent.width
+        text: NetworkService.btScanning ? qsTr("SCANNING…") : qsTr("SCAN FOR DEVICES")
+        enabled: NetworkService.btOn && !NetworkService.btScanning
+        onClicked: NetworkService.scanBt()
+    }
+    HubText {
+        width: parent.width
+        visible: NetworkService.btBusyMac !== ""
+        text: qsTr("WAITING — CONFIRM ON THE DEVICE")
+        color: Theme.signal
+        font.pixelSize: Theme.sizeXs
+    }
+    HubFault { width: parent.width; message: NetworkService.btDeviceError }
     Item { width: 1; height: 4 }
     ConnBtList { width: parent.width; visible: NetworkService.btAvailable }
     HubText {
@@ -45,5 +59,4 @@ HubSection {
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeMd
     }
-    HubFault { width: parent.width; message: NetworkService.btDeviceError }
 }

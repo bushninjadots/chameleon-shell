@@ -10,7 +10,7 @@ case "$cmd" in
       echo "missing mac address" >&2
       exit 2
     fi
-    out="$(bluetoothctl <<EOF 2>&1
+    out="$(timeout 30 bluetoothctl <<EOF 2>&1
 agent NoInputNoOutput
 default-agent
 pair $mac
@@ -19,6 +19,11 @@ connect $mac
 quit
 EOF
 )"
+    rc=$?
+    if [ "$rc" -eq 124 ]; then
+      echo "pairing timed out" >&2
+      exit 1
+    fi
     if printf '%s\n' "$out" | grep -qiE 'Failed to pair|Failed to connect'; then
       printf '%s\n' "$out" >&2
       exit 1

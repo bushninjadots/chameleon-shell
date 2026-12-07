@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import qs.modules.connections
+import qs.modules.island
 import qs.modules.mixer
 import qs.modules.bento.cards
 import "BentoLogic.js" as BentoLogic
@@ -77,7 +78,31 @@ QtObject {
                 onToggled: on => { NetworkService.setBt(on); views.panel.changed() }
             }
             BentoFault { message: NetworkService.btRadioError }
-            ConnSectionHeader { title: "DEVICES"; meta: NetworkService.btDevices.length + " PAIRED" }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                ConnSectionHeader {
+                    Layout.fillWidth: true
+                    title: "DEVICES"
+                    meta: NetworkService.btDevices.length + " PAIRED · " + NetworkService.btNearby.length + " NEARBY"
+                }
+                IslandButton {
+                    text: NetworkService.btScanning ? qsTr("SCAN…") : qsTr("SCAN")
+                    label: qsTr("Find nearby Bluetooth devices")
+                    enabled: NetworkService.btOn && !NetworkService.btScanning
+                    Layout.minimumWidth: 50
+                    onActivated: NetworkService.scanBt()
+                }
+            }
+            ConnLabel {
+                visible: NetworkService.btBusyMac !== ""
+                text: qsTr("WAITING — CONFIRM ON THE DEVICE")
+                color: Theme.signal
+                font.pixelSize: Theme.sizeXs
+                font.weight: Font.Medium
+                Layout.fillWidth: true
+            }
+            BentoFault { message: NetworkService.btDeviceError }
             ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
             BentoLabel {
                 visible: !NetworkService.btAvailable
@@ -86,7 +111,6 @@ QtObject {
                 font.pixelSize: Theme.sizeMd
                 Layout.fillWidth: true
             }
-            BentoFault { message: NetworkService.btDeviceError }
         }
     }
 
