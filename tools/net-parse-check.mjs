@@ -99,7 +99,14 @@ eq(P.bluetooth("Powered: yes\n---\nDevice AA:BB:CC:DD:EE:FF Headset\n---\nDevice
     devices: [
         { mac: "AA:BB:CC:DD:EE:FF", name: "Headset", connected: true },
         { mac: "11:22:33:44:55:66", name: "Mouse", connected: false }
-    ]
+    ],
+    nearby: []
+});
+eq(P.bluetooth("Powered: yes\n---\n---\nDevice AA:BB:CC:DD:EE:FF Headset\n---\nDevice AA:BB:CC:DD:EE:FF Headset\nDevice 77:88:99:AA:BB:CC TV"), {
+    btOn: true,
+    btConnected: false,
+    devices: [{ mac: "AA:BB:CC:DD:EE:FF", name: "Headset", connected: false }],
+    nearby: [{ mac: "77:88:99:AA:BB:CC", name: "TV" }]
 });
 
 console.log(`NetParse: ${checks} assertions passed`);

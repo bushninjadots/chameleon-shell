@@ -169,6 +169,14 @@ function bluetooth(text) {
         if (m) { seen[m[1]] = true; devs.push({ mac: m[1], name: m[2].trim() || m[1], connected: !!connMap[m[1]] }) }
     }
     for (const mac in connMap) if (!seen[mac]) devs.push({ mac: mac, name: connMap[mac], connected: true })
+    const nearby = []
+    const allLines = (sections[3] || "").trim().split("\n")
+    for (let i = 0; i < allLines.length; i++) {
+        const m = allLines[i].match(re)
+        if (!m || seen[m[1]] || connMap[m[1]]) continue
+        nearby.push({ mac: m[1], name: m[2].trim() || m[1] })
+    }
     devs.sort((a, b) => (a.connected !== b.connected ? (a.connected ? -1 : 1) : a.name.localeCompare(b.name)))
-    return { btOn: btOn, btConnected: btOn && anyConnected, devices: devs }
+    nearby.sort((a, b) => a.name.localeCompare(b.name))
+    return { btOn: btOn, btConnected: btOn && anyConnected, devices: devs, nearby: nearby }
 }

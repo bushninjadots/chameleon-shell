@@ -12,6 +12,8 @@ case "${1:-}" in
     bluetoothctl devices Connected 2>/dev/null
     echo '---'
     bluetoothctl devices Paired 2>/dev/null
+    echo '---'
+    bluetoothctl devices 2>/dev/null
     ;;
   *)
     exit 2

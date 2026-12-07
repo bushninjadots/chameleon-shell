@@ -74,7 +74,23 @@ ColumnLayout {
         onToggled: on => NetworkService.setBt(on)
     }
     BentoFault { message: NetworkService.btRadioError; Layout.fillWidth: true }
-    ConnSectionHeader { visible: NetworkService.btAvailable; title: "DEVICES"; meta: NetworkService.btDevices.length + " PAIRED" }
+    RowLayout {
+        visible: NetworkService.btAvailable
+        Layout.fillWidth: true
+        spacing: 6
+        ConnSectionHeader {
+            Layout.fillWidth: true
+            title: "DEVICES"
+            meta: NetworkService.btDevices.length + " PAIRED · " + NetworkService.btNearby.length + " NEARBY"
+        }
+        IslandButton {
+            text: NetworkService.btScanning ? qsTr("SCAN…") : qsTr("SCAN")
+            label: qsTr("Find nearby Bluetooth devices")
+            enabled: NetworkService.btOn && !NetworkService.btScanning
+            Layout.minimumWidth: 50
+            onActivated: NetworkService.scanBt()
+        }
+    }
     ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
     BentoLabel {
         visible: !NetworkService.btAvailable

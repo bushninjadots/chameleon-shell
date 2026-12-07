@@ -32,6 +32,8 @@ Singleton {
     property var _queuedWifiConnect: null
     property bool wifiActionSettling: false
     property var btDevices: []                 // [{ mac, name, connected }]
+    property var btNearby: []                  // [{ mac, name }] discovered but not paired
+    property bool btScanning: false
     property string btBusyMac: ""
     property var vpns: []                      // [{ name, type, active }]
     property string vpnBusyName: ""
@@ -165,6 +167,23 @@ Singleton {
     }
     function btConnect(mac) { btAction(mac, true) }
     function btDisconnect(mac) { btAction(mac, false) }
+    function scanBt() {
+        if (!root.btOn || btScanProc.running) return
+        root.btDeviceError = ""; root.btScanning = true
+        btScanProc.running = true
+    }
+    function btPair(mac) {
+        if (!mac || btPairProc.running) return
+        root.lastError = ""; root.btDeviceError = ""; root.btBusyMac = mac
+        btPairProc.command = NA.btPair(root.toolDir, mac)
+        btPairProc.running = true
+    }
+    function btForget(mac) {
+        if (!mac || btForgetProc.running) return
+        root.lastError = ""; root.btDeviceError = ""; root.btBusyMac = mac
+        btForgetProc.command = NA.btForget(root.toolDir, mac)
+        btForgetProc.running = true
+    }
     function btAction(mac, connect) {
         if (!mac || btDevProc.running) return
         root.lastError = ""; root.btDeviceError = ""; root.btBusyMac = mac
@@ -401,6 +420,7 @@ Singleton {
                 root.btOn = r.btOn
                 root.btConnected = r.btConnected
                 root.btDevices = r.devices
+                root.btNearby = r.nearby || []
             }
         }
     }
@@ -415,6 +435,47 @@ Singleton {
                 root.lastError = btToggleProc._errOut || root.btRadioError
             }
             btToggleProc._errOut = ""
+            root._pollBt()
+            btRefreshTimer.restart()
+        }
+    }
+    Process {
+        id: btScanProc
+        command: NA.btScan(root.toolDir, 8)
+        property string _errOut: ""
+        stderr: StdioCollector { onStreamFinished: btScanProc._errOut = text.trim() }
+        onExited: (code) => {
+            root.btScanning = false
+            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth scan failed. Try again.")
+            btScanProc._errOut = ""
+            root._pollBt()
+            btRefreshTimer.restart()
+        }
+    }
+    Process {
+        id: btPairProc
+        property string _errOut: ""
+        stderr: StdioCollector { onStreamFinished: btPairProc._errOut = text.trim() }
+        onExited: (code) => {
+            const mac = root.btBusyMac
+            root.btBusyMac = ""
+            if (code !== 0) root.lastError = btPairProc._errOut || ("Bluetooth pairing failed (" + mac + ")")
+            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth pairing failed. Try again.")
+            btPairProc._errOut = ""
+            root._pollBt()
+            btRefreshTimer.restart()
+        }
+    }
+    Process {
+        id: btForgetProc
+        property string _errOut: ""
+        stderr: StdioCollector { onStreamFinished: btForgetProc._errOut = text.trim() }
+        onExited: (code) => {
+            const mac = root.btBusyMac
+            root.btBusyMac = ""
+            if (code !== 0) root.lastError = btForgetProc._errOut || ("Bluetooth remove failed (" + mac + ")")
+            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth remove failed. Try again.")
+            btForgetProc._errOut = ""
             root._pollBt()
             btRefreshTimer.restart()
         }

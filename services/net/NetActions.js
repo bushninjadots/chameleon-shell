@@ -5,6 +5,9 @@
 function wifiRadio(on) { return ["nmcli", "radio", "wifi", on ? "on" : "off"] }
 function btRadio(on) { return ["bluetoothctl", "power", on ? "on" : "off"] }
 function bt(mac, connect) { return ["bluetoothctl", connect ? "connect" : "disconnect", mac] }
+function btScan(toolDir, seconds) { return [toolDir + "/bt-action.sh", "scan", String(seconds || 8)] }
+function btPair(toolDir, mac) { return [toolDir + "/bt-action.sh", "pair", mac] }
+function btForget(toolDir, mac) { return [toolDir + "/bt-action.sh", "remove", mac] }
 
 // Password path: tools/wifi-connect.sh reads the secret from stdin; argv keeps only the SSID.
 function connect(ssid, password, savedUuid, toolDir) {
