@@ -10,6 +10,8 @@ case "$cmd" in
       echo "missing mac address" >&2
       exit 2
     fi
+    # Pairable is off by default on some adapters; without it BlueZ drops the bond at once.
+    bluetoothctl pairable on >/dev/null 2>&1 || true
     # Keep the agent alive for the whole request: a heredoc returns before BlueZ finishes.
     out="$(timeout 30 bluetoothctl --agent NoInputNoOutput pair "$mac" 2>&1)"
     rc=$?
