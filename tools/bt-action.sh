@@ -10,32 +10,33 @@ case "$cmd" in
       echo "missing mac address" >&2
       exit 2
     fi
-    out="$(timeout 30 bluetoothctl <<EOF 2>&1
-agent NoInputNoOutput
-default-agent
-pair $mac
-trust $mac
-connect $mac
-quit
-EOF
-)"
+    # Keep the agent alive for the whole request: a heredoc returns before BlueZ finishes.
+    out="$(timeout 30 bluetoothctl --agent NoInputNoOutput pair "$mac" 2>&1)"
     rc=$?
     if [ "$rc" -eq 124 ]; then
       echo "pairing timed out" >&2
       exit 1
     fi
-    if [ "$rc" -ne 0 ] || printf '%s\n' "$out" | grep -qiE 'Failed to pair|Failed to connect|not available'; then
+    if printf '%s\n' "$out" | grep -qiE 'Failed to pair|not available'; then
       printf '%s\n' "$out" >&2
       exit 1
     fi
     info="$(bluetoothctl info "$mac" 2>&1)"
     if ! printf '%s\n' "$info" | grep -q 'Paired: yes'; then
+      printf '%s\n' "$out" >&2
       echo "pairing did not complete — put the device in pairing mode and try again" >&2
       exit 1
     fi
+    bluetoothctl trust "$mac" >/dev/null 2>&1 || true
+    info="$(bluetoothctl info "$mac" 2>&1)"
     if ! printf '%s\n' "$info" | grep -q 'Connected: yes'; then
-      echo "paired, but connection failed — turn the device on and try again" >&2
-      exit 1
+      out="$(timeout 20 bluetoothctl --agent NoInputNoOutput connect "$mac" 2>&1)"
+      info="$(bluetoothctl info "$mac" 2>&1)"
+      if ! printf '%s\n' "$info" | grep -q 'Connected: yes'; then
+        printf '%s\n' "$out" >&2
+        echo "paired, but connection failed — turn the device on and try again" >&2
+        exit 1
+      fi
     fi
     ;;
   remove)
