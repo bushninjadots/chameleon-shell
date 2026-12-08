@@ -51,14 +51,7 @@ Scope {
         onExited: code => { if (code !== 0) root.error = "setup.py failed (" + code + ")" }
     }
 
-    component Label: Text {
-        color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold
-        font.letterSpacing: 0.5
-    }
+    component Label: ChamLabel {}
 
     PanelWindow {
         id: win
@@ -77,16 +70,22 @@ Scope {
         HudFrame {
             id: frame
             width: win.implicitWidth
-            tagText: "SYS.SETUPS // LAUNCH"
             frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
-            showFooter: true
-            footerText: "↑↓ / JK NAV  ·  ⏎ LAUNCH  ·  ESC"
 
-            Item {
-                id: keyBox
+            ColumnLayout {
                 width: frame.width - frame.padding * 2
-                height: col.implicitHeight
-                focus: true
+                spacing: 6
+                PanelHeader {
+                    Layout.fillWidth: true
+                    eyebrow: "SYS.SETUPS"
+                    title: qsTr("Setups")
+                    onCloseRequested: Ui.setupsOpen = false
+                }
+                Item {
+                    id: keyBox
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: col.implicitHeight
+                    focus: true
                 Keys.onUpPressed: root.move(-1)
                 Keys.onDownPressed: root.move(1)
                 Keys.onTabPressed: root.move(1)
@@ -154,6 +153,11 @@ Scope {
                             Accessible.onPressAction: root.launch(row.index)
                         }
                     }
+                }
+                }
+                KeyHints {
+                    Layout.fillWidth: true
+                    hints: [{ k: "↑↓/JK", t: qsTr("choose") }, { k: "⏎", t: qsTr("launch") }, { k: "Esc", t: qsTr("close") }]
                 }
             }
         }

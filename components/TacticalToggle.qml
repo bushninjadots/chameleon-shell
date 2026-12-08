@@ -41,6 +41,12 @@ Rectangle {
     Keys.onSpacePressed: activate()
     Keys.onReturnPressed: activate()
     opacity: enabled && interactive ? 1 : 0.55
+    // true when point p (in this item's coordinates) is on the visible reset glyph; for wrappers that put a tap layer on top
+    function resetAt(p) {
+        if (!resetText.visible) return false
+        const q = resetText.mapFromItem(root, p.x, p.y)
+        return q.x >= -4 && q.y >= -4 && q.x <= resetText.width + 4 && q.y <= resetText.height + 4
+    }
     function activate() {
         if (!enabled || !interactive) return
         const next = !checked
@@ -107,7 +113,7 @@ Rectangle {
             Text {
                 id: stateText
                 text: root.checked ? root.labelOn : root.labelOff
-                color: root.settingsRow ? Theme.textSecondary : root.checked ? Theme.nominal : Theme.muted
+                color: root.checked ? Theme.nominal : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold
@@ -132,7 +138,7 @@ Rectangle {
             width: 28
             height: 12
             radius: 1
-            color: Theme.base
+            color: root.checked ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.18) : Theme.base
             border.width: 1
             border.color: root.checked ? Theme.nominal : Theme.hairline
 

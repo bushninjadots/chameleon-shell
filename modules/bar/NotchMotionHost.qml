@@ -84,7 +84,7 @@ Item {
     NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox }
     readonly property var tick: ticker.tick
     readonly property bool tickerArmed: ticker.armed
-    readonly property real tickerDepth: ticker.extraDepth
+    readonly property real tickerDepth: ticker.maxExtraDepth
 
     signal barEvent(string kind)
     Connections {
@@ -155,7 +155,7 @@ Item {
             // fold-away collapses at progress=1, so editMode keeps it at progress=0 where its cut stays visible
             readonly property bool triggered: isDyn && (Ui.editMode ? behavior !== "fold-away" : _bayActive)
             property real progress: triggered ? 1.0 : 0.0
-            Behavior on progress { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+            Behavior on progress { NumberAnimation { duration: Theme.animMs(baySlot.triggered ? 220 : 155); easing.type: baySlot.triggered ? Easing.OutCubic : Easing.InCubic } }
 
             onProgressChanged: host.setProgress(index, progress)
             onEventPeekChanged: if (index === 0 && host.bar && host.bar.notchEventPeek !== eventPeek) host.bar.notchEventPeek = eventPeek
@@ -213,7 +213,7 @@ Item {
                     host.bar ? host.bar.nmBehavior : "static",
                     host.bar ? host.bar.nmExtDepth : 22,
                     host.bar ? host.bar.nmExtWidth : 140,
-                    host.contentWidthOf(index)), host.hostBox.width)
+                    host.contentWidthOf(index), index === 0 ? host.tick : null), host.hostBox.width)
                 : restBay
 
             anchors.fill: parent
@@ -234,10 +234,12 @@ Item {
             Rectangle {
                 id: lipPill
                 objectName: "notchMotionLip"
-                // hidden while the notch text or docked bay modules occupy the bay: the pill would collide with their row
-                visible: baySlot.isDyn && !Ui.editMode && !baySlot.dockedContentVisible && !(baySlot.index === 0 && ticker.open)
+                // hidden while the notch text or non-foldaway docked bay modules occupy the bay
+                visible: baySlot.isDyn && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && ticker.open)
                 x: Math.round(Math.max(8, Math.min(host.hostBox.width - width - 8, baySlot.liveBay.cx - width / 2)))
-                y: (host.bar && host.bar.isBottom) ? 2 : ((host.bar ? host.bar.barH : 32) + Math.max(0, baySlot.liveBay.depth) - 4)
+                y: (host.bar && host.bar.isBottom)
+                    ? Math.round(host.hostBox.height - host.bar.barH - Math.max(0, baySlot.liveBay.depth) + 2)
+                    : ((host.bar ? host.bar.barH : 32) + Math.max(0, baySlot.liveBay.depth) - 4)
                 width: 32; height: 3; radius: 1.5
                 color: (baySlot.pinned || baySlot.eventPeek || baySlot.agentsNeed) ? Theme.signal
                      : (baySlot.hovered || lipMa.containsMouse) ? Theme.text : Theme.hairline
@@ -254,7 +256,13 @@ Item {
                     id: lipMa
                     anchors.fill: parent; anchors.margins: -10
                     enabled: !Ui.editMode && baySlot.isDyn && lipPill.visible
-                    activeFocusOnTab: enabled && visible
+                    // keep eligibility while focused; the handlers below move focus to the host first
+                    activeFocusOnTab: lipMa.activeFocus || (enabled && visible)
+                    onEnabledChanged: if (!enabled && lipMa.activeFocus) Qt.callLater(() => host.forceActiveFocus())
+                    Connections {
+                        target: Ui
+                        function onEditModeChanged() { if (Ui.editMode && lipMa.activeFocus) Qt.callLater(() => host.forceActiveFocus()) }
+                    }
                     acceptedButtons: baySlot.clickEnabled ? Qt.LeftButton : Qt.NoButton
                     hoverEnabled: true
                     cursorShape: baySlot.clickEnabled && enabled ? Qt.PointingHandCursor : Qt.ArrowCursor

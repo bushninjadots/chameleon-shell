@@ -1,0 +1,272 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell.Services.Mpris
+import qs.services
+import "ReactorGeom.js" as G
+
+// ReactorBar — the content row laid over the tendril bar (the shader in ReactorFlow draws the body). Its blocks come
+// in the user's order and choice (layout.reactor.sections, SYS.CFG › Style › Music dial): meta (art, source, title,
+// artist, the current lyric line, the heart), transport (controls + dot-waveform seek), vis (a slot the shader fills
+// with the spectrum; click cycles its style) and tabs. Each block rises in after the bar is mostly out (host slots by
+// position) with opacity, a Translate and a short blur; nothing animates width. Mirrored padding for right corners.
+Item {
+    id: bar
+    required property var host
+    property Item visSlot: null
+    property Item tabsSlot: null
+    readonly property rect visRect: bar.visSlot ? Qt.rect(bar.x + row.x + bar.visSlot.x, bar.y + row.y + bar.visSlot.y, bar.visSlot.width, bar.visSlot.height) : Qt.rect(0, 0, 0, 0)
+    readonly property rect tabsRect: bar.tabsSlot ? Qt.rect(bar.x + row.x + bar.tabsSlot.x, bar.y + row.y + bar.tabsSlot.y, bar.tabsSlot.width, bar.tabsSlot.height) : Qt.rect(0, 0, 0, 0)
+    visible: bar.host.c0 > 0.005 || bar.host.c3 > 0.005
+    enabled: bar.host.bar > 0.9
+
+    component Seg: Item {
+        id: seg
+        property real v: 0
+        property bool leftEdge: false
+        opacity: seg.v
+        visible: seg.v > 0.005
+        transform: Translate { x: (1 - seg.v) * (bar.host.atLeft ? -10 : 10); y: (1 - seg.v) * (bar.host.want ? 8 : 3) }
+        layer.enabled: bar.host.animate && seg.v > 0.01 && seg.v < 0.98
+        layer.effect: MultiEffect { blurEnabled: true; blurMax: 8; blur: (1 - seg.v) * 0.5 }
+    }
+    component Btn: Rectangle {
+        id: btn
+        property string glyph: "play"
+        property string label: ""
+        property bool on: false
+        property bool primary: false
+        signal activated()
+        implicitWidth: btn.primary ? 34 : 26
+        implicitHeight: btn.implicitWidth
+        radius: btn.primary ? 17 : 3
+        color: btn.primary ? (btnArea.containsMouse ? bar.host.accent2 : Theme.signal)
+            : btn.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : "transparent"
+        border.width: btn.primary ? 0 : 1
+        border.color: btn.activeFocus ? Theme.signal : btn.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.55)
+            : btnArea.containsMouse ? Theme.hairline : "transparent"
+        scale: btnArea.pressed ? 0.9 : 1
+        Behavior on scale { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: btn.label
+        Accessible.checked: btn.on
+        Accessible.onPressAction: btn.activated()
+        Keys.onSpacePressed: btn.activated()
+        Keys.onReturnPressed: btn.activated()
+        ReactorGlyph {
+            anchors.centerIn: parent
+            width: btn.primary ? 15 : 13
+            height: width
+            name: btn.glyph
+            color: btn.primary ? Theme.base : btn.on ? Theme.signal : btnArea.containsMouse ? Theme.text : Theme.textSecondary
+        }
+        MouseArea { id: btnArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.activated() }
+    }
+    component Mono: Text {
+        color: Theme.textSecondary
+        font.family: Theme.fontMono
+        font.pixelSize: Theme.sizeMd
+        font.features: Theme.fontFeatures
+        elide: Text.ElideRight
+    }
+
+    readonly property var widths: ({ meta: 256, transport: 280, vis: 130 })
+    Component {
+        id: metaC
+        Seg {                                            // now playing
+                RowLayout {
+                    id: metaRow
+                    anchors.fill: parent
+                    spacing: 12
+                    // a new track: the cover settles in from a small dip and the title rises into place
+                    property real k: 1
+                    NumberAnimation { id: trackIn; target: metaRow; property: "k"; from: 0; to: 1; duration: Theme.animMs(420); easing.type: Easing.OutCubic }
+                    Connections {
+                        target: MprisService
+                        function onTitleChanged() { if (bar.host.animate && Theme.animMs(420) > 0) trackIn.restart() }
+                    }
+                    Rectangle {
+                        implicitWidth: 72
+                        implicitHeight: 72
+                        scale: 0.9 + 0.1 * metaRow.k
+                        opacity: 0.35 + 0.65 * metaRow.k
+                        radius: 2
+                        color: Qt.rgba(bar.host.accent.r, bar.host.accent.g, bar.host.accent.b, 0.2)
+                        Image {
+                            anchors.fill: parent
+                            source: MprisService.artUrl
+                            sourceSize: Qt.size(144, 144)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            visible: status === Image.Ready
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Mono {
+                            Layout.fillWidth: true
+                            color: bar.host.accent
+                            text: [String(MprisService.activePlayer?.identity || "").toUpperCase(),
+                                   MpdService.isMpd && MpdService.status.length > 0 ? G.pad2(MpdService.status.song + 1) + "/" + G.pad2(MpdService.status.length) : ""]
+                                  .filter(s => s).join(" · ")
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            opacity: metaRow.k
+                            transform: Translate { y: (1 - metaRow.k) * 10 }
+                            text: MprisService.title
+                            color: Theme.text
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: Theme.sizeXl
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Mono {                                   // the artist opens the artist page
+                            id: artistLine
+                            Layout.fillWidth: true
+                            text: MprisService.artist ? MprisService.artist + (artistArea.containsMouse || artistLine.activeFocus ? "  ▸ " + qsTr("ABOUT") : "")
+                                : (MprisService.hasPlayer ? "" : qsTr("Start a player to light the reactor"))
+                            color: artistArea.containsMouse || artistLine.activeFocus ? bar.host.accent : Theme.textSecondary
+                            font.underline: artistArea.containsMouse
+                            activeFocusOnTab: !!MprisService.artist
+                            Accessible.role: Accessible.Link
+                            Accessible.name: qsTr("About %1").arg(MprisService.artist)
+                            Keys.onReturnPressed: bar.host.openShelf("artist")
+                            MouseArea { id: artistArea; anchors.fill: parent; enabled: !!MprisService.artist; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.host.openShelf("artist") }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: LyricsService.current || MprisService.album
+                            color: LyricsService.current ? bar.host.accent2 : Theme.textSecondary
+                            font.family: Theme.font
+                            font.pixelSize: Theme.sizeMd
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Btn {
+                        visible: MpdService.isMpd
+                        Layout.alignment: Qt.AlignTop
+                        glyph: "heart"
+                        label: MpdService.liked ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                        on: MpdService.liked
+                        radius: 13
+                        onActivated: MpdService.toggleLike()
+                    }
+                }
+            }
+    }
+    Component {
+        id: transC
+        Seg {                                            // transport + seek
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 6
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Btn { glyph: "shuffle"; label: qsTr("Shuffle"); on: MprisService.shuffle; onActivated: MprisService.toggleShuffle() }
+                        Item { Layout.fillWidth: true }
+                        Btn { glyph: "prev"; label: qsTr("Previous"); onActivated: MprisService.previous() }
+                        Btn { glyph: MprisService.playing ? "pause" : "play"; primary: true; label: MprisService.playing ? qsTr("Pause") : qsTr("Play"); onActivated: MprisService.togglePlay() }
+                        Btn { glyph: "next"; label: qsTr("Next"); onActivated: MprisService.next() }
+                        Item { Layout.fillWidth: true }
+                        Btn {
+                            readonly property string mode: MprisService.loopStatus === MprisLoopState.Track ? qsTr("ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("ALL") : qsTr("OFF")
+                            glyph: "loop"
+                            label: qsTr("Repeat: %1").arg(mode)
+                            on: MprisService.loopStatus !== MprisLoopState.None
+                            onActivated: MprisService.cycleLoop()
+                        }
+                    }
+                    ReactorSeek { Layout.fillWidth: true; host: bar.host }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Mono { text: G.fmt(bar.host.pos); color: Theme.text }
+                        Mono {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: MprisService.loopStatus === MprisLoopState.Track ? qsTr("LOOP ONE") : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("LOOP ALL")
+                                : MprisService.shuffle ? qsTr("SHUFFLE") : ""
+                        }
+                        Mono { text: "-" + G.fmt(Math.max(0, bar.host.len - bar.host.pos)) }
+                    }
+                }
+            }
+    }
+    Component {
+        id: visC
+        Item {                                           // the shader draws the spectrum here; click cycles its style
+                id: vis
+                opacity: bar.host.visV
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Visualiser style: %1. Change style").arg(bar.host.visStyle)
+                function cycle() { ShellState.set("layout", "reactor.visStyle", G.nextVis(bar.host.visStyle)); flash.restart() }
+                Accessible.onPressAction: vis.cycle()
+                Keys.onSpacePressed: vis.cycle()
+                Keys.onReturnPressed: vis.cycle()
+                Timer { id: flash; interval: 1200 }
+                Mono {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.bottom
+                    anchors.topMargin: -2
+                    color: bar.host.accent
+                    text: (flash.running || visArea.containsMouse || vis.activeFocus ? "◂ " : "") + String(bar.host.visStyle).toUpperCase() + (flash.running || visArea.containsMouse || vis.activeFocus ? " ▸" : "")
+                    opacity: flash.running || visArea.containsMouse || vis.activeFocus ? 1 : 0.6
+                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+                }
+                MouseArea { id: visArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vis.cycle() }
+            }
+    }
+    Component {
+        id: tabsC
+        Seg {
+            Rectangle {                                  // a divider when something sits before the tabs
+                visible: (parent.leftEdge || false)
+                x: -10
+                y: (parent.height - 72) / 2
+                width: 1
+                height: 72
+                color: Theme.hairline
+            }
+            ReactorTabs { anchors.fill: parent; host: bar.host }
+        }
+    }
+
+    RowLayout {
+        id: row
+        anchors.fill: parent
+        // right-hand corners mirror the block order (the first block always sits by the dial) and the margins with
+        // it; each block's own content stays left to right
+        LayoutMirroring.enabled: !bar.host.atLeft
+        LayoutMirroring.childrenInherit: false
+        anchors.leftMargin: 66
+        anchors.rightMargin: 44
+        anchors.topMargin: 12
+        anchors.bottomMargin: 12
+        spacing: 18
+
+        Repeater {
+            model: bar.host.sections
+            Loader {
+                id: slot
+                required property int index
+                required property string modelData
+                readonly property real v: bar.host.slotV(slot.index)
+                Layout.preferredWidth: bar.widths[slot.modelData] || 0
+                Layout.fillWidth: slot.modelData === "tabs"
+                Layout.fillHeight: slot.modelData !== "vis"
+                Layout.preferredHeight: slot.modelData === "vis" ? 60 : -1
+                sourceComponent: ({ meta: metaC, transport: transC, vis: visC, tabs: tabsC })[slot.modelData]
+                onLoaded: {
+                    if (slot.item.v !== undefined) slot.item.v = Qt.binding(() => slot.v)
+                    if (slot.modelData === "tabs" && slot.index > 0) slot.item.leftEdge = true
+                }
+                Component.onCompleted: { if (slot.modelData === "vis") bar.visSlot = slot; if (slot.modelData === "tabs") bar.tabsSlot = slot }
+                Component.onDestruction: { if (bar.visSlot === slot) bar.visSlot = null; if (bar.tabsSlot === slot) bar.tabsSlot = null }
+            }
+        }
+    }
+}

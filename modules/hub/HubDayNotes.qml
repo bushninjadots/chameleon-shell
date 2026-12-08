@@ -49,7 +49,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: row.modelData.remindAt > 0 ? 40 : 0
                 visible: row.modelData.remindAt > 0
-                text: row.modelData.remindAt > 0 ? Qt.formatTime(new Date(row.modelData.remindAt), "HH:mm") : ""
+                text: row.modelData.remindAt > 0 ? Qt.formatTime(new Date(row.modelData.remindAt), ChronoService.timeFormat(false)) : ""
                 color: row.modelData.fired ? Theme.textSecondary : Theme.text
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeMd

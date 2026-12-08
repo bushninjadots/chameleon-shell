@@ -108,6 +108,9 @@ Item {
                             TacticalToggle { settingsRow: true
                                 label: ""
                                 labelOff: "MUT"
+                                Accessible.name: streamCard.isMuted
+                                                 ? qsTr("Unmute %1").arg(streamCard.appName)
+                                                 : qsTr("Mute %1").arg(streamCard.appName)
                                 checked: !streamCard.isMuted
                                 onToggled: () => AudioService.toggleNodeMute(streamCard.modelData)
                             }
@@ -116,6 +119,7 @@ Item {
                         ParametricSlider { settingsRow: true
                             Layout.fillWidth: true
                             label: ""
+                            Accessible.name: qsTr("Volume for %1").arg(streamCard.appName)
                             showHeader: false
                             value: streamCard.vol
                             from: 0

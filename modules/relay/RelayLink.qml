@@ -13,7 +13,7 @@ Item {
 
     readonly property bool hot: mouse.containsMouse || activeFocus
     implicitWidth: label.implicitWidth + 10
-    implicitHeight: label.implicitHeight + 4
+    implicitHeight: Math.max(24, label.implicitHeight + 4)
     width: implicitWidth
     height: implicitHeight
 

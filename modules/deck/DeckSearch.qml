@@ -10,10 +10,7 @@ Column {
     spacing: 10
     function focusInput() { input.forceActiveFocus() }
 
-    component Mono: Text {
-        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold; font.letterSpacing: 0.6; color: Theme.text
-    }
+    component Mono: ChamLabel { font.letterSpacing: 0.6 }
 
     Row {
         spacing: 4
@@ -23,7 +20,7 @@ Column {
                 id: tab
                 required property string modelData
                 readonly property bool on: Ui.deckTab === modelData && s.deckWin.query === ""
-                width: tabT.implicitWidth + 12; height: 18
+                width: tabT.implicitWidth + 12; height: 24
                 Rectangle { anchors.fill: parent; visible: tab.on; color: Theme.signal }
                 Mono { id: tabT; anchors.centerIn: parent; text: tab.modelData; font.pixelSize: Theme.sizeXs
                        color: tab.on ? Theme.base : Theme.textSecondary }

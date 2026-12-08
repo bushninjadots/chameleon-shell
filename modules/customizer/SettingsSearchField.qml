@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import "SettingsIndex.js" as SettingsIndex
 
 // SettingsSearchField — the Ctrl+K field at the top of SYS.CFG. Writes Ui.settingsQuery; the results
@@ -14,7 +15,7 @@ Rectangle {
     border.color: input.activeFocus ? Theme.signal : Theme.hairline
 
     property alias text: input.text
-    readonly property int matches: SettingsIndex.search(input.text).length
+    readonly property int matches: SettingsIndex.search(Ui.settingsQuery).length
     signal accepted()
 
     function focusInput() { input.forceActiveFocus() }
@@ -24,6 +25,11 @@ Rectangle {
         anchors.leftMargin: 7
         anchors.rightMargin: 7
         spacing: 5
+
+        Kbd {
+            visible: input.text.length === 0
+            text: "CTRL+K"
+        }
 
         CustomizerLabel { text: ">"; color: Theme.signal; font.pixelSize: Theme.sizeRead }
 
@@ -48,14 +54,14 @@ Rectangle {
             Keys.onReturnPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
             Keys.onEnterPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
             Keys.onEscapePressed: (event) => {
-                if (input.text.length > 0) { input.text = ""; event.accepted = true }
+                if (input.text.length > 0) { Ui.settingsQuery = ""; event.accepted = true }   // keep the text binding
                 else Ui.settingsOpen = false
             }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.text.length === 0
-                text: qsTr("SEARCH SETTINGS…  CTRL+K")
+                text: qsTr("SEARCH SETTINGS…")
                 color: Theme.textSecondary
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
@@ -74,7 +80,7 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")
-                onClicked: { input.text = ""; input.forceActiveFocus() }
+                onClicked: { Ui.settingsQuery = ""; input.forceActiveFocus() }
             }
         }
     }

@@ -23,9 +23,13 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-toast"
     WlrLayershell.layer: WlrLayer.Overlay
+    // Take the keyboard only while the strip is up: Tab reaches KEEP CHANGES / REVERT, Escape reverts.
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     Rectangle {
         anchors.fill: parent
+        focus: win.visible
+        Keys.onEscapePressed: win.revert()
         color: Theme.base
         border.width: 1
         border.color: Theme.signal

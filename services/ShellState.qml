@@ -285,7 +285,7 @@ Singleton {
                 : null
             const next = root.merge(root.defaultLayout, p.layout)
             // Layout preferences live outside presets: keep the clock, wallpaper transition and output profiles.
-            for (const key of ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "screenProfiles", "pinnedApps"])
+            for (const key of ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "screenProfiles", "pinnedApps"])
                 if (p.layout[key] === undefined && root.layout[key] !== undefined) next[key] = root.clone(root.layout[key])
             H.carryPinned(next, pinPlace, pinOverride)
             H.normalizeLayout(next); root.layout = next; root.scheduleSave("layout")

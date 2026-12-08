@@ -57,19 +57,19 @@ Item {
     // search-jump highlight
     Rectangle {
         anchors.fill: parent
-        color: "transparent"
-        border.width: 1
+        radius: 3
+        color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
+        border.width: 1.5
         border.color: Theme.signal
         opacity: card.flashAmount
         visible: card.flashAmount > 0.01
         z: 40
     }
-    NumberAnimation {
+    SequentialAnimation {
         id: flashAnim
-        target: card; property: "flashAmount"
-        from: 1; to: 0
-        duration: Theme.animMs(1100)
-        easing.type: Easing.OutCubic
+        PropertyAction { target: card; property: "flashAmount"; value: 1 }
+        PauseAnimation { duration: 1200 }
+        NumberAnimation { target: card; property: "flashAmount"; to: 0; duration: Theme.animMs(700); easing.type: Easing.OutCubic }
     }
 
     Component.onCompleted: {
@@ -88,6 +88,9 @@ Item {
                 if (c && typeof c.label === "string" && c.label.length > 0 && c.checked !== undefined)
                     SettingsIndex.add({ tab: tab, section: section, card: card.title, label: c.label, kind: "toggle",
                                         keywords: card.title + " " + c.label, item: c, cardItem: card })
+                else if (c && typeof c.label === "string" && c.label.length > 0 && c.from !== undefined && c.to !== undefined)
+                    SettingsIndex.add({ tab: tab, section: section, card: card.title, label: c.label, kind: "slider",
+                                        keywords: card.title + " " + c.label, item: c, cardItem: card })
                 if (c && c.children) walk(c)
             }
         }
@@ -104,7 +107,8 @@ Item {
             visible: card.description.length > 0
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            font.weight: Font.Medium
+            font.pixelSize: Theme.sizeMd
+            font.weight: Font.Normal
             color: Theme.textSecondary
             text: card.description
         }

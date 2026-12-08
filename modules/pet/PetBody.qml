@@ -21,6 +21,7 @@ Item {
     property real tongue: 0                // 0..1 extension
     property real tongueAngle: 0           // radians
     property real camo: 0                  // 0 awake .. 1 asleep (camouflaged)
+    property real cheshire: 0              // 0 normal .. 1 Wonderland vanish (floating googly eyes + grin)
     property real alert: 0                 // 0 idle .. 1 curious/held: tints toward the accent
     property real tailCurl: 1              // 1 curled .. 0 open
     property real toeGrip: 1               // 1 resting .. 0 airborne
@@ -57,7 +58,7 @@ Item {
     }
 
     width: 80; height: 80
-    opacity: 1 - camo * (1 - camoOpacity)
+    opacity: (1 - camo * (1 - camoOpacity)) * (1 - cheshire) + cheshire
     Accessible.ignored: true
 
     Item {
@@ -73,6 +74,7 @@ Item {
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
+            opacity: 1 - body.cheshire
             // spiral tail behind the body
             ShapePath {
                 fillColor: "transparent"; strokeColor: body.headOnly ? "transparent" : body.skin; strokeWidth: 3.2
@@ -116,16 +118,43 @@ Item {
                 strokeColor: "transparent"
                 PathSvg { path: "M 28 51 Q 40 " + (51 - 5 * body.mouth) + " 52 51 Q 40 " + (52 + 17 * body.mouth) + " 28 51 Z" }
             }
-            // tongue: out toward the pointer and back, once per approach
+        }
+
+        // floating face overlay (always stays visible while body fades into Cheshire mode)
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            // tongue: out toward the pointer and back, once per approach (works from Cheshire grin too!)
             ShapePath {
                 fillColor: "transparent"; strokeColor: body.tongue > 0.01 ? Theme.prismPrimary : "transparent"; strokeWidth: 2.2
                 capStyle: ShapePath.RoundCap
                 startX: body.cx; startY: 54
                 PathLine { x: body.cx + Math.cos(body.tongueAngle) * 34 * body.tongue; y: 54 + Math.sin(body.tongueAngle) * 34 * body.tongue }
             }
+            // Wonderland chameleon grin crescent
+            ShapePath {
+                fillColor: !body.headOnly && body.cheshire > 0.01 ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, body.cheshire * 0.96) : "transparent"
+                strokeColor: !body.headOnly && body.cheshire > 0.01 ? Qt.rgba(body.ink.r, body.ink.g, body.ink.b, body.cheshire * 0.92) : "transparent"
+                strokeWidth: 1.5; joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M 20 47 Q 40 61 60 47 Q 40 54.5 20 47 Z" }
+            }
+            // tooth ticks inside the Cheshire grin
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: !body.headOnly && body.cheshire > 0.01 ? Qt.rgba(body.ink.r, body.ink.g, body.ink.b, body.cheshire * 0.85) : "transparent"
+                strokeWidth: 1.1; capStyle: ShapePath.RoundCap
+                PathSvg { path: "M 28 50.6 L 28 53.4 M 34 52.3 L 34 55.6 M 40 52.9 L 40 56.4 M 46 52.3 L 46 55.6 M 52 50.6 L 52 53.4" }
+            }
+            // cheeky upturned cheek-corner curls
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: !body.headOnly && body.cheshire > 0.01 ? Qt.rgba(body.ink.r, body.ink.g, body.ink.b, body.cheshire * 0.9) : "transparent"
+                strokeWidth: 1.3; capStyle: ShapePath.RoundCap
+                PathSvg { path: "M 18.5 45.5 Q 20 48 21.5 47.5 M 61.5 45.5 Q 60 48 58.5 47.5" }
+            }
         }
 
-        // turret eyes: cone bulges with independently swivelling pupils
+        // turret eyes: cone bulges with independently swivelling pupils -> floating googly eyes in Cheshire mode
         Repeater {
             model: [ { x: 29, a: 0 }, { x: 51, a: 1 } ]
             Item {
@@ -133,9 +162,10 @@ Item {
                 required property var modelData
                 readonly property real gaze: modelData.a === 0 ? body.eyeL : body.eyeR
                 x: modelData.x - 8; y: 25; width: 16; height: 16
-                Rectangle { anchors.fill: parent; radius: 8; color: body.skin; border.width: 1; border.color: Qt.rgba(body.ink.r, body.ink.g, body.ink.b, 0.35) }
+                Rectangle { anchors.fill: parent; radius: 8; opacity: 1 - body.cheshire; color: body.skin; border.width: 1; border.color: Qt.rgba(body.ink.r, body.ink.g, body.ink.b, 0.35) }
                 Rectangle {
                     visible: body.eyeMode !== "closed" && body.eyeMode !== "happy"
+                    opacity: 1 - body.cheshire
                     anchors.centerIn: parent
                     width: 9; height: body.eyeMode === "squint" ? 4 : 9; radius: height / 2
                     color: body.ink
@@ -144,6 +174,21 @@ Item {
                         color: Theme.text
                         x: (parent.width - width) / 2 + Math.cos(turret.gaze) * 2.2
                         y: (parent.height - height) / 2 + Math.sin(turret.gaze) * (body.eyeMode === "squint" ? 0.5 : 2.2)
+                    }
+                }
+                Rectangle {
+                    visible: body.cheshire > 0.01 && body.eyeMode !== "closed" && body.eyeMode !== "happy"
+                    opacity: body.cheshire
+                    anchors.centerIn: parent
+                    width: 13; height: 13; radius: 6.5
+                    color: Theme.text
+                    border.width: 1.4; border.color: body.ink
+                    Rectangle {
+                        width: 5.8; height: 5.8; radius: 2.9
+                        color: body.ink
+                        x: (parent.width - width) / 2 + Math.cos(turret.gaze) * 2.9
+                        y: (parent.height - height) / 2 + Math.sin(turret.gaze) * 2.9
+                        Rectangle { width: 2; height: 2; radius: 1; color: Theme.text; x: 1.2; y: 0.9 }
                     }
                 }
                 Rectangle { visible: body.eyeMode === "closed"; anchors.centerIn: parent; width: 8; height: 1.5; radius: 1; color: body.ink }

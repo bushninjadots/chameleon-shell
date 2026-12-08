@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 import Quickshell.Hyprland
 import qs.services
 import qs.components
@@ -17,15 +16,21 @@ Module {
     readonly property bool pinsMode: root.notchStyle === "pins"
     readonly property bool open: popupHost.open
     readonly property int firstWorkspaceId: Math.max(1, root.wsId - 2)
+    readonly property real effH: root.notchMaxH > 0 ? Math.max(14, Math.min(24, Math.floor(root.notchMaxH))) : 24
+    readonly property real trimY: Math.max(2, Math.ceil((24 - root.effH) / 2))
     implicitWidth: strip.implicitWidth
-    implicitHeight: strip.implicitHeight
-    activeFocusOnTab: root.bar !== null && !Ui.editMode
+    implicitHeight: root.notchMaxH > 0 ? root.effH : strip.implicitHeight
 
     property bool _held: false
     readonly property bool _want: root.bar !== null && root.visible && !root.pinsMode
-    on_WantChanged: { if (_want !== _held) { Hypr.windowUsers += _want ? 1 : -1; _held = _want } }
-    Component.onCompleted: { if (_want) { Hypr.windowUsers += 1; _held = true } }
-    Component.onDestruction: if (_held) { Hypr.windowUsers -= 1; _held = false }
+    function syncWindowUsers() {
+        if (_want === _held) return
+        _held = _want
+        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (_want ? 1 : -1))
+    }
+    on_WantChanged: syncWindowUsers()
+    Component.onCompleted: syncWindowUsers()
+    Component.onDestruction: if (_held) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); _held = false }
 
     readonly property var wsAppMap: {
         const map = ({})
@@ -74,6 +79,7 @@ Module {
 
     Grid {
         id: strip
+        anchors.centerIn: parent
         // One switcher at a time: the island carries its own strip while open.
         opacity: root.open ? 0 : 1
         enabled: !root.open
@@ -116,8 +122,8 @@ Module {
                         Rectangle {
                             id: cellBg
                             anchors.fill: parent
-                            anchors.topMargin: 2
-                            anchors.bottomMargin: 2
+                            anchors.topMargin: root.trimY
+                            anchors.bottomMargin: root.trimY
                             radius: Math.min(root.wellRadius, 5)
                             color: workspaceCell.current
                                 ? Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, cellMouse.containsMouse ? 0.24 : 0.16)
@@ -137,16 +143,16 @@ Module {
                         AppIcon {
                             visible: workspaceCell.hasAppIcon
                             anchors.centerIn: cellBg
-                            anchors.verticalCenterOffset: -1
+                            anchors.verticalCenterOffset: root.effH < 18 ? 0 : -1
                             appId: workspaceCell.appId
                             entry: workspaceCell.appEntry
-                            size: 12
+                            size: root.effH < 18 ? 10 : 12
                             opacity: (workspaceCell.current || cellMouse.containsMouse) ? 1 : 0.85
                         }
                         Text {
                             visible: !workspaceCell.hasAppIcon
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: (workspaceCell.current || workspaceCell.occupied) ? -1 : 0
+                            anchors.centerIn: cellBg
+                            anchors.verticalCenterOffset: root.effH >= 18 && (workspaceCell.current || workspaceCell.occupied) ? -1 : 0
                             text: workspaceCell.workspaceId
                             color: workspaceCell.current ? workspaceCell.tint
                                 : (cellMouse.containsMouse || workspaceCell.occupied) ? Theme.text : Theme.textSecondary
@@ -159,9 +165,9 @@ Module {
                             visible: workspaceCell.current || workspaceCell.occupied
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: cellBg.bottom
-                            anchors.bottomMargin: 2
+                            anchors.bottomMargin: root.effH < 18 ? 1 : 2
                             width: workspaceCell.current ? 12 : 6
-                            height: 2
+                            height: root.effH < 18 ? 1.5 : 2
                             radius: 1
                             color: workspaceCell.tint
                             opacity: workspaceCell.current ? 1 : 0.72
@@ -205,8 +211,8 @@ Module {
                         Rectangle {
                             visible: pinMouse.containsMouse || pinCell.activeFocus
                             anchors.fill: parent
-                            anchors.topMargin: 2
-                            anchors.bottomMargin: 2
+                            anchors.topMargin: root.trimY
+                            anchors.bottomMargin: root.trimY
                             radius: 3
                             color: Qt.rgba(pinCell.tint.r, pinCell.tint.g, pinCell.tint.b, 0.14)
                             border.width: pinCell.activeFocus ? 1 : 0
@@ -215,7 +221,7 @@ Module {
                         Rectangle {
                             anchors.centerIn: parent
                             width: root.vertical ? (pinCell.current ? 14 : pinCell.occupied ? 12 : 8) : (pinCell.current ? 4 : 3)
-                            height: root.vertical ? (pinCell.current ? 4 : 3) : (pinCell.current ? 14 : pinCell.occupied ? 12 : 8)
+                            height: root.vertical ? (pinCell.current ? 4 : 3) : Math.min(Math.max(6, root.effH - 4), pinCell.current ? 14 : pinCell.occupied ? 12 : 8)
                             radius: 1.5
                             color: pinCell.tint
                             opacity: pinCell.current ? 1 : pinCell.occupied ? 0.72 : (pinMouse.containsMouse ? 0.58 : 0.26)
@@ -252,8 +258,8 @@ Module {
             Keys.onSpacePressed: root.openPanel()
             Rectangle {
                 anchors.fill: parent
-                anchors.topMargin: 2
-                anchors.bottomMargin: 2
+                anchors.topMargin: root.trimY
+                anchors.bottomMargin: root.trimY
                 radius: Math.min(root.wellRadius, 5)
                 color: root.open
                     ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.18)
@@ -283,5 +289,11 @@ Module {
                 onClicked: root.openPanel()
             }
         }
+    }
+    // one workspace per notch / 60 px of touchpad travel; up = previous, like WorkspacesModule and Super+wheel
+    WheelStepper {
+        enabled: !Ui.editMode && !root.open
+        pxPerStep: 60
+        onStepped: dir => Hypr.focusWorkspace(dir > 0 ? "e-1" : "e+1")
     }
 }

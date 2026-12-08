@@ -1,6 +1,13 @@
 .pragma library
 .import "../../components/Geometry.js" as Geometry
 
+// bar peek: is this section (left | center | right) always shown under the reveal mode? (moved from DynamicBar.qml)
+function sectionPinned(mode, sec) {
+    const pinned = { center: ["center"], left: ["left"], right: ["right"], "center-left": ["center", "left"],
+                     "center-right": ["center", "right"], edges: ["left", "right"] }[mode]
+    return !pinned || pinned.indexOf(sec) >= 0
+}
+
 function numberOr(value, fallback) {
     return value !== undefined && value !== null && Number.isFinite(Number(value)) ? Number(value) : fallback
 }

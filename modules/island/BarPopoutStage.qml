@@ -4,13 +4,11 @@ import QtQuick.Shapes
 import qs.services
 import qs.components
 import "BarPopoutMath.js" as M
-
 // BarPopoutStage — single shared popout panel gliding behind DynamicBar (chameleon-x3l).
 // Adapted from quickshell-dots Popouts.qml + Bar.qml for Chameleon top & bottom bars.
 Item {
     id: root
     required property var bar
-
     property string current: ""
     property bool pinned: false
     property bool keyboardOpened: false
@@ -60,8 +58,7 @@ Item {
     property Item currentItem: null
     property var currentHost: null
     property var lastPointer: null
-    readonly property var pageMap: ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage })
-    readonly property Item page: pageMap[shownName] || null
+    readonly property Item page: pages.pageFor(shownName)
     readonly property bool cockpit: bar ? (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch" : false
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
     // one popup fill for stage + standalone IslandPopup (Theme.popupFill; Theme.fill until that lands)
@@ -101,7 +98,6 @@ Item {
         return mouthX2 > bx + 2 && mouthX1 < bx + bw - 2
     }
     readonly property var outlineSvg: M.panelSvg(panel.x, panel.y, panel.width, panel.height, barEdge, effOverlap, flares.left, flares.right, corner, isBottom, flares, chamfered)
-
     function registerTrigger(name, item, host) {
         if (!name || !item) return
         const next = triggers.filter(t => t.item !== item)
@@ -161,7 +157,7 @@ Item {
     function trackPointer(hovered, pos) {
         lastPointer = hovered ? pos : null
         const raw = hovered && pos && !Ui.editMode ? triggerAt(pos.x, pos.y) : null
-        pointerOnTrigger = Boolean(raw); if (raw && pageMap[raw.name]) pageMap[raw.name].prepared = true   // hover warms the page (click-only too)
+        pointerOnTrigger = Boolean(raw); if (raw) { const warm = pages.pageFor(raw.name); if (warm) warm.prepared = true }   // hover warms the page (click-only too)
         if (!bar || bar.isRuler || Ui.editMode) return
         if (panelHover.hovered || (hovered && pos && inPanelZone(pos.x, pos.y))) { pending = null; return stay() }
         if (!hovered || !pos) { pending = null; return leave() }
@@ -344,25 +340,11 @@ Item {
                 // Size snaps when a page swaps: animating width/height re-lays out the whole body and the
                 // outline/seam geometry every frame. The reveal transform above carries the motion instead.
 
-                BarPopoutPage { id: timePage; name: "time"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: timeComp }
-                BarPopoutPage { id: volumePage; name: "volume"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: volumeComp }
-                BarPopoutPage { id: netPage; name: "net"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: netComp }
-                BarPopoutPage { id: playerPage; name: "player"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: playerComp }
-                BarPopoutPage { id: overviewPage; name: "overview"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: overviewComp }
-                BarPopoutPage { id: batteryPage; name: "battery"; popouts: root; maxBodyH: root.maxBodyH; maxPanelH: root.maxPanelH; bodyComponent: batteryComp }
+                BarPopoutPages { id: pages; host: root }
             }
             BarPopoutChrome { popouts: root; panel: panel; showDots: false }
         }
     }
     Item { id: hitArea; x: panel.x; y: panel.y; width: panel.width; height: panel.height }
     BarPopoutSeam { id: seam; popouts: root; panel: panel; stageOpacity: stage.opacity }
-    Component { id: timeComp; TimeBody { popouts: root; active: timePage.here; cockpit: root.cockpit } }
-    Component { id: volumeComp; VolumeBody { popouts: root; active: volumePage.here; cockpit: root.cockpit } }
-    Component { id: netComp; NetBody { popouts: root; active: netPage.here; cockpit: root.cockpit } }
-    Component {
-        id: playerComp
-        PlayerBody { popouts: root; active: playerPage.here; cockpit: root.cockpit; moduleKey: root.currentItem ? root.currentItem.moduleKey : "" }
-    }
-    Component { id: overviewComp; OverviewBody { popouts: root; active: overviewPage.here; cockpit: root.cockpit; module: root.currentItem; keyboardOpened: root.keyboardOpened } }
-    Component { id: batteryComp; BatteryBody { popouts: root; active: batteryPage.here; cockpit: root.cockpit } }
 }

@@ -93,6 +93,8 @@ PopupWindow {
     property real openT: Theme.reducedMotion ? 1 : 0
     property real openV: 0                               // SpringTravel velocity: a reversal carries on from it
     property bool closing: false
+    property bool grabReady: false
+    function armGrab() { Qt.callLater(() => { if (pop.visible && !pop.closing) pop.grabReady = true }) }
     property bool editLayout: false
     property int textFocusCount: 0
     property var returnFocus: null
@@ -118,7 +120,13 @@ PopupWindow {
     color: "transparent"
     visible: !pop.parked
     grabFocus: pop.keyboardOpened
-    onVisibleChanged: if (!visible && pop.keyboardOpened) pop.bar.bentoView = ""
+    onVisibleChanged: {
+        if (visible) pop.armGrab()
+        else {
+            pop.grabReady = false
+            if (!pop.parked && pop.bar && pop.bar.bentoView !== "") pop.bar.bentoView = ""
+        }
+    }
 
     anchor {
         window: pop.bar
@@ -210,6 +218,7 @@ PopupWindow {
         NetworkService.refreshStatus()
         pop._lastView = pop.view
         travel.go(1)
+        if (pop.visible) pop.armGrab()
         Qt.callLater(pop.focusCurrentView)
     }
     Component.onDestruction: {
@@ -234,7 +243,7 @@ PopupWindow {
 
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
-        active: pop.visible && !pop.keyboardOpened && !ControlCenterService.pickingImage
+        active: pop.visible && pop.grabReady && !pop.closing && !pop.keyboardOpened && !ControlCenterService.pickingImage
         onCleared: pop.requestClose()
     }
 
@@ -333,13 +342,7 @@ PopupWindow {
             }
         }
     }
-    Rectangle {                                         // bars without island metrics (side rails, corner docks)
-        visible: pop.gap > 0 && !pop.morph
-        x: Math.round(Math.max(16, Math.min(pop.width - 16, pop.bar.bentoAnchorX - pop.anchor.rect.x)))
-        y: pop.opensUp ? slab.height : 0
-        width: 1; height: pop.gap
-        color: Theme.decor
-    }
+    BentoMouthGap { host: pop }                        // bars without island metrics (side rails, corner docks)
 
     BentoSeam { id: seam; pop: pop; slab: slab }
 }

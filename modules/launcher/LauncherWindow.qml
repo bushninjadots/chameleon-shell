@@ -90,7 +90,7 @@ PanelWindow {
                             Keys.onDownPressed: win.launcher.moveSelection(1)
                             Keys.onTabPressed: (e) => {
                                 if (e.modifiers & Qt.ControlModifier) win.launcher.switchMode(win.launcher.clipMode ? "apps" : "clip")
-                                else win.launcher.moveSelection(1)
+                                else if (!win.launcher.completeActivePath || !win.launcher.completeActivePath()) win.launcher.moveSelection(1)
                             }
                             Keys.onBacktabPressed: win.launcher.moveSelection(-1)
                             Keys.onReturnPressed: (e) => { if (e.modifiers & Qt.AltModifier) win.launcher.openWebQuery(); else win.launcher.launchIndex(win.launcher.currentIndex) }
@@ -139,35 +139,7 @@ PanelWindow {
                 }
 
                 // Mode chips
-                Repeater {
-                    model: [ { m: "apps", t: "APPS" }, { m: "clip", t: "CLIP" } ]
-                    Rectangle {
-                        id: mChip
-                        required property var modelData
-                        readonly property bool active: Ui.launcherMode === modelData.m
-                        implicitWidth: 38
-                        implicitHeight: 26
-                        color: active ? Theme.signal : (mcMouse.containsMouse ? Theme.surface : Theme.base)
-                        border.width: 1
-                        border.color: active ? Theme.signal : Theme.hairline
-
-                        LauncherLabel {
-                            anchors.centerIn: parent
-                            text: mChip.modelData.t
-                            color: mChip.active ? Theme.base : Theme.textSecondary
-                            font.pixelSize: Theme.sizeXs
-                        }
-
-                        PanelAction {
-                            label: qsTr("Switch launcher mode")
-                            id: mcMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onActivated: win.launcher.switchMode(mChip.modelData.m)
-                        }
-                    }
-                }
+                LauncherModeChips { host: win }
             }
 
             // Lens: the still that was just captured, above its QR / OCR rows
@@ -259,14 +231,14 @@ PanelWindow {
                                 LauncherLabel {
                                     anchors.centerIn: parent
                                     text: rowItem.modelData.smart ? rowItem.modelData.kind : (rowItem.modelData.name || "?").charAt(0).toUpperCase()
-                                    color: rowItem.modelData.kind === "WARN" ? Theme.warning : Theme.muted
+                                    color: Theme.muted
                                     font.pixelSize: Theme.sizeXs
                                 }
                             }
 
                             LauncherLabel {
                                 text: rowItem.modelData.name || ""
-                                color: rowItem.modelData.kind === "WARN" ? Theme.warning : rowItem.selected ? Theme.text : Theme.textSecondary
+                                color: rowItem.modelData.kind === "WARN" ? Theme.textSecondary : rowItem.selected ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.sizeSm
                                 font.weight: rowItem.selected ? Font.Bold : Font.Medium
                                 elide: Text.ElideRight

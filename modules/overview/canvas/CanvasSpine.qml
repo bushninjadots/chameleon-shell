@@ -29,8 +29,31 @@ Item {
         return -1
     }
 
+    function nodeScreenPos(wsId) {
+        const rep = editMode ? (horiz.visible ? horizNodeRep : null) : (vert.visible ? vertNodeRep : null)
+        if (!rep) return null
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i); if (!it || !it.modelData || it.modelData.id !== wsId) continue
+            const p = it.mapToItem(spine.host, editMode ? (it.width * 0.5) : railBox.cx, editMode ? 27 : (it.height * 0.5))
+            return { x: p.x, y: p.y }
+        }
+        return null
+    }
+
+    function spineSpanScreenRect() {
+        if (!editMode && vert.visible) {
+            const p0 = railBox.mapToItem(spine.host, railBox.cx, 0), p1 = railBox.mapToItem(spine.host, railBox.cx, railBox.height)
+            return { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y, horiz: false }
+        }
+        if (editMode && horiz.visible) {
+            const p0 = horiz.mapToItem(spine.host, horiz.trackLeft, 27), p1 = horiz.mapToItem(spine.host, horiz.trackRight, 27)
+            return { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y, horiz: true }
+        }
+        return null
+    }
+
     readonly property var slots: host.wsList || []
-    readonly property string timeStr: Qt.formatDateTime(ChronoService.zoned(clock.date), "HH:mm:ss")
+    readonly property string timeStr: Qt.formatDateTime(ChronoService.zoned(clock.date), ChronoService.timeFormat(true))
     readonly property string dateStr: Qt.formatDateTime(ChronoService.zoned(clock.date), "ddd d MMM").toUpperCase()
 
     SystemClock {
@@ -45,12 +68,7 @@ Item {
         visible: !spine.editMode
         anchors.fill: parent
         transform: [
-            Scale {
-                origin.x: vert.width * 0.5
-                origin.y: vert.height * 0.5
-                xScale: 1
-                yScale: Theme.reducedMotion ? 1 : (0.18 + 0.82 * spine.reveal)
-            },
+            Translate { y: Theme.reducedMotion ? 0 : 8 * (1 - spine.reveal) },
             Rotation {
                 origin.x: vert.width * 0.5
                 origin.y: vert.height * 0.5
@@ -59,6 +77,15 @@ Item {
             }
         ]
 
+        Rectangle {
+            visible: clkCol.visible
+            anchors.centerIn: clkCol
+            width: Math.max(84, clkCol.implicitWidth + 16)
+            height: clkCol.implicitHeight + 8
+            radius: 4
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
+            border.width: 1; border.color: Theme.hairline
+        }
         Column {
             id: clkCol
             anchors.horizontalCenter: parent.horizontalCenter
@@ -73,7 +100,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: spine.dateStr
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.5
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.5
                 color: Theme.textSecondary
             }
         }
@@ -88,15 +115,16 @@ Item {
 
             Rectangle {
                 x: railBox.cx; y: 0; width: 1; height: parent.height
+                opacity: spine.host.inkActive ? 0.16 : 1.0
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.signal }
+                    GradientStop { position: 0.0; color: Theme.textSecondary }
                     GradientStop { position: 0.12; color: Theme.hairline }
                     GradientStop { position: 0.88; color: Theme.hairline }
-                    GradientStop { position: 1.0; color: Theme.signal }
+                    GradientStop { position: 1.0; color: Theme.textSecondary }
                 }
             }
-            Rectangle { x: railBox.cx - 6; y: 0; width: 13; height: 1; color: Theme.signal }
-            Rectangle { x: railBox.cx - 6; y: parent.height - 1; width: 13; height: 1; color: Theme.signal }
+            Rectangle { x: railBox.cx - 6; y: 0; width: 13; height: 1; color: Theme.textSecondary }
+            Rectangle { x: railBox.cx - 6; y: parent.height - 1; width: 13; height: 1; color: Theme.textSecondary }
 
             Repeater {
                 model: Math.max(4, Math.floor(railBox.height / 16))
@@ -108,7 +136,7 @@ Item {
                     width: maj ? 7 : 3
                     height: 1
                     color: Theme.text
-                    opacity: maj ? 0.30 : 0.14
+                    opacity: (maj ? 0.30 : 0.14) * (spine.host.inkActive ? 0.50 : 1.0)
                 }
             }
 
@@ -126,14 +154,21 @@ Item {
                     x: 0
                     y: 22 + index * stepY - height / 2
                     width: railBox.width
-                    height: 22
+                    height: Math.max(24, Math.min(30, stepY))   // hit row: at least 24 px, never past the next node
 
+                    Rectangle {
+                        anchors.centerIn: spineNumLbl
+                        width: spineNumLbl.implicitWidth + 8; height: 15; radius: 3
+                        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
+                        border.width: node.isAct ? 1 : 0; border.color: Theme.signal
+                    }
                     Text {
+                        id: spineNumLbl
                         x: railBox.cx - 38; width: 22
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: Text.AlignRight
                         text: node.modelData.isNew ? "+" : CM.pad2(node.modelData.id)
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd
                         font.weight: node.isAct ? Font.Bold : Font.Normal
                         color: node.isAct ? Theme.signal : (nodeMa.containsMouse || node.isSel ? Theme.text : Theme.textSecondary)
                     }
@@ -187,7 +222,7 @@ Item {
                     model: 8
                     Rectangle {
                         required property int index
-                        readonly property real amp: (AudioService.spectrum && AudioService.spectrum.length)
+                        readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                             ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Math.round(6 + 28 * Math.max(0.12, amp))
@@ -223,7 +258,8 @@ Item {
             }
         ]
 
-        CanvasSurface { anchors.fill: parent; bgAlpha: 0.92 }
+        CanvasSurface { anchors.fill: parent; bgAlpha: spine.host.inkActive ? 0.74 : 0.88 }
+        MouseArea { anchors.fill: parent; z: -1 }
 
         readonly property real trackLeft: 28
         readonly property real trackRight: width - 98
@@ -231,12 +267,13 @@ Item {
 
         Rectangle {
             x: horiz.trackLeft; y: 27; width: horiz.trackSpan; height: 1
+            opacity: spine.host.inkActive ? 0.16 : 1.0
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.signal }
+                GradientStop { position: 0.0; color: Theme.textSecondary }
                 GradientStop { position: 0.1; color: Theme.hairline }
                 GradientStop { position: 0.9; color: Theme.hairline }
-                GradientStop { position: 1.0; color: Theme.signal }
+                GradientStop { position: 1.0; color: Theme.textSecondary }
             }
         }
 
@@ -257,7 +294,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 5
                     text: hNode.modelData.isNew ? "+ NEW" : CM.pad2(hNode.modelData.id)
-                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                     color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.text
                 }
                 Rectangle {
@@ -271,35 +308,23 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 38
                     text: hNode.modelData.isNew ? qsTr("EMPTY") : qsTr("%1 WIN").arg(hNode.wins)
-                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs * 0.85
+                    font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                     color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.textSecondary
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: spine.host.activateCard(hNode.modelData)
-                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: spine.host.activateCard(hNode.modelData) }
             }
         }
 
         Rectangle {
             x: horiz.width - 84; y: 14; width: 70; height: 26
             color: doneMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-            border.width: spine.host.faultline ? 0 : 1
-            border.color: Theme.signal
+            border.width: spine.host.faultline ? 0 : 1; border.color: Theme.signal
             Text {
-                anchors.centerIn: parent
-                text: qsTr("DONE")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1.5
+                anchors.centerIn: parent; text: qsTr("DONE")
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1.5
                 color: doneMa.containsMouse ? Theme.base : Theme.signal
             }
-            MouseArea {
-                id: doneMa
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: spine.host.toggleEdit()
-            }
+            MouseArea { id: doneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: spine.host.toggleEdit() }
         }
     }
 }

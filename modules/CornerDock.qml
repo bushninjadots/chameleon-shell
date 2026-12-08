@@ -91,7 +91,7 @@ Scope {
         readonly property var line: Theme.barPopoutStroke(pod, null)
         readonly property string fillMode: bezelFusedCorner ? ShellState.bezelFinish.fill : (ShellState.barValue("top", "fill") || "solid")
         readonly property string borderMode: bezelFusedCorner ? ShellState.bezelFinish.border : (ShellState.barValue("top", "border") || "hairline")
-        readonly property real panelOpacity: bezelFusedCorner ? ShellState.bezelFinish.opacity : (Number(ShellState.barValue("top", "opacity")) || 0.94)
+        readonly property real panelOpacity: bezelFusedCorner ? ShellState.bezelFinish.opacity : Number(ShellState.barValue("top", "opacity") ?? 0.92)
         readonly property real borderSize: Math.max(1, line.width || 1)
         readonly property bool prismRimOn: ShellState.barValue("top", "prismRim") === true && !ShellState.bezelMerged
         readonly property color accentInk: Theme.namedColor(bezelFusedCorner ? ShellState.bezelFinish.accent : ShellState.barValue("top", "accent"), Theme.decor)

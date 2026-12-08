@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
 import Quickshell.Services.Mpris
 import qs.services
 import qs.components
@@ -212,19 +211,11 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         Layout.preferredHeight: active ? 26 : 0
-        sourceComponent: Controls.ComboBox {
+        sourceComponent: ChameleonSelect {
             model: [qsTr("Automatic")].concat(MprisService.players.map(player => root.playerName(player)))
             currentIndex: MprisService.players.findIndex(player => player.dbusName === MprisService.selectedPlayer) + 1
             displayText: currentIndex > 0 ? currentText : qsTr("Auto · %1").arg(root.playerName(root.player))
             Accessible.name: qsTr("Playback source")
-            font.family: Theme.font
-            font.pixelSize: Theme.sizeMd
-            palette.base: Theme.surface
-            palette.button: Theme.surface
-            palette.buttonText: Theme.text
-            palette.text: Theme.text
-            palette.highlight: Theme.elevated
-            palette.highlightedText: Theme.text
             onActivated: index => MprisService.select(index > 0 ? MprisService.players[index - 1] : null)
         }
     }

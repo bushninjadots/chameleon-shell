@@ -14,8 +14,10 @@ PanelWindow {
     readonly property var sel: Ui.selected
     readonly property bool isExpander: sel !== null && ShellState.isExpanderKey(sel.key)
     readonly property bool isHerdr: sel !== null && sel.key === "herdr"
-    property string inspTab: "surface"   // expander | herdr | surface | shape | colors
-    onSelChanged: if (sel !== null) inspTab = ShellState.isExpanderKey(sel.key) ? "expander" : sel.key === "herdr" ? "herdr" : "surface"
+    readonly property bool hasOptions: sel !== null && Catalog.optionKeys.indexOf(sel.key) >= 0
+    property string inspTab: "surface"   // expander | herdr | options | surface | shape | colors
+    onSelChanged: if (sel !== null) inspTab = ShellState.isExpanderKey(sel.key) ? "expander" : sel.key === "herdr" ? "herdr"
+        : Catalog.optionKeys.indexOf(sel.key) >= 0 ? "options" : "surface"
     visible: Ui.editMode && sel !== null
     screen: insp.editor.screenNow
     anchors { top: true; left: true }
@@ -45,6 +47,14 @@ PanelWindow {
     function isOv(k) { return ShellState.sourceOf(bid, mk, k) === "module" }
     function shapeName(r, c) { return c > 0 && r > 0 ? "Fillet " + c + "/" + r : c > 0 ? "Chamfer " + c + "px" : r >= 99 ? "Pill" : r > 0 ? "Round " + r + "px" : "Square" }
     function title(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Inherit" }
+
+    function styleChoices(key) {
+        return Catalog.styleOptions[key].map(o => ({ t: o.t, apply: () => ShellState.setModule(insp.mk, key, o.v || undefined) }))
+    }
+    function styleLabel(key, value) {
+        const option = Catalog.styleOptions[key].find(o => o.v === value)
+        return option ? option.t : insp.title(value)
+    }
 
     AdaptiveContainer {
         barId: "top"
@@ -114,7 +124,7 @@ PanelWindow {
                         Layout.fillWidth: true; spacing: 3
                         EditorLabel { text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
                         Repeater {
-                            model: [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
+                            model: Catalog.moduleEdges
                             EditorChip {
                                 required property var modelData
                                 text: modelData.t
@@ -126,14 +136,18 @@ PanelWindow {
                             }
                         }
                     }
-                    EditorLabel { visible: !insp.singleBar; text: "Quick looks"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                    EditorLabel { visible: !insp.singleBar; text: "QUICK LOOKS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     RowLayout {
                         visible: !insp.singleBar
                         Layout.fillWidth: true; spacing: 3
-                        EditorChip { text: "GLASS"; hint: "Split into a floating island with a glass pill"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
-                        EditorChip { text: "NOTCH"; hint: "Split and attach a chamfered notch to the edge"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 8 }) }
-                        EditorChip { text: "COCKPIT"; hint: "Split into a floating island with a double-bevel border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 8 }) }
-                        EditorChip { text: "FRAMELESS"; hint: "Split into a floating island with no fill or border"; onPicked: ShellState.setModuleMany(insp.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
+                        Repeater {
+                            model: Catalog.quickLooks
+                            EditorChip {
+                                required property var modelData
+                                text: modelData.t; hint: modelData.hint
+                                onPicked: ShellState.setModuleMany(insp.mk, modelData.patch)
+                            }
+                        }
                     }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
@@ -142,87 +156,49 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 3
                     EditorChip { visible: insp.isExpander; text: "EXPANDER"; active: insp.inspTab === "expander"; onPicked: insp.inspTab = "expander" }
                     EditorChip { visible: insp.isHerdr; text: "HERDR"; active: insp.inspTab === "herdr"; onPicked: insp.inspTab = "herdr" }
+                    EditorChip { visible: insp.hasOptions; text: "OPTIONS"; active: insp.inspTab === "options"; onPicked: insp.inspTab = "options" }
                     EditorChip { text: "SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
                     EditorChip { text: "SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
                     EditorChip { text: "COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
                 }
 
                 HerdrInspectorTab { visible: insp.isHerdr && insp.inspTab === "herdr"; Layout.fillWidth: true; mk: insp.mk; ov: insp.ov }
+                ModuleOptions { visible: insp.hasOptions && insp.inspTab === "options"; Layout.fillWidth: true; key: insp.sel ? insp.sel.key : ""; mk: insp.mk; ov: insp.ov }
                 ExpanderInspectorTab { visible: insp.isExpander && insp.inspTab === "expander"; Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov; editor: insp.editor }
 
                 ColumnLayout {
                     visible: insp.inspTab === "surface"
                     Layout.fillWidth: true; spacing: 6
-                    EditorRow {
-                        visible: insp.sel?.key === "workspaces"
-                        title: "WORKSPACE STYLE"
-                        value: insp.ov.workspaceStyle === "chevrons" ? "Chevrons" : insp.ov.workspaceStyle === "pills" ? "Pills" : insp.ov.workspaceStyle === "sectors" ? "Sectors" : "Squares"
-                        parentText: "Default / Squares"; overridden: insp.isOv("workspaceStyle")
-                        resetFn: () => ShellState.resetModule(insp.mk, "workspaceStyle")
-                        options: [{ t: "Squares", apply: () => ShellState.resetModule(insp.mk, "workspaceStyle") },
-                                  { t: "Pills", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "pills") },
-                                  { t: "Chevrons", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "chevrons") },
-                                  { t: "Sectors", apply: () => ShellState.setModule(insp.mk, "workspaceStyle", "sectors") }]
-                    }
-                    EditorRow {
-                        visible: insp.sel?.key === "clock"
-                        title: "CLOCK STYLE"
-                        value: insp.ov.clockStyle === "glitch" ? "Glitch" : "Plain"
-                        parentText: "Default / Plain"; overridden: insp.isOv("clockStyle")
-                        resetFn: () => ShellState.resetModule(insp.mk, "clockStyle")
-                        options: [{ t: "Plain", apply: () => ShellState.resetModule(insp.mk, "clockStyle") },
-                                  { t: "Glitch", apply: () => ShellState.setModule(insp.mk, "clockStyle", "glitch") }]
-                    }
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     EditorRow {
-                        title: "FILL"; value: insp.title(insp.cur("fill") || "solid"); overridden: insp.isOv("fill")
-                        parentText: insp.parentTier("fill") + " / " + insp.title(insp.parentVal("fill") || "solid")
+                        title: "FILL"; value: insp.styleLabel("fill", insp.isOv("fill") ? insp.cur("fill") : ""); overridden: insp.isOv("fill")
+                        parentText: insp.parentTier("fill") + " / " + insp.styleLabel("fill", insp.parentVal("fill") || "solid")
                         resetFn: () => ShellState.resetModule(insp.mk, "fill")
-                        options: ["solid", "glass", "gradient", "tinted", "none"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "fill", v) }))
+                        options: insp.styleChoices("fill")
                     }
                     EditorRow {
-                        readonly property var bn: ({ hairline: "Hair", "double-bevel": "Bevel", brackets: "Line", stepped: "Step", accent: "Acc", glow: "Glow", dashed: "Dash", none: "None" })
-                        title: "BORDER"; value: bn[insp.cur("border") || "hairline"]; overridden: insp.isOv("border")
-                        parentText: insp.parentTier("border") + " / " + bn[insp.parentVal("border") || "hairline"]
+                        title: "BORDER"; value: insp.styleLabel("border", insp.isOv("border") ? insp.cur("border") : ""); overridden: insp.isOv("border")
+                        parentText: insp.parentTier("border") + " / " + insp.styleLabel("border", insp.parentVal("border") || "hairline")
                         resetFn: () => ShellState.resetModule(insp.mk, "border")
-                        options: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"].map(v => ({ t: bn[v], apply: () => ShellState.setModule(insp.mk, "border", v) }))
+                        options: insp.styleChoices("border")
                     }
                     EditorRow {
-                        readonly property var dn: ({ icon: "Icon", compact: "Compact", full: "Full" })
-                        title: "DENSITY"; value: dn[insp.cur("density") || "compact"]; overridden: insp.isOv("density")
-                        parentText: insp.parentTier("density") + " / " + dn[insp.parentVal("density") || "compact"]
+                        title: "DENSITY"; value: insp.styleLabel("density", insp.isOv("density") ? insp.cur("density") : ""); overridden: insp.isOv("density")
+                        parentText: insp.parentTier("density") + " / " + insp.styleLabel("density", insp.parentVal("density") || "compact")
                         resetFn: () => ShellState.resetModule(insp.mk, "density")
-                        options: ["icon", "compact", "full"].map(v => ({ t: dn[v], apply: () => ShellState.setModule(insp.mk, "density", v) }))
-                    }
-                    EditorRow {
-                        visible: insp.sel?.key === "overview"
-                        title: "OVERVIEW STYLE"
-                        value: insp.ov.style === "pins" ? "Pins" : "Strip"
-                        parentText: "Default / Strip"; overridden: insp.isOv("style")
-                        resetFn: () => ShellState.resetModule(insp.mk, "style")
-                        options: [{ t: "Strip", apply: () => ShellState.resetModule(insp.mk, "style") },
-                                  { t: "Pins", apply: () => ShellState.setModule(insp.mk, "style", "pins") }]
-                    }
-                    EditorRow {
-                        visible: insp.sel?.key === "overview"
-                        title: "NOTCH SWITCHER"
-                        value: insp.ov.notchStyle === "pins" ? "Pins" : "Cells"
-                        parentText: "Default / Cells"; overridden: insp.isOv("notchStyle")
-                        resetFn: () => ShellState.resetModule(insp.mk, "notchStyle")
-                        options: [{ t: "Cells", apply: () => ShellState.resetModule(insp.mk, "notchStyle") },
-                                  { t: "Pins", apply: () => ShellState.setModule(insp.mk, "notchStyle", "pins") }]
+                        options: insp.styleChoices("density")
                     }
                     CustomizerCard {
                         title: "Advanced surface"
                         open: false
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Background opacity"; from: 0; to: 1; step: 0.02
-                            value: insp.cur("opacity") !== undefined ? insp.cur("opacity") : 0.92
+                            Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; step: 0.02
+                            value: insp.cur("opacity") ?? 0.92
                             onMoved: v => ShellState.setModule(insp.mk, "opacity", v)
                         }
                         CustomizerSlider {
                             Layout.fillWidth: true; label: "Padding"; from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
-                            value: insp.ov.padX !== undefined ? Number(insp.ov.padX) : 10
+                            value: insp.ov.padX !== undefined ? Number(insp.ov.padX) : insp.ov.shapeOverride === "parallelogram" ? 12 : 8   // BarModuleSlot.pad fallback
                             onMoved: v => ShellState.setModule(insp.mk, "padX", v)
                         }
                         EditorChip {
@@ -239,11 +215,10 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 6
 
                     EditorRow {
-                        readonly property var sn: ({ inherit: "Inherit", pill: "Pill", chamfer: "Chamfer", square: "Square", parallelogram: "Slant -16°" })
-                        title: "SHAPE MODE"; value: sn[insp.ov.shapeOverride || "inherit"]; overridden: insp.isOv("shapeOverride")
+                        title: "SHAPE"; value: insp.styleLabel("shapeOverride", insp.ov.shapeOverride === "inherit" ? "" : (insp.ov.shapeOverride || "")); overridden: insp.isOv("shapeOverride")
                         parentText: "Bar / Inherit"
                         resetFn: () => ShellState.resetModule(insp.mk, "shapeOverride")
-                        options: ["inherit", "pill", "chamfer", "square", "parallelogram"].map(v => ({ t: sn[v], apply: () => ShellState.setModule(insp.mk, "shapeOverride", v === "inherit" ? undefined : v) }))
+                        options: insp.styleChoices("shapeOverride")
                     }
                     EditorRow {
                         title: "CORNERS"
@@ -258,12 +233,12 @@ PanelWindow {
                         Layout.fillWidth: true; spacing: 8
                         CustomizerSlider {
                             Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
-                            enabled: (insp.cur("cornerRadius") || 0) < 99; opacity: enabled ? 1 : 0.4   // Pill (>=99) is a mode: a touch must not drop it to 32
-                            value: Math.min(32, insp.cur("cornerRadius") || 0)
+                            enabled: (insp.cur("cornerRadius") || 0) < 99; opacity: enabled ? 1 : 0.4   // Pill (>=99) is a mode: a touch must not drop it to 14; island modules render at most 14 (AdaptiveContainer)
+                            value: Math.min(14, insp.cur("cornerRadius") || 0)
                             onMoved: v => ShellState.setModule(insp.mk, "cornerRadius", v)
                         }
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Chamfer cut"; from: 0; to: 8; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: "Chamfer"; from: 0; to: Catalog.moduleChamferMax; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("chamferSize") || 0
                             onMoved: v => ShellState.setModule(insp.mk, "chamferSize", v)
                         }
@@ -277,7 +252,7 @@ PanelWindow {
                             onMoved: v => ShellState.setModule(insp.mk, "chamferAngle", v)
                         }
                         CustomizerSlider {
-                            Layout.fillWidth: true; label: "Border thickness"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                            Layout.fillWidth: true; label: "Border width"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
                             value: insp.cur("borderSize") !== undefined ? insp.cur("borderSize") : 1
                             onMoved: v => ShellState.setModule(insp.mk, "borderSize", v)
                         }
@@ -295,22 +270,22 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 6
 
                     EditorRow {
-                        title: "ACCENT"; value: insp.title(insp.cur("accent") || "signal"); overridden: insp.isOv("accent")
+                        title: "ACCENT COLOUR"; value: insp.styleLabel("accent", insp.isOv("accent") ? insp.cur("accent") : ""); overridden: insp.isOv("accent")
                         parentText: "Theme / Signal"
                         resetFn: () => ShellState.resetModule(insp.mk, "accent")
-                        options: ["signal", "nominal", "warning", "text", "muted"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "accent", v) }))
+                        options: insp.styleChoices("accent")
                     }
                     EditorRow {
-                        title: "TEXT"; value: insp.title(insp.cur("textColor") || "inherit"); overridden: insp.isOv("textColor")
+                        title: "TEXT COLOUR"; value: insp.styleLabel("textColor", insp.isOv("textColor") ? insp.cur("textColor") : ""); overridden: insp.isOv("textColor")
                         parentText: "Theme / Auto"
                         resetFn: () => ShellState.resetModule(insp.mk, "textColor")
-                        options: ["text", "secondary", "muted", "signal", "nominal", "warning"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "textColor", v) }))
+                        options: insp.styleChoices("textColor")
                     }
                     EditorRow {
-                        title: "BORDER"; value: insp.title(insp.cur("borderColor") || "inherit"); overridden: insp.isOv("borderColor")
-                        parentText: insp.parentTier("borderColor") + " / " + insp.title(insp.parentVal("borderColor") || "hairline")
+                        title: "BORDER COLOUR"; value: insp.styleLabel("borderColor", insp.isOv("borderColor") ? insp.cur("borderColor") : ""); overridden: insp.isOv("borderColor")
+                        parentText: insp.parentTier("borderColor") + " / " + insp.styleLabel("borderColor", insp.parentVal("borderColor") || "inherit")
                         resetFn: () => ShellState.resetModule(insp.mk, "borderColor")
-                        options: ["hairline", "signal", "nominal", "warning", "text", "muted"].map(v => ({ t: insp.title(v), apply: () => ShellState.setModule(insp.mk, "borderColor", v) }))
+                        options: insp.styleChoices("borderColor")
                     }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
@@ -318,7 +293,7 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 4
                     EditorLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     Repeater {
-                        model: [ { v: "left", t: "L" }, { v: "center", t: "C" }, { v: "right", t: "R" } ].concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])
+                        model: Catalog.sectionsFor(insp.bid).map(s => ({ v: s, t: s.charAt(0).toUpperCase() })).concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])
                         EditorChip {
                             required property var modelData
                             text: modelData.t; Layout.fillWidth: false; implicitWidth: modelData.t.length > 1 ? 40 : 24

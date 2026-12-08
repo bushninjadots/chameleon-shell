@@ -17,23 +17,29 @@ Row {
 
     Repeater {
         model: [
-            { n: 1, icon: "region", name: qsTr("Screenshot a region (Alt+1)"), missing: false },
-            { n: 2, icon: "lens", name: qsTr("Lens: read text or a QR code from a region (Alt+2)"), missing: CaptureService.probed && (!CaptureService.hasLens || !CaptureService.hasOcr) },
-            { n: 3, icon: "note", name: qsTr("Song ID: name what is playing (Alt+3)"), missing: CaptureService.probed && !CaptureService.hasSongrec }
+            { n: 1, icon: "region", label: qsTr("SHOT"), name: qsTr("Screenshot a region (Alt+1)"), missing: false },
+            { n: 2, icon: "lens", label: qsTr("LENS"), name: qsTr("Lens: read text or a QR code from a region (Alt+2)"), missing: CaptureService.probed && (!CaptureService.hasLens || !CaptureService.hasOcr) },
+            { n: 3, icon: "note", label: qsTr("SONG"), name: qsTr("Song ID: name what is playing (Alt+3)"), missing: CaptureService.probed && !CaptureService.hasSongrec }
         ]
         Item {
             id: btn
             required property var modelData
             readonly property bool busy: (modelData.n === 2 && CaptureService.reading) || (modelData.n === 3 && CaptureService.listening)
-            width: 24; height: 20
+            width: 30 + lbl.implicitWidth; height: 20
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             Rectangle { anchors.fill: parent; color: hit.containsMouse || btn.busy ? Theme.surface : "transparent"
                         border.width: btn.busy ? 1 : 0; border.color: Theme.signal }
             LineIcon {
-                anchors.centerIn: parent; anchors.horizontalCenterOffset: -3
+                x: 4; anchors.verticalCenter: parent.verticalCenter
                 width: 12; height: 12
                 name: btn.modelData.icon
                 color: hit.containsMouse || btn.busy ? Theme.text : Theme.textSecondary
+            }
+            Text {
+                id: lbl; x: 19; anchors.verticalCenter: parent.verticalCenter
+                text: btn.modelData.label
+                color: hit.containsMouse || btn.busy ? Theme.text : Theme.textSecondary
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.6
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 2; anchors.bottom: parent.bottom

@@ -21,6 +21,18 @@ Module {
     readonly property bool invertedStyle: root.wsStyle === "inverted"
     readonly property bool chevrons: !root.frameless && root.wsStyle === "chevrons"
     readonly property bool sectors: !root.vertical && root.wsStyle === "sectors"     // SectorTabs (from the Neon Noir rail)
+    readonly property bool inNotch: root.section.indexOf("notch") === 0
+    readonly property real effH: root.notchMaxH > 0 ? Math.max(14, Math.min(24, Math.floor(root.notchMaxH))) : 24
+    readonly property bool tightNotch: root.inNotch && !root.vertical && !root.chevrons && !root.pillStyle && root.count > 6
+    function focusInside() {
+        let it = root.Window.window ? root.Window.window.activeFocusItem : null
+        while (it) { if (it === root) return true; it = it.parent }
+        return false
+    }
+    Connections {
+        target: Ui
+        function onEditModeChanged() { if (Ui.editMode && root.focusInside()) Qt.callLater(() => root.forceActiveFocus()) }
+    }
     function selectWorkspace(id) {
         if (id === root.activeId && root.bar && root.bar.popouts && typeof root.bar.popouts.toggleNamed === "function")
             root.bar.popouts.toggleNamed("overview", false)
@@ -31,7 +43,7 @@ Module {
     on_WantChanged: { if (_want !== _held) { Hypr.windowUsers += _want ? 1 : -1; _held = _want } }
     Component.onDestruction: if (_held) { Hypr.windowUsers -= 1; _held = false }
     implicitWidth: root.sectors ? sectorTabs.implicitWidth : row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
-    implicitHeight: root.sectors ? 30 : root.vertical ? row.implicitHeight : (root.chevrons || root.pillStyle ? 24 : 26)
+    implicitHeight: root.sectors ? sectorTabs.implicitHeight : root.vertical ? row.implicitHeight : root.effH
     SectorTabs {
         id: sectorTabs
         visible: root.sectors
@@ -69,7 +81,7 @@ Module {
             readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
             readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
             width: restW
-            height: root.vertical ? restH : 20
+            height: root.vertical ? restH : Math.min(20, root.effH - 2)
             radius: 10
             x: root.vertical && snap.target ? Math.round((root.width - width) / 2) : 0
             y: root.vertical ? 0 : (root.height - height) / 2
@@ -84,13 +96,13 @@ Module {
         }
         Rectangle {
             id: snapRect
-            visible: !root.pillStyle
+            visible: !root.pillStyle && snap.target !== null
             readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
             readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
             width: root.vertical ? 2 : restW
             height: root.vertical ? restH : 2
             x: root.vertical && snap.target ? Math.min(root.width - 2, row.x + snap.target.x + snap.target.width + 2) : 0
-            y: root.vertical ? 0 : (snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 2) : 0)
+            y: root.vertical ? 0 : (snap.target ? Math.min(root.height - 2, row.y + snap.target.y + snap.target.height + 1) : 0)
             color: root.invertedStyle ? Theme.text : root.accentColor
             transform: [
                 Scale {
@@ -111,7 +123,7 @@ Module {
         verticalItemAlignment: Grid.AlignVCenter
         anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
         anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-        spacing: root.density === "full" ? 3 : 5
+        spacing: (root.density === "full" || root.tightNotch) ? 3 : 5
         Repeater {
             id: rep
             model: root.count
@@ -125,9 +137,9 @@ Module {
                 width: root.chevrons ? 24
                      : root.vertical ? (pill.isEmptyDot ? 8 : 22)
                      : root.pillStyle ? (active ? 28 : occupied ? 20 : 8)
-                     : (root.density === "full" ? 20 : 24)
+                     : ((root.density === "full" || root.tightNotch) ? 20 : 24)
                 height: root.vertical ? (root.pillStyle ? (pill.isEmptyDot ? 8 : active ? 26 : 20) : 20)
-                      : (root.pillStyle ? (pill.isEmptyDot ? 8 : 20) : (root.density === "full" ? 18 : 22))
+                      : (root.pillStyle ? (pill.isEmptyDot ? 8 : Math.min(20, root.effH - 2)) : Math.min(root.density === "full" ? 18 : 20, Math.max(12, root.effH - 4)))
                 Rectangle {
                     id: pillBg
                     visible: !root.frameless && !root.chevrons && !(root.pillStyle && pill.active)
@@ -185,8 +197,9 @@ Module {
                 MouseArea {
                     id: mouse
                     anchors.fill: parent
+                    anchors.margins: pill.isEmptyDot ? -6 : 0
                     hoverEnabled: true
-                    activeFocusOnTab: !Ui.editMode
+                    activeFocusOnTab: !Ui.editMode || mouse.activeFocus
                     Accessible.role: Accessible.Button
                     Accessible.name: "Workspace " + pill.wsId + (pill.active ? ", active" : pill.occupied ? ", occupied" : ", empty")
                     Accessible.onPressAction: root.selectWorkspace(pill.wsId)

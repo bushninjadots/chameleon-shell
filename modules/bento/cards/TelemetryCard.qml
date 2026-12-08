@@ -27,7 +27,7 @@ ColumnLayout {
     readonly property bool diskFull: SystemStats.diskSize > 0 && SystemStats.diskUsed / SystemStats.diskSize > 0.92
     readonly property string faultText: BentoLogic.faultLine({
         connected: NetworkService.connected,
-        lastError: "",
+        lastError: NetworkService.lastError || "",
         cpuTemp: SystemStats.cpuTemp,
         battPct: root.battPct,
         charging: root.charging

@@ -21,102 +21,41 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
+    readonly property string launcherStyle: (ShellState.layout && ShellState.layout.launcherStyle) || "inkform"
     readonly property bool clipMode: Ui.launcherMode === "clip"
     readonly property string toolDir: Quickshell.shellDir + "/tools"
 
     property string query: ""
     property int currentIndex: 0
-    property var usage: ({})
-    property var clipEntries: []               // [{ id, raw, text, isImage, imgMeta }]
-    property var emojis: []                    // modules/launcher/emojis.json, loaded once
+    property alias usage: src.usage
+    property alias clipEntries: src.clipEntries
+    property alias emojis: src.emojis
+    property alias fileRows: src.fileRows
+    property alias fileBusy: src.fileBusy
+    property alias transRows: src.transRows
+    property alias transBusy: src.transBusy
+    readonly property var fileQuery: root.clipMode ? null : Commands.parseFileQuery(root.query)
+    readonly property var transQuery: root.clipMode ? null : Commands.parseTranslateQuery(root.query)
+    readonly property string activeMode: Commands.activeMode(root.query, root.clipMode)
 
-    // ── Usage / frecency persistence (state/launcher.json) ──────────────────────────────────────────
-    FileView {
-        id: usageFile
-        path: Quickshell.shellDir + "/state/launcher.json"
-        atomicWrites: true
-        printErrors: false
-        onLoaded: {
-            try {
-                const parsed = JSON.parse(text())
-                if (parsed && typeof parsed === "object") root.usage = parsed
-            } catch (e) {}
-        }
-    }
-
-    FileView {
-        id: emojiFile
-        path: Quickshell.shellDir + "/modules/launcher/emojis.json"
-        printErrors: false
-        onLoaded: {
-            try {
-                const parsed = JSON.parse(text())
-                if (Array.isArray(parsed)) root.emojis = parsed
-            } catch (e) {}
-        }
-    }
-
-    function bumpUsage(appId) {
-        if (!appId) return
-        const next = ShellState.clone(root.usage || {})
-        const prev = next[appId] || { count: 0, last: 0 }
-        next[appId] = { count: (prev.count || 0) + 1, last: Date.now() }
-        root.usage = next
-        usageFile.setText(JSON.stringify(next, null, 2) + "\n")
-    }
-
-    function frecency(appId) {
-        const e = (root.usage || {})[appId]
-        if (!e) return 0
-        const days = Math.max(0, (Date.now() - (e.last || 0)) / 86400000)
-        return Math.log2(1 + (e.count || 0)) * 25 + (days < 1 ? 40 : days < 7 ? 20 : 0)
-    }
-
-    // ── Clipboard history via cliphist ──────────────────────────────────────────────────────────────
-    function refreshClip() {
-        if (!clipListProc.running) clipListProc.running = true
-    }
-
-    Process {
-        id: clipListProc
-        command: ["cliphist", "list"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const lines = text.split("\n")
-                const out = []
-                for (let i = 0; i < lines.length && out.length < 150; i++) {
-                    const raw = lines[i]
-                    if (!raw) continue
-                    const tab = raw.indexOf("\t")
-                    if (tab <= 0) continue
-                    const id = raw.slice(0, tab)
-                    const preview = raw.slice(tab + 1)
-                    const binMatch = preview.match(/^\[\[\s*binary data\s+(.*?)\s*\]\]$/i)
-                    out.push({
-                        id: id,
-                        raw: raw,
-                        text: binMatch ? ("IMAGE · " + binMatch[1]) : preview,
-                        isImage: !!binMatch,
-                        imgMeta: binMatch ? binMatch[1] : ""
-                    })
-                }
-                root.clipEntries = out
-            }
-        }
-    }
-
-    Process { id: clipDeleteProc }
+    // ── data sources (usage, emoji, clipboard, files, translate) live in launcher/LauncherSources.qml ──
+    LauncherSources { id: src; launcher: root }
+    function bumpUsage(appId) { src.bumpUsage(appId) }
+    function frecency(appId) { return src.frecency(appId) }
+    function refreshClip() { src.refreshClip() }
+    function _syncFiles() { src.syncFiles() }
+    function _syncTrans() { src.syncTrans() }
 
     function deleteClipAt(idx) {
         if (!root.clipMode) return
         const item = root.results[idx]
         if (!item || !item.raw) return
-        clipDeleteProc.running = false
-        clipDeleteProc.command = [root.toolDir + "/clip-action.sh", "delete", String(item.raw)]
-        clipDeleteProc.running = true
+        src.deleteRaw(item.raw)
         root.clipEntries = root.clipEntries.filter(c => c.id !== item.id)
         const nextLen = root.results.length
         if (root.currentIndex >= nextLen) root.currentIndex = Math.max(0, nextLen - 1)
+        // the × that was clicked is gone with its row: hand typing back to the search field (O-LAUNCH-2)
+        Qt.callLater(() => { if (win && win.searchField) win.searchField.forceActiveFocus() })
     }
 
     // ── Fuzzy matching (exact > prefix > word-boundary > subsequence) ───────────────────────────────
@@ -147,8 +86,17 @@ Scope {
     readonly property var results: {
         const q = root.query.trim().toLowerCase()
         if (!root.clipMode) {
+            if (root.fileQuery) {
+                if (root.fileRows.length > 0) return root.fileRows
+                return [{ smart: true, command: true, file: true, kind: root.fileBusy ? "INFO" : "WARN", name: root.fileBusy ? qsTr("Scanning files…") : qsTr("No files matched"), sub: root.fileQuery.path || root.fileQuery.term || "", value: "" }]
+            }
+            if (root.transQuery) {
+                if (!root.transQuery.text) return [{ smart: true, command: true, kind: "INFO", name: qsTr("Type text to translate"), sub: qsTr("tr es hello world  ·  tr es:en hola"), value: "" }]
+                if (root.transBusy && root.transRows.length === 0) return [{ smart: true, command: true, kind: "INFO", name: qsTr("Translating…"), sub: root.transQuery.from.toUpperCase() + " → " + root.transQuery.to.toUpperCase(), value: "" }]
+                return root.transRows
+            }
             const commandRows = Commands.rows(root.query, root.emojis)
-            if (commandRows.length) return commandRows
+            if (commandRows.length && !commandRows[0].autoCalc) return commandRows
         }
         if (root.clipMode) {
             const list = root.clipEntries || []
@@ -194,7 +142,8 @@ Scope {
             }
         }
         scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.name.localeCompare(b.name)))
-        const ranked = smartRows.concat(scored.slice(0, 40))
+        const autoCalcRows = !root.clipMode ? Commands.rows(root.query, root.emojis).filter(r => r.autoCalc) : []
+        const ranked = autoCalcRows.concat(smartRows).concat(scored.slice(0, 40))
         // [W] Little Zen row: first when the query looks like a URL (Enter opens it), else after the apps
         const web = WebRow.row(root.query)
         if (!web) return ranked
@@ -208,18 +157,57 @@ Scope {
         root.query = ""
         root.currentIndex = 0
         if (m === "clip") root.refreshClip()
-        win.searchField.forceActiveFocus()
+        if (win && win.searchField) win.searchField.forceActiveFocus()
+    }
+
+    function setToolMode(mode) {
+        if (mode === "clip") { switchMode("clip"); return }
+        if (mode === "apps") { switchMode("apps"); return }
+        Ui.launcherMode = "apps"
+        const presets = { files: "~/", calc: "= ", units: "# ", trans: "tr es ", emoji: ": " }
+        root.query = presets[mode] || ""
+        root.currentIndex = 0
+        if (win && win.searchField) {
+            win.searchField.forceActiveFocus()
+            win.searchField.cursorPosition = root.query.length
+        }
+    }
+
+    function openActiveFolder() {
+        const item = root.results[root.currentIndex]
+        if (!item || !item.file || !item.path) return false
+        Ui.launcherOpen = false
+        Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", item.path])
+        return true
+    }
+
+    function completeActivePath() {
+        if (root.clipMode || !root.fileQuery) return false
+        const item = root.results[root.currentIndex]
+        if (!item || !item.file || !item.path || item.fileKind !== "dir") return false
+        let next = item.path === "/" ? "/" : (item.path + "/")
+        const home = Quickshell.env("HOME") || ""
+        if (home && root.query.trim().indexOf("~") === 0 && next.indexOf(home + "/") === 0)
+            next = "~" + next.slice(home.length)
+        root.query = next
+        root.currentIndex = 0
+        if (win && win.searchField) {
+            win.searchField.forceActiveFocus()
+            win.searchField.cursorPosition = root.query.length
+        }
+        return true
     }
 
     Connections {
         target: Ui
         function onLauncherOpenChanged() {
-            if (!Ui.launcherOpen) CaptureService.clearRows()
+            if (!Ui.launcherOpen) { CaptureService.clearRows(); root._syncFiles(); root._syncTrans() }
             if (Ui.launcherOpen) {
+                root.openedAt = Date.now()
                 root.query = ""
                 root.currentIndex = 0
                 if (Ui.launcherMode === "clip") root.refreshClip()
-                win.searchField.forceActiveFocus()
+                if (win && win.searchField) win.searchField.forceActiveFocus()
             }
         }
         function onLauncherModeChanged() {
@@ -227,7 +215,7 @@ Scope {
                 root.query = ""
                 root.currentIndex = 0
                 if (Ui.launcherMode === "clip") root.refreshClip()
-                win.searchField.forceActiveFocus()
+                if (win && win.searchField) win.searchField.forceActiveFocus()
             }
         }
     }
@@ -236,7 +224,7 @@ Scope {
         const len = root.results.length
         if (len <= 0) { root.currentIndex = 0; return }
         root.currentIndex = (root.currentIndex + delta + len) % len
-        win.resultList.positionViewAtIndex(root.currentIndex, ListView.Contain)
+        if (win && win.resultList) win.resultList.positionViewAtIndex(root.currentIndex, ListView.Contain)
     }
 
     // Alt+1 shot · Alt+2 Lens · Alt+3 Song ID. Shot and Lens close the launcher first so it is not in the
@@ -272,6 +260,21 @@ Scope {
         if (r) openWeb(r.url)
     }
     function useSmart(item) {
+        if (item.file) {
+            if (!item.path) return
+            if (item.fileKind === "dir") {
+                root.query = item.path === "/" ? "/" : (item.path + "/")
+                root.currentIndex = 0
+                if (win && win.searchField) {
+                    win.searchField.forceActiveFocus()
+                    win.searchField.cursorPosition = root.query.length
+                }
+                return
+            }
+            Ui.launcherOpen = false
+            Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", item.path])
+            return
+        }
         if (item.web) { openWeb(item.url); return }
         if (item.kind === "INFO" || item.kind === "WARN") return
         Ui.launcherOpen = false
@@ -280,7 +283,9 @@ Scope {
         else Quickshell.execDetached(["wl-copy", "--", item.name])
     }
 
+    property double openedAt: 0   // Enter in the first moment after opening is typing that ran ahead of the window (V-4)
     function launchIndex(idx) {
+        if (Date.now() - root.openedAt < 350) return
         const item = root.results[idx]
         if (!item) return
         if (item.smart) { useSmart(item); return }
@@ -305,5 +310,12 @@ Scope {
         } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
     }
 
-    LauncherWindow { id: win; launcher: root }
+    readonly property var win: winLoader.item
+    Loader {
+        id: winLoader
+        sourceComponent: root.launcherStyle === "inkform" ? inkformComp : classicComp
+        onLoaded: if (Ui.launcherOpen && item && item.searchField) item.searchField.forceActiveFocus()
+    }
+    Component { id: classicComp; LauncherWindow { launcher: root } }
+    Component { id: inkformComp; InkformLauncherWindow { launcher: root } }
 }

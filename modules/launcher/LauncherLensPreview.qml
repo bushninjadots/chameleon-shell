@@ -14,6 +14,7 @@ Item {
     readonly property int qrCount: rows.filter(r => r.kind === "QR").length
     readonly property int textCount: rows.filter(r => r.kind === "OCR").length
     readonly property bool ready: !CaptureService.reading
+    property bool imgFailed: false
 
     RowLayout {
         id: band
@@ -30,12 +31,23 @@ Item {
             Image {
                 anchors.fill: parent
                 anchors.margins: 2
+                visible: !root.imgFailed
                 source: CaptureService.lensFile ? "file://" + CaptureService.lensFile : ""
                 sourceSize: Qt.size(264, 156)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 cache: false
                 mipmap: true
+                onSourceChanged: root.imgFailed = false
+                onStatusChanged: root.imgFailed = status === Image.Error
+            }
+            LauncherLabel {
+                visible: root.imgFailed
+                anchors.centerIn: parent
+                text: qsTr("[!] PREVIEW UNAVAILABLE")
+                color: Theme.warning
+                font.pixelSize: Theme.sizeXs
+                font.weight: Font.Medium
             }
 
             MouseArea {

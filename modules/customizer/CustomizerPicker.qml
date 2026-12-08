@@ -14,11 +14,15 @@ RowLayout {
     property string settingPath: ""
     readonly property bool showReset: settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
     function resetNow() { if (settingPath) ShellState.resetValue(settingFile, settingPath) }
+    // a declared settingPath is the reset target; only an undeclared picker adopts the key its write touched last
+    property bool _pathDeclared: false
+    Component.onCompleted: _pathDeclared = settingPath.length > 0
     function emitChose(v) {
         Touched.begin(pk)
         pk.chose(v)
         Touched.end()
-        if (Touched.last) { pk.settingFile = Touched.last.file; pk.settingPath = Touched.last.path; Touched.last = null }
+        if (Touched.last && !pk._pathDeclared) { pk.settingFile = Touched.last.file; pk.settingPath = Touched.last.path }
+        Touched.last = null
     }
 
     Layout.fillWidth: true
@@ -35,23 +39,12 @@ RowLayout {
         }
     }
 
-    Text {
+    CustomizerChoice {
         visible: pk.showReset
         Layout.fillWidth: false
-        Layout.preferredWidth: implicitWidth
+        implicitWidth: 22
         text: "↺"
-        color: Theme.signal
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeXs
-        font.weight: Font.Bold
-        MouseArea {
-            anchors.fill: parent
-            anchors.margins: -4
-            cursorShape: Qt.PointingHandCursor
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Reset this setting")
-            onClicked: pk.resetNow()
-        }
+        hint: qsTr("Reset this setting")
+        onPicked: pk.resetNow()
     }
 }

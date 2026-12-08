@@ -11,13 +11,13 @@ PanelWindow {
     required property var drawer
     id: drawerWin
     // the Faultline bar brings its own drawer (modules/daybreak) on the same Ui.notificationsOpen flag
-    visible: Ui.notificationsOpen && ShellState.layout.barStyle !== "faultline"
-             && ShellState.layout.skin !== "faultline"
+    visible: Ui.notificationsOpen          // the one notification drawer on every bar and skin (Daybreak rail removed)
     screen: drawerWin.drawer.screenNow
     anchors { top: true; right: true; bottom: true }
     margins { top: drawerWin.drawer.topClearance; right: 14; bottom: ShellState.bottomBarReservedHeight + 14 + Ui.petLift(drawerWin.drawer.screenNow) }
     implicitWidth: 360
     exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore   // the margins already clear the bars; Normal made Hyprland add them twice
     color: "transparent"
     WlrLayershell.namespace: "chameleon-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -26,7 +26,7 @@ PanelWindow {
     HyprlandFocusGrab {
         windows: [drawerWin]
         active: drawerWin.visible
-        onCleared: Ui.notificationsOpen = false
+        onCleared: { Ui.notificationsGrabClosedAt = Date.now(); Ui.notificationsOpen = false }   // the bell's own click lands here first
     }
 
     HudFrame {
@@ -151,6 +151,7 @@ PanelWindow {
 
                 // App-grouped notification cards
                 Flickable {
+                    id: groupsFlick
                     visible: drawerWin.drawer.appGroups.length > 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -158,6 +159,13 @@ PanelWindow {
                     implicitHeight: Math.min(440, groupsCol.implicitHeight)
                     contentHeight: groupsCol.implicitHeight
                     clip: true
+                    activeFocusOnTab: visible
+                    Keys.onUpPressed: contentY = Math.max(0, contentY - 48)
+                    Keys.onDownPressed: contentY = Math.min(Math.max(0, contentHeight - height), contentY + 48)
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_PageUp) { contentY = Math.max(0, contentY - height * 0.8); event.accepted = true }
+                        else if (event.key === Qt.Key_PageDown) { contentY = Math.min(Math.max(0, contentHeight - height), contentY + height * 0.8); event.accepted = true }
+                    }
                     boundsBehavior: Flickable.StopAtBounds
 
                     Column {

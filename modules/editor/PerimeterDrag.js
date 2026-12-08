@@ -1,4 +1,5 @@
 .pragma library
+.import "../bar/ModuleCatalog.js" as Catalog
 
 // PerimeterDrag — pure drop-zone hit-testing, edge/corner targeting, and direct-manipulation notch math
 // across top, bottom, left, right rails and all 4 screen corners (TL/TR/BL/BR). Zero QML imports.
@@ -254,7 +255,7 @@ function addNotchToBar(L, barId) {
     for (let i = 0; i < positions.length; i++) {
         if (!list.some(n => Math.abs((Number(n.pos) || 0.5) - positions[i]) < 0.08)) { pos = positions[i]; break }
     }
-    list.push({ edge: canonicalNotchEdge(bid), pos: pos, width: 260, depth: 14, slope: 16, radius: 0, curve: "" })
+    list.push(Object.assign({ curve: "" }, Catalog.newNotch, { edge: canonicalNotchEdge(bid), pos: pos }))
     b.notches = list
     return { layout: L, barId: bid, index: list.length - 1 }
 }
@@ -337,13 +338,14 @@ function formatNotchHud(d) {
 
 function makeNotchDrag(it, handleName, screenPt) {
     const n = it.notch || {}
+    const depth = Number(n.depth) || Catalog.newNotch.depth
     return {
         barId: it.barId, index: it.index, edge: it.edge, barLen: it.barLen, targetEdge: it.barId,
         handle: handleName, startPt: { x: screenPt.x, y: screenPt.y },
         base: Object.assign({}, n),
-        pos: Number(n.pos) || 0.5, width: Number(n.width) || 260, depth: Number(n.depth) || 16,
-        slope: Number(n.slope !== undefined ? n.slope : n.depth) || 12,
-        radius: Number(n.radius) || 0, curve: n.curve || "", snapped: false
+        pos: Number(n.pos) || Catalog.newNotch.pos, width: Number(n.width) || Catalog.newNotch.width,
+        depth: depth, slope: Number(n.slope !== undefined ? n.slope : depth) || depth,
+        radius: Number(n.radius) || Catalog.newNotch.radius, curve: n.curve || "", snapped: false
     }
 }
 

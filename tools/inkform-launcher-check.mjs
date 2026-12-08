@@ -1,0 +1,279 @@
+#!/usr/bin/env node
+// inkform-launcher-check — validates InkformEngine math, StateValidator launcherStyle, static QML hygiene,
+// and offscreen InkformStage runtime (idle ring, letter formation/Firefox, dynamic morph/Firewall, clip mode).
+import assert from "node:assert/strict"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { spawnSync } from "node:child_process"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import vm from "node:vm"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+let pass = 0
+function ok(name, cond, detail) {
+    assert.ok(cond, name + (detail !== undefined ? " :: " + JSON.stringify(detail) : ""))
+    pass++
+}
+
+const stripQs = s => s.replace(/^\.(pragma|import)\s+.*$/gm, "")
+
+// 1. InkformEngine pure JS tests
+const IE = {}
+vm.runInNewContext(
+    stripQs(readFileSync(join(root, "modules/launcher/InkformEngine.js"), "utf8"))
+    + "\n;Object.assign(IE, { LETTER_MS, GLYPH_MS, STROKE_TIME, contour, ringHome, createParticles, stepRepulsion, extractIconMask, diffEdit, orderStrokePixels, buildFormationDots, computeMorphTargets, streamCurves, symbolForItem, toFileUrl, pullFromBackground, sampleBgGridColor })",
+    { IE, Math, String, Number, Array, Object, Boolean, Map, isFinite, isNaN }
+)
+
+ok("contour finite across ring", isFinite(IE.contour(1.2, 0.3, 4.5)))
+const ptsPool = IE.createParticles(300, 123)
+ok("createParticles creates pool with airborne subset", ptsPool.length === 300 && ptsPool.some(p => p.airborne) && ptsPool.some(p => !p.airborne))
+const rh = IE.ringHome(ptsPool[0], 200, 200, 120, 0)
+ok("ringHome finite coordinates", isFinite(rh[0]) && isFinite(rh[1]), rh)
+
+const deIns = IE.diffEdit("fir", "fire", 3)
+ok("diffEdit tracks insertion at end", deIns.insertedStart === 3 && deIns.insertedEnd === 4 && deIns.delta === 1, deIns)
+const deMid = IE.diffEdit("fre", "fire", 1)
+ok("diffEdit tracks insertion in middle", deMid.insertedStart === 1 && deMid.insertedEnd === 2 && deMid.delta === 1, deMid)
+const deBs = IE.diffEdit("fire", "fir", 4)
+ok("diffEdit tracks backspace", deBs.delta === -1 && deBs.insertedEnd === deBs.insertedStart, deBs)
+
+const bfs = IE.orderStrokePixels([[10, 10], [50, 50], [11, 10], [12, 10], [10, 11]])
+ok("orderStrokePixels visits connected neighbors before distant jump",
+    bfs.length === 5 && bfs[bfs.length - 1][0] === 50, bfs)
+
+const formDots = IE.buildFormationDots([[100, 100], [101, 100], [102, 100]], 1000, ptsPool.filter(p => p.airborne), 1200, 500, 220, 240, 130, 0, false, { i: 0 })
+ok("buildFormationDots assigns stagger & curve bend", formDots.length === 3 && isFinite(formDots[0].bend), formDots[0])
+
+const iconMask = [[0.2, 0.2, "rgb(255,120,40)"], [0.5, 0.5, "rgb(255,120,40)"], [0.8, 0.8, "rgb(255,120,40)"]]
+const wordPts = [[120, 200], [124, 200], [128, 200]]
+ok("computeMorphTargets assigns icon & word destinations", IE.computeMorphTargets(ptsPool, wordPts, iconMask, { x: 300, y: 200, size: 74 }, 220, 240, 150, 0) === true)
+ok("computeMorphTargets routes particles to icon and word with color", ptsPool.some(p => !p.airborne && p.icon && p.color === "rgb(255,120,40)") && ptsPool.some(p => !p.airborne && !p.icon))
+ok("computeMorphTargets still forms icon at idle (empty wordPoints)",
+    IE.computeMorphTargets(ptsPool, [], iconMask, { x: 300, y: 200, size: 74 }, 220, 240, 150, 0) === false
+    && ptsPool.some(p => !p.airborne && p.icon))
+
+const rp = { x: 200, y: 200, rx: 0, ry: 0, vx: 0, vy: 0, a: 0.25 }
+for (let step = 0; step < 8; step++) IE.stepRepulsion(rp, 190, 200, 4, 0, true, 110, 18)
+ok("stepRepulsion pushes particle softly outward from pointer", rp.rx > 4, { rx: rp.rx, ry: rp.ry })
+const pushedRx = rp.rx
+for (let step = 0; step < 80; step++) IE.stepRepulsion(rp, 190, 200, 0, 0, false, 110, 18)
+ok("stepRepulsion pulls particle smoothly back toward rest", Math.abs(rp.rx) < pushedRx * 0.25, rp)
+
+const rawImg = new Uint8Array(16 * 16 * 4)
+for (let py = 4; py < 12; py++) for (let px = 4; px < 12; px++) {
+    const idx = (py * 16 + px) * 4
+    rawImg[idx] = 240; rawImg[idx + 1] = 100; rawImg[idx + 2] = 30; rawImg[idx + 3] = 255
+}
+const maskOut = IE.extractIconMask(rawImg, 16, 16, 1, "rgb(255,77,26)", [240, 240, 240])
+ok("extractIconMask tight-normalizes pixels & extracts vivid RGB",
+    maskOut.pts.length === 64 && maskOut.pts[0][0] <= 0.12 && maskOut.pts[63][0] >= 0.88 && maskOut.accent.indexOf("rgb(") === 0, maskOut.accent)
+
+const curves = IE.streamCurves(320, 240, [100, 146, 192], 520, 1, 146, 130, 0)
+ok("streamCurves generates 8+3+3=14 curves", curves.length === 14 && curves.filter(c => c.active).length === 8, curves.length)
+ok("symbolForItem handles cmd, web, clip, app",
+    IE.symbolForItem({ command: true, sub: "Arithmetic" }, false) === "="
+    && IE.symbolForItem({ web: true, name: "Search Web" }, false) === "W"
+    && IE.symbolForItem({ isImage: false, id: "7" }, true) === "#"
+    && IE.symbolForItem({ name: "Firefox" }, false) === "F")
+
+const pullPt = IE.pullFromBackground(ptsPool[0], 1160, 520, 320, 260, 150, 1.2)
+ok("pullFromBackground computes streamline position, trail, and smooth fade",
+    pullPt.length === 5 && pullPt.every(isFinite) && pullPt[4] >= 0 && pullPt[4] <= 1, pullPt)
+
+const bgGrid = new Uint8Array(2 * 2 * 4)
+bgGrid[0] = 220; bgGrid[1] = 90; bgGrid[2] = 40; bgGrid[3] = 255
+const bgCol = IE.sampleBgGridColor(bgGrid, 2, 2, 10, 10, 200, 200, "rgb(1,2,3)", [240, 240, 240])
+ok("sampleBgGridColor samples wallpaper pixel into lifted rgb()", bgCol.indexOf("rgb(") === 0 && bgCol !== "rgb(1,2,3)", bgCol)
+
+// 2. StateValidator & static hygiene checks
+const SV = {}
+vm.runInNewContext(
+    stripQs(readFileSync(join(root, "services/state/StateValidator.js"), "utf8"))
+    + "\n;Object.assign(SV, { checkValue })",
+    { SV, Math, String, Number, Array, Object, Boolean }
+)
+ok("StateValidator accepts launcherStyle=classic", !SV.checkValue("layout", "launcherStyle", "classic"))
+ok("StateValidator accepts launcherStyle=inkform", !SV.checkValue("layout", "launcherStyle", "inkform"))
+ok("StateValidator rejects unknown launcherStyle", Boolean(SV.checkValue("layout", "launcherStyle", "bogus")))
+
+for (const rel of ["modules/launcher/InkformCanvas.qml", "modules/launcher/InkformStage.qml", "modules/launcher/InkformResultsFx.qml", "modules/launcher/InkformLauncherWindow.qml"]) {
+    const src = readFileSync(join(root, rel), "utf8")
+    const lines = src.split("\n").length
+    ok(`${rel} <= 325 lines`, lines <= 325, lines)
+    ok(`${rel} has zero hardcoded hex colors`, !/#[0-9A-Fa-f]{3,8}\b/.test(src))
+    ok(`${rel} has zero literal font.pixelSize`, !/font\.pixelSize\s*:\s*\d/.test(src))
+}
+
+// 3. Offscreen InkformStage smoke + optional PNG renders
+const shotDir = process.env.INKFORM_SHOT_DIR || ""
+const dir = mkdtempSync(join(tmpdir(), "inkform-check-"))
+try {
+    const shellDir = join(dir, "shell")
+    const rt = join(dir, "rt")
+    const st = join(dir, "st")
+    mkdirSync(shellDir, { recursive: true })
+    mkdirSync(rt, { recursive: true })
+    mkdirSync(st, { recursive: true })
+    for (const sub of ["services", "components", "modules", "presets", "tools"]) {
+        symlinkSync(join(root, sub), join(shellDir, sub))
+    }
+
+    const sIdle = shotDir ? join(shotDir, "inkform-idle.png") : ""
+    const sFiles = shotDir ? join(shotDir, "inkform-files.png") : ""
+    const sTrans = shotDir ? join(shotDir, "inkform-trans.png") : ""
+    const sCalc = shotDir ? join(shotDir, "inkform-calc.png") : ""
+
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import qs.services
+import qs.modules.launcher
+import "./modules/launcher/LauncherCommands.js" as Cmd
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+
+    FloatingWindow {
+        id: stageWin
+        implicitWidth: 1280
+        implicitHeight: 720
+        visible: true
+
+        QtObject {
+            id: mockLauncher
+            property string query: ""
+            property int currentIndex: 0
+            property bool clipMode: false
+            readonly property string activeMode: Cmd.activeMode(query, clipMode)
+            readonly property var apps: [
+                { id: "firefox", name: "Firefox", sub: "Web Browser", icon: "/usr/share/icons/hicolor/scalable/apps/firefox.svg", entry: {} },
+                { id: "firefox-nightly", name: "Firefox Nightly", sub: "Beta Browser", icon: "", entry: {} },
+                { id: "firewall", name: "Firewall Settings", sub: "Network Security", icon: "", entry: {} },
+                { id: "terminal", name: "Terminal", sub: "Shell Console", icon: "utilities-terminal", entry: {} },
+                { id: "spotify", name: "Spotify", sub: "Music Player", icon: "", entry: {} },
+                { id: "code", name: "Code", sub: "Editor", icon: "", entry: {} }
+            ]
+            readonly property var clips: [
+                { id: "41", text: "systemctl --user restart chameleon.service", isImage: false },
+                { id: "40", text: "IMAGE · 1920x1080 png", isImage: true },
+                { id: "39", text: "https://github.com/bushninjadots/chameleon-shell", isImage: false }
+            ]
+            readonly property var results: {
+                if (clipMode) {
+                    const q = query.trim().toLowerCase()
+                    return q ? clips.filter(c => c.text.toLowerCase().indexOf(q) >= 0) : clips
+                }
+                if (activeMode === "files") return [
+                    { smart: true, command: true, file: true, fileKind: "open", kind: "OPEN", name: "Open ~/Documents", sub: "File manager", path: "/home/bender/Documents" },
+                    { smart: true, command: true, file: true, fileKind: "dir", kind: "DIR", name: "inkform/", sub: "Folder", path: "/home/bender/Documents/inkform" },
+                    { smart: true, command: true, file: true, fileKind: "file", kind: "FILE", name: "notes.md", sub: "4.2 KB", path: "/home/bender/Documents/notes.md" }
+                ]
+                if (activeMode === "trans") return [
+                    { smart: true, command: true, kind: "TRANS", name: "Hola mundo", sub: "EN → ES · Enter copy", value: "Hola mundo" }
+                ]
+                const cr = Cmd.rows(query, [])
+                if (cr.length && !cr[0].autoCalc) return cr
+                const q = query.trim().toLowerCase()
+                if (!q) return apps.slice(0, 5)
+                const base = apps.filter(a => a.name.toLowerCase().indexOf(q) >= 0).slice(0, 5)
+                return cr.concat(base).concat([{ smart: true, web: true, kind: "[W]", url: "https://example.com", name: "Search \\"" + query + "\\" → Little Zen", sub: "", icon: "" }])
+            }
+            onQueryChanged: currentIndex = 0
+            function switchMode(m) { clipMode = (m === "clip"); query = ""; currentIndex = 0 }
+            function setToolMode(m) {
+                if (m === "clip") { switchMode("clip"); return }
+                if (m === "apps") { switchMode("apps"); return }
+                clipMode = false
+                query = ({ files: "~/", calc: "= ", units: "# ", trans: "tr es ", emoji: ": " })[m] || ""
+                currentIndex = 0
+            }
+            function openActiveFolder() { return false }
+            function moveSelection(d) { if (results.length > 0) currentIndex = (currentIndex + d + results.length) % results.length }
+            function launchIndex(i) {}
+            function openWebQuery() {}
+            function smart(n) {}
+            function deleteClipAt(i) {}
+        }
+
+        InkformStage {
+            id: view
+            anchors.fill: parent
+            launcher: mockLauncher
+            onDismissRequested: {}
+        }
+
+        function snap(path, next) {
+            if (!path) { next(); return }
+            view.grabToImage(r => { r.saveToFile(path); next() })
+        }
+
+        Timer {
+            id: tIdle; interval: 420; running: true
+            onTriggered: {
+                if (view.res.length !== 5) { root.fail("expected 5 initial apps"); return }
+                stageWin.snap("${sIdle}", () => {
+                    mockLauncher.query = "~/Documents/"
+                    tFiles.start()
+                })
+            }
+        }
+        Timer {
+            id: tFiles; interval: 360
+            onTriggered: {
+                if (view.res[0].kind !== "OPEN" || view.res[1].kind !== "DIR") { root.fail("expected file browser rows"); return }
+                stageWin.snap("${sFiles}", () => {
+                    mockLauncher.query = "tr es hello world"
+                    tTrans.start()
+                })
+            }
+        }
+        Timer {
+            id: tTrans; interval: 360
+            onTriggered: {
+                if (view.res[0].kind !== "TRANS" || view.res[0].name !== "Hola mundo") { root.fail("expected live translation row"); return }
+                stageWin.snap("${sTrans}", () => {
+                    mockLauncher.query = "= sqrt(144)+2^3"
+                    tCalc.start()
+                })
+            }
+        }
+        Timer {
+            id: tCalc; interval: 360
+            onTriggered: {
+                if (view.res[0].kind !== "CALC" || view.res[0].name !== "20") { root.fail("expected CALC 20"); return }
+                stageWin.snap("${sCalc}", () => {
+                    console.log("CHECK_OK inkform-launcher")
+                    Qt.quit()
+                })
+            }
+        }
+    }
+}
+`)
+
+    const env = Object.assign({}, process.env, {
+        QT_QPA_PLATFORM: "offscreen",
+        XDG_RUNTIME_DIR: rt,
+        XDG_STATE_HOME: st,
+        HOME: dir
+    })
+    delete env.WAYLAND_DISPLAY
+    delete env.DBUS_SESSION_BUS_ADDRESS
+    delete env.HYPRLAND_INSTANCE_SIGNATURE
+
+    const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
+    const out = (res.stdout || "") + "\n" + (res.stderr || "")
+    const bad = out.split("\n").filter(l =>
+        !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks|brightnessctl)/.test(l)
+        && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|WARN scene:/i.test(l)
+    )
+    ok("offscreen inkform stage exits 0 with CHECK_OK and zero warnings",
+        res.status === 0 && out.includes("CHECK_OK inkform-launcher") && !out.includes("CHECK_FAIL") && bad.length === 0,
+        { status: res.status, bad, tail: out.split("\n").slice(-20) })
+} finally {
+    rmSync(dir, { recursive: true, force: true })
+}
+
+console.log(`inkform-launcher-check: ${pass}/${pass} checks passed`)

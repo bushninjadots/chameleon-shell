@@ -51,15 +51,10 @@ Scope {
         active: ShellState.layout.barStyle === "relay"
         Variants { model: Quickshell.screens; RelayBar {} }
     }
-    // the Faultline bar and its event rail (modules/daybreak); NotifHistory steps aside for it
-    readonly property bool dayInbox: ShellState.layout.barStyle === "faultline" || ShellState.layout.skin === "faultline"
+    // the Faultline bar (modules/daybreak). Its old notification rail was removed 2026-12-08: the bell opens NotifHistory
     LazyLoader {
         active: ShellState.layout.barStyle === "faultline"
         Variants { model: Quickshell.screens; DaybreakBar {} }
-    }
-    LazyLoader {
-        active: root.dayInbox
-        Variants { model: Quickshell.screens; DaybreakInbox {} }
     }
     LazyLoader {
         active: (ShellState.layout.reactor || {}).enabled === true
@@ -68,4 +63,5 @@ Scope {
     FaultlineBorders {}         // the Faultline look is borderless shell-wide; borders come back when it is off
     WorkspaceOverview {}        // Super+W / `workspaces` (the index switcher was removed with the pen trim)
     ControlHub {}               // full-screen Control Hub, shown only while Ui.controlHubOpen (modules/hub)
+    MusicSurface {}             // Inkform Music, shown only while Ui.musicOpen (`music` IPC)
 }

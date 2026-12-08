@@ -6,8 +6,7 @@ import Quickshell.Hyprland
 
 // LensService — the still and the actions behind the Lens overlay (modules/lens). The shell owns the region
 // selection instead of slurp: freeze the focused output, draw it in a fullscreen layer, select on it, then
-// copy / edit / read locally / search with Google Lens. `search` uploads the crop to uguu.se because Lens needs
-// a public URL; every other action stays on this machine.
+// copy / edit / read locally / search with Google Lens. Search sends only the crop directly to Google.
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -58,29 +57,36 @@ Singleton {
         }
     }
 
+    function removeShot(path) {
+        if (path) Quickshell.execDetached([toolDir + "/lens-capture.sh", "--remove", path])
+    }
+
     function close() {
         open = false
+        removeShot(shotFile)
+        shotFile = ""
         if (holdingWindows) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); holdingWindows = false }
     }
 
     // x/y/w/h are overlay (logical) pixels; the crop file uses physical pixels
     function commit(x, y, w, h, action) {
         if (!shotFile) return
+        const proc = action === "text" ? textProc : actionProc
+        if (proc.running || proc.frozenSource) { root.failed("LENS ACTION ALREADY RUNNING"); return }
         const px = Math.round(x * scale), py = Math.round(y * scale)
         const pw = Math.max(1, Math.round(w * scale)), ph = Math.max(1, Math.round(h * scale))
+        proc.frozenSource = shotFile
+        shotFile = ""
         close()
-        if (action === "text") {
-            textProc.command = [toolDir + "/lens.sh", "crop", shotFile, String(px), String(py), String(pw), String(ph)]
-            textProc.running = true
-            return
-        }
-        actionProc.command = [toolDir + "/lens.sh", action, shotFile, String(px), String(py), String(pw), String(ph)]
-        actionProc.running = true
+        proc.command = [toolDir + "/lens.sh", action === "text" ? "crop" : action, proc.frozenSource,
+                        String(px), String(py), String(pw), String(ph)]
+        proc.running = true
     }
 
     Process {
         id: textProc
         stdinEnabled: false
+        property string frozenSource: ""
         property bool got: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -91,7 +97,8 @@ Singleton {
             }
         }
         onExited: code => {
-            if (!textProc.got) root.failed("LENS CROP FAILED")
+            root.removeShot(frozenSource); frozenSource = ""
+            if (code !== 0 && !textProc.got) root.failed("LENS CROP FAILED")
             textProc.got = false
         }
     }
@@ -99,9 +106,11 @@ Singleton {
     Process {
         id: actionProc
         stdinEnabled: false
+        property string frozenSource: ""
         property string err: ""
         stderr: StdioCollector { onStreamFinished: actionProc.err = text.trim() }
         onExited: code => {
+            root.removeShot(frozenSource); frozenSource = ""
             if (code === 4) root.failed("GOOGLE LENS UPLOAD FAILED")
             else if (code === 2) root.failed("LENS CROP FAILED")
             actionProc.err = ""

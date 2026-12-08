@@ -304,7 +304,7 @@ ShellRoot {
     ok("stage reveal runs on a spring, not a Bezier NumberAnimation", /SpringTravel \{ id: revealAnim; target: root; property: "revealRaw"/.test(stSrc) && !/NumberAnimation \{ id: revealAnim/.test(stSrc) && stSrc.includes("revealAnim.go(open ? 1 : 0)"))
     const pgSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutPage.qml"), "utf8")
     const bwSrc = readFileSync(join(worktreeRoot, "modules/bar/BarWheel.qml"), "utf8")
-    ok("popout pages stay warm once prepared, and a trigger hover prepares them", /active: page\.prepared \|\|/.test(pgSrc) && /pageMap\[raw\.name\]\.prepared = true/.test(stSrc))
+    ok("popout pages stay warm once prepared, and a trigger hover prepares them", /active: page\.prepared \|\|/.test(pgSrc) && /pages\.pageFor\(raw\.name\)/.test(stSrc) && /warm\.prepared = true/.test(stSrc))
     ok("bar wheel leaves module spots and the space past the bar strip alone", /anySlotAt\(p\.x, p\.y\)/.test(bwSrc) && /inStrip/.test(bwSrc) && /wheelLevels"\) !== false/.test(bwSrc))
     ok("slide pushes the panel out from behind the bar, mirrored on bottom bars", /Translate \{ y: root\.slideReveal \? \(root\.isBottom \? 1 : -1\) \* \(1 - root\.reveal\)/.test(stSrc) && !stSrc.includes("unrolled"))
     ok("panel is a FocusScope with Tab / Shift+Tab trapped while pinned and first-control focus on keyboard open",

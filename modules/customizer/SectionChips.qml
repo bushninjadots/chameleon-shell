@@ -16,7 +16,7 @@ Item {
         for (const o of strip.options) if (o.v === s) return s
         return strip.options.length ? strip.options[0].v : ""
     }
-    function pick(v) { strip.ctx.showSection(strip.tabId, v) }
+    function pick(v) { strip.ctx.showSection(strip.tabId, v); if (strip.ctx.scrollTop) strip.ctx.scrollTop() }
 
     Layout.fillWidth: true
     implicitHeight: 26

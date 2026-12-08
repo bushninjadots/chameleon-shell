@@ -40,6 +40,18 @@ Item {
         height: Math.max(0, utility.y - y - 8)
     }
 
+    Text {
+        x: list.x; y: list.y + 6; width: list.width
+        visible: blade.deckWin.rows.length === 0
+        wrapMode: Text.WordWrap
+        text: blade.deckWin.query.length > 0
+              ? qsTr("No matching keys, tools or commands · ESC clears the filter")
+              : DeckService.scanning ? qsTr("Scanning the deck…") : qsTr("Nothing here yet")
+        color: Theme.textSecondary
+        font.family: Theme.font
+        font.pixelSize: Theme.sizeSm
+    }
+
     Column {
         id: utility
         x: 14; y: parent.height - height - 8
@@ -54,7 +66,7 @@ Item {
                 required property int index
                 readonly property bool open: index === 0 ? blade.updatesOpen : blade.captureOpen
                 width: utility.width
-                height: 20
+                height: 24
                 Rectangle { width: parent.width; height: 1; color: Theme.hairline }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter

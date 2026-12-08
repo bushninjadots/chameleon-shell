@@ -11,7 +11,6 @@ import "./bar/NotchFit.js" as NotchFit
 import "./bar/SideFit.js" as SideFit
 import "./bar/BarKeys.js" as BarKeys
 import "./bar/ModuleCatalog.js" as Catalog
-import "./bento/BentoLogic.js" as BentoLogic
 import qs.modules.bar   // registers the folder so modules loaded by URL find BarLabel / Module
 import qs.modules.island
 
@@ -103,16 +102,7 @@ PanelWindow {
     readonly property bool revealClickPin: revealCfg.clickPin !== false
     readonly property var revealEvents: Array.isArray(revealCfg.peekOnEvents) ? revealCfg.peekOnEvents : []
 
-    function isSectionPinned(sec) {
-        if (revealMode === "all") return true
-        if (revealMode === "center") return sec === "center"
-        if (revealMode === "left") return sec === "left"
-        if (revealMode === "right") return sec === "right"
-        if (revealMode === "center-left") return sec === "center" || sec === "left"
-        if (revealMode === "center-right") return sec === "center" || sec === "right"
-        if (revealMode === "edges") return sec === "left" || sec === "right"
-        return true
-    }
+    function isSectionPinned(sec) { return BarGeometry.sectionPinned(revealMode, sec) }
 
     property bool _motionReady: false
     Timer { interval: 1500; running: true; onTriggered: win._motionReady = true }
@@ -211,6 +201,10 @@ PanelWindow {
         function onValuesChanged() { win.triggerBarEvent("music") }
     }
 
+    // effective bays without ticker growth keep docked notch modules anchored above/clear of NotchTicker
+    readonly property var motionNotchList: baseNotches.length === 0 ? []
+        : (dragTargetsHere ? baseNotches : baseNotches.map((n, i) =>
+            NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i), null)))
     // effective (animated) bays come from NotchFit.effectiveBay so each notch can auto-hide or expand independently.
     readonly property var notchList: baseNotches.length === 0 ? []
         : (dragTargetsHere ? baseNotches : baseNotches.map((n, i) =>
@@ -240,8 +234,6 @@ PanelWindow {
         const ov = modOv(section, key)
         return BarGeometry.ownsIsland(ov)
     }
-    // Wait one short beat after releasing the bar keyboard grab so Hyprland doesn't clear Bento's new focus grab
-    Timer { id: popupSwap; interval: 80; onTriggered: win._loadBento() }
 
     // Bento Control Center: one open view per bar ("" = closed | home | wifi | bt | audio)
     property string bentoView: ""
@@ -250,7 +242,8 @@ PanelWindow {
     property var bentoOpener: null                          // the module Bento grows out of (keyboard / IPC opens too)
     property var bentoHost: null                            // its island (Module.hostInfo) at open time
     // QA hook: read by the external Bento QA harness (scratchpad QA copies), not by the shell. Keep.
-    readonly property var bentoPanel: bentoLoader.item
+    readonly property var bentoPanel: bentoHostLoader.panel
+    BarBentoHost { id: bentoHostLoader; bar: win }          // loader + open/toggle hand-off (modules/bar)
     readonly property alias popouts: barPopouts
     readonly property Item chassis: single ? singleBox : null   // the bar's surface: the popout seam paints on it, under the modules
     function syncBentoHost() {
@@ -263,35 +256,8 @@ PanelWindow {
         bentoHost = bentoOpener.hostInfo()
         if (bentoHost) bentoAnchorX = bentoHost.mid
     }
-    function openBento(view) {
-        if (bentoPanel && bentoPanel.closing) bentoPanel.cancelClose()
-        if (!bentoView) syncBentoHost()
-        bentoView = BentoLogic.normalizeView(view) || "home"
-    }
-    function toggleBento(view) {
-        if (bentoPanel && bentoPanel.closing) {      // pressed again mid-close: reopen (on the asked view, if any)
-            bentoPanel.cancelClose()
-            const want = BentoLogic.normalizeView(view)
-            if (want) bentoView = want
-            return
-        }
-        const next = BentoLogic.toggleView(bentoView, view)
-        if (next === "" && bentoPanel && !Theme.reducedMotion) bentoPanel.requestClose()
-        else bentoView = next
-    }
-    Timer { id: bentoPark; interval: 20000; onTriggered: if (!win.bentoView) bentoLoader.source = "" }   // closed Bento stays built 20 s (BentoPark)
-    Loader { id: bentoLoader; onStatusChanged: if (status === Loader.Error) { console.warn("chameleon: bento panel failed to load"); win.bentoView = "" } }
-    onBentoViewChanged: {
-        const hadKeys = keyMode, parked = bentoPark.running
-        if (bentoView) bentoPark.stop()
-        if (bentoView && parked && hadKeys) bentoLoader.source = ""   // a keyboard open needs a fresh focus grab: rebuild
-        if (bentoView && (!bentoLoader.item || parked)) bentoKeyboardOpened = hadKeys
-        if (bentoView) { Ui.islandPopup = ""; Ui.barKeys = ""; barPopouts.close() }   // one popup per bar; the popup takes the keys
-        // load a turn later: tearing down bar keyboard grab in this same tick can clear Bento's new grab on Hyprland
-        if (bentoView && !bentoLoader.item) { if (hadKeys) popupSwap.restart(); else Qt.callLater(win._loadBento) }
-        else if (!bentoView) { popupSwap.stop(); if (bentoLoader.item) bentoPark.restart(); else bentoLoader.source = "" }
-    }
-    function _loadBento() { if (bentoView && !bentoLoader.item) bentoLoader.setSource("BentoControlCenter.qml", { bar: win, keyboardOpened: bentoKeyboardOpened }) }
+    function openBento(view) { bentoHostLoader.open(view) }
+    function toggleBento(view) { bentoHostLoader.toggle(view) }
 
     signal settingsRequested()
     onSettingsRequested: Ui.settingsOpen = !Ui.settingsOpen
@@ -440,6 +406,22 @@ PanelWindow {
                 if (px >= p.x - 2 && px <= p.x + ch.width + 2 && py >= p.y - 2 && py <= p.y + ch.height + 2) return true
             }
         }
+        if (win.single && singleBox.visible && typeof notchTabRepeater !== "undefined") {
+            for (let i = 0; i < notchTabRepeater.count; i++) {
+                const tab = notchTabRepeater.itemAt(i)
+                if (!tab || !tab.visible || !tab.enabled || !tab.shownKeys || tab.shownKeys.length === 0) continue
+                const tp = tab.mapToItem(null, 0, 0)
+                if (px >= tp.x - 2 && px <= tp.x + tab.width + 2 && py >= tp.y - 2 && py <= tp.y + tab.height + 2) return true
+                const list = []
+                collectSlots(tab, list)
+                for (let j = 0; j < list.length; j++) {
+                    const ch = list[j]
+                    if (!ch.visible || ch.width <= 0.5) continue
+                    const p = ch.mapToItem(null, 0, 0)
+                    if (px >= p.x - 2 && px <= p.x + ch.width + 2 && py >= p.y - 2 && py <= p.y + ch.height + 2) return true
+                }
+            }
+        }
         return false
     }
     property string dragKey: ""
@@ -539,7 +521,7 @@ PanelWindow {
             acceptedButtons: Qt.MiddleButton
             onTapped: win.revealPinned = !win.revealPinned
         }
-        NotchMotionHost { id: notchMotionHost; bar: win; hostBox: singleBox }
+        NotchMotionHost { id: notchMotionHost; parent: singleBox; bar: win; hostBox: singleBox }
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         // one shared well behind the centre modules (bars.<id>.groupCenter, default on) instead of a box per module
@@ -588,14 +570,15 @@ PanelWindow {
 
         // modules placed inside notch tabs (inverted upward automatically on bottom edge; gated on live depth)
         Repeater {
+            id: notchTabRepeater
             model: win.notchList.length
             Item {
                 id: tabWrap
                 required property int index
-                readonly property var bayData: (index >= 0 && index < win.notchList.length) ? win.notchList[index] : ({})
+                readonly property var bayData: (index >= 0 && index < win.motionNotchList.length) ? win.motionNotchList[index] : ({})
                 readonly property var keys: {
                     const out = []
-                    const mods = tabWrap.bayData && tabWrap.bayData.modules
+                    const mods = (index >= 0 && index < win.baseNotches.length && win.baseNotches[index]) ? win.baseNotches[index].modules : null
                     const base = mods ? Array.from(mods) : []
                     for (const k of base) if (out.indexOf(k) < 0) out.push(k)
                     if (index === 0) {
@@ -604,9 +587,12 @@ PanelWindow {
                     return out
                 }
                 readonly property real liveD: Number(tabWrap.bayData && tabWrap.bayData.depth) || 0
+                readonly property real bottomTickShift: win.isBottom && index === 0 && index < win.notchList.length
+                    ? Math.max(0, (Number(win.notchList[0].depth) || 0) - tabWrap.liveD) : 0
+                readonly property real bandH: Math.max(0, tabWrap.liveD - (tabWrap.liveD >= 24 ? 3 : 2))
                 // one clamp for top and bottom: content stays inside the sloped shoulder and below the bay depth
                 readonly property var fitData: NotchFit.content(tabWrap.bayData || ({}), singleBox.width, win.barH,
-                                                                 tabRow.implicitWidth, Math.max(22, tabRow.implicitHeight), win.isBottom)
+                                                                 tabRow.implicitWidth, Math.max(22, Math.min(24, tabWrap.bandH)), win.isBottom)
                 // Whole modules only. Measurements and the fitted list are imperative so a delegate's width can
                 // never re-enter the model that created it (the DelegateModel index loop).
                 property var widths: ({})
@@ -655,16 +641,16 @@ PanelWindow {
                 enabled: !coveredByOverlay
                 clip: true
                 x: fitData.x
-                y: fitData.y
+                y: win.isBottom ? (1 + tabWrap.bottomTickShift) : (win.barH + (tabWrap.liveD >= 24 ? 2 : 1))
                 width: fitData.width
-                height: fitData.height
+                height: tabWrap.bandH
                 opacity: Math.min(1, Math.max(0, (liveD - 12) / 10)) * Math.max(0, 1 - coverReveal * 2.5)
                 Keys.onShortcutOverride: event => {
                     if (event.key === Qt.Key_Escape && notchMotionHost.handlesEscape(tabWrap.index)) event.accepted = true
                 }
                 Keys.onEscapePressed: event => event.accepted = notchMotionHost.closeFromKeyboard(tabWrap.index)
                 Rectangle {
-                    visible: tabWrap.liveD >= 24 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
+                    visible: tabWrap.liveD >= 28 && tabWrap.fitData.innerWidth > 16 && !tabWrap.coveredByOverlay
                     x: Math.round((parent.width - width) / 2)
                     y: win.isBottom ? parent.height - 1 : 0
                     width: Math.max(12, Math.min(tabWrap.fitData.innerWidth - 8, tabRow.implicitWidth + 12))
@@ -681,6 +667,7 @@ PanelWindow {
                         ModuleSlot {
                             required property string modelData
                             key: modelData; section: "notch" + tabWrap.index
+                            notchMaxH: tabWrap.fitData.height
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                             onImplicitWidthChanged: if (implicitWidth > 0) tabWrap.noteWidth(modelData, implicitWidth)
                         }

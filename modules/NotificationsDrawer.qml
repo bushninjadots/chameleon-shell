@@ -17,7 +17,15 @@ Scope {
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     readonly property bool cockpit: (ShellState.bar("top").shape || "") === "notch"
-    readonly property real topClearance: ShellState.topBarReservedHeight + 8
+    // just under the bar's strip on the right: the reserved height also counts a centre notch's dip, which the
+    // right-hand drawer and toasts never sit under
+    readonly property real topClearance: {
+        const L = ShellState.layout, b = ShellState.bar("top") || {}
+        const pen = L.barStyle === "faultline" || L.barStyle === "relay"
+        const nd = !pen && b.shape === "notch" && b.attach !== "center-flush" && Array.isArray(b.notches)
+            ? b.notches.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0) : 0
+        return Math.max(0, ShellState.topBarReservedHeight - nd) + 6
+    }
 
     // Group active notifications by appName (preserving newest-app-first order)
     readonly property var appGroups: {

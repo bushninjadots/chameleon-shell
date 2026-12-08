@@ -53,6 +53,8 @@ Item {
     Rectangle {
         readonly property real lx: orbit.c + Math.cos(orbit.sa) * (orbit.sr + 22)
         readonly property real ly: orbit.c + Math.sin(orbit.sa) * (orbit.sr + 22)
+        opacity: 1 - Math.min(1, orbit.host.e * 3)       // it would orbit into the bar's content
+        visible: opacity > 0.01
         width: satText.implicitWidth + 6
         height: satText.implicitHeight + 1
         x: Math.cos(orbit.sa) < 0 ? lx - width : lx

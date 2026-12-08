@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "net/NetParse.js" as NP
 import "net/NetActions.js" as NA
+import "net"
 
 // NetworkService — live network, Wi-Fi scan/connect, Bluetooth, VPNs, /proc/net/dev rates.
 // Demand-gated (CH-A08): link/SSID follow `nmcli monitor`; rates run while rateUsers > 0 and the
@@ -39,7 +40,7 @@ Singleton {
     property string vpnBusyName: ""
     property string lastError: ""
     readonly property bool wifiRadioBusy: wifiToggleProc.running
-    readonly property bool btRadioBusy: btToggleProc.running
+    readonly property bool btRadioBusy: bt.radioBusy
     property string wifiRadioError: ""
     property string btRadioError: ""
     property string vpnActionError: ""
@@ -48,7 +49,6 @@ Singleton {
     property string _activeWifiUuid: ""; property string _activeWifiDevice: ""
     property int rateUsers: 0                  // consumers showing rxRate / txRate
     property int scanUsers: 0                  // consumers needing fresh Bluetooth / periodic link state
-    onRateUsersChanged: if (rateUsers <= 0) { rxRate = 0; txRate = 0; _lastNet = null }   // no stale rates on reopen
     Component.onCompleted: { _pollNetwork(); _pollBt() }   // one status read at startup; events + demand after that
 
     function setWifi(on) {
@@ -56,11 +56,7 @@ Singleton {
         root.lastError = ""; root.wifiRadioError = ""
         wifiToggleProc.command = NA.wifiRadio(on); wifiToggleProc.running = true
     }
-    function setBt(on) {
-        if (root.btRadioBusy) return
-        root.lastError = ""; root.btRadioError = ""
-        btToggleProc.command = NA.btRadio(on); btToggleProc.running = true
-    }
+    function setBt(on) { bt.setBt(on) }
     function refreshStatus() { root.lastError = ""; _pollNetwork(); _pollBt() }   // panel open: one status read, drop a stale error
     function refresh() {
         _pollNetwork()
@@ -167,57 +163,11 @@ Singleton {
     }
     function btConnect(mac) { btAction(mac, true) }
     function btDisconnect(mac) { btAction(mac, false) }
-    function scanBt() {
-        if (!root.btOn || btScanProc.running) return
-        root.btDeviceError = ""; root.btScanning = true
-        btScanProc.running = true
-    }
-    function btPair(mac) {
-        if (!mac || btPairProc.running) return
-        root.lastError = ""; root.btDeviceError = ""; root.btBusyMac = mac
-        btPairProc.command = NA.btPair(root.toolDir, mac)
-        btPairProc.running = true
-    }
-    function btForget(mac) {
-        if (!mac || btForgetProc.running) return
-        root.lastError = ""; root.btDeviceError = ""; root.btBusyMac = mac
-        btForgetProc.command = NA.btForget(root.toolDir, mac)
-        btForgetProc.running = true
-    }
-    function btAction(mac, connect) {
-        if (!mac || btDevProc.running) return
-        root.lastError = ""; root.btDeviceError = ""; root.btBusyMac = mac
-        btDevProc.command = NA.bt(mac, connect)
-        btDevProc.running = true
-    }
-    function vpnToggle(name, currentlyActive, uuid) {
-        if ((!name && !uuid) || vpnProc.running) return
-        root.lastError = ""; root.vpnActionError = ""; root.vpnBusyName = name
-        vpnProc.command = NA.vpn(name, currentlyActive, uuid)
-        vpnProc.running = true
-    }
-
-    // ── /proc/net/dev throughput (every 1s) ─────────────────────────────────────────────────────────
-    property var _lastNet: null
-
-    Timer {
-        interval: 1000
-        running: root.rateUsers > 0
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: netDevFile.reload()
-    }
-
-    FileView {
-        id: netDevFile
-        path: "/proc/net/dev"
-        blockLoading: true
-        printErrors: false
-        onLoaded: {
-            const r = NP.rates(root._lastNet, text(), Date.now())
-            root.rxRate = r.rx; root.txRate = r.tx; root._lastNet = r.last
-        }
-    }
+    function scanBt() { bt.scanBt() }
+    function btPair(mac) { bt.btPair(mac) }
+    function btForget(mac) { bt.btForget(mac) }
+    function btAction(mac, connect) { bt.btAction(mac, connect) }
+    function vpnToggle(name, currentlyActive, uuid) { vpn.toggle(name, currentlyActive, uuid) }
 
     // ── nmcli status + SSID polling ─────────────────────────────────────────────────────────────────
     function _pollNetwork() {
@@ -377,121 +327,10 @@ Singleton {
             netRefreshTimer.restart()
         }
     }
-    Process {
-        id: vpnProc
-        property string _errOut: ""
-        stderr: StdioCollector { onStreamFinished: vpnProc._errOut = text.trim() }
-        onExited: (code) => {
-            const target = root.vpnBusyName
-            root.vpnBusyName = ""
-            if (code !== 0) root.lastError = vpnProc._errOut || ("VPN error: " + target)
-            root.vpnActionError = code === 0 ? "" : qsTr("VPN change failed for %1. Try again.").arg(target)
-            vpnProc._errOut = ""
-            if (!savedConnsProc.running) savedConnsProc.running = true
-            root._pollNetwork()
-        }
-    }
-
-    // ── Bluetooth polling + paired devices + connect/disconnect (bluetoothctl) ──────────────────────
-    function _pollBt() {
-        if (!btStatusProc.running) btStatusProc.running = true
-    }
-
-    Timer {
-        interval: 15000
-        running: root.scanUsers > 0
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root._pollBt()
-    }
-    Timer {
-        id: btRefreshTimer
-        interval: 700
-        repeat: false
-        onTriggered: root._pollBt()
-    }
-    Process {
-        id: btStatusProc
-        command: [root.toolDir + "/net-probe.sh", "bt"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const r = NP.bluetooth(text)
-                root.btAvailable = /^\s*Powered:\s*(yes|no)/m.test(text)
-                root.btOn = r.btOn
-                root.btConnected = r.btConnected
-                root.btDevices = r.devices
-                root.btNearby = r.nearby || []
-            }
-        }
-    }
-    Process {
-        id: btToggleProc
-        property string _errOut: ""
-        stderr: StdioCollector { onStreamFinished: btToggleProc._errOut = text.trim() }
-        onExited: (code) => {
-            // bluetoothctl exits 0 even when it prints "Failed to set power"; treat that as an error too.
-            if (code !== 0 || /fail|error/i.test(btToggleProc._errOut)) {
-                root.btRadioError = qsTr("Bluetooth change failed. Try again.")
-                root.lastError = btToggleProc._errOut || root.btRadioError
-            }
-            btToggleProc._errOut = ""
-            root._pollBt()
-            btRefreshTimer.restart()
-        }
-    }
-    Process {
-        id: btScanProc
-        command: NA.btScan(root.toolDir, 8)
-        property string _errOut: ""
-        stderr: StdioCollector { onStreamFinished: btScanProc._errOut = text.trim() }
-        onExited: (code) => {
-            root.btScanning = false
-            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth scan failed. Try again.")
-            btScanProc._errOut = ""
-            root._pollBt()
-            btRefreshTimer.restart()
-        }
-    }
-    Process {
-        id: btPairProc
-        property string _errOut: ""
-        stderr: StdioCollector { onStreamFinished: btPairProc._errOut = text.trim() }
-        onExited: (code) => {
-            const mac = root.btBusyMac
-            root.btBusyMac = ""
-            if (code !== 0) root.lastError = btPairProc._errOut || ("Bluetooth pairing failed (" + mac + ")")
-            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth pairing failed. Try again.")
-            btPairProc._errOut = ""
-            root._pollBt()
-            btRefreshTimer.restart()
-        }
-    }
-    Process {
-        id: btForgetProc
-        property string _errOut: ""
-        stderr: StdioCollector { onStreamFinished: btForgetProc._errOut = text.trim() }
-        onExited: (code) => {
-            const mac = root.btBusyMac
-            root.btBusyMac = ""
-            if (code !== 0) root.lastError = btForgetProc._errOut || ("Bluetooth remove failed (" + mac + ")")
-            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth remove failed. Try again.")
-            btForgetProc._errOut = ""
-            root._pollBt()
-            btRefreshTimer.restart()
-        }
-    }
-    Process {
-        id: btDevProc
-        property string _errOut: ""
-        stderr: StdioCollector { onStreamFinished: btDevProc._errOut = text.trim() }
-        onExited: (code) => {
-            const mac = root.btBusyMac
-            root.btBusyMac = ""
-            if (code !== 0) root.lastError = btDevProc._errOut || ("Bluetooth operation failed (" + mac + ")")
-            root.btDeviceError = code === 0 ? "" : qsTr("Bluetooth connection change failed. Try again.")
-            btDevProc._errOut = ""
-            root._pollBt()
-            btRefreshTimer.restart()
-        }
-    }
+    function _refreshSaved() { if (!savedConnsProc.running) savedConnsProc.running = true }
+    NetVpn { id: vpn; svc: root }
+    NetRates { svc: root }
+    // ── Bluetooth: processes live in net/NetBluetooth.qml; state stays here ──────────────────────────
+    function _pollBt() { bt.poll() }
+    NetBluetooth { id: bt; svc: root }
 }

@@ -25,10 +25,12 @@ const cornerSrc = readFileSync(join(root, "components/CornerGeometry.js"), "utf8
 const cornerGeo = vm.runInNewContext(cornerSrc + "\n;({ cornerMorphSpec, cornerPath })", { G: geom, Math, Object, Number, Array })
 
 const catalogSrc = readFileSync(join(root, "modules/bar/ModuleCatalog.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor })", { Math, Object, Number, Array, String })
+const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, placeInBay, moveModuleAnywhere, sectionsFor, newNotch })", { Math, Object, Number, Array, String })
 
-const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String })
+const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8")
+    .replace(/^\.pragma library\s*$/m, "")
+    .replace(/^\.import ".*ModuleCatalog\.js" as Catalog\s*$/m, "")
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog })
 
 const notchFitSrc = readFileSync(join(root, "modules/bar/NotchFit.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const NotchFit = vm.runInNewContext(notchFitSrc + "\n;({ effectiveBay })", { Math, Object, Number, Array })
@@ -241,9 +243,9 @@ ShellRoot {
             }
             const sharpChip = r.findObj(ed.toolbar, o => o.text === "SHARP")
             const roundChip = r.findObj(ed.toolbar, o => o.text === "ROUND")
-            const modeChip = r.findObj(ed.toolbar, o => o.text === "AUTO-HIDE")
-            const expandChip = r.findObj(ed.toolbar, o => o.text === "EXPAND")
-            const hideHovChip = r.findObj(ed.toolbar, o => o.text === "HIDE-HOV")
+            const modeChip = r.findObj(ed.toolbar, o => o.text === "FOLD-IN")
+            const expandChip = r.findObj(ed.toolbar, o => o.text === "EXTEND")
+            const hideHovChip = r.findObj(ed.toolbar, o => o.text === "FOLD-AWAY")
             const musicChip = r.findObj(ed.toolbar, o => o.text === "MUSIC")
             const agentsChip = r.findObj(ed.toolbar, o => o.text === "AGENTS")
             const legacyChip = r.findObj(ed.toolbar, o => o.text === "R0" || o.text === "R8" || o.text === "R14")
@@ -297,10 +299,10 @@ ShellRoot {
             Ui.selectedNotch = null
             Ui.selected = { key: "expander", section: "right", moduleKey: "top.right.expander", barId: "top", x: 1600, w: 40, y: 40, h: 20, screen: Quickshell.screens[0] }
             Ui.previewExpanderKey = "top.right.expander"
-            const detachedChip = r.findObj(ed.inspector, o => o.text === "DETACHED")
+            const detachedChip = r.findObj(ed.inspector, o => o.text === "POCKET")
             const showOnLabel = r.findObj(ed.inspector, o => o.text === "SHOW ON")
             if (!detachedChip || !showOnLabel) {
-                r.fail("ExpanderInspectorTab missing DETACHED or SHOW ON controls"); return
+                r.fail("ExpanderInspectorTab missing POCKET or SHOW ON controls"); return
             }
 
             // fold-away notch stays visible at progress=0 in Ui.editMode (never folds to depth 0 while editing)

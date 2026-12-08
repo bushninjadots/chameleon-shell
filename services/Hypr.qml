@@ -68,11 +68,12 @@ Singleton {
             return ["hyprctl", "keyword", keys[0], String(cssValue(opts[keys[0]]))]
         }
     }
+    readonly property string _blurLua: "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"
     function ensureLayerRules() {
         if (lua) {
-            rules.command = ["hyprctl", "eval", "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"]
+            rules.command = ["hyprctl", "eval", root._blurLua]
         } else {
-            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
+            rules.command = ["hyprctl", "--batch", "keyword layerrule blur, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox))$ ; keyword layerrule ignorealpha 0.05, ^(chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox))$ ; keyword layerrule blurpopups, ^(chameleon-bar)$"]
         }
         rules.running = true
     }
@@ -352,6 +353,7 @@ Singleton {
                 lines.push("pcall(hl.workspace_rule, { workspace = " + JSON.stringify(String(ws)) + ", layout = " + JSON.stringify(String(wl[ws])) + " })")
             }
         }
+        lines.push(root._blurLua)
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false
@@ -376,16 +378,9 @@ Singleton {
     }
     function moveWindowWithLayout(address, wsId, mode) {
         if (!/^0x[0-9a-f]+$/i.test(String(address || "")) || !(Number(wsId) > 0)) return
-        const sel = "address:" + address
-        if (root.activeWorkspace && Number(root.activeWorkspace.id) === Number(wsId)) {
-            if (mode === "split") Hyprland.dispatch("layoutmsg preselect r")
-            else if (mode === "stack") Hyprland.dispatch("layoutmsg preselect d")
-        }
-        moveWindowToWorkspace(address, wsId, false)
-        if (mode === "float") {
-            if (lua) Hyprland.dispatch("hl.dsp.window.float({ action = \"enable\", window = " + JSON.stringify(sel) + " })")
-            else Hyprland.dispatch("setfloating " + sel)
-        }
+        // overview drop: move + apply SPLIT (side by side) / STACK (top-bottom) / FLOAT (centred) in one helper
+        if (lua) Quickshell.execDetached(["python3", "-I", root.toolDir + "/overview-place.py", String(address), String(Number(wsId)), ["split", "stack", "float"].indexOf(mode) >= 0 ? mode : "split"])
+        else moveWindowToWorkspace(address, wsId, false)
     }
     function closeWindow(address) {
         if (!address) return
@@ -402,7 +397,7 @@ Singleton {
     Connections {
         target: Hyprland
         function onRawEvent(e) {
-            if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps() }
+            if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps(); root.ensureLayerRules() }
             if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
                  "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
                 && root.windowsWanted) {

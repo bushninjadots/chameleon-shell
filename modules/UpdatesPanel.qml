@@ -49,10 +49,18 @@ PanelWindow {
                 anchors.fill: parent
                 spacing: 6
 
-                BentoLabel { text: qsTr("Updates"); font.pixelSize: Theme.sizeLg }
+                PanelHeader {
+                    Layout.fillWidth: true
+                    eyebrow: "SYS.UPDATES"
+                    alert: !UpdatesService.ok && !UpdatesService.checking
+                    title: qsTr("Updates")
+                    onCloseRequested: Ui.updatesPanelOpen = false
+                }
 
                 BentoLabel {
-                    text: qsTr("Repo %1   AUR %2").arg(UpdatesService.repo).arg(UpdatesService.aur)
+                    text: UpdatesService.checked
+                          ? qsTr("Repo %1   AUR %2").arg(UpdatesService.repo).arg(UpdatesService.aur)
+                          : qsTr("Repo —   AUR —")
                     color: Theme.textSecondary
                 }
 
@@ -105,13 +113,18 @@ PanelWindow {
                 RowLayout {
                     IslandButton {
                         text: qsTr("Refresh")
-                        enabled: !UpdatesService.checking
+                        enabled: !UpdatesService.checking && !UpdatesService.upgradePending
                         onActivated: UpdatesService.refresh()
                     }
                     IslandButton {
-                        text: qsTr("Upgrade")
+                        text: UpdatesService.upgradePending ? qsTr("Upgrading…") : qsTr("Upgrade")
+                        enabled: !UpdatesService.checking && !UpdatesService.upgradePending
                         onActivated: UpdatesService.upgrade()
                     }
+                }
+                KeyHints {
+                    Layout.fillWidth: true
+                    hints: [{ k: "↑↓", t: qsTr("scroll") }, { k: "Tab", t: qsTr("focus") }, { k: "Esc", t: qsTr("close") }]
                 }
             }
         }

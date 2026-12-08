@@ -6,12 +6,14 @@ import qs.modules.reactor
 import "../../components/Spring.js" as Spring
 import "ReactorGeom.js" as G
 
-// ReactorContent — the Corner Reactor (sandbox src/components/reactor.js) as a plain Item, so CornerReactor hosts it
-// and tools/reactor-check.mjs mounts it offscreen. Collapsed: the dial (ReactorDial: art disc with the visualiser in it,
-// progress ring, counter-rotating rings, orbiting caption and satellite, play-time hub). Hover (160 ms in / 420 ms out)
-// or a click on the dial (pins it): the rings spin up and unwind, the dial grows 18 % and the panel (ReactorPanel) unrolls toward the
-// screen centre on the shared spring (SpringTravel). Frames run only while visible, motion is on and something moves:
-// playing, open, or settling. Per-skin look from layout.skin: none (Chameleon), cyber (Neon Noir), relay (Overcast).
+// ReactorContent — the Corner Reactor as a plain Item, so CornerReactor hosts it and tools/reactor-check.mjs mounts it
+// offscreen (design/corner-reactor-handoff.md). Collapsed: the dial (ReactorDial). A click pins it open (hover peeks):
+// particle tendrils leave the dial's rim (reach), a thin bar (ReactorFlow draws it, ReactorBar holds its content)
+// follows along the screen edge with a little overshoot and a droplet end, and the content rises in, left to right.
+// Closing runs it back: content first, the bar retracts and the ribbons spiral into the dial, then one ring pulse.
+// Motion is springs (Spring.step), so a toggle mid-way reverses without a jump. Frames run only while visible, motion
+// is on and something moves (playing, the pointer over it, or a spring settling); reduced motion snaps, no particles.
+// Per-skin look from layout.skin: none (Chameleon), cyber (Neon Noir), relay (Overcast).
 Item {
     id: root
     property bool active: true
@@ -23,6 +25,11 @@ Item {
     readonly property bool atLeft: root.side.left
     readonly property bool atTop: root.side.top
     readonly property real r0: Math.max(50, Math.min(150, (Number(root.cfg.size) || 150) / 2))
+    readonly property string dialStyle: root.cfg.dial === "vinyl" ? "vinyl" : "hud"     // the corner dial or a record
+    readonly property string visStyle: root.cfg.visStyle || "dots"                          // dots | bars | mirror | wave
+    readonly property var sections: G.normSections(root.cfg.sections)                       // the bar's blocks, in order
+    function slotV(i) { return [root.c0, root.c1, root.c2, root.c3][Math.max(0, Math.min(3, i))] }
+    readonly property real visV: root.sections.indexOf("vis") < 0 ? 0 : root.slotV(root.sections.indexOf("vis"))
 
     // ── skin ── (themed presets: signal = accent, nominal = accent2)
     readonly property string skin: ShellState.layout.skin || "none"
@@ -32,51 +39,114 @@ Item {
         && (ShellState.geometry.global?.border === "glow" || ShellState.geometry.global?.border === "accent"))
     readonly property color ink: (root.skin === "none" && !root.neon) ? Theme.decor : Theme.signal
     readonly property color ink2: (root.skin === "none" && !root.neon) ? Theme.muted : Theme.nominal
+    // the bar's decorative accent (ribbons, waveform, spectrum): the prism tokens, so Matugen and skins recolour it live
+    readonly property color accent: (root.skin === "none" && !root.neon) ? Theme.prismPrimary : Theme.signal
+    readonly property color accent2: (root.skin === "none" && !root.neon) ? Theme.prismTertiary : Theme.nominal
     readonly property color progInk: root.neon ? Theme.nominal : Theme.signal
     readonly property color dim: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
-    readonly property color edge: ShellState.geometry.global?.border === "none" ? "transparent"
-        : root.relay ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
-        : root.neon ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.6) : Theme.hairline
     readonly property bool glow: root.neon
     readonly property real segW: root.relay ? 2 : root.neon ? 7 : 4
     readonly property real segWOpen: root.relay ? 1 : root.neon ? 3 : 2
 
-    // ── expansion ── (progress/velocity are driven by SpringTravel)
-    property real progress: 0
-    property real velocity: 0
-    readonly property real e: Math.max(0, Math.min(1.1, root.progress))
+    // ── open / close ── want: pinned (click, IPC) or hovered (peek)
     property bool hovered: false
     readonly property bool pinned: ReactorState.pinned && (!ReactorState.screenName || ReactorState.screenName === root.screenName)
     readonly property bool want: root.pinned || root.hovered
-    readonly property bool panelOpen: root.active && root.e >= 0.02
-    onWantChanged: travel.go(root.want ? 1 : 0)
+    readonly property bool animate: root.active && root.visible && !Theme.reducedMotion
+    property real tOpen: 9                   // seconds since want last changed
+    property real reach: 0
+    property real reachV: 0
+    property real bar: 0
+    property real barV: 0
+    property real press: 0
+    property real pressV: 0
+    property real c0: 0
+    property real c1: 0
+    property real c2: 0
+    property real c3: 0
+    property real c4: 0
+    property real ringK: -1                  // rest pulse 0..1 after closing, -1 idle
+    // the shelf: a scrollable list (ReactorShelf) that rises out of the bar above the tabs: next | playlists | songs | favs | search
+    property string shelfKind: ""
+    property real shelf: 0
+    property real shelfV: 0
+    function openShelf(kind) {
+        if (!root.pinned) ReactorState.toggle(root.screenName)   // the shelf takes typing: pin so the window can hold focus
+        root.shelfKind = kind
+        if (!root.animate) root.shelf = 1
+    }
+    function closeShelf() {
+        root.shelfKind = ""
+        if (!root.animate) root.shelf = 0
+        root.forceActiveFocus()
+    }
+    property bool ringArmed: false
+    readonly property real e: Math.max(0, Math.min(1.1, root.bar))   // the dial's ring unwind follows the bar
+    readonly property bool barOpen: root.active && root.bar > 0.02
+    readonly property real openKick: G.kickAt(root.want, root.tOpen, Theme.animMs(220) / 1000)
+    readonly property real kick: MprisService.playing ? G.kick(AudioService.spectrum) : 0   // the beat (dial beat ring, disc)
+    readonly property real swallow: G.swallowAt(root.want, root.tOpen, Theme.animMs(280) / 1000, Math.max(0.001, Theme.animMs(440) / 1000))
+    onWantChanged: {
+        root.tOpen = 0
+        root.pressV += root.want ? 14 : 9
+        root.ringArmed = !root.want
+        if (!root.want) root.shelfKind = ""
+        if (!root.animate) root.snap()
+    }
     onPinnedChanged: if (root.pinned) root.forceActiveFocus()
+    onAnimateChanged: if (!root.animate) root.snap()
+    function snap() {                        // reduced motion / hidden: land at once, no particles
+        const v = root.want ? 1 : 0
+        root.reach = 0; root.reachV = 0; root.bar = v; root.barV = 0; root.press = 0; root.pressV = 0
+        root.c0 = v; root.c1 = v; root.c2 = v; root.c3 = v; root.c4 = v
+        root.ringK = -1; root.ringArmed = false; root.plumeA = 0
+        root.shelf = root.shelfKind ? 1 : 0; root.shelfV = 0
+        root.spin = v; root.spinV = 0
+        root.resync()
+    }
 
-    SpringTravel { id: travel; target: root }
-
-    // ── placement ── (the dial grows and stays clear of the corner edges; the panel unrolls beside it)
-    readonly property real rr: root.r0 * (1 + root.e * 0.18)
-    readonly property real rMax: root.r0 * 1.18
+    // ── placement ── the dial sits in the corner; the bar runs along the edge away from it
+    readonly property real rr: root.r0 * (1 - 0.06 * root.press)
     readonly property real margin: 22
-    readonly property real cx: root.atLeft ? root.margin + root.rr * 1.08 : root.width - root.margin - root.rr * 1.08
-    readonly property real cy: root.atTop ? root.margin + root.rr * 1.08 : root.height - root.margin - root.rr * 1.08
-    readonly property real pw: Math.max(360, Math.min(600, root.screenWidth - (root.rMax * 2.3 + 80)))
-    readonly property real ph: 290
-    readonly property real px: root.atLeft ? root.cx + root.rr * 1.02 : root.cx - root.rr * 1.02 - root.pw
-    readonly property real py: Math.max(12, Math.min(root.height - root.ph - 12, root.atTop ? root.cy - 40 : root.cy - root.ph + 50))
-    implicitWidth: Math.ceil(root.margin + root.rMax * 2.1 + root.pw + 16)
-    implicitHeight: Math.ceil(Math.max(root.margin + root.rMax * 2.32 + 52, root.margin + root.rMax * 1.08 + root.ph - 28))
+    readonly property real off: G.dialOffset(root.margin, root.r0)
+    readonly property real barLen: G.barLength(root.cfg.fit === true ? G.fitLength(root.sections) : root.cfg.barLength, root.screenWidth, root.off + root.r0 * 0.72)
+    readonly property real cx: root.atLeft ? root.off : root.width - root.off
+    readonly property real cy: root.atTop ? root.off : root.height - root.off
+    readonly property var rect: G.barRect(root.cx, root.cy, root.r0, root.atLeft, root.barLen)
+    readonly property real bx: root.rect.x
+    readonly property real by: root.rect.y
+    readonly property real bw: root.rect.w
+    readonly property real bh: root.rect.h
+    implicitWidth: Math.ceil(root.off + root.r0 * 0.72 + root.barLen + 110)
+    // the window grows by the shelf only while it is wanted or still folding away (layer-shell resizes once per open)
+    // the island sizes to what it shows (a short list is short) and eases between heights when the list changes
+    readonly property real shelfHWant: root._shelfFor === "customize" ? G.SHELF_H : root._shelfFor === "artist" ? 380 : shelfBox.wantH
+    property real shelfH: G.SHELF_H
+    Binding on shelfH { value: root.shelfHWant; when: !root.animate || root.shelf < 0.01 }
+    readonly property real shelfRoom: root.shelfKind || root.shelf > 0.004 ? root.shelfH : 0
+    implicitHeight: Math.ceil(root.off + Math.max(root.r0 * 1.64 + 12, G.BAR_H / 2 + 34 + root.shelfRoom))
 
-    // ── media clock ── (MPRIS reports the position once a second; extrapolate between reports for the rings and lyrics)
+    // ── media clock ── (MPRIS reports the position once a second; extrapolate between reports)
     property bool _mprisHeld: false
     function holdMpris(on) {
         if (on === root._mprisHeld) return
         root._mprisHeld = on
         MprisService.users = Math.max(0, MprisService.users + (on ? 1 : -1))
     }
+    // while the bar is out: the lyric line, the spectrum and MPD's queue / library
+    property bool _barHeld: false
+    function holdBar(on) {
+        if (on === root._barHeld) return
+        root._barHeld = on
+        const d = on ? 1 : -1
+        LyricsService.users = Math.max(0, LyricsService.users + d)
+        AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + d)
+        MpdService.users = Math.max(0, MpdService.users + d)
+    }
+    onBarOpenChanged: root.holdBar(root.barOpen)
     onActiveChanged: root.holdMpris(root.active)
     Component.onCompleted: { root.holdMpris(root.active); root.resync() }
-    Component.onDestruction: root.holdMpris(false)
+    Component.onDestruction: { root.holdMpris(false); root.holdBar(false) }
 
     property real pos: 0
     property real _basePos: 0
@@ -94,9 +164,37 @@ Item {
         function onPlayingChanged() { root.resync() }
         function onTitleChanged() { root.resync() }
     }
-    readonly property real kick: MprisService.playing ? G.kick(AudioService.spectrum) : 0
 
-    // ── frame loop ── rings drift, spin up while unwinding; the disc turns while playing
+    // ── audio ── the live spectrum while the bar is out (smoothed bass / energy, peak hold for the visualiser)
+    readonly property var spec: root.barOpen && MprisService.playing ? AudioService.spectrum : []
+    property var peaks: []
+    property real bass: 0
+    property real energy: 0
+    Timer {                                  // reduced motion: the dots still follow the music, at 10 Hz
+        interval: 100
+        repeat: true
+        running: !root.animate && root.barOpen && MprisService.playing
+        onTriggered: root.peaks = G.peaks(root.peaks, root.spec, 0.1)
+    }
+
+    // ── pointer ── a passive hover over the dial and the bar (the window's input mask) stirs the flow, raises the
+    // plume in the nearer bar edge and leans the dial
+    property real mouseX: -999
+    property real mouseY: -999
+    property real mouseVX: 0
+    property real mouseVY: 0
+    readonly property bool pointerIn: hover.hovered && root.animate
+    property real plumeX: 0
+    property real plumeA: 0
+    property real plumeSide: -1
+    property real leanX: 0
+    property real leanY: 0
+    readonly property bool dialHover: root.pointerIn && Math.hypot(root.mouseX - root.cx, root.mouseY - root.cy) < root.r0 * 1.3
+
+    // ── frame loop ──
+    property real clock: 0
+    property real flowPhase: 0
+    property real swirlPhase: 0
     property real rotT: 0
     property real rotS: 0
     property real rotX: 0
@@ -104,58 +202,146 @@ Item {
     property real angle: 0
     property real spin: 0
     property real spinV: 0
-    readonly property bool animate: root.active && root.visible && !Theme.reducedMotion
-    onAnimateChanged: if (!root.animate) { root.spin = root.want ? 1 : 0; root.spinV = 0; root.resync() }
+    property real spinRate: 0                            // the record/dial turn: spins up on play, coasts down on pause
+    readonly property bool settled: Math.abs(root.barV) < 0.001 && Math.abs(root.reachV) < 0.001 && Math.abs(root.pressV) < 0.01
+        && root.ringK < 0 && root.plumeA < 0.01 && Math.abs(root.spin - (root.want ? 1 : 0)) < 0.001
+        && Math.abs(root.c0 - root.c4) < 0.001 && (root.c4 < 0.001 || root.c4 > 0.999)
+        && Math.abs(root.leanX) < 0.05 && Math.abs(root.leanY) < 0.05 && Math.abs(root.shelfV) < 0.001
+        && Math.abs(root.shelf - (root.shelfKind && root.bar > 0.9 ? 1 : 0)) < 0.002 && Math.abs(root.shelfH - root.shelfHWant) < 0.5
+        && root.spinRate === 0
     function step(dt) {
-        const goal = root.want ? 1 : 0
-        const s = Spring.step(root.spin, root.spinV, goal, 40, 11.4, dt)
-        const still = Math.abs(s.x - goal) < 0.001 && Math.abs(s.v) < 0.001
-        root.spin = still ? goal : s.x
+        const want = root.want, speed = Math.max(0.2, Theme.motionPreset ? Theme.motionPreset.speed : 1), ds = dt / speed
+        root.tOpen += dt
+        root.clock = (root.clock + dt) % 1000
+        const ms = s => Theme.animMs(s) / 1000
+        const r = Spring.step(root.reach, root.reachV, G.lagTarget(want, root.tOpen, ms(30), ms(140)), 130, 17, ds)
+        root.reach = r.x; root.reachV = Math.abs(r.v) < 0.0005 && Math.abs(r.x - Math.round(r.x)) < 0.0005 ? 0 : r.v
+        const b = Spring.step(root.bar, root.barV, G.lagTarget(want, root.tOpen, ms(90), ms(100)), 150, 15, ds)
+        root.bar = b.x; root.barV = Math.abs(b.v) < 0.0005 && Math.abs(b.x - Math.round(b.x)) < 0.0005 ? 0 : b.v
+        const p = Spring.step(root.press, root.pressV, 0, 520, 22, ds)
+        root.press = Math.abs(p.x) < 0.0005 && Math.abs(p.v) < 0.005 ? 0 : p.x; root.pressV = root.press === 0 ? 0 : p.v
+        const rate = want ? 11 : 22, slot0 = ms(300), slot = ms(45)
+        root.c0 = G.approach(root.c0, G.contentTarget(want, root.bar, root.tOpen, 0, slot0, slot), rate, ds)
+        root.c1 = G.approach(root.c1, G.contentTarget(want, root.bar, root.tOpen, 1, slot0, slot), rate, ds)
+        root.c2 = G.approach(root.c2, G.contentTarget(want, root.bar, root.tOpen, 2, slot0, slot), rate, ds)
+        root.c3 = G.approach(root.c3, G.contentTarget(want, root.bar, root.tOpen, 3, slot0, slot), rate, ds)
+        root.c4 = G.approach(root.c4, G.contentTarget(want, root.bar, root.tOpen, 4, slot0, slot), rate, ds)
+        const sh = Spring.step(root.shelf, root.shelfV, root.shelfKind && root.bar > 0.9 ? 1 : 0, 240, 24, ds)
+        root.shelf = sh.x; root.shelfV = Math.abs(sh.v) < 0.0005 && Math.abs(sh.x - Math.round(sh.x)) < 0.0005 ? 0 : sh.v
+        if (!root.shelfKind && root.shelf < 0.004) root.shelf = 0
+        root.shelfH = Math.abs(root.shelfH - root.shelfHWant) < 0.5 ? root.shelfHWant : G.approach(root.shelfH, root.shelfHWant, 13, ds)
+        if (root.ringArmed && !want && root.bar < 0.02 && root.tOpen > ms(300)) { root.ringK = 0; root.ringArmed = false }
+        if (root.ringK >= 0) root.ringK = root.ringK + ds / 0.24 > 1 ? -1 : root.ringK + ds / 0.24
+        // audio
+        const playing = MprisService.playing
+        root.bass = G.approach(root.bass, playing ? G.kick(root.spec) : 0, 20, dt)
+        root.energy = G.approach(root.energy, playing ? G.energy(root.spec) : 0, 8, dt)
+        if (root.barOpen) root.peaks = G.peaks(root.peaks, root.spec, dt)
+        root.flowPhase = (root.flowPhase + (150 + 320 * root.bass + 900 * (1 - Math.max(0, Math.min(1, root.bar)))) * ds) % 100000
+        root.swirlPhase = (root.swirlPhase + (60 + 200 * root.bass + (root.dialHover ? 80 : 0)) / (root.r0 * 1.45) * ds) % (Math.PI * 200)
+        // pointer
+        const nearBar = root.pointerIn && root.bar > 0.5 && Math.abs(root.mouseY - root.cy) < G.BAR_H / 2 + 36
+            && (root.atLeft ? root.mouseX > root.bx && root.mouseX < root.bx + root.bw * root.bar : root.mouseX < root.bx + root.bw && root.mouseX > root.bx + root.bw * (1 - root.bar))
+        if (nearBar) { root.plumeSide = root.mouseY < root.cy ? -1 : 1; root.plumeX = G.approach(root.plumeX, root.mouseX, 14, dt) }
+        root.plumeA = G.approach(root.plumeA, nearBar ? Math.min(1, 0.4 + Math.hypot(root.mouseVX, root.mouseVY) / 600) : 0, nearBar ? 10 : 4.5, dt)
+        if (root.plumeA < 0.002) root.plumeA = 0
+        root.leanX = G.approach(root.leanX, root.dialHover ? (root.mouseX - root.cx) * 0.03 : 0, 12, dt)
+        root.leanY = G.approach(root.leanY, root.dialHover ? (root.mouseY - root.cy) * 0.03 : 0, 12, dt)
+        root.mouseVX *= 0.85; root.mouseVY *= 0.85
+        // dial rings and the media clock
+        const s = Spring.step(root.spin, root.spinV, want ? 1 : 0, 40, 11.4, ds)
+        const still = Math.abs(s.x - (want ? 1 : 0)) < 0.001 && Math.abs(s.v) < 0.001
+        root.spin = still ? (want ? 1 : 0) : s.x
         root.spinV = still ? 0 : s.v
-        const sp = root.spin, playing = MprisService.playing
+        const sp = root.spin
         root.rotT = G.wrap360(root.rotT + dt * (-6 - sp * 90))
         root.rotS = G.wrap360(root.rotS + dt * (10 + sp * 160))
         root.rotX = G.wrap360(root.rotX + dt * (-4 - sp * 40))
         root.rotO = G.wrap360(root.rotO + dt * (playing ? 22 : 6))
-        if (playing) root.angle = G.wrap360(root.angle + dt * 20)
-        const p = playing ? root._basePos + (Date.now() - root._baseAt) / 1000 : root._basePos
-        root.pos = root.len > 0 ? Math.min(root.len, p) : p
+        root.spinRate = G.approach(root.spinRate, playing ? 1 : 0, playing ? 2.4 : 1.1, dt)
+        if (!playing && root.spinRate < 0.003) root.spinRate = 0
+        root.angle = G.wrap360(root.angle + dt * 20 * (playing && !root.animate ? 1 : root.spinRate))
+        const pp = playing ? root._basePos + (Date.now() - root._baseAt) / 1000 : root._basePos
+        root.pos = root.len > 0 ? Math.min(root.len, pp) : pp
     }
     FrameAnimation {
         id: frames
-        running: root.animate && (MprisService.playing || root.want || root.spin !== 0 || root.e > 0)
+        running: root.animate && (MprisService.playing || root.pointerIn || !root.settled || root.spinRate > 0 || root.bar > 0.001 && root.tOpen < 1.5)
         onTriggered: root.step(Math.min(0.05, frameTime))
     }
 
-    // ── hover intent ── the window takes pointer input only over the dial and the open panel (its mask)
+    // ── hover ── peek after 160 ms, let go 420 ms after the pointer leaves the dial and the bar
     property bool hoverEnabled: true
-    HoverHandler { id: hover; enabled: root.hoverEnabled; onHoveredChanged: hoverTimer.restart() }
+    HoverHandler {
+        id: hover
+        enabled: root.hoverEnabled
+        onHoveredChanged: hoverTimer.restart()
+        onPointChanged: {
+            const pt = hover.point.position, v = hover.point.velocity
+            root.mouseX = pt.x; root.mouseY = pt.y
+            root.mouseVX = v.x; root.mouseVY = v.y
+        }
+    }
     Timer { id: hoverTimer; interval: hover.hovered ? 160 : 420; onTriggered: root.hovered = root.hoverEnabled && hover.hovered }
-    Keys.onEscapePressed: if (root.pinned) ReactorState.unpin()
+    Keys.onEscapePressed: if (root.shelfKind) root.closeShelf(); else if (root.pinned) ReactorState.unpin()
 
     function togglePin() { ReactorState.toggle(root.screenName) }
 
-    // input regions read by CornerReactor's mask
+    // input regions read by CornerReactor's mask: the dial, and the drawn part of the bar
     property alias dialHit: dialHit
-    property alias panelHit: panelHit
+    property alias barHit: barHit
+    property alias shelfHit: shelfBox
+    property alias switchHit: dialSwitch
+    property alias gearHit: gear
+    readonly property rect visRect: barContent.visRect
+    readonly property rect tabsRect: barContent.tabsRect
     Item {
-        id: panelHit
-        x: root.px
-        y: root.py
-        width: panel.visible ? root.pw : 0
-        height: panel.visible ? root.ph : 0
+        id: barHit
+        readonly property real shown: root.bar > 0.02 ? Math.min(1, root.bar) : 0
+        x: root.atLeft ? root.bx : root.bx + root.bw * (1 - barHit.shown)
+        y: root.by
+        width: root.bw * barHit.shown
+        height: barHit.shown > 0 ? root.bh : 0
+    }
+
+    ReactorFlow { anchors.fill: parent; host: root; visible: root.bar > 0.004 || root.reach > 0.004 || root.animate }
+    ReactorBar { id: barContent; host: root; x: root.bx; y: root.by; width: root.bw; height: root.bh }
+    // the shelf sits over the tabs (the artist page is wider); without tabs it hugs the bar's far end
+    readonly property string _shelfFor: root.shelfKind || root._lastShelf
+    readonly property real shelfW: Math.min(root.bw - 40, root._shelfFor === "customize" ? 760 : root._shelfFor === "artist" ? 700 : Math.max(400, root.tabsRect.width + 20))
+    readonly property real shelfX: Math.min(Math.max(root.bx + (root.atLeft ? root.r0 * 0.9 : 30), root._shelfFor === "customize" ? (root.atLeft ? 0 : 1e5) : root.tabsRect.width > 0 ? root.tabsRect.x - 10 : (root.atLeft ? root.bx + root.bw : root.bx)),
+                                            root.bx + root.bw - (root.atLeft ? 70 : root.r0 * 0.9) - root.shelfW)
+    property string _lastShelf: ""
+    onShelfKindChanged: if (root.shelfKind) root._lastShelf = root.shelfKind
+    ReactorShelf {
+        id: shelfBox
+        host: root
+        x: root.shelfX
+        width: root.shelfW
+        height: root.shelfH + 6
+        y: root.atTop ? root.by + root.bh - 6 : root.by - root.shelfH
     }
     ReactorDialHit { id: dialHit; host: root }
-    ReactorDial { host: root }
+    ReactorDial { host: root; visible: root.dialStyle !== "vinyl" }
+    ReactorVinyl { host: root; visible: root.dialStyle === "vinyl" }
 
-    ReactorPanel {
-        id: panel
-        host: root
-        x: root.px
-        y: root.py
-        width: root.pw
-        height: root.ph
-        u: Math.max(0, Math.min(1, (root.e - 0.08) / 0.92))
-        visible: root.e >= 0.02
+    Rectangle {                                      // the pill the two rim buttons sit in
+        readonly property real ax: dialSwitch.x + 12
+        readonly property real ay: dialSwitch.y + 12
+        readonly property real bx: gear.x + 12
+        readonly property real by: gear.y + 12
+        width: Math.hypot(bx - ax, by - ay) + 32
+        height: 32
+        radius: 16
+        x: (ax + bx) / 2 - width / 2
+        y: (ay + by) / 2 - height / 2
+        rotation: Math.atan2(by - ay, bx - ax) * 180 / Math.PI
+        visible: dialSwitch.visible
+        opacity: root.c0
+        color: Theme.base
+        border.width: 1
+        border.color: Theme.hairline
     }
+    ReactorDialSwitch { id: dialSwitch; host: root }
+    ReactorDialSwitch { id: gear; host: root; settings: true }
 }

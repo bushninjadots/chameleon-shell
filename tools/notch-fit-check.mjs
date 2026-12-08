@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(here, "../modules/bar/NotchFit.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "");
-const F = new Function(src + "\nreturn { bay, effective, effectiveBay, content, fittedKeys, plateBays };")();
+const F = new Function(src + "\nreturn { bay, effective, withTick, effectiveBay, content, tickerBand, fittedKeys, plateBays };")();
 
 let failed = 0;
 function ok(cond, name, extra) {
@@ -125,6 +125,35 @@ for (const width of [120, 160, 260, 340, 480]) {
     }
 }
 ok(true, "band containment sweep completed");
+
+// 12. auto-sized module bays account for radius + extend slope (no +1 feedback collapse)
+const wsCW = 210;
+for (const beh of ["fold-in", "extend"]) {
+    const modBay = F.effectiveBay({ pos: .5, width: 140, depth: 11, slope: 25, radius: 10, behavior: beh, modules: ["workspaces"] }, 1, "static", 22, 140, wsCW, null);
+    const modFit = F.content(modBay, 1920, 34, wsCW, 24, false);
+    ok(modFit.visible && modFit.innerWidth >= wsCW - 0.01, beh + " auto-sized radius bay fits full module width", JSON.stringify({ w: modBay.width, inner: modFit.innerWidth, cw: wsCW }));
+}
+
+// 13. shallow resting bay + totalDepth avoids dead gap, and tickerBand stays clear of occupied resting modules & shoulders
+const shallowRest = { pos: .5, width: 280, depth: 11, slope: 25, radius: 10 };
+const tShallow = F.withTick(shallowRest, shallowRest, { p: 1, depth: 28, totalDepth: 28, width: 420 });
+ok(near(tShallow.depth, 28) && tShallow.width === 420, "shallow bay grows to totalDepth without adding empty rest depth", JSON.stringify(tShallow));
+const tbShallow = F.tickerBand(F.bay(tShallow, 1920), 0, 18, 34, 12, false);
+const tLive = F.bay(tShallow, 1920);
+ok(tbShallow.visible && tbShallow.y === 34 + (28 - 18) / 2 && tbShallow.x >= tLive.x0 + tLive.slope * (23 / 28) + tLive.radius + 11.9, "tickerBand centers cleanly inside shallow shoulder-safe bounds", JSON.stringify(tbShallow));
+
+const deepRest = { pos: .5, width: 320, depth: 24, slope: 25, radius: 10, modules: ["workspaces"] };
+const tStacked = F.effectiveBay(deepRest, 0, "extend", 26, 180, 210, { p: 1, depth: 28, totalDepth: 52, width: 460 });
+const tStackedBay = F.bay(tStacked, 1920);
+const restModBand = F.content(deepRest, 1920, 34, 210, 24, false);
+const tbTop = F.tickerBand(tStackedBay, deepRest.depth, 18, 34, 12, false);
+ok(tbTop.visible && tbTop.y >= restModBand.y + restModBand.height - 0.01 && tbTop.y >= 34 + deepRest.depth, "top stacked tickerBand sits strictly below resting bay modules", JSON.stringify({ mod: restModBand, tick: tbTop }));
+ok(tbTop.x >= tStackedBay.x0 + tStackedBay.slope + tStackedBay.radius && tbTop.x + tbTop.width <= tStackedBay.x1 - tStackedBay.slope - tStackedBay.radius, "top tickerBand clears shoulders + fillet", JSON.stringify(tbTop));
+
+const tbBot = F.tickerBand(tStackedBay, deepRest.depth, 18, 34, 12, true);
+const botShift = tStackedBay.depth - deepRest.depth;
+ok(tbBot.visible && tbBot.y + tbBot.height <= botShift + 0.01, "bottom stacked tickerBand sits strictly above shifted resting modules", JSON.stringify({ botShift, tick: tbBot }));
+ok(tbBot.x >= tStackedBay.x0 + tStackedBay.slope + tStackedBay.radius && tbBot.x + tbBot.width <= tStackedBay.x1 - tStackedBay.slope - tStackedBay.radius, "bottom tickerBand clears shoulders + fillet", JSON.stringify(tbBot));
 
 console.log(failed === 0 ? "\nnotch-fit: PASS" : "\nnotch-fit: " + failed + " failure(s)");
 process.exit(failed === 0 ? 0 : 1);

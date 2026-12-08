@@ -1,30 +1,33 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
 import qs.services
+import qs.components
 
 Rectangle {
     id: ch
     property string text: ""
     property bool active: false
     property string hint: ""
+    // interactive:false keeps the chip enabled-looking and hoverable (so its hint tooltip can explain why)
+    // while gating the action, focus and pressed feedback. enabled:false still disables the whole item.
+    property bool interactive: true
     signal picked()
 
-    activeFocusOnTab: enabled
+    activeFocusOnTab: enabled && interactive
     Accessible.role: Accessible.Button
-    Accessible.name: hint || text
-    Accessible.onPressAction: if (enabled) picked()
-    Keys.onSpacePressed: if (ch.enabled) picked()
-    Keys.onReturnPressed: if (ch.enabled) picked()
-    Keys.onEnterPressed: if (ch.enabled) picked()
-    opacity: enabled ? 1 : 0.5
-    Controls.ToolTip.visible: m.containsMouse && (hint.length > 0 || caption.truncated)
-    Controls.ToolTip.delay: 500
-    Controls.ToolTip.text: hint || text
+    Accessible.name: text.length > 1 || !hint ? text : hint   // glyph-only chips (↺, ✕, ←) are named by their hint
+    Accessible.description: hint
+    Accessible.selected: active
+    Accessible.onPressAction: if (enabled && interactive) picked()
+    Keys.onSpacePressed: if (ch.enabled && ch.interactive) picked()
+    Keys.onReturnPressed: if (ch.enabled && ch.interactive) picked()
+    Keys.onEnterPressed: if (ch.enabled && ch.interactive) picked()
+    opacity: enabled && interactive ? 1 : 0.5
+    ChameleonTooltip { visible: m.containsMouse && (ch.hint.length > 0 || caption.truncated); delay: 500; text: ch.hint || ch.text }
 
     Layout.fillWidth: true
-    implicitHeight: 21
-    color: active ? Theme.signal : (m.pressed ? Theme.surface : m.containsMouse ? Theme.elevated : "transparent")
+    implicitHeight: 24   // 24px hit target; the label stays sizeSm
+    color: active ? Theme.signal : (m.pressed && ch.enabled && ch.interactive ? Theme.surface : m.containsMouse ? Theme.elevated : "transparent")
     border.width: activeFocus || !active ? 1 : 0
     border.color: activeFocus ? (active ? Theme.text : Theme.signal) : Theme.hairline
 
@@ -40,12 +43,17 @@ Rectangle {
         color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
         font.pixelSize: Theme.sizeSm
     }
+    // Hover stays live for an interactive:false chip, so its hint tooltip can explain why it is unavailable.
+    // Clicking / keys only act when enabled && interactive; the original public API is unchanged.
     MouseArea {
         id: m
         anchors.fill: parent
-        enabled: ch.enabled
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: { ch.forceActiveFocus(Qt.MouseFocusReason); ch.picked() }
+        cursorShape: ch.enabled && ch.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: {
+            if (!ch.enabled || !ch.interactive) return
+            ch.forceActiveFocus(Qt.MouseFocusReason)
+            ch.picked()
+        }
     }
 }

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "../bar/BarGeometry.js" as BarGeometry
+import "../bar/ModuleCatalog.js" as Catalog
 
 // NotchesCard — BAR › APPEARANCE: the classic top bar's notch bays (count, position, size, the modules inside).
 CustomizerCard {
@@ -26,7 +27,7 @@ CustomizerCard {
                            onPicked: tab.ctx.setBar("notches", (tab.ctx.bar().notches || []).slice(0, -1)) }
         CustomizerLabel { text: (tab.ctx.bar().notches || []).length; font.pixelSize: Theme.sizeLg; Layout.preferredWidth: 30; horizontalAlignment: Text.AlignHCenter }
         CustomizerChoice { text: "+"; hint: "Add a notch, up to four"; enabled: (tab.ctx.bar().notches || []).length < 4; Layout.fillWidth: false; implicitWidth: 26
-                           onPicked: { const n = (tab.ctx.bar().notches || []).slice(); if (n.length < 4) { n.push({ edge: "bottom", pos: [0.5, 0.82, 0.18, 0.66][n.length], width: 260, depth: 24, slope: 24, radius: 0 }); tab.ctx.setBar("notches", n) } } }
+                           onPicked: { const n = (tab.ctx.bar().notches || []).slice(); if (n.length < 4) { n.push(Object.assign({}, Catalog.newNotch, { edge: "bottom", pos: [0.5, 0.82, 0.18, 0.66][n.length] })); tab.ctx.setBar("notches", n) } } }
     }
     Repeater {
         model: tab.drawsBays ? (tab.ctx.bar().notches || []).length : 0

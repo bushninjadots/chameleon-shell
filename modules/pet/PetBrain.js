@@ -6,6 +6,7 @@
 
 var SLEEP_AFTER = 30000, WAKE_MIN = 20000, WAKE_SPAN = 40000, WATCH_MS = 2000, FLING_SPEED = 80
 var PET_MS = 600, SNACK_EVERY = 20000, PEEK_EVERY = 45000, PEEK_CHANCE = 0.3, LONG_AGO = -1e12
+var CHESHIRE_EVERY = 35000, CHESHIRE_CHANCE = 0.35, CHESHIRE_MIN = 4200, CHESHIRE_SPAN = 2800
 
 var MOODS = {
     night:   { name: "night",   wakeScale: 2.5, hopsMin: 1, hopsMax: 1, camoMix: 0.92, camoOpacity: 0.35 },
@@ -19,7 +20,7 @@ function _copy(b) {
     return { state: b.state, since: b.since, nextWakeAt: b.nextWakeAt, hops: b.hops, hopping: b.hopping,
              tongueAt: b.tongueAt, watchUntil: b.watchUntil, paused: b.paused, pointerIn: b.pointerIn, lastPointerAt: b.lastPointerAt,
              still: false, slowSince: b.slowSince, lastSnackAt: b.lastSnackAt, lastPeekAt: b.lastPeekAt, peek: b.peek,
-             homeward: b.homeward }
+             homeward: b.homeward, lastCheshireAt: b.lastCheshireAt, cheshireUntil: b.cheshireUntil, cheshireReturn: b.cheshireReturn }
 }
 function _to(n, state, now) { n.state = state; n.since = now; return n }
 function _wakeIn(rand, m) { return (WAKE_MIN + rand * WAKE_SPAN) * m.wakeScale }
@@ -36,7 +37,8 @@ function _wander(n, now, rand, m) {
 function initial(now, rand, m) {
     return { state: "sleep", since: now, nextWakeAt: now + _wakeIn(rand, m || MOODS.day), hops: 0, hopping: false,
              tongueAt: -1, watchUntil: -1, paused: false, pointerIn: false, lastPointerAt: now, still: false,
-             slowSince: -1, lastSnackAt: LONG_AGO, lastPeekAt: LONG_AGO, peek: null, homeward: false }
+             slowSince: -1, lastSnackAt: LONG_AGO, lastPeekAt: LONG_AGO, peek: null, homeward: false,
+             lastCheshireAt: LONG_AGO, cheshireUntil: -1, cheshireReturn: "wander" }
 }
 
 function next(b, ev, now, rand, opts) {
@@ -49,7 +51,10 @@ function next(b, ev, now, rand, opts) {
         return n
     case "pointerEnter":
         n.pointerIn = true; n.lastPointerAt = now; n.watchUntil = -1; n.slowSince = -1
-        if (n.state === "sleep" || n.state === "wander") {
+        if (n.state === "cheshire") {
+            n.tongueAt = rm ? -1 : now
+            n.cheshireUntil = Math.max(n.cheshireUntil, now + 3500)
+        } else if (n.state === "sleep" || n.state === "wander") {
             n.hopping = false
             n.tongueAt = rm ? -1 : now            // one flick per approach
             _to(n, "curious", now)
@@ -59,6 +64,7 @@ function next(b, ev, now, rand, opts) {
         n.pointerIn = false; n.lastPointerAt = now; n.slowSince = -1
         if (n.state === "petted") _to(n, "curious", now)
         if (n.state === "curious") n.watchUntil = now + WATCH_MS
+        if (n.state === "cheshire") n.cheshireUntil = Math.min(n.cheshireUntil, now + 1800)
         return n
     case "slowOver":                               // pointer slow over the top half of his body
         n.lastPointerAt = now
@@ -84,8 +90,25 @@ function next(b, ev, now, rand, opts) {
         if (n.state !== "peek") return n
         n.peek = null
         return _to(n, "wander", now)
-    case "press":
+    case "cheshireStart":
+        if (rm || n.paused) return n
+        if (ev.force) {
+            if (n.state === "held" || n.state === "peek" || n.state === "cheshire") return n
+        } else {
+            if ((n.state !== "sleep" && !(n.state === "wander" && !n.hopping)) || now - n.lastCheshireAt < CHESHIRE_EVERY || rand >= CHESHIRE_CHANCE) return n
+        }
+        n.cheshireReturn = n.state === "sleep" ? "sleep" : (n.pointerIn ? "curious" : "wander")
+        n.lastCheshireAt = now
+        n.cheshireUntil = now + CHESHIRE_MIN + Math.round(rand * CHESHIRE_SPAN)
         n.hopping = false; n.watchUntil = -1; n.slowSince = -1; n.peek = null
+        return _to(n, "cheshire", now)
+    case "cheshireDone":
+        if (n.state !== "cheshire") return n
+        n.cheshireUntil = -1
+        if (n.pointerIn) return _to(n, "curious", now)
+        return n.cheshireReturn === "sleep" ? _sleep(n, now, rand, m) : _wander(n, now, rand, m)
+    case "press":
+        n.hopping = false; n.watchUntil = -1; n.slowSince = -1; n.peek = null; n.cheshireUntil = -1
         return _to(n, "held", now)
     case "release":
         if (n.state !== "held") return n
@@ -107,6 +130,10 @@ function next(b, ev, now, rand, opts) {
         return n
     case "tick":
         if (n.paused) return n
+        if (n.state === "cheshire" && n.cheshireUntil >= 0 && now >= n.cheshireUntil) {
+            n.cheshireUntil = -1
+            return n.pointerIn ? _to(n, "curious", now) : (n.cheshireReturn === "sleep" ? _sleep(n, now, rand, m) : _wander(n, now, rand, m))
+        }
         if (n.state === "sleep") return !rm && now >= n.nextWakeAt ? _wander(n, now, rand, m) : n
         if ((n.state === "curious" || n.state === "wander") && !n.pointerIn && !n.hopping && now - n.lastPointerAt >= SLEEP_AFTER)
             return _sleep(n, now, rand, m)
@@ -120,5 +147,5 @@ function next(b, ev, now, rand, opts) {
 function wantsFrames(b, opts) {
     if (b.paused || (opts && opts.reducedMotion)) return false
     return (b.state === "curious" && !b.still) || b.state === "petted" || b.state === "held" || b.state === "flung"
-        || (b.state === "wander" && b.hopping)
+        || b.state === "cheshire" || (b.state === "wander" && b.hopping)
 }

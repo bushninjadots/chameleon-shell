@@ -84,10 +84,14 @@ Scope {
     }
     function moveToSection(sel, toSec) {
         if (!sel || sel.section === toSec) return
-        const target = toSec.indexOf("corner.") === 0 ? { kind: "corner", id: toSec.slice(7) } : { kind: "bar", barId: root.barId, section: toSec }
+        const isCorner = toSec.indexOf("corner.") === 0
+        const bid = sel.barId || root.barId
+        // a side bar has top/center/bottom; never let moveModuleAnywhere silently fall back and leave a stale key
+        if (!isCorner && Catalog.sectionsFor(bid).indexOf(toSec) < 0) return
+        const target = isCorner ? { kind: "corner", id: toSec.slice(7) } : { kind: "bar", barId: bid, section: toSec }
         ShellState.layout = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), sel.key, target)
         ShellState.scheduleSave("layout")
-        const mk = target.kind === "corner" ? Catalog.keyOf("", target.id, sel.key) : Catalog.keyOf(root.barId, toSec, sel.key)
+        const mk = target.kind === "corner" ? Catalog.keyOf("", target.id, sel.key) : Catalog.keyOf(bid, toSec, sel.key)
         Ui.selected = Object.assign({}, sel, { section: target.kind === "corner" ? target.id : toSec, moduleKey: mk })
     }
 
@@ -149,7 +153,7 @@ Scope {
                     Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
                     EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
                     Repeater {
-                        model: [ { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "center-flush", t: "C-NOTCH" } ]
+                        model: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
                         EditorChip {
                             required property var modelData
                             readonly property string curAttach: root.bar.attach || (root.bar.shape === "full" ? "flush" : "floating")
@@ -158,10 +162,14 @@ Scope {
                             onPicked: ShellState.set("layout", "bars." + root.barId + ".attach", modelData.v)
                         }
                     }
-                    Rectangle { width: 1; height: 14; color: Theme.hairline; Layout.leftMargin: 2; Layout.rightMargin: 2 }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
+                    EditorLabel { text: "LAYOUT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
                     EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
                     EditorChip { text: "+ NOTCH"; onPicked: root.addNotch() }
+                    Item { Layout.fillWidth: true }
                     EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }

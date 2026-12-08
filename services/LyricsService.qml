@@ -12,7 +12,7 @@ Singleton {
     property int users: 0
     readonly property bool wanted: users > 0
     readonly property var player: MprisService.activePlayer
-    readonly property string key: player ? [MprisService.artist, MprisService.title, MprisService.album].join("\n") : ""
+    readonly property string key: player ? [MprisService.artist, MprisService.title, MprisService.album, Math.round(MprisService.length)].join("\n") : ""
     property var synced: []
     property var plain: []
     property bool none: false
@@ -21,8 +21,8 @@ Singleton {
     property string _loadedKey: ""
     readonly property string current: index >= 0 && index < synced.length ? synced[index].text : ""
 
-    onKeyChanged: { synced = []; plain = []; none = false; index = -1; if (wanted) debounce.restart() }
-    onWantedChanged: if (wanted && key !== _loadedKey) debounce.restart()
+    onKeyChanged: { _loadedKey = ""; synced = []; plain = []; none = false; index = -1; if (wanted) debounce.restart() }
+    onWantedChanged: if (wanted) { tick(); if (key !== _loadedKey) debounce.restart() } else debounce.stop()
 
     function tick() {
         if (!root.player || !root.synced.length) return
@@ -47,6 +47,9 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (fetch.forKey !== root.key) return
+                let payload
+                try { payload = JSON.parse(text) } catch (e) { return }
+                if (!payload || payload.error) return
                 const r = LP.parseFetch(text)
                 root.synced = r.synced
                 root.plain = r.plain
@@ -55,7 +58,19 @@ Singleton {
                 root.tick()
             }
         }
-        onExited: { root.loading = false; if (fetch.forKey !== root.key && root.wanted) debounce.restart() }
+        onExited: {
+            root.loading = false
+            if (root.wanted && root.key !== root._loadedKey) {
+                if (fetch.forKey !== root.key) debounce.restart()
+                else retry.restart()
+            }
+        }
+    }
+    Timer { id: retry; interval: 30000; onTriggered: if (root.wanted && !fetch.running && root.key !== root._loadedKey) debounce.restart() }
+    Connections {
+        target: MprisService
+        enabled: root.wanted
+        function onPositionChanged() { root.tick() }
     }
     Timer {
         interval: 250

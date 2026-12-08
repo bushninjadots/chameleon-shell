@@ -112,6 +112,10 @@ QtObject {
         corners: { tl: [], tr: [], bl: [], br: [] },
         // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
+        launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
+        wallpaperPicker: "skwd",        // skwd | chameleon
+        wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)
+        overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
         activityPill: {
@@ -124,8 +128,8 @@ QtObject {
         profile: { name: "" },          // Control Hub display name (the banner image is ControlCenterService.bannerPath, shared with Bento)
         deskWidgets: { enabled: false, x: 64, y: 120 },   // plain desktop clock/date/sparklines on the wallpaper (sandbox widgets.js)
         deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
-        reactor: { enabled: false, corner: "bottom-left", size: 150 },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right
-        wallProcedural: "",             // "" (image wallpaper) | contours | planes | field | grid | terrain | faultline | daybreak
+        reactor: { enabled: false, corner: "bottom-left", size: 150, barLength: 1400, fit: false, dial: "hud", visStyle: "dots", sections: ["meta", "transport", "vis", "tabs"] },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right; barLength: the tendril bar's cap (px)
+        wallProcedural: "",             // "" (image wallpaper) | faultline | silk (old names resolve to null)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

@@ -8,6 +8,7 @@ Shape {
     id: icon
     property string name: "region"
     property color color: Theme.text
+    property color fill: "transparent"     // filled shapes (Like on, the play triangle); stroke-only by default
     readonly property var paths: ({
         // chrome / window
         region: "M 0 4 L 0 0 L 4 0 M 10 0 L 14 0 L 14 4 M 14 10 L 14 14 L 10 14 M 4 14 L 0 14 L 0 10",
@@ -42,7 +43,21 @@ Shape {
         close: "M 3.5 3.5 L 10.5 10.5 M 10.5 3.5 L 3.5 10.5",
         plus: "M 7 2 L 7 12 M 2 7 L 12 7",
         minus: "M 2 7 L 12 7",
-        dots: "M 3 7 L 3 7 M 7 7 L 7 7 M 11 7 L 11 7"
+        dots: "M 3 7 L 3 7 M 7 7 L 7 7 M 11 7 L 11 7",
+        grip: "M 5 3.5 L 5 3.5 M 9 3.5 L 9 3.5 M 5 7 L 5 7 M 9 7 L 9 7 M 5 10.5 L 5 10.5 M 9 10.5 L 9 10.5",
+        check: "M 2.5 7.5 L 5.5 10.5 L 11.5 3.5",
+
+        // media transport (Inkform Music)
+        play: "M 4 2.5 L 11.5 7 L 4 11.5 Z",
+        pause: "M 4.5 2.5 L 4.5 11.5 M 9.5 2.5 L 9.5 11.5",
+        next: "M 2.5 2.5 L 9 7 L 2.5 11.5 Z M 11.5 2.5 L 11.5 11.5",
+        prev: "M 11.5 2.5 L 5 7 L 11.5 11.5 Z M 2.5 2.5 L 2.5 11.5",
+        back: "M 4 3 C 5 2.3 6 2 7 2 C 9.8 2 12 4.2 12 7 C 12 9.8 9.8 12 7 12 C 4.2 12 2 9.8 2 7 M 4 0.8 L 4 3.2 L 6.4 3.2",
+        fwd: "M 10 3 C 9 2.3 8 2 7 2 C 4.2 2 2 4.2 2 7 C 2 9.8 4.2 12 7 12 C 9.8 12 12 9.8 12 7 M 10 0.8 L 10 3.2 L 7.6 3.2",
+        shuffle: "M 1.5 4 L 4 4 C 7 4 7 10 10 10 L 12.5 10 M 1.5 10 L 4 10 C 7 10 7 4 10 4 L 12.5 4 M 11 2.5 L 12.5 4 L 11 5.5 M 11 8.5 L 12.5 10 L 11 11.5",
+        repeat: "M 2 6 L 2 5 C 2 4 3 3.5 4 3.5 L 11.5 3.5 M 10 2 L 11.5 3.5 L 10 5 M 12 8 L 12 9 C 12 10 11 10.5 10 10.5 L 2.5 10.5 M 4 12 L 2.5 10.5 L 4 9",
+        repeatOne: "M 2 6 L 2 5 C 2 4 3 3.5 4 3.5 L 11.5 3.5 M 10 2 L 11.5 3.5 L 10 5 M 12 8 L 12 9 C 12 10 11 10.5 10 10.5 L 2.5 10.5 M 4 12 L 2.5 10.5 L 4 9 M 6.3 6.2 L 7 5.6 L 7 8.6",
+        heart: "M 7 12 C 3 9 1.5 7 1.5 5 C 1.5 3.3 2.8 2 4.4 2 C 5.6 2 6.5 2.7 7 3.6 C 7.5 2.7 8.4 2 9.6 2 C 11.2 2 12.5 3.3 12.5 5 C 12.5 7 11 9 7 12 Z"
     })
     implicitWidth: 14
     implicitHeight: 14
@@ -51,7 +66,7 @@ Shape {
     ShapePath {
         strokeColor: icon.color
         strokeWidth: 1.25
-        fillColor: "transparent"
+        fillColor: icon.fill
         capStyle: ShapePath.RoundCap
         joinStyle: ShapePath.RoundJoin
         scale: Qt.size(icon.width / 14, icon.height / 14)

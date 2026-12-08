@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pen-wall-check — the Faultline procedural wallpaper, the only style kept from the pen.dev sandbox
+// pen-wall-check — the procedural wallpapers: Faultline (kept from the pen.dev sandbox) and the live Silk ribbons
 // (modules/wallpaper/Procedural*.qml, components/shaders/wall-faultline.frag). 1) ProceduralCatalog.js resolves it and its
 // overrides, and the six removed styles resolve to null; 2) wall-faultline.frag.qsb is fresh and the removed shaders are
 // gone; 3) offscreen it is STATIC: a mounted item draws, its time never moves and its frame timer is off at rest;
@@ -19,8 +19,8 @@ const ok = (name, cond, info) => { if (cond) console.log("PASS " + name); else {
 // 1. catalog
 const src = readFileSync(join(root, "modules/wallpaper/ProceduralCatalog.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const C = vm.createContext({}); vm.runInContext(src, C)
-const want = ["Faultline"]
-ok("catalog lists only Faultline", JSON.stringify(C.names()) === JSON.stringify(want) && JSON.stringify(Array.from(C.STYLES)) === '["faultline"]', C.names())
+const want = ["Faultline", "Silk"]
+ok("catalog lists Faultline and Silk", JSON.stringify(C.names()) === JSON.stringify(want) && JSON.stringify(Array.from(C.STYLES)) === '["faultline","silk"]', C.names())
 for (const gone of ["contours", "planes", "field", "grid", "terrain", "daybreak", "Synth Horizon", "Overcast Route"]) ok("removed " + gone + " resolves to null", C.resolve(gone, {}) === null)
 for (const n of want) { const r = C.resolve(n, null); ok("entry " + n + " resolves", r && C.isStyle(r.style) && r.name === n && r.fps > 0 && r.renderScale > 0, r) }
 for (const s of C.STYLES) { const r = C.resolve(s, {}); ok("style " + s + " resolves", r && r.style === s, r) }
@@ -29,6 +29,16 @@ ok("unknown choice is null", C.resolve("lava", {}) === null)
 const o = C.resolve("faultline", { hue: "signal", seed: 99, fps: 500, renderScale: 0.1, bands: "x" })
 ok("overrides clamp and hue follows a token", o.hueFrom === "signal" && o.seed === 99 && o.fps === 60 && o.renderScale === 0.25 && o.bands === 9, o)
 ok("entry name resolves like the style", C.resolve("Faultline", null).seed === 39 && C.resolve("faultline", null).seed === 39)
+{
+    const t = C.resolve("silk", null).silk, l = C.resolve("Silk", { palette: "lagoon", crestHue: 1 }).silk
+    const c = C.resolve("silk", { palette: "custom", crestHue: 400, bodyHue: -30, glowHue: "x", vivid: 2, speed: 9 }).silk
+    ok("silk follows the theme by default", t && t.theme === true && t.palette === "theme" && t.speed === 1, t)
+    ok("silk palette fixes its hues", l.theme === false && l.crest === C.PALETTES.lagoon.crest && l.body === C.PALETTES.lagoon.body, l)
+    ok("silk custom hues wrap and clamp", c.crest === 40 && c.body === 330 && c.glow === C.SILK.glowHue && c.vivid === 1 && c.speed === 3, c)
+    ok("silk unknown palette falls back to theme", C.resolve("silk", { palette: "lava" }).silk.theme === true)
+    ok("faultline carries no silk block", C.resolve("faultline", null).silk === null)
+    ok("silk look defaults to sea and validates", t.look === "sea" && C.resolve("silk", { look: "threads" }).silk.look === "threads" && C.resolve("silk", { look: "x" }).silk.look === "sea")
+}
 for (const s of ["contours", "planes", "field", "grid", "terrain", "daybreak"]) ok("wall-" + s + ".frag removed", !existsSync(join(root, "components/shaders/wall-" + s + ".frag")) && !existsSync(join(root, "components/shaders/wall-" + s + ".frag.qsb")))
 
 // 2. qsb freshness (only this port's shaders; tools/build-shaders.sh --check covers all of them)
@@ -36,10 +46,11 @@ const qsb = "/usr/lib/qt6/bin/qsb"
 if (existsSync(qsb)) {
     const tmp = mkdtempSync(join(tmpdir(), "pen-wall-qsb-"))
     try {
-        for (const s of C.STYLES) {
-            const f = join(root, "components/shaders/wall-" + s + ".frag"), out = join(tmp, s + ".qsb")
+        for (const s of C.STYLES.concat(["silk-sea", "silk-threads"])) {
+            const name = s === "silk" ? "particle-wave" : s.startsWith("silk-") ? s : "wall-" + s      // Silk draws with SilkField's shaders
+            const f = join(root, "components/shaders/" + name + ".frag"), out = join(tmp, s + ".qsb")
             const r = spawnSync(qsb, ["--glsl", "100 es,120,150", "--hlsl", "50", "--msl", "12", "-o", out, f], { encoding: "utf8" })
-            ok("wall-" + s + ".frag compiles and its .qsb is fresh", r.status === 0 && existsSync(f + ".qsb") && Buffer.compare(readFileSync(out), readFileSync(f + ".qsb")) === 0, r.stdout + r.stderr)
+            ok(name + ".frag compiles and its .qsb is fresh", r.status === 0 && existsSync(f + ".qsb") && Buffer.compare(readFileSync(out), readFileSync(f + ".qsb")) === 0, r.stdout + r.stderr)
         }
     } finally { rmSync(tmp, { recursive: true, force: true }) }
 } else console.log("SKIP qsb freshness (qt6-shadertools missing)")
@@ -69,6 +80,8 @@ ShellRoot {
     id: root
     settings.watchFiles: false
     property int waited: 0
+    property real silkAt: 0
+    function flowOf(w) { for (const c of w.children) if (c.item && c.item.flow !== undefined) return c.item.flow; return NaN }
     readonly property string shots: ${JSON.stringify(shots)}
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     FloatingWindow {
@@ -81,6 +94,10 @@ ShellRoot {
         Item { id: fakeWins; width: 256; height: 120; visible: false
                Rectangle { x: 120; y: 10; width: 110; height: 90; radius: 8; color: "white" } }
         ProceduralWallpaperContent { id: imp; x: 220; y: 440; width: 256; height: 120; choice: "faultline"; imprintItem: fakeWins }
+        // Silk: live drift in a palette, and a custom set with the pointer on it
+        ProceduralWallpaperContent { id: silkA; x: 392; y: 230; width: 384; height: 216; choice: "silk"; params: ({ palette: "lagoon" }) }
+        ProceduralWallpaperContent { id: silkB; x: 486; y: 452; width: 288; height: 120; choice: "Silk"; params: ({ palette: "custom", crestHue: 40, bodyHue: 330, glowHue: 200 })
+                                     pointer: Qt.point(0.5, 0.5); pointerInside: true }
         // pointer lens (pointer inside, right of centre) + a ripple fired 1 s in
         ProceduralWallpaperContent { id: lensed; x: 0; y: 230; width: 384; height: 200; choice: "faultline" }
         Timer { interval: 300; running: true; onTriggered: { lensed.pointer = Qt.point(0.7, 0.45); lensed.pointerInside = true } }
@@ -98,6 +115,14 @@ ShellRoot {
                     }
                     if (off.config !== null || removed.config !== null || removed.animating) { root.fail("off / removed style still drawing"); return }
                     if (!lensed.animating) { root.fail("pointer did not wake the frame timer"); return }
+                    for (const it of [silkA, silkB]) {
+                        if (!it.silk || it.failed || it.shaderLog.toLowerCase().indexOf("error") >= 0) { root.fail("silk shader: " + it.shaderLog); return }
+                        if (!(it.drift > 0)) { root.fail("silk is not drifting: " + it.drift); return }
+                    }
+                    if (!silkA.silkColors || silkB.silkColors.crest.hslHue < 0.09 || silkB.silkColors.crest.hslHue > 0.13) { root.fail("silk colours not applied"); return }
+                    root.silkAt = silkA.drift
+                    silkA.glide(1)
+                    if (silkA.silkBusy !== true) { root.fail("glide did not raise the silk frame rate"); return }
                 }
                 if (root.waited === 1250) {
                     if (!(lensed.lensStrength > 0.9) || Math.abs(lensed.lensX - 0.7) > 0.05) { root.fail("lens did not ease in: " + lensed.lensStrength + " " + lensed.lensX); return }
@@ -107,8 +132,13 @@ ShellRoot {
                 stop()
                 if (lensed.animating || lensed.easing || lensed.pulsePhase !== 1) { root.fail("timer did not stop once settled: easing " + lensed.easing + " pulse " + lensed.pulsePhase); return }
                 if (lensed.time !== 0 || still.time !== 0) { root.fail("time moved"); return }
+                if (!(silkA.drift > root.silkAt + 1.5)) { root.fail("silk drift stalled: " + silkA.drift + " vs " + root.silkAt); return }
+                if (!(silkB.lensStrength > 0.9)) { root.fail("silk pointer lens did not ease in: " + silkB.lensStrength); return }
+                // the glide is a slow critically damped spring toward +0.22: well under way after 2.5 s, never past it
+                if (!(root.flowOf(silkA) > 0.15 && root.flowOf(silkA) <= 0.2201)) { root.fail("glide not easing toward +0.22: " + root.flowOf(silkA)); return }
+                if (AudioService.spectrumUsers !== 0) { root.fail("cava held with no player: " + AudioService.spectrumUsers); return }
                 if (imp.lensStrength !== 0 || imp.pulseStrength !== 0) { root.fail("lens without a pointer"); return }
-                if (root.shots) { still.grabToImage(r => { r.saveToFile(root.shots + "/wall-faultline.png"); lensed.grabToImage(r2 => { r2.saveToFile(root.shots + "/wall-faultline-lens.png"); console.log("CHECK_OK pen-wall"); Qt.quit() }) }); return }
+                if (root.shots) { still.grabToImage(r => { r.saveToFile(root.shots + "/wall-faultline.png"); lensed.grabToImage(r2 => { r2.saveToFile(root.shots + "/wall-faultline-lens.png"); silkA.grabToImage(r3 => { r3.saveToFile(root.shots + "/wall-silk-lagoon.png"); silkB.grabToImage(r4 => { r4.saveToFile(root.shots + "/wall-silk-custom.png"); console.log("CHECK_OK pen-wall"); Qt.quit() }) }) }) }); return }
                 console.log("CHECK_OK pen-wall"); Qt.quit()
             }
         }
@@ -123,7 +153,7 @@ ShellRoot {
     const out = (res.stdout || "") + "\n" + (res.stderr || "")
     const bad = out.split("\n").filter(l => !/(hyprland socket|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks)/.test(l)
         && /WARN.*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|shader|ShaderEffect)|ERROR|WARN scene:|WARN qml:/i.test(l))
-    ok("offscreen: Faultline mounts, compiles, stays static at rest, wakes for lens + ripple and settles, zero warnings", out.includes("CHECK_OK pen-wall") && !out.includes("CHECK_FAIL") && bad.length === 0,
+    ok("offscreen: Faultline mounts, compiles, stays static at rest, wakes for lens + ripple and settles; Silk drifts in its colours; zero warnings", out.includes("CHECK_OK pen-wall") && !out.includes("CHECK_FAIL") && bad.length === 0,
        { status: res.status, bad, tail: out.split("\n").slice(-20) })
     if (process.env.PEN_WALL_VERBOSE) console.log(out.split("\n").filter(l => /WARN|ERROR|CHECK/.test(l)).join("\n"))
 } finally {

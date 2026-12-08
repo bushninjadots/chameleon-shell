@@ -26,7 +26,7 @@ Item {
     property bool leaveCloses: true             // the bar popout closes when the pointer leaves the bay + header
     signal goWorkspace(int id)
     signal focusWindow(string addr)
-    signal moveWindow(string addr, int ws)
+    signal moveWindow(string addr, int ws, string mode)   // mode: split | stack | float (the drop preview chosen)
     signal closeWindowRequested(string addr)
     signal closeRequested()
 
@@ -190,46 +190,11 @@ Item {
         for (let i = 0; i < view.activeRep.count; i++) { const c = view.activeRep.itemAt(i); if (c && view.inItem(c, x, y)) return c }
         return null
     }
-    function grab(card, r, src, x, y) {
-        const p = src.mapToItem(view, 0, 0)
-        view.drag = { rect: r, from: card.wsId, x0: x, y0: y, ox: x - p.x, oy: y - p.y,
-                      sx: p.x, sy: p.y, w: src.width, h: src.height, moved: false, target: null }
-    }
-    function dragTo(x, y) {
-        const d = view.drag
-        if (!d) return
-        if (!d.moved) {
-            if (Math.hypot(x - d.x0, y - d.y0) <= 5) return
-            d.moved = true
-            view.dragActive = true
-            view.dragAddr = d.rect.addr
-            ghost.lift(d.rect, d.sx, d.sy, d.w, d.h)
-        }
-        const c = view.cardAt(x, y)
-        view.dropWs = c && c.wsId !== d.from ? c.wsId : -1
-        ghost.follow(x - d.ox, y - d.oy, c ? 0.55 : 1)
-        d.target = c
-    }
-    function release() {
-        const d = view.drag
-        view.drag = null; view.dragActive = false; view.dropWs = -1
-        if (!d) return
-        if (!d.moved) {                       // a click, not a drag: focus the window
-            if (d.rect.addr) view.focusWindow(d.rect.addr)
-            return
-        }
-        view.dragAddr = ""
-        const addr = d.rect.addr
-        if (d.target && d.target.wsId !== d.from) {
-            view.moveWindow(addr, d.target.wsId)
-            const c = d.target.mapToItem(view, d.target.width / 2, d.target.height / 2)
-            ghost.land(c.x - ghost.width * 0.4, c.y - ghost.height * 0.35, 0.1, false)
-        } else ghost.land(d.sx, d.sy, 1, false)
-    }
-    function cancelDrag() {
-        if (view.drag && view.drag.moved) ghost.land(view.drag.sx, view.drag.sy, 1, false)
-        view.drag = null; view.dragActive = false; view.dragAddr = ""; view.dropWs = -1
-    }
+    // the drag itself (proxy card + layout previews, as in the full overview) lives in GridDrag
+    function grab(card, r, src, x, y) { dnd.grab(card, r, src, x, y) }
+    function dragTo(x, y) { dnd.dragTo(x, y) }
+    function release() { dnd.release() }
+    function cancelDrag() { dnd.cancelDrag() }
 
     // ---- keyboard ----
     function handleKey(e) {
@@ -330,9 +295,5 @@ Item {
         }
     }
 
-    DragGhost {
-        id: ghost
-        z: 100
-        live: view.live && view.shown
-    }
+    GridDrag { id: dnd; view: view; anchors.fill: parent; z: 100 }
 }

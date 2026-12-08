@@ -109,12 +109,15 @@ FocusScope {
 
     HoverHandler { id: pillHover; enabled: root.visible; blocking: false }
 
-    property string clockNow: Qt.formatTime(new Date(), ShellState.layout.clockFormat || "HH:mm")
+    // same format and zone as the bar clock (ClockModule + ClockCard): 12-hour by default, layout.clockTimezone honoured
+    readonly property string clockFormat: ShellState.layout.clockFormat || "hh:mm AP"
+    property string clockNow: Qt.formatDateTime(ChronoService.zoned(new Date()), root.clockFormat)
     Timer {
         interval: 1000; repeat: true
         running: root.visible && root.mode === "idle" && centerSec.shown === 0
-        onTriggered: root.clockNow = Qt.formatTime(new Date(), ShellState.layout.clockFormat || "HH:mm")
+        onTriggered: root.clockNow = Qt.formatDateTime(ChronoService.zoned(new Date()), root.clockFormat)
     }
+    onClockFormatChanged: root.clockNow = Qt.formatDateTime(ChronoService.zoned(new Date()), root.clockFormat)
 
     AdaptiveContainer {
         id: pillBox
@@ -161,12 +164,12 @@ FocusScope {
         // 3. VOLUME
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "volume"
-            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: ActivityService.transientMuted ? "volMute" : "vol"; color: ActivityService.transientMuted ? Theme.warning : Theme.signal } }
+            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: ActivityService.transientMuted ? "volMute" : "vol"; color: ActivityService.transientMuted ? Theme.muted : Theme.signal } }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
-                Rectangle { width: Math.round(parent.width * AL.clamp(ActivityService.transientValue, 0, 1)); height: parent.height; radius: 2; color: ActivityService.transientMuted ? Theme.warning : Theme.signal }
+                Rectangle { width: Math.round(parent.width * AL.clamp(ActivityService.transientValue, 0, 1)); height: parent.height; radius: 2; color: ActivityService.transientMuted ? Theme.muted : Theme.signal }
             }
-            Text { text: ActivityService.transientMuted ? "MUTE" : (Math.round(ActivityService.transientValue * 100) + "%"); color: ActivityService.transientMuted ? Theme.warning : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
+            Text { text: ActivityService.transientMuted ? "MUTE" : (Math.round(ActivityService.transientValue * 100) + "%"); color: ActivityService.transientMuted ? Theme.muted : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
         }
 
         // 4. CHARGING

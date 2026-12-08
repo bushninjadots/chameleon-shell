@@ -1,0 +1,76 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.components
+import qs.modules.wallpaper
+import "../../wallpaper/ProceduralCatalog.js" as SilkCatalog
+
+// OverviewSilkBackdrop — the workspace overview's background: the Silk field from the wallpaper switcher, in the look
+// picked for the Silk wallpaper (layout.wallProceduralParams.look) and tinted by the wallpaper's swatch. It drifts on
+// its own frame clock, parts around the pointer, glides sideways when the active workspace changes and moves
+// with music while a player is playing (SilkAudio holds a cava ref only then).
+Item {
+    id: root
+
+    required property var host           // CanvasOverview
+    required property var inkLayer       // OverviewInkLayer: inkTime, mouseStrength, mousePos
+    property int _lastWs: 0
+    property real _time: 0          // own clock (the ink clock stops when overview ink is off)
+    property real _idleAcc: 0
+    property real _clock: 0
+    property real _lastInput: -9
+    property vector2d _lastPos: Qt.vector2d(-999, -999)
+
+    Accessible.ignored: true
+
+    SilkField {
+        id: silk
+        anchors.fill: parent
+        look: SilkCatalog.silk((ShellState.layout || {}).wallProceduralParams || {}).look
+        time: root._time
+        swatch: WallpaperService.swatch || []
+        mouseStrength: root.inkLayer.mouseStrength
+        mousePos: root.inkLayer.mousePos
+        audio: Qt.vector4d(music.bass, music.mids, music.highs, 0)
+        pulse: music.flare * 0.6
+        // stay off the selection hue and calmer than in the switcher: the cards are the content here
+        avoidHue: Theme.signal.hslHue
+        chroma: 0.55
+    }
+    // a darker band behind the card rows so the field reads as backdrop, not texture under the cards
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.12; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0) }
+            GradientStop { position: 0.3; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.5) }
+            GradientStop { position: 0.78; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.5) }
+            GradientStop { position: 0.95; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0) }
+        }
+    }
+
+    SilkAudio { id: music; active: root.host.shown && !Theme.reducedMotion }
+    FrameAnimation {
+        running: root.visible && root.host.shown && !Theme.reducedMotion
+        // full rate while the pointer moved in the last 1.5 s, a glide/kick plays or music moves it; 15 fps otherwise
+        onTriggered: {
+            const dt = Math.min(0.05, frameTime)
+            root._clock += dt
+            root._idleAcc += dt * (1 + 0.8 * Math.min(1.5, music.mids))
+            music.step(dt)
+            const p = root.inkLayer.mousePos
+            if (Math.abs(p.x - root._lastPos.x) + Math.abs(p.y - root._lastPos.y) > 0.5) { root._lastPos = p; root._lastInput = root._clock }
+            const busy = silk.settling || music.moving || root._clock - root._lastInput < 1.5
+            if (busy || root._idleAcc >= 1 / 15) { root._time += root._idleAcc; root._idleAcc = 0 }
+        }
+    }
+
+    Connections {
+        target: root.host
+        function onActiveIdChanged() {
+            const id = root.host.activeId
+            if (root._lastWs > 0 && id > 0 && id !== root._lastWs && root.host.shown) silk.glide(id > root._lastWs ? 1 : -1)
+            root._lastWs = id
+        }
+    }
+    Component.onCompleted: root._lastWs = root.host.activeId
+}

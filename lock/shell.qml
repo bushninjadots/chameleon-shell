@@ -1,25 +1,16 @@
-// Chameleon lock — run by tools/lock.sh as its own process: `quickshell -n -p ~/.config/quickshell/chameleon/lock/shell.qml`.
-// Self-contained on purpose (no qs.* imports): a lock must not depend on the rest of the shell loading.
-// Safety contract with tools/lock.sh (same design as the old halo lock):
-//   - once the session is really locked (WlSessionLock.secure) it touches $XDG_RUNTIME_DIR/chameleon-lock.locked;
-//     lock.sh kills it and uses hyprlock if that file doesn't appear within 4 s;
-//   - it exits 0 ONLY after a successful PAM unlock; any other exit (crash, kill) → lock.sh runs hyprlock,
-//     and Hyprland keeps the session locked meanwhile (misc.allow_session_lock_restore).
-// Preview without locking: LOCK_PREVIEW=20 quickshell -p ~/.config/quickshell/chameleon/lock/shell.qml
+// Standalone lock. tools/lock.sh falls back to hyprlock if setup fails.
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
-
 ShellRoot {
     id: root
     readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property int previewSecs: Number(Quickshell.env("LOCK_PREVIEW") || 0)
     readonly property bool preview: previewSecs > 0
     readonly property string user: Quickshell.env("USER") || ""
-
     // ── theme: Chameleon's tokens straight from state/theme.json (fallback = defaults) ──
     property bool reducedMotion: false
     property var tok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
@@ -75,11 +66,8 @@ ShellRoot {
     property string phase: "idle"          // idle | bad | ok
     property string failMsg: ""
     // chameleon-7m7 follow-up prompt state; the PAM conversation itself is lock/LockAuth.qml
-    property string pamPrompt: ""
-    property bool pamEcho: false
-    property string pamInfo: ""
-    property int pamAnswers: 0
-    property bool previewAsked: false
+    property string pamPrompt: ""; property bool pamEcho: false; property string pamInfo: ""
+    property int pamAnswers: 0; property bool previewAsked: false
     LockAuth { id: auth; lock: root }
     function unlock() {
         if (phase === "ok") return
@@ -98,7 +86,6 @@ ShellRoot {
     readonly property string battText: !batt || !batt.isPresent ? "AC" :
         Math.round((batt.percentage > 1 ? batt.percentage / 100 : batt.percentage) * 100) + "%" +
         (batt.state === UPowerDeviceState.Charging ? " [CHG]" : "")
-
     // ── the lock ──
     WlSessionLock {
         id: lock
@@ -126,7 +113,6 @@ ShellRoot {
         }
     }
     Timer { running: root.preview; interval: root.previewSecs * 1000; onTriggered: Qt.quit() }
-
     component Mono: Text {
         font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeSm; font.weight: Font.Bold
         font.letterSpacing: 0.8; color: root.cText
@@ -140,7 +126,6 @@ ShellRoot {
         Rectangle { width: 14; height: 2; color: tk.c; y: tk.dy > 0 ? 0 : 12 }
         Rectangle { width: 2; height: 14; color: tk.c; x: tk.dx > 0 ? 0 : 12 }
     }
-
     component Face: Item {
         id: face
         property var screenRef: null
@@ -171,7 +156,6 @@ ShellRoot {
         Mono { anchors.right: parent.right; anchors.rightMargin: 36; y: 18; text: "BAT " + root.battText; color: root.cTextSecondary }
         Mono { x: 36; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; color: root.cTextSecondary
                text: (face.screenRef ? face.screenRef.name : "") + " // " + face.width + "×" + face.height }
-
         // the panel
         Item {
             id: panel; width: 340; height: 196; anchors.centerIn: parent
@@ -197,13 +181,12 @@ ShellRoot {
             Ticks { x: panel.width - 11; y: -3; dx: -1; dy: 1; c: panel.edge }
             Ticks { x: -3; y: panel.height - 11; dx: 1; dy: -1; c: panel.edge }
             Ticks { x: panel.width - 11; y: panel.height - 11; dx: -1; dy: -1; c: panel.edge }
-
             Column {
                 x: 16; y: 14; width: panel.width - 32
                 spacing: 6
                 Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: root.sizeXs }
                 Text {
-                    text: Qt.formatTime(clock.date, "hh:mm AP")
+                    text: Qt.formatTime(clock.date, auth.clockFormat)
                     color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeDisplay; font.weight: Font.Bold
                 }
                 Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase(); color: root.cTextSecondary }

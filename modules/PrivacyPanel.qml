@@ -62,6 +62,8 @@ Scope {
         function onPrivacyOpenChanged() {
             if (!Ui.privacyOpen) return
             root.currentIndex = 0
+            root.st = null                       // never show the previous visit's sample as live
+            root.readError = ""
             stater.running = true
             keyBox.forceActiveFocus()
         }
@@ -79,18 +81,18 @@ Scope {
     }
     Process {
         id: runner
-        onExited: { root.busy = ""; stater.running = true }
+        property string _err: ""
+        stderr: StdioCollector { onStreamFinished: runner._err = text.trim() }
+        onExited: code => {
+            root.busy = ""
+            if (code !== 0) root.readError = runner._err || qsTr("Sensor command failed")
+            runner._err = ""
+            stater.running = true
+        }
     }
     Timer { interval: 3000; repeat: true; running: Ui.privacyOpen; onTriggered: if (!stater.running) stater.running = true }
 
-    component Label: Text {
-        color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold
-        font.letterSpacing: 0.5
-    }
+    component Label: ChamLabel {}
 
     PanelWindow {
         id: win
@@ -113,16 +115,22 @@ Scope {
         HudFrame {
             id: frame
             width: win.implicitWidth
-            tagText: "SYS.PRIVACY // SENSORS"
             frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
-            showFooter: true
-            footerText: "↑↓ / JK NAV  ·  ⏎ TOGGLE  ·  ESC"
 
-            Item {
-                id: keyBox
+            ColumnLayout {
                 width: frame.width - frame.padding * 2
-                height: col.implicitHeight
-                focus: true
+                spacing: 6
+                PanelHeader {
+                    Layout.fillWidth: true
+                    eyebrow: "SYS.PRIVACY"
+                    title: qsTr("Privacy")
+                    onCloseRequested: Ui.privacyOpen = false
+                }
+                Item {
+                    id: keyBox
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: col.implicitHeight
+                    focus: true
                 Keys.onUpPressed: root.move(-1)
                 Keys.onDownPressed: root.move(1)
                 Keys.onTabPressed: root.move(1)
@@ -142,7 +150,7 @@ Scope {
                     spacing: 4
 
                     Label {
-                        visible: root.st === null
+                        visible: root.readError.length > 0 || root.st === null
                         text: root.readError ? "[!] " + root.readError : "READING SENSORS…"
                         color: root.readError ? Theme.warning : Theme.muted
                     }
@@ -157,14 +165,14 @@ Scope {
                             readonly property bool usable: !!(modelData.args || modelData.run)
                             // a live mic/camera that something is using reads as signal; off states stay muted
                             readonly property color stateColor: modelData.id === "panic" ? Theme.warning
-                                                              : !usable ? Theme.muted : modelData.on ? Theme.signal : Theme.muted
+                                                              : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted
                             Layout.fillWidth: true
                             implicitHeight: 32
                             color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                                  : (rowMouse.containsMouse ? Theme.surface : Theme.base)
                             border.width: 1
                             border.color: selected ? Theme.signal : Theme.hairline
-                            opacity: usable ? 1 : 0.6
+                            opacity: root.readError.length > 0 ? 0.55 : usable ? 1 : 0.6
                             Rectangle { visible: row.selected; width: 2; height: parent.height; color: Theme.signal }
 
                             Column {
@@ -207,6 +215,11 @@ Scope {
                             Accessible.onPressAction: root.toggle(row.index)
                         }
                     }
+                }
+                }
+                KeyHints {
+                    Layout.fillWidth: true
+                    hints: [{ k: "↑↓/JK", t: qsTr("choose") }, { k: "⏎", t: qsTr("toggle") }, { k: "Esc", t: qsTr("close") }]
                 }
             }
         }

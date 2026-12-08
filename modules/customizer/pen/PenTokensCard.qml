@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell
 import qs.services
+import qs.components
 import qs.modules.customizer
 import "TokensApply.js" as TokensApply
 
@@ -72,7 +73,7 @@ CustomizerCard {
             contentHeight: editor.paintedHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            Controls.ScrollBar.vertical: Controls.ScrollBar { width: 6; policy: Controls.ScrollBar.AsNeeded }
+            Controls.ScrollBar.vertical: ChameleonScrollBar {}
             TextEdit {
                 id: editor
                 width: Math.max(flick.width, paintedWidth)

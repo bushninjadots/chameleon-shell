@@ -17,6 +17,35 @@ function backOut(u, k) {
     return 1 + (c + 1) * x * x * x + c * x * x
 }
 
+function easeOutQuart(u) {
+    const inv = 1 - clamp(u, 0, 1)
+    return 1 - inv * inv * inv * inv
+}
+
+function easeOutQuint(u) {
+    const inv = 1 - clamp(u, 0, 1)
+    return 1 - inv * inv * inv * inv * inv
+}
+
+// Screen-linearized exponential camera zoom: keeps the target world point moving strictly
+// straight toward/from screen center with uniform perceived magnification (zero sideways swerve).
+function cameraDive(fromCam, toCam, u) {
+    const t = clamp(u, 0, 1)
+    const z0 = Math.max(0.05, Number(fromCam && fromCam.z) || 1)
+    const z1 = Math.max(0.05, Number(toCam && toCam.z) || 1)
+    const x0 = Number(fromCam && fromCam.x) || 0
+    const y0 = Number(fromCam && fromCam.y) || 0
+    const x1 = Number(toCam && toCam.x) || 0
+    const y1 = Number(toCam && toCam.y) || 0
+    const z = z0 * Math.pow(z1 / z0, t)
+    const k = (z0 / z) * (1 - t)
+    return {
+        x: x1 - (x1 - x0) * k,
+        y: y1 - (y1 - y0) * k,
+        z: z
+    }
+}
+
 function orbitPose(i, n, t, radius, turns) {
     const tv = turns === undefined ? 0.65 : turns
     const a = (i / Math.max(1, n)) * Math.PI * 2 + t * Math.PI * 2 * tv
@@ -31,26 +60,19 @@ function orbitPose(i, n, t, radius, turns) {
 }
 
 function openingPose(i, n, t, slot, isActive, cw, ch) {
+    const u = clamp(t, 0, 1)
     const tx = slot.x + slot.w * 0.5
     const ty = slot.y + slot.h * 0.5
-    const p = orbitPose(i, n, t, cw * 0.95, 0.65)
-    const join = isActive ? smooth(0.0, 0.28, t) : 1
-    const ox = lerp(0, p.x, join)
-    const oy = lerp(0, p.y, join)
-    const oScale = lerp(1, p.scale, join)
-    const oFace = lerp(0, p.face, join)
-    const oDepth = lerp(1, p.depth, join)
-    const lag = n > 1 ? 0.14 * i / (n - 1) : 0
-    const landU = clamp((t - (0.34 + lag)) / (0.66 - lag), 0, 1)
-    const land = backOut(landU, 1.05)
-    const faceLand = smooth(0.42 + lag, 0.96, t)
-    const opacity = isActive ? 1 : smooth(0.04, 0.32, t)
+    const lag = isActive ? 0 : (n > 1 ? Math.min(0.24, 0.045 * i) : 0)
+    const localU = clamp((u - lag) / Math.max(0.01, 1 - lag), 0, 1)
+    const e = easeOutQuart(localU)
+    const opacity = smooth(lag, Math.min(1, lag + 0.38), u)
     return {
-        x: lerp(ox, tx, land),
-        y: lerp(oy, ty, land),
-        scale: lerp(oScale, 1, land),
-        depth: lerp(oDepth, 0, faceLand),
-        face: lerp(oFace, 0, faceLand),
+        x: tx,
+        y: ty + 10 * (1 - e),
+        scale: lerp(0.95, 1, e),
+        depth: 0,
+        face: 0,
         opacity: opacity
     }
 }
@@ -109,7 +131,20 @@ function flankSlots(list, cw, ch, gapX, gapY) {
             side: left ? -1 : 1
         })
     }
-    if (compactNew) {
+    if (compactNew && realCount % 2 === 1) {
+        // odd count leaves the last row's right slot free: the +NEW card takes it, full size, on the grid
+        out.push({
+            id: arr[arr.length - 1].id,
+            name: arr[arr.length - 1].name || "",
+            isNew: true,
+            x: gx * 0.5,
+            y: out[realCount - 1].y,
+            w: cw,
+            h: ch,
+            side: 1
+        })
+    } else if (compactNew) {
+        // full rows: compact card right of the right column, top-aligned with the last row
         const nw = Math.round(cw * 0.68)
         const nh = Math.round(ch * 0.68)
         out.push({
@@ -117,7 +152,7 @@ function flankSlots(list, cw, ch, gapX, gapY) {
             name: arr[arr.length - 1].name || "",
             isNew: true,
             x: gx * 0.5 + cw + Math.round(cw * 0.14),
-            y: -nh / 2,
+            y: out[realCount - 1].y,
             w: nw,
             h: nh,
             side: 1
@@ -297,7 +332,9 @@ function filterMatches(wsList, clients, apps, query, tab) {
                     badge: pad2(c.workspace.id),
                     wsId: c.workspace.id,
                     addr: String(c.address || ""),
+                    cls: cls,
                     appId: "",
+                    icon: "",
                     cmdId: ""
                 }
             })
@@ -326,7 +363,9 @@ function filterMatches(wsList, clients, apps, query, tab) {
                     badge: "APP",
                     wsId: -1,
                     addr: "",
+                    cls: "",
                     appId: String(a.id),
+                    icon: String(a.icon || ""),
                     cmdId: ""
                 }
             })

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.modules.overview
 import "../overview/OverviewMath.js" as OM
 
@@ -132,7 +133,7 @@ ColumnLayout {
         onCloseRequested: root.closePanel()
         onGoWorkspace: id => { Hypr.focusWorkspace(id); root.closePanel() }
         onFocusWindow: addr => root.focusWindow(addr)
-        onMoveWindow: (addr, ws) => { Hypr.moveWindowToWorkspace(addr, ws, false); refreshTimer.restart() }
+        onMoveWindow: (addr, ws, mode) => { Hypr.moveWindowWithLayout(addr, ws, mode); refreshTimer.restart() }
         onCloseWindowRequested: addr => { Hypr.closeWindow(addr); refreshTimer.restart() }
     }
 
@@ -142,6 +143,31 @@ ColumnLayout {
         Layout.fillWidth: true
         onWorkspaceSelected: id => { Hypr.focusWorkspace(id); root.closePanel() }
         onNewWorkspaceRequested: { Hypr.focusWorkspace(root.nextWorkspaceId); root.closePanel() }
+    }
+
+    // the way up to the full overview: this button, or Super+Tab again
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        KeyHints { Layout.fillWidth: true; hints: [{ k: "Super+Tab", t: qsTr("full view") }, { k: "Esc", t: qsTr("close") }] }
+        Rectangle {
+            id: fullBtn
+            implicitWidth: fullLbl.implicitWidth + 16
+            implicitHeight: 24
+            radius: Math.min(4, height / 2)
+            color: fullArea.containsMouse ? Theme.elevated : "transparent"
+            border.width: 1
+            border.color: fullBtn.activeFocus ? Theme.signal : Theme.hairline
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Open the full workspace overview")
+            Accessible.onPressAction: fullBtn.go()
+            Keys.onReturnPressed: fullBtn.go()
+            Keys.onSpacePressed: fullBtn.go()
+            function go() { root.closePanel(); Ui.workspaceOverviewOpen = true }
+            ChamLabel { id: fullLbl; anchors.centerIn: parent; text: qsTr("FULL VIEW"); font.pixelSize: Theme.sizeXs; color: fullArea.containsMouse ? Theme.text : Theme.textSecondary }
+            MouseArea { id: fullArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fullBtn.go() }
+        }
     }
 
     HoverHandler { id: panelHover; blocking: false }

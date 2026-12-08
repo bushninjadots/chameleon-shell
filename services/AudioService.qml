@@ -19,6 +19,7 @@ Singleton {
     readonly property bool muted: sink && sink.audio ? Boolean(sink.audio.muted) : false
 
     property int spectrumUsers: 0
+    property int playbackStateUsers: 0
     readonly property bool spectrumActive: spectrumUsers > 0
     property int cavaRetries: 0
     readonly property int spectrumBins: 32
@@ -68,6 +69,11 @@ Singleton {
         }
         return out
     }
+
+    readonly property var playbackLinks: playbackStateUsers > 0 ? (Pipewire.links?.values || []) : []
+    readonly property bool playbackStreamRunning: playbackLinks.some(link =>
+        link?.state === PwLinkState.Active && streams.some(stream => stream.id === link.source?.id))
+    PwObjectTracker { objects: root.playbackLinks }
 
     function sinkLabel(node) {
         if (!node) return "NO OUTPUT"

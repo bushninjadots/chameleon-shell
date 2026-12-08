@@ -54,7 +54,10 @@ Item {
 
     function snapTo(index) {
         cancel()
-        if (index >= 0 && view.width > 0) view.contentX = centreOf(index)
+        if (index >= 0) {
+            if (view.currentIndex !== index) { _internalIdx = true; view.currentIndex = index; _internalIdx = false }
+            if (view.width > 0) view.contentX = centreOf(index)
+        }
     }
 
     function glideTo(index) {

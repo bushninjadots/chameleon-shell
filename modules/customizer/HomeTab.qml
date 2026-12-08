@@ -74,6 +74,12 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Reduced motion"; tab: "look"; section: "motion"
                 checked: Theme.reducedMotion
                 onToggled: on => ShellState.set("theme", "reducedMotion", on) }
+            QuickSwitch { ctx: root.ctx; label: "Inkform launcher"; tab: "look"; section: "desktop"
+                checked: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
+                onToggled: on => ShellState.set("layout", "launcherStyle", on ? "inkform" : "classic") }
+            QuickSwitch { ctx: root.ctx; label: "Inkplate darkroom"; tab: "look"; section: "desktop"
+                checked: ((ShellState.layout || {}).wallpaperStyle || "inkplate") === "inkplate"
+                onToggled: on => ShellState.set("layout", "wallpaperStyle", on ? "inkplate" : "classic") }
             QuickSwitch { ctx: root.ctx; label: "Top bar"; tab: "bar"; section: "appearance"
                 visible: root.classicBar                 // a themed style replaces the classic top bar
                 checked: root.ctx.bar().enabled !== false

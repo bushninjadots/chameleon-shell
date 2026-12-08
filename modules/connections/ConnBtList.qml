@@ -96,7 +96,10 @@ Item {
                 PanelAction {
                     id: pairedMouse
                     anchors.fill: parent
-                    anchors.rightMargin: 20
+                    anchors.rightMargin: 24
+                    label: pairedRow.modelData.connected
+                           ? qsTr("Disconnect from %1").arg(pairedRow.modelData.name)
+                           : qsTr("Connect to %1").arg(pairedRow.modelData.name)
                     hoverEnabled: true
                     enabled: !pairedRow.isBusy
                     cursorShape: Qt.PointingHandCursor
@@ -105,23 +108,25 @@ Item {
                              : NetworkService.btConnect(pairedRow.modelData.mac)
                 }
 
-                ConnLabel {
-                    anchors.right: parent.right; anchors.rightMargin: 6
+                Item {
+                    anchors.right: parent.right; anchors.rightMargin: 2
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "×"
-                    color: forgetMouse.containsMouse ? Theme.warning : Theme.muted
-                    font.pixelSize: Theme.sizeMd
-                    font.weight: Font.Bold
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Forget %1").arg(pairedRow.modelData.name)
-                    MouseArea {
-                        id: forgetMouse
+                    width: 20; height: 24
+                    ConnLabel {
+                        anchors.centerIn: parent
+                        text: "×"
+                        color: forgetAction.containsMouse ? Theme.warning : Theme.muted
+                        font.pixelSize: Theme.sizeMd
+                        font.weight: Font.Bold
+                    }
+                    PanelAction {
+                        id: forgetAction
                         anchors.fill: parent
-                        anchors.margins: -4
+                        label: qsTr("Forget %1").arg(pairedRow.modelData.name)
                         hoverEnabled: true
                         enabled: !pairedRow.isBusy
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: NetworkService.btForget(pairedRow.modelData.mac)
+                        onActivated: NetworkService.btForget(pairedRow.modelData.mac)
                     }
                 }
             }
@@ -170,6 +175,7 @@ Item {
                 PanelAction {
                     id: nearbyMouse
                     anchors.fill: parent
+                    label: qsTr("Pair %1").arg(nearbyRow.modelData.name)
                     hoverEnabled: true
                     enabled: !nearbyRow.isBusy
                     cursorShape: Qt.PointingHandCursor

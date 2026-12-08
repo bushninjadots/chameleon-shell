@@ -21,6 +21,7 @@ PanelWindow {
     implicitHeight: Math.max(1, Math.max(toastCol.implicitHeight, _hold) + 8)
     Timer { id: holdTimer; interval: Theme.animMs(240); onTriggered: toastWin._hold = 0 }
     exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore   // topClearance already clears the bar; Normal let Hyprland push it down a second time
     color: "transparent"
     WlrLayershell.namespace: "chameleon-toasts"
     WlrLayershell.layer: WlrLayer.Overlay

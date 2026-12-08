@@ -17,6 +17,7 @@ DotVisualizer {
     aperture: onBezel
     outline: onBezel ? (contour.item?.cut(0) ?? "") : chassis.pathFor(0)
     visible: bar.dotEnabled || lift > 0.005 || audioMoving
+    hostVisible: true            // the bar only loads this while its chassis shows; see DotVisualizer.hostVisible
     outlineOffset: onBezel ? Qt.point(-sceneX, -bar.screenOriginY) : Qt.point(0, 0)
     fromTop: bar.isBottom !== (settings.dotFlip === true)
     pointerX: bar.dotPointer.x - sceneX

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "wallpaper/WallTransition.js" as WT
 import "wallpaper/WallOutputs.js" as WO
-
+import "wallpaper"
 // WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
 //   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp) — tools/wall-probe.sh scan
 //   apply():  tools/apply-wallpaper.sh: awww img (layout.wallTransition; shader ones via modules/WallpaperTransition.qml), remembered in ~/.local/state/chameleon/wallpaper,
@@ -36,7 +36,6 @@ Singleton {
     property bool indexing: false
     property int indexDone: 0
     property int indexTotal: 0
-
     function colorKey(c, sample) {
         if (!c) return 4
         const neutral = c[1] < 0.12 || c[2] < 0.08 || c[2] > 0.92
@@ -48,7 +47,6 @@ Singleton {
         }
         return c[0] + c[2] * 0.001
     }
-
     readonly property var files: {
         if (sortMode === "color") {
             const sample = colorSamples[colorChoice]
@@ -59,23 +57,34 @@ Singleton {
         else e.sort((a, b) => a.p < b.p ? -1 : a.p > b.p ? 1 : 0)
         return e.map(x => x.p)
     }
-
     function setSort(m) {
         sortMode = m
         Quickshell.execDetached([root.toolDir + "/wall-probe.sh", "sort", String(m)])
         if (m === "color") index()
     }
-
     function randomPath() { return files.length ? files[Math.floor(Math.random() * files.length)] : "" }
     function applyRandom() { apply(randomPath()) }
-
     property string current: ""
+    property alias skwdUnavailable: backend.skwdUnavailable
+    readonly property alias skwdActive: backend.skwdActive
+    WallpaperApply {
+        id: backend
+        home: root.home
+        toolDir: root.toolDir
+        currentPath: root.current
+        skwdSelected: Quickshell.env("CHAMELEON_NATIVE_WALLPAPER") !== "1" && ShellState.layout.wallpaperPicker !== "chameleon"
+        onExternalSelected: path => root.commit(path, "none", "center", {}, "skwd")
+        onApplied: (path, scheme, output) => {
+            root.current = path; root.lastScheme = scheme
+            if (!output) root._shownWallpaper = path
+            root.measureLuminance(path)
+        }
+    }
     property var swatch: []
     property string swatchFor: ""
     property bool hasMatugen: false
     property string lastScheme: ""
     property real bgLuminance: 0.15
-
     readonly property string activeScheme: {
         const ov = (ShellState.theme || {}).matugenScheme
         if (ov && ov !== "auto") return String(ov)
@@ -88,7 +97,6 @@ Singleton {
         if (shape === "notch" || hud === "max" || chamfer >= 10) return "scheme-fidelity"
         return "scheme-tonal-spot"
     }
-
     function scan(quiet) {
         if (lister.running) return
         scanning = quiet !== true
@@ -96,7 +104,6 @@ Singleton {
         lister.running = true
     }
     Timer { interval: 2200; running: true; onTriggered: root.scan(true) }
-
     Process {
         id: lister
         stdout: StdioCollector {
@@ -114,7 +121,6 @@ Singleton {
             }
         }
     }
-
     // filmstrip thumbnails (tools/wall-thumbs.sh): cards load these instead of the full-size originals; "" = none yet
     readonly property string thumbDir: home + "/.cache/chameleon/thumbs"
     property int thumbsRev: 0                          // bumps when a thumbnail run finishes (cards retry a missing one)
@@ -131,22 +137,18 @@ Singleton {
         thumbs.running = true
     }
     Process { id: thumbs; onExited: root.thumbsRev++ }
-
     function index() {
         if (indexer.running) return
         indexing = true
         indexer.command = [root.toolDir + "/wall-index.sh", root.dir]
         indexer.running = true
     }
-
     Process {
         id: indexer
         stdout: SplitParser { onRead: line => { const m = line.match(/^(\d+)\/(\d+)$/); if (m) { root.indexDone = Number(m[1]); root.indexTotal = Number(m[2]) } } }
         onExited: { root.indexing = false; colorCache.reload() }
     }
-
     Timer { interval: 4000; repeat: true; running: root.indexing; onTriggered: colorCache.reload() }
-
     FileView {
         id: colorCache
         path: root.home + "/.cache/chameleon/wallpapers.tsv"
@@ -160,7 +162,6 @@ Singleton {
             root.hsl = m
         }
     }
-
     Process {
         running: true
         command: [root.toolDir + "/wall-probe.sh", "init"]
@@ -168,7 +169,8 @@ Singleton {
             onStreamFinished: {
                 const l = text.split("\n")
                 root.hasMatugen = l[0] === "yes"
-                root.current = (l[1] || "").trim()
+                if (!root.current) root.current = (l[1] || "").trim()
+                if (!root._shownWallpaper) root._shownWallpaper = root.current
                 const srt = (l[2] || "").trim()
                 if (["name", "newest", "color"].indexOf(srt) !== -1) root.sortMode = srt
                 if (root.current) root.measureLuminance(root.current)
@@ -178,7 +180,6 @@ Singleton {
             }
         }
     }
-
     function runMatugen(path, schemeOverride) {
         if (!root.hasMatugen || !path) return
         const scheme = schemeOverride || root.activeScheme
@@ -187,9 +188,7 @@ Singleton {
         matugenProc.command = ["matugen", "image", path, "--source-color-index", "0", "-m", "dark", "-t", scheme]
         matugenProc.running = true
     }
-
     Process { id: matugenProc }
-
     Timer {
         id: matugenTimer
         interval: 250
@@ -200,13 +199,11 @@ Singleton {
             }
         }
     }
-
     onActiveSchemeChanged: {
         if (hasMatugen && current && ShellState.theme.source === "matugen" && activeScheme !== lastScheme) {
             matugenTimer.restart()
         }
     }
-
     Connections {
         target: ShellState
         function onThemeChanged() {
@@ -214,23 +211,21 @@ Singleton {
             if (!Theme.matugenData || root.activeScheme !== root.lastScheme) matugenTimer.restart()
         }
     }
-
     property string _want: ""
     function requestSwatch(path) { _want = path; swatchTimer.restart() }
     Timer { id: swatchTimer; interval: 220; onTriggered: if (!swatchProc.running && root._want && root._want !== root.swatchFor) { swatchProc.target = root._want; swatchProc.running = true } }
     Process {
         id: swatchProc
         property string target: ""
-        command: ["magick", "-define", "jpeg:size=200x200", target, "-delete", "1--1", "-resize", "96x96", "-colors", "5", "-unique-colors", "txt:-"]
+        command: ["magick", "-define", "jpeg:size=200x200", target, "-delete", "1--1", "-resize", "96x96", "-depth", "8", "-colors", "5", "-unique-colors", "txt:-"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const cols = (text.match(/#[0-9A-Fa-f]{6}/g) || []).slice(0, 5)
+                const cols = (text.match(/#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b/g) || []).slice(0, 5).map(s => "#" + s.slice(1, 7))
                 root.swatch = cols; root.swatchFor = swatchProc.target
                 if (root._want !== root.swatchFor) swatchTimer.restart()
             }
         }
     }
-
     function measureLuminance(path) {
         if (!path) return
         lumaProc.running = false
@@ -246,31 +241,63 @@ Singleton {
             }
         }
     }
-
     // switch effect (layout.wallTransition): awww draws the native ones; a shader one is staged here for
     // modules/WallpaperTransition.qml, which calls commit() once it covers the screen with the old picture
     readonly property string transition: WT.normalize(ShellState.layout.wallTransition)
     readonly property int transitionMs: Theme.animMs(Number(ShellState.layout.wallTransitionMs) || 700)
     property var shaderJob: null            // { id, from, to, kind, committed, done } while a shader switch plays
     property int _shaderSeq: 0
-
-    function apply(path) {
+    property var _shaderOpts: null
+    property string _shownWallpaper: ""
+    property int _committedJobId: 0
+    function apply(path, opts) {
         if (!path) return
-        const from = current
+        const from = root._shownWallpaper || current
+        const o = opts || ({})
+        const output = (o.output && o.output !== "All outputs") ? String(o.output) : ""
         const kind = WT.resolve(root.transition, Math.random())        // RANDOM: any effect, shader ones too
-        const shader = WT.isShader(kind) && !Theme.reducedMotion && from && from !== path
-        current = path
-        measureLuminance(path)
+        const sameShown = Boolean(from && from === String(path))
+        const shader = !root.skwdActive && !output && WT.isShader(kind) && !Theme.reducedMotion && from && !sameShown
         if (shader) {
-            root.shaderJob = { id: ++root._shaderSeq, from: from, to: String(path), kind: kind, done: {} }
+            root._shaderOpts = o
+            root.shaderJob = { id: ++root._shaderSeq, from: from, to: String(path), kind: kind, dir: Number(o.dir) || 0, durationMs: root.transitionMs, preview: false, fit: o.fit || "Fill", done: {} }
             shaderFailsafe.restart()
-        } else commit(path, WT.awwwType(kind, Theme.reducedMotion), WT.awwwPos(kind))
+        } else {
+            root._shaderOpts = null
+            if (root.shaderJob) root.shaderJob = null
+            commit(path, sameShown ? "none" : WT.awwwType(kind, Theme.reducedMotion), WT.awwwPos(kind), o)
+        }
     }
-    function commit(path, type, pos) {
-        const scheme = root.activeScheme
-        root.lastScheme = scheme
-        Quickshell.execDetached([root.toolDir + "/apply-wallpaper.sh", String(path), String(scheme), root.hasMatugen ? "1" : "0",
-                                 type || "none", pos || "center", WT.durationSec(root.transitionMs)])
+    function commit(path, type, pos, opts, source) {
+        const owner = source || (root.skwdActive ? "skwd-apply" : "native")
+        backend.enqueue(path, activeScheme, hasMatugen, type, pos, WT.durationSec(transitionMs), opts || {}, owner)
+    }
+    Process { id: previewProc }
+    function _awwwPreview(path, opts, instant) {
+        const o = opts || ({})
+        const resize = o.fit === "Fit" ? "fit" : "crop"
+        const output = (o.output && o.output !== "All outputs") ? String(o.output) : ""
+        const args = ["awww", "img", String(path), "--resize", resize, "--transition-type", (instant || Theme.reducedMotion) ? "none" : "simple"]
+        if (!instant && !Theme.reducedMotion) args.push("--transition-duration", "0.22", "--transition-fps", "60")
+        if (output && /^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*$/.test(output)) args.push("-o", output)
+        previewProc.running = false; previewProc.command = args; previewProc.running = true
+    }
+    function preview(path, opts) {
+        const p = String(path || "")
+        if (!p || /\.(gif|apng|mp4|m4v|webm|mkv|mov|avi|ogv|wmv|flv)$/i.test(p)) return
+        const o = opts || ({})
+        const from = root._shownWallpaper || current
+        const output = (o.output && o.output !== "All outputs") ? String(o.output) : ""
+        if (!output) root._shownWallpaper = p
+        if (!output && o.useInk !== false && !Theme.reducedMotion && from && from !== p) {
+            root._shaderOpts = o
+            root.shaderJob = { id: ++root._shaderSeq, from: from, to: p, kind: "ink", dir: Number(o.dir) || 0, durationMs: Theme.animMs(420), preview: true, fit: o.fit || "Fill", done: {} }
+            shaderFailsafe.restart()
+        } else {
+            root._shaderOpts = null
+            if (root.shaderJob && root.shaderJob.preview) root.shaderJob = null
+            _awwwPreview(p, o, false)
+        }
     }
     // Each screen reports once. The old version let the first screen finish null the shared job and destroy
     // every other screen's layer mid-animation; the failsafe covers a layer that never reports.
@@ -281,15 +308,18 @@ Singleton {
         done[String(screenName)] = true
         const names = Quickshell.screens.map(s => s.name)
         const allDone = names.length > 0 && names.every(n => done[n] === true)
-        if (allDone) { shaderFailsafe.stop(); root.shaderJob = null }
+        if (allDone) { if (!job.preview) root.commitShader(job.id, "fade"); shaderFailsafe.stop(); root.shaderJob = null }
         else root.shaderJob = Object.assign({}, job, { done: done })
     }
     Timer {
         id: shaderFailsafe
         interval: Math.max(1500, root.transitionMs + 5000)
-        onTriggered: root.shaderJob = null
+        onTriggered: {
+            const job = root.shaderJob
+            if (job && !job.preview) root.commitShader(job.id, "fade")
+            root.shaderJob = null
+        }
     }
-
     // chameleon-kmv: a hotplugged output starts on awww's empty surface; paint the current picture on it only
     property list<string> _outputs: []      // a snapshot, not a binding: it must lag the screen list until the sync
     Component.onCompleted: root._outputs = Quickshell.screens.map(s => s.name)
@@ -297,7 +327,7 @@ Singleton {
         const names = Quickshell.screens.map(s => s.name)
         const fresh = WO.newOutputs(root._outputs, names)
         root._outputs = names
-        if (fresh.length && root.current)
+        if (fresh.length && root.current && !root.skwdActive)
             Quickshell.execDetached([root.toolDir + "/wall-output.sh", root.current, fresh.join(",")])
     }
     Connections {
@@ -306,9 +336,11 @@ Singleton {
     }
     Timer { id: outputSync; interval: 400; onTriggered: root._syncOutputs() }
     // every screen's layer calls this once it shows the old picture; awww swaps once
-    function commitShader() {
-        if (!root.shaderJob || root.shaderJob.committed) return
-        root.shaderJob = Object.assign({}, root.shaderJob, { committed: true })
-        commit(root.shaderJob.to, "none", "center")
+    function commitShader(jobId, fallbackType) {
+        const job = root.shaderJob
+        if (!job || (jobId !== undefined && job.id !== jobId) || root._committedJobId === job.id) return
+        root._committedJobId = job.id
+        if (job.preview) _awwwPreview(job.to, root._shaderOpts, true)
+        else commit(job.to, fallbackType || "none", "center", root._shaderOpts)
     }
 }

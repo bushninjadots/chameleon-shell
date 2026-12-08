@@ -36,13 +36,13 @@ CustomizerCard {
     SpringGraph { id: graph; Layout.fillWidth: true }
     CustomizerLabel {
         Layout.fillWidth: true
-        text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.open90Ms + " MS"
+        text: card.line("OPEN ", card.springs.open) + "  ·  90% " + graph.msText(graph.open90Ms) + " MS"
         color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
         elide: Text.ElideRight
     }
     CustomizerLabel {
         Layout.fillWidth: true
-        text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.close90Ms + " MS"
+        text: card.line("CLOSE", card.springs.close) + "  ·  90% " + graph.msText(graph.close90Ms) + " MS"
         color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium
         elide: Text.ElideRight
     }

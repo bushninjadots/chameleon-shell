@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 
@@ -27,11 +26,12 @@ Module {
     Accessible.name: "Tiling layout: " + lay
     Accessible.description: Hypr.layoutFeedback || "Activate to cycle the default layout"
     Accessible.onPressAction: if (!Ui.editMode) Hypr.cycleLayout()
-    Controls.ToolTip.visible: pointer.hovered
-    Controls.ToolTip.delay: 450
-    Controls.ToolTip.text: Hypr.layoutFeedback || (workspaceOverride
-        ? "Workspace override: " + lay + ". Right-click to edit."
-        : "Click to cycle the default layout. Right-click for settings.")
+    ChameleonTooltip {
+        visible: pointer.hovered; delay: 450
+        text: Hypr.layoutFeedback || (mod.workspaceOverride
+            ? "Workspace override: " + mod.lay + ". Right-click to edit."
+            : "Click to cycle the default layout. Right-click for settings.")
+    }
     HoverHandler { id: pointer }
     Keys.onSpacePressed: if (!Ui.editMode) Hypr.cycleLayout()
     Keys.onReturnPressed: if (!Ui.editMode) Hypr.cycleLayout()

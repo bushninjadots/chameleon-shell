@@ -43,7 +43,7 @@ Item {
     Component.onDestruction: if (seam.cutTarget && seam.appliedCut !== null && seam.cutTarget.cut === seam.appliedCut) seam.cutTarget.cut = null
     readonly property real bw: pop.line.on ? Math.max(1, pop.line.width) : 0
     // the bar's double-bevel inner line (AdaptiveContainer.bevelInset): lifted out of the mouth, met by the slab's own
-    readonly property real bevel: chassis && pop.line.on && pop.line.doubleBevel ? Math.max(1, pop.line.width) + ((pop.bar.barH || 34) < 32 ? 1.5 : 3.5) : 0
+    readonly property real bevel: chassis && pop.line.on && pop.line.doubleBevel ? Math.max(1, pop.line.width) + (((pop.bar.barSurfaceH ?? pop.bar.barH ?? 34)) < 32 ? 1.5 : 3.5) : 0
     readonly property real lift: Math.max(bw, bevel) + 1
     readonly property real dip: Math.max(0, Number(pop.bar ? pop.bar.notchDepth : 0) || 0)
     readonly property real winX: Math.round(pop.x0)

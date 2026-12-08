@@ -21,8 +21,8 @@ const hosts = [
     ["RelayBar", /barStyle === "relay"/, "modules/relay/RelayBar.qml"],
     ["CornerReactor", /reactor \|\| \{\}\)\.enabled === true/, "modules/reactor/CornerReactor.qml"],
     ["DaybreakBar", /active: ShellState\.layout\.barStyle === "faultline"/, "modules/daybreak/DaybreakBar.qml"],
-    ["DaybreakInbox", /active: root\.dayInbox/, "modules/daybreak/DaybreakInbox.qml"],
 ]
+ok(!shell.includes("DaybreakInbox"), "PenSurfaces still hosts the removed Daybreak inbox")
 // single-window surfaces (no Variants): hosted and gated
 ok(/^\s*WorkspaceOverview \{\}/m.test(shell), "PenSurfaces does not host WorkspaceOverview")
 for (const gone of ["CrtOverlay", "RelayDesk {", "DeskWidgets", "WorkspaceIndex"]) ok(!shell.includes(gone), "PenSurfaces still hosts removed " + gone)

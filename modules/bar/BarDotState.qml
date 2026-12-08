@@ -9,10 +9,10 @@ Item {
     // Restarting the timer toggles running. Keep the renderer mounted across those transitions.
     property bool dotPlaying: false
     readonly property var dotSettings: ShellState.geometry.dotVisualizer?.[bar.barId] || ({})
-    readonly property bool dotListening: Boolean(bar.visible && bar.activeBar && !Ui.editMode
+    readonly property bool watchPlayback: Boolean(bar.visible && bar.activeBar && !Ui.editMode
                                          && !AudioService.muted && dotSettings.dotEnabled !== false
-                                         && (dotSettings.dotIntensity ?? 0.65) > 0
-                                         && AudioService.streams.length > 0)
+                                         && (dotSettings.dotIntensity ?? 0.65) > 0)
+    readonly property bool dotListening: watchPlayback && AudioService.playbackStreamRunning
     readonly property bool dotEnabled: dotListening && dotPlaying
     readonly property point dotPointer: dotHover.hovered ? dotHover.point.position : Qt.point(-1, -1)
     anchors.fill: parent
@@ -50,16 +50,26 @@ Item {
     QtObject {
         id: dotSpectrum
         property bool holding: false
+        property bool watching: false
         function syncHold() {
             if (holding === root.dotListening) return
             holding = root.dotListening
             AudioService.spectrumUsers += holding ? 1 : -1
         }
-        Component.onCompleted: syncHold()
+        function syncWatch() {
+            if (watching === root.watchPlayback) return
+            watching = root.watchPlayback
+            AudioService.playbackStateUsers += watching ? 1 : -1
+        }
+        Component.onCompleted: { syncWatch(); syncHold() }
         property Connections listener: Connections {
             target: root
             function onDotListeningChanged() { dotSpectrum.syncHold() }
+            function onWatchPlaybackChanged() { dotSpectrum.syncWatch() }
         }
-        Component.onDestruction: if (holding) AudioService.spectrumUsers--
+        Component.onDestruction: {
+            if (holding) AudioService.spectrumUsers--
+            if (watching) AudioService.playbackStateUsers--
+        }
     }
 }

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import qs.components
 
 // DeckList — grouped rows. 4px dot: nominal = installed, muted = missing (keys have none). Selected row:
 // 12% signal tint + 1px signal outline. Section headers are the groups the ruler indexes.
@@ -15,10 +16,7 @@ ListView {
     onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
     reuseItems: true
 
-    component Mono: Text {
-        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold; font.letterSpacing: 0.4; color: Theme.text
-    }
+    component Mono: ChamLabel { font.letterSpacing: 0.4 }
 
     section.property: "sect"
     section.criteria: ViewSection.FullString

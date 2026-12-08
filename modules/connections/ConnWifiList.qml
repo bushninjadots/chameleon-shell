@@ -29,8 +29,9 @@ Item {
     Connections { target: NetworkService; function onNetworksChanged() { wifiList.syncRows() } }
     Component.onCompleted: syncRows()
     Layout.fillWidth: true
+    // grow to the content: the popout / Bento panel already scrolls, so an inner Flickable only trapped the wheel
     implicitHeight: NetworkService.wifiOn
-                  ? Math.min(184, Math.max(32, wifiListCol.implicitHeight + 6))
+                  ? Math.max(32, wifiListCol.implicitHeight + 6)
                   : 28
 
     Rectangle {
@@ -51,18 +52,12 @@ Item {
         font.weight: Font.Medium
     }
 
-    Flickable {
+    Column {
+        id: wifiListCol
         visible: NetworkService.wifiOn && NetworkService.networks.length > 0
         anchors.fill: parent
         anchors.margins: 3
-        contentHeight: wifiListCol.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        Column {
-            id: wifiListCol
-            width: parent.width
-            spacing: 2
+        spacing: 2
 
             Repeater {
                 model: netModel
@@ -247,5 +242,4 @@ Item {
                 }
             }
         }
-    }
 }

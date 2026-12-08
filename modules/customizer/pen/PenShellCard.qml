@@ -16,7 +16,7 @@ CustomizerCard {
 
     title: "Music dial & skin"
     badge: "SKIN " + String(card.lay.skin || "none").toUpperCase()
-    description: "The corner music dial: seek on its ring, click to pin, scroll to seek. The skin follows BAR › Surface (ADVANCED shows an override)."
+    description: "The corner music dial: seek on its ring, click to open its bar (hover peeks), scroll to seek. Music bar (below) picks its blocks and length. The skin follows BAR › Surface (ADVANCED shows an override)."
 
     // the skin follows BAR › SURFACE; this override only matters when mixing a skin with another bar style
     CustomizerLabel { visible: Ui.settingsAdvanced; text: "SKIN OVERRIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -46,7 +46,7 @@ CustomizerCard {
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5
         label: "Dial size"
-        from: 100; to: 300; step: 2
+        from: 100; to: 300; step: 2; unit: "px"; displayScale: 1
         value: Number(card.reactor.size) || 150
         onMoved: v => card.put("Reactor size", "reactor.size", Math.round(v))
     }

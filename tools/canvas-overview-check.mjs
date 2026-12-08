@@ -20,7 +20,7 @@ function ok(name, cond, detail) {
 const M = {}
 vm.runInNewContext(
     readFileSync(join(root, "modules/overview/canvas/CanvasMath.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { clamp, lerp, smooth, backOut, orbitPose, openingPose, pad2, workspaceList, flankSlots, editRowSlots, bounds, fitZoom, screenToWorld, worldToScreen, zoomAt, dropLayout, filterMatches })",
+    + "\n;Object.assign(M, { clamp, lerp, smooth, backOut, easeOutQuart, easeOutQuint, cameraDive, orbitPose, openingPose, pad2, workspaceList, flankSlots, editRowSlots, bounds, fitZoom, screenToWorld, worldToScreen, zoomAt, dropLayout, filterMatches })",
     { M, Math, String, Number, Array, Object, isFinite }
 )
 
@@ -29,8 +29,11 @@ ok("workspaceList sorts, injects active empty ws, appends +NEW",
     wl.length === 4 && wl[0].id === 1 && wl[1].id === 2 && wl[2].id === 3 && wl[3].id === 4 && wl[3].isNew === true, wl)
 
 const fl = M.flankSlots(wl, 320, 180)
-ok("flankSlots places real cards left/right and +NEW on right",
-    fl.length === 4 && fl[0].x < 0 && fl[1].x > 0 && fl[3].isNew === true && fl[3].x > fl[1].x, fl)
+ok("flankSlots places real cards left/right and +NEW in the free grid slot (odd count)",
+    fl.length === 4 && fl[0].x < 0 && fl[1].x > 0 && fl[3].isNew === true && fl[3].x === fl[1].x && fl[3].y === fl[2].y && fl[3].w === 320, fl)
+const fl4 = M.flankSlots(M.workspaceList([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }], 1), 320, 180)
+ok("flankSlots puts +NEW right of full rows, top-aligned with the last row (even count)",
+    fl4.length === 5 && fl4[4].isNew === true && fl4[4].x > fl4[1].x + 320 && fl4[4].y === fl4[3].y && fl4[4].w < 320, fl4)
 
 const er = M.editRowSlots(wl, 240, 135, 18)
 ok("editRowSlots arranges cards horizontally at single y",
@@ -47,12 +50,14 @@ const opStartAct = M.openingPose(0, 4, 0, fl[0], true, 320, 180)
 const opStartInact = M.openingPose(1, 4, 0, fl[1], false, 320, 180)
 const opMid = M.openingPose(1, 4, 0.45, fl[1], false, 320, 180)
 const opEnd = M.openingPose(1, 4, 1, fl[1], false, 320, 180)
-ok("openingPose starts active centered (t=0), orbits mid-flight (t=0.45), and lands on exact slot (t=1)",
-    Math.abs(opStartAct.x) < 1e-6 && Math.abs(opStartAct.y) < 1e-6 && opStartAct.scale === 1 && opStartAct.face === 0 && opStartAct.opacity === 1
+const tx0 = fl[0].x + fl[0].w * 0.5, ty0 = fl[0].y + fl[0].h * 0.5
+const tx1 = fl[1].x + fl[1].w * 0.5, ty1 = fl[1].y + fl[1].h * 0.5
+ok("openingPose reveals cleanly in-place with 0.95->1.0 scale, 10px lift, and 0 face tilt",
+    Math.abs(opStartAct.x - tx0) < 1e-6 && Math.abs(opStartAct.y - (ty0 + 10)) < 1e-6 && opStartAct.scale === 0.95 && opStartAct.face === 0 && opStartAct.opacity === 0
     && opStartInact.opacity === 0
-    && opMid.opacity > 0.9 && Math.abs(opMid.face) > 1
-    && Math.abs(opEnd.x - (fl[1].x + fl[1].w * 0.5)) < 1e-6
-    && Math.abs(opEnd.y - (fl[1].y + fl[1].h * 0.5)) < 1e-6
+    && opMid.opacity > 0.7 && opMid.scale > 0.95 && opMid.scale < 1 && opMid.face === 0 && opMid.y > ty1 && opMid.y < ty1 + 10
+    && Math.abs(opEnd.x - tx1) < 1e-6
+    && Math.abs(opEnd.y - ty1) < 1e-6
     && Math.abs(opEnd.scale - 1) < 1e-6
     && Math.abs(opEnd.face) < 1e-6 && opEnd.opacity === 1,
     { opStartAct, opMid, opEnd })
@@ -63,6 +68,20 @@ const cam1 = M.zoomAt(cam0, 1.5, 960, 540, 1920, 1080)
 const pAfter = M.screenToWorld(cam1, 960, 540, 1920, 1080)
 ok("zoomAt preserves world point under cursor",
     Math.abs(pBefore.x - pAfter.x) < 0.01 && Math.abs(pBefore.y - pAfter.y) < 0.01 && Math.abs(cam1.z - 1.5) < 0.01)
+
+const diveFrom = { x: 0, y: 0, z: 1 }
+const diveTo = { x: -240, y: 120, z: 4 }
+const diveStart = M.cameraDive(diveFrom, diveTo, 0)
+const diveMid = M.cameraDive(diveFrom, diveTo, 0.5)
+const diveEnd = M.cameraDive(diveFrom, diveTo, 1)
+const tgtScreenX = (diveTo.x - diveMid.x) * diveMid.z
+const tgtScreenY = (diveTo.y - diveMid.y) * diveMid.z
+const endScreenX = diveTo.x * diveFrom.z
+const endScreenY = diveTo.y * diveFrom.z
+ok("cameraDive scales exponentially and moves target straight toward screen center with zero sideways swerve",
+    Math.abs(diveStart.z - 1) < 1e-6 && Math.abs(diveEnd.z - 4) < 1e-6 && Math.abs(diveMid.z - 2) < 1e-6
+    && Math.abs(tgtScreenX - endScreenX * 0.5) < 1e-4 && Math.abs(tgtScreenY - endScreenY * 0.5) < 1e-4,
+    { diveStart, diveMid, diveEnd, tgtScreenX, tgtScreenY })
 
 const origWin = [{ x: 10, y: 10, w: 100, h: 80 }]
 const splitDL = M.dropLayout(origWin, { x: 0, y: 0, w: 300, h: 170 }, "split", 6)
@@ -105,8 +124,58 @@ const fuzzyHits = M.filterMatches(
 ok("filterMatches supports ordered subsequence fuzzy queries",
     fuzzyHits.length === 1 && fuzzyHits[0].addr === "0xc", fuzzyHits)
 
+// 1b. OverviewInkEngine pure JS tests
+const INK = {}
+vm.runInNewContext(
+    readFileSync(join(root, "modules/overview/canvas/OverviewInkEngine.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
+    + "\n;Object.assign(INK, { clamp, easeOutCubic, parseHexRgb, createParticles, rectPerimeterPoint, spineFlowPoint, plusGlyphPoints, assignHaloTargets, assignMorphTargets, triggerCloseSnap, stepParticles, spineTendrils, dragTetherCurves, extractIconMask })",
+    { INK, Math, String, Number, Array, Object, isFinite }
+)
+
+const inkPts = INK.createParticles(100, 42)
+const roleCounts = inkPts.reduce((acc, p) => { acc[p.role] = (acc[p.role] || 0) + 1; return acc }, {})
+ok("OverviewInkEngine.createParticles assigns spine, halo, ambient, and morph roles",
+    inkPts.length === 100 && roleCounts.spine === 30 && roleCounts.halo === 34 && roleCounts.ambient === 16 && roleCounts.morph === 20, roleCounts)
+
+const boxR = { x: 100, y: 120, w: 320, h: 180 }
+const pPerim = INK.rectPerimeterPoint(boxR, 0.12, 0.2, 1.5, 5)
+ok("rectPerimeterPoint places points outside/along card edges",
+    pPerim.length === 2 && isFinite(pPerim[0]) && isFinite(pPerim[1]) && pPerim[0] >= 90 && pPerim[0] <= 430, pPerim)
+
+const spPt = INK.spineFlowPoint({ x0: 640, y0: 160, x1: 640, y1: 540, horiz: false }, inkPts[0], 1.4, 0.4)
+ok("spineFlowPoint places spine particles along active axis with organic weave",
+    spPt.length === 2 && isFinite(spPt[0]) && isFinite(spPt[1]) && spPt[1] >= 150 && spPt[1] <= 550, spPt)
+
+const plusPts = INK.plusGlyphPoints(boxR, 24)
+ok("plusGlyphPoints generates centered horizontal & vertical glyph samples",
+    plusPts.length === 24 && Math.abs(plusPts[0][1] - 210) < 4 && Math.abs(plusPts[23][0] - 260) < 4, plusPts.slice(0, 3))
+
+INK.assignHaloTargets(inkPts, boxR, 1000, 260, [640, 360], false)
+INK.assignMorphTargets(inkPts, "dropSlot", { rect: { x: 400, y: 200, w: 140, h: 160 }, color: "rgb(255,77,26)" }, 1000, 200, false)
+const morphDrop = inkPts.find(p => p.role === "morph")
+ok("assignHaloTargets & assignMorphTargets(dropSlot) assign finite flight targets",
+    morphDrop && morphDrop.color === "rgb(255,77,26)" && isFinite(morphDrop.dx) && isFinite(morphDrop.dy), morphDrop)
+
+const tendrils = INK.spineTendrils({ "1": { x: 640, y: 200 } }, { "1": boxR }, 1, 1, 2.0)
+INK.stepParticles(inkPts, 1140, 1.2, { w: 1280, h: 720, cx: 640, cy: 360, haloRect: boxR, spineSpan: { x0: 640, y0: 160, x1: 640, y1: 540, horiz: false }, peelCurves: tendrils }, { x: -999, y: -999, vx: 0, vy: 0, active: false }, 0.35, false)
+const firstHalo = inkPts.find(p => p.role === "halo")
+INK.stepParticles(inkPts, 1172, 1.23, { w: 1280, h: 720, cx: 640, cy: 360, haloRect: boxR, spineSpan: { x0: 640, y0: 160, x1: 640, y1: 540, horiz: false }, peelCurves: tendrils }, { x: firstHalo.x + 8, y: firstHalo.y + 8, vx: 6, vy: -4, active: true }, 0.35, false)
+ok("stepParticles advances spine & halo flight and applies pointer repulsion",
+    isFinite(inkPts[0].x) && isFinite(inkPts[0].y) && isFinite(firstHalo.x) && (Math.abs(firstHalo.vx) > 0 || Math.abs(firstHalo.vy) > 0))
+
+const iconMask = INK.extractIconMask(new Uint8ClampedArray([255, 80, 30, 255, 255, 80, 30, 255, 0, 0, 0, 0, 255, 80, 30, 255]), 2, 2, 1, "rgb(1,2,3)", [240, 240, 240])
+ok("extractIconMask extracts opaque pixels and normalized points", iconMask.pts.length === 3, iconMask)
+
+INK.assignMorphTargets(inkPts, "icon", { mask: iconMask.pts, cx: 280, cy: 72, size: 54 }, 1200, 240, true)
+INK.assignMorphTargets(inkPts, "plus", { rect: boxR }, 1300, 240, true)
+INK.assignMorphTargets(inkPts, "orbit", { rect: boxR, cx: 640, cy: 360 }, 1400, 240, true)
+INK.triggerCloseSnap(inkPts, boxR, 1500)
+const tethers = INK.dragTetherCurves({ x: 200, y: 200 }, { x: 450, y: 310 }, boxR, 2.0)
+ok("spineTendrils and dragTetherCurves compute braided Bézier curves with flowing droplets",
+    tendrils.length === 5 && tendrils[0].droplets.length === 3 && tethers.length === 5 && tethers[0].droplets.length === 2)
+
 // 2. Policy check: no hardcoded hex or literal font.pixelSize inside modules/overview/canvas/*.qml
-for (const name of ["CanvasSurface.qml", "CanvasSearchBar.qml", "CanvasSpine.qml", "CanvasCard.qml", "CanvasHud.qml", "CanvasDragLayer.qml", "CanvasOverview.qml"]) {
+for (const name of ["CanvasSurface.qml", "CanvasSearchBar.qml", "CanvasSearchInk.qml", "CanvasSpine.qml", "CanvasCard.qml", "CanvasHud.qml", "CanvasDragLayer.qml", "OverviewInkLayer.qml", "CanvasOverview.qml"]) {
     const src = readFileSync(join(root, "modules/overview/canvas", name), "utf8")
     ok(name + " avoids hardcoded hex or literal font.pixelSize",
         !/#[0-9A-Fa-f]{3,8}|font\.pixelSize:\s*[0-9]+/.test(src))
@@ -170,7 +239,7 @@ ShellRoot {
             }
         }
         Timer {
-            id: sMid; interval: 260
+            id: sMid; interval: 120
             onTriggered: {
                 ov.grabToImage(r => { r.saveToFile("${midShotPath}"); s1.start() })
             }
@@ -178,10 +247,13 @@ ShellRoot {
         Timer {
             id: s1; interval: 800
             onTriggered: {
-                if (!ov.shown || ov.phase !== "canvas" || ov.prog < 0.99 || ov.unfold < 0.99) {
-                    root.fail("did not settle cleanly: " + JSON.stringify({ phase: ov.phase, prog: ov.prog, unfold: ov.unfold }))
+                if (!ov.shown || ov.phase !== "canvas" || ov.prog < 0.99 || ov.unfold < 0.99 || !ov.inkActive) {
+                    root.fail("did not settle cleanly: " + JSON.stringify({ phase: ov.phase, prog: ov.prog, unfold: ov.unfold, inkActive: ov.inkActive }))
                     return
                 }
+                ShellState.set("layout", "overviewInk", "subtle")
+                if (ov.overviewInkMode !== "subtle") { root.fail("overviewInk subtle failed"); return }
+                ShellState.set("layout", "overviewInk", "full")
                 if (ov.showMediaPlate) {
                     root.fail("showMediaPlate should stay false when no MPRIS player is active")
                     return
@@ -217,7 +289,7 @@ ShellRoot {
             }
         }
         Timer {
-            id: sSearchGrab; interval: 200
+            id: sSearchGrab; interval: 290
             onTriggered: {
                 if ("${searchShotPath}") {
                     ov.grabToImage(r => { r.saveToFile("${searchShotPath}"); ov.query = ""; s1b.start() })

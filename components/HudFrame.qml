@@ -37,7 +37,7 @@ Item {
                             : (fc.frameStrokeWidth !== undefined ? Number(fc.frameStrokeWidth) : 2)
     readonly property string tabStyle: fc.frameTabStyle || "clipped"    // clipped | minimal | pill
 
-    property bool showHeaderTag: tagText.length > 0 && frameStyle !== "frameless" && (fc.showFrameTab !== false)
+    property bool showHeaderTag: tagText.length > 0 && frameStyle !== "frameless" && (fc.showFrameTab === true)   // opt-in: GeometryState default false, same test as WindowFocusRules
     property bool showFooter: false
     property string footerText: ""
     property bool isAlert: false

@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as Controls
 import qs.services
 import qs.components
 import "ModuleCatalog.js" as Catalog
 
 // PinnedAppsModule — 4–5 launchers in one BarWell, using each app's real .desktop icon.
 // The list lives in ShellState.layout.pinnedApps; legacy moduleOverrides["<key>"].apps still works.
-// Absent means Catalog.defaultPinnedApps; [] hides the module. Edited in SYS.CFG → BAR → MODULES → PINNED APPS.
+// Absent means Catalog.defaultPinnedApps; [] hides the module. Edited in SYS.CFG → BAR → MODULES → PINNED APPS;
+// right-clicking a pin (or Menu on the focused pin) opens that editor.
 Module {
     id: root
 
@@ -19,6 +19,12 @@ Module {
         return Catalog.pinnedApps(ov)
     }
     readonly property bool hasPins: root.pins.length > 0
+    function editPins() {
+        Ui.settingsFocusModule = ""
+        Ui.settingsFocusModule = root.moduleKey   // BAR tab opens this module's row expanded (its pin picker)
+        Ui.settingsTab = "bar/modules"   // RuntimeCustomizer deep link: BAR tab, MODULES section
+        Ui.settingsOpen = true
+    }
     implicitWidth: root.hasPins ? well.implicitWidth : 0
     implicitHeight: root.hasPins ? well.implicitHeight : 0
     visible: root.hasPins
@@ -63,18 +69,18 @@ Module {
                         hoverEnabled: true
                         enabled: !Ui.editMode
                         activeFocusOnTab: !Ui.editMode
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: AppCatalog.labelFor(slot.modelData)
                         Accessible.onPressAction: AppCatalog.launch(slot.modelData)
                         Keys.onSpacePressed: AppCatalog.launch(slot.modelData)
                         Keys.onReturnPressed: AppCatalog.launch(slot.modelData)
-                        onClicked: AppCatalog.launch(slot.modelData)
+                        Keys.onMenuPressed: root.editPins()
+                        onClicked: mouse => mouse.button === Qt.RightButton ? root.editPins() : AppCatalog.launch(slot.modelData)
                     }
 
-                    Controls.ToolTip.visible: hover.containsMouse
-                    Controls.ToolTip.delay: 500
-                    Controls.ToolTip.text: AppCatalog.labelFor(slot.modelData)
+                    ChameleonTooltip { visible: hover.containsMouse; delay: 500; text: qsTr("%1 · right-click to edit pins").arg(AppCatalog.labelFor(slot.modelData)) }
                 }
             }
         }

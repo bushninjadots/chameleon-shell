@@ -12,6 +12,42 @@ var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
 var cornerIds = ["tl", "tr", "bl", "br"]
 var barIds = ["top", "bottom", "left", "right"]
+var newNotch = { pos: 0.5, width: 260, depth: 24, slope: 24, radius: 0 }
+var moduleChamferMax = 8 // AdaptiveContainer's island chassis clamps the cut to 8 px.
+var moduleEdges = [ { v: "inherit", t: "INHERIT" }, { v: "floating", t: "FLOAT" }, { v: "flush", t: "FLUSH" }, { v: "notch", t: "NOTCH" } ]
+var expanderDirections = [ { v: "left", t: "← LEFT" }, { v: "right", t: "RIGHT →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
+
+function choices(values) {
+    return [{ v: "", t: "AUTO" }].concat(values.map(v => ({
+        v: v, t: v === "parallelogram" ? "SLANT" : v.toUpperCase().replace("-", " ")
+    })))
+}
+
+var borderTitles = { hairline: "HAIR", "double-bevel": "BEVEL", stepped: "STEP" }
+var styleOptions = {
+    fill: choices(["solid", "glass", "gradient", "tinted", "none"]),
+    border: choices(["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"]).map(o => ({
+        v: o.v, t: borderTitles[o.v] || o.t
+    })),
+    accent: choices(["signal", "nominal", "text", "muted"]),
+    borderColor: choices(["hairline", "signal", "nominal", "text", "muted"]),
+    textColor: choices(["text", "secondary", "muted", "signal", "nominal"]),
+    density: choices(["icon", "compact", "full"]),
+    shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])
+}
+
+var quickLooks = [
+    { t: "GLASS", hint: "Floating island with a glass pill", patch: { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 } },
+    { t: "NOTCH", hint: "Chamfered notch attached to the edge", patch: { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 8 } },
+    { t: "COCKPIT", hint: "Floating island with a double-bevel border", patch: { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 8 } },
+    { t: "FRAMELESS", hint: "Floating island with no fill or border", patch: { split: true, attach: "floating", fill: "none", border: "none" } }
+]
+
+function expanderWidth(span, direction, override) {
+    if (Number(override) > 0) return Math.max(120, Number(override))
+    const fraction = direction === "shelf" ? 0.9 : direction === "both" ? 0.34 : 0.44
+    return Math.max(140, Math.min(520, (span > 0 ? span : 1920) * fraction))
+}
 
 var registry = {
     workspaces: "bar/WorkspacesModule.qml", clock: "bar/ClockModule.qml", net: "bar/NetModule.qml",
@@ -28,6 +64,8 @@ var registry = {
 // Default launchers shown by the pinned module until the person edits the list in the customizer.
 var defaultPinnedApps = ["kitty", "zen", "antigravity-ide", "org.kde.dolphin", "herdr-app"]
 var maxPinnedApps = 5
+// modules with their own options panel (modules/customizer/ModuleOptions.qml: live editor + SYS.CFG)
+var optionKeys = ["pinned", "player", "overview", "workspaces", "clock"]
 
 // One policy for every reader: absent -> defaults, then filter junk and duplicates and cap the list.
 function pinnedApps(ov) {
@@ -49,7 +87,8 @@ function resolveModuleSource(k) {
 
 function keys() { return Object.keys(names).filter(function (k) { return k !== "expander" }) }
 function label(k) { return names[k] || String(k).toUpperCase() }
-function sectionsFor(barId) { return (barId === "left" || barId === "right") ? verticalSections : sections }
+function isVerticalBar(barId) { return barId === "left" || barId === "right" }
+function sectionsFor(barId) { return isVerticalBar(barId) ? verticalSections : sections }
 // One key format for every host: bar sections are "<bar>.<section>.<module>", corners are "corner.<id>.<module>".
 function keyOf(barId, section, key) {
     if (cornerIds.indexOf(section) >= 0) return "corner." + section + "." + key

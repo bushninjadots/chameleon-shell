@@ -106,7 +106,7 @@ Item {
         }
         Item { width: 1; height: prof.narrow ? 13 : 21 }
         HubText {
-            text: Qt.formatTime(prof.host.zonedNow, "HH:mm:ss")
+            text: Qt.formatTime(prof.host.zonedNow, ChronoService.timeFormat(true))
             font.family: Theme.fontDisplay
             font.pixelSize: prof.narrow ? Math.round(Theme.sizeXl * 2.7) : prof.host.mode === 2 ? Theme.sizeXl * 3 : Math.round(Theme.sizeXl * 3.6)
             font.weight: Font.Bold
@@ -116,7 +116,7 @@ Item {
         }
         HubText {
             topPadding: 5
-            text: prof.host.zonedNow.toLocaleDateString(Qt.locale(), "dddd, MMMM d")
+            text: prof.host.zonedNow.toLocaleDateString(ChronoService.locale, "dddd, MMMM d")
             color: Theme.textSecondary
             font.pixelSize: Theme.sizeLg
         }

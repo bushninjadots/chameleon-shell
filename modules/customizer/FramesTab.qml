@@ -210,10 +210,10 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
+            TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab === true; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
         }
         CustomizerPicker {
-            visible: ((ShellState.geometry || {}).frame || {}).showFrameTab !== false
+            visible: ((ShellState.geometry || {}).frame || {}).showFrameTab === true   // opt-in, like WindowFocusRules
             options: [ { v: "clipped", t: "CLIPPED" }, { v: "minimal", t: "MINIMAL" }, { v: "pill", t: "PILL" } ]
             current: ((ShellState.geometry || {}).frame || {}).frameTabStyle || "clipped"
             onChose: v => ShellState.set("geometry", "frame.frameTabStyle", v)

@@ -5,11 +5,20 @@ SCHEME="${2:-scheme-tonal-spot}"
 RUN_MATUGEN="${3:-0}"
 # 4-6: awww transition (none|simple|fade|wipe|wave|grow|outer|left|right|top|bottom|random), its position
 # (center | cursor = the pointer, for grow / outer) and length in seconds (services/wallpaper/WallTransition.js)
+# 7-8: optional awww --resize mode (crop|fit|no|stretch) and comma-separated -o output list
 TTYPE="${4:-wipe}"
 TPOS="${5:-center}"
 TDUR="${6:-0.7}"
+RESIZE="${7:-crop}"
+OUTPUT="${8:-}"
+SOURCE="${9:-native}"
 [[ "$TTYPE" =~ ^(none|simple|fade|wipe|wave|grow|outer|left|right|top|bottom|random)$ ]] || TTYPE=wipe
 [[ "$TDUR" =~ ^[0-9]+([.][0-9]+)?$ ]] || TDUR=0.7
+[[ "$RESIZE" =~ ^(crop|fit|no|stretch)$ ]] || RESIZE=crop
+if [[ -n "$OUTPUT" ]] && [[ ! "$OUTPUT" =~ ^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*$ ]]; then
+  echo "[!] apply-wallpaper: bad output name: $OUTPUT" >&2
+  exit 2
+fi
 STATE_DIR="$HOME/.local/state/chameleon"
 
 [[ -f "$IMG" ]] || { echo "[!] apply-wallpaper: not a file: $IMG" >&2; exit 2; }
@@ -22,8 +31,9 @@ case "${IMG,,}" in
     ;;
 esac
 
-# Content validation: a renamed video or unsupported container must not reach awww.
-fmt=$(magick identify -format '%m\n' "$IMG" 2>/dev/null | head -n1 || true)
+# Content validation and frame count check: a renamed video, unsupported container, or APNG must not reach awww.
+id_out=$(magick identify -format '%m|%n\n' "$IMG" 2>/dev/null || true)
+fmt=$(printf '%s\n' "$id_out" | head -n1 | cut -d'|' -f1)
 case "${fmt^^}" in
   PNG|JPEG|WEBP|AVIF|BMP) ;;
   *)
@@ -32,8 +42,7 @@ case "${fmt^^}" in
     ;;
 esac
 
-# A .png can still be APNG; count frames before painting anything.
-frames=$(magick identify -format '%n\n' "$IMG" 2>/dev/null | sort -nr | head -n1 || true)
+frames=$(printf '%s\n' "$id_out" | cut -d'|' -f2 | sort -nr | head -n1 || true)
 if [[ "$frames" =~ ^[0-9]+$ ]] && (( frames > 1 )); then
   echo "[!] apply-wallpaper: animated images are not supported" >&2
   exit 2
@@ -56,8 +65,19 @@ if [[ "$TPOS" == "cursor" ]] && command -v jq >/dev/null 2>&1; then
     [[ "$pos" =~ ^([0-9]+,[0-9]+|center)$ ]] || pos=center
   fi
 fi
-awww img "$IMG" --transition-type "$TTYPE" --transition-angle 30 --transition-pos "$pos" \
-  --transition-duration "$TDUR" --transition-fps 60
+awww_args=(img "$IMG" --resize "$RESIZE" --transition-type "$TTYPE" --transition-angle 30 --transition-pos "$pos" --transition-duration "$TDUR" --transition-fps 60)
+[[ -n "$OUTPUT" ]] && awww_args+=(-o "$OUTPUT")
+case "$SOURCE" in
+  skwd) ;; # The daemon has already displayed this image.
+  skwd-apply)
+    PATH="$HOME/.local/bin:$PATH"
+    skwd_args=(apply "$IMG")
+    [[ -n "$OUTPUT" ]] && skwd_args+=(-o "$OUTPUT")
+    skwd-helm "${skwd_args[@]}"
+    ;;
+  native) awww "${awww_args[@]}" ;;
+  *) exit 2 ;;
+esac
 
 # Publish the path first: even if optional metadata generation fails, the browser can fall back to it.
 stamp=$(date +%s%3N)
@@ -72,8 +92,10 @@ mv -f "$tmp" "$STATE_DIR/wallpaper"
 mv -f "$gen" "$STATE_DIR/wallpaper.gen"
 
 # Readability metrics for the browser plate: mean luminance and busyness (std deviation) of the first frame.
-luma=$(magick "$IMG" -delete 1--1 -resize 64x64! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null) || luma=""
-busy=$(magick "$IMG" -delete 1--1 -resize 32x32! -colorspace Gray -format '%[fx:standard_deviation]' info: 2>/dev/null) || busy=""
+metrics=$(magick "$IMG" -delete 1--1 -resize 64x64! -colorspace Gray -format '%[fx:mean]|%[fx:standard_deviation]\n' info: 2>/dev/null) || metrics=""
+luma="${metrics%%|*}"
+busy="${metrics#*|}"
+[[ "$metrics" == *"|"* ]] || busy=""
 [[ "$luma" =~ ^[0-9]+([.][0-9]+)?$ ]] || luma=0.5
 [[ "$busy" =~ ^[0-9]+([.][0-9]+)?$ ]] || busy=0.2
 

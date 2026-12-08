@@ -1,6 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import qs.services
+import qs.components
 import "SettingsIndex.js" as SettingsIndex
 
 // SettingsSearchPopup — results under the Ctrl+K field. A hit switches tab, scrolls the row into view and
@@ -10,6 +13,7 @@ Rectangle {
     required property var flick
     required property var contentArea
     required property Item below
+    property var highlightOverlay: null
 
     readonly property var results: SettingsIndex.search(Ui.settingsQuery)
     visible: Ui.settingsQuery.trim().length > 0
@@ -31,6 +35,7 @@ Rectangle {
         Ui.settingsQuery = ""
         Ui.settingsIndex = 0
         jumpTimer.entry = e
+        jumpTimer.tries = 0
         jumpTimer.restart()
     }
     function jumpCurrent() { root.jumpIndex(Ui.settingsIndex) }
@@ -39,71 +44,82 @@ Rectangle {
         id: jumpTimer
         interval: 50
         property var entry: null
+        property int tries: 0
         onTriggered: {
             if (!entry) return
+            // a card hidden by its own condition (e.g. a classic-bar-only card under a themed bar) never shows: stop
+            if (++tries > 20) { entry = null; return }
             const card = entry.cardItem || entry.item
-            // a hit inside a closed section: open that section first (SettingsSection.reveal), then retry
-            for (let p = entry.item; p; p = p.parent) if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
+            for (let p = entry.item; p; p = p.parent) {
+                if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
+                if (p.advanced && !Ui.settingsAdvanced) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
+                if (p.settingsCard !== undefined && p.open === false) { p.open = true; jumpTimer.restart(); return }
+            }
             if (entry.cardItem && !entry.cardItem.visible) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
             if (entry.cardItem && entry.cardItem.open === false) { entry.cardItem.open = true; jumpTimer.restart(); return }
             const y = entry.item.mapToItem(root.contentArea, 0, 0).y
-            root.flick.contentY = Math.max(0, Math.min(root.flick.contentHeight - root.flick.height, y - 60))
+            root.flick.contentY = Math.max(0, Math.min(Math.max(0, root.flick.contentHeight - root.flick.height), y - 64))
             if (card && card.flash) card.flash()
+            if (root.highlightOverlay && entry.item) root.highlightOverlay.highlight(entry.item)
             entry = null
         }
     }
 
-    Column {
+    ListView {
+        id: resultsView
         anchors.fill: parent
         anchors.margins: 5
+        clip: true
         spacing: 2
+        model: root.results
+        currentIndex: Ui.settingsIndex
+        boundsBehavior: Flickable.StopAtBounds
+        Controls.ScrollBar.vertical: ChameleonScrollBar {}
+        onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
 
-        Repeater {
-            model: root.results
-            delegate: Rectangle {
-                id: row
-                required property var modelData
-                required property int index
-                width: parent.width
-                height: 24
-                color: index === Ui.settingsIndex ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
-                     : (hov.containsMouse ? Theme.base : "transparent")
-                border.width: index === Ui.settingsIndex ? 1 : 0
-                border.color: Theme.signal
+        delegate: Rectangle {
+            id: row
+            required property var modelData
+            required property int index
+            width: resultsView.width
+            height: 24
+            color: row.index === Ui.settingsIndex ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
+                 : (hov.containsMouse ? Theme.base : "transparent")
+            border.width: row.index === Ui.settingsIndex ? 1 : 0
+            border.color: Theme.signal
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 6
-                    anchors.rightMargin: 6
-                    spacing: 6
-                    CustomizerLabel {
-                        Layout.fillWidth: true
-                        text: row.modelData.label
-                        color: Theme.text
-                        font.pixelSize: Theme.sizeRead
-                        elide: Text.ElideRight
-                    }
-                    CustomizerLabel {                    // "STYLE › MOTION" on the first hit of each group
-                        readonly property string group: SettingsIndex.groupOf(row.modelData)
-                        readonly property bool first: row.index === 0 || SettingsIndex.groupOf(root.results[row.index - 1]) !== group
-                        text: first ? group : String(row.modelData.card || "").toUpperCase()
-                        color: first ? Theme.textSecondary : Theme.muted
-                        font.pixelSize: Theme.sizeRead
-                        elide: Text.ElideRight
-                        Layout.maximumWidth: 150
-                    }
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
+                spacing: 6
+                CustomizerLabel {
+                    Layout.fillWidth: true
+                    text: row.modelData.label
+                    color: Theme.text
+                    font.pixelSize: Theme.sizeRead
+                    elide: Text.ElideRight
                 }
-
-                MouseArea {
-                    id: hov
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    Accessible.role: Accessible.Button
-                    Accessible.name: row.modelData.label
-                    onEntered: Ui.settingsIndex = row.index
-                    onClicked: root.jumpIndex(row.index)
+                CustomizerLabel {                    // "STYLE › MOTION" on the first hit of each group
+                    readonly property string group: SettingsIndex.groupOf(row.modelData)
+                    readonly property bool first: row.index === 0 || SettingsIndex.groupOf(root.results[row.index - 1]) !== group
+                    text: first ? group : String(row.modelData.card || "").toUpperCase()
+                    color: first ? Theme.textSecondary : Theme.muted
+                    font.pixelSize: Theme.sizeRead
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 150
                 }
+            }
+
+            MouseArea {
+                id: hov
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button
+                Accessible.name: row.modelData.label
+                onEntered: Ui.settingsIndex = row.index
+                onClicked: root.jumpIndex(row.index)
             }
         }
     }

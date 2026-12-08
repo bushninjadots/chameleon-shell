@@ -8,7 +8,8 @@ import qs.services
 import qs.components
 
 // PowerMenu — compact keyboard-first power control overlay (opens with Ui.powerOpen).
-// Destructive actions (LOGOUT, REBOOT, SHUTDOWN) require a second press within 3s (amber [!] CONFIRM).
+// It opens with nothing selected and ignores Enter/Space for a moment, so typing that lands on it as it maps
+// can't fire an action. SUSPEND, LOGOUT, REBOOT and SHUTDOWN need a second press within 3s (amber [!] CONFIRM).
 // Keyboard: arrows / hjkl / Tab to select, Enter to run/confirm, Esc cancels confirm then closes.
 Scope {
     id: root
@@ -21,13 +22,15 @@ Scope {
 
     readonly property var actions: [
         { id: "lock",     label: "LOCK",     glyph: "L", destructive: false },
-        { id: "suspend",  label: "SUSPEND",  glyph: "Z", destructive: false },
+        { id: "suspend",  label: "SUSPEND",  glyph: "Z", destructive: true  },
         { id: "logout",   label: "LOGOUT",   glyph: "X", destructive: true  },
         { id: "reboot",   label: "REBOOT",   glyph: "R", destructive: true  },
         { id: "shutdown", label: "SHUTDOWN", glyph: "P", destructive: true  }
     ]
 
-    property int currentIndex: 0
+    property int currentIndex: -1                     // -1: nothing armed until the user picks a tile
+    property double openedAt: 0
+    readonly property int keyGraceMs: 400
     property string pendingId: ""
     readonly property int confirmMs: 3000
     property real remainingMs: confirmMs
@@ -41,7 +44,7 @@ Scope {
     function move(delta) {
         cancelConfirm()
         const n = root.actions.length
-        root.currentIndex = (root.currentIndex + delta + n) % n
+        root.currentIndex = root.currentIndex < 0 ? (delta > 0 ? 0 : n - 1) : (root.currentIndex + delta + n) % n
     }
 
     function executeAction(id) {
@@ -61,6 +64,12 @@ Scope {
         }
     }
 
+    // Enter / Space: only once a tile is chosen, and not in the first moments after opening
+    function keyActivate() {
+        if (root.currentIndex < 0 || Date.now() - root.openedAt < root.keyGraceMs) return
+        root.activate(root.currentIndex)
+    }
+
     function activate(idx) {
         const act = root.actions[idx]
         if (!act) return
@@ -77,7 +86,8 @@ Scope {
         target: Ui
         function onPowerOpenChanged() {
             if (Ui.powerOpen) {
-                root.currentIndex = 0
+                root.currentIndex = -1
+                root.openedAt = Date.now()
                 root.cancelConfirm()
                 keyBox.forceActiveFocus()
             } else {
@@ -95,14 +105,7 @@ Scope {
         onFinished: if (root.remainingMs <= 0 && root.pendingId.length > 0) root.cancelConfirm()
     }
 
-    component Label: Text {
-        color: Theme.text
-        font.family: Theme.font
-        font.features: Theme.fontFeatures
-        font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold
-        font.letterSpacing: 0.5
-    }
+    component Label: ChamLabel {}
 
     PanelWindow {
         id: win
@@ -128,8 +131,6 @@ Scope {
             tagText: root.pendingId.length > 0 ? "SYS.POWER // CONFIRM" : "SYS.POWER // CONTROL"
             frameStyle: root.cockpit || root.pendingId.length > 0 ? "cockpit" : "hairline"
             isAlert: root.pendingId.length > 0
-            showFooter: true
-            footerText: "←→ / HJKL NAV  ·  ⏎ EXEC  ·  ESC"
 
             Item {
                 id: keyBox
@@ -143,9 +144,9 @@ Scope {
                 Keys.onDownPressed: root.move(1)
                 Keys.onTabPressed: root.move(1)
                 Keys.onBacktabPressed: root.move(-1)
-                Keys.onReturnPressed: root.activate(root.currentIndex)
-                Keys.onEnterPressed: root.activate(root.currentIndex)
-                Keys.onSpacePressed: root.activate(root.currentIndex)
+                Keys.onReturnPressed: root.keyActivate()
+                Keys.onEnterPressed: root.keyActivate()
+                Keys.onSpacePressed: root.keyActivate()
                 Keys.onEscapePressed: {
                     if (root.pendingId.length > 0) root.cancelConfirm()
                     else Ui.powerOpen = false
@@ -153,12 +154,26 @@ Scope {
                 Keys.onPressed: (e) => {
                     if (e.key === Qt.Key_H || e.key === Qt.Key_K) { root.move(-1); e.accepted = true }
                     else if (e.key === Qt.Key_L || e.key === Qt.Key_J) { root.move(1); e.accepted = true }
+                    else if (e.text && e.text.trim().length > 0) {
+                        // any other typed character means this is someone's typing, not a choice: disarm
+                        root.cancelConfirm()
+                        root.currentIndex = -1
+                        e.accepted = true
+                    }
                 }
 
                 ColumnLayout {
                     id: mainCol
                     width: parent.width
                     spacing: 6
+
+                    PanelHeader {
+                        Layout.fillWidth: true
+                        eyebrow: root.pendingId.length > 0 ? "SYS.POWER // CONFIRM" : "SYS.POWER"
+                        alert: root.pendingId.length > 0
+                        title: root.pendingId.length > 0 ? qsTr("Press again to confirm") : qsTr("Power")
+                        onCloseRequested: Ui.powerOpen = false
+                    }
 
                     // 5 compact power action tiles
                     RowLayout {
@@ -268,6 +283,14 @@ Scope {
                             height: 1
                             color: Theme.warning
                         }
+                    }
+
+                    KeyHints {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 2
+                        hints: root.currentIndex < 0
+                            ? [{ k: "←→", t: qsTr("choose") }, { k: "Esc", t: qsTr("close") }]
+                            : [{ k: "←→", t: qsTr("choose") }, { k: "⏎", t: root.pendingId ? qsTr("confirm") : qsTr("run") }, { k: "Esc", t: qsTr("close") }]
                     }
                 }
             }

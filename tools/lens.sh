@@ -4,24 +4,34 @@
 #   crop SRC X Y W H           → prints a cropped temp PNG
 #   copy SRC X Y W H           → cropped straight to the Wayland clipboard
 #   edit SRC X Y W H           → cropped into satty
-#   search SRC X Y W H         → crop, upload, open Google Lens on the uploaded image
-#   google FILE                → uploads FILE, opens Google Lens on it
+#   search SRC X Y W H         → crop, upload to Google Lens, open the results
+#   google FILE                → uploads FILE to Google Lens, opens the results
 #   region                     → capture + read (slurp); prints {"file","qr","ocr","warn"}; exit 1 cancelled
 #   file PATH                  → the same read on an existing image (local QR + OCR); exit 3 = tools missing
 #   web FILE                   → copies FILE to the clipboard and opens lens.google.com (paste it yourself)
-# Google Lens needs a public URL, so `search`/`google` upload the crop to uguu.se; nothing is uploaded by
-# `capture`, `crop`, `copy`, `edit`, `region`, `file` or `web`.
+# `search`/`google` send the crop straight to Google Lens (lens.google.com/v3/upload) and open the results page
+# Google answers with; no other host sees it. If that upload fails, the crop goes to the clipboard and
+# lens.google.com opens for a paste instead. Nothing is uploaded by `capture`, `crop`, `copy`, `edit`, `region`,
+# `file` or `web`.
 set -uo pipefail
 
 crop_to() { # SRC X Y W H DST
     magick "$1" -crop "${4}x${5}+${2}+${3}" +repage "$6" 2>/dev/null
 }
 
-upload_and_open() { # FILE
+UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+upload_and_open() { # FILE — Google replies 303 with the results URL for this image
     local url
-    url="$(curl -sf -F "files[]=@$1" https://uguu.se/upload | jq -r '.files[0].url // empty')"
-    [[ -n "$url" ]] || { echo "LENS UPLOAD FAILED" >&2; return 4; }
-    setsid -f xdg-open "https://lens.google.com/uploadbyurl?url=$url" >/dev/null 2>&1
+    url="$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 20 -A "$UA" \
+        -F "encoded_image=@$1;type=image/png" "https://lens.google.com/v3/upload?hl=en")"
+    if [[ "$url" != https://*.google.com/* ]]; then
+        # upload refused or offline: paste route, nothing leaves the machine until the user pastes
+        wl-copy --type image/png <"$1"
+        setsid -f xdg-open "https://lens.google.com/" >/dev/null 2>&1
+        echo "LENS UPLOAD FAILED: copied the crop, paste it into Google Lens" >&2
+        return 4
+    fi
+    setsid -f xdg-open "$url" >/dev/null 2>&1
     printf '%s\n' "$url"
 }
 

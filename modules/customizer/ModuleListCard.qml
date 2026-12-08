@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../bar/ModuleCatalog.js" as Catalog
 
 CustomizerCard {
     id: card
@@ -28,6 +29,8 @@ CustomizerCard {
                 readonly property bool isSplit: ov.split === true || Boolean(ov.attach && ov.attach !== "inherit")
                 readonly property string curAttach: ov.attach || "inherit"
                 readonly property bool hasOv: Object.keys(ov).length > 0
+                readonly property real expanderSpan: Catalog.isVerticalBar(card.tab.ctx.barId) ? (card.tab.ctx.screenNow?.height || 0) : (card.tab.ctx.screenNow?.width || 0)
+                function styleValue(key, fallback) { return Number(ShellState.resolve(card.tab.ctx.barId, mrow.mk, key) ?? fallback) }
                 readonly property bool expanded: card.tab.expandedModKey === mk
                 Layout.fillWidth: true; spacing: 4
 
@@ -43,13 +46,13 @@ CustomizerCard {
                         font.pixelSize: Theme.sizeRead; Layout.fillWidth: true; elide: Text.ElideRight
                     }
                     CustomizerChoice {
-                        text: "SPLIT"; active: mrow.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 17
+                        text: "SPLIT"; active: mrow.isSplit; Layout.fillWidth: false; implicitWidth: 40; implicitHeight: 24
                         onPicked: mrow.isSplit ? ShellState.setModuleMany(mrow.mk, { split: undefined, attach: undefined }) : card.tab.splitModule(mrow.mk, { split: true })
                     }
-                    CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: mrow.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 19; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating" }) }
-                    CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: mrow.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 19; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "flush" }) }
-                    CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: mrow.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 19; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch" }) }
-                    CustomizerChoice { text: mrow.expanded ? "▴" : "✎"; hint: "Show module settings"; active: mrow.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 17; onPicked: card.tab.expandedModKey = mrow.expanded ? "" : mrow.mk }
+                    CustomizerChoice { text: "FLOAT"; hint: "Float this island inside the edge"; active: mrow.curAttach === "floating"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating" }) }
+                    CustomizerChoice { text: "FLUSH"; hint: "Seat this island flush with the edge"; active: mrow.curAttach === "flush"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "flush" }) }
+                    CustomizerChoice { text: "NOTCH"; hint: "Attach this island to the edge as a notch"; active: mrow.curAttach === "notch"; Layout.fillWidth: false; implicitWidth: 44; implicitHeight: 24; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch" }) }
+                    CustomizerChoice { text: mrow.expanded ? "▴" : "✎"; hint: "Show module settings"; active: mrow.expanded; Layout.fillWidth: false; implicitWidth: 22; implicitHeight: 24; onPicked: card.tab.expandedModKey = mrow.expanded ? "" : mrow.mk }
                 }
 
                 Rectangle {
@@ -59,143 +62,7 @@ CustomizerCard {
                     color: "transparent"
                     ColumnLayout {
                         id: mEditCol; x: 7; y: 6; width: parent.width - 14; spacing: 5
-                        TacticalToggle {
-                            visible: mrow.modelData.key === "player"
-                            settingsRow: true; Layout.fillWidth: true
-                            label: "Visualiser"
-                            checked: mrow.ov.vis === true
-                            onToggled: on => ShellState.setModule(mrow.mk, "vis", on)
-                        }
-                        TacticalToggle {
-                            visible: mrow.modelData.key === "player"
-                            settingsRow: true; Layout.fillWidth: true
-                            label: "Lyric line in pill"
-                            checked: mrow.ov.pillLyrics === true
-                            onToggled: on => ShellState.setModule(mrow.mk, "pillLyrics", on)
-                        }
-                        ColumnLayout {
-                            visible: mrow.modelData.key === "overview"
-                            Layout.fillWidth: true
-                            spacing: 4
-                            CustomizerLabel {
-                                text: "NOTCH SWITCHER"
-                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-                            }
-                            CustomizerPicker {
-                                options: [ { v: "cells", t: "CELLS" }, { v: "pins", t: "PINS" } ]
-                                current: mrow.ov.notchStyle === "pins" ? "pins" : "cells"
-                                onChose: v => ShellState.setModule(mrow.mk, "notchStyle", v === "cells" ? undefined : v)
-                            }
-                            CustomizerLabel {
-                                text: "OVERVIEW LAYOUT"
-                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-                            }
-                            CustomizerPicker {
-                                options: [ { v: "pins", t: "GRID" }, { v: "strip", t: "STRIP" } ]
-                                current: mrow.ov.style === "strip" ? "strip" : "pins"
-                                onChose: v => ShellState.setModule(mrow.mk, "style", v)
-                            }
-                        }
-                        ColumnLayout {
-                            id: pinBox
-                            visible: mrow.modelData.key === "pinned"
-                            Layout.fillWidth: true
-                            spacing: 5
-                            property string pinQuery: ""
-
-                            CustomizerLabel {
-                                text: "PINNED APPS · " + card.tab.pinnedApps(mrow.ov).length + " / " + card.tab.pinnedCap
-                                color: Theme.text; font.pixelSize: Theme.sizeRead
-                            }
-                            CustomizerLabel {
-                                visible: card.tab.pinnedApps(mrow.ov).length === 0
-                                text: "NO PINS · THE MODULE IS HIDDEN"
-                                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 3
-                                Repeater {
-                                    model: card.tab.pinnedApps(mrow.ov)
-                                    Row {
-                                        required property string modelData
-                                        spacing: 2
-                                        CustomizerChoice {
-                                            text: "←"
-                                            hint: "Move " + card.tab.appLabel(modelData) + " left"
-                                            implicitWidth: 20; implicitHeight: 19
-                                            onPicked: card.tab.movePinnedApp(mrow.mk, mrow.ov, modelData, -1)
-                                        }
-                                        CustomizerChoice {
-                                            text: card.tab.appLabel(modelData) + "  ×"
-                                            hint: "Remove " + card.tab.appLabel(modelData)
-                                            implicitWidth: Math.max(60, text.length * 6 + 14)
-                                            implicitHeight: 19
-                                            onPicked: card.tab.removePinnedApp(mrow.mk, mrow.ov, modelData)
-                                        }
-                                        CustomizerChoice {
-                                            text: "→"
-                                            hint: "Move " + card.tab.appLabel(modelData) + " right"
-                                            implicitWidth: 20; implicitHeight: 19
-                                            onPicked: card.tab.movePinnedApp(mrow.mk, mrow.ov, modelData, 1)
-                                        }
-                                    }
-                                }
-                            }
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 22
-                                color: Theme.base
-                                border.width: 1
-                                border.color: pinInput.activeFocus ? Theme.signal : Theme.hairline
-                                TextInput {
-                                    id: pinInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 6
-                                    anchors.rightMargin: 6
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.text
-                                    selectionColor: Theme.signal
-                                    selectedTextColor: Theme.base
-                                    font.family: Theme.font
-                                    font.features: Theme.fontFeatures
-                                    font.pixelSize: Theme.sizeRead
-                                    clip: true
-                                    text: pinBox.pinQuery
-                                    onTextEdited: pinBox.pinQuery = text
-                                    Accessible.role: Accessible.EditableText
-                                    Accessible.name: qsTr("Search installed apps")
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: pinInput.text.length === 0
-                                        text: "SEARCH INSTALLED APPS…"
-                                        color: Theme.textSecondary
-                                        font.family: Theme.font
-                                        font.features: Theme.fontFeatures
-                                        font.pixelSize: Theme.sizeRead
-                                    }
-                                }
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: 3
-                                Repeater {
-                                    model: card.tab.pinnedCandidates(mrow.ov, pinBox.pinQuery)
-                                    CustomizerChoice {
-                                        required property var modelData
-                                        text: "+ " + modelData.name
-                                        hint: modelData.comment || modelData.id
-                                        implicitWidth: Math.max(60, text.length * 6 + 14)
-                                        implicitHeight: 19
-                                        onPicked: {
-                                            card.tab.addPinnedApp(mrow.mk, mrow.ov, modelData.id)
-                                            pinBox.pinQuery = ""
-                                            pinInput.text = ""
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        ModuleOptions { Layout.fillWidth: true; key: mrow.modelData.key; mk: mrow.mk; ov: mrow.ov }
                         // Expander-specific configuration when this module is an expander*
                         ColumnLayout {
                             id: expCol
@@ -209,48 +76,86 @@ CustomizerCard {
                                 CustomizerChoice {
                                     text: Ui.previewExpanderKey === mrow.mk ? "● PREVIEWING" : "PREVIEW OPEN"
                                     active: Ui.previewExpanderKey === mrow.mk
-                                    Layout.fillWidth: false; implicitWidth: 88; implicitHeight: 17
+                                    Layout.fillWidth: false; implicitWidth: 88; implicitHeight: 24
                                     onPicked: Ui.previewExpanderKey = (Ui.previewExpanderKey === mrow.mk ? "" : mrow.mk)
                                 }
                             }
+                            CustomizerLabel { text: "TRIGGER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                             CustomizerPicker {
                                 options: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENT" } ]
                                 current: mrow.ov.trigger || "hover+click"
                                 onChose: v => ShellState.setModule(mrow.mk, "trigger", v)
                             }
+                            CustomizerLabel { text: "SLIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                             CustomizerPicker {
-                                options: [ { v: "left", t: "← LEFT" }, { v: "right", t: "RIGHT →" }, { v: "both", t: "↔ BOTH" }, { v: "shelf", t: "↕ SHELF" } ]
+                                options: Catalog.expanderDirections
                                 current: mrow.ov.direction || "left"
                                 onChose: v => ShellState.setModule(mrow.mk, "direction", v)
                             }
+                            CustomizerLabel { text: "GLYPH"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                             CustomizerPicker {
                                 options: [ { v: "chevrons", t: "‹›" }, { v: "plus", t: "+" }, { v: "dots", t: "::" }, { v: "count", t: "+N" }, { v: "custom", t: "TEXT" } ]
                                 current: mrow.ov.glyph || "chevrons"
                                 onChose: v => ShellState.setModule(mrow.mk, "glyph", v)
                             }
+                            Rectangle {
+                                visible: mrow.ov.glyph === "custom"
+                                Layout.fillWidth: true; implicitHeight: 24
+                                color: Theme.base; border.width: 1
+                                border.color: customLabelInput.activeFocus ? Theme.signal : Theme.hairline
+                                TextInput {
+                                    id: customLabelInput
+                                    property bool edited: false
+                                    anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    text: mrow.ov.customLabel || "AUX"
+                                    color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
+                                    font.family: Theme.font; font.pixelSize: Theme.sizeRead
+                                    activeFocusOnTab: true; clip: true
+                                    Accessible.role: Accessible.EditableText
+                                    Accessible.name: qsTr("Expander custom label")
+                                    onTextEdited: edited = true
+                                    onEditingFinished: if (edited) {
+                                        edited = false
+                                        ShellState.setModule(mrow.mk, "customLabel", text.trim() || undefined)
+                                    }
+                                }
+                            }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 4
+                                CustomizerLabel { text: "POCKET"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 TacticalToggle { settingsRow: true; label: "Count"; checked: mrow.ov.showCount !== false; onToggled: on => ShellState.setModule(mrow.mk, "showCount", on) }
                                 CustomizerChoice { text: "INHERIT"; active: (mrow.ov.panelStyle || "inherit") === "inherit"; onPicked: ShellState.setModule(mrow.mk, "panelStyle", "inherit") }
                                 CustomizerChoice { text: "POCKET"; active: mrow.ov.panelStyle === "detached"; onPicked: ShellState.setModule(mrow.mk, "panelStyle", "detached") }
                             }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
-                                CustomizerSlider { Layout.fillWidth: true; label: "Open"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
+                                CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
                                                    value: mrow.ov.openDelayMs !== undefined ? Number(mrow.ov.openDelayMs) : 80
                                                    onMoved: v => ShellState.setModule(mrow.mk, "openDelayMs", v) }
-                                CustomizerSlider { Layout.fillWidth: true; label: "Linger"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
+                                CustomizerSlider { Layout.fillWidth: true; label: "Close delay"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
                                                    value: mrow.ov.closeDelayMs !== undefined ? Number(mrow.ov.closeDelayMs) : 550
                                                    onMoved: v => ShellState.setModule(mrow.mk, "closeDelayMs", v) }
                             }
                             RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                CustomizerSlider { Layout.fillWidth: true; label: "Max width"; from: 140; to: 520; step: 10; unit: "px"; displayScale: 1
+                                                   value: Catalog.expanderWidth(mrow.expanderSpan, mrow.ov.direction, mrow.ov.maxWidth)
+                                                   onMoved: v => ShellState.setModule(mrow.mk, "maxWidth", v) }
+                                CustomizerChoice { text: "AUTO"; active: mrow.ov.maxWidth === undefined
+                                                   onPicked: ShellState.resetModule(mrow.mk, "maxWidth") }
+                            }
+                            CustomizerSlider { Layout.fillWidth: true; label: "Peek hold"; from: 500; to: 6000; step: 100; unit: "ms"; displayScale: 1
+                                               value: Number(mrow.ov.peekHoldMs ?? 2600)
+                                               onMoved: v => ShellState.setModule(mrow.mk, "peekHoldMs", v) }
+                            RowLayout {
                                 Layout.fillWidth: true; spacing: 3
-                                CustomizerLabel { text: "EVENTS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                                CustomizerLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 Repeater {
                                     model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]
                                     CustomizerChoice {
                                         required property var modelData
-                                        text: modelData.t; implicitHeight: 17
+                                        text: modelData.t; implicitHeight: 24
                                         active: expCol.expEvents.indexOf(modelData.v) >= 0
                                         onPicked: card.tab.toggleExpEvent(mrow.mk, mrow.ov, modelData.v)
                                     }
@@ -263,7 +168,7 @@ CustomizerCard {
                                     model: card.tab.allModKeys
                                     CustomizerChoice {
                                         required property string modelData
-                                        Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 17
+                                        Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 24
                                         text: card.tab.modLabel(modelData)
                                         active: expCol.expMods.indexOf(modelData) >= 0
                                         onPicked: ShellState.toggleExpanderModule(card.tab.ctx.barId, mrow.mk, modelData, true)
@@ -272,55 +177,92 @@ CustomizerCard {
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
                         }
+                        CustomizerLabel { text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                        CustomizerPicker {
+                            options: Catalog.moduleEdges
+                            current: mrow.curAttach
+                            onChose: v => {
+                                if (v === "inherit") ShellState.resetModule(mrow.mk, "attach")
+                                else card.tab.splitModule(mrow.mk, { split: true, attach: v })
+                            }
+                        }
+                        CustomizerLabel { text: "QUICK LOOKS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 3
-                            CustomizerChoice { text: "GLASS"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "glass", border: "hairline", cornerRadius: 999, chamferSize: 0 }) }
-                            CustomizerChoice { text: "NOTCH"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "notch", fill: "solid", border: "accent", cornerRadius: 0, chamferSize: 12 }) }
-                            CustomizerChoice { text: "COCKPIT"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "solid", border: "double-bevel", cornerRadius: 0, chamferSize: 10 }) }
-                            CustomizerChoice { text: "FRAMELESS"; hint: "No fill, no border"; onPicked: card.tab.splitModule(mrow.mk, { split: true, attach: "floating", fill: "none", border: "none" }) }
+                            Repeater {
+                                model: Catalog.quickLooks
+                                CustomizerChoice {
+                                    required property var modelData
+                                    text: modelData.t; hint: modelData.hint
+                                    onPicked: card.tab.splitModule(mrow.mk, modelData.patch)
+                                }
+                            }
                         }
+                        CustomizerLabel { text: "SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         CustomizerPicker {
-                            options: [ { v: "", t: "AUTO" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMF" }, { v: "square", t: "SQR" }, { v: "parallelogram", t: "SLANT" } ]
-                            current: mrow.ov.shapeOverride || ""; onChose: v => ShellState.setModule(mrow.mk, "shapeOverride", v || undefined)
+                            options: Catalog.styleOptions.shapeOverride
+                            current: mrow.ov.shapeOverride === "inherit" ? "" : (mrow.ov.shapeOverride || ""); onChose: v => ShellState.setModule(mrow.mk, "shapeOverride", v || undefined)
                         }
+                        CustomizerLabel { text: "FILL"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         CustomizerPicker {
-                            options: [ { v: "", t: "AUTO" }, { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "tinted", t: "TINT" }, { v: "none", t: "NONE" } ]
+                            options: Catalog.styleOptions.fill
                             current: mrow.ov.fill || ""; onChose: v => ShellState.setModule(mrow.mk, "fill", v || undefined)
                         }
+                        CustomizerLabel { text: "BORDER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         CustomizerPicker {
-                            options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" }, { v: "accent", t: "ACC" }, { v: "none", t: "NONE" } ]
+                            options: Catalog.styleOptions.border
                             current: mrow.ov.border || ""; onChose: v => ShellState.setModule(mrow.mk, "border", v || undefined)
                         }
+                        CustomizerLabel { text: "ACCENT COLOUR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         CustomizerPicker {
-                            options: [ { v: "", t: "A:AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
+                            options: Catalog.styleOptions.accent
                             current: mrow.ov.accent || ""; onChose: v => ShellState.setModule(mrow.mk, "accent", v || undefined)
                         }
+                        CustomizerLabel { text: "BORDER COLOUR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         CustomizerPicker {
-                            options: [ { v: "", t: "B:AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TXT" } ]
+                            options: Catalog.styleOptions.borderColor
                             current: mrow.ov.borderColor || ""; onChose: v => ShellState.setModule(mrow.mk, "borderColor", v || undefined)
                         }
+                        CustomizerLabel { text: "TEXT COLOUR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         CustomizerPicker {
-                            options: [ { v: "", t: "T:AUTO" }, { v: "text", t: "TXT" }, { v: "muted", t: "MUTE" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" } ]
+                            options: Catalog.styleOptions.textColor
                             current: mrow.ov.textColor || ""; onChose: v => ShellState.setModule(mrow.mk, "textColor", v || undefined)
+                        }
+                        CustomizerLabel { text: "DENSITY"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                        CustomizerPicker {
+                            options: Catalog.styleOptions.density
+                            current: mrow.ov.density || ""
+                            onChose: v => ShellState.setModule(mrow.mk, "density", v || undefined)
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            CustomizerSlider { Layout.fillWidth: true; label: "Radius"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
-                                               value: mrow.ov.cornerRadius !== undefined ? Number(mrow.ov.cornerRadius) : (card.tab.ctx.g("cornerRadius") || 0)
+                            CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
+                                               value: Math.min(14, mrow.styleValue("cornerRadius", 0))   // island modules render at most 14
+                                               enabled: value < 99; opacity: enabled ? 1 : 0.4
                                                onMoved: v => ShellState.setModule(mrow.mk, "cornerRadius", v) }
-                            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
-                                               value: mrow.ov.chamferSize !== undefined ? Number(mrow.ov.chamferSize) : (card.tab.ctx.g("chamferSize") || 0)
+                            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer"; from: 0; to: Catalog.moduleChamferMax; step: 1; unit: "px"; displayScale: 1
+                                               value: mrow.styleValue("chamferSize", 0)
                                                onMoved: v => ShellState.setModule(mrow.mk, "chamferSize", v) }
                         }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
-                            CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1
-                                               value: mrow.ov.opacity !== undefined ? Number(mrow.ov.opacity) : (card.tab.ctx.g("opacity") || 0.92)
+                            CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; step: 0.02
+                                               value: mrow.styleValue("opacity", 0.92)
                                                onMoved: v => ShellState.setModule(mrow.mk, "opacity", v) }
-                            CustomizerSlider { Layout.fillWidth: true; label: "Border"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
-                                               value: mrow.ov.borderSize !== undefined ? Number(mrow.ov.borderSize) : (card.tab.ctx.g("borderSize") !== undefined ? card.tab.ctx.g("borderSize") : 1)
+                            CustomizerSlider { Layout.fillWidth: true; label: "Padding"; from: 4; to: 24; step: 1; unit: "px"; displayScale: 1
+                                               value: Number(mrow.ov.padX ?? (mrow.ov.shapeOverride === "parallelogram" ? 12 : 8))
+                                               onMoved: v => ShellState.setModule(mrow.mk, "padX", v) }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 8
+                            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
+                                               value: mrow.styleValue("chamferAngle", 45)
+                                               onMoved: v => ShellState.setModule(mrow.mk, "chamferAngle", v) }
+                            CustomizerSlider { Layout.fillWidth: true; label: "Border width"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1
+                                               value: mrow.styleValue("borderSize", 1)
                                                onMoved: v => ShellState.setModule(mrow.mk, "borderSize", v) }
                         }
+                        CustomizerLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 4
                             CustomizerChoice { text: "L"; active: mrow.modelData.section === "left"; onPicked: { card.tab.expandedModKey = card.tab.ctx.barId + ".left." + mrow.modelData.key; card.tab.moveModSection(mrow.modelData.key, mrow.modelData.section, "left") } }

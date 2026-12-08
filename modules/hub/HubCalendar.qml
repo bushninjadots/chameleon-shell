@@ -62,7 +62,7 @@ HubSection {
         }
         HubText {
             anchors.centerIn: parent
-            text: new Date(cal.viewYear, cal.viewMonth, 1).toLocaleDateString(Qt.locale(), "MMMM yyyy")
+            text: new Date(cal.viewYear, cal.viewMonth, 1).toLocaleDateString(ChronoService.locale, "MMMM yyyy")
             font.pixelSize: Theme.sizeLg
             font.weight: Font.DemiBold
             Accessible.role: Accessible.Heading
@@ -87,7 +87,7 @@ HubSection {
                 required property int index
                 width: (week.width - week.columnSpacing * 6) / 7
                 horizontalAlignment: Text.AlignHCenter
-                text: Qt.locale().dayName((index + 1) % 7, Locale.ShortFormat)
+                text: ChronoService.locale.dayName((index + 1) % 7, Locale.ShortFormat)
                 color: Theme.textSecondary
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeSm
@@ -142,7 +142,7 @@ HubSection {
                     enabled: cell.modelData.inMonth
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    label: cell.modelData.date.toLocaleDateString(Qt.locale(), "dddd, MMMM d")
+                    label: cell.modelData.date.toLocaleDateString(ChronoService.locale, "dddd, MMMM d")
                         + (cal.noteDays[cell.key] === true ? qsTr(", has notes") : "")
                     onActivated: cal.choose(cell.modelData.date)
                 }
@@ -154,6 +154,6 @@ HubSection {
         width: parent.width
         host: cal.host
         day: cal.selectedKey
-        dayLabel: cal.selected.toLocaleDateString(Qt.locale(), "dddd, MMMM d")
+        dayLabel: cal.selected.toLocaleDateString(ChronoService.locale, "dddd, MMMM d")
     }
 }

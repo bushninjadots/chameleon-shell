@@ -33,23 +33,32 @@ Item {
     property bool session: false           // the steady lyrics strip is up
     readonly property bool open: eventShown || session
     property real p: open ? 1 : 0
-    Behavior on p { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Behavior on p { NumberAnimation { duration: Theme.animMs(tk.open ? 220 : 155); easing.type: tk.open ? Easing.OutCubic : Easing.InCubic } }
 
     // ── geometry ─────────────────────────────────────────────────────────
-    readonly property real lineH: Math.ceil(lineMetrics.height) + 2
+    readonly property bool hasBayMods: Boolean(bar && (bar.nmModules.length > 0
+        || (hasBay && Array.isArray(bar.baseNotches[0].modules) && bar.baseNotches[0].modules.length > 0)))
+    readonly property var restBay: hasBay ? NotchFit.bay(bar.baseNotches[0], hostBox.width) : null
+    readonly property bool restOccupied: restBay !== null && (hasBayMods ? restBay.depth >= 12 : restBay.depth >= 4)
+    readonly property real occDepth: restOccupied && restBay ? restBay.depth : 0
+    readonly property real lineH: Math.ceil(Math.max(lineMetrics.height, lineText.implicitHeight)) + 2
     readonly property real bandPad: 5
     readonly property real extraDepth: lineH + 2 * bandPad                 // the line's own band, not a sliver
-    readonly property var restBay: hasBay ? NotchFit.bay(bar.baseNotches[0], hostBox.width) : null
-    readonly property real sidePad: 14
-    readonly property real maxW: Math.min(460, hostBox.width * 0.45)
+    readonly property real wantTotalDepth: occDepth + extraDepth
+    readonly property real maxExtraDepth: Math.max(0, wantTotalDepth - (restBay ? restBay.depth : 0))
+    readonly property real sidePad: 12
+    readonly property real restInnerW: restBay ? Math.max(0, restBay.width - 2 * (restBay.slope + restBay.radius + sidePad)) : 0
+    readonly property real maxW: Math.min(Math.max(360, restInnerW), Math.max(160, hostBox.width * 0.38))
     readonly property real leadW: lead !== "" ? Math.min(leadMetrics.advanceWidth, 140) + 8 : 0
-    readonly property real textW: 10 + leadW + lineMetrics.advanceWidth + (style === "type" ? 4 : 0)
+    readonly property real measuredLineW: Math.ceil(Math.max(lineMetrics.advanceWidth, lineMetrics.boundingRect.width)) + (kind === "lyrics" ? 4 : 0)
+    readonly property real textW: 12 + leadW + measuredLineW + (style === "type" ? 4 : 0)
     // lyrics (and songs while lyrics are on) use the full strip width so the bay never resizes per line
     readonly property bool wide: session || kind === "lyrics" || (wantLyrics && MprisService.playing)
     property real stickyW: 0               // grows while open, resets when folded
     readonly property real lineW: wide ? maxW : Math.min(maxW, Math.max(stickyW, textW))
-    readonly property real needW: restBay ? lineW + 2 * (restBay.slope + restBay.radius + sidePad) : 0
-    readonly property var tick: p > 0.001 ? ({ p: p, depth: extraDepth, width: needW }) : null
+    readonly property real rawNeedW: restBay ? lineW + 2 * (restBay.slope + restBay.radius + sidePad) : 0
+    readonly property real needW: Math.min(hostBox.width * 0.54, rawNeedW)
+    readonly property var tick: p > 0.001 ? ({ p: p, depth: extraDepth, totalDepth: wantTotalDepth, width: needW }) : null
     onOpenChanged: if (!open) stickyW = 0
 
     TextMetrics { id: lineMetrics; text: tk.line || "Ag"; font: lineText.font }
@@ -86,13 +95,15 @@ Item {
     property int typed: 0
     function restartStyle() {
         const still = Theme.reducedMotion
+        rollAnim.stop(); fadeSwapAnim.stop(); inShift.y = 0; lineText.opacity = 1
         typed = style === "type" && !still ? 0 : line.length
         if (typed < line.length) typer.restart(); else typer.stop()
         if (style === "roll" && !still && prevLine && prevLine !== line) rollAnim.restart()
+        else if (style === "fade" && !still && prevLine && prevLine !== line) fadeSwapAnim.restart()
     }
     Timer {
         id: typer
-        interval: Math.max(14, Math.min(34, 900 / Math.max(1, tk.line.length)))   // long lines type faster, done within ~1 s
+        interval: Math.max(17, Math.min(34, 900 / Math.max(1, tk.line.length)))   // >=17ms avoids 60Hz jitter
         repeat: true
         onTriggered: {
             if (!box.visible || Theme.reducedMotion) tk.typed = tk.line.length
@@ -153,7 +164,7 @@ Item {
         id: songSettle
         interval: 300
         onTriggered: {
-            const title = MprisService.activePlayer ? (MprisService.activePlayer.trackTitle || "") : ""
+            const title = MprisService.activePlayer && MprisService.activePlayer.trackTitle ? MprisService.title : ""
             if (!title) return
             const key = title + "\n" + MprisService.artist
             if (key === tk._lastSong) return
@@ -162,26 +173,33 @@ Item {
         }
     }
 
-    // ── the line, in its own band below the resting bay (shoulder-safe) ───
+    // ── the line, in its own band inside the bay (shoulder-safe) ─────────
     readonly property var liveBay: hasBay && bar.notchList.length > 0 ? NotchFit.bay(bar.notchList[0], hostBox.width) : null
-    readonly property real bandDepth: liveBay && restBay ? Math.max(0, liveBay.depth - restBay.depth) : 0
-    readonly property real inset: liveBay ? liveBay.slope + liveBay.radius + sidePad : 0
-    readonly property bool covered: bar.notchProgress > 0.5
-        && (bar.nmModules.length > 0 || (hasBay && Array.isArray(bar.baseNotches[0].modules) && bar.baseNotches[0].modules.length > 0))
+    readonly property var band: NotchFit.tickerBand(liveBay, occDepth, lineH, bar ? bar.barH : 34, sidePad, Boolean(bar && bar.isBottom))
+    readonly property real coverFade: hasBayMods ? Math.max(0, 1 - (bar ? bar.notchProgress : 0) * 3.0) : 1
+    readonly property bool covered: coverFade <= 0.01
+
+    function activateBox() {
+        if (tk.kind === "notifications") Ui.notificationsOpen = true
+        if (tk.eventShown) { tk.eventShown = false; if (tk.session) tk.presentLyric() }
+    }
 
     Item {
         id: box
-        visible: tk.p > 0.01 && !tk.covered && tk.liveBay !== null && width > 24 && tk.bandDepth >= tk.lineH * 0.6
-        x: tk.liveBay ? tk.liveBay.x0 + tk.inset : 0
-        width: tk.liveBay ? Math.max(0, tk.liveBay.x1 - tk.liveBay.x0 - 2 * tk.inset) : 0
-        height: tk.lineH
-        y: !tk.restBay ? 0 : tk.bar.isBottom
-            ? Math.max(0, (tk.bandDepth - tk.lineH) / 2)
-            : tk.bar.barH + tk.restBay.depth + Math.max(0, (tk.bandDepth - tk.lineH) / 2)
-        opacity: Math.max(0, Math.min(1, (tk.p - 0.5) / 0.5))
+        visible: tk.p > 0.01 && !tk.covered && tk.band.visible
+        clip: true
+        x: tk.band.x
+        width: tk.band.width
+        height: tk.band.height
+        y: tk.band.y
+        opacity: Math.max(0, Math.min(1, (tk.p - 0.35) / 0.65)) * tk.coverFade
+        activeFocusOnTab: tk.kind === "notifications" && visible
         Accessible.role: tk.kind === "notifications" ? Accessible.Button : Accessible.StaticText
         Accessible.name: (tk.kind === "music" ? "Now playing: " : tk.kind === "lyrics" ? "Lyric: " : "Notification: ")
                          + (tk.lead ? tk.lead + ", " : "") + tk.line
+        Accessible.onPressAction: tk.activateBox()
+        Keys.onReturnPressed: tk.activateBox()
+        Keys.onSpacePressed: tk.activateBox()
 
         Row {
             id: row
@@ -197,7 +215,7 @@ Item {
                 id: leadText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: tk.lead !== ""
-                width: Math.min(implicitWidth, 140)
+                width: Math.min(implicitWidth, Math.max(0, Math.min(140, box.width * 0.35)))
                 text: tk.lead
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
@@ -209,10 +227,10 @@ Item {
             Item {
                 id: lineBox
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, Math.min(lineMetrics.advanceWidth + (tk.style === "type" ? 4 : 0),
+                width: Math.max(0, Math.min(tk.measuredLineW + (tk.style === "type" ? 4 : 0),
                                             box.width - 12 - (leadText.visible ? leadText.width + 8 : 0)))
                 height: tk.lineH
-                clip: tk.style === "roll"
+                clip: true
                 Text {
                     id: lineText
                     anchors.verticalCenter: parent.verticalCenter
@@ -227,6 +245,7 @@ Item {
                     transform: Translate { id: inShift }
                 }
                 Text {
+                    id: prevLineText
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     visible: rollAnim.running
@@ -238,25 +257,23 @@ Item {
                     transform: Translate { id: outShift }
                 }
                 Rectangle {
-                    x: Math.min(lineText.contentWidth + 1, parent.width - 2)
+                    x: Math.max(0, Math.min(lineText.contentWidth + 1, parent.width - 2))
                     anchors.verticalCenter: parent.verticalCenter
                     width: 2; height: Math.round(tk.lineH * 0.7)
                     color: Theme.text
-                    visible: typer.running
+                    visible: typer.running && parent.width >= 4 && !lineText.truncated
                 }
                 ParallelAnimation {
                     id: rollAnim
-                    NumberAnimation { target: inShift; property: "y"; from: tk.lineH; to: 0; duration: Theme.animMs(240); easing.type: Easing.OutCubic }
-                    NumberAnimation { target: outShift; property: "y"; from: 0; to: -tk.lineH; duration: Theme.animMs(240); easing.type: Easing.InCubic }
+                    NumberAnimation { target: inShift; property: "y"; from: tk.lineH; to: 0; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
+                    NumberAnimation { target: outShift; property: "y"; from: 0; to: -tk.lineH; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
+                    NumberAnimation { target: lineText; property: "opacity"; from: 0; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
+                    NumberAnimation { target: prevLineText; property: "opacity"; from: 1; to: 0; duration: Theme.animMs(160); easing.type: Easing.OutCubic }
                 }
+                NumberAnimation { id: fadeSwapAnim; target: lineText; property: "opacity"; from: 0.25; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
             }
         }
         HoverHandler { id: tapZone }
-        TapHandler {
-            onTapped: {
-                if (tk.kind === "notifications") Ui.notificationsOpen = true
-                if (tk.eventShown) { tk.eventShown = false; if (tk.session) tk.presentLyric() }
-            }
-        }
+        TapHandler { onTapped: tk.activateBox() }
     }
 }

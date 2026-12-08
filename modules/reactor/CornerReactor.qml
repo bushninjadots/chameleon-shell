@@ -6,7 +6,7 @@ import qs.modules.reactor
 import "ReactorGeom.js" as G
 
 // CornerReactor — the Corner Reactor music dial (pen.dev sandbox reactor.js) on one screen: a Top-layer window in the
-// corner from layout.reactor.corner that takes input only over the dial and, while unwound, the panel. It keeps clear
+// corner from layout.reactor.corner that takes input only over the dial and, while it is out, the tendril bar. It keeps clear
 // of the bars through their exclusive zones (ExclusionMode.Normal, no zone of its own). Visual content: ReactorContent.
 PanelWindow {
     id: win
@@ -26,12 +26,16 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     WlrLayershell.namespace: "chameleon-reactor"
-    WlrLayershell.layer: WlrLayer.Bottom          // a desktop widget: windows cover it
+    // a desktop widget that windows cover, until it's pinned open: then it rises above windows (audit V-3)
+    WlrLayershell.layer: content.pinned ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.keyboardFocus: content.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region {
         item: content.dialHit
         shape: RegionShape.Ellipse
-        Region { item: content.panelHit; intersection: Intersection.Combine }
+        Region { item: content.barHit; intersection: Intersection.Combine }
+        Region { item: content.shelfHit.visible ? content.shelfHit : null; intersection: Intersection.Combine }
+        Region { item: content.switchHit; intersection: Intersection.Combine }
+        Region { item: content.gearHit; intersection: Intersection.Combine }
     }
 
     // pin / unpin this screen's dial (a click on the dial, or `qs ipc call chameleon reactor` with the focused monitor)

@@ -35,13 +35,14 @@ Item {
     }
     readonly property var openRun: width > 0 && height > 0 ? run(true) : ({ pts: [Qt.point(0, 0)], t90: -1 })
     readonly property var closeRun: width > 0 && height > 0 ? run(false) : ({ pts: [Qt.point(0, 0)], t90: -1 })
-    readonly property int open90Ms: Math.round(openRun.t90 * 1000)
+    readonly property int open90Ms: Math.round(openRun.t90 * 1000)    // -1: never reaches 90% within seconds
     readonly property int close90Ms: Math.round(closeRun.t90 * 1000)
+    function msText(ms) { return ms < 0 ? "> " + Math.round(graph.seconds * 1000) : String(ms) }
 
     implicitHeight: 90
     Accessible.role: Accessible.Graphic
-    Accessible.name: "Spring response over " + graph.seconds + " second: open reaches 90 percent in " + graph.open90Ms
-                     + " ms, close in " + graph.close90Ms + " ms"
+    Accessible.name: "Spring response over " + graph.seconds + " second: open reaches 90 percent in " + graph.msText(graph.open90Ms)
+                     + " ms, close in " + graph.msText(graph.close90Ms) + " ms"
 
     Rectangle { anchors.fill: parent; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
     Shape {

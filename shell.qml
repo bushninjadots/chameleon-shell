@@ -1,5 +1,4 @@
 // Chameleon Shell — entry point.   Run:  qs -p ~/.config/quickshell/chameleon
-//
 // IPC (also for keybinds):
 //   qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
 //   qs ipc -p … call chameleon set geometry global.cornerRadius 18      (value is JSON: 18, "glass", true, [..])
@@ -98,7 +97,6 @@ ShellRoot {
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
     LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || StashService.feedMode; DeskPet {} }
     LazyLoader { active: StashService.opened; StashDrawer {} }
-
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
@@ -166,8 +164,13 @@ ShellRoot {
         function netDemand(): string { return "rate=" + NetworkService.rateUsers + " scan=" + NetworkService.scanUsers }
         function edit(): void { Ui.editMode = !Ui.editMode }
         function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
-        function workspaces(): void { Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
+        // Super+Tab: compact bar overview → again grows it to the full one → again closes (no bar trigger: straight to full)
+        function workspaces(): void { const b = shell.focusedBar(), t = shell._ov(b); if (Ui.workspaceOverviewOpen) Ui.workspaceOverviewOpen = false
+            else if (t && !(b.popouts.open && b.popouts.current === "overview")) b.popouts.toggle("overview", t.item, t.host, true)
+            else { if (t) b.popouts.close(); Ui.workspaceOverviewOpen = true } }
+        function overviewFull(): void { Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
         function hub(): void { Ui.controlHubOpen = !Ui.controlHubOpen }   // full-screen Control Hub (modules/hub)
+        function music(): void { Ui.musicOpen = !Ui.musicOpen }           // Inkform Music (modules/MusicSurface)
         function dnd(state: string): string { const p = V.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }

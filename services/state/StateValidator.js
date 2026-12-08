@@ -15,7 +15,7 @@ var ranges = {
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
-    wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "glitch"],   // = WallTransition.ALL
+    wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "ink", "glitch"],   // = WallTransition.ALL
     borderColorMode: ["shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"],
@@ -26,10 +26,14 @@ var enums = {
     notchStyle: ["cells", "pins"],
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
     barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak: retired, read only to migrate (PenSurfaces)
+    launcherStyle: ["classic", "inkform"],
+    wallpaperPicker: ["skwd", "chameleon"],
+    wallpaperStyle: ["classic", "inkplate"],
+    overviewInk: ["off", "subtle", "full"],
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],
     switcherStyle: ["overview", "index"],
     edge: ["top", "bottom", "left", "right"],   // layout.bars.<id>.edge, layout.penBar.edge
-    wallProcedural: ["", "contours", "planes", "field", "grid", "terrain", "faultline", "daybreak"]
+    wallProcedural: ["", "contours", "planes", "field", "grid", "terrain", "faultline", "silk", "daybreak"]
 }
 
 function checkPath(file, path) {

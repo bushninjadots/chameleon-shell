@@ -50,7 +50,8 @@ Scope {
     property bool _held: false
     property bool _specHeld: false
     function _syncSpectrum() {
-        const want = _held && !Theme.reducedMotion
+        // only while a player plays: the spectrum bars and the Silk backdrop are still otherwise
+        const want = _held && MprisService.playing && !Theme.reducedMotion
         if (want === _specHeld) return
         _specHeld = want
         AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (want ? 1 : -1))
@@ -69,6 +70,10 @@ Scope {
     Connections {
         target: Theme
         function onReducedMotionChanged() { root._syncSpectrum() }
+    }
+    Connections {
+        target: MprisService
+        function onPlayingChanged() { root._syncSpectrum() }
     }
     Connections {
         target: Ui

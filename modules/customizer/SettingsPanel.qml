@@ -69,6 +69,8 @@ PanelWindow {
         target: Ui
         function onSettingsAdvancedChanged() { posSave.restart() }
         function onSettingsTipsSeenChanged() { posSave.restart() }
+        function onSettingsTabChanged() { searchHighlight.clear() }
+        function onSettingsOpenChanged() { if (!Ui.settingsOpen) searchHighlight.clear() }
     }
     Timer {
         id: posSave; interval: 400
@@ -86,18 +88,35 @@ PanelWindow {
         y: panel.targetY()
         width: Ui.settingsW > 0
              ? Math.max(320, Math.min(560, Ui.settingsW, panel.width - 16))
-             : Math.max(220, Math.min(416, panel.width - 24 - 2 * ShellState.bezelWidth))
+             : Math.max(220, Math.min(456, panel.width - 24 - 2 * ShellState.bezelWidth))
         height: Ui.settingsH > 0
               ? Math.max(160, Math.min(Ui.settingsH, panel.height - y - 8))
-              : Math.min(panel.height - y - 8, navigation.implicitHeight + content.implicitHeight + 32)
+              : Math.min(panel.height - y - 8, navigation.implicitHeight + content.implicitHeight + 58)
         chamfer: Math.min(ShellState.barValue(host.barId, "chamferSize") || 0, 16)
         radius: Math.min(inh("cornerRadius", 8), 12)   // a pill bar (radius 999) must not turn the panel into a capsule
-        panelOpacity: inh("opacity", 0.97)
-        fillMode: "solid"
+        // a reading surface: the bar's own opacity (often ~0.78) is only a ceiling here, never a floor; without blur,
+        // terminal text behind the panel showed through its rows (audit 2026-12-08)
+        panelOpacity: Math.max(Hypr.blurEnabled ? 0.84 : 0.96, inh("opacity", Hypr.blurEnabled ? 0.84 : 0.96))
+        fillMode: Hypr.blurEnabled ? "glass" : "solid"
         focus: true
         onVisibleChanged: if (visible) forceActiveFocus()
         Keys.onEscapePressed: Ui.settingsOpen = false
-        Keys.onPressed: (event) => { if (event.key === Qt.Key_K && (event.modifiers & Qt.ControlModifier)) { settingsSearch.focusInput(); event.accepted = true } }
+        Keys.onPressed: (event) => {
+            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { settingsSearch.focusInput(); event.accepted = true }
+            else if (event.key === Qt.Key_Slash && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && Window.window?.activeFocusItem?.cursorPosition === undefined) { settingsSearch.focusInput(); event.accepted = true }
+            else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_5) { Ui.settingsTab = panel.allTabs[event.key - Qt.Key_1].v; panel.scrollTop(); event.accepted = true }
+            else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                const idx = panel.allTabs.findIndex(t => t.v === host.activeTab)
+                const step = event.key === Qt.Key_Backtab ? -1 : 1
+                Ui.settingsTab = panel.allTabs[((idx >= 0 ? idx : 0) + step + panel.allTabs.length) % panel.allTabs.length].v
+                panel.scrollTop(); event.accepted = true
+            } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
+                const maxY = Math.max(0, flick.contentHeight - flick.height)
+                const delta = Math.round(flick.height * 0.75) * (event.key === Qt.Key_PageDown ? 1 : -1)
+                flick.contentY = Math.max(0, Math.min(maxY, flick.contentY + delta))
+                event.accepted = true
+            }
+        }
 
         ColumnLayout {
             id: navigation
@@ -119,7 +138,6 @@ PanelWindow {
                         readonly property var pen: PenBar.resolve(ShellState.layout, style)
                         text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
                                                    : (host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
-                              + (host.changedCount > 0 ? " · " + host.changedCount + " CHANGED" : "")
                         color: Theme.muted; font.pixelSize: Theme.sizeRead
                         Layout.fillWidth: true; elide: Text.ElideRight   // "· 19 CHANGED" pushed the header (and every row under it) off the panel
                     }
@@ -137,9 +155,16 @@ PanelWindow {
                     }
                     HoverHandler { cursorShape: Qt.SizeAllCursor }
                 }
-                CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Expand the advanced options inside each section (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 20; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-                CustomizerChoice { text: "RESET POS"; hint: "Reset the panel position and size"; Accessible.name: qsTr("Reset panel position"); Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 20; onPicked: panel.resetPos() }
-                CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 20; onPicked: Ui.editMode = !Ui.editMode }
+                CustomizerLabel {
+                    visible: host.changedCount > 0
+                    text: host.changedCount + " CHANGED"
+                    color: Theme.signal
+                    font.pixelSize: Theme.sizeSm
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Expand the advanced options inside each section (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 24; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+                CustomizerChoice { text: "RESET POS"; hint: "Reset the panel position and size"; Accessible.name: qsTr("Reset panel position"); Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24; onPicked: panel.resetPos() }
+                CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 24; onPicked: Ui.editMode = !Ui.editMode }
                 CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
             }
 
@@ -147,7 +172,7 @@ PanelWindow {
                 Layout.fillWidth: true; spacing: 3
                 Repeater {
                     model: panel.allTabs
-                    CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 21
+                    CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 24
                                        active: host.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
                 }
             }
@@ -157,11 +182,12 @@ PanelWindow {
         Flickable {
             id: flick
             anchors.top: navigation.bottom
-            anchors.bottom: parent.bottom
+            anchors.bottom: footerBar.top
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: 12
             anchors.topMargin: 8
+            anchors.bottomMargin: 4
             contentWidth: width
             contentHeight: content.implicitHeight
             clip: true
@@ -178,7 +204,7 @@ PanelWindow {
                 else if (bottom > contentY + height)
                     contentY = Math.min(Math.max(0, contentHeight - height), bottom - height + 4)
             }
-            Controls.ScrollBar.vertical: Controls.ScrollBar { width: 6; policy: Controls.ScrollBar.AsNeeded }
+            Controls.ScrollBar.vertical: ChameleonScrollBar {}
 
             ColumnLayout {
                 id: content
@@ -194,9 +220,67 @@ PanelWindow {
                 WindowsTab   { visible: host.activeTab === "windows";  ctx: host }
                 SystemTab    { visible: host.activeTab === "system";   ctx: host }
             }
+
+            Rectangle {
+                id: searchHighlight
+                z: 80; enabled: false; radius: 4
+                color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                border.width: 1.5; border.color: Theme.signal
+                opacity: 0; visible: opacity > 0.01
+                property var targetItem: null
+                Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 2 } width: 3; radius: 1.5; color: Theme.signal }
+                function syncBounds() {
+                    if (!targetItem || !targetItem.visible) return
+                    const pos = targetItem.mapToItem(flick.contentItem, 0, 0)
+                    x = Math.max(0, pos.x - 4)
+                    y = Math.max(0, pos.y - 4)
+                    width = Math.min(flick.width - 4, Math.max(24, targetItem.width + 8))
+                    height = Math.max(18, targetItem.height + 8)
+                }
+                function highlight(item) {
+                    targetItem = item
+                    syncBounds()
+                    highlightSeq.restart()
+                }
+                function clear() {
+                    highlightSeq.stop()
+                    opacity = 0
+                    targetItem = null
+                }
+                Timer { id: hlSyncTimer; interval: 80; repeat: true; running: searchHighlight.visible && searchHighlight.targetItem !== null; onTriggered: searchHighlight.syncBounds() }
+                SequentialAnimation {
+                    id: highlightSeq
+                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.58; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
+                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
+                    PauseAnimation { duration: 1800 }
+                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.0; duration: Theme.animMs(650); easing.type: Easing.OutCubic }
+                    ScriptAction { script: searchHighlight.targetItem = null }
+                }
+            }
+        }
+
+        RowLayout {
+            id: footerBar
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 7 }
+            height: 22; spacing: 6
+            Kbd { text: "ALT+1-5" }
+            CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            Kbd { text: "CTRL+K" }
+            CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            Kbd { text: "ESC" }
+            CustomizerLabel { text: "CLOSE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+            Item { Layout.fillWidth: true }
+            CustomizerChoice {
+                visible: flick.contentY > 140
+                text: "↑ TOP"
+                hint: "Scroll back to top"
+                Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24
+                onPicked: panel.scrollTop()
+            }
         }
 
         PanelResizeGrips { panel: panel }
-        SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: navigation }
+        SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: navigation; highlightOverlay: searchHighlight }
     }
 }

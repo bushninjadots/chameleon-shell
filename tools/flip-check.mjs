@@ -31,7 +31,10 @@ ok("clock has the glitch style", /clockStyle"\) \|\| ""\) === "glitch"/.test(src
 ok("workspaces have the sectors style", /wsStyle === "sectors"/.test(src("modules/bar/WorkspacesModule.qml")) && /SectorTabs \{/.test(src("modules/bar/WorkspacesModule.qml")))
 ok("validator accepts sectors", /workspaceStyle: \["pills", "chevrons", "sectors"\]/.test(src("services/state/StateValidator.js")))
 const insp = src("modules/editor/ModuleInspector.qml")
-ok("inspector offers Sectors and Glitch", /"workspaceStyle", "sectors"/.test(insp) && /"clockStyle", "glitch"/.test(insp))
+const options = src("modules/customizer/ModuleOptions.qml")
+ok("inspector offers Sectors and Glitch",
+   /ModuleOptions \{/.test(insp) && /v: "sectors"/.test(options) && /"workspaceStyle"/.test(options)
+   && /v: "glitch"/.test(options) && /"clockStyle"/.test(options))
 const nn = JSON.parse(src("presets/neon-noir.json"))
 ok("Neon Noir is a classic-bar look with the parts", nn.layout.barStyle === "classic" && nn.layout.bars.top.enabled === true
    && nn.layout.bars.top.left.includes("title") && nn.layout.moduleOverrides["top.left.workspaces"].workspaceStyle === "sectors"

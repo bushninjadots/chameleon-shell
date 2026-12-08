@@ -44,11 +44,18 @@ PanelWindow {
 
     HudFrame {   // same chassis as the other floating panels (notifications, privacy, clipboard)
         anchors.fill: parent
-        tagText: "STASH // BOX"
         barId: root.bar?.barId ?? ""
         frameStyle: "hairline"
-        showFooter: false
     }
+
+    // A click anywhere outside the drawer clears this grab and closes it, like the other floating panels.
+    HyprlandFocusGrab {
+        windows: [root]
+        active: true
+        onCleared: StashService.opened = false
+    }
+
+    Component.onCompleted: Qt.callLater(() => content.forceActiveFocus())
 
     FileDialog {
         id: files
@@ -62,9 +69,15 @@ PanelWindow {
         anchors.fill: parent
         anchors.margins: 10
         spacing: 8
+        focus: true
         Keys.onEscapePressed: StashService.opened = false
 
-        Item { implicitHeight: 6 }   // room under the frame tag
+        PanelHeader {
+            Layout.fillWidth: true
+            eyebrow: "STASH // BOX"
+            title: qsTr("Stash")
+            onCloseRequested: StashService.opened = false
+        }
 
         RowLayout {
             Layout.fillWidth: true
@@ -110,9 +123,8 @@ PanelWindow {
         RowLayout {
             IslandButton { text: qsTr("Add files"); enabled: !StashService.busy; onActivated: files.open() }
             IslandButton { text: qsTr("Paste"); enabled: !StashService.busy; onActivated: StashService.run("paste") }
-            IslandButton { text: qsTr("Drop to Cham"); enabled: !StashService.busy; onActivated: StashService.feedCham() }
+            IslandButton { text: qsTr("Feed Cham"); enabled: !StashService.busy; onActivated: StashService.feedCham() }
             Item { Layout.fillWidth: true }
-            IslandButton { text: qsTr("Close"); onActivated: StashService.opened = false }
         }
 
         BentoLabel {
@@ -146,6 +158,10 @@ PanelWindow {
             visible: !StashService.items.length && !StashService.busy
             text: qsTr("Nothing stashed yet")
             color: Theme.textSecondary
+        }
+        KeyHints {
+            Layout.fillWidth: true
+            hints: [{ k: "Tab", t: qsTr("focus") }, { k: "Esc", t: qsTr("close") }]
         }
     }
 }

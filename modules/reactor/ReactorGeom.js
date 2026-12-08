@@ -98,6 +98,124 @@ function ringText(parts, n) {
     return s.slice(0, n)
 }
 
+// ── tendril bar (design/corner-reactor-handoff.md) ── all lengths in px, the bar grows away from the corner
+var BAR_H = 108          // bar height: meta, transport + seek, visualiser, tabs
+var BAR_R = 54           // rounded leading end
+// dial centre offset from the corner edges: the orbit halo (1.31–1.64 r0) just reaches the screen edge, as in the prototype
+function dialOffset(margin, r0) { return margin + r0 * 1.45 }
+// usable bar length: the setting (layout.reactor.barLength, default 1400) capped to the screen beside the dial
+function barLength(setting, screenW, start) {
+    var want = Number(setting) > 0 ? Number(setting) : 1400
+    return Math.max(240, Math.min(want, (Number(screenW) || 1920) - start - 24))
+}
+// the full-length bar rect beside a dial at (cx, cy): its inner end tucks 0.72 r0 under the dial
+function barRect(cx, cy, r0, left, len) {
+    var inner = r0 * 0.72
+    return { x: left ? cx + inner : cx - inner - len, y: cy - BAR_H / 2, w: len, h: BAR_H }
+}
+// a channel's step target with a lead/lag after the toggle (t = seconds since it, delays already in seconds)
+function lagTarget(open, t, delayOpen, delayClose) { return open ? (t > delayOpen ? 1 : 0) : (t > delayClose ? 0 : 1) }
+// content segment i fades in once the bar is mostly out and its stagger slot has come; out at once
+function contentTarget(open, bar, t, i, slot0, slotStep) { return open && bar > 0.82 && t > slot0 + slotStep * i ? 1 : 0 }
+function approach(x, target, rate, dt) { return x + (target - x) * clamp(rate * dt, 0, 1) }
+// spectrum dial: a short spread kick after opening, a swallow (pull-in) while closing
+function kickAt(open, t, span) { return open ? clamp(1 - t / span, 0, 1) : 0 }
+function swallowAt(open, t, from, to) { return !open && t > from && t < to ? Math.sin(Math.PI * (t - from) / (to - from)) : 0 }
+// leading-end droplet stretch from the bar spring's velocity, and the edge ripple amplitude
+function droplet(v) { return clamp((Number(v) || 0) * 28, -18, 46) }
+function rippleAmp(bass, energy) { return 1.2 + 3.5 * bass + 2 * energy }
+function energy(spec) {
+    var n = (spec || []).length, s = 0
+    for (var i = 0; i < n; i++) s += Number(spec[i]) || 0
+    return n ? clamp(s / n, 0, 1) : 0
+}
+// 16 values from a spectrum starting at bin `from` (a mat4 uniform: ShaderEffect has no arrays)
+function slice16(spec, from) {
+    var out = []
+    for (var i = 0; i < 16; i++) out.push(clamp(Number((spec || [])[from + i]) || 0, 0, 1))
+    return out
+}
+// peak hold: each bin falls 0.5 per second unless the live level is higher
+function peaks(prev, spec, dt) {
+    var out = []
+    for (var i = 0; i < 32; i++) out.push(Math.max(Number((spec || [])[i]) || 0, (Number((prev || [])[i]) || 0) - dt * 0.5))
+    return out
+}
+// the seek bar's dot waveform: n stable heights (0..1) seeded by the track, so each song has its own silhouette
+function waveHeights(n, seed) {
+    var h = 0, s = String(seed || "")
+    for (var k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) % 997
+    var out = []
+    for (var i = 0; i < n; i++)
+        out.push(clamp((8 + 26 * Math.abs(Math.sin(i * 0.37 + h) * Math.cos(i * 0.11 + h * 0.5)) + 6 * (((i + h) * 7) % 5) / 5) / 40, 0.15, 1))
+    return out
+}
+// album title key for owned/missing matching: case and punctuation insensitive
+function albumKey(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "") }
+// release groups the library does not have (owned: titles from the library), newest first, at most n
+function missingAlbums(all, owned, n) {
+    var have = {}
+    ;(owned || []).forEach(function (t) { have[albumKey(t)] = true })
+    return (all || []).filter(function (a) { return a && a.title && !have[albumKey(a.title)] })
+        .slice().sort(function (a, b) { return String(b.year || "").localeCompare(String(a.year || "")) }).slice(0, n)
+}
+// a short tag for a missing release: "EP '22", "LP '19"
+function releaseTag(a) {
+    var ty = String((a || {}).type || "").toLowerCase() === "ep" ? "EP" : "LP"
+    var y = String((a || {}).year || "")
+    return y.length === 4 ? ty + " '" + y.slice(2) : ty
+}
+// first sentence of a bio, trimmed to max characters
+function firstSentence(bio, max) {
+    var s = String(bio || "").replace(/\s+/g, " ").trim()
+    var m = s.match(/^.*?[.!?](\s|$)/)
+    var out = (m ? m[0] : s).trim()
+    return out.length > max ? out.slice(0, max - 1).trim() + "…" : out
+}
+
+// ── bar sections ── the content row's blocks, in the user's order (layout.reactor.sections); the bar can fit them
+var SECTIONS = ["meta", "transport", "vis", "tabs"]
+var SECTION_W = { meta: 256, transport: 280, vis: 130, tabs: 560 }
+// keep known keys once each, in order; an empty or broken list falls back to all four
+function normSections(list) {
+    var out = []
+    ;(Array.isArray(list) ? list : []).forEach(function (k) { if (SECTIONS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k) })
+    return out.length ? out : SECTIONS.slice()
+}
+// the bar length that just holds the sections: content margins 66 + 44, 18 px gaps
+function fitLength(list) {
+    var s = normSections(list), w = 110 + 18 * (s.length - 1)
+    s.forEach(function (k) { w += SECTION_W[k] })
+    return w
+}
+// move key by delta (-1 up / +1 down) within the full order; returns a new array
+function moveSection(list, key, delta) {
+    var s = Array.isArray(list) ? list.slice() : SECTIONS.slice(), i = s.indexOf(key), j = i + delta
+    if (i < 0 || j < 0 || j >= s.length) return s
+    s.splice(i, 1); s.splice(j, 0, key)
+    return s
+}
+// the morph neck: a smooth union of the bar and the shelf (polynomial smooth min, same as the shader)
+function smin(a, b, k) { var h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h) }
+
+// ── shelf, vinyl, visualiser modes ──
+var SHELF_H = 250                                         // the scrollable shelf that rises out of the bar (customize)
+// lists get room for about nine rows, the artist page for its bio and a row of albums
+function shelfHeight(kind) { return kind === "customize" || !kind ? SHELF_H : kind === "artist" ? 380 : 440 }
+var visModes = ["dots", "bars", "mirror", "wave"]
+function visIndex(name) { var i = visModes.indexOf(String(name || "")); return i < 0 ? 0 : i }
+function nextVis(name) { return visModes[(visIndex(name) + 1) % visModes.length] }
+// tonearm: the angle (deg, screen axes, y down) of an arm of length la pivoting at (px, py) from the record's centre
+// so that its stylus sits at radius r; the swing that lands from outside the record
+function armAngle(px, py, la, r) {
+    var d = Math.sqrt(px * px + py * py)
+    var c = clamp((d * d + la * la - r * r) / (2 * la * d), -1, 1)
+    var toCentre = Math.atan2(-py, -px)
+    return (toCentre + (px * py < 0 ? -1 : 1) * Math.acos(c)) * 180 / Math.PI
+}
+// the stylus radius over a track: outer groove 0.92 R at the start, run-out 0.5 R at the end
+function grooveRadius(R, prog) { return R * (0.92 - 0.42 * clamp(Number(prog) || 0, 0, 1)) }
+
 // transport glyphs on a 14x14 grid (solid: filled)
 var glyphs = {
     play: { d: "M 4 2.5 L 11.5 7 L 4 11.5 Z", solid: true },
@@ -105,5 +223,6 @@ var glyphs = {
     prev: { d: "M 2.5 2.5 L 4.5 2.5 L 4.5 11.5 L 2.5 11.5 Z M 11.5 2.5 L 5 7 L 11.5 11.5 Z", solid: true },
     next: { d: "M 9.5 2.5 L 11.5 2.5 L 11.5 11.5 L 9.5 11.5 Z M 2.5 2.5 L 9 7 L 2.5 11.5 Z", solid: true },
     shuffle: { d: "M 1.5 4 L 4.5 4 L 9.5 10 L 12.5 10 M 1.5 10 L 4.5 10 L 9.5 4 L 12.5 4 M 10.5 2 L 12.5 4 L 10.5 6 M 10.5 8 L 12.5 10 L 10.5 12", solid: false },
-    loop: { d: "M 2 7 L 2 5 L 3.5 3.5 L 11.5 3.5 M 9.5 1.5 L 11.5 3.5 L 9.5 5.5 M 12 7 L 12 9 L 10.5 10.5 L 2.5 10.5 M 4.5 8.5 L 2.5 10.5 L 4.5 12.5", solid: false }
+    loop: { d: "M 2 7 L 2 5 L 3.5 3.5 L 11.5 3.5 M 9.5 1.5 L 11.5 3.5 L 9.5 5.5 M 12 7 L 12 9 L 10.5 10.5 L 2.5 10.5 M 4.5 8.5 L 2.5 10.5 L 4.5 12.5", solid: false },
+    heart: { d: "M 7 12.2 L 2.2 7.2 C 0.6 5.5 1.4 2.4 4 2.4 C 5.3 2.4 6.3 3.2 7 4.3 C 7.7 3.2 8.7 2.4 10 2.4 C 12.6 2.4 13.4 5.5 11.8 7.2 Z", solid: true }
 }

@@ -14,10 +14,20 @@ Singleton {
         || players.find(player => player.isPlaying) || players[0] || null
     readonly property bool hasPlayer: activePlayer !== null
     readonly property bool playing: Boolean(activePlayer?.isPlaying)
-    readonly property string title: activePlayer?.trackTitle || (hasPlayer ? "Unknown track" : "Nothing playing")
-    readonly property string artist: activePlayer?.trackArtist || ""
-    readonly property string album: activePlayer?.trackAlbum || ""
-    readonly property url artUrl: art(activePlayer?.trackArtUrl)
+    // An untagged file: mpd-mpris sends its filename as the title and "unknown artist", and keeps the previous song's
+    // album, album artist and artwork. Show a cleaned filename and drop the stale fields instead of the last album's.
+    readonly property string _rawTitle: activePlayer?.trackTitle || ""
+    readonly property bool untagged: /\.(flac|mp3|ogg|oga|opus|m4a|aac|wav|wma|ape|wv|alac|aiff?)$/i.test(_rawTitle)
+    readonly property string title: untagged ? cleanFileTitle(_rawTitle) : (_rawTitle || (hasPlayer ? "Unknown track" : "Nothing playing"))
+    readonly property string artist: /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
+    readonly property string album: untagged ? "" : (activePlayer?.trackAlbum || "")
+    readonly property url artUrl: untagged ? "" : art(activePlayer?.trackArtUrl)
+    // "01 - The_Link.flac" → "The Link"; "01-02 Backbone.FLAC.1099 kbps.flac" → "Backbone"
+    function cleanFileTitle(name) {
+        let s = String(name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/\.(flac|mp3)\.\d+ kbps$/i, "")
+        s = s.replace(/^\s*\d{1,3}(?:[-.]\d{1,3})?(?:\s*[-._)]\s*|\s+)(?=\S)/, "").replace(/\s*\[[\w-]{6,}\]$/, "").replace(/_/g, " ").trim()
+        return s || String(name || "")
+    }
     readonly property real position: activePlayer?.positionSupported ? Math.max(0, activePlayer.position) : 0
     readonly property real length: activePlayer?.lengthSupported ? Math.max(0, activePlayer.length) : 0
     readonly property real progress: length > 0 ? Math.min(1, position / length) : 0

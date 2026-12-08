@@ -15,6 +15,7 @@ Item {
     property bool forceVertical: false
     property bool dividerBefore: false          // grouped section: hairline at this slot's leading edge
     property bool overflowHidden: false        // moved behind the section's +N badge (SideFit); still measured
+    property real notchMaxH: 0                 // >0 inside a notch bay: max vertical height budget (px)
     readonly property string moduleKey: Catalog.keyOf(slot.barWin.barId, slot.section, slot.key)
     readonly property var ov: (ShellState.layout.moduleOverrides || {})[slot.moduleKey] || {}
     readonly property bool isSplit: slot.ov.split === true || Boolean(slot.ov.attach && slot.ov.attach !== "inherit")
@@ -37,7 +38,7 @@ Item {
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
     visible: !slot.overflowHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode))
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
-    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
+    implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(slot.notchMaxH > 0 ? Math.min(20, slot.notchMaxH) : 20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
         AdaptiveContainer {
             chassisProfile: slot.pillBox ? "inherit" : "island"
             visible: slot.boxed
@@ -95,6 +96,7 @@ Item {
                 item.surfaceOwned = Qt.binding(() => slot.boxed || slot.insideSplitIsland)
                 item.splitIsland = Qt.binding(() => slot.insideSplitIsland)
                 item.padXOverride = Qt.binding(() => slot.ov.padX !== undefined ? Number(slot.ov.padX) : -1)
+                item.notchMaxH = Qt.binding(() => slot.notchMaxH)
             }
         }
         // failed module stays visible as a warning tag instead of silently vanishing (DESIGN: warning = amber + [!])

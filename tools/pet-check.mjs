@@ -192,6 +192,23 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     // homeward: the last hop of a wander goes home
     let hw = g2(R2.initial(0, 0.5), "tick", 100000); ok("multi-hop wander not homeward yet", hw.hops === 2 && hw.homeward === false)
     hw = g2(g2(hw, "hopStart", 100100), "hopDone", 100600); ok("last hop is homeward", hw.hops === 1 && hw.homeward === true)
+
+    // cheshire moments: vanishes to floating googly eyes + grin, returns cleanly
+    let ch = R2.next(wa, { type: "cheshireStart" }, 100100, 0.1, O)
+    ok("cheshire starts from wander when rand < 0.35", ch.state === "cheshire" && R2.wantsFrames(ch, O) === true)
+    ok("cheshire ignores higher rand rolls", R2.next(wa, { type: "cheshireStart" }, 100100, 0.6, O).state === "wander")
+    ok("cheshire stays active before cheshireUntil", g2(ch, "tick", ch.cheshireUntil - 1).state === "cheshire")
+    let chDone = g2(ch, "tick", ch.cheshireUntil)
+    ok("cheshire returns to wander at cheshireUntil", chDone.state === "wander")
+    ok("cheshire respects 35s cooldown", R2.next(chDone, { type: "cheshireStart" }, ch.cheshireUntil + 1000, 0.1, O).state === "wander")
+    let chForce = R2.next(cu, { type: "cheshireStart", force: true }, 20000, 0.9, O)
+    ok("forced cheshire works from curious", chForce.state === "cheshire" && chForce.pointerIn === true)
+    let chEnter = g2(ch, "pointerEnter", ch.cheshireUntil - 500)
+    ok("pointerEnter keeps cheshire grinning with tongue flick", chEnter.state === "cheshire" && chEnter.tongueAt === ch.cheshireUntil - 500)
+    ok("press exits cheshire to held", g2(chForce, "press", 21000).state === "held")
+    ok("no cheshire under reducedMotion or paused",
+        R2.next(wa, { type: "cheshireStart", force: true }, 100100, 0.1, RM).state === "wander"
+        && R2.next(g2(wa, "gate", 100050, { blocked: true }), { type: "cheshireStart", force: true }, 100100, 0.1, O).state === "wander")
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")

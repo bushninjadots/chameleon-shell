@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import "./PerimeterDrag.js" as PDrag
+import "../bar/ModuleCatalog.js" as Catalog
 
 // NotchToolbar — compact floating action bar anchored beside Ui.selectedNotch for curve, fillet, duplicate & delete.
 PanelWindow {
@@ -32,7 +33,9 @@ PanelWindow {
         if (!sel) return
         const L = ShellState.clone(ShellState.layout)
         const base = notch || {}
-        const merged = Object.assign({ pos: 0.5, width: 260, depth: 14, slope: 16, radius: 0, curve: "" }, base, patch)
+        // one shared notch shape (Catalog.newNotch); an older notch without a slope keeps slope == depth
+        const merged = Object.assign({ curve: "" }, Catalog.newNotch, base, patch)
+        if (base.slope === undefined && patch.slope === undefined) merged.slope = merged.depth
         const res = PDrag.applyNotchEdit(L, sel.barId, sel.index, merged, sel.barId)
         ShellState.layout = res.layout
         ShellState.scheduleSave("layout")
@@ -140,7 +143,7 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
                 EditorChip {
-                    text: "FLOAT FRAME"
+                    text: "FLOATING"
                     onPicked: if (tb.sel) ShellState.set("geometry", "bezel.frameModes." + tb.sel.barId, "floating")
                 }
             }
@@ -148,7 +151,7 @@ PanelWindow {
                 Layout.fillWidth: true; spacing: 4
                 EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
-                    model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "AUTO-HIDE" }, { id: "extend", label: "EXPAND" }, { id: "fold-away", label: "HIDE-HOV" }]
+                    model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "FOLD-IN" }, { id: "extend", label: "EXTEND" }, { id: "fold-away", label: "FOLD-AWAY" }]
                     EditorChip { required property var modelData; text: modelData.label; active: tb.curBehavior === modelData.id; onPicked: tb.patchNotch({ behavior: modelData.id }) }
                 }
             }

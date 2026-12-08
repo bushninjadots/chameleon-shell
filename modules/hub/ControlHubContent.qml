@@ -87,15 +87,16 @@ FocusScope {
     readonly property real contentH: Math.max(music.y + music.height, notes.y + notes.height, calendar.y + calendar.height,
                                               events.y + events.height) + 36
 
-    // veil (sandbox .control-hub background)
+    // veil (sandbox .control-hub background); faultline stays lighter than solid but dense enough that windows behind
+    // don't read through the text (audit V-9)
     Rectangle {
         anchors.fill: parent
         opacity: root.reveal
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: root.a(Theme.base, root.faultline ? 0.62 : 0.95) }
-            GradientStop { position: 0.57; color: root.a(Theme.base, root.faultline ? 0.34 : 0.85) }
-            GradientStop { position: 1.0; color: root.a(Theme.base, root.faultline ? 0.52 : 0.93) }
+            GradientStop { position: 0.0; color: root.a(Theme.base, root.faultline ? 0.84 : 0.95) }
+            GradientStop { position: 0.57; color: root.a(Theme.base, root.faultline ? 0.72 : 0.85) }
+            GradientStop { position: 1.0; color: root.a(Theme.base, root.faultline ? 0.82 : 0.93) }
         }
     }
 

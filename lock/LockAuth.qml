@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pam
 
 // LockAuth — the PAM conversation for lock/shell.qml (kept out of it for the 280-line ceiling). Self-contained like
@@ -11,31 +12,54 @@ Item {
     id: auth
     required property var lock
 
+    property string clockFormat: "hh:mm AP"
+    FileView {
+        path: Quickshell.shellDir + "/../state/layout.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const value = JSON.parse(text()).clockFormat
+                if (typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)) auth.clockFormat = value
+            } catch (e) {}
+        }
+    }
     function submit() {
-        if (lock.phase === "ok") return
+        if (lock.phase === "ok" || auth.cancelled) return
         if (lock.pamPrompt !== "") {                       // answering a follow-up prompt (an empty answer is allowed)
             const answer = lock.pass
             lock.pamPrompt = ""; lock.pass = ""; lock.busy = true
             if (lock.preview) previewCheck.restart(); else pam.respond(answer)
             return
         }
-        if (lock.busy || lock.pass === "") return
-        auth.cancelled = false; lock.busy = true; lock.pamAnswers = 0; lock.pamInfo = ""
+        if (lock.busy || (!lock.preview && pam.active) || lock.pass === "") return
+        terminalHandled = false
+        lock.busy = true; lock.pamAnswers = 0; lock.pamInfo = ""
         if (lock.preview) { previewCheck.restart(); return }
-        pam.start()
+        if (!pam.start() && !terminalHandled) fail("PAM could not start")
     }
     // a deliberate Escape is not a failed attempt: abort() can still report completion/error, so ignore the rest
     property bool cancelled: false
+    property bool terminalHandled: false
+    function settleCancel() {
+        Qt.callLater(() => {
+            if (!auth.cancelled || pam.active) return
+            auth.cancelled = false
+            lock.busy = false
+        })
+    }
     function cancelPrompt() {
-        if (!lock.preview && pam.active) { auth.cancelled = true; pam.abort() }
-        lock.pamPrompt = ""; lock.pamInfo = ""; lock.pass = ""; lock.busy = false
+        auth.cancelled = !lock.preview && pam.active
+        lock.pamPrompt = ""; lock.pamInfo = ""; lock.pass = ""; lock.busy = auth.cancelled
+        if (auth.cancelled) { pam.abort(); settleCancel() }
     }
     function fail(msg) { lock.busy = false; lock.pass = ""; lock.pamPrompt = ""; lock.pamInfo = ""; lock.attempts++; lock.phase = "bad"; lock.failMsg = msg || "" }
     PamContext {
         id: pam
         config: "hyprlock"
         user: lock.user
+        onActiveChanged: if (!active && auth.cancelled) auth.settleCancel()
         onPamMessage: {
+            if (auth.cancelled) return
             if (!responseRequired) { lock.pamInfo = message || ""; return }
             if (lock.pamAnswers === 0 && !responseVisible) { lock.pamAnswers++; respond(lock.pass); return }
             lock.pamAnswers++
@@ -44,12 +68,16 @@ Item {
             lock.pass = ""; lock.busy = false
         }
         onCompleted: result => {
-            if (auth.cancelled) { auth.cancelled = false; return }
+            if (auth.cancelled) { auth.settleCancel(); return }
+            if (auth.terminalHandled) return
+            auth.terminalHandled = true
             if (result === PamResult.Success) { lock.busy = false; lock.unlock(); return }
             fail(message && messageIsError ? message : "")
         }
         onError: err => {
-            if (auth.cancelled) { auth.cancelled = false; return }
+            if (auth.cancelled) { auth.settleCancel(); return }
+            if (auth.terminalHandled) return
+            auth.terminalHandled = true
             fail("pam error: " + PamError.toString(err))
         }
     }

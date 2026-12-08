@@ -2,5 +2,5 @@ import QtQuick
 import qs.modules.customizer
 
 CustomizerChoice {
-    implicitHeight: 21
+    implicitHeight: 24
 }

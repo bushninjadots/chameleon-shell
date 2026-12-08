@@ -14,7 +14,11 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 16
 
-    property string expandedModKey: ""
+    property string expandedModKey: Ui.settingsFocusModule
+    Connections {
+        target: Ui
+        function onSettingsFocusModuleChanged() { if (Ui.settingsFocusModule) barTab.expandedModKey = Ui.settingsFocusModule }
+    }
     property string motionBarId: "top"
 
     readonly property var allModKeys: Catalog.keys()
@@ -72,55 +76,6 @@ ColumnLayout {
         barTab.ctx.setBar(sec, arr)
     }
 
-    // ── pinned apps ────────────────────────────────────────────────────────────────
-    readonly property int pinnedCap: Catalog.maxPinnedApps
-    function pinnedApps(ov) {
-        const shared = ShellState.layout.pinnedApps
-        if (Array.isArray(shared)) return Catalog.pinnedApps({ apps: shared })
-        return Catalog.pinnedApps(ov)
-    }
-    function _writePinned(apps) {
-        const err = ShellState.set("layout", "pinnedApps", apps)
-        if (err) console.warn("chameleon: pinned apps:", err)
-    }
-    function appLabel(id) {
-        const apps = DesktopEntries.applications.values || []
-        for (const e of apps) if (e && e.id === id) return e.name
-        return id
-    }
-    function addPinnedApp(mk, ov, id) {
-        if (!id) return
-        const cur = pinnedApps(ov).slice()
-        if (cur.indexOf(id) >= 0 || cur.length >= Catalog.maxPinnedApps) return
-        cur.push(id)
-        _writePinned(cur)
-    }
-    function removePinnedApp(mk, ov, id) {
-        _writePinned(pinnedApps(ov).filter(x => x !== id))
-    }
-    function movePinnedApp(mk, ov, id, delta) {
-        const cur = pinnedApps(ov).slice()
-        const i = cur.indexOf(id)
-        if (i < 0) return
-        const j = Math.max(0, Math.min(cur.length - 1, i + delta))
-        if (i === j) return
-        cur.splice(i, 1); cur.splice(j, 0, id)
-        _writePinned(cur)
-    }
-    function pinnedCandidates(ov, query) {
-        const q = String(query || "").trim().toLowerCase()
-        const taken = pinnedApps(ov)
-        const all = DesktopEntries.applications.values || []
-        const out = []
-        for (const e of all) {
-            if (!e || e.noDisplay || !e.id || !e.name) continue
-            if (taken.indexOf(e.id) >= 0) continue
-            if (q && e.name.toLowerCase().indexOf(q) < 0 && e.id.toLowerCase().indexOf(q) < 0) continue
-            out.push(e)
-        }
-        out.sort((a, b) => a.name.localeCompare(b.name))
-        return out.slice(0, 30)
-    }
     function splitModule(key, patch) {
         if (patch.split && ["pill", "notch", "full"].includes(ctx.bar().shape))
             ctx.setBar("shape", "islands")
@@ -169,7 +124,7 @@ ColumnLayout {
                 current: barTab.topMetrics.shape
                 onChose: v => {
                     if (v === "notch" && !(barTab.ctx.bar().notches || []).length)
-                        barTab.ctx.setBar("notches", [{ edge: "bottom", pos: 0.5, width: 300, depth: 28, slope: 28, radius: 0 }])
+                        barTab.ctx.setBar("notches", [Object.assign({ edge: "bottom" }, Catalog.newNotch)])
                     barTab.ctx.setBar("shape", v)
                 }
             }
@@ -196,32 +151,20 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Repeater {
                         model: ["music", "notifications", "volume", "charging", "workspace"]
-                        delegate: Rectangle {
+                        delegate: CustomizerChoice {
                             id: evChip
                             required property string modelData
-                            readonly property bool active: ActivityService.hasEvent(modelData)
-                            implicitWidth: evLbl.implicitWidth + 14
-                            implicitHeight: 20
-                            radius: 3
-                            color: active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (evHover.hovered ? Theme.elevated : Theme.base)
-                            border.width: 1
-                            border.color: active ? Theme.signal : Theme.hairline
-                            HoverHandler { id: evHover; blocking: false }
-                            TapHandler {
-                                onTapped: {
-                                    const cur = Array.isArray(ActivityService.events) ? ActivityService.events.slice() : []
-                                    const idx = cur.indexOf(evChip.modelData)
-                                    if (idx >= 0) cur.splice(idx, 1)
-                                    else cur.push(evChip.modelData)
-                                    ShellState.set("layout", "activityPill.events", cur)
-                                }
-                            }
-                            Text {
-                                id: evLbl
-                                anchors.centerIn: parent
-                                text: evChip.modelData.toUpperCase()
-                                color: evChip.active ? Theme.text : Theme.textSecondary
-                                font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold }
+                            Layout.fillWidth: false
+                            implicitWidth: Math.max(48, text.length * 7 + 14)
+                            implicitHeight: 24
+                            text: evChip.modelData.toUpperCase()
+                            active: ActivityService.hasEvent(evChip.modelData)
+                            onPicked: {
+                                const cur = Array.isArray(ActivityService.events) ? ActivityService.events.slice() : []
+                                const idx = cur.indexOf(evChip.modelData)
+                                if (idx >= 0) cur.splice(idx, 1)
+                                else cur.push(evChip.modelData)
+                                ShellState.set("layout", "activityPill.events", cur)
                             }
                         }
                     }
@@ -251,7 +194,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
                 TacticalToggle { settingsRow: true;
-                    label: "Top visible"; checked: barTab.ctx.bar().enabled !== false
+                    label: "Top bar"; checked: barTab.ctx.bar().enabled !== false
                     onToggled: on => {
                         const botOff = !barTab.bottomVisible
                         if (!on && botOff) barTab.ctx.risky("Both top & bottom bars disabled", () => barTab.ctx.setBar("enabled", false))

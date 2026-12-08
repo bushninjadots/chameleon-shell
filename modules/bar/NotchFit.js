@@ -54,7 +54,9 @@ function withTick(r, n, tick) {
     if (p <= 0.001) return r
     const baseD = Number(n.depth) || 0
     const baseS = Number(n.slope !== undefined ? n.slope : baseD) || 0
-    const wantD = Math.max(r.depth, baseD + Math.max(0, Number(tick.depth) || 0))
+    const wantD = tick.totalDepth !== undefined
+        ? Math.max(r.depth, Number(tick.totalDepth) || 0)
+        : Math.max(r.depth, baseD + Math.max(0, Number(tick.depth) || 0))
     const wantW = Math.max(r.width, Number(tick.width) || 0)
     const wantS = Math.max(r.slope, baseS)
     return Object.assign({}, r, { depth: r.depth + (wantD - r.depth) * p, width: r.width + (wantW - r.width) * p,
@@ -62,13 +64,14 @@ function withTick(r, n, tick) {
 }
 
 // Per-notch conditional geometry: auto-fits bay modules when a bay carries modules and respects per-bay behavior.
-// tick (optional): the ticker's { p, depth, width } for this bay, see withTick.
+// tick (optional): the ticker's { p, depth, width, totalDepth? } for this bay, see withTick.
 function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW, measuredContentW, tick) {
     if (!n) return n
     const beh = n.behavior ? n.behavior : (fallbackBehavior || "static")
     const baseD = Number(n.depth) || 0
     const baseW = Number(n.width) || 0
     const baseS = Number(n.slope !== undefined ? n.slope : baseD) || 0
+    const baseR = Math.max(0, Number(n.radius) || 0)
     if (beh === "static") return withTick(Object.assign({}, n, { depth: baseD, width: baseW, slope: baseS }), n, tick)
     const hasMods = Array.isArray(n.modules) && n.modules.length > 0
     const cw = Math.max(0, Number(measuredContentW) || 0)
@@ -76,7 +79,7 @@ function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW,
     let d = baseD, w = baseW, s = baseS
     if (beh === "fold-in") {
         const targetD = hasMods ? Math.max(baseD, 32) : baseD
-        const targetW = (hasMods && cw > 0) ? Math.max(baseW, cw + baseS * 2 + 28) : baseW
+        const targetW = (hasMods && cw > 0) ? Math.max(baseW, cw + (baseS + baseR) * 2 + 28) : baseW
         d = targetD * p
         s = baseS * p
         w = targetW * (0.72 + 0.28 * p)
@@ -87,11 +90,13 @@ function effectiveBay(n, progress, fallbackBehavior, fallbackExtD, fallbackExtW,
     } else if (beh === "extend") {
         const extD = n.extendDepth !== undefined ? Math.max(6, Number(n.extendDepth) || 0)
             : (hasMods ? Math.max(18, 34 - baseD) : Math.max(8, Number(fallbackExtD) || 22))
+        const extS = Math.min(extD * 0.5, 12)
+        const targetS = baseS + extS
         const extW = n.extendWidth !== undefined ? Math.max(0, Number(n.extendWidth) || 0)
-            : ((hasMods && cw > 0) ? Math.max(0, cw + baseS * 2 + 32 - baseW)
+            : ((hasMods && cw > 0) ? Math.max(0, cw + (targetS + baseR) * 2 + 28 - baseW)
             : (fallbackExtW !== undefined && Number.isFinite(Number(fallbackExtW)) ? Math.max(0, Number(fallbackExtW)) : 140))
         d = baseD + extD * p
-        s = baseS + Math.min(extD * 0.5, 12) * p
+        s = baseS + extS * p
         w = baseW + extW * p
     }
     return withTick(Object.assign({}, n, { depth: d < 0.4 ? 0 : d, width: w, slope: s }), n, tick)
@@ -147,6 +152,26 @@ function fittedKeys(keys, widths, maxW, spacing, reserve, unknownW) {
         used += add
     }
     return out
+}
+
+// Where NotchTicker renders below (or above on bottom bars) any occupied resting bay band.
+// Inset is evaluated at the ticker band's narrowest edge inside the sloped+filleted trapezoid.
+function tickerBand(liveBay, occupiedDepth, lineH, barH, sidePad, bottom) {
+    if (!liveBay) return { x: 0, y: 0, width: 0, height: 0, bandDepth: 0, inset: 0, visible: false }
+    const occ = Math.max(0, Number(occupiedDepth) || 0)
+    const bandDepth = Math.max(0, liveBay.depth - occ)
+    const lh = Math.max(10, Number(lineH) || 16)
+    const pad = Math.max(6, Number(sidePad) || 12)
+    const localY = Math.max(0, (bandDepth - lh) / 2)
+    const tFar = Math.min(liveBay.depth, bottom ? (liveBay.depth - localY) : (occ + localY + lh))
+    const frac = liveBay.depth > 0 ? clamp(tFar / liveBay.depth, 0, 1) : 1
+    const inset = liveBay.slope * frac + liveBay.radius + pad
+    const x = liveBay.x0 + inset
+    const w = Math.max(0, liveBay.x1 - liveBay.x0 - 2 * inset)
+    const h = Math.max(0, Math.min(lh, bandDepth))
+    const y = bottom ? localY : (barH + occ + localY)
+    const visible = liveBay.depth >= lh + 2 && bandDepth >= lh * 0.7 && w >= 24
+    return { x: x, y: y, width: w, height: h, bandDepth: bandDepth, inset: inset, visible: visible }
 }
 
 // The bays the bezel plate must cut, copied from the bar's live list. edge === "" keeps every bay (bottom

@@ -13,6 +13,11 @@ Singleton {
     readonly property string clockTimezone: ShellState.layout.clockTimezone || ""
     property var tzOffsetMin: null                    // minutes east of UTC for clockTimezone, null = use local
     readonly property bool tzValid: clockTimezone === "" || tzOffsetMin !== null
+    // one source for every clock and date: the user's bar clock format (12 h when it has AP) and English dates,
+    // since the shell's copy is English (audit V-6)
+    readonly property bool twelveHour: (ShellState.layout.clockFormat || "hh:mm AP").indexOf("AP") >= 0
+    readonly property var locale: Qt.locale("en_GB")
+    function timeFormat(seconds) { return twelveHour ? (seconds ? "hh:mm:ss AP" : "hh:mm AP") : (seconds ? "HH:mm:ss" : "HH:mm") }
     function zoned(d) {
         if (clockTimezone === "" || tzOffsetMin === null) return d
         return new Date(d.getTime() + (d.getTimezoneOffset() + tzOffsetMin) * 60000)

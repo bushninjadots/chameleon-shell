@@ -135,10 +135,10 @@ ColumnLayout {
                     readonly property string cur: tab.wl[String(modelData)] || "default"
                     Layout.fillWidth: true; spacing: 4
                     CustomizerLabel { text: "WS " + String(wsRow.modelData).padStart(2, "0"); color: wsRow.cur === "default" ? Theme.muted : Theme.signal; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 44 }
-                    CustomizerChoice { text: "DEFAULT"; active: wsRow.cur === "default"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
-                    CustomizerChoice { text: "SCROLL"; active: wsRow.cur === "scrolling"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
-                    CustomizerChoice { text: "DWINDLE"; active: wsRow.cur === "dwindle"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }
-                    CustomizerChoice { text: "MASTER"; active: wsRow.cur === "master"; implicitHeight: 17; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "master") }
+                    CustomizerChoice { text: "DEFAULT"; active: wsRow.cur === "default"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
+                    CustomizerChoice { text: "SCROLL"; active: wsRow.cur === "scrolling"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
+                    CustomizerChoice { text: "DWINDLE"; active: wsRow.cur === "dwindle"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }
+                    CustomizerChoice { text: "MASTER"; active: wsRow.cur === "master"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "master") }
                 }
             }
         }
@@ -177,6 +177,16 @@ ColumnLayout {
                 TacticalToggle { settingsRow: true; label: "Animations"; checked: tab.an.enabled !== false; onToggled: on => Hypr.setHyprOption("animations.enabled", on) }
             }
             RowLayout {
+                visible: Hypr.blurEnabled
+                Layout.fillWidth: true; spacing: 8
+                CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; visible: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
+                                   value: tab.de.blur_size !== undefined ? Number(tab.de.blur_size) : 6
+                                   onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
+                CustomizerSlider { Layout.fillWidth: true; label: "Blur passes"; visible: Hypr.blurEnabled; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
+                                   value: tab.de.blur_passes !== undefined ? Number(tab.de.blur_passes) : 2
+                                   onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v) }
+            }
+            RowLayout {
                 Layout.fillWidth: true; spacing: 4
                 CustomizerLabel { text: "VRR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 32 }
                 CustomizerChoice { text: "OFF"; active: Number(tab.h.vrr || 0) === 0; onPicked: Hypr.setHyprOption("vrr", 0) }
@@ -186,16 +196,6 @@ ColumnLayout {
             CustomizerCard {
                 title: "Advanced effects"
                 open: false
-                RowLayout {
-                    visible: Hypr.blurEnabled
-                    Layout.fillWidth: true; spacing: 8
-                    CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; visible: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
-                                       value: tab.de.blur_size !== undefined ? Number(tab.de.blur_size) : 6
-                                       onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
-                    CustomizerSlider { Layout.fillWidth: true; label: "Blur passes"; visible: Hypr.blurEnabled; from: 1; to: 5; step: 1; unit: "x"; displayScale: 1
-                                       value: tab.de.blur_passes !== undefined ? Number(tab.de.blur_passes) : 2
-                                       onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v) }
-                }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     CustomizerSlider { Layout.fillWidth: true; label: "Active opacity"; from: 0.6; to: 1.0; step: 0.02

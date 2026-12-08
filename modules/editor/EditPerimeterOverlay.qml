@@ -148,7 +148,6 @@ PanelWindow {
             border.width: 1; border.color: Theme.signal
         }
         Rectangle {
-            id: ghostBox
             visible: ov.draggingModule
             x: Ui.drag ? Math.max(8, Math.min(ov.width - width - 8, Ui.drag.x - width / 2)) : 0
             y: Ui.drag ? Math.max(8, Math.min(ov.height - height - 8, Ui.drag.y - height / 2)) : 0
@@ -230,12 +229,10 @@ PanelWindow {
 
     // Interactive notch grips & 6-point direct resize handles (fixed delegate pools preserve mouse grabs)
     Item {
-        id: notchLayer
         anchors.fill: parent
         visible: !ov.draggingModule
 
         Repeater {
-            id: notchRepeater
             model: 6
             Item {
                 id: nCtrl
@@ -256,7 +253,6 @@ PanelWindow {
                     NotchDragArea { id: bayMa; ctrl: nCtrl; enabled: nCtrl.bayEmpty }
                 }
                 Rectangle {
-                    id: gripPill
                     objectName: "notchGrip"
                     x: Math.round(nCtrl.gp.x - width / 2)
                     y: Math.round(nCtrl.gp.y - height / 2)
@@ -278,7 +274,6 @@ PanelWindow {
 
                 // 6 direct-manipulation resize handles (primary width/depth handles always grabbable without prior click)
                 Repeater {
-                    id: handleRepeater
                     model: 6
                     Rectangle {
                         required property int index

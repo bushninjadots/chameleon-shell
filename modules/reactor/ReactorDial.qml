@@ -16,8 +16,8 @@ Item {
     readonly property real e: Math.min(1, dial.host.e)
     width: dial.s * 2
     height: dial.s * 2
-    x: dial.host.cx - dial.s
-    y: dial.host.cy - dial.s
+    x: dial.host.cx - dial.s + dial.host.leanX          // hover leans the dial 3 % toward the pointer
+    y: dial.host.cy - dial.s + dial.host.leanY
     scale: dial.host.rr / dial.r0
     Accessible.ignored: true
 
@@ -161,7 +161,24 @@ Item {
         r: dial.r0 * 0.58
         x: dial.s - width / 2
         y: dial.s - height / 2
-        scale: 1 + dial.host.kick * 0.035
+        // beat pulse, the open kick spreads it, the close swallows it, hover lifts it a little
+        scale: 1 + dial.host.kick * 0.035 + 0.08 * dial.host.openKick - 0.06 * dial.host.swallow + (dial.host.dialHover ? 0.03 : 0)
+    }
+
+    // open kick: a ring that expands from 1.28 to 1.51 r0 and fades; rest: one outBack-like pulse after the bar closes
+    Ring {
+        visible: dial.host.openKick > 0.01
+        r: dial.r0 * (1.28 + 0.23 * (1 - dial.host.openKick))
+        border.width: 1
+        border.color: dial.host.accent
+        opacity: 0.6 * dial.host.openKick
+    }
+    Ring {
+        visible: dial.host.ringK >= 0
+        r: dial.r0 * (1.28 + Math.sin(Math.max(0, dial.host.ringK) * Math.PI * 0.8) * 0.2)
+        border.width: 1
+        border.color: dial.host.accent
+        opacity: (1 - Math.max(0, dial.host.ringK)) * 0.5
     }
 
     // hub: play / pause + elapsed time

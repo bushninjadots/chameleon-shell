@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
 import qs.components
@@ -44,12 +45,17 @@ Scope {
             readonly property var hitClient: {
                 if (win.dragging || win.chosen) return null
                 const ax = win.mouseX + LensService.originX, ay = win.mouseY + LensService.originY
-                const ws = Hypr.activeWorkspace ? Hypr.activeWorkspace.id : -1
-                return (Hypr.clients || []).find(c => {
-                    if (!c || !c.at || !c.size) return false
+                const monitor = Hyprland.monitors.values.find(output => output.name === win.modelData.name)
+                const ws = monitor?.activeWorkspace?.id ?? Hypr.activeWorkspace?.id ?? -1
+                const candidates = (Hypr.clients || []).filter(c => {
+                    if (!c || c.hidden || c.mapped === false || !c.at || !c.size) return false
                     const wid = c.workspace ? c.workspace.id : -1
-                    return wid === ws && ax >= c.at[0] && ax <= c.at[0] + c.size[0] && ay >= c.at[1] && ay <= c.at[1] + c.size[1]
-                }) || null
+                    return (wid === ws || c.pinned) && ax >= c.at[0] && ax < c.at[0] + c.size[0] && ay >= c.at[1] && ay < c.at[1] + c.size[1]
+                })
+                candidates.sort((a, b) => Number(Boolean(Number(b.fullscreen))) - Number(Boolean(Number(a.fullscreen)))
+                    || Number(!!b.floating) - Number(!!a.floating)
+                    || (a.focusHistoryID ?? Number.MAX_SAFE_INTEGER) - (b.focusHistoryID ?? Number.MAX_SAFE_INTEGER))
+                return candidates[0] || null
             }
 
             function pickWindow() {

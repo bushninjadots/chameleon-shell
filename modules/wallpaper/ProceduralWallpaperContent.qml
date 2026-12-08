@@ -1,12 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import qs.components
 import "ProceduralCatalog.js" as Catalog
 
-// ProceduralWallpaperContent — the Faultline procedural wallpaper (port of the pen.dev sandbox wallpaper.js) as a
-// full-size ShaderEffect running components/shaders/wall-faultline.frag.qsb. Plain Item so it can be mounted offscreen
-// (tools/pen-wall-check.mjs); ProceduralWallpaper.qml hosts it per screen.
-// Static: the picture is fixed by the seed and never drifts. Frames run only while something eases: the pointer lens
+// ProceduralWallpaperContent — the procedural wallpapers as one full-size item: Faultline (port of the pen.dev sandbox
+// wallpaper.js, components/shaders/wall-faultline.frag.qsb) or Silk (components/SilkField.qml in your chosen colours).
+// Plain Item so it can be mounted offscreen (tools/pen-wall-check.mjs); ProceduralWallpaper.qml hosts it per screen.
+// Silk is live: drift advances at config.fps × silk.speed while live, the pointer parts the ribbons and pulse() kicks a
+// wave across them. Faultline is static: the picture is fixed by the seed and never drifts. Frames run only while something eases: the pointer lens
 // (pointer / pointerInside from the host's HoverHandler, 1 - exp(-9 dt) follow) or an event ripple (pulse(), 0.82 s).
 // Once both settle the timer stops, so an idle desktop costs no frames and no uniform writes. Gated on visible && active
 // && !reducedMotion.
@@ -22,7 +24,17 @@ Item {
     // status can sit at Uncompiled on a node that already draws (seen offscreen), so only Error counts as failure
     readonly property bool failed: fx.item !== null && fx.item.status === ShaderEffect.Error
     readonly property string shaderLog: fx.item ? fx.item.log : ""
-    readonly property real time: 0              // the shader's drift phase; frozen (static picture)
+    readonly property real time: 0              // Faultline's drift phase; frozen (static picture)
+    readonly property bool silk: root.config !== null && root.config.style === "silk"
+    property real drift: 0                      // Silk's shader time (s), advanced by silkTick
+    // Silk colours: a PALETTES set or custom hues at fixed lightness, or Matugen's prism tokens; Theme.base underneath
+    function _hsl(h, s, l) { return Qt.hsla(h / 360, s, l, 1) }
+    readonly property var silkColors: {
+        const c = root.silk ? root.config.silk : null
+        if (!c || c.theme) return null
+        return { crest: root._hsl(c.crest, c.vivid, 0.72), body: root._hsl(c.body, c.vivid * 0.9, 0.5),
+                 glow: root._hsl(c.glow, c.vivid, 0.62), base: Theme.base }
+    }
     // faultline pointer lens + event ripple (sandbox wallpaper.js interaction)
     property point pointer: Qt.point(0.5, 0.5)    // target, 0..1 of the item
     property bool pointerInside: false
@@ -30,8 +42,11 @@ Item {
     // true while the lens or a ripple still eases; the frame timer runs only then
     property bool easing: false
     readonly property bool animating: root.interactive && root.easing
-    onPointerChanged: if (root.interactive && root.pointerInside) root.easing = true
-    onPointerInsideChanged: if (root.interactive) root.easing = true
+    // guarded until construction ends: a host's initial pointer binding would otherwise read config mid-creation
+    property bool _built: false
+    onPointerChanged: if (root._built && root.interactive && root.pointerInside) root.easing = true
+    onPointerInsideChanged: if (root._built && root.interactive) root.easing = true
+    Component.onCompleted: root._built = true
     property real lensX: 0.5
     property real lensY: 0.5
     property real lensStrength: 0
@@ -43,6 +58,24 @@ Item {
         root.pulseDir = direction === -1 ? -1 : 1
         root.pulsePhase = 0
         root.easing = true
+        if (root.silk && fx.item) fx.item.kick(root.pulseDir)
+    }
+    // Silk: the whole field glides sideways with a workspace switch (direction = the switch's); no-op for Faultline
+    function glide(direction) {
+        if (root.interactive && root.silk && fx.item) fx.item.glide(direction === -1 ? -1 : 1)
+    }
+    // pointer lens + ripple easing, shared by both styles: 1 - exp(-9 dt) follow; clears easing once settled
+    function ease(dt) {
+        const a = 1 - Math.exp(-dt * 9);
+        root.lensX += (root.pointer.x - root.lensX) * a;
+        root.lensY += (root.pointer.y - root.lensY) * a;
+        const want = root.pointerInside ? 1 : 0;
+        root.lensStrength += (want - root.lensStrength) * a;
+        if (root.lensStrength < 0.002) root.lensStrength = 0;
+        if (root.pulsePhase < 1) root.pulsePhase = Math.min(1, root.pulsePhase + dt / 0.82);
+        // settled: the lens sits on the pointer at full (or zero) strength and no ripple runs, so stop drawing
+        if (Math.abs(root.pointer.x - root.lensX) < 0.001 && Math.abs(root.pointer.y - root.lensY) < 0.001
+            && Math.abs(want - root.lensStrength) < 0.002 && root.pulsePhase >= 1) root.easing = false;
     }
     onInteractiveChanged: if (!root.interactive) { root.lensStrength = 0; root.pulsePhase = 1; root.easing = false }
     property double lastTick: 0
@@ -74,7 +107,27 @@ Item {
         id: fx
         anchors.fill: parent
         active: root.config !== null
-        sourceComponent: ShaderEffect {
+        sourceComponent: root.silk ? silkComp : faultComp
+    }
+
+    Component {
+        id: silkComp
+        SilkField {
+            id: silkFx
+            look: root.config.silk.look
+            time: root.drift
+            wallpaperTint: false
+            colors: root.silkColors ?? (({ crest: Theme.prismPrimary, body: Theme.prismSecondary, glow: Theme.prismTertiary, base: Theme.base }))
+            audio: Qt.vector4d(music.bass, music.mids, music.highs, 0)
+            mouseStrength: root.interactive ? root.lensStrength : 0
+            mousePos: root.interactive && root.lensStrength > 0.01 ? Qt.vector2d(root.pointer.x * silkFx.width, root.pointer.y * silkFx.height) : Qt.vector2d(-999, -999)
+            pulse: music.flare * 0.6
+        }
+    }
+
+    Component {
+        id: faultComp
+        ShaderEffect {
             id: shader
             readonly property real rs: root.config ? root.config.renderScale : 1
             blending: false
@@ -101,25 +154,42 @@ Item {
         }
     }
 
+    // Silk music drive (holds a cava ref only while live and a player is playing)
+    SilkAudio {
+        id: music
+        active: root.live && root.silk
+        strength: root.silk ? root.config.silk.music : 0
+    }
+    // full frame rate while something moves (music, pointer, a kick or glide); idleFps for the slow drift alone
+    readonly property bool silkBusy: root.silk && (music.moving || root.easing || (fx.item !== null && fx.item.moving === true))
+
+    // Silk: one tick per frame while live; it advances the drift, steps the music drive and eases the pointer lens
     Timer {
-        interval: Math.max(16, Math.round(1000 / (root.config ? root.config.fps : 30)))
+        id: silkTick
+        interval: Math.max(16, Math.round(1000 / (!root.silk ? 30 : root.silkBusy ? root.config.fps : Math.min(root.config.fps, root.config.silk.idleFps))))
         repeat: true
-        running: root.animating
+        running: root.live && root.silk
         onRunningChanged: root.lastTick = Date.now()
         onTriggered: {
             const now = Date.now();
             const dt = Math.min(0.25, Math.max(0, (now - root.lastTick) / 1000));
             root.lastTick = now;
-            const a = 1 - Math.exp(-dt * 9);
-            root.lensX += (root.pointer.x - root.lensX) * a;
-            root.lensY += (root.pointer.y - root.lensY) * a;
-            const want = root.pointerInside ? 1 : 0;
-            root.lensStrength += (want - root.lensStrength) * a;
-            if (root.lensStrength < 0.002) root.lensStrength = 0;
-            if (root.pulsePhase < 1) root.pulsePhase = Math.min(1, root.pulsePhase + dt / 0.82);
-            // settled: the lens sits on the pointer at full (or zero) strength and no ripple runs, so stop drawing
-            if (Math.abs(root.pointer.x - root.lensX) < 0.001 && Math.abs(root.pointer.y - root.lensY) < 0.001
-                && Math.abs(want - root.lensStrength) < 0.002 && root.pulsePhase >= 1) root.easing = false;
+            root.drift += dt * root.config.silk.speed * (1 + 0.8 * Math.min(1.5, music.mids));
+            music.step(dt);
+            root.ease(dt);
+        }
+    }
+
+    Timer {
+        interval: Math.max(16, Math.round(1000 / (root.config ? root.config.fps : 30)))
+        repeat: true
+        running: root.animating && !root.silk
+        onRunningChanged: root.lastTick = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            const dt = Math.min(0.25, Math.max(0, (now - root.lastTick) / 1000));
+            root.lastTick = now;
+            root.ease(dt);
         }
     }
 }

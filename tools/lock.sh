@@ -14,6 +14,8 @@ S="$HOME/.config/hypr/scripts"
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 pidof hyprlock >/dev/null && exit 0
 pgrep -f "^quickshell -n -p $QML" >/dev/null && exit 0
+# --fx (Super+L): the short glitch Panic plays, running while the lock comes up
+[[ "${1:-}" == --fx && -x "$S/screen-fx.sh" ]] && setsid -f "$S/screen-fx.sh" glitch 380 >/dev/null 2>&1
 
 # hyprlock (the fallback) reads $wallpaper from here
 mkdir -p "$HOME/.cache/hyprlock"

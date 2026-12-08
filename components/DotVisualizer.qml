@@ -22,7 +22,10 @@ Canvas {
     property real cascadeH: 0
     property bool sandbox: false
     property var levels: []
-    readonly property bool motion: visible && !!Window.window && Window.window.visible && !Theme.reducedMotion
+    // hosts whose own visibility follows lift/audio settling set this to true, so motion never reads that settling
+    // value back (the bar dots' binding loop, audit BAR-1)
+    property bool hostVisible: visible
+    readonly property bool motion: hostVisible && !!Window.window && Window.window.visible && !Theme.reducedMotion
     readonly property real strength: Math.max(0, Math.min(1, intensity)) * (1 - 0.38 * Theme.bgLuma)
     readonly property var inks: {
         const colors = [Theme.prismPrimary, Theme.prismSecondary, Theme.prismTertiary]

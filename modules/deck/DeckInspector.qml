@@ -23,10 +23,7 @@ Item {
         NumberAnimation { target: leaf; property: "opacity"; from: 0; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
     }
 
-    component Mono: Text {
-        font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
-        font.weight: Font.Bold; font.letterSpacing: 0.4; color: Theme.text
-    }
+    component Mono: ChamLabel { font.letterSpacing: 0.4 }
 
     MouseArea { anchors.fill: parent }
     ChamferBox { anchors.fill: parent; cut: 6; fill: Theme.base; stroke: Theme.text }
@@ -39,7 +36,7 @@ Item {
         contentHeight: col.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         clip: true
-        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+        Controls.ScrollBar.vertical: ChameleonScrollBar {}
         Column {
             id: col
             width: scroller.width

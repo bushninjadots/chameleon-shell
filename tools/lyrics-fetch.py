@@ -2,15 +2,17 @@
 """lyrics-fetch.py — time-synced lyrics for one track from LRCLIB (https://lrclib.net, free, no key).
 
 Usage: python3 -I lyrics-fetch.py <artist> <title> <album> <duration-seconds>
-Prints one JSON line: {"synced": "<LRC text>", "plain": "<text>"} or {"none": true}.
+Prints one JSON line with lyrics, an authoritative miss, or a retryable error.
 Answers are cached in ~/.cache/chameleon/lyrics (misses too, for a day) so a track is asked for once.
 Only the track's artist / title / album / length leave the machine. Exit 0 always unless the arguments are bad (2).
 """
 import hashlib
 import json
 import os
+import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -31,8 +33,10 @@ def get(path, params):
     try:
         with urllib.request.urlopen(req, timeout=8) as r:
             return json.loads(r.read().decode("utf-8"))
-    except Exception:
-        return None
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
 
 
 def pick(rec):
@@ -40,6 +44,40 @@ def pick(rec):
         return None
     synced, plain = rec.get("syncedLyrics") or "", rec.get("plainLyrics") or ""
     return {"synced": synced, "plain": plain} if (synced or plain) else None
+
+
+NOISE = re.compile(r"\s*[\(\[][^\)\]]*(remaster|flac|mp3|explicit|bonus|deluxe|edition|version|live|mono|stereo|official|audio|video|hd|hq)[^\)\]]*[\)\]]", re.I)
+
+
+def clean(s):
+    """Tag noise LRCLIB doesn't index: "06. Monster", "Monster (Remastered 2011)", "Song - 2004 Remaster", "Album (FLAC)"."""
+    s = re.sub(r"^\s*(?:\d{1,2}-\d{1,3}\s+|(?:\d{1,2}[-.]\s*)?\d{1,3}\s*[.\-_)]\s+)", "", s)     # leading track number
+    s = NOISE.sub("", s)
+    s = re.sub(r"\s+-\s+(?:\d{4}\s+)?(?:remaster(?:ed)?|live|mono|single version).*$", "", s, flags=re.I)
+    return s.strip(" -_")
+
+
+def lookup(artist, title, album, seconds):
+    params = {"artist_name": artist, "track_name": title}
+    if album:
+        params["album_name"] = album
+    if seconds > 0:
+        params["duration"] = seconds
+    found = pick(get("/get", params))
+    if found:
+        return found
+    hits = get("/search", {"artist_name": artist, "track_name": title}) or []
+    hits = [h for h in hits if isinstance(h, dict)]
+    if seconds > 0:
+        # a wildly different length is a different recording
+        hits = [h for h in hits if not h.get("duration") or abs(float(h["duration"]) - seconds) < 20] or hits
+        hits.sort(key=lambda h: abs(float(h.get("duration") or 0) - seconds))
+    hits.sort(key=lambda h: not h.get("syncedLyrics"))
+    for h in hits[:5]:
+        found = pick(h)
+        if found:
+            return found
+    return None
 
 
 def main():
@@ -64,22 +102,18 @@ def main():
     except (OSError, ValueError):
         pass
 
-    params = {"artist_name": artist, "track_name": title}
-    if album:
-        params["album_name"] = album
-    if seconds > 0:
-        params["duration"] = seconds
-    found = pick(get("/get", params))
-    if not found:
-        hits = get("/search", {"artist_name": artist, "track_name": title}) or []
-        hits = [h for h in hits if isinstance(h, dict)]
-        if seconds > 0:
-            hits.sort(key=lambda h: abs(float(h.get("duration") or 0) - seconds))
-        hits.sort(key=lambda h: not h.get("syncedLyrics"))
-        for h in hits[:5]:
-            found = pick(h)
-            if found:
-                break
+    try:
+        found = lookup(artist, title, album, seconds)
+        ct, ca = clean(title), clean(album)
+        if not found and (ct, ca) != (title, album) and ct:
+            found = lookup(artist, ct, ca, seconds)
+        if not found and ct:
+            first = re.split(r"\s*(?:,|;|&|\bfeat\.?|\bft\.?)\s*", artist, maxsplit=1, flags=re.I)[0]
+            if first and first != artist:
+                found = lookup(first, ct, "", seconds)
+    except (OSError, ValueError, TypeError):
+        print(json.dumps({"error": "Lyrics provider unavailable"}))
+        return 0
     out = found or {"none": True}
     try:
         tmp = path + ".tmp"

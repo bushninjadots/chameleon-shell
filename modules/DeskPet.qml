@@ -30,6 +30,9 @@ PanelWindow {
     property real pointerSpeed: 0
     property var lastPointer: null
     property var grab: Qt.point(0, 0)
+    property point _pressOrigin: Qt.point(0, 0)
+    property double _lastTapAt: 0
+    property bool _wasCheshireOnPress: false
     property real hopTo: -1
     property real hopAt: -1
     property var trail: []                         // recent drag samples for the release speed
@@ -104,7 +107,7 @@ PanelWindow {
             root.eyeAngles = [a, a]
         }
     }
-    function pressAt(x, y) { root.pointer = Qt.point(x, y); root.grab = Qt.point(x - root.phys.x, y - root.phys.y); root.trail = [{ x: x, y: y, t: Date.now() }]; root.feed("press") }
+    function pressAt(x, y) { root._wasCheshireOnPress = root.brain.state === "cheshire"; root._pressOrigin = Qt.point(x, y); root.pointer = Qt.point(x, y); root.grab = Qt.point(x - root.phys.x, y - root.phys.y); root.trail = [{ x: x, y: y, t: Date.now() }]; root.feed("press") }
     function dragTo(x, y) {
         root.pointer = Qt.point(x, y)
         root.trail = root.trail.concat([{ x: x, y: y, t: Date.now() }]).slice(-5)
@@ -113,10 +116,20 @@ PanelWindow {
     function releaseWithSpeed(v) {
         const a = root.trail.length > 1 ? root.trail[0] : null, b = root.trail[root.trail.length - 1]
         const dx = a ? b.x - a.x : -1, dy = a ? b.y - a.y : 0, len = Math.hypot(dx, dy) || 1
+        const moved = root.pointer ? Math.hypot(root.pointer.x - root._pressOrigin.x, root.pointer.y - root._pressOrigin.y) : 99
         if (v > 80 && !root.reducedMotion) root.phys = Object.assign({}, root.phys, { vx: dx / len * v, vy: dy / len * v, grounded: false })
         else root.phys = Object.assign({}, root.phys, { grounded: false })      // let go: he drops to the floor
         if (root.reducedMotion) root.phys = Object.assign(PP.create(root.phys.x, PP.groundY(root.bounds)), { grounded: true })
         root.feed("release", { speed: v })
+        if (v <= 40 && moved < 8 && !root.reducedMotion) {
+            const now = Date.now()
+            if (now - root._lastTapAt <= 380) {
+                root._lastTapAt = 0
+                if (!root._wasCheshireOnPress) root.feed("cheshireStart", { force: true })
+            } else {
+                root._lastTapAt = now
+            }
+        }
     }
     // speed over the last 80 ms up to the release itself: a drag that stopped before letting go doesn't fling
     function release() {
@@ -128,7 +141,11 @@ PanelWindow {
     function gate(on) { root.feed("gate", { blocked: on }) }
     function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random(), root.mood), { paused: root.brain.paused }); root.schedule() }
     function qaGeometry() { return Math.round(root.origin.x + hit.x - 23) + "," + Math.round(root.origin.y + hit.y - 23) + " 140x140" }
-    onBlockedChanged: { if (root.blocked && root.brain.state === "peek") root.feed("peekDone"); root.gate(root.blocked) }
+    onBlockedChanged: {
+        if (root.blocked && root.brain.state === "peek") root.feed("peekDone")
+        if (root.blocked && root.brain.state === "cheshire") root.feed("cheshireDone")
+        root.gate(root.blocked)
+    }
     Component.onCompleted: if (root.blocked) root.gate(true)          // created while a fullscreen window is up
     onReducedMotionChanged: root.schedule()
     onReadyToEatChanged: root.schedule()
@@ -150,6 +167,7 @@ PanelWindow {
         let at = -1
         if (b.paused || root.readyToEat) at = -1
         else if (b.state === "sleep") at = root.reducedMotion ? -1 : b.nextWakeAt
+        else if (b.state === "cheshire") at = b.cheshireUntil
         else if (b.state === "curious" && !b.pointerIn) at = root.reducedMotion ? b.lastPointerAt + 30000 : b.watchUntil
         else if (b.state === "wander" && !b.hopping) at = root.reducedMotion ? b.lastPointerAt + 30000 : root.hopAt
         if (at < 0) { wake.stop(); return }
@@ -161,6 +179,7 @@ PanelWindow {
         root.hopTo = PF.hopTarget(root.phys.x, root.bounds.w, root.bounds.r, senses.keepOuts(), Math.random(), b.homeward)
         const cov = b.homeward ? null : senses.coveredAt(root.hopTo)
         if (cov) { root.feed("peekStart", { covered: cov }); if (root.brain.state === "peek") return }
+        else if (!b.homeward) { root.feed("cheshireStart"); if (root.brain.state === "cheshire") return }
         root.phys = PP.hop(root.phys, root.hopTo, 24, 1400)
         root.feed("hopStart")
     }
@@ -190,7 +209,15 @@ PanelWindow {
             target = Qt.point(Math.max(root.bounds.r, Math.min(root.bounds.w - root.bounds.r, p.x + side * (root.pointerSpeed < 120 ? 0 : 36))), 0)
         } else if (b.state === "wander" && b.hopping && !airborne) target = Qt.point(root.hopTo, 0)
         root.phys = PP.step(root.phys, dt, { mode: mode, target: target, bounds: root.bounds })
-        root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt)
+        if (b.state === "cheshire" && !p) {
+            const t = Date.now() * 0.001
+            root.eyeAngles = [
+                root.eyeAngles[0] + dt * (1.7 + 0.9 * Math.sin(t * 1.9)),
+                root.eyeAngles[1] - dt * (1.4 + 1.1 * Math.cos(t * 2.3))
+            ]
+        } else {
+            root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt)
+        }
         const rest = PP.atRest(root.phys, { onFloor: true })
         if (b.state === "flung" && rest) { root.feed("settled"); senses.settledAt(root.phys.x) }
         else if (b.state === "petted" && Date.now() - b.since >= 1000) root.feed("petDone")
@@ -226,16 +253,18 @@ PanelWindow {
         y: root.phys.y - pet.cy
         stretchX: root.deform.sx; stretchY: root.deform.sy; angle: root.deform.angle
         eyeL: root.eyeAngles[0]; eyeR: root.eyeAngles[1]
-        eyeMode: gulp.running ? "happy" : root.readyToEat ? "open" : root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : "open"
+        eyeMode: gulp.running ? "happy" : (root.readyToEat || root.brain.state === "cheshire") ? "open" : root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : "open"
         mouth: food.containsDrag ? 1 : gulp.running ? 0.3 : 0
         tongue: root.readyToEat ? 0 : root.tongue
         tongueAngle: root.pointer ? Math.atan2(root.pointer.y - root.phys.y, root.pointer.x - root.phys.x) : root.snackAngle
         camo: root.brain.state === "sleep" ? 1 : 0
+        cheshire: (!root.readyToEat && root.brain.state === "cheshire") ? 1 : 0
         camoMix: root.mood.camoMix; camoOpacity: root.mood.camoOpacity
         skinColor: root.skinColor
         alert: root.brain.state === "curious" || root.brain.state === "held" ? 1 : 0
         Behavior on alert { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
         Behavior on camo { NumberAnimation { duration: Theme.animMs(700); easing.type: Easing.OutCubic } }
+        Behavior on cheshire { NumberAnimation { duration: Theme.animMs(620); easing.type: Easing.InOutCubic } }
         tailCurl: 1 - Math.min(1, root.speed / 700)
         toeGrip: root.phys.grounded ? 1 - Math.min(1, Math.abs(root.phys.vx) / 250) : 0
         held: root.brain.state === "held"

@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""appimage-sync.py — make AppImages show up as desktop apps (launcher search, pinned apps).
+
+Scans the usual AppImage folders, reads each image's own .desktop and icon with 7z (the image is never run),
+and writes ~/.local/share/applications/chameleon-appimage-<slug>.desktop. Images that already have a desktop
+entry (same Exec path or same Name) are skipped; entries whose image is gone are removed. Unchanged images are
+not re-read (size + mtime stamp in the entry). Prints a JSON summary.
+"""
+import configparser, hashlib, json, os, re, shutil, stat, subprocess, sys
+
+HOME = os.path.expanduser("~")
+DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
+APPS = os.path.join(DATA, "applications")
+ICONS = os.path.join(DATA, "icons/chameleon-appimage")
+PREFIX = "chameleon-appimage-"
+SCAN = ["Applications", "AppImages", "appimages", ".local/bin", ".local/opt", "Downloads", "Desktop", "games", "Games", "opt"]
+MAX_DEPTH = 3
+SYSTEM_APPS = ["/usr/share/applications", "/usr/local/share/applications", os.path.join(DATA, "flatpak/exports/share/applications"),
+               "/var/lib/flatpak/exports/share/applications"]
+
+
+def find_images():
+    seen, out = set(), []
+    for rel in SCAN:
+        root = os.path.join(HOME, rel)
+        if not os.path.isdir(root):
+            continue
+        base = root.rstrip("/").count("/")
+        for dirpath, dirs, files in os.walk(root):
+            if dirpath.count("/") - base >= MAX_DEPTH:
+                dirs[:] = []
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "squashfs-root")]
+            for f in files:
+                if f.lower().endswith(".appimage"):
+                    p = os.path.realpath(os.path.join(dirpath, f))
+                    if p not in seen and os.path.isfile(p):
+                        seen.add(p)
+                        out.append(p)
+    return out
+
+
+def read_desktop(text):
+    cp = configparser.RawConfigParser(strict=False, interpolation=None)
+    cp.optionxform = str
+    try:
+        cp.read_string(text)
+        return dict(cp["Desktop Entry"]) if cp.has_section("Desktop Entry") else {}
+    except Exception:
+        return {}
+
+
+def existing_entries():
+    """Exec paths and lower-case names of desktop entries that are not ours."""
+    paths, names = set(), set()
+    for d in [APPS] + SYSTEM_APPS:
+        if not os.path.isdir(d):
+            continue
+        for f in os.listdir(d):
+            if not f.endswith(".desktop") or f.startswith(PREFIX):
+                continue
+            try:
+                with open(os.path.join(d, f), encoding="utf-8", errors="replace") as fh:
+                    e = read_desktop(fh.read())
+            except OSError:
+                continue
+            if e.get("Name"):
+                names.add(e["Name"].strip().lower())
+            for tok in re.findall(r'"([^"]+)"|(\S+)', e.get("Exec", "")):
+                t = tok[0] or tok[1]
+                if t.lower().endswith(".appimage"):
+                    paths.add(os.path.realpath(os.path.expanduser(t)))
+    return paths, names
+
+
+def z_list(img):
+    r = subprocess.run(["7z", "l", "-slt", "-ba", img], capture_output=True, text=True, timeout=60)
+    names, cur = [], None
+    for line in r.stdout.splitlines():
+        if line.startswith("Path = "):
+            cur = line[7:]
+            names.append(cur)
+    return names
+
+
+def z_cat(img, member):
+    r = subprocess.run(["7z", "e", "-so", "-ba", img, member], capture_output=True, timeout=60)
+    return r.stdout if r.returncode == 0 else b""
+
+
+def z_file(img, member, names, depth=0):
+    """Member bytes, following the symlinks AppImages use for .DirIcon and top-level icons."""
+    data = z_cat(img, member)
+    if 0 < len(data) < 256 and depth < 4 and not data.startswith(b"\x89PNG") and b"<" not in data:
+        target = data.decode("utf-8", "replace").strip()
+        cand = os.path.normpath(os.path.join(os.path.dirname(member), target)).lstrip("./")
+        if cand in names:
+            return z_file(img, cand, names, depth + 1)
+    return data
+
+
+def pick_icon(names, icon):
+    if icon:
+        for ext in (".svg", ".png", ".xpm"):
+            if icon + ext in names:
+                return icon + ext
+        best, bsize = None, -1
+        for n in names:
+            m = re.match(r"usr/share/icons/hicolor/(\d+)x\d+/apps/" + re.escape(icon) + r"\.png$", n)
+            if m and int(m.group(1)) > bsize:
+                best, bsize = n, int(m.group(1))
+            elif n == "usr/share/icons/hicolor/scalable/apps/" + icon + ".svg":
+                return n
+        if best:
+            return best
+    return ".DirIcon" if ".DirIcon" in names else None
+
+
+def slug_of(img):
+    base = re.sub(r"\.appimage$", "", os.path.basename(img), flags=re.I)
+    s = re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-")
+    return (s[:40] or "app") + "-" + hashlib.sha1(img.encode()).hexdigest()[:6]
+
+
+def pretty_name(img):
+    base = re.sub(r"\.appimage$", "", os.path.basename(img), flags=re.I)
+    base = re.sub(r"[-_.]?(v?\d+(\.\d+)+.*|linux.*|x86[-_]64.*|amd64.*|aarch64.*)$", "", base, flags=re.I)
+    return re.sub(r"[-_]+", " ", base).strip() or os.path.basename(img)
+
+
+def esc(v):
+    return str(v).replace("\n", " ").strip()
+
+
+def build(img, st, old_stamp, path):
+    stamp = "%d:%d" % (st.st_size, int(st.st_mtime))
+    if old_stamp == stamp and os.path.exists(path):
+        return "kept"
+    names = z_list(img)
+    inner = {}
+    top = [n for n in names if "/" not in n and n.endswith(".desktop")]
+    if top:
+        inner = read_desktop(z_file(img, top[0], names).decode("utf-8", "replace"))
+    slug = slug_of(img)
+    icon_path = ""
+    member = pick_icon(names, inner.get("Icon", ""))
+    if member:
+        data = z_file(img, member, names)
+        ext = ".svg" if data.lstrip()[:5] in (b"<?xml", b"<svg ") or member.endswith(".svg") else ".png"
+        if len(data) > 64:
+            os.makedirs(ICONS, exist_ok=True)
+            icon_path = os.path.join(ICONS, slug + ext)
+            with open(icon_path, "wb") as fh:
+                fh.write(data)
+    name = inner.get("Name") or pretty_name(img)
+    lines = [
+        "[Desktop Entry]",
+        "Type=Application",
+        "Name=" + esc(name),
+        "Comment=" + esc(inner.get("Comment") or "AppImage · " + os.path.basename(img)),
+        "Exec=\"%s\" %%U" % img.replace('"', '\\"'),
+        "TryExec=" + img,
+        "Icon=" + (icon_path or "application-x-executable"),
+        "Terminal=" + ("true" if inner.get("Terminal", "").lower() == "true" else "false"),
+        "Categories=" + esc(inner.get("Categories") or "Utility;"),
+        "Keywords=appimage;" + esc(inner.get("Keywords", "")),
+    ]
+    if inner.get("StartupWMClass"):
+        lines.append("StartupWMClass=" + esc(inner["StartupWMClass"]))
+    lines += ["X-Chameleon-AppImage=" + img, "X-Chameleon-Stamp=" + stamp, ""]
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+    os.replace(tmp, path)
+    return "written"
+
+
+def main():
+    if not shutil.which("7z"):
+        print("[!] appimage-sync: 7z not found (install 7zip)", file=sys.stderr)
+        return 3
+    os.makedirs(APPS, exist_ok=True)
+    mine = {}
+    for f in os.listdir(APPS):
+        if f.startswith(PREFIX) and f.endswith(".desktop"):
+            try:
+                with open(os.path.join(APPS, f), encoding="utf-8", errors="replace") as fh:
+                    e = read_desktop(fh.read())
+            except OSError:
+                e = {}
+            mine[f] = e
+    paths, names = existing_entries()
+    result = {"written": [], "kept": [], "skipped": [], "removed": [], "chmod": []}
+    wanted = set()
+    for img in find_images():
+        fname = PREFIX + slug_of(img) + ".desktop"
+        if img in paths:
+            result["skipped"].append(img)
+            continue
+        path = os.path.join(APPS, fname)
+        old = mine.get(fname, {})
+        # an app that already has its own entry (installed copy) keeps it; ours would only duplicate it
+        if not old and pretty_name(img).lower() in names:
+            result["skipped"].append(img)
+            continue
+        try:
+            st = os.stat(img)
+            if not st.st_mode & stat.S_IXUSR:
+                os.chmod(img, st.st_mode | stat.S_IXUSR)   # an AppImage only runs when executable
+                result["chmod"].append(img)
+                st = os.stat(img)
+            status = build(img, st, old.get("X-Chameleon-Stamp", ""), path)
+            with open(path, encoding="utf-8") as fh:
+                if read_desktop(fh.read()).get("Name", "").strip().lower() in names and not old:
+                    os.remove(path)
+                    result["skipped"].append(img)
+                    continue
+            wanted.add(fname)
+            result[status].append(img)
+        except (OSError, subprocess.SubprocessError) as err:
+            result["skipped"].append(img + " (" + str(err) + ")")
+    for f, e in mine.items():
+        if f in wanted:
+            continue
+        img = e.get("X-Chameleon-AppImage", "")
+        # keep an entry whose image still exists outside the scan folders; drop it when the image is gone
+        # or when the image now has a desktop entry of its own
+        if img and os.path.exists(img) and img not in paths:
+            continue
+        try:
+            os.remove(os.path.join(APPS, f))
+            icon = e.get("Icon", "")
+            if icon.startswith(ICONS) and os.path.exists(icon):
+                os.remove(icon)
+            result["removed"].append(img or f)
+        except OSError:
+            pass
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

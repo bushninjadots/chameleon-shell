@@ -8,7 +8,7 @@ import qs.services
 // ProceduralWallpaper — the generated wallpaper on one screen (pen.dev sandbox procedural styles). shell.qml creates
 // one per screen only while layout.wallProcedural is set. Background layer, created after awww's surface, so it
 // draws over the image wallpaper and under every Bottom/Top layer (bezel, desk HUD, wallswap, bars) and all windows.
-// Pointer-transparent, except for the Faultline style: then the bare desktop takes pointer motion (no clicks act on it)
+// Pointer-transparent, except for the Faultline and Silk styles: then the bare desktop takes pointer motion (no clicks act on it)
 // so the dot field can bend toward the pointer, and workspace switches / new notifications send a ripple along the
 // fault. Pauses (keeps its last frame) while a fullscreen window covers the screen.
 PanelWindow {
@@ -20,9 +20,9 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: Theme.base
-    // the lens needs hover events, so only the Faultline style takes input (and only over bare desktop: windows and
+    // the lens needs hover events, so only the Faultline and Silk styles take input (and only over bare desktop: windows and
     // upper layers sit above this Background surface); every other style stays fully pointer-transparent
-    readonly property bool lensing: wall.config !== null && wall.config.style === "faultline" && !Theme.reducedMotion
+    readonly property bool lensing: wall.config !== null && (wall.config.style === "faultline" || wall.config.style === "silk") && !Theme.reducedMotion
     Region { id: noInput }
     Region { id: allInput; item: wall }
     mask: win.lensing ? allInput : noInput
@@ -59,7 +59,10 @@ PanelWindow {
     readonly property int wsId: Hyprland.monitorFor(win.screen)?.activeWorkspace?.id ?? 0
     property int lastWs: 0
     onWsIdChanged: {
-        if (win.lastWs > 0 && win.wsId > 0 && win.wsId !== win.lastWs) wall.pulse(win.wsId > win.lastWs ? 1 : -1)
+        if (win.lastWs > 0 && win.wsId > 0 && win.wsId !== win.lastWs) {
+            wall.pulse(win.wsId > win.lastWs ? 1 : -1)
+            wall.glide(win.wsId > win.lastWs ? 1 : -1)
+        }
         win.lastWs = win.wsId
     }
     property double lastNote: Date.now()

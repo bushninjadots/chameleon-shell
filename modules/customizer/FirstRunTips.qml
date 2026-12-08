@@ -22,18 +22,13 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 4
             CustomizerLabel { text: "FIRST RUN // THREE THINGS"; color: Theme.signal; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
-            CustomizerLabel {
+            CustomizerChoice {
+                Layout.fillWidth: false
+                implicitWidth: 22
+                implicitHeight: 24
                 text: "✕"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sizeRead
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -5
-                    cursorShape: Qt.PointingHandCursor
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Dismiss tips")
-                    onClicked: Ui.settingsTipsSeen = true
-                }
+                hint: qsTr("Dismiss tips")
+                onPicked: Ui.settingsTipsSeen = true
             }
         }
         CustomizerLabel {

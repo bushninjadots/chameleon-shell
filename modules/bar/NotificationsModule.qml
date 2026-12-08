@@ -22,6 +22,9 @@ Module {
 
     function toggleDrawer() {
         if (root.bar) root.bar.bentoView = ""
+        // a click on the bell while the drawer is open first clears the drawer's focus grab (closing it):
+        // that same click must not open it again
+        if (!Ui.notificationsOpen && Date.now() - Ui.notificationsGrabClosedAt < 400) return
         Ui.notificationsOpen = !Ui.notificationsOpen
     }
 

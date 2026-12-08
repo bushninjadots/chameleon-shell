@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import "CanvasMath.js" as CM
 
 // CanvasHud — Symmetric dual-wing Controls & Telemetry HUD flanking the vertical spine (toggle with Ctrl+H / HUD button).
@@ -34,10 +35,11 @@ Item {
             angle: Theme.reducedMotion ? 0 : (1 - hud.p) * -86
         }
 
-        CanvasSurface { anchors.fill: parent; active: true; bgAlpha: 0.96 }
+        CanvasSurface { anchors.fill: parent; active: true; bgAlpha: 0.86 }
+        MouseArea { anchors.fill: parent; z: -1 }
 
         // Facing spine edge accent
-        Rectangle { x: parent.width - 2; y: Math.round(parent.height / 2 - 36); width: 2; height: 72; color: Theme.signal }
+        Rectangle { x: parent.width - 2; y: Math.round(parent.height / 2 - 36); width: 2; height: 72; color: Theme.hairline }
 
         ColumnLayout {
             anchors { fill: parent; margins: 20 }
@@ -45,8 +47,8 @@ Item {
 
             Text {
                 text: hud.tagPrefix
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 2
-                color: Theme.signal
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 2
+                color: Theme.textSecondary
             }
 
             // Volume interactive slider
@@ -55,14 +57,14 @@ Item {
                 spacing: 6
                 RowLayout {
                     width: parent.width
-                    Text { text: AudioService.muted ? qsTr("VOLUME · MUTED") : qsTr("VOLUME"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4; color: AudioService.muted ? Theme.warning : Theme.textSecondary }
+                    Text { text: AudioService.muted ? qsTr("VOLUME · MUTED") : qsTr("VOLUME"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
                     Item { Layout.fillWidth: true }
-                    Text { text: Math.round(AudioService.volume * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; color: Theme.text }
+                    Text { text: Math.round(AudioService.volume * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
                 }
                 Item {
                     width: parent.width; height: 18
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; color: Theme.elevated }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(parent.width * AudioService.volume); height: 4; color: AudioService.muted ? Theme.warning : Theme.signal }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(parent.width * AudioService.volume); height: 4; color: AudioService.muted ? Theme.muted : Theme.signal }
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -81,9 +83,9 @@ Item {
                 spacing: 6
                 RowLayout {
                     width: parent.width
-                    Text { text: qsTr("BRIGHTNESS"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4; color: Theme.textSecondary }
+                    Text { text: qsTr("BRIGHTNESS"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
                     Item { Layout.fillWidth: true }
-                    Text { text: Math.round(BrightnessService.brightness * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; color: Theme.text }
+                    Text { text: Math.round(BrightnessService.brightness * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
                 }
                 Item {
                     width: parent.width; height: 18
@@ -116,7 +118,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: tRow.modelData.label
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.1
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.1
                         color: Theme.text
                     }
                     Rectangle {
@@ -126,7 +128,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: tRow.modelData.val
-                            font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                            font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                             color: tRow.modelData.on ? Theme.base : Theme.textSecondary
                         }
                     }
@@ -163,7 +165,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: capBtn.modelData.label
-                            font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                            font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
                             color: capMa.containsMouse ? Theme.base : Theme.text
                         }
                         MouseArea {
@@ -193,10 +195,11 @@ Item {
             angle: Theme.reducedMotion ? 0 : (1 - hud.p) * 86
         }
 
-        CanvasSurface { anchors.fill: parent; active: true; bgAlpha: 0.96 }
+        CanvasSurface { anchors.fill: parent; active: true; bgAlpha: 0.86 }
+        MouseArea { anchors.fill: parent; z: -1 }
 
         // Facing spine edge accent
-        Rectangle { x: 0; y: Math.round(parent.height / 2 - 36); width: 2; height: 72; color: Theme.signal }
+        Rectangle { x: 0; y: Math.round(parent.height / 2 - 36); width: 2; height: 72; color: Theme.hairline }
 
         ColumnLayout {
             anchors { fill: parent; margins: 20 }
@@ -204,8 +207,8 @@ Item {
 
             Text {
                 text: qsTr("SYSTEM // TELEMETRY")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 2
-                color: Theme.signal
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 2
+                color: Theme.textSecondary
             }
 
             Repeater {
@@ -214,7 +217,7 @@ Item {
                     { k: qsTr("MEMORY"), v: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + Math.round(SystemStats.memTotalGiB) + " GB" : (hud.memPct + "%"), hot: hud.memPct > 85 },
                     { k: qsTr("TEMP"), v: hud.tempC > 0 ? hud.tempC + "°C" : "—", hot: hud.tempC > 85 },
                     { k: qsTr("POWER"), v: hud.batPct >= 0 ? (BatteryWatch.discharging ? hud.batPct + "%" : "AC · " + hud.batPct + "%") : "AC", hot: false },
-                    { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: NotificationService.unreadCount > 0 }
+                    { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
                 ]
                 Item {
                     id: mRow
@@ -225,16 +228,17 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: mRow.modelData.k
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
                         color: Theme.textSecondary
                     }
                     Text {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        text: mRow.modelData.v
-                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
-                        color: mRow.modelData.hot ? Theme.signal : Theme.text
+                        text: (mRow.modelData.hot ? "[!] " : "") + mRow.modelData.v
+                        font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
+                        color: mRow.modelData.hot ? Theme.warning : Theme.text
                     }
-                    Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: Theme.hairline }
+                    Rectangle { visible: !mRow.modelData.hot; x: 0; y: parent.height - 1; width: parent.width; height: 1; color: Theme.hairline }
+                    HazardBar { visible: mRow.modelData.hot; variant: "warning"; x: 0; y: parent.height - 3; width: parent.width; height: 3 }
                 }
             }
 
@@ -243,7 +247,7 @@ Item {
             // Now Playing + Transport
             Text {
                 text: qsTr("NOW PLAYING")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 2
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 2
                 color: Theme.muted
             }
             Text {
@@ -260,7 +264,7 @@ Item {
                 text: MprisService.artist.toUpperCase()
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
                 color: Theme.textSecondary
             }
 
@@ -282,7 +286,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: mb.modelData.glyph
-                            font.pixelSize: Theme.sizeSm
+                            font.pixelSize: Theme.sizeMd
                             color: mbMa.containsMouse ? Theme.base : Theme.text
                         }
                         MouseArea {
@@ -308,12 +312,12 @@ Item {
                         model: 16
                         Rectangle {
                             required property int index
-                            readonly property real amp: (AudioService.spectrum && AudioService.spectrum.length)
+                            readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                                 ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
                             width: 3
                             height: Math.round(4 + 20 * Math.max(0.12, amp))
                             anchors.bottom: parent ? parent.bottom : undefined
-                            color: Theme.signal
+                            color: Theme.prismPrimary
                             opacity: index % 3 === 0 ? 1 : 0.6
                         }
                     }

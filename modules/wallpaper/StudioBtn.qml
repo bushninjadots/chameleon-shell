@@ -13,7 +13,7 @@ Rectangle {
     signal clicked()
 
     implicitWidth: bLbl.implicitWidth + 12
-    implicitHeight: 22
+    implicitHeight: 24
     radius: 3
     opacity: enabledBtn ? 1.0 : 0.42
     color: primary && enabledBtn ? accent : active ? Qt.rgba(accent.r, accent.g, accent.b, 0.18)

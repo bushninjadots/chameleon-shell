@@ -5,11 +5,11 @@
 // Checked by tools/state-check.mjs (validator) and tools/stats-check.mjs.
 
 var NATIVE = ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random"]
-var SHADER = ["pixels", "dissolve", "glitch"]
+var SHADER = ["pixels", "dissolve", "ink", "glitch"]
 var ALL = NATIVE.concat(SHADER)
 var LABELS = { fade: "FADE", wipe: "WIPE", wave: "WAVE", grow: "CIRCLE", outer: "IRIS", left: "← SLIDE", right: "SLIDE →",
-               top: "↓ SLIDE", bottom: "↑ SLIDE", random: "⟳ RANDOM", pixels: "PIXELS", dissolve: "DISSOLVE", glitch: "GLITCH" }
-var SHADER_KIND = { pixels: 0, dissolve: 1, glitch: 2 }
+               top: "↓ SLIDE", bottom: "↑ SLIDE", random: "⟳ RANDOM", pixels: "PIXELS", dissolve: "DISSOLVE", ink: "INK", glitch: "GLITCH" }
+var SHADER_KIND = { pixels: 0, dissolve: 1, glitch: 2, ink: 3 }
 
 function normalize(kind) { return ALL.indexOf(kind) >= 0 ? kind : "wipe" }
 

@@ -15,8 +15,9 @@ Rectangle {
     readonly property bool horizon: entry === "horizon"
     readonly property int thumbsRevision: WallpaperService.thumbsRev
     property bool thumbMissing: false
-    onEntryChanged: thumbMissing = false
-    onThumbsRevisionChanged: thumbMissing = false
+    property bool remoteFailed: false
+    onEntryChanged: { thumbMissing = false; remoteFailed = false }
+    onThumbsRevisionChanged: { thumbMissing = false; remoteFailed = false }
 
     color: Theme.base
     border.width: selected ? 2 : 1
@@ -29,13 +30,26 @@ Rectangle {
     Image {
         anchors.fill: parent
         anchors.margins: root.border.width
-        visible: !root.horizon
+        visible: !root.horizon && !root.remoteFailed
         source: !root.entry || root.horizon ? "" : root.remote ? root.entry.thumb || ""
             : root.thumbMissing ? "file://" + root.entry : WallpaperService.thumbFor(root.entry)
         sourceSize.width: 320
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        onStatusChanged: if (status === Image.Error && !root.remote && !root.thumbMissing) root.thumbMissing = true
+        onStatusChanged: {
+            if (status !== Image.Error) return
+            if (root.remote) root.remoteFailed = true
+            else if (!root.thumbMissing) root.thumbMissing = true
+        }
+    }
+    Text {
+        anchors.centerIn: parent
+        visible: root.remoteFailed
+        text: qsTr("NO PREVIEW")
+        color: Theme.muted
+        font.family: Theme.font
+        font.pixelSize: Theme.sizeSm
+        font.weight: Font.Medium
     }
 
     Text {

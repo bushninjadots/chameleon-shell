@@ -9,6 +9,7 @@ import "../../services/wallpaper/WallTransition.js" as WT
 Row {
     id: bar
     property bool open: false
+    property bool inlineDrawer: true
     readonly property var lengths: [400, 700, 1000, 1500, 2500]
     readonly property int ms: Number(ShellState.layout.wallTransitionMs) || 700
     spacing: 4
@@ -49,7 +50,7 @@ Row {
         }
     }
     Row {
-        visible: bar.open
+        visible: bar.open && bar.inlineDrawer
         spacing: 3
         Repeater {
             model: WT.ALL

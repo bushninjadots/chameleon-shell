@@ -17,7 +17,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
 {
     const src = readFileSync(join(root, "modules/reactor/ReactorGeom.js"), "utf8").replace(/^\.pragma library/m, "")
     const G = {}
-    vm.runInNewContext(src + "\n;Object.assign(G, { corner, fmt, pad2, wrap360, ringFraction, tickRing, panelPath, hatchPath, lineAt, lineProgress, resample, kick, ringText, glyphs })", { G })
+    vm.runInNewContext(src + "\n;Object.assign(G, { corner, fmt, pad2, wrap360, ringFraction, tickRing, panelPath, hatchPath, lineAt, lineProgress, resample, kick, ringText, glyphs, BAR_H, dialOffset, barLength, barRect, lagTarget, contentTarget, approach, kickAt, swallowAt, droplet, rippleAmp, energy, slice16, peaks, waveHeights, albumKey, missingAlbums, releaseTag, firstSentence, SHELF_H, visModes, visIndex, nextVis, armAngle, grooveRadius, SECTIONS, normSections, fitLength, moveSection, smin })", { G })
     const c = G.corner
     ok(c("bottom-left").left && !c("bottom-left").top, "corner bottom-left")
     ok(!c("bottom-right").left && !c("bottom-right").top, "corner bottom-right")
@@ -37,6 +37,43 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     ok((G.tickRing(100, 90, 72, 3, 6, 8).match(/M /g) || []).length === 72, "tickRing count")
     ok(/^M 0 18 L 18 0 .* Z$/.test(G.panelPath(560, 290)) && (G.hatchPath(560).match(/Z/g) || []).length === 7, "panel outline")
     ok(["play", "pause", "prev", "next", "shuffle", "loop"].every(k => G.glyphs[k] && G.glyphs[k].d), "glyphs")
+    // tendril bar
+    ok(Math.abs(G.dialOffset(22, 75) - 130.75) < 1e-9, "dialOffset")
+    ok(G.barLength(undefined, 1920, 200) === 1400 && G.barLength(900, 1920, 200) === 900 && G.barLength(5000, 1280, 200) === 1056 && G.barLength(0, 300, 200) === 240, "barLength")
+    const bl = G.barRect(130, 500, 75, true, 1000), br = G.barRect(1790, 500, 75, false, 1000)
+    ok(bl.x === 184 && bl.y === 446 && bl.h === 108 && bl.w === 1000 && br.x === 1790 - 54 - 1000, "barRect mirrors")
+    ok(G.lagTarget(true, 0.02, 0.03, 0.14) === 0 && G.lagTarget(true, 0.05, 0.03, 0.14) === 1 && G.lagTarget(false, 0.1, 0.03, 0.14) === 1 && G.lagTarget(false, 0.2, 0.03, 0.14) === 0, "lagTarget")
+    ok(G.contentTarget(true, 0.9, 0.31, 0, 0.3, 0.045) === 1 && G.contentTarget(true, 0.9, 0.31, 1, 0.3, 0.045) === 0 && G.contentTarget(true, 0.5, 9, 0, 0.3, 0.045) === 0 && G.contentTarget(false, 1, 9, 0, 0.3, 0.045) === 0, "contentTarget stagger")
+    ok(G.approach(0, 1, 11, 1) === 1 && Math.abs(G.approach(0, 1, 10, 0.05) - 0.5) < 1e-9, "approach")
+    ok(G.kickAt(true, 0, 0.22) === 1 && G.kickAt(true, 0.3, 0.22) === 0 && G.kickAt(false, 0, 0.22) === 0, "kick")
+    ok(G.swallowAt(false, 0.36, 0.28, 0.44) > 0.99 && G.swallowAt(false, 0.2, 0.28, 0.44) === 0 && G.swallowAt(true, 0.36, 0.28, 0.44) === 0, "swallow")
+    ok(G.droplet(10) === 46 && G.droplet(-10) === -18 && G.droplet(0.5) === 14, "droplet")
+    ok(G.energy([0, 1]) === 0.5 && G.energy([]) === 0, "energy")
+    ok(G.slice16([1, 0.5], 0).length === 16 && G.slice16([1, 0.5], 0)[1] === 0.5 && G.slice16([], 16)[15] === 0, "slice16")
+    const pk = G.peaks([1], [0.2], 0.5)
+    ok(pk.length === 32 && pk[0] === 0.75 && pk[1] === 0, "peaks decay")
+    const wh = G.waveHeights(70, "Song")
+    ok(wh.length === 70 && wh.every(v => v >= 0.15 && v <= 1) && G.waveHeights(70, "Song").join() === wh.join() && G.waveHeights(70, "Other").join() !== wh.join(), "waveHeights stable per track")
+    ok(G.albumKey("Still Water!") === G.albumKey("still-water"), "albumKey")
+    const miss = G.missingAlbums([{ title: "Still Water", year: "2024" }, { title: "Driftglass", year: "2022", type: "EP" }, { title: "Old", year: "2010" }], ["still water"], 1)
+    ok(miss.length === 1 && miss[0].title === "Driftglass", "missingAlbums")
+    ok(G.releaseTag({ type: "EP", year: "2022" }) === "EP '22" && G.releaseTag({ type: "Album" }) === "LP", "releaseTag")
+    ok(G.firstSentence("Taped in a ferry terminal. Then more.", 80) === "Taped in a ferry terminal." && G.firstSentence("x".repeat(100), 10).length === 10, "firstSentence")
+    ok(G.nextVis("dots") === "bars" && G.nextVis("wave") === "dots" && G.visIndex("nope") === 0 && G.visIndex("mirror") === 2, "visualiser modes cycle")
+    for (const [px, py] of [[-80, -80], [80, -80]]) {
+        for (const prog of [0, 0.5, 1]) {
+            const r = G.grooveRadius(80, prog), a = G.armAngle(px, py, 100, r) * Math.PI / 180
+            const tx = px + 100 * Math.cos(a), ty = py + 100 * Math.sin(a)
+            ok(Math.abs(Math.hypot(tx, ty) - r) < 0.01, "tonearm stylus on the groove " + [px, prog])
+        }
+    }
+    ok(G.grooveRadius(80, 0) > G.grooveRadius(80, 1), "tonearm runs inward")
+    ok(JSON.stringify(G.normSections(["vis", "bogus", "vis", "transport"])) === '["vis","transport"]', "sections: unknown and repeated keys dropped")
+    ok(G.normSections([]).length === 4 && G.normSections(null).length === 4, "sections: empty falls back to all")
+    ok(G.fitLength(["transport", "vis"]) === 110 + 18 + 280 + 130, "fit length for transport + vis")
+    ok(G.fitLength(G.SECTIONS) > G.fitLength(["transport"]), "fit grows with sections")
+    ok(JSON.stringify(G.moveSection(["a", "b", "c"], "c", -1)) === '["a","c","b"]' && JSON.stringify(G.moveSection(["a", "b"], "a", -1)) === '["a","b"]', "moveSection")
+    ok(G.smin(5, 50, 16) === 5 && G.smin(0, 0, 16) < 0, "smooth union")
     if (!failed) console.log("PASS reactor geometry")
 }
 
@@ -47,7 +84,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     const r = spawnSync(qmlformat, [p], { encoding: "utf8" })
     ok(r.status === 0, "CornerReactor.qml parse: " + (r.stderr || "").slice(0, 300))
     const t = readFileSync(p, "utf8")
-    ok(/mask: Region \{\s*item: content\.dialHit/.test(t) && /item: content\.panelHit/.test(t), "CornerReactor mask covers dial + panel only")
+    ok(/mask: Region \{\s*item: content\.dialHit/.test(t) && /item: content\.barHit/.test(t), "CornerReactor mask covers dial + bar only")
     ok(/WlrLayer\.Bottom/.test(t) && /exclusiveZone: 0/.test(t), "CornerReactor layer / exclusive zone")
 }
 
@@ -78,9 +115,10 @@ ShellRoot {
         onTriggered: {
             const s = root.stage++
             if (s === 0) {
-                if (!(rx.implicitWidth > 600 && rx.implicitHeight > 300 && rx.r0 === 75)) return root.fail("size " + rx.implicitWidth + "x" + rx.implicitHeight)
+                if (!(rx.implicitWidth > 1200 && rx.implicitHeight > 200 && rx.implicitHeight < 320 && rx.r0 === 75)) return root.fail("size " + rx.implicitWidth + "x" + rx.implicitHeight)
                 if (MprisService.users < 1) return root.fail("mpris not held")
-                if (rx.e !== 0 || rx.panelHit.width !== 0) return root.fail("not collapsed at start: e=" + rx.e + " hovered=" + rx.hovered + " pinned=" + rx.pinned)
+                if (rx.e !== 0 || rx.barHit.width !== 0) return root.fail("not collapsed at start: e=" + rx.e + " hovered=" + rx.hovered + " pinned=" + rx.pinned)
+                if (MpdService.users !== 0 || AudioService.spectrumUsers > 1) return root.fail("bar holds while collapsed: mpd=" + MpdService.users)
                 if (!(rx.dialHit.width > 140)) return root.fail("dial hit " + rx.dialHit.width)
                 root.grab("collapsed")
             } else if (s === 1) {
@@ -90,10 +128,12 @@ ShellRoot {
             } else if (s === 2) {
                 if (!rx.cyber || !rx.glow) return root.fail("cyber skin not followed")
                 if (rx.atLeft || !rx.atTop) return root.fail("corner top-right not followed")
-                if (!rx.pinned || Math.abs(rx.e - 1) > 0.02) return root.fail("pin did not unwind: e=" + rx.e)
-                if (rx.panelHit.width !== rx.pw) return root.fail("panel hit " + rx.panelHit.width)
-                if (LyricsService.users < 1) return root.fail("lyrics not held while open")
-                if (!(rx.rr > rx.r0 * 1.15)) return root.fail("dial did not grow")
+                if (!rx.pinned || rx.bar < 0.9 || rx.reach < 0.9) return root.fail("pin did not open the bar: bar=" + rx.bar + " reach=" + rx.reach)
+                if (Math.abs(rx.barHit.width - rx.bw) > rx.bw * 0.05 || !(rx.bw >= 240)) return root.fail("bar hit " + rx.barHit.width + " / " + rx.bw)
+                if (rx.atLeft || !(rx.bx + rx.bw < rx.cx)) return root.fail("top-right bar does not grow left of the dial")
+                if (LyricsService.users < 1 || MpdService.users < 1) return root.fail("lyrics / mpd not held while open")
+                if (!(rx.c0 > 0.5 && rx.c4 > 0.3)) return root.fail("content did not rise in: c0=" + rx.c0 + " c4=" + rx.c4)
+                if (!(rx.visRect.width === 130)) return root.fail("visualiser slot " + rx.visRect.width)
                 root.grab("open-cyber-tr")
             } else if (s === 3) {
                 ShellState.set("layout", "skin", "relay")
@@ -105,13 +145,46 @@ ShellRoot {
                 ReactorState.toggle("OTHER")                   // another screen: the pin moves away from this one
             } else if (s === 6) {
                 if (rx.pinned) return root.fail("pin on another screen still unwinds this one")
-                if (rx.e !== 0 || rx.panelHit.width !== 0) return root.fail("did not wind back: e=" + rx.e)
-                if (LyricsService.users !== 0) return root.fail("lyrics still held: " + LyricsService.users)
+                if (rx.e > 0.02 || rx.barHit.width !== 0) return root.fail("did not close: bar=" + rx.bar)
+                if (LyricsService.users !== 0 || MpdService.users !== 0) return root.fail("lyrics / mpd still held: " + LyricsService.users + " / " + MpdService.users)
                 ShellState.set("layout", "skin", "none")
                 ReactorState.toggle("TEST-1")
             } else if (s === 7) {
                 if (rx.cyber || rx.relay || rx.glow) return root.fail("default skin")
                 root.grab("open-none-bl")
+            } else if (s === 8) {
+                const h0 = rx.implicitHeight
+                rx.openShelf("songs")
+                ShellState.set("layout", "reactor.dial", "vinyl")
+                ShellState.set("layout", "reactor.visStyle", "bars")
+                if (!(rx.implicitHeight > h0 && rx.shelfH >= 150)) return root.fail("window did not make room for the shelf: " + h0 + " → " + rx.implicitHeight + ", shelf " + rx.shelfH)   // an empty list is the 150 px minimum
+            } else if (s === 9) {
+                if (rx.shelfKind !== "songs" || rx.shelf < 0.9 || !rx.shelfHit.visible) return root.fail("shelf did not rise: " + rx.shelf)
+                if (rx.dialStyle !== "vinyl" || rx.visStyle !== "bars") return root.fail("dial / visualiser style not followed")
+                root.grab("shelf-vinyl")
+                rx.closeShelf()
+            } else if (s === 10) {
+                if (rx.shelfKind !== "" || rx.shelf > 0.01 || rx.shelfHit.visible) return root.fail("shelf did not fold away: " + rx.shelf)
+                ShellState.set("layout", "reactor.dial", "hud")
+                ShellState.set("layout", "reactor.sections", ["vis", "transport"])
+                ShellState.set("layout", "reactor.fit", true)
+            } else if (s === 11) {
+                if (Math.abs(rx.barLen - 538) > 1) return root.fail("fit length not followed: " + rx.barLen)
+                if (rx.visRect.width !== 130 || rx.tabsRect.width !== 0) return root.fail("sections not followed: vis " + rx.visRect.width + " tabs " + rx.tabsRect.width)
+                if (!(rx.visRect.x < rx.bx + 120)) return root.fail("vis is not first: " + rx.visRect.x)
+                ShellState.set("layout", "reactor.sections", undefined)
+                ShellState.set("layout", "reactor.fit", undefined)
+                rx.openShelf("artist")
+            } else if (s === 12) {
+                if (rx.shelfKind !== "artist" || rx.shelf < 0.9 || rx.shelfW < 600) return root.fail("artist page did not open: " + rx.shelf + " w " + rx.shelfW)
+                if (rx.tabsRect.width < 300) return root.fail("tabs missing after the sections reset")
+                root.grab("artist")
+                rx.closeShelf()
+                ShellState.set("layout", "reactor.corner", "top-right")
+            } else if (s === 13) {
+                if (!(rx.tabsRect.x < rx.visRect.x)) return root.fail("right corner: blocks not mirrored (tabs " + rx.tabsRect.x + ", vis " + rx.visRect.x + ")")
+                if (rx.shelfX + rx.shelfW > rx.bx + rx.bw - rx.r0 * 0.9 + 0.5 || rx.shelfX < rx.bx) return root.fail("right corner: shelf over the dial or off the bar")
+                ShellState.set("layout", "reactor.corner", undefined)
             } else {
                 ReactorState.unpin()
                 console.log("CHECK_OK reactor")

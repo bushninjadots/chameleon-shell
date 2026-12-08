@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // AppCatalog — one adapter over DesktopEntries for the bar, the dashboard and any other surface that needs an
 // application's name, icon or launcher. One map, one icon-path rule, one launch fallback.
@@ -48,6 +49,26 @@ Singleton {
         return Quickshell.iconPath(ic, true)
     }
     function iconFor(id) { return root.iconForEntry(root.entryFor(id)) }
+    // AppImages become desktop entries (tools/appimage-sync.py writes chameleon-appimage-*.desktop), so the launcher
+    // search and the pinned-apps picker list them like any installed app. Runs once at start and again when the
+    // launcher opens (at most every 30 s); DesktopEntries reloads on its own when the applications folder changes.
+    property double _lastAppImageSync: 0
+    function syncAppImages() {
+        if (appImageSync.running || Date.now() - root._lastAppImageSync < 30000) return
+        root._lastAppImageSync = Date.now()
+        appImageSync.running = true
+    }
+    property Process appImageSync: Process {
+        command: ["python3", "-I", Quickshell.shellDir + "/tools/appimage-sync.py"]
+        stdout: StdioCollector {}
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("chameleon:", text.trim()) }
+    }
+    property Timer _appImageStart: Timer { interval: 4000; running: true; onTriggered: root.syncAppImages() }
+    property Connections _launcherWatch: Connections {
+        target: Ui
+        function onLauncherOpenChanged() { if (Ui.launcherOpen) root.syncAppImages() }
+    }
+
     function launch(id) {
         const e = root.entryFor(id)
         if (e) {

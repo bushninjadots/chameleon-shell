@@ -58,7 +58,7 @@ ColumnLayout {
                 model: revCard.barModKeys
                 CustomizerChoice {
                     required property string modelData
-                    Layout.fillWidth: false; implicitWidth: Math.max(46, text.length * 6 + 12); implicitHeight: 17
+                    Layout.fillWidth: false; implicitWidth: Math.max(46, text.length * 6 + 12); implicitHeight: 24
                     text: root.tab.modLabel(modelData)
                     active: (root.tab.motionBar().reveal || {}).triggerModule === modelData
                     onPicked: root.tab.setMotionBar("reveal", "triggerModule", modelData)
@@ -95,7 +95,7 @@ ColumnLayout {
                 model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]
                 CustomizerChoice {
                     required property var modelData
-                    text: modelData.t; implicitHeight: 17
+                    text: modelData.t; implicitHeight: 24
                     active: revCard.revEvents.indexOf(modelData.v) >= 0
                     onPicked: root.tab.toggleMotionEvent("reveal", modelData.v)
                 }
@@ -108,7 +108,8 @@ ColumnLayout {
         title: "Notch motion"
         advanced: true
         description: "Choose a notch shape or attachment first. Depth and width control how far a bay expands; peek events open it temporarily."
-        badge: ((root.tab.motionBar().notchMotion || {}).behavior || "static").toUpperCase()
+        badge: { const b = (root.tab.motionBar().notchMotion || {}).behavior || "static"
+                 return ({ static: "ALWAYS", "fold-in": "FOLD-IN", extend: "EXTEND", "fold-away": "FOLD-AWAY" })[b] || b.toUpperCase() }
         open: false
         readonly property var nm: root.tab.motionBar().notchMotion || ({})
         readonly property var nmEvents: Array.isArray(nm.peekOnEvents) ? nm.peekOnEvents : []
@@ -135,13 +136,13 @@ ColumnLayout {
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         CustomizerPicker {
-            options: [ { v: "static", t: "STATIC" }, { v: "fold-in", t: "FOLD-IN" }, { v: "extend", t: "EXTEND" }, { v: "fold-away", t: "FOLD-AWAY" } ]
+            options: [ { v: "static", t: "ALWAYS" }, { v: "fold-in", t: "FOLD-IN" }, { v: "extend", t: "EXTEND" }, { v: "fold-away", t: "FOLD-AWAY" } ]
             current: nmCard.nm.behavior || "static"
             onChose: v => root.tab.setMotionBar("notchMotion", "behavior", v)
         }
         CustomizerPicker {
             visible: (nmCard.nm.behavior || "static") !== "static"
-            options: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENT ONLY" } ]
+            options: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENTS" } ]
             current: nmCard.nm.trigger || "hover+click"
             onChose: v => root.tab.setMotionBar("notchMotion", "trigger", v)
         }
@@ -176,7 +177,7 @@ ColumnLayout {
         RowLayout {
             visible: (nmCard.nm.behavior || "static") !== "static"
             Layout.fillWidth: true; spacing: 3
-            CustomizerLabel { text: "EVENTS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            CustomizerLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             Repeater {
                 model: [ { v: "notifications", t: "NOTIF" }, { v: "volume", t: "VOL" }, { v: "music", t: "MUSIC" }, { v: "workspace", t: "WS" } ]
                 CustomizerChoice {
@@ -184,8 +185,8 @@ ColumnLayout {
                     // Notch text shows these as a small line instead, so the full open is skipped
                     readonly property bool byText: (modelData.v === "notifications" && (nmCard.nm.ticker || {}).notifications !== false)
                         || (modelData.v === "music" && (nmCard.nm.ticker || {}).music !== false)
-                    text: byText ? modelData.t + " → TEXT" : modelData.t; implicitHeight: 17
-                    enabled: !byText
+                    text: byText ? modelData.t + " → TEXT" : modelData.t; implicitHeight: 24
+                    interactive: !byText
                     hint: byText ? "Shown as a line by Notch text below. Turn it off there to open the notch fully." : ""
                     active: !byText && nmCard.nmEvents.indexOf(modelData.v) >= 0
                     onPicked: root.tab.toggleMotionEvent("notchMotion", modelData.v)
@@ -199,7 +200,7 @@ ColumnLayout {
                 model: root.tab.allModKeys
                 CustomizerChoice {
                     required property string modelData
-                    Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 17
+                    Layout.fillWidth: false; implicitWidth: Math.max(48, text.length * 6 + 12); implicitHeight: 24
                     text: root.tab.modLabel(modelData)
                     active: nmCard.nmMods.indexOf(modelData) >= 0
                     onPicked: ShellState.toggleNotchModule(root.tab.motionBarId, modelData, true)
@@ -232,11 +233,11 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true; spacing: 3
             enabled: nmCard.canMorph
-            CustomizerChoice { text: "NOTIFICATIONS"; implicitHeight: 17; hint: "New notifications as one line. Click it to open the drawer."
+            CustomizerChoice { text: "NOTIFICATIONS"; implicitHeight: 24; hint: "New notifications as one line. Click it to open the drawer."
                                active: textCard.tk.notifications !== false; onPicked: textCard.setTk("notifications", !active) }
-            CustomizerChoice { text: "SONG CHANGE"; implicitHeight: 17; hint: "Artist and title when the song changes"
+            CustomizerChoice { text: "SONG CHANGE"; implicitHeight: 24; hint: "Artist and title when the song changes"
                                active: textCard.tk.music !== false; onPicked: textCard.setTk("music", !active) }
-            CustomizerChoice { text: "LYRICS"; implicitHeight: 17; hint: "The current synced lyric line while music plays (looked up online at LRCLIB)"
+            CustomizerChoice { text: "LYRICS"; implicitHeight: 24; hint: "The current synced lyric line while music plays (looked up online at LRCLIB)"
                                active: textCard.tk.lyrics === true; onPicked: textCard.setTk("lyrics", !active) }
         }
         CustomizerLabel { text: "TEXT STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }

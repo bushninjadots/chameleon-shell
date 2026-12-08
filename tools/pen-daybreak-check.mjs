@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pen-daybreak-check — the Faultline bar and its event rail (modules/daybreak; the Daybreak variant was removed in the
 // pen trim): an offscreen smoke test that mounts DaybreakBarContent on every edge and thickness (the three islands stay
-// inside the bar, the tools island hugs the outer edge) and DaybreakInboxContent rails; the rail opens on the bar's side;
+// inside the bar, the tools island hugs the outer edge); the bell opens the shared notification drawer (the Daybreak rail was removed 2026-12-08);
 // unread / mark read / filter / clear over a fed history; music opens the Hub or pins the corner dial; the peek holds
 // and releases the Hypr window list. PEN_DAYBREAK_SHOT=/path.png saves a screenshot of the stage with the rails open.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
@@ -108,9 +108,6 @@ ShellRoot {
             Rectangle { anchors.fill: parent; color: Theme.base }
             DaybreakBarContent { id: fault; x: 30; y: 150; width: 1600; height: barH }
             DaybreakBarContent { id: tight; x: 30; y: 84; width: 480; height: barH }
-            DaybreakInboxContent { id: card; x: 30; y: 240; width: 520; height: 620 }
-            DaybreakInboxContent { id: rail; x: 1110; y: 240; width: 520; height: 820 }
-            DaybreakInboxContent { id: railL; x: 460; y: 240; width: 600; height: 620; edge: "left"; visible: false }
             Item { id: sweep; x: 0; y: 0; width: 1; height: 1; visible: false }
         }
         DaybreakPeek { id: peekPop; host: fault }
@@ -133,24 +130,17 @@ ShellRoot {
                 if (DaybreakState.unread !== 3 || fault.unread !== 3) { root.fail("unread after feed " + DaybreakState.unread); return }
                 DaybreakState.markRead(903)
                 if (DaybreakState.unread !== 2) { root.fail("markRead " + DaybreakState.unread); return }
-                rail.filter = "unread"
-                if (rail.shown.length !== 2 || card.shown.length !== 3) { root.fail("filter " + rail.shown.length + "/" + card.shown.length); return }
                 fault.toggleInbox()
                 if (!Ui.notificationsOpen) { root.fail("bell did not open the inbox"); return }
                 DaybreakState.closeInbox()
                 fault.toggleInbox()
                 if (Ui.notificationsOpen) { root.fail("bell reopened the inbox on the closing press"); return }
-                card.open = true; rail.open = true; railL.open = true
                 step2.start()
             }
         }
         Timer {
             id: step2; interval: 900
             onTriggered: {
-                if (card.t < 0.99 || card.panelHit.height !== 620) { root.fail("rail did not open: " + card.t + " h " + card.panelHit.height); return }
-                if (rail.panelHit.height !== 820) { root.fail("rail is not full height"); return }
-                if (rail.panelHit.x !== 0) { root.fail("top-bar rail should sit on the right"); return }
-                if (railL.panelHit.x !== 0 || railL.panelHit.width !== 520 || railL.panelHit.height !== 620) { root.fail("left-bar rail should sit on the left"); return }
                 if (fault.peekWs !== -1 || Hypr.windowUsers !== 0) { root.fail("peek did not let go: " + fault.peekWs + " users " + Hypr.windowUsers); return }
                 if ("${shot}") stage.grabToImage(r => r.saveToFile("${shot}"))
                 step3.start()
@@ -160,10 +150,9 @@ ShellRoot {
             id: step3; interval: 500
             onTriggered: {
                 DaybreakState.markAllRead()
-                if (DaybreakState.unread !== 0 || rail.shown.length !== 0) { root.fail("markAllRead " + DaybreakState.unread); return }
+                if (DaybreakState.unread !== 0) { root.fail("markAllRead " + DaybreakState.unread); return }
                 DaybreakState.clearAll()
-                if (DaybreakState.entries.length !== 0 || card.shown.length !== 0) { root.fail("clearAll"); return }
-                card.open = false
+                if (DaybreakState.entries.length !== 0) { root.fail("clearAll"); return }
                 console.log("CHECK_OK pen-daybreak")
                 Qt.quit()
             }

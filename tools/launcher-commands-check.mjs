@@ -51,4 +51,33 @@ eq(C.rows(": wave", emojis)[0].kind, "EMOJI");
 eq(C.rows(": nope", emojis)[0].kind, "INFO");
 eq(C.rows("kitty", emojis).length, 0);
 
+// Extended calc (^, sqrt, pi, auto-calc)
+eq(C.evaluate("2^3^2"), 512);
+eq(C.evaluate("sqrt(144)+round(pi)"), 15);
+eq(C.isAutoCalc("2+2*3"), true);
+eq(C.isAutoCalc("sqrt(81)"), true);
+eq(C.isAutoCalc("firefox"), false);
+eq(C.rows("2+2*3", emojis)[0].name, "8");
+eq(C.rows("2+2*3", emojis)[0].autoCalc, true);
+
+// Extended units (data, volume, speed, time)
+eq(C.convert("# 2 gb in mb"), { value: "2048", unit: "mb" });
+eq(C.convert("# 1 h in min"), { value: "60", unit: "min" });
+eq(C.convert("# 36 kmh in mps"), { value: "10", unit: "mps" });
+eq(C.convert("# 1000 ml in l"), { value: "1", unit: "l" });
+
+// File & Translate query parsers + activeMode
+eq(C.parseFileQuery("~/Documents"), { mode: "browse", path: "~/Documents" });
+eq(C.parseFileQuery("file: report"), { mode: "find", term: "report" });
+eq(C.parseFileQuery("firefox"), null);
+eq(C.parseTranslateQuery("tr es hello world"), { from: "auto", to: "es", text: "hello world" });
+eq(C.parseTranslateQuery("tr es:en hola"), { from: "es", to: "en", text: "hola" });
+eq(C.parseTranslateQuery("terminal"), null);
+eq(C.activeMode("~/Documents", false), "files");
+eq(C.activeMode("tr es hi", false), "trans");
+eq(C.activeMode("2+2", false), "calc");
+eq(C.activeMode("# 1 gb in mb", false), "units");
+eq(C.activeMode(": wave", false), "emoji");
+eq(C.activeMode("firefox", true), "clip");
+
 console.log(`launcher-commands-check: ${checks} assertions passed`);

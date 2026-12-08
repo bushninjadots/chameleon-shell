@@ -9,18 +9,18 @@ ColumnLayout {
     required property var overrides
 
     readonly property var styleFields: [
-        { key: "fill", label: qsTr("Background") },
+        { key: "fill", label: qsTr("Fill") },
         { key: "opacity", label: qsTr("Opacity") },
-        { key: "border", label: qsTr("Outline") },
-        { key: "borderSize", label: qsTr("Outline width") },
-        { key: "borderColor", label: qsTr("Outline color") },
+        { key: "border", label: qsTr("Border") },
+        { key: "borderSize", label: qsTr("Border width") },
+        { key: "borderColor", label: qsTr("Border colour") },
         { key: "shapeOverride", label: qsTr("Shape") },
         { key: "cornerRadius", label: qsTr("Corner radius") },
-        { key: "chamferSize", label: qsTr("Chamfer size") },
+        { key: "chamferSize", label: qsTr("Chamfer") },
         { key: "chamferAngle", label: qsTr("Chamfer angle") },
         { key: "skewAngle", label: qsTr("Skew angle") },
-        { key: "accent", label: qsTr("Accent") },
-        { key: "textColor", label: qsTr("Text color") },
+        { key: "accent", label: qsTr("Accent colour") },
+        { key: "textColor", label: qsTr("Text colour") },
         { key: "density", label: qsTr("Density") },
         { key: "padX", label: qsTr("Padding") }
     ]

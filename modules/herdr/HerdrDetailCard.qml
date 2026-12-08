@@ -128,7 +128,10 @@ Item {
                     HoverHandler {
                         id: lineHover
                         cursorShape: Qt.PointingHandCursor
-                        onHoveredChanged: if (hovered) { card.hoveredAgentAddr = line.modelData.address; HerdrService.requestTail(line.modelData.address) }
+                        onHoveredChanged: {
+                            if (hovered) { card.hoveredAgentAddr = line.modelData.address; HerdrService.requestTail(line.modelData.address) }
+                            else if (card.hoveredAgentAddr === line.modelData.address) card.hoveredAgentAddr = ""
+                        }
                     }
                     PanelAction { anchors.fill: parent; label: (line.modelData.appName || "") + ", " + card.agentRight(line.modelData); onActivated: card.jump(line.modelData) }
                 }

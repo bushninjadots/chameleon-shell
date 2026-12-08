@@ -67,7 +67,8 @@ PanelWindow {
         id: frame
         anchors.centerIn: parent
         width: Math.min(430, win.width - 24)
-        height: Math.min(410, win.height - 24)
+        // size to the rows; the 410 cap stays for long lists
+        height: Math.min(410, win.height - 24, Math.max(170, 76 + Math.min(win.windows.length, 12) * 30))
         padding: 12
 
         MouseArea { anchors.fill: parent }
@@ -92,7 +93,12 @@ PanelWindow {
                 event.accepted = true
             }
 
-            BentoLabel { text: qsTr("Window switcher"); font.pixelSize: Theme.sizeLg }
+            PanelHeader {
+                Layout.fillWidth: true
+                eyebrow: "SYS.SWITCHER"
+                title: qsTr("Window switcher")
+                onCloseRequested: Ui.windowSwitcherOpen = false
+            }
 
             BentoLabel {
                 visible: !win.windows.length
@@ -167,6 +173,10 @@ PanelWindow {
                     Accessible.selected: row.selected
                     Accessible.onPressAction: win.activate(row.modelData)
                 }
+            }
+            KeyHints {
+                Layout.fillWidth: true
+                hints: [{ k: "↑↓/Tab", t: qsTr("choose") }, { k: "⏎", t: qsTr("focus") }, { k: "Esc", t: qsTr("close") }]
             }
         }
     }

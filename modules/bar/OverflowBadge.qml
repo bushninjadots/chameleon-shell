@@ -51,8 +51,20 @@ Item {
     }
     ExpanderShelfFocus { id: shelfFocus; bar: badge.barWin; opener: badge; onDismissed: badge.close() }
 
+    function releaseFocus() {
+        const parent = badge.parent
+        Qt.callLater(() => { if (parent) parent.forceActiveFocus() })
+    }
     onOverflowOpenChanged: syncNotify()
-    onHasOverflowChanged: if (!hasOverflow && open) open = false
+    onHasOverflowChanged: {
+        if (!hasOverflow && open) open = false
+        if (!hasOverflow && badge.activeFocus) releaseFocus()
+    }
+    onEnabledTriggerChanged: if (!enabledTrigger && badge.activeFocus) releaseFocus()
+    Connections {
+        target: Ui
+        function onEditModeChanged() { if (Ui.editMode && badge.activeFocus) badge.releaseFocus() }
+    }
     Connections {
         target: Ui
         function onEditModeChanged() { if (Ui.editMode && badge.open) badge.close(false) }
@@ -61,10 +73,11 @@ Item {
         if (barWin && typeof barWin.notifyExpander === "function") barWin.notifyExpander(badge._notifyKey, false)
     }
 
-    visible: hasOverflow
+    visible: hasOverflow || activeFocus
     implicitWidth: Math.max(24, lbl.implicitWidth + 10)
-    implicitHeight: 20
-    activeFocusOnTab: visible && enabledTrigger && !Ui.editMode
+    implicitHeight: 24
+    // keep eligibility until focus has been handed off, otherwise Qt warns about clearing it on the focused item
+    activeFocusOnTab: activeFocus || (visible && enabledTrigger && !Ui.editMode)
     Accessible.role: Accessible.Button
     Accessible.name: "Show " + count + " hidden modules"
     Accessible.checked: open
