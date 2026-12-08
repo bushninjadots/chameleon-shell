@@ -1,0 +1,40 @@
+{
+  "version": "2.26",
+  "children": [
+    {
+      "type": "page",
+      "id": "concept",
+      "name": "Inkform Music",
+      "children": [
+        {
+          "type": "frame",
+          "id": "music",
+          "x": 0,
+          "y": 0,
+          "name": "Inkform Music mockup",
+          "width": 1536,
+          "height": 1024,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "inkform-music-mockup.png",
+            "mode": "contain"
+          },
+          "layout": "none"
+        },
+        {
+          "type": "browser",
+          "id": "IDw9y",
+          "x": 1656,
+          "y": 0,
+          "name": "Inkform Music — Interactive",
+          "width": 1536,
+          "height": 1024,
+          "url": "inkform-music/index.html",
+          "cornerRadius": 12
+        }
+      ]
+    }
+  ],
+  "fileToken": "0404c884-e9bb-4ea0-b292-a37205a5f685"
+}
