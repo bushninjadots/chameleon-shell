@@ -20,6 +20,11 @@ Item {
     property real mouth: 0
     property real tongue: 0                // 0..1 extension
     property real tongueAngle: 0           // radians
+    readonly property int tongueSide: Math.cos(tongueAngle) >= 0 ? 1 : -1
+    readonly property real tongueDir: {
+        const elev = Math.max(-0.45, Math.min(0.7, Math.atan2(Math.sin(tongueAngle), Math.abs(Math.cos(tongueAngle)))))
+        return tongueSide > 0 ? elev : Math.PI - elev
+    }
     property real camo: 0                  // 0 awake .. 1 asleep (camouflaged)
     property real cheshire: 0              // 0 normal .. 1 Wonderland vanish (floating googly eyes + grin)
     property real alert: 0                 // 0 idle .. 1 curious/held: tints toward the accent
@@ -42,7 +47,7 @@ Item {
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
     readonly property color skin: mix(mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), moodTint, moodAmount), Theme.surface, camo * camoMix)
     readonly property color belly: mix(skin, Theme.text, 0.38)
-    readonly property color scale: mix(skin, Theme.base, 0.28)
+    readonly property color scaleTint: mix(skin, Theme.base, 0.28)
     readonly property var dots: [[31, 33], [38, 31], [45, 33], [27, 39], [35, 37], [42, 37], [50, 38], [31, 43], [46, 43], [54, 44]]
     readonly property color ink: Theme.base
     readonly property string outline: "M 17 46 A 23 21 0 1 1 63 46 A 23 21 0 1 1 17 46 Z"
@@ -88,10 +93,17 @@ Item {
                 fillColor: body.headOnly ? "transparent" : Qt.rgba(body.skin.r, body.skin.g, body.skin.b, body.toeGrip); strokeColor: "transparent"
                 PathSvg { path: "M 24 66 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0 M 33 67 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0 M 42 67 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0 M 51 66 a 3.5 2.5 0 1 0 7 0 a 3.5 2.5 0 1 0 -7 0" }
             }
-            // body, casque and three crest bumps
+            // body, casque and three crest bumps. Winding fill: they overlap, and the default odd-even rule cut the
+            // overlaps out (a dark strip across the casque above his eyes)
             ShapePath {
+                fillRule: ShapePath.WindingFill
                 fillColor: body.skin; strokeColor: "transparent"
-                PathSvg { path: body.outline + " M 33 28 Q 40 14 47 28 Z M 16 39 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 19 33 a 2.8 2.8 0 1 0 5.6 0 a 2.8 2.8 0 1 0 -5.6 0 M 24 28.5 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0" }
+                PathSvg { path: body.outline }
+            }
+            ShapePath {   // casque and crest bumps as their own layer: no overlap with the body can cancel out
+                fillRule: ShapePath.WindingFill
+                fillColor: body.skin; strokeColor: "transparent"
+                PathSvg { path: "M 33 28 Q 40 14 47 28 Z M 16 39 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 19 33 a 2.8 2.8 0 1 0 5.6 0 a 2.8 2.8 0 1 0 -5.6 0 M 24 28.5 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0" }
             }
             // lighter belly
             ShapePath {
@@ -100,7 +112,7 @@ Item {
             }
             // sparse scale dots on the back
             ShapePath {
-                fillColor: body.scale; strokeColor: "transparent"
+                fillColor: body.scaleTint; strokeColor: "transparent"
                 PathSvg { path: body.dots.map(d => "M " + (d[0] - 1.3) + " " + d[1] + " a 1.3 1.3 0 1 0 2.6 0 a 1.3 1.3 0 1 0 -2.6 0").join(" ") }
             }
             // one glass highlight on the top edge (matches the prism glass)
@@ -130,8 +142,10 @@ Item {
             ShapePath {
                 fillColor: "transparent"; strokeColor: body.tongue > 0.01 ? Theme.prismPrimary : "transparent"; strokeWidth: 2.2
                 capStyle: ShapePath.RoundCap
-                startX: body.cx; startY: 54
-                PathLine { x: body.cx + Math.cos(body.tongueAngle) * 34 * body.tongue; y: 54 + Math.sin(body.tongueAngle) * 34 * body.tongue }
+                // out of the mouth corner on the pointer's side, never steeper than ~26° up: a pointer above him no
+                // longer sends the tongue up through his eyes and casque
+                startX: body.cx + body.tongueSide * 10; startY: 53
+                PathLine { x: body.cx + body.tongueSide * 10 + Math.cos(body.tongueDir) * 30 * body.tongue; y: 53 + Math.sin(body.tongueDir) * 30 * body.tongue }
             }
             // Wonderland chameleon grin crescent
             ShapePath {

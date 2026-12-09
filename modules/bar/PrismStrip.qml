@@ -12,6 +12,7 @@ import "PrismMath.js" as PM
 Item {
     id: prism
     required property var barWin
+    readonly property bool isPrismIsland: true     // BarPopoutStage: modules in here open islands on click only
     readonly property var pcfg: barWin.cfg.prism || ({})
     // hand-edited state may hold anything: keep only { name, keys[] } faces (QVariantList: no Array.isArray)
     readonly property var faces: {
@@ -93,6 +94,21 @@ Item {
         if (idx < 0) return
         if (idx !== front) rollTo(idx)
         homeTimer.restart()
+    }
+    // the wheel: 120 (one notch, or a touchpad's worth) per face. BarWheel hands the bar's wheel here too, because
+    // the window-level handler sees the event before this island's own WheelHandler does
+    property real wheelAcc: 0
+    function wheelBy(dy) {
+        if (Ui.editMode || n < 2 || !dy) return
+        if (Math.sign(dy) !== Math.sign(wheelAcc)) wheelAcc = 0
+        wheelAcc += dy
+        if (Math.abs(wheelAcc) < 120) return
+        roll(wheelAcc > 0 ? -1 : 1)
+        wheelAcc = 0
+    }
+    function contains2(px, py) {   // window coordinates
+        const p = prism.mapFromItem(null, px, py)
+        return p.x >= 0 && p.y >= 0 && p.x <= prism.width && p.y <= prism.height
     }
     function tickPhysics(dt) {
         const st = { x: angle, v: vel, t: targetAngle, free: free }
@@ -188,13 +204,7 @@ Item {
         id: wheel
         target: null
         enabled: !Ui.editMode && prism.n > 1
-        property real acc: 0
-        onWheel: ev => {
-            acc += ev.angleDelta.y
-            if (Math.abs(acc) < 120) return
-            prism.roll(acc > 0 ? -1 : 1)
-            acc = 0
-        }
+        onWheel: ev => prism.wheelBy(ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.pixelDelta.y * 3)
     }
     DragHandler {
         id: drag

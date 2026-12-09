@@ -36,6 +36,7 @@ Item {
 
     readonly property bool pinned: strip.barWin.isSectionPinned(name)
     // chameleon-66b: the centre section can be a prism island instead of clusters (bars.<id>.prism.enabled)
+    readonly property Item prism: prismLoader.item     // BarWheel hands the wheel to it
     readonly property bool prismOn: name === "center" && !strip.barWin.isBottom && Boolean(strip.barWin.cfg.prism && strip.barWin.cfg.prism.enabled === true)
     // SideFit: the width this side wants with every module shown (one shared island), and the room it gets
     readonly property real need: clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
@@ -77,10 +78,9 @@ Item {
     Loader {
         id: prismLoader
         active: strip.prismOn
-        width: item ? item.width : 0
-        x: Math.round((strip.width - width) / 2)   // the strip keeps the widest face's width, so side islands never shift mid-roll
-        height: strip.barWin.barH
-        y: strip.barWin.isBottom ? strip.height - height - strip.barWin.rawInset - strip.barWin.floatRimY : strip.barWin.rawInset + strip.barWin.floatRimY
+        // no explicit size: a sized Loader forces its item to that size (it pinned the prism narrower than its face)
+        x: Math.round((strip.width - (item ? item.width : 0)) / 2)   // the strip keeps the widest face's width, so side islands never shift mid-roll
+        y: strip.barWin.isBottom ? strip.height - strip.barWin.barH - strip.barWin.rawInset - strip.barWin.floatRimY : strip.barWin.rawInset + strip.barWin.floatRimY
         sourceComponent: Component { PrismStrip { barWin: strip.barWin } }
     }
 

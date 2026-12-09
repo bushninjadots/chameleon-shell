@@ -158,6 +158,12 @@ function notchAt(list, bx, bw, x) {
 
 // Hover opens a module's popout, except over a notch bay that holds modules (a dock): the panel would grow out of
 // that bay and cover what the pointer is heading for, so those triggers open on click only.
+// a module on the prism island opens its island on click only: rolling or flicking the prism must not pop islands open
+function inPrism(item) {
+    for (let p = item; p; p = p.parent) if (p.isPrismIsland === true) return true
+    return false
+}
+
 function hoverOpens(notch) {
     return !(notch && notch.docked)
 }

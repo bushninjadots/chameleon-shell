@@ -161,7 +161,7 @@ Item {
         if (!bar || bar.isRuler || Ui.editMode) return
         if (panelHover.hovered || (hovered && pos && inPanelZone(pos.x, pos.y))) { pending = null; return stay() }
         if (!hovered || !pos) { pending = null; return leave() }
-        const t = ((h) => h && M.hoverOpens(notchFor(h.item)) ? h : null)(triggerAt(pos.x, pos.y))   // over a docked bay: click only
+        const t = ((h) => h && M.hoverOpens(notchFor(h.item)) && !M.inPrism(h.item) ? h : null)(triggerAt(pos.x, pos.y))   // docked bay / prism: click only
         if (!t) {
             pending = null
             if (neutralGapContains(pos.x, pos.y)) return stay()

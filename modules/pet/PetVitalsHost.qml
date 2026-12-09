@@ -97,8 +97,7 @@ Item {
         id: bop
         running: host.bopping
         loops: Animation.Infinite
+        alwaysRunToEnd: true                                   // ends at scale 1 by itself (no write to his scale)
         ScaleAnimator { target: host.pet.body; from: 1; to: 1.06; duration: Theme.animMs(240); easing.type: Easing.OutQuad }
-        ScaleAnimator { target: host.pet.body; from: 1.06; to: 1; duration: Theme.animMs(260); easing.type: Easing.InQuad }
-        onRunningChanged: if (!running) host.pet.body.scale = 1
-    }
+        ScaleAnimator { target: host.pet.body; from: 1.06; to: 1; duration: Theme.animMs(260); easing.type: Easing.InQuad }    }
 }

@@ -16,7 +16,7 @@ Item {
     ChamLabel {
         id: zzText
         visible: badges.zz
-        x: 8; y: -34
+        x: 16; y: -46
         text: "z z"
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeXs
@@ -31,7 +31,7 @@ Item {
     Rectangle {
         id: drop
         visible: badges.sweat
-        x: 20; y: -26
+        x: 26; y: -20
         width: 6; height: 6
         radius: 3
         rotation: 45
@@ -40,13 +40,13 @@ Item {
         SequentialAnimation on y {
             running: drop.visible && badges.moving
             loops: Animation.Infinite
-            YAnimator { from: -26; to: -14; duration: Theme.animMs(900); easing.type: Easing.InQuad }
+            YAnimator { from: -20; to: -6; duration: Theme.animMs(900); easing.type: Easing.InQuad }
             PauseAnimation { duration: Theme.animMs(500) }
         }
     }
     Rectangle {
         visible: badges.waiting > 0
-        x: -bubbleText.implicitWidth / 2 - 6; y: -44
+        x: -bubbleText.implicitWidth / 2 - 6; y: -58
         width: bubbleText.implicitWidth + 12; height: 18
         radius: 9
         color: Theme.surface
