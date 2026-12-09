@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Chameleon pre-commit: the contract gate on staged files (ratchet against tools/contract-baseline.json).
+# Opt in once per clone:  git config core.hooksPath .githooks
+exec node "$(git rev-parse --show-toplevel)/tools/lint-contract.mjs" --staged

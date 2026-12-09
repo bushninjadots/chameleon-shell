@@ -156,11 +156,19 @@ PanelWindow {
                     HoverHandler { cursorShape: Qt.SizeAllCursor }
                 }
                 CustomizerLabel {
-                    visible: host.changedCount > 0
+                    visible: host.changedCount > 0 && ShellState.sessionChanges === 0   // UNDO takes its place in the header
                     text: host.changedCount + " CHANGED"
                     color: Theme.signal
                     font.pixelSize: Theme.sizeSm
                     Layout.alignment: Qt.AlignVCenter
+                }
+                CustomizerChoice {
+                    visible: ShellState.sessionChanges > 0
+                    text: "UNDO " + ShellState.sessionChanges
+                    hint: "Undo every change made since you opened settings (changes made outside settings stay)"
+                    Accessible.name: qsTr("Undo this session's changes")
+                    Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24
+                    onPicked: host.revertSession()
                 }
                 CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Expand the advanced options inside each section (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 24; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
                 CustomizerChoice { text: "RESET POS"; hint: "Reset the panel position and size"; Accessible.name: qsTr("Reset panel position"); Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24; onPicked: panel.resetPos() }

@@ -36,6 +36,10 @@ Clone or place this directory at `~/.config/quickshell/chameleon`, then run:
 qs -p ~/.config/quickshell/chameleon
 CHAMELEON_DEV=1 qs -p ~/.config/quickshell/chameleon   # auto-reload on file save while developing
 ~/.config/quickshell/chameleon/tools/smoke.sh [--lock]  # open every surface over IPC, report QML warnings
+~/.config/quickshell/chameleon/tools/smoke.sh --static  # contract gate + pure checks; never touches the running shell
+git config core.hooksPath .githooks                     # opt in: run the contract gate on every commit
+node ~/.config/quickshell/chameleon/tools/chameleon-doctor.mjs [--fix|--restore|--list]   # settings check / recovery, shell stopped
+qs ipc -p ~/.config/quickshell/chameleon call chameleon restoreGood   # back to the last good settings snapshot
 ```
 
 Or as a systemd user service (`chameleon.service`, `ExecStart=/usr/bin/quickshell -n -p %h/.config/quickshell/chameleon`).
@@ -51,6 +55,8 @@ qs ipc -p ~/.config/quickshell/chameleon call chameleon preset monochrome-wirefr
 
 # Short preset names, wallpaper switcher, persistent Hyprland option
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cockpit      # whisper | islands | cockpit | monochrome
+# preset arms a 10 s auto-revert (press KEEP CHANGES on the toast); presetKeep applies for good (scripts)
+qs ipc -p ~/.config/quickshell/chameleon call chameleon presetKeep minimal-islands
 qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
 qs ipc -p ~/.config/quickshell/chameleon call chameleon hypr general:gaps_in 4
 

@@ -1,6 +1,7 @@
 # Quickshell writes this symlink into the config dir for qmlls; machine-specific
 .qmlls.ini
 state/*.bad.*
+state/snapshots/
 # live settings: written by the shell on every change; fresh installs start from the built-in defaults / presets
 state/*.json
 __pycache__/

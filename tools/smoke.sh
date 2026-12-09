@@ -2,6 +2,7 @@
 # Chameleon · tools/smoke.sh — start the shell, open every surface over IPC, report QML warnings.
 #   tools/smoke.sh            full run (main shell)
 #   tools/smoke.sh --lock     also preview the lock screen for 6 s (never locks the session)
+#   tools/smoke.sh --static   pure checks only (contract gate + node checks); never starts or stops the shell
 # Never writes state: only toggles UI (open → close). Restores chameleon.service if it was running.
 # Log: $XDG_RUNTIME_DIR/chameleon-smoke.log · exit 0 = clean, 1 = warnings / failed IPC / failed lock preview, 2 = shell failed to start.
 set -u
@@ -9,6 +10,17 @@ ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 RUN="${XDG_RUNTIME_DIR:-/tmp}"
 LOG="$RUN/chameleon-smoke.log"
 LOCK=0; [[ "${1:-}" == "--lock" ]] && LOCK=1
+
+if [[ "${1:-}" == "--static" ]]; then
+  bad=0
+  run() { printf '%-30s' "$1"; if out="$("${@:2}" 2>&1)"; then echo ok; else echo FAIL; echo "$out" | tail -n 15; bad=$((bad + 1)); fi; }
+  run "contract (changed files)"   node "$ROOT/tools/lint-contract.mjs"
+  for t in state-check state-revert-check invariants-check layout-edits-check edit-journal-check geometry-check frames-check bar-module-contract-check bar-presets-check; do
+    run "$t" node "$ROOT/tools/$t.mjs"
+  done
+  (( bad )) && { echo "$bad static check(s) failed"; exit 1; }
+  echo "static checks clean"; exit 0
+fi
 QS="$(command -v qs || command -v quickshell)" || { echo "quickshell not found"; exit 2; }
 
 svc_was_active=0

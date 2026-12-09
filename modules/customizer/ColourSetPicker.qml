@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
-// ColourSetPicker — STYLE › COLOUR: the colour set. WALLPAPER follows the wallpaper (Matugen, or your static tokens);
+// ColourSetPicker — STYLE › COLOUR: the colour set. WALLPAPER turns wallpaper colours (Matugen) on;
 // NEON and RELAY are the fixed palettes kept from the Neon Noir and Overcast Relay looks (presets/colours/*.json, the
 // only place their hex values live). A set locks the palette the same way a themed preset does
 // (StateHelpers.mergePresetTheme): WALLPAPER (or applying a preset without a palette) restores what was there before.
@@ -34,15 +34,20 @@ ColumnLayout {
         for (const k of ["source", "tokens", "lockPalette", "restore"]) delete t[k]
         return t
     }
+    // WALLPAPER means wallpaper colours: the host turns Matugen on after the lock is lifted (ThemeTab.useSource)
+    signal wallpaperChosen()
     function choose(v) {
-        if (v === picker.current) return
-        const t = picker.keepTheme()
-        if (v !== "wallpaper") {
-            const s = picker.sets[v]
-            if (!s || !s.tokens) return
-            t.lockPalette = true
-            t.tokens = ShellState.clone(s.tokens)
+        if (v === "wallpaper") {
+            if (picker.current !== "wallpaper") ShellState.applyPresetData({ theme: picker.keepTheme() })
+            picker.wallpaperChosen()
+            return
         }
+        if (v === picker.current) return
+        const s = picker.sets[v]
+        if (!s || !s.tokens) return
+        const t = picker.keepTheme()
+        t.lockPalette = true
+        t.tokens = ShellState.clone(s.tokens)
         ShellState.applyPresetData({ theme: t })
     }
 
@@ -75,7 +80,8 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-        text: picker.current === "wallpaper" ? "Colours come from the wallpaper (or your own tokens when Autogen is off)."
+        text: picker.current === "wallpaper" ? (ShellState.theme.source === "matugen" ? "Colours come from the wallpaper and change with it."
+                                                                                       : "Autogen is off: your own fixed colours, the wallpaper does not change them.")
             : picker.current === "look" ? "The current look brings its own colours. Pick a set to replace them."
             : (picker.sets[picker.current] || {}).description || ""
     }

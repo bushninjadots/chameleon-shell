@@ -9,6 +9,19 @@ ColumnLayout {
     id: tab
     required property var ctx
     readonly property string settingsTab: "theme"
+    readonly property bool locked: ShellState.theme.lockPalette === true
+    // Wallpaper colours on/off. A themed look (Neon Noir, Faultline) locks its own palette; choosing a source here is
+    // an explicit choice, so it also lifts that lock (your own colours come back as the static fallback), otherwise
+    // the next preset would restore the look's saved source and flip the switch back.
+    function useSource(src) {
+        const th = ShellState.theme
+        if (th.lockPalette === true) {
+            if (th.restore && th.restore.tokens) ShellState.set("theme", "tokens", ShellState.clone(th.restore.tokens))
+            ShellState.set("theme", "lockPalette", undefined)
+            ShellState.set("theme", "restore", undefined)
+        }
+        ShellState.set("theme", "source", src)
+    }
     Layout.fillWidth: true
     spacing: 16
 
@@ -16,11 +29,22 @@ ColumnLayout {
         title: "Colours"
         description: "Pick a colour set, or generate colours from the current wallpaper. Scheme changes apply while Autogen Palette is on."
         badge: WallpaperService.activeScheme.replace("scheme-", "").toUpperCase()
-        ColourSetPicker {}
+        ColourSetPicker { onWallpaperChosen: tab.useSource("matugen") }
+        CustomizerLabel {
+            visible: tab.locked
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            text: qsTr("Colours are locked to a look's own palette: changing the wallpaper will not recolour the shell, bar borders included.")
+        }
+        CustomizerChoice {
+            visible: tab.locked
+            text: qsTr("USE WALLPAPER COLOURS")
+            onPicked: tab.useSource("matugen")
+        }
         TacticalToggle { settingsRow: true;
             label: "Autogen palette"
-            checked: ShellState.theme.source === "matugen"
-            onToggled: on => ShellState.set("theme", "source", on ? "matugen" : "static")
+            checked: ShellState.theme.source === "matugen" && !tab.locked
+            onToggled: on => tab.useSource(on ? "matugen" : "static")
         }
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !Theme.matugenData

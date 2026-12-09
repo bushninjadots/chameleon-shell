@@ -1,0 +1,7 @@
+{
+  "components/Geometry.js::R1": 1,
+  "modules/editor/PerimeterDrag.js::R1": 1,
+  "modules/lens/LensOverlay.qml::R2": 4,
+  "modules/overview/canvas/CanvasMath.js::R1": 1,
+  "services/WallpaperStudioService.qml::R2": 2
+}

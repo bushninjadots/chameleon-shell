@@ -32,34 +32,43 @@ Scope {
     function bar() { return ShellState.bar(barId) }
     function setBar(key, v) { ShellState.set("layout", "bars." + barId + "." + key, v) }
 
-    // 10s risky change safety auto-revert
-    property var snapshot: null
+    // 10s risky change safety auto-revert. Each risky() call records its own before/after; a revert undoes only the
+    // values those calls wrote and that nothing changed since, so other edits made during the countdown are kept.
+    property var pendingChanges: []
     property string riskText: ""
     property int countdown: 0
+    function captureDomains() {
+        const s = {}
+        for (const domain of resetDomains) s[domain] = ShellState.clone(ShellState[domain])
+        return s
+    }
     function risky(text, apply) {
-        if (!snapshot) {
-            const before = {}
-            for (const domain of resetDomains) before[domain] = ShellState.clone(ShellState[domain])
-            snapshot = before
-        }
+        const before = captureDomains()
         apply()
+        pendingChanges = pendingChanges.concat([{ before: before, after: captureDomains() }])
+        const first = pendingChanges[0].before
         let n = 0
-        for (const d of ["theme", "geometry", "layout"]) n += SD.count(snapshot[d], ShellState[d])
+        for (const d of ["theme", "geometry", "layout"]) n += SD.count(first[d], ShellState[d])
         riskText = text + (n > 0 ? " · " + n + " VALUES" : "")
         countdown = 10; tick.restart()
     }
-    function keep() { snapshot = null; countdown = 0; tick.stop() }
+    function keep() { pendingChanges = []; countdown = 0; tick.stop() }
     function revert() {
-        if (snapshot) {
-            const refreshHypr = JSON.stringify(snapshot.hypr) !== JSON.stringify(ShellState.hypr)
-                || JSON.stringify(snapshot.geometry.hyprPersist) !== JSON.stringify(ShellState.geometry.hyprPersist)
-            hyprTimer.stop()
-            hyprPending = ({})
-            for (const domain of resetDomains) {
-                ShellState[domain] = snapshot[domain]
-                ShellState.scheduleSave(domain)
+        if (pendingChanges.length > 0) {
+            const hyprWas = JSON.stringify([ShellState.hypr, ShellState.geometry.hyprPersist])
+            for (let i = pendingChanges.length - 1; i >= 0; i--) {
+                const c = pendingChanges[i]
+                for (const domain of resetDomains) {
+                    if (SD.count(c.before[domain], c.after[domain]) === 0) continue
+                    ShellState[domain] = SD.revertChange(c.before[domain], c.after[domain], ShellState.clone(ShellState[domain]))
+                    ShellState.scheduleSave(domain)
+                }
             }
-            if (refreshHypr) Hypr.refreshRuntime()
+            if (hyprWas !== JSON.stringify([ShellState.hypr, ShellState.geometry.hyprPersist])) {
+                hyprTimer.stop()
+                hyprPending = ({})
+                Hypr.refreshRuntime()
+            }
         }
         keep()
     }
@@ -160,6 +169,8 @@ Scope {
             Ui.settingsOpen = true
         }
         function close(): void { Ui.settingsOpen = false }
+        // undo this settings session (same as the header's UNDO button); replies with the files it changed
+        function undo(): string { const n = ShellState.sessionChanges; root.revertSession(); return n + " change(s) undone" }
         function find(q: string): void {
             Ui.settingsQuery = q
             if (panelLoader.item) panelLoader.item.focusSearch(); else root.pendingFocusSearch = true
@@ -170,7 +181,22 @@ Scope {
     // the SYS.CFG window is created on its first open and then kept (state, search index, position)
     property bool panelWanted: false
     property bool pendingFocusSearch: false
-    Connections { target: Ui; function onSettingsOpenChanged() { if (Ui.settingsOpen) root.panelWanted = true } }
+    // session undo: one session per open of the window; closing it keeps everything (the model is auto-save)
+    Connections {
+        target: Ui
+        function onSettingsOpenChanged() {
+            if (Ui.settingsOpen) { root.panelWanted = true; ShellState.beginEditSession() }
+            else ShellState.endEditSession()
+        }
+    }
+    function revertSession() {
+        keep()   // the session undo covers the pending risky change too
+        const hyprWas = JSON.stringify([ShellState.hypr, ShellState.geometry.hyprPersist])
+        ShellState.revertSession()
+        if (hyprWas !== JSON.stringify([ShellState.hypr, ShellState.geometry.hyprPersist])) {
+            hyprTimer.stop(); hyprPending = ({}); Hypr.refreshRuntime()
+        }
+    }
     LazyLoader { id: panelLoader; active: root.panelWanted; SettingsPanel { host: root } }
 
     AutoRevertToast {

@@ -4,6 +4,7 @@
 //   qs ipc -p … call chameleon set geometry global.cornerRadius 18      (value is JSON: 18, "glass", true, [..])
 //   qs ipc -p … call chameleon bento home | connections | mixer          (panels on the focused screen)
 //   qs ipc -p … call chameleon deck TOOLS | keys                           (Command Deck, modules/deck)
+//   qs ipc -p … call chameleon doctor | restoreGood | snapshot            (settings health, state/snapshots)
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -24,7 +25,7 @@ ShellRoot {
     function write(file, path, value) {
         const defs = ({ layout: ShellState.defaultLayout, geometry: ShellState.defaultGeometry, theme: ShellState.defaultTheme, hud: ShellState.defaultHud, hypr: ShellState.defaultHypr })[file]
         const typeErr = value === undefined || !defs ? "" : V.checkIpcType(defs, path, value); if (typeErr) return typeErr
-        try { return ShellState.set(file, path, value) || "OK" } catch (e) { return "ERR: " + e }
+        try { return ShellState.setExternal(file, path, value) || "OK" } catch (e) { return "ERR: " + e }
     }
     // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
     settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
@@ -58,12 +59,13 @@ ShellRoot {
         Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } }
     }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
-    RuntimeCustomizer {}
+    RuntimeCustomizer { id: customizer }
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
         Hypr.lua
         BatteryWatch.check()            // starts the low-battery watcher (event driven)
         NightLightService.enabled       // restores a night light that was on before a shell restart
+        StateDoctor.boot()              // settings health check + good-state snapshot (services/StateDoctor.qml)
         if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
     }
     // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)
@@ -100,12 +102,10 @@ ShellRoot {
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
-        function preset(name: string): string {
-            const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
-            const result = ShellState.applyPreset(Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name)
-            if (result === "OK") Hypr.refreshRuntime()
-            return result
-        }
+        // preset arms the same 10 s auto-revert as a SYS.CFG look preview (KEEP CHANGES on the toast);
+        // presetKeep applies for good, for scripts that must not be reverted
+        function preset(name: string): string { return shell.applyLook(name, true) }
+        function presetKeep(name: string): string { return shell.applyLook(name, false) }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function wallStudio(): void { Ui.wallStudioOpen = !Ui.wallStudioOpen }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
@@ -161,6 +161,10 @@ ShellRoot {
         function unset(file: string, path: string): string { return shell.write(file, path, undefined) }
         function get(file: string, path: string): string { const err = V.checkPath(file, path); if (err) return err; const v = ShellState.get(file, path); return v === undefined ? "ERR: no value at " + file + "." + path : JSON.stringify(v) }
         function resetSafe(): void { ShellState.resetSafe(); Hypr.refreshRuntime() }
+        // settings health: findings one per line; restore the newest snapshot that differs; save one now
+        function doctor(): string { return StateDoctor.report() }
+        function restoreGood(): void { StateDoctor.restoreGood() }
+        function snapshot(): void { StateDoctor.snapshot("manual") }
         function netDemand(): string { return "rate=" + NetworkService.rateUsers + " scan=" + NetworkService.scanUsers }
         function edit(): void { Ui.editMode = !Ui.editMode }
         function notifications(): void { Ui.notificationsOpen = !Ui.notificationsOpen }
@@ -191,6 +195,19 @@ ShellRoot {
         function open(): void { const b = shell.focusedBar(), t = shell._ov(b); if (t && (!b.popouts.open || b.popouts.current !== "overview")) b.popouts.toggle("overview", t.item, t.host, false) }
         function close(): void { const b = shell.focusedBar(); if (b && b.popouts && b.popouts.open && b.popouts.current === "overview") b.popouts.close() }
         function style(next: string): string { const t = shell._ov(shell.focusedBar()); return t && t.item ? t.item.overviewStyle : "pins" }
+    }
+    function applyLook(name, guarded) {
+        const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
+        const id = Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name
+        let result = ""
+        const apply = () => { result = ShellState.applyPreset(id); if (result === "OK") Hypr.refreshRuntime() }
+        if (!guarded) { apply(); return result }
+        customizer.risky("Apply " + id + " preset", apply)
+        if (result !== "OK") {   // nothing applied: drop only this entry, keep any earlier pending change's countdown
+            customizer.pendingChanges = customizer.pendingChanges.slice(0, -1)
+            if (!customizer.pendingChanges.length) customizer.keep()
+        }
+        return result
     }
     function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
     function focusedBar() {

@@ -1,0 +1,77 @@
+.pragma library
+.import "StateHelpers.js" as H
+
+// PresetApply — what a preset turns the live domains into. Pure: takes the preset, the current domains and the
+// defaults, returns only the domains the preset touches ({ geometry?, layout?, theme?, hud? }); ShellState assigns
+// and saves them. Preferences that live outside presets are carried over (bezel lock, Hypr border/persist, the dot
+// visualiser, clock/wallpaper/output/pinned-app layout keys, the pinned module); the theme merge (palette lock and
+// restore) is StateHelpers.mergePresetTheme.
+
+var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "screenProfiles", "pinnedApps"]
+
+function geometryFor(p, cur, def) {
+    const keep = (cur.bezel || {}).lockAcrossPresets === true ? H.clone(cur.bezel) : null
+    const prefs = {}
+    if (cur.hyprPersist !== undefined) prefs.hyprPersist = H.clone(cur.hyprPersist)
+    if (cur.hyprBorder !== undefined) prefs.hyprBorder = H.clone(cur.hyprBorder)
+    const g = H.merge(def, Object.assign(prefs, { dotVisualizer: cur.dotVisualizer }, p))
+    if (keep) g.bezel = keep
+    H.stripRetiredGeometry(g)
+    return g
+}
+
+function layoutFor(p, cur, def) {
+    const pinPlace = H.findPinned(cur)
+    const pinOverride = pinPlace && pinPlace.section
+        ? H.clone(((cur.moduleOverrides || {})[pinPlace.barId + "." + pinPlace.section + ".pinned"]) || null)
+        : null
+    const next = H.merge(def, p)
+    for (const key of LAYOUT_PREFS)
+        if (p[key] === undefined && cur[key] !== undefined) next[key] = H.clone(cur[key])
+    H.carryPinned(next, pinPlace, pinOverride)
+    H.normalizeLayout(next)
+    return next
+}
+
+// Window options a look may set (state hypr.decoration, the SYS.CFG › WINDOWS values). The tiling layout, scrolling
+// and animations stay personal. A value you set yourself always wins: a look only changes a key that is still at its
+// default or still holds what the previous look wrote (hypr.presetSet); switching to a look that does not name such a
+// key puts it back to the default, so one look's gaps do not linger in the next.
+var HYPR_KEYS = ["gaps_in", "gaps_out", "rounding", "rounding_power", "border_size", "blur_enabled", "blur_size",
+                 "blur_passes", "shadow_enabled", "active_opacity", "inactive_opacity", "dim_inactive", "dim_strength"]
+
+function _same(a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b) }
+function hyprFor(p, cur, def) {
+    const out = H.clone(cur || {})
+    const de = out.decoration = Object.assign({}, out.decoration || {})
+    const defDe = (def || {}).decoration || {}
+    const last = out.presetSet || {}
+    const want = (p || {}).decoration || {}
+    const nextSet = {}
+    for (const k of HYPR_KEYS) {
+        const named = Object.prototype.hasOwnProperty.call(want, k)
+        const atDefault = de[k] === undefined || _same(de[k], defDe[k])
+        const fromLastLook = Object.prototype.hasOwnProperty.call(last, k) && _same(de[k], last[k])
+        if (!atDefault && !fromLastLook) continue   // the user's own value
+        if (named) { de[k] = H.clone(want[k]); nextSet[k] = H.clone(want[k]) }
+        else if (fromLastLook) { if (defDe[k] === undefined) delete de[k]; else de[k] = H.clone(defDe[k]) }
+    }
+    if (Object.keys(nextSet).length) out.presetSet = nextSet; else delete out.presetSet
+    return out
+}
+function unknownHyprKeys(p) { return Object.keys(((p || {}).decoration) || {}).filter(k => HYPR_KEYS.indexOf(k) < 0) }
+
+// cur / def: { geometry, layout, theme, hud, hypr }
+function apply(p, cur, def) {
+    const out = {}
+    if (p.geometry) out.geometry = geometryFor(p.geometry, cur.geometry || {}, def.geometry)
+    if (p.layout) out.layout = layoutFor(p.layout, cur.layout || {}, def.layout)
+    if (p.theme) out.theme = H.mergePresetTheme(def.theme, p.theme, cur.theme || {})
+    if (p.hud) out.hud = H.merge(def.hud, p.hud)
+    // a whole look (it has a layout) or one with window options; a colour set alone ({ theme }) leaves windows alone
+    if (p.hypr || (p.layout && cur.hypr && cur.hypr.presetSet)) {
+        const next = hyprFor(p.hypr, cur.hypr, def.hypr)
+        if (!_same(next, cur.hypr)) out.hypr = next
+    }
+    return out
+}
