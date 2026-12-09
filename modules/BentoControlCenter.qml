@@ -242,7 +242,9 @@ PopupWindow {
     }
 
     HyprlandFocusGrab {
-        windows: [pop, pop.bar]
+        // Popup only: including the bar let the compositor keep keyboard focus on the bar, so the popup's
+        // TextInputs (Notes, Wi-Fi password) never received keys for a mouse-opened panel.
+        windows: [pop]
         active: pop.visible && pop.grabReady && !pop.closing && !pop.keyboardOpened && !ControlCenterService.pickingImage
         onCleared: pop.requestClose()
     }

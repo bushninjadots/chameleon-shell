@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "wallpaper"
 import "wallpaper/StudioJob.js" as SJ
-
 Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
@@ -17,6 +17,7 @@ Singleton {
     property int thumbnailWidth: 200
     property string selectedPath: ""
     property var panelQueue: []
+    property alias applyRecord: applyFeedback.record
     property string panelMode: "shards"      // strips | shards | slice
     property int panelGap: 12
     property int panelAngle: 10
@@ -46,17 +47,14 @@ Singleton {
         const m = Hyprland.focusedMonitor
         return m && m.height > 0 ? Math.round(m.height) : 1080
     }
-
     onPanelModeChanged: schedulePanelPreview()
     onPanelGapChanged: schedulePanelPreview()
     onPanelAngleChanged: schedulePanelPreview()
     onPanelBorderChanged: schedulePanelPreview()
     onPanelQueueChanged: schedulePanelPreview()
-
     function previewPath() {
         return (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/chameleon/panel-preview.jpg"
     }
-
     function schedulePanelPreview() {
         if (panelQueue.length < 2) {
             previewTimer.stop()
@@ -109,7 +107,6 @@ Singleton {
         if (p !== folder) {
             folder = p
             files = []
-            panelQueue = []
             selectedPath = ""
             statusLine = "Reading " + p + "…"
             statusError = false
@@ -132,7 +129,6 @@ Singleton {
         scanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--stream", folder, String(minW), String(minH)]
         scanProc.running = true
     }
-
     function droppedPath(event) {
         return event.hasUrls && event.urls.length === 1 ? SJ.decodeUrlPath(event.urls[0], home) : ""
     }
@@ -143,6 +139,7 @@ Singleton {
         dropScanProc.running = true
     }
     function queueIndex(path) { return panelQueue.indexOf(path) }
+    function moveQueue(path, delta) { panelQueue = SJ.reorderQueue(panelQueue, path, delta) }
     function toggleQueue(path) {
         if (!path) return
         const i = panelQueue.indexOf(path)
@@ -212,7 +209,7 @@ Singleton {
         const applyOptions = jobProc._pendingApplyOptions; jobProc._pendingApplyOptions = null; jobProc._pendingOutput = ""
         root.busy = false; root.busyAction = ""; root.progress = result.progress; root.statusError = result.statusError
         if (result.failedToStart) { root.lastOutput = ""; root.statusLine = result.statusLine; return }
-        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true); if (result.action === "fit-wallpaper") WallpaperService.apply(result.output, applyOptions || { fit: "Fit" }) }
+        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true); if (result.action === "fit-wallpaper") root.beginApply(result.output, applyOptions || { fit: "Fit" }) }
         else if (result.rescan) WallpaperService.scan(true)
         if (root.folder === root.outputDir) root.scan(true)
     }
@@ -227,9 +224,11 @@ Singleton {
             jobProc.command = [toolDir + "/fit-wallpaper.sh", srcPath, out, w + "x" + h]; jobProc.running = true
             return
         }
-        WallpaperService.apply(srcPath, { fit: fit, output: output })
-        statusLine = "Wallpaper apply requested (" + (fit === "Fit" ? "full image" : "Fill / crop") + "): " + srcPath.split("/").pop()
+        beginApply(srcPath, { fit: fit, output: output })
     }
+    function beginApply(path, options) { if (!path || busy) return; busy = true; busyAction = "apply"; progress = 0; statusError = false; statusLine = "Applying wallpaper and palette…"; applyFeedback.begin(path, options) }
+    function retryApply() { applyFeedback.retry() }
+    StudioApply { id: applyFeedback; wallpaperService: WallpaperService; onStatusReported: (line, failed, progressValue) => { root.busy = false; root.busyAction = ""; root.progress = progressValue; root.statusError = failed; root.statusLine = line } }
     function pickFolder(forOutput) {
         if (pickProc.running) return
         pickProc.forOutput = Boolean(forOutput)
