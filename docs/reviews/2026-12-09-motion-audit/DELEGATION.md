@@ -11,7 +11,7 @@ Audit: `REPORT.md` · Date: 2026-12-09 · Coordinator: opencode (`t66`)
 
 | Task | Bead | Owner | Terminal | Status |
 |---|---|---|---|---|
-| Herdr needs-you queue (F1) | `chameleon-b7b` | Codex | `t65` | in progress; `HerdrService.qml` back to 350, static gate clean; brief `docs/reviews/2026-12-09-feature-handover/TASKS-codex-herdr-queue.md` |
+| Herdr needs-you queue (F1) | `chameleon-b7b` | Codex | `t65` | **done + verified** (parser 45, static clean, qmlformat); QUEUE tab no longer clears the unseen-finished badge; brief `docs/reviews/2026-12-09-feature-handover/TASKS-codex-herdr-queue.md` |
 
 ## File ownership (no overlap)
 

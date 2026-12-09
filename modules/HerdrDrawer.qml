@@ -160,14 +160,14 @@ PopupWindow {
                     tab: pop.tab === 2 ? -1 : pop.tab
                     zoom: pop.zoom
                     pinned: pop.module.pinned
-                    onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index); HerdrService.markSeen() }
+                    onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index); if (index !== 2) HerdrService.markSeen() }
                     onZoomPicked: name => HerdrService.setTraceZoom(name)
                     onPinToggled: pop.module.pinned = !pop.module.pinned
                     onCloseRequested: pop.close()
                 }
-                TextMetrics { id: workspacesMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; text: qsTr("WORKSPACES") }
-                TextMetrics { id: traceMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; text: qsTr("TRACE") }
-                TextMetrics { id: queueMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; text: qsTr("QUEUE") }
+                TextMetrics { id: workspacesMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.6; text: qsTr("WORKSPACES") }
+                TextMetrics { id: traceMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.6; text: qsTr("TRACE") }
+                TextMetrics { id: queueMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.6; text: qsTr("QUEUE") }
                 HerdrLabel {
                     x: workspacesMetrics.width + traceMetrics.width + 24
                     width: queueMetrics.width
@@ -288,8 +288,8 @@ PopupWindow {
         Keys.onPressed: event => {
             const k = event.key
             if (k === Qt.Key_Escape) pop.close()
-            else if (k === Qt.Key_1) { pop.tab = 0; HerdrService.setLastTab(0) }
-            else if (k === Qt.Key_2) { pop.tab = 1; HerdrService.setLastTab(1) }
+            else if (k === Qt.Key_1) { pop.tab = 0; HerdrService.setLastTab(0); HerdrService.markSeen() }
+            else if (k === Qt.Key_2) { pop.tab = 1; HerdrService.setLastTab(1); HerdrService.markSeen() }
             else if (k === Qt.Key_3) { pop.tab = 2; HerdrService.setLastTab(2) }
             else if (k === Qt.Key_I) HerdrService.toggleShowIdle()
             else if (pop.tab !== 0) return

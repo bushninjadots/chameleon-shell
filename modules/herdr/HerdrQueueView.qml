@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
-import qs.components
 
 Item {
     id: root
@@ -70,57 +69,56 @@ Item {
             readonly property bool fault: modelData.state === "fault"
             width: queueList.width
             height: root.rowHeight
+            Accessible.name: qsTr("%1%2, %3, %4, %5")
+                .arg(fault ? "[!] " : "").arg(modelData.app).arg(modelData.spaceName).arg(modelData.summary).arg(HerdrService.fmtWait(modelData.waitS))
             Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("%1, %2, %3, %4").arg(modelData.app).arg(modelData.spaceName).arg(modelData.summary).arg(HerdrService.fmtWait(modelData.waitS))
 
             Rectangle {
-                anchors.fill: parent
                 visible: row.index === queueList.currentIndex || rowHover.hovered
                 color: row.index === queueList.currentIndex ? Theme.elevated : Theme.surface
                 border.width: row.index === queueList.currentIndex ? 1 : 0
                 border.color: row.fault ? Theme.warning : Theme.signal
+                anchors.fill: parent
             }
 
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
                 spacing: 8
+                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
 
                 HerdrLabel {
-                    Layout.preferredWidth: 34
-                    text: row.fault ? "[!]" : HerdrService.fmtWait(row.modelData.waitS)
+                    text: HerdrService.fmtWait(row.modelData.waitS)
                     size: "xs"
                     color: row.fault ? Theme.warning : Theme.muted
+                    Layout.preferredWidth: 34
                     Accessible.ignored: true
                 }
                 ColumnLayout {
-                    Layout.fillWidth: true
                     spacing: 1
+                    Layout.fillWidth: true
                     RowLayout {
-                        Layout.fillWidth: true
                         spacing: 6
+                        Layout.fillWidth: true
                         HerdrLabel {
-                            text: row.modelData.app
+                            text: (row.fault ? "[!] " : "") + row.modelData.app
                             size: "sm"
                             color: row.fault ? Theme.warning : Theme.signal
                             Accessible.ignored: true
                         }
                         HerdrLabel {
-                            Layout.fillWidth: true
                             text: row.modelData.spaceName + (row.modelData.isChild ? " · CHILD" : "")
                             size: "xs"
                             color: Theme.textSecondary
                             elide: Text.ElideRight
+                            Layout.fillWidth: true
                             Accessible.ignored: true
                         }
                     }
                     HerdrLabel {
-                        Layout.fillWidth: true
                         text: row.modelData.summary || row.modelData.address
                         size: "xs"
                         color: Theme.text
                         elide: Text.ElideRight
+                        Layout.fillWidth: true
                         Accessible.ignored: true
                     }
                 }
