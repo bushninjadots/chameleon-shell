@@ -9,7 +9,8 @@ var STRETCH_MAX = 0.6, STRETCH_SPEED = 900
 var EYE_RATE_L = 14, EYE_RATE_R = 9, EYE_DRIFT = 0.6
 var GRAVITY = 1400, GROUND_FRICTION = 6, AIR_FRICTION = 0.6, LAND_BOUNCE = 0.25, LAND_STOP = 120, LAND_SQUASH_MAX = 0.9
 
-function create(x, y) { return { x: x, y: y, vx: 0, vy: 0, squash: 0, squashV: 0, grounded: false } }
+function create(x, y) { return { x: x, y: y, vx: 0, vy: 0, svx: 0, svy: 0, squash: 0, squashV: 0, grounded: false } }
+var SUB_DT = 1 / 120, LOOK_RATE = 12   // physics substep (stable at any frame rate); smoothing of the velocity the look uses
 
 // v2 floor: the body centre rests on this line
 function groundY(b) { return b.h - b.r }
@@ -18,11 +19,23 @@ function groundY(b) { return b.h - b.r }
 function hop(s, targetX, height, g) {
     var vy = -Math.sqrt(2 * g * Math.max(1, height)), t = 2 * Math.abs(vy) / g
     var k = AIR_FRICTION, vx = (targetX - s.x) * k / (1 - Math.exp(-k * t))
-    return { x: s.x, y: s.y, vx: vx, vy: vy, squash: s.squash, squashV: s.squashV, grounded: false }
+    return { x: s.x, y: s.y, vx: vx, vy: vy, svx: s.svx, svy: s.svy, squash: s.squash, squashV: s.squashV, grounded: false }
 }
 
+// substepped so a slow frame (dt up to 50 ms) never overshoots the stiff held spring (k·dt² and c·dt stay small);
+// svx/svy: velocity low-passed for the stretch, so pointer-event jitter never flickers his shape
 function step(s, dt, input) {
-    var n = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, squash: s.squash, squashV: s.squashV, grounded: false }
+    var k = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / k, n = s
+    for (var i = 0; i < k; i++) n = _step(n, h, input)
+    var a = 1 - Math.exp(-LOOK_RATE * dt)
+    var sx = s.svx === undefined ? n.vx : s.svx, sy = s.svy === undefined ? n.vy : s.svy
+    n.svx = sx + (n.vx - sx) * a
+    n.svy = sy + (n.vy - sy) * a
+    return n
+}
+
+function _step(s, dt, input) {
+    var n = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, svx: s.svx, svy: s.svy, squash: s.squash, squashV: s.squashV, grounded: false }
     var mode = input.mode, t = input.target, b = input.bounds
     var gravity = mode === "ground" || mode === "air"
     if (gravity) {
@@ -46,10 +59,12 @@ function step(s, dt, input) {
     // zone edges: clamp, bounce the normal velocity, and turn the impact into squash
     if (b) {
         var lo = b.r, hiX = b.w - b.r, hiY = b.h - b.r
+        var held = mode === "held"
         if (n.x < lo || n.x > hiX) {
             n.x = n.x < lo ? lo : hiX
-            n.squashV += Math.abs(n.vx) * SQUASH_GAIN
-            n.vx = -n.vx * RESTITUTION
+            // held against an edge: he rests there (no bounce, no squash every frame while the pointer pulls on)
+            if (held) n.vx = 0
+            else { n.squashV += Math.abs(n.vx) * SQUASH_GAIN; n.vx = -n.vx * RESTITUTION }
         }
         if (gravity && n.y >= hiY) {
             // landing: squash with the impact, a small bounce for hard landings, otherwise stand
@@ -61,8 +76,8 @@ function step(s, dt, input) {
             n.grounded = n.vy === 0
         } else if (n.y < lo || n.y > hiY) {
             n.y = n.y < lo ? lo : hiY
-            n.squashV += Math.abs(n.vy) * SQUASH_GAIN
-            n.vy = -n.vy * RESTITUTION
+            if (held) n.vy = 0
+            else { n.squashV += Math.abs(n.vy) * SQUASH_GAIN; n.vy = -n.vy * RESTITUTION }
         }
     }
     // the wobble: squash springs back to round

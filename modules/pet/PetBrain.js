@@ -128,6 +128,11 @@ function next(b, ev, now, rand, opts) {
     case "gate":
         n.paused = !!ev.blocked
         return n
+    case "nudge":                                  // something to tell you (an agent needs you): wake and look out for 4 s
+        if (n.paused || n.state === "held" || n.state === "flung" || n.state === "peek") return n
+        n.hopping = false; n.still = false; n.watchUntil = now + 4000
+        n.tongueAt = rm ? -1 : now
+        return _to(n, "curious", now)
     case "tick":
         if (n.paused) return n
         if (n.state === "cheshire" && n.cheshireUntil >= 0 && now >= n.cheshireUntil) {

@@ -32,13 +32,15 @@ Item {
     property color skinColor: Theme.prismTertiary   // DeskPet feeds the readable wallpaper sample
     property real camoMix: 0.85            // mood: day 0.85, night 0.92
     property real camoOpacity: 0.45        // mood: day 0.45, night 0.35
+    property color moodTint: Theme.prismPrimary   // PetVitals.tint: his skin leans toward this with his mood
+    property real moodAmount: 0
 
     Behavior on mouth { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
 
     readonly property real cx: 40
     readonly property real cy: 46
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-    readonly property color skin: mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), Theme.surface, camo * camoMix)
+    readonly property color skin: mix(mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), moodTint, moodAmount), Theme.surface, camo * camoMix)
     readonly property color belly: mix(skin, Theme.text, 0.38)
     readonly property color scale: mix(skin, Theme.base, 0.28)
     readonly property var dots: [[31, 33], [38, 31], [45, 33], [27, 39], [35, 37], [42, 37], [50, 38], [31, 43], [46, 43], [54, 44]]

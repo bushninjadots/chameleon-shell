@@ -55,6 +55,16 @@ const e2 = P.eyes([0, 0], { x: 0, y: 0 }, null, 1); ok("one eye drifts", Math.ab
     h = run(h, "air", 0.45); ok("hop lands near its target", h.grounded && Math.abs(h.x - 420) < 40, [h.x, h.grounded])
     h = run(h, "ground", 1.5, { x: 420, y: 0 }); ok("…then settles on it", Math.abs(h.x - 420) < 3 && P.atRest(h, { onFloor: true }))
     let held = run(P.create(300, 30), "held", 1, { x: 300, y: 30 }); ok("held ignores gravity", Math.abs(held.y - 30) < 2)
+    // dragged up against the strip's top: he rests on the edge, no bounce and no squash wobble every frame
+    let pin = P.create(300, 60); for (let i = 0; i < 90; i++) pin = P.step(pin, 1/60, { mode: "held", target: { x: 300, y: -200 }, bounds: F })
+    ok("held at an edge is calm", pin.y === F.r && Math.abs(pin.vy) < 1e-9 && Math.abs(pin.squash) < 0.01)
+    // slow frames (50 ms) no longer overshoot the stiff held spring
+    let slow = P.create(100, 60), maxErr = 0
+    for (let i = 0; i < 40; i++) { slow = P.step(slow, 0.05, { mode: "held", target: { x: 400, y: 60 }, bounds: F }); if (i > 10) maxErr = Math.max(maxErr, Math.abs(slow.x - 400)) }
+    ok("held is stable at 20 fps", maxErr < 1)
+    // the look's velocity is smoothed: one jerk of the target doesn't snap the stretch
+    let sm = P.step(P.create(300, 60), 1/60, { mode: "held", target: { x: 340, y: 60 }, bounds: F })
+    ok("stretch velocity is smoothed", Math.abs(sm.svx) < Math.abs(sm.vx))
     let walk = run(Object.assign(P.create(300, G), { grounded: true }), "ground", 3, { x: 700, y: 0 })
     ok("ground mode settles at target.x on the ground", Math.abs(walk.x - 700) < 1.5 && Math.abs(walk.y - G) < 0.5)
     let stand = run(Object.assign(P.create(300, G), { grounded: true }), "ground", 1)
@@ -209,6 +219,43 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     ok("no cheshire under reducedMotion or paused",
         R2.next(wa, { type: "cheshireStart", force: true }, 100100, 0.1, RM).state === "wander"
         && R2.next(g2(wa, "gate", 100050, { blocked: true }), { type: "cheshireStart", force: true }, 100100, 0.1, O).state === "wander")
+}
+
+// ── vitals (PetVitals.js) and the nudge ──
+{
+    const V = load("PetVitals.js", ["condition", "tune", "tint", "decay", "petted", "dayOf", "hotStep"])
+    ok("hotStep hysteresis", V.hotStep(false, 0.9) && V.hotStep(true, 0.75) && !V.hotStep(false, 0.75) && !V.hotStep(true, 0.6))
+    ok("hot flag wins over cpu", V.condition({ battery: 1, cpu: 0.1, hot: true }).kind === "hot")
+    const base = { battery: 0.8, discharging: true, cpu: 0.2, dnd: false, playing: false, wasHot: false }
+    const c = (o) => V.condition(Object.assign({}, base, o))
+    ok("calm = ok", c({}).kind === "ok")
+    ok("dnd wins", c({ dnd: true, battery: 0.05, cpu: 0.99, playing: true }).kind === "dnd")
+    ok("low battery = tired", c({ battery: 0.1 }).kind === "tired" && c({ battery: 0.1 }).droopy)
+    ok("charging is not tired", c({ battery: 0.1, discharging: false }).kind !== "tired")
+    ok("busy cpu = hot", c({ cpu: 0.9 }).panting)
+    ok("hot has hysteresis", c({ cpu: 0.75, wasHot: true }).kind === "hot" && c({ cpu: 0.75 }).kind === "ok")
+    ok("music = dance", c({ playing: true }).dancing)
+    ok("unknown battery is fine", c({ battery: -1 }).kind === "ok")
+    ok("null = ok", V.condition(null).kind === "ok")
+    const m = { wakeScale: 1, camoMix: 0.85 }
+    ok("tired sleeps longer", V.tune(m, c({ battery: 0.1 }), 0).wakeScale > 2)
+    ok("fond wakes sooner", V.tune(m, c({}), 90).wakeScale < V.tune(m, c({}), 0).wakeScale)
+    ok("tune keeps other mood keys", V.tune(m, c({}), 0).camoMix === 0.85)
+    ok("petted tints primary", V.tint("petted", c({})).key === "primary")
+    ok("idle has no tint", V.tint("wander", c({})).amount === 0)
+    let mem = { affection: 10, lastDay: 100, todayGain: 0 }
+    for (let i = 0; i < 20; i++) mem = V.petted(mem, 100)
+    ok("daily gain capped at 21", mem.affection === 31 && mem.todayGain === 21)
+    ok("next day petting counts again", V.petted(mem, 101).affection === 34)
+    ok("days away decay", V.decay({ affection: 50, lastDay: 100, todayGain: 5 }, 106).affection === 30)
+    ok("affection stays 0..100", V.decay({ affection: 500, lastDay: 1 }, 1).affection === 100 && V.decay({ affection: 5, lastDay: 1 }, 99).affection === 0)
+    ok("first run starts today", V.decay({}, 50).lastDay === 50)
+    const R3 = load("PetBrain.js", ["initial", "next", "wantsFrames", "mood"])
+    const O3 = { reducedMotion: false, mood: R3.mood(12) }
+    const sl = R3.initial(1000, 0.5, O3.mood)
+    const nu = R3.next(sl, { type: "nudge" }, 2000, 0.5, O3)
+    ok("nudge wakes him curious", sl.state === "sleep" && nu.state === "curious" && nu.watchUntil === 6000)
+    ok("nudge ignored while paused", R3.next(R3.next(sl, { type: "gate", blocked: true }, 1500, 0.5, O3), { type: "nudge" }, 2000, 0.5, O3).state === "sleep")
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")

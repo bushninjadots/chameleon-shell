@@ -49,7 +49,9 @@ PanelWindow {
     readonly property alias hitItem: hit
     readonly property alias body: pet              // QA hook
     readonly property alias senses: senses
-    readonly property var deform: PP.deform(root.phys)
+    // shape follows the smoothed velocity (svx/svy) so pointer-event jitter never flickers his stretch
+    readonly property var deform: PP.deform({ vx: root.phys.svx ?? root.phys.vx, vy: root.phys.svy ?? root.phys.vy, squash: root.phys.squash })
+    property real followSide: 1                   // which side of a fast pointer he trails on (hysteresis, no 70px flips)
     readonly property real speed: Math.hypot(root.phys.vx, root.phys.vy)
 
     screen: Quickshell.screens[0]
@@ -90,11 +92,14 @@ PanelWindow {
         root.schedule()
     }
     function snack(angle) { root.snackAngle = angle; root.feed("snack") }
-    function pointerEntered() { root.lastPointer = null; root.feed("pointerEnter") }
+    function pointerEntered() { if (leaveGrace.running) { leaveGrace.stop(); return } root.lastPointer = null; root.pointerSpeed = 0; root.feed("pointerEnter") }
     function pointerLeft() { root.pointer = null; root.feed("pointerLeave") }
+    // his hit box moves with him, so it can slip from under a still pointer for a frame: leave only after a short grace
+    Timer { id: leaveGrace; interval: 220; onTriggered: root.pointerLeft() }
     function pointerAt(x, y) {
         const now = Date.now(), lp = root.lastPointer
-        if (lp && now > lp.t) root.pointerSpeed = Math.hypot(x - lp.x, y - lp.y) / Math.max(8, now - lp.t) * 1000
+        // smoothed: one fast event no longer flips him between "follow at a distance" and "come under the pointer"
+        if (lp && now > lp.t) root.pointerSpeed += (Math.hypot(x - lp.x, y - lp.y) / Math.max(8, now - lp.t) * 1000 - root.pointerSpeed) * 0.35
         root.lastPointer = { x: x, y: y, t: now }
         root.pointer = Qt.point(x, y)
         if (root.brain.still) root.feed("moved")
@@ -138,9 +143,9 @@ PanelWindow {
         root.releaseWithSpeed(recent.length > 1 ? Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, now - a.t) * 1000 : 0)
     }
     function cancelGrab() { if (root.brain.state === "held") root.releaseWithSpeed(0); root.pointerLeft() }   // compositor/Qt took the grab away
-    function gate(on) { root.feed("gate", { blocked: on }) }
+    function gate(on) { root.feed("gate", { blocked: on || vitals.dnd }) }
     function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random(), root.mood), { paused: root.brain.paused }); root.schedule() }
-    function qaGeometry() { return Math.round(root.origin.x + hit.x - 23) + "," + Math.round(root.origin.y + hit.y - 23) + " 140x140" }
+    function qaGeometry() { return Math.round(root.origin.x + root.phys.x - 70) + "," + Math.round(root.origin.y + root.phys.y - 70) + " 140x140" }
     onBlockedChanged: {
         if (root.blocked && root.brain.state === "peek") root.feed("peekDone")
         if (root.blocked && root.brain.state === "cheshire") root.feed("cheshireDone")
@@ -162,7 +167,7 @@ PanelWindow {
 
     // one one-shot timer for the next decision (wake, end of watch, next hop, 30 s doze); never repeats
     function schedule() {
-        root.mood = PB.mood(new Date().getHours())
+        root.mood = vitals.tune(PB.mood(new Date().getHours()))
         const b = root.brain, now = Date.now()
         let at = -1
         if (b.paused || root.readyToEat) at = -1
@@ -204,9 +209,12 @@ PanelWindow {
         if (b.state === "held" && p) { mode = "held"; target = Qt.point(p.x - root.grab.x, p.y - root.grab.y) }
         else if (b.state === "curious" && p && !airborne) {
             // follow along the floor at a small distance; a slow pointer may rest over his head
-            const side = root.phys.x > p.x ? 1 : -1
+            // trail side changes only once the pointer is clearly past him; the gap grows smoothly with pointer speed
+            if (root.phys.x > p.x + 14) root.followSide = 1
+            else if (root.phys.x < p.x - 14) root.followSide = -1
+            const gap = 36 * Math.max(0, Math.min(1, (root.pointerSpeed - 80) / 160))
             // kept inside the walls, or the wall bounce never lets him come to rest
-            target = Qt.point(Math.max(root.bounds.r, Math.min(root.bounds.w - root.bounds.r, p.x + side * (root.pointerSpeed < 120 ? 0 : 36))), 0)
+            target = Qt.point(Math.max(root.bounds.r, Math.min(root.bounds.w - root.bounds.r, p.x + root.followSide * gap)), 0)
         } else if (b.state === "wander" && b.hopping && !airborne) target = Qt.point(root.hopTo, 0)
         root.phys = PP.step(root.phys, dt, { mode: mode, target: target, bounds: root.bounds })
         if (b.state === "cheshire" && !p) {
@@ -239,6 +247,8 @@ PanelWindow {
     Behavior on skinColor { ColorAnimation { duration: Theme.animMs(900); easing.type: Easing.OutCubic } }
 
     PetSenses { id: senses; pet: root }
+    PetVitalsHost { id: vitals; pet: root }
+    PetBadges { x: root.phys.x; y: root.phys.y; visible: pet.visible; zz: vitals.cond.zz; sweat: vitals.panting; waiting: vitals.waiting; moving: !root.reducedMotion }
     // the covering window closed/moved or fullscreen started mid-peek: duck at once
     Connections {
         target: Hypr
@@ -253,8 +263,12 @@ PanelWindow {
         y: root.phys.y - pet.cy
         stretchX: root.deform.sx; stretchY: root.deform.sy; angle: root.deform.angle
         eyeL: root.eyeAngles[0]; eyeR: root.eyeAngles[1]
-        eyeMode: gulp.running ? "happy" : (root.readyToEat || root.brain.state === "cheshire") ? "open" : root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : "open"
-        mouth: food.containsDrag ? 1 : gulp.running ? 0.3 : 0
+        eyeMode: gulp.running ? "happy" : (root.readyToEat || root.brain.state === "cheshire") ? "open" : root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : vitals.droopy ? "squint" : "open"
+        mouth: food.containsDrag ? 1 : gulp.running ? 0.3 : vitals.panting ? 0.35 : 0
+        moodTint: vitals.tint
+        moodAmount: vitals.tintAmount
+        transformOrigin: Item.Bottom
+        Behavior on moodAmount { NumberAnimation { duration: Theme.animMs(500); easing.type: Easing.OutCubic } }
         tongue: root.readyToEat ? 0 : root.tongue
         tongueAngle: root.pointer ? Math.atan2(root.pointer.y - root.phys.y, root.pointer.x - root.phys.x) : root.snackAngle
         camo: root.brain.state === "sleep" ? 1 : 0
@@ -284,11 +298,14 @@ PanelWindow {
         }
     }
 
-    // hit box: body + 24px, moves with the pet; the window mask follows it
+    // hit box: body + 24px, moves with the pet; the window mask follows it. Held: the whole strip, so a fast drag can
+    // never leave it. Curious: a little wider, so following the pointer doesn't slide the box out from under it.
     Item {
         id: hit
-        x: root.phys.x - 23 - 24; y: root.phys.y - 23 - 24
-        width: 94; height: 94
+        readonly property bool heldNow: root.brain.state === "held"
+        readonly property real box: root.brain.state === "curious" || root.brain.state === "petted" ? 130 : 94
+        x: heldNow ? 0 : root.phys.x - box / 2; y: heldNow ? 0 : root.phys.y - box / 2
+        width: heldNow ? root.width : box; height: heldNow ? root.floorH : box
         visible: root.readyToEat || root.brain.state !== "peek"
         Accessible.role: Accessible.Graphic
         Accessible.name: StashService.feedMode ? qsTr("Drop items onto Cham") : qsTr("Desk pet")
@@ -299,7 +316,7 @@ PanelWindow {
             onDropped: event => StashService.drop(event, true)
         }
         HoverHandler {
-            onHoveredChanged: hovered ? root.pointerEntered() : root.pointerLeft()
+            onHoveredChanged: hovered ? root.pointerEntered() : leaveGrace.restart()
             onPointChanged: if (hovered) { const q = hit.mapToItem(null, point.position.x, point.position.y); root.pointerAt(q.x, q.y) }
         }
         MouseArea {

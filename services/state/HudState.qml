@@ -4,7 +4,11 @@ QtObject {
     id: root
 
     readonly property var defaultHud: ({
-        pet: { enabled: false }       // desk pet (modules/DeskPet.qml), off by default
+        pet: { enabled: false,        // desk pet (modules/DeskPet.qml), off by default
+               vitals: true,          // reacts to battery / CPU / Do Not Disturb (pet/PetVitalsHost.qml)
+               music: true,           // bops while music plays
+               messenger: true,       // wakes with a bubble when a herdr agent needs you (polls herdr while he is on)
+               memory: { affection: 0, lastDay: 0, todayGain: 0 } }   // petting builds affection (PetVitals.js)
     })
 
     readonly property var defaultHypr: ({
