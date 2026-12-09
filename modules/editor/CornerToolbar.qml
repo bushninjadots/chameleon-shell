@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import "../bar/ModuleCatalog.js" as Catalog
 
 // CornerToolbar — compact floating style & corner-radius editor anchored beside Ui.selectedCorner in Edit Mode.
 PanelWindow {
@@ -36,6 +37,13 @@ PanelWindow {
         styles[cid] = Object.assign({}, styles[cid] || {}, patch)
         ShellState.layout = L
         ShellState.scheduleSave("layout")
+    }
+    readonly property var mods: (ShellState.layout.corners || {})[cid] || []
+    // take a module out of this corner (to the stash, like the inspector's STASH; add it back from + ADD)
+    function removeModule(key) {
+        ShellState.layout = Catalog.moveModuleAnywhere(ShellState.clone(ShellState.layout), key, null)
+        ShellState.scheduleSave("layout")
+        if (Ui.selected && Ui.selected.key === key) Ui.selected = null
     }
     function resetStyle() {
         if (!sel) return
@@ -94,6 +102,22 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 EditorChip { text: "↺"; Layout.fillWidth: false; implicitWidth: 22; onPicked: cb.resetStyle() }
                 EditorChip { text: "✕"; Layout.fillWidth: false; implicitWidth: 22; onPicked: Ui.selectedCorner = null }
+            }
+            RowLayout {   // what sits in this corner: ✕ takes it out
+                Layout.fillWidth: true; spacing: 4
+                EditorLabel { text: cb.mods.length ? "MODULES" : "EMPTY CORNER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                Repeater {
+                    model: cb.mods
+                    EditorChip {
+                        required property var modelData
+                        text: Catalog.label(String(modelData)).toUpperCase() + "  ✕"
+                        Layout.fillWidth: false
+                        implicitWidth: Math.max(60, text.length * 8 + 12)
+                        hint: qsTr("Remove %1 from this corner (add it back from + ADD)").arg(Catalog.label(String(modelData)))
+                        onPicked: cb.removeModule(String(modelData))
+                    }
+                }
+                Item { Layout.fillWidth: true }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 4

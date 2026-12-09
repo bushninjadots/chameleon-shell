@@ -17,11 +17,13 @@ CustomizerCard {
     readonly property string layoutMode: pcfg.layout || "inline"
     readonly property string shape: ctx.bar().shape || "islands"
     readonly property bool shapeHolds: layoutMode !== "inline" || ["islands", "frameless", "cutout"].indexOf(shape) >= 0
-    readonly property var faces: {
-        const f = pcfg.faces
-        return ShellState.clone(f && f.length > 0 ? f : PM.DEFAULT_FACES)
-    }
-    readonly property int home: Math.max(0, Math.min(faces.length - 1, Number(pcfg.home) || 0))
+    // which prism the face editor shows: the centre, or a wing (layout "wings")
+    property string side: "center"
+    readonly property string sideNow: layoutMode === "wings" ? side : "center"
+    readonly property var sideCfg: sideNow === "center" ? pcfg : ((pcfg.wings && pcfg.wings[sideNow]) || ({}))
+    readonly property var faces: ShellState.clone(sideNow === "center" ? PM.centerFaces(pcfg)
+                                                  : PM.wingsFor(pcfg, ctx.bar().left || [], ctx.bar().right || [], PM.cornerKeys(ShellState.layout.corners))[sideNow])
+    readonly property int home: Math.max(0, Math.min(faces.length - 1, Number(sideCfg.home) || 0))
 
     title: "Prism"
     description: "The centre of the top bar becomes a prism. Scroll or drag it to roll between faces; each face holds the modules you choose."
@@ -31,8 +33,9 @@ CustomizerCard {
     // faces and the home face in one write: home follows its face through reorders and deletes
     function setFacesHome(arr, h) {
         const p = ShellState.clone(pcfg)
-        p.faces = arr
-        p.home = Math.max(0, Math.min(arr.length - 1, h))
+        const hh = Math.max(0, Math.min(arr.length - 1, h))
+        if (sideNow === "center") { p.faces = arr; p.home = hh }
+        else { p.wings = p.wings || {}; p.wings[sideNow] = { faces: arr, home: hh } }
         ShellState.set("layout", "bars." + ctx.barId + ".prism", p)
     }
     function setFaces(arr) { setFacesHome(arr, home) }
@@ -83,11 +86,20 @@ CustomizerCard {
             color: card.shapeHolds ? Theme.textSecondary : Theme.warning
             text: !card.shapeHolds ? qsTr("[!] The %1 shape has no centre island for the prism. Choose Cutout, Islands or Frameless, or a prism layout.").arg(card.shape.toUpperCase())
                 : card.layoutMode === "solo" ? qsTr("The prism floats on its own; your left and right modules are hidden until you switch back.")
-                : card.layoutMode === "wings" ? qsTr("Your left and right modules (BAR › MODULES) float beside the prism as wings.")
+                : card.layoutMode === "wings" ? qsTr("Your left and right sides become small prisms with faces of their own. Pick one below to edit it.")
                 : qsTr("The prism takes the centre of your bar.")
         }
 
-        CustomizerLabel { text: qsTr("FACES · ★ HOME FACE"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerPicker {
+            visible: card.layoutMode === "wings"
+            options: [ { v: "left", t: "LEFT WING" }, { v: "center", t: "CENTRE" }, { v: "right", t: "RIGHT WING" } ]
+            current: card.sideNow
+            onChose: v => card.side = v
+        }
+        CustomizerLabel {
+            text: (card.sideNow === "center" ? qsTr("FACES") : card.sideNow === "left" ? qsTr("LEFT WING FACES") : qsTr("RIGHT WING FACES")) + qsTr(" · ★ HOME FACE")
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        }
         Repeater {
             model: card.faces.length
             PrismFaceEditor {
@@ -150,7 +162,7 @@ CustomizerCard {
         }
         TacticalToggle {
             settingsRow: true
-            label: qsTr("Roll to volume and notifications")
+            label: qsTr("Roll to what just happened (music, workspace, alerts)")
             checked: card.pcfg.react !== false
             onToggled: v => card.setP("react", v)
         }

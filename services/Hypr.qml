@@ -19,6 +19,11 @@ Singleton {
     readonly property string currentLayout: (cfg && cfg.layout) || "dwindle"
     readonly property real columnWidth: Number((cfg && cfg.scrolling && cfg.scrolling.column_width) || 0.65)
     readonly property real masterMfact: Number((cfg && cfg.master && cfg.master.mfact) || 0.55)
+    // Reduced motion also pauses window animations (hypr animations.followReducedMotion, default on). The saved
+    // animations.enabled is never touched: Hyprland gets saved && !calm, so turning Reduced motion off restores it.
+    readonly property bool calmWindows: Theme.reducedMotion && (cfg.animations || {}).followReducedMotion !== false
+    readonly property bool animOn: (cfg.animations || {}).enabled !== false && !calmWindows
+    onAnimOnChanged: if (_backendReady) { setOptions({ "animations:enabled": animOn }); runtimeWriteTimer.restart() }
     FileView {
         path: Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"
         printErrors: false
@@ -101,7 +106,7 @@ Singleton {
                 }
                 if (dr && dr.str && h.scrolling.direction !== dr.str) { h.scrolling.direction = dr.str; changed = true }
                 if (di && di.bool !== undefined && h.decoration.dim_inactive !== di.bool) { h.decoration.dim_inactive = di.bool; changed = true }
-                if (an && (an.int !== undefined || an.bool !== undefined)) {
+                if (an && !root.calmWindows && (an.int !== undefined || an.bool !== undefined)) {   // calm: live off is ours, not saved
                     const av = (an.int !== undefined ? an.int : an.bool) ? true : false
                     if (h.animations.enabled !== av) { h.animations.enabled = av; changed = true }
                 }
@@ -149,14 +154,14 @@ Singleton {
         else if (path === "decoration.blur_size") live["decoration:blur:size"] = Math.round(Number(value))
         else if (path === "decoration.blur_passes") live["decoration:blur:passes"] = Math.round(Number(value))
         else if (path === "decoration.shadow_enabled") live["decoration:shadow:enabled"] = !!value
-        else if (path === "animations.enabled") live["animations:enabled"] = !!value
+        else if (path === "animations.enabled") live["animations:enabled"] = !!value && !calmWindows
         else if (path === "vrr") live["misc:vrr"] = Math.round(Number(value))
         if (path === "decoration.gaps_out") live["general:gaps_out"] = undefined
         const cleared = {}
         for (const key of Object.keys(live)) if (Object.prototype.hasOwnProperty.call(perimeterOverrides, key)) cleared[key] = undefined
         if (Object.keys(cleared).length) persist(cleared)
         if (Object.keys(live).length > 0) setOptions(live)
-        if (path === "animations.speed" && (cfg.animations || {}).enabled !== false) {
+        if (path === "animations.speed" && animOn) {
             const sp = Math.max(0.3, Math.min(2.0, Number(value) || 1.0))
             const dur = Math.max(1, Math.round(5 / sp))
             if (lua) Quickshell.execDetached(["hyprctl", "eval", "pcall(hl.animation, { leaf = \"global\", enabled = true, speed = " + dur + ", bezier = \"default\" })"])
@@ -320,7 +325,7 @@ Singleton {
                 },
                 shadow: { enabled: de.shadow_enabled !== false }
             },
-            animations: { enabled: an.enabled !== false },
+            animations: { enabled: root.animOn },
             misc: { vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0 }
         }
         const extra = (ShellState.geometry || {}).hyprPersist || {}; let migratedBorderGradient = false

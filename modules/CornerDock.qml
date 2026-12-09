@@ -243,7 +243,7 @@ Scope {
             visible: Ui.editMode && pod.keys.length > 0
             x: pod.isRight ? 3 : Math.max(2, pod.width - width - 3)
             y: pod.isBottom ? 3 : Math.max(2, pod.height - height - 3)
-            width: 14; height: 14; radius: 7
+            width: 20; height: 20; radius: 10   // big enough to find: it is the only way into a corner's toolbar
             color: selCorner ? Theme.signal : cBtnMa.containsMouse ? Theme.elevated : Theme.surface
             border.width: 1; border.color: selCorner ? Theme.signal : Theme.hairline
             Text {

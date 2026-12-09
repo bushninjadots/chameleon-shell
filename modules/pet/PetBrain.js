@@ -1,11 +1,13 @@
 .pragma library
 // PetBrain — the desk pet's behaviour as a pure state machine (specs: docs/superpowers/specs/2026-11-30-desk-pet-design.md,
-// 2026-12-01-desk-pet-v2-design.md). States: sleep | wander | curious | petted | peek | held | flung. Every call returns a
+// 2026-12-01-desk-pet-v2-design.md). States: sleep | wander | curious | petted | peek | perch | held | flung (perch: up under
+// the prism island, drawn by pet/PetPerch.qml). Every call returns a
 // new object; DeskPet.qml feeds it events and asks wantsFrames() whether the frame loop may run. opts: { reducedMotion,
 // mood } (mood() of the hour). Checked by tools/pet-check.mjs.
 
 var SLEEP_AFTER = 30000, WAKE_MIN = 20000, WAKE_SPAN = 40000, WATCH_MS = 2000, FLING_SPEED = 80
 var PET_MS = 600, SNACK_EVERY = 20000, PEEK_EVERY = 45000, PEEK_CHANCE = 0.3, LONG_AGO = -1e12
+var PERCH_EVERY = 240000, PERCH_CHANCE = 0.25   // climbing up to hang under the prism: at most every 4 min, 1 hop in 4
 var CHESHIRE_EVERY = 35000, CHESHIRE_CHANCE = 0.35, CHESHIRE_MIN = 4200, CHESHIRE_SPAN = 2800
 
 var MOODS = {
@@ -20,7 +22,7 @@ function _copy(b) {
     return { state: b.state, since: b.since, nextWakeAt: b.nextWakeAt, hops: b.hops, hopping: b.hopping,
              tongueAt: b.tongueAt, watchUntil: b.watchUntil, paused: b.paused, pointerIn: b.pointerIn, lastPointerAt: b.lastPointerAt,
              still: false, slowSince: b.slowSince, lastSnackAt: b.lastSnackAt, lastPeekAt: b.lastPeekAt, peek: b.peek,
-             homeward: b.homeward, lastCheshireAt: b.lastCheshireAt, cheshireUntil: b.cheshireUntil, cheshireReturn: b.cheshireReturn }
+             homeward: b.homeward, lastPerchAt: b.lastPerchAt, lastCheshireAt: b.lastCheshireAt, cheshireUntil: b.cheshireUntil, cheshireReturn: b.cheshireReturn }
 }
 function _to(n, state, now) { n.state = state; n.since = now; return n }
 function _wakeIn(rand, m) { return (WAKE_MIN + rand * WAKE_SPAN) * m.wakeScale }
@@ -37,7 +39,7 @@ function _wander(n, now, rand, m) {
 function initial(now, rand, m) {
     return { state: "sleep", since: now, nextWakeAt: now + _wakeIn(rand, m || MOODS.day), hops: 0, hopping: false,
              tongueAt: -1, watchUntil: -1, paused: false, pointerIn: false, lastPointerAt: now, still: false,
-             slowSince: -1, lastSnackAt: LONG_AGO, lastPeekAt: LONG_AGO, peek: null, homeward: false,
+             slowSince: -1, lastSnackAt: LONG_AGO, lastPeekAt: LONG_AGO, peek: null, homeward: false, lastPerchAt: LONG_AGO,
              lastCheshireAt: LONG_AGO, cheshireUntil: -1, cheshireReturn: "wander" }
 }
 
@@ -79,13 +81,21 @@ function next(b, ev, now, rand, opts) {
         n.slowSince = -1
         return n.state === "petted" ? _to(n, "curious", now) : n
     case "snack":                                  // a toast or capture landed: one flick per 20 s, awake only
-        if (rm || n.state === "sleep" || n.state === "held" || n.state === "peek" || now - n.lastSnackAt < SNACK_EVERY) return n
+        if (rm || n.state === "sleep" || n.state === "held" || n.state === "peek" || n.state === "perch" || now - n.lastSnackAt < SNACK_EVERY) return n
         n.tongueAt = now; n.lastSnackAt = now
         return n
     case "peekStart":                              // the hop target is under a window: sometimes peek over it
         if (rm || n.paused || n.state !== "wander" || n.hopping || now - n.lastPeekAt < PEEK_EVERY || rand >= PEEK_CHANCE) return n
         n.lastPeekAt = now; n.peek = ev.covered || null
         return _to(n, "peek", now)
+    case "perchStart":                             // instead of a hop: climb up and hang under the prism (ev.force: always)
+        if (n.paused || n.state !== "wander" || n.hopping) return n
+        if (!ev.force && (now - n.lastPerchAt < PERCH_EVERY || rand >= PERCH_CHANCE)) return n
+        n.lastPerchAt = now; n.watchUntil = -1; n.slowSince = -1
+        return _to(n, "perch", now)
+    case "perchDone":                              // dropped back down to the floor
+        if (n.state !== "perch") return n
+        return _wander(n, now, rand, m)
     case "peekDone":
         if (n.state !== "peek") return n
         n.peek = null
@@ -93,7 +103,7 @@ function next(b, ev, now, rand, opts) {
     case "cheshireStart":
         if (rm || n.paused) return n
         if (ev.force) {
-            if (n.state === "held" || n.state === "peek" || n.state === "cheshire") return n
+            if (n.state === "held" || n.state === "peek" || n.state === "perch" || n.state === "cheshire") return n
         } else {
             if ((n.state !== "sleep" && !(n.state === "wander" && !n.hopping)) || now - n.lastCheshireAt < CHESHIRE_EVERY || rand >= CHESHIRE_CHANCE) return n
         }
@@ -129,7 +139,7 @@ function next(b, ev, now, rand, opts) {
         n.paused = !!ev.blocked
         return n
     case "nudge":                                  // something to tell you (an agent needs you): wake and look out for 4 s
-        if (n.paused || n.state === "held" || n.state === "flung" || n.state === "peek") return n
+        if (n.paused || n.state === "held" || n.state === "flung" || n.state === "peek" || n.state === "perch") return n
         n.hopping = false; n.still = false; n.watchUntil = now + 4000
         n.tongueAt = rm ? -1 : now
         return _to(n, "curious", now)

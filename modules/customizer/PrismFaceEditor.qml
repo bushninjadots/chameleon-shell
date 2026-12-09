@@ -36,7 +36,7 @@ ColumnLayout {
             Layout.fillWidth: false; implicitWidth: 28
             text: "★"; active: ed.card.home === ed.faceIndex
             hint: qsTr("Make this the home face (the prism rolls back to it)")
-            onPicked: ed.card.setP("home", ed.faceIndex)
+            onPicked: ed.card.setFacesHome(ed.card.faces, ed.faceIndex)
         }
         Rectangle {
             Layout.fillWidth: true; implicitHeight: 24

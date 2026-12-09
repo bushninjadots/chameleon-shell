@@ -1,0 +1,72 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+import qs.components
+import qs.modules.customizer
+
+// PrismEditPanel — the prism's settings inside Edit Mode: the same PrismCard as SYS.CFG › BAR › PRISM (on/off,
+// layout, faces and their modules, home face, feel, back-home delay, tilt, react), floating beside the editor.
+// Opened by the PRISM chip on the editor dock or the ◈ on the prism itself. Risky changes (on/off, layout) still
+// take effect at once; Edit Mode's UNDO and SYS.CFG's history cover them.
+PanelWindow {
+    id: panel
+    required property var editor
+
+    // what PrismCard expects from the settings window
+    QtObject {
+        id: ctx
+        readonly property string barId: "top"
+        readonly property var screenNow: panel.screen
+        function bar() { return ShellState.bar("top") }
+        function setBar(key, v) { ShellState.set("layout", "bars.top." + key, v) }
+        function risky(text, apply) { apply() }
+    }
+
+    visible: Ui.editMode && Ui.prismEditOpen && Ui.drag === null
+    screen: panel.editor.screenNow
+    anchors { top: true; right: true }
+    margins.top: Math.max(56, ShellState.topBarReservedHeight + 12)
+    margins.right: 16
+    implicitWidth: 420
+    implicitHeight: Math.min(body.implicitHeight + 16, (screen ? screen.height : 1080) - margins.top - 140)
+    exclusionMode: ExclusionMode.Ignore
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-prism-editor"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+    AdaptiveContainer {
+        barId: "top"
+        anchors.fill: parent
+        panelOpacity: 0.97
+        fillMode: "solid"
+        radius: 6
+        chamfer: 0
+        focus: panel.visible
+        Keys.onEscapePressed: Ui.prismEditOpen = false
+
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 8
+            contentHeight: body.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: body
+                width: parent.width
+                spacing: 6
+                Row {
+                    width: parent.width
+                    spacing: 6
+                    EditorLabel { text: "PRISM"; color: Theme.signal; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter }
+                    EditorLabel { text: "SCROLL THE PRISM TO SEE EACH FACE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100; elide: Text.ElideRight }
+                    EditorChip { text: "✕"; hint: qsTr("Close the prism panel"); width: 22; onPicked: Ui.prismEditOpen = false }
+                }
+                PrismCard { width: parent.width; ctx: ctx }
+            }
+        }
+    }
+}

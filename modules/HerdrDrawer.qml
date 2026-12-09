@@ -29,8 +29,8 @@ PopupWindow {
     property string traceSpace: ""
 
     // primary panel
-    readonly property real dw: tab === 1 ? 610 : layoutName === "split" ? 590 : layoutName === "compact" ? 380 : 340
-    readonly property real viewNat: tab === 1 ? traceView.naturalHeight : wsView.naturalHeight
+    readonly property real dw: tab === 1 ? 610 : tab === 2 ? 420 : layoutName === "split" ? 590 : layoutName === "compact" ? 380 : 340
+    readonly property real viewNat: tab === 1 ? traceView.naturalHeight : tab === 2 ? queueView.naturalHeight : wsView.naturalHeight
     readonly property real dd: Math.round(Math.min(tab === 0 && layoutName === "compact" ? 210 : 460, Math.max(layoutName === "compact" ? 150 : 190, viewNat + 66)))
     readonly property var st: Geom.style(kind, host.radius || 8, host.chamfer, host.bezelChamfer)
     readonly property real edgeMin: (kind === "ruler" || kind === "bezel" || host.x1 <= 0) ? 0 : host.inset
@@ -151,16 +151,45 @@ PopupWindow {
             y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 8 : pop.topPad + pop.gapY + 6)
             height: pop.dd - 14
 
-            HerdrHeader {
+            Item {
                 Layout.row: pop.flip ? 4 : 0
                 Layout.fillWidth: true
-                tab: pop.tab
-                zoom: pop.zoom
-                pinned: pop.module.pinned
-                onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index) }
-                onZoomPicked: name => HerdrService.setTraceZoom(name)
-                onPinToggled: pop.module.pinned = !pop.module.pinned
-                onCloseRequested: pop.close()
+                Layout.preferredHeight: 24
+                HerdrHeader {
+                    anchors.fill: parent
+                    tab: pop.tab === 2 ? -1 : pop.tab
+                    zoom: pop.zoom
+                    pinned: pop.module.pinned
+                    onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index); HerdrService.markSeen() }
+                    onZoomPicked: name => HerdrService.setTraceZoom(name)
+                    onPinToggled: pop.module.pinned = !pop.module.pinned
+                    onCloseRequested: pop.close()
+                }
+                TextMetrics { id: workspacesMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; text: qsTr("WORKSPACES") }
+                TextMetrics { id: traceMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; text: qsTr("TRACE") }
+                TextMetrics { id: queueMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; text: qsTr("QUEUE") }
+                HerdrLabel {
+                    x: workspacesMetrics.width + traceMetrics.width + 24
+                    width: queueMetrics.width
+                    height: 24
+                    text: qsTr("QUEUE")
+                    size: "xs"
+                    color: pop.tab === 2 || queueHover.hovered ? Theme.text : Theme.textSecondary
+                    Rectangle {
+                        anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                        height: 2
+                        color: Theme.signal
+                        visible: pop.tab === 2
+                    }
+                    HoverHandler { id: queueHover; cursorShape: Qt.PointingHandCursor }
+                    PanelAction {
+                        anchors.fill: parent
+                        label: qsTr("Queue")
+                        Accessible.role: Accessible.PageTab
+                        Accessible.checked: pop.tab === 2
+                        onActivated: { pop.tab = 2; HerdrService.setLastTab(2) }
+                    }
+                }
             }
             Rectangle { Layout.row: 1; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             StackLayout {
@@ -171,14 +200,15 @@ PopupWindow {
                 HerdrWorkspacesView {
                     id: wsView
                     layoutMode: pop.layoutName === "split" ? "split" : pop.layoutName === "compact" ? "compact" : "flyout"
-                    onJumped: pop.close()
+                    onJumped: { HerdrService.markSeen(); pop.close() }
                 }
                 HerdrTraceView {
                     id: traceView
                     zoom: pop.zoom
                     onLaneHovered: spaceID => pop.traceSpace = spaceID
-                    onJumped: pop.close()
+                    onJumped: { HerdrService.markSeen(); pop.close() }
                 }
+                HerdrQueueView { id: queueView }
             }
             Rectangle { Layout.row: 3; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             RowLayout {   // footer: idle toggle · layout chips
@@ -246,7 +276,7 @@ PopupWindow {
                 clip: true
                 visible: pop.showSide
                 workspace: pop.sideWorkspace
-                onJumped: pop.close()
+                onJumped: { HerdrService.markSeen(); pop.close() }
             }
         }
 
@@ -260,6 +290,7 @@ PopupWindow {
             if (k === Qt.Key_Escape) pop.close()
             else if (k === Qt.Key_1) { pop.tab = 0; HerdrService.setLastTab(0) }
             else if (k === Qt.Key_2) { pop.tab = 1; HerdrService.setLastTab(1) }
+            else if (k === Qt.Key_3) { pop.tab = 2; HerdrService.setLastTab(2) }
             else if (k === Qt.Key_I) HerdrService.toggleShowIdle()
             else if (pop.tab !== 0) return
             else if (k === Qt.Key_J || k === Qt.Key_Down) wsView.move(1)

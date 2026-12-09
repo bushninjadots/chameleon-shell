@@ -15,13 +15,15 @@ Flickable {
 
     readonly property bool inputFocused: urlIn.activeFocus
     contentWidth: width
-    contentHeight: col.implicitHeight + 8
+    contentHeight: col.height + 8
     clip: true
+    interactive: true
     boundsBehavior: Flickable.StopAtBounds
 
     ColumnLayout {
         id: col
         width: root.width
+        height: implicitHeight
         spacing: 8
 
         Rectangle {
@@ -32,13 +34,13 @@ Flickable {
                 id: batchCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
                 spacing: 5
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
+                    spacing: 4
                     Text {
                         text: qsTr("Batch · %1 selected").arg(root.batchRunner ? root.batchRunner.selectedPaths.length : 0)
                         color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
                     }
-                    Item { Layout.fillWidth: true }
                     StudioBtn {
                         text: qsTr("Select visible")
                         enabledBtn: root.batchRunner && !root.batchRunner.running && WallpaperStudioService.combinedFiles.length > 0
@@ -55,7 +57,7 @@ Flickable {
                     text: root.batchRunner && root.batchRunner.running ? root.batchRunner.status
                         : root.batchRunner && root.batchRunner.failedPaths.length
                             ? qsTr("%1 failed · retry is available").arg(root.batchRunner.failedPaths.length)
-                            : qsTr("Select images with the checkmark on each thumbnail.")
+                            : qsTr("Select images with + on each thumbnail.")
                     color: root.batchRunner && root.batchRunner.failedPaths.length ? Theme.warning : Theme.textSecondary
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; elide: Text.ElideMiddle
                 }
@@ -69,17 +71,15 @@ Flickable {
                         height: parent.height; radius: 2; color: Theme.signal
                     }
                 }
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true; spacing: 4
                     StudioBtn {
-                        Layout.fillWidth: true
                         text: root.batchRunner && root.batchRunner.running ? qsTr("Working…") : qsTr("Copy selected")
                         primary: true
                         enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
                         onClicked: root.batchRunner.run("copy", root.batchRunner.selectedPaths)
                     }
                     StudioBtn {
-                        Layout.fillWidth: true
                         text: qsTr("Upscale selected")
                         enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
                         onClicked: root.batchRunner.run("upscale", root.batchRunner.selectedPaths)
@@ -230,10 +230,11 @@ Flickable {
                     text: qsTr("Queue 2–6 images with + or Add selected image to build.")
                     color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; wrapMode: Text.WordWrap; Layout.fillWidth: true
                 }
-                Row {
+                Flow {
+                    Layout.fillWidth: true
                     spacing: 3
                     Repeater {
-                        model: [ { k: "strips", t: "STRIPS" }, { k: "shards", t: "SHARDS" }, { k: "slice", t: "SLICE" } ]
+                        model: [ { k: "strips", t: "STRIPS" }, { k: "shards", t: "SHARDS" }, { k: "slice", t: "STEPPED" }, { k: "portal", t: "PORTAL" }, { k: "rails", t: "RAILS" }, { k: "glitch", t: "GLITCH" }, { k: "editorial", t: "RIBBONS" }, { k: "diamond", t: "DIAMOND" }, { k: "prism", t: "PLANES" } ]
                         StudioBtn {
                             required property var modelData
                             text: modelData.t; active: WallpaperStudioService.panelMode === modelData.k; accent: Theme.decor
@@ -241,7 +242,7 @@ Flickable {
                         }
                     }
                     StudioBtn { text: "GAP " + WallpaperStudioService.panelGap; onClicked: WallpaperStudioService.panelGap = WallpaperStudioService.panelGap === 0 ? 8 : WallpaperStudioService.panelGap === 8 ? 12 : WallpaperStudioService.panelGap === 12 ? 20 : 0 }
-                    StudioBtn { visible: WallpaperStudioService.panelMode === "shards"; text: WallpaperStudioService.panelAngle + "°"; onClicked: WallpaperStudioService.panelAngle = WallpaperStudioService.panelAngle === 6 ? 10 : WallpaperStudioService.panelAngle === 10 ? 15 : 6 }
+                    StudioBtn { visible: ["shards", "editorial", "prism"].includes(WallpaperStudioService.panelMode); text: WallpaperStudioService.panelAngle + "°"; onClicked: WallpaperStudioService.panelAngle = WallpaperStudioService.panelAngle === 6 ? 10 : WallpaperStudioService.panelAngle === 10 ? 15 : 6 }
                     StudioBtn { text: WallpaperStudioService.panelBorder ? "EDGE" : "FLAT"; active: WallpaperStudioService.panelBorder; onClicked: WallpaperStudioService.panelBorder = !WallpaperStudioService.panelBorder }
                 }
                 Rectangle {
@@ -330,9 +331,12 @@ Flickable {
                     }
                     StudioBtn { text: qsTr("Download"); primary: true; accent: Theme.signal; enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.galleryUrl.trim().length > 0; onClicked: WallpaperStudioService.runGalleryDl(urlIn.text) }
                 }
-                StudioBtn { Layout.fillWidth: true; text: "INDEX COLORS + REBUILD THUMBS (WALLPAPERS/)"; enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runIndex() }
+                StudioBtn { Layout.fillWidth: true; text: qsTr("Rebuild wallpaper index & thumbnails"); enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runIndex() }
             }
         }
 
     }
+
+    WheelHandler { orientation: Qt.Vertical; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; target: null; onWheel: event => { const delta = event.pixelDelta.y || event.angleDelta.y / 120 * 54; root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, root.contentY - delta)); event.accepted = true } }
+    Rectangle { parent: root; z: 2; anchors { top: parent.top; right: parent.right; bottom: parent.bottom; rightMargin: 2; topMargin: 2; bottomMargin: 2 } width: 3; visible: root.contentHeight > root.height; color: Theme.elevated; radius: 2; Rectangle { readonly property real scrollRange: Math.max(1, root.contentHeight - root.height); width: parent.width; height: Math.min(parent.height, Math.max(24, parent.height * root.height / root.contentHeight)); y: (parent.height - height) * root.contentY / scrollRange; color: Theme.textSecondary; radius: 2 } }
 }

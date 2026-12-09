@@ -222,32 +222,37 @@ Singleton {
     readonly property bool settled: ShellState.themeLoaded
         && (ShellState.theme.source !== "matugen" || !ShellState.theme.matugenPath || _matTried)
     function animMs(ms) { return reducedMotion || !settled ? 0 : Math.round(ms * motionPreset.speed) }
-    // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml
+    // Motion curves adapted from alexsh-coder/quickshell-dots Theme.qml. A preset sets: style (how a surface grows out of
+    // the bar: slide / fade / pop / zoom, read by BarPopoutStage, BarPopoutSeam and Bento), spring (the spring
+    // components/Spring.js runs; defaults to the style: Bouncy slides on a bouncier spring), speed (multiplies every
+    // duration: above 1 is slower), and bezier curves: decel (entrances), emphasized, spatial (reserved, see below).
     readonly property var motionPresets: ({
-        m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.3, 0, 0.8, 0.15, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],
+        m3: { style: "slide", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], spatial: [0.38, 1.21, 0.22, 1, 1, 1],
               emphasized: [0.05, 0, 0.133, 0.06, 0.167, 0.4, 0.208, 0.82, 0.25, 1, 1, 1] },
-        snappy: { style: "slide", speed: 0.65, decel: [0.2, 0.9, 0.3, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0.9, 0.3, 1, 1, 1],
+        snappy: { style: "slide", speed: 0.65, decel: [0.2, 0.9, 0.3, 1, 1, 1], spatial: [0.2, 0.9, 0.3, 1, 1, 1],
                   emphasized: [0.2, 0.9, 0.3, 1, 1, 1] },
-        fluid: { style: "slide", speed: 1.1, decel: [0.32, 0.72, 0, 1, 1, 1], accel: [0.55, 0, 0.75, 0.3, 1, 1], spatial: [0.32, 0.72, 0, 1, 1, 1],
+        fluid: { style: "slide", speed: 1.1, decel: [0.32, 0.72, 0, 1, 1, 1], spatial: [0.32, 0.72, 0, 1, 1, 1],
                  emphasized: [0.32, 0.72, 0, 1, 1, 1] },
-        bouncy: { style: "slide", speed: 1.3, decel: [0.3, 1.55, 0.55, 1, 1, 1], accel: [0.36, 0, 0.66, -0.3, 1, 1], spatial: [0.3, 1.6, 0.5, 1, 1, 1],
+        bouncy: { style: "slide", spring: "bouncy", speed: 1.3, decel: [0.3, 1.55, 0.55, 1, 1, 1], spatial: [0.3, 1.6, 0.5, 1, 1, 1],
                   emphasized: [0.3, 1.45, 0.55, 1, 1, 1] },
-        smooth: { style: "slide", speed: 1.4, decel: [0.45, 0, 0.2, 1, 1, 1], accel: [0.6, 0, 0.6, 1, 1, 1], spatial: [0.45, 0, 0.2, 1, 1, 1],
+        smooth: { style: "slide", speed: 1.4, decel: [0.45, 0, 0.2, 1, 1, 1], spatial: [0.45, 0, 0.2, 1, 1, 1],
                   emphasized: [0.6, 0, 0.3, 1, 1, 1] },
-        fade: { style: "fade", speed: 0.9, decel: [0.2, 0, 0, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.2, 0, 0, 1, 1, 1],
+        fade: { style: "fade", speed: 0.9, decel: [0.2, 0, 0, 1, 1, 1], spatial: [0.2, 0, 0, 1, 1, 1],
                 emphasized: [0.2, 0, 0, 1, 1, 1] },
-        pop: { style: "pop", speed: 1.0, decel: [0.34, 1.56, 0.64, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.34, 1.56, 0.64, 1, 1, 1],
+        pop: { style: "pop", speed: 1.0, decel: [0.34, 1.56, 0.64, 1, 1, 1], spatial: [0.34, 1.56, 0.64, 1, 1, 1],
                emphasized: [0.34, 1.3, 0.64, 1, 1, 1] },
-        zoom: { style: "zoom", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], accel: [0.4, 0, 1, 1, 1, 1], spatial: [0.05, 0.7, 0.1, 1, 1, 1],
+        zoom: { style: "zoom", speed: 1.0, decel: [0.05, 0.7, 0.1, 1, 1, 1], spatial: [0.05, 0.7, 0.1, 1, 1, 1],
                 emphasized: [0.05, 0.7, 0.1, 1, 1, 1] }
     })
     readonly property string motionName: (ShellState.theme || {}).motion || "m3"
     readonly property var motionPreset: motionPresets[motionName] || motionPresets.m3
     readonly property real motionSpeed: (reducedMotion || !settled) ? 0 : motionPreset.speed
     readonly property string motionStyle: motionPreset.style || "slide"
+    readonly property string motionSpring: motionPreset.spring || motionStyle
     readonly property var emphasizedDecel: motionPreset.decel
-    readonly property var emphasizedAccel: motionPreset.accel
     readonly property var emphasized: motionPreset.emphasized
+    // reserved: an overshooting curve for movement across the screen (overview camera, prism entrances). Nothing reads it
+    // yet; the prism rolls on its own physics (modules/bar/PrismMath.js). (emphasizedAccel was removed: never read.)
     readonly property var spatial: motionPreset.spatial
     readonly property int animPanel: animMs(220)
     // one timing table for surfaces that grow out of the bar (Bento, Herdr drawer) and hover intent (Herdr; the stage keeps
@@ -256,6 +261,8 @@ Singleton {
     readonly property int surfaceCloseMs: animMs(160)
     readonly property int hoverOpenMs: 120
     readonly property int hoverCloseMs: 280
+    // revealOpacity / revealScale: keep identical to modules/island/BarPopoutMath.js revealOpacity / revealScale (the
+    // stage and Bento use that copy with an explicit style; tools/bar-popouts-check.mjs checks it)
     function revealOpacity(p) { return reducedMotion || motionStyle === "slide" ? 1 : Math.max(0, Math.min(1, p * 1.4)) }
     function revealScale(p) {
         if (reducedMotion) return 1

@@ -15,7 +15,8 @@ WheelHandler {
     onWheel: event => {
         const p = root.parent.mapToItem(null, root.point.position.x, root.point.position.y)
         // the prism island rolls with the wheel: this window-level handler sees the event first, so hand it over
-        const prisms = [root.bar.centerPill, typeof root.bar.sectionItem === "function" ? root.bar.sectionItem("center")?.prism : null]
+        const sec = n => typeof root.bar.sectionItem === "function" ? root.bar.sectionItem(n)?.prism : null
+        const prisms = [root.bar.centerPill, sec("center"), sec("left"), sec("right")]
         for (const pr of prisms) if (pr && typeof pr.wheelBy === "function" && pr.visible && pr.contains2(p.x, p.y)) {
             pr.wheelBy(event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y * 3)
             root.carry = 0

@@ -5,6 +5,8 @@
 // Renderer clamps (components/Geometry.js) stay as a second layer; this layer keeps bad values out of state/*.json.
 
 var files = ["layout", "geometry", "theme", "hud", "hypr"]
+// Keep in sync with services/Theme.qml motionPresets.
+var motions = ["m3", "snappy", "fluid", "bouncy", "smooth", "fade", "pop", "zoom"]
 
 // numeric keys: [min, max] inclusive; NaN / Infinity / non-numbers are rejected
 var ranges = {
@@ -49,6 +51,8 @@ function checkPath(file, path) {
 }
 
 function checkKey(file, key, value, where) {
+    if (file === "theme" && where === "motion" && value !== undefined && (value === null || motions.indexOf(value) < 0))
+        return "ERR: theme.motion must be one of m3|snappy|fluid|bouncy|smooth|fade|pop|zoom, got " + JSON.stringify(value)
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
@@ -116,6 +120,14 @@ function prismError(file, where, value) {
     var m = /^bars\.[^.]+\.prism(?:\.(.+))?$/.exec(where)
     if (!m) return ""
     var sub = m[1] || "", bad = function (what) { return "ERR: " + where + " must be " + what + ", got " + JSON.stringify(value) }
+    // wings.left / wings.right hold { faces, home } with the centre's rules
+    var w = /^wings(?:\.([^.]+)(?:\.(.+))?)?$/.exec(sub)
+    if (w) {
+        if (w[1] !== undefined && w[1] !== "left" && w[1] !== "right") return bad("wings.left or wings.right")
+        if (w[2] === undefined) return value === null || (typeof value === "object" && !Array.isArray(value)) ? "" : bad("an object")
+        if (w[2] !== "home" && !/^faces(\.|$)/.test(w[2])) return bad("a wing's faces or home")
+        sub = w[2]
+    }
     if (value === null && !/^faces\.\d+/.test(sub)) return ""   // null = delete marker, except inside a face list
     var num = function (lo, hi) { return typeof value === "number" && isFinite(value) && value >= lo && value <= hi }
     if (sub === "") return typeof value === "object" && !Array.isArray(value) ? "" : bad("an object")

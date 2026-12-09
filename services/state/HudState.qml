@@ -46,7 +46,8 @@ QtObject {
         },
         animations: {
             enabled: true,
-            speed: 1.0
+            speed: 1.0,
+            followReducedMotion: true      // Reduced motion pauses Hyprland window animations too (services/Hypr.qml)
         },
         vrr: 0,
         workspaceLayouts: {}

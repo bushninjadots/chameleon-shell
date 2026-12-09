@@ -40,6 +40,18 @@ eq(model.workspaces.map(w => w.top.address), ["t1", "remote/t4"]);
 eq(model.doneCount, 2);
 eq(model.unseenFinishedCount, 1);
 eq(model.oldestWaitSeconds, 20);
+const queueAgents = {
+    needsOld: { address: "needs-old", rawSpaceId: "alpha", spaceId: "alpha", spaceName: "Alpha", appName: "Claude Code", summary: "Old request", state: "needs", waitS: 90, sinceMs: now - 90000, ageText: "1m", isChild: false },
+    needsChild: { address: "needs-child", rawSpaceId: "beta", spaceId: "beta", spaceName: "Beta", appName: "Codex", summary: "Child request", state: "needs", waitS: 60, sinceMs: now - 60000, ageText: "1m", isChild: true },
+    needsYoung: { address: "needs-young", rawSpaceId: "gamma", spaceId: "gamma", spaceName: "Gamma", appName: "Claude Code", summary: "Young request", state: "needs", waitS: 10, sinceMs: now - 10000, ageText: "now", isChild: false },
+    faultOld: { address: "fault-old", rawSpaceId: "delta", spaceId: "delta", spaceName: "Delta", appName: "Antigravity", summary: "Fault", state: "fault", waitS: 120, sinceMs: now - 120000, ageText: "2m", isChild: false },
+    working: { address: "working", state: "working", waitS: 200, sinceMs: now - 200000 }
+};
+eq(P.queue(queueAgents, {}).map(a => a.address), ["needs-old", "needs-child", "needs-young", "fault-old"]);
+eq(P.queue(queueAgents, { "needs-old": now }).map(a => a.address), ["needs-child", "needs-young", "fault-old"]);
+eq(P.queue(queueAgents, { "needs-old": now - 100000 }).map(a => a.address), ["needs-old", "needs-child", "needs-young", "fault-old"]);
+eq(P.queue({ needsChild: queueAgents.needsChild }, {}).map(a => [a.app, a.isChild]), [["Codex", true]]);
+eq(P.queue({}, {}), []);
 eq(P.model(agents, null, now, 0, "remote", false).needsYouCount, 0);
 eq(P.model(agents, null, now, 0, "missing", true).workspaces.length, 3);
 eq(P.transitions({}, agents).map(a => a.address), ["t1", "remote/t4"]);

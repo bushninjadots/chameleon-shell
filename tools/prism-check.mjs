@@ -8,7 +8,7 @@ import vm from "node:vm"
 const src = readFileSync(fileURLToPath(new URL("../modules/bar/PrismMath.js", import.meta.url)), "utf8")
 const P = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(P, { FEELS, FACE_TEMPLATES, DEFAULT_FACES, feel, mod, step, front, rel, apothem, targetFor, advance, widthAt })", { P, Math })
+    "\n;Object.assign(P, { FEELS, FACE_TEMPLATES, DEFAULT_FACES, WING_TEMPLATES, cleanFaces, wingFaces, wingsFor, cornerKeys, feel, mod, step, front, rel, apothem, targetFor, advance, widthAt })", { P, Math })
 
 let fails = 0
 const ok = (cond, msg) => { if (!cond) { fails++; console.log("FAIL", msg) } }
@@ -35,11 +35,29 @@ for (const name of Object.keys(P.FEELS)) {   // every feel settles on its target
     while (P.advance(s, 1 / 60, P.feel("snappy"), 4) && t < 6) t += 1 / 60
     ok(near(P.mod(s.x, 90), 0) && s.x > 0, "fling lands on a detent (" + s.x.toFixed(1) + ")")
 }
+// wings: templates minus what the centre shows; the section's own modules join the first face; no repeats
+{
+    const pcfg = { faces: [{ name: "NOW", keys: ["clock", "notifications"] }, { name: "SYS", keys: ["net", "volume", "battery", "tray"] }] }
+    const w = P.wingsFor(pcfg, ["player", "title"], ["settings", "volume"])
+    const L = w.left.flatMap(f => f.keys), R = w.right.flatMap(f => f.keys)
+    ok(!L.includes("tray") && !R.includes("net") && !R.includes("notifications"), "wings skip modules the centre shows")
+    ok(w.left[0].name === "GO" && w.left[0].keys[0] === "player", "left section modules join the first wing face")
+    ok(L.filter(k => k === "title").length === 1, "a module the section and a template share appears once")
+    ok(R.includes("settings") && !R.includes("volume"), "right wing keeps its own section modules, minus the centre's")
+    ok(!L.some(k => R.includes(k)), "left and right wings never repeat a module")
+    ok(w.right.every(f => f.keys.length > 0), "empty template faces are dropped")
+    const wc = P.wingsFor(pcfg, [], [], P.cornerKeys({ tl: ["launcher"], br: ["shot"] }))
+    ok(!wc.left.flatMap(f => f.keys).includes("launcher") && !wc.right.flatMap(f => f.keys).includes("shot"), "wings skip modules placed in a screen corner")
+    const own = P.wingFaces("left", { wings: { left: { faces: [{ name: "MINE", keys: ["clock", 7] }] } } }, [], [])
+    ok(own.length === 1 && own[0].name === "MINE" && own[0].keys.length === 1, "configured wing faces win, cleaned")
+    const none = P.wingFaces("right", { faces: [{ name: "ALL", keys: ["net", "volume", "battery", "notifications", "updates", "herdr", "shot", "record", "settings"] }] }, [], [])
+    ok(none.length === 1 && none[0].keys.length === 0, "a wing with nothing left gets one empty face")
+}
 console.log(fails ? fails + " prism check(s) failed" : "prism checks ok")
 // every template / default key is a real bar module (ModuleCatalog.js names)
 {
     const cat = readFileSync(new URL("../modules/bar/ModuleCatalog.js", import.meta.url), "utf8");
-    for (const f of P.FACE_TEMPLATES.concat(P.DEFAULT_FACES)) {
+    for (const f of P.FACE_TEMPLATES.concat(P.DEFAULT_FACES, P.WING_TEMPLATES.left, P.WING_TEMPLATES.right)) {
         if (f.name.length > 10) throw new Error("face name over 10 chars: " + f.name);
         for (const k of f.keys) if (!new RegExp("[{ ,]" + k + ": \"bar/").test(cat)) throw new Error("unknown module key in face " + f.name + ": " + k);
     }

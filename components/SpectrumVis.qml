@@ -41,13 +41,14 @@ Canvas {
     // ── repaint ── (WS2: only while actually on screen: a hidden instance or a closed window costs no paints)
     readonly property bool onScreen: visible && width > 0 && !!Window.window && Window.window.visible
     onOnScreenChanged: if (onScreen) requestPaint()
-    onLvChanged: if (onScreen) requestPaint()
+    onLvChanged: if (onScreen && !sway.running) requestPaint()   // while swaying, the 30 fps timer paints (chameleon-45p)
     onStyleChanged: { peaks = []; requestPaint() }
     onColourModeChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     Connections { target: Theme; function onSignalChanged() { root.requestPaint() } }
     Timer {                                        // waves / strands sway even between audio frames
+        id: sway
         interval: 33; repeat: true
         running: root.onScreen && root.live && !Theme.reducedMotion
                  && (root.style === "waves" || root.style === "strands")

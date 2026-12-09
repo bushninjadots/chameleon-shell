@@ -8,7 +8,7 @@ QtObject {
         matugenPath: "~/.cache/matugen/chameleon.json",
         matugenScheme: "auto",
         hudContrast: "auto",           // auto | scrim | dark | light
-        motion: "m3",                  // motionPresets key in Theme.qml
+        motion: "m3",                  // m3 | snappy | fluid | bouncy | smooth | fade | pop | zoom
         reducedMotion: false,
         hsl: { hue: 0, saturation: 0, contrast: 0 },
         fonts: { ui: "JetBrains Mono", display: "JetBrains Mono", mono: "JetBrains Mono" },   // theme presets (Neon Noir, Overcast Relay) may swap families

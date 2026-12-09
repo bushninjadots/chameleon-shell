@@ -10,6 +10,7 @@ Item {
     id: face
     required property var barWin
     required property var spec               // { name, keys }
+    property string section: "center"       // the bar section its modules report (a wing: "left" / "right")
     property real rel: 0
     property real apo: 0
     property real tilt: 0
@@ -38,7 +39,9 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: tag.text
     transform: [
-        Rotation { origin.x: face.width / 2; origin.y: face.height / 2; axis { x: 1; y: 0; z: 0 } angle: -face.rel },
+        // a close eye (distanceToPlane, Qt 6.11+) so the roll reads as a solid block, like the browser lab's CSS
+        // perspective; Qt's default 1024 px eye makes a bar-height face look merely squashed
+        Rotation { origin.x: face.width / 2; origin.y: face.height / 2; axis { x: 1; y: 0; z: 0 } angle: -face.rel; distanceToPlane: Math.max(48, face.height * 2.6) },
         Translate { y: face.apo * Math.sin(face.relRad) },
         Rotation { origin.x: face.width / 2; origin.y: face.height / 2; axis { x: 0; y: 1; z: 0 } angle: face.tilt }
     ]
@@ -70,7 +73,7 @@ Item {
                     required property string modelData
                     barWin: face.barWin
                     key: modelData
-                    section: "center"
+                    section: face.section
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 }
             }
@@ -82,5 +85,14 @@ Item {
         color: Theme.base
         opacity: (1 - Math.max(0, face.facing)) * 0.85
         visible: opacity > 0.01
+    }
+    // lit edges: the edge turning toward you catches light while the face rolls (the cube's corners)
+    Rectangle {
+        width: face.width; height: 1
+        y: face.rel > 0 ? face.height - 1 : 0
+        color: Theme.text
+        opacity: 0.4 * Math.abs(Math.sin(face.relRad))
+        visible: opacity > 0.02
+        Accessible.ignored: true
     }
 }

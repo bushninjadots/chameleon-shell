@@ -156,6 +156,20 @@ function model(agents, lay, now, seenAtMs, machineFilter, showIdle) {
     return result
 }
 
+function queue(agents, acked) {
+    const seen = acked || {}
+    return Object.values(agents || {}).filter(a => {
+        if (a.state !== "needs" && a.state !== "fault") return false
+        // An acknowledgement hides this waiting episode, but not a later needs/fault state for the same terminal.
+        return !(Number(seen[a.address]) >= Number(a.sinceMs || 0))
+    }).sort((a, b) => (a.state === b.state ? 0 : a.state === "needs" ? -1 : 1)
+        || Number(b.waitS || 0) - Number(a.waitS || 0)
+        || String(a.spaceName || "").localeCompare(String(b.spaceName || ""))
+        || String(a.address || "").localeCompare(String(b.address || "")))
+        .map(a => ({ address: a.address, rawSpaceId: a.rawSpaceId, spaceId: a.spaceId, spaceName: a.spaceName,
+            app: a.appName || a.app, summary: a.summary, state: a.state, waitS: a.waitS, ageText: a.ageText, isChild: a.isChild }))
+}
+
 function transitions(prev, cur) {
     return Object.values(cur).filter(a => !a.isChild && (RANK[a.state] === 0 || a.state === "done")
         && (!prev || !prev[a.address] || prev[a.address].state !== a.state)).sort(compare)

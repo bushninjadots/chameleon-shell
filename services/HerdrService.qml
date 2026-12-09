@@ -23,6 +23,8 @@ Singleton {
     property bool showIdle: false
     property string traceZoom: "1H"          // drawer prefs, kept across opens and restarts (saved with the history)
     property int lastTab: 0
+    property var acked: ({})
+    readonly property var queue: HP.queue(agents, acked)
     property var machineIDs: []
     property var machineGroups: []
     property var workspaces: []
@@ -97,12 +99,10 @@ Singleton {
         if (herdrFocused) statusProc.running = true
         else { foc = ({}); record() }
     }
-
     signal toggleRequested(var owner)
     signal openTabRequested(var owner, int tabIndex)
     function claimIpc(item) { if (ipcOwner === null) ipcOwner = item }
     function releaseIpc(item) { if (ipcOwner === item) ipcOwner = null }
-
     IpcHandler {
         target: "herdr"
         function toggle(): void { root.toggleRequested(root.ipcOwner) }
@@ -116,6 +116,20 @@ Singleton {
         }
     }
     function markSeen() { seenAtMs = Date.now(); recompute(); savePrefs() }
+    function acknowledge(address) {
+        const key = String(address || "")
+        if (!key || !queue.some(agent => agent.address === key)) return
+        acked = Object.assign({}, acked, { [key]: Date.now() })
+        savePrefs()
+    }
+    function acknowledgeAll() {
+        const rows = queue
+        if (!rows.length) return
+        const now = Date.now(), next = Object.assign({}, acked)
+        for (const agent of rows) next[agent.address] = now
+        acked = next
+        savePrefs()
+    }
     function setTraceZoom(z) { if (traceZoom !== z) { traceZoom = z; savePrefs() } }
     function setLastTab(i) { if (lastTab !== i) { lastTab = i; savePrefs() } }
     property bool prefsTouched: false        // changed before the file loaded: keep these, don't restore older ones
@@ -125,7 +139,6 @@ Singleton {
     function toggleShowIdle() { showIdle = !showIdle; recompute(); savePrefs() }
     function fmtWait(s) { return HP.fmtWait(s) }
     function traceData(rangeSec, revision) { return HH.buildTrace(history, rangeSec || 3600, Date.now(), machineFilter, 12) }
-
     function recompute() {
         const m = HP.model(snapshot, lay, Date.now(), seenAtMs, machineFilter, showIdle)
         machineFilter = HP.effectiveFilter(m.machineIDs, machineFilter)
@@ -304,8 +317,16 @@ Singleton {
         if (typeof p.machine === "string") machineFilter = p.machine
         if (typeof p.showIdle === "boolean") showIdle = p.showIdle
         if (["1H", "6H", "24H"].indexOf(p.zoom) >= 0) traceZoom = p.zoom
-        if (p.tab === 0 || p.tab === 1) lastTab = p.tab
+        if (p.tab === 0 || p.tab === 1 || p.tab === 2) lastTab = p.tab
         if (Number(p.seenAt) > 0 && Number(p.seenAt) <= Date.now()) seenAtMs = Number(p.seenAt)   // unseen count survives restarts
+        if (p.acked && typeof p.acked === "object" && !Array.isArray(p.acked)) {
+            const now = Date.now(), loaded = {}
+            for (const address of Object.keys(p.acked)) {
+                const stamp = Number(p.acked[address])
+                if (address && Number.isFinite(stamp) && stamp > 0 && stamp <= now) loaded[address] = stamp
+            }
+            acked = loaded
+        }
         historyReady = true
         recompute()
         if (prefsTouched) { prefsTouched = false; savePrefs() }
@@ -314,7 +335,7 @@ Singleton {
     function saveHistory() {
         saveTimer.stop()
         if (demo) return
-        const prefs = { machine: machineFilter, showIdle: showIdle, zoom: traceZoom, tab: lastTab, seenAt: seenAtMs }
+        const prefs = { machine: machineFilter, showIdle: showIdle, zoom: traceZoom, tab: lastTab, seenAt: seenAtMs, acked: acked }
         historyFile.setText(JSON.stringify(Object.assign({ savedAtMs: Date.now(), prefs: prefs }, history)) + "\n")
     }
     FileView {

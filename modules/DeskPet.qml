@@ -144,10 +144,17 @@ PanelWindow {
     }
     function cancelGrab() { if (root.brain.state === "held") root.releaseWithSpeed(0); root.pointerLeft() }   // compositor/Qt took the grab away
     function gate(on) { root.feed("gate", { blocked: on || vitals.dnd }) }
+    // back from the prism (PetPerch): lands under it with a squash, then wanders on
+    function landFromPerch(sx) {
+        const lx = sx - (root.origin.x - (root.screen ? root.screen.x : 0))
+        root.phys = Object.assign(PP.create(Math.max(30, Math.min(root.bounds.w - 30, lx)), PP.groundY(root.bounds)), { grounded: true, squashV: root.reducedMotion ? 0 : 3 })
+        root.feed("perchDone")
+    }
     function forceSleep() { root.pointer = null; root.brain = Object.assign(PB.initial(Date.now(), Math.random(), root.mood), { paused: root.brain.paused }); root.schedule() }
     function qaGeometry() { return Math.round(root.origin.x + root.phys.x - 70) + "," + Math.round(root.origin.y + root.phys.y - 70) + " 140x140" }
     onBlockedChanged: {
         if (root.blocked && root.brain.state === "peek") root.feed("peekDone")
+        if (root.blocked && root.brain.state === "perch") root.feed("perchDone")
         if (root.blocked && root.brain.state === "cheshire") root.feed("cheshireDone")
         root.gate(root.blocked)
     }
@@ -182,6 +189,7 @@ PanelWindow {
     function startHop() {
         const b = root.brain
         root.hopTo = PF.hopTarget(root.phys.x, root.bounds.w, root.bounds.r, senses.keepOuts(), Math.random(), b.homeward)
+        if (!b.homeward && perch.tryClimb()) return                    // sometimes: up to hang under the prism instead
         const cov = b.homeward ? null : senses.coveredAt(root.hopTo)
         if (cov) { root.feed("peekStart", { covered: cov }); if (root.brain.state === "peek") return }
         else if (!b.homeward) { root.feed("cheshireStart"); if (root.brain.state === "cheshire") return }
@@ -248,6 +256,7 @@ PanelWindow {
 
     PetSenses { id: senses; pet: root }
     PetVitalsHost { id: vitals; pet: root }
+    PetPerchHost { id: perch; pet: root }
     PetBadges { x: root.phys.x; y: root.phys.y; visible: pet.visible; zz: vitals.cond.zz; sweat: vitals.panting; waiting: vitals.waiting; moving: !root.reducedMotion }
     // the covering window closed/moved or fullscreen started mid-peek: duck at once
     Connections {
@@ -258,7 +267,7 @@ PanelWindow {
 
     PetBody {
         id: pet
-        visible: root.readyToEat || root.brain.state !== "peek"
+        visible: root.readyToEat || (root.brain.state !== "peek" && root.brain.state !== "perch")
         x: root.phys.x - pet.cx
         y: root.phys.y - pet.cy
         stretchX: root.deform.sx; stretchY: root.deform.sy; angle: root.deform.angle
@@ -306,7 +315,7 @@ PanelWindow {
         readonly property real box: root.brain.state === "curious" || root.brain.state === "petted" ? 130 : 94
         x: heldNow ? 0 : root.phys.x - box / 2; y: heldNow ? 0 : root.phys.y - box / 2
         width: heldNow ? root.width : box; height: heldNow ? root.floorH : box
-        visible: root.readyToEat || root.brain.state !== "peek"
+        visible: root.readyToEat || (root.brain.state !== "peek" && root.brain.state !== "perch")
         Accessible.role: Accessible.Graphic
         Accessible.name: StashService.feedMode ? qsTr("Drop items onto Cham") : qsTr("Desk pet")
         DropArea {

@@ -15,6 +15,7 @@ ColumnLayout {
     property string fitMode: "Fit"
     property string outputTarget: "All outputs"
     property bool reviewing: false
+    readonly property bool settingsOpen: actions.page !== ""
     readonly property bool inputFocused: actions.inputFocused
     readonly property var outputNames: ["All outputs"].concat(Quickshell.screens.map(s => s.name))
     readonly property var targetScreen: outputTarget === "All outputs"
@@ -34,8 +35,9 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.minimumHeight: 150
+        Layout.fillHeight: !root.settingsOpen
+        Layout.preferredHeight: root.settingsOpen ? 112 : 0
+        Layout.minimumHeight: root.settingsOpen ? 96 : 150
         color: Theme.surface
         border.color: Theme.hairline
         border.width: 1
@@ -127,7 +129,7 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        visible: Boolean(WallpaperStudioService.selectedEntry)
+        visible: !root.settingsOpen && Boolean(WallpaperStudioService.selectedEntry)
         text: WallpaperStudioService.selectedEntry
             ? qsTr("Source: %1 × %2").arg(WallpaperStudioService.selectedEntry.w).arg(WallpaperStudioService.selectedEntry.h) : ""
         color: Theme.textSecondary
@@ -147,6 +149,7 @@ ColumnLayout {
     }
 
     RowLayout {
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         spacing: 3
         StudioBtn {
@@ -170,6 +173,7 @@ ColumnLayout {
         }
     }
     Text {
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: root.fitMode === "Fit" ? qsTr("Fit shows the whole image; empty space may remain.")
@@ -181,6 +185,7 @@ ColumnLayout {
     }
 
     RowLayout {
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         StudioBtn {
             visible: root.hasOutput
@@ -203,6 +208,7 @@ ColumnLayout {
         }
     }
     RowLayout {
+        visible: !root.settingsOpen
         Layout.fillWidth: true
         StudioBtn {
             visible: !root.reviewing
@@ -241,5 +247,6 @@ ColumnLayout {
         visible: Boolean(page)
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.minimumHeight: 112
     }
 }

@@ -37,6 +37,9 @@ Singleton {
     // edit-mode selection: { key, section, moduleKey, barId, x, w, screen } (x/w in bar-window coords)
     property var selected: null
     property bool addOpen: false
+    property bool prismEditOpen: false   // edit mode: the prism panel (modules/editor/PrismEditPanel.qml)
+    property var prismItem: null         // the centre prism island (PrismStrip), for Cham's climb (pet/PetPerchHost.qml)
+    property int prismRolls: 0           // counts the centre prism's rolls (Cham swings when it rolls under him)
     // perimeter drag & direct-manipulation notch state (transient, edit-mode only)
     property var drag: null             // { key, fromBar, fromSection, screen, x, y, w, h }
     property var selectedNotch: null    // { barId, index, screen }
@@ -144,7 +147,7 @@ Singleton {
 
     onEditModeChanged: {
         if (editMode) { keyReturnTimer.stop(); keyReturnItem = null; barKeys = ""; islandPopup = "" }
-        else { selected = null; selectedNotch = null; selectedCorner = null; drag = null; notchDrag = null; addOpen = false; previewExpanderKey = "" }
+        else { selected = null; selectedNotch = null; selectedCorner = null; drag = null; notchDrag = null; addOpen = false; prismEditOpen = false; previewExpanderKey = "" }
     }
     // One keyboard-owning overlay at a time: opening one closes the others, so a menu can't linger half-hidden under
     // another or keep the keyboard (audit V-2). SYS.CFG, music and the wallpaper studio stay out of this set: they are

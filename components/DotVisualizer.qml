@@ -53,6 +53,7 @@ Canvas {
     property var smoothed: []
     property bool audioMoving: false
     property bool pointerSettling: false
+    property real paintAcc: 0              // music alone repaints at cava's 30 fps; the pointer keeps every frame
     readonly property real pitch: 3
 
     function invalidate() { dirty = true; requestPaint() }
@@ -138,7 +139,11 @@ Canvas {
                     phase: view.phase, cursorX: view.cursorX, cursorY: view.cursorY, cursorVx: view.cursorVx, cursorVy: view.cursorVy, lift: view.lift
                 }, dt)
             } else view.sandboxMoving = false
-            view.requestPaint()
+            // chameleon-45p: audio data arrives at 30 fps, so painting every 60 Hz frame for it doubled the
+            // main-thread Canvas cost; pointer, lift and sandbox motion still paint every frame
+            view.paintAcc += dt
+            const fast = view.pointerInside || view.pointerSettling || view.sandboxMoving || (view.lift > 0.005 && view.lift < 0.995)
+            if (fast || view.paintAcc >= 1 / 31) { view.paintAcc = 0; view.requestPaint() }
         }
     }
 

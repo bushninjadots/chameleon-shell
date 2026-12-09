@@ -25,6 +25,57 @@ var DEFAULT_FACES = [
     { name: "SPACE", keys: ["overview", "layout"] }   // overview: workspace cells + the live-window overview island
 ]
 
+// wings (layout "wings"): the left and right sections as small prisms of their own (the prism lab's three prisms)
+var WING_TEMPLATES = {
+    left:  [ { name: "GO",     keys: ["launcher", "workspaces", "layout"] },
+             { name: "WINDOW", keys: ["title", "pinned"] },
+             { name: "TRAY",   keys: ["tray", "stash"] } ],
+    right: [ { name: "SYS",    keys: ["net", "volume", "battery"] },
+             { name: "ALERTS", keys: ["notifications", "updates", "herdr"] },
+             { name: "TOOLS",  keys: ["shot", "record", "settings"] } ]
+}
+function _list(v) { var out = []; for (var i = 0; v && typeof v !== "string" && i < v.length; i++) out.push(v[i]); return out }
+// { name, keys[] } faces from hand-edited state (QVariantList-safe), at most 6
+function cleanFaces(src) {
+    var out = [], s = _list(src)
+    for (var i = 0; i < s.length && out.length < 6; i++) {
+        var f = s[i]
+        if (!f || typeof f !== "object") continue
+        var ks = _list(f.keys).filter(function (k) { return typeof k === "string" })
+        out.push({ name: String(f.name || "").slice(0, 10), keys: ks })
+    }
+    return out
+}
+function faceKeys(faces) { var out = []; for (var i = 0; i < faces.length; i++) out = out.concat(faces[i].keys); return out }
+function centerFaces(pcfg) { var f = cleanFaces(pcfg && pcfg.faces); return f.length ? f : DEFAULT_FACES }
+// a wing's faces: its own (prism.wings.<side>.faces) or the templates, minus modules the centre (and, for the right
+// wing, the left wing) already shows; whatever sits in that bar section today joins the first face, so turning
+// wings on hides nothing
+function wingFaces(side, pcfg, sectionKeys, otherKeys) {
+    var own = cleanFaces(pcfg && pcfg.wings && pcfg.wings[side] && pcfg.wings[side].faces)
+    if (own.length) return own
+    var used = faceKeys(centerFaces(pcfg)).concat(_list(otherKeys))
+    var taken = function (k) { return used.indexOf(k) >= 0 }
+    var faces = (WING_TEMPLATES[side] || []).map(function (t) { return { name: t.name, keys: t.keys.filter(function (k) { return !taken(k) }) } })
+    var all = faceKeys(faces), extra = _list(sectionKeys).filter(function (k) { return typeof k === "string" && !taken(k) && all.indexOf(k) < 0 })
+    if (faces.length) faces[0].keys = extra.concat(faces[0].keys)
+    faces = faces.filter(function (f) { return f.keys.length > 0 })
+    return faces.length ? faces : [{ name: side.toUpperCase(), keys: [] }]
+}
+// both wings at once: the right wing skips what the left one shows; elsewhere = modules placed outside the bar
+// sections (the screen corners), which the wings' templates skip too
+function wingsFor(pcfg, leftKeys, rightKeys, elsewhere) {
+    var away = _list(elsewhere)
+    var l = wingFaces("left", pcfg, leftKeys, away)
+    return { left: l, right: wingFaces("right", pcfg, rightKeys, faceKeys(l).concat(away)) }
+}
+// every module key sitting in a screen corner (layout.corners)
+function cornerKeys(corners) {
+    var out = [], ids = ["tl", "tr", "bl", "br"]
+    for (var i = 0; corners && i < ids.length; i++) out = out.concat(_list(corners[ids[i]]))
+    return out
+}
+
 function feel(name) { return FEELS[name] || FEELS.snappy }
 function mod(a, n) { return ((a % n) + n) % n }
 function step(n) { return 360 / Math.max(1, n) }

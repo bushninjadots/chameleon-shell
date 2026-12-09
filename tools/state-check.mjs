@@ -112,6 +112,16 @@ eq(H.stripRetiredMedia({}), false);
 // IPC hardening boundaries added with the security audit fixes
 const validatorSource = readFileSync(new URL("../services/state/StateValidator.js", import.meta.url), "utf8");
 const V = runInNewContext(validatorSource.replace(/^\.pragma library\s*/m, "") + "\nthis");
+const themeSource = readFileSync(new URL("../services/Theme.qml", import.meta.url), "utf8");
+const presetBody = /readonly property var motionPresets:\s*\(\{([\s\S]*?)\n\s*\}\)/.exec(themeSource)?.[1];
+assert.ok(presetBody, "Theme.motionPresets must be parseable");
+const presetKeys = [...presetBody.matchAll(/^ {8}([A-Za-z][A-Za-z0-9_]*)\s*:/gm)].map((match) => match[1]);
+eq(V.motions, presetKeys);
+for (const motion of ["m3", "snappy", "fluid", "bouncy", "smooth", "fade", "pop", "zoom"])
+    eq(V.checkValue("theme", "motion", motion), "");
+for (const motion of ["nonsense", 42, null, "M3"])
+    eq(V.checkValue("theme", "motion", motion), `ERR: theme.motion must be one of m3|snappy|fluid|bouncy|smooth|fade|pop|zoom, got ${JSON.stringify(motion)}`);
+eq(V.checkValue("theme", "motion", undefined), "");
 eq(V.isPresetId("minimal-islands"), true);
 eq(V.isPresetId("hud-max_2"), true);
 for (const bad of ["", "../etc/passwd", "a/b", ".hidden", "__proto__", "a b", "a.json"])
@@ -200,6 +210,14 @@ eq(TL.bars.top.notchMotion.modules, []);
 // chameleon-66b: bars.<id>.prism writes are checked key by key
 eq(V.checkValue("layout", "bars.top.prism", { enabled: true, faces: [{ name: "SYS", keys: ["net", "volume"] }], home: 0, feel: "snappy", homeDelay: 6, tilt: 6, react: true, layout: "wings" }), "");
 eq(V.checkValue("layout", "bars.top.prism.prevShape", undefined), "");
+// wings: { faces, home } per side, same rules as the centre
+eq(V.checkValue("layout", "bars.top.prism.wings", { left: { faces: [{ name: "GO", keys: ["launcher"] }], home: 0 }, right: { faces: [], home: 0 } }), "");
+eq(V.checkValue("layout", "bars.top.prism.wings.left.home", 2), "");
+eq(V.checkValue("layout", "bars.top.prism.wings.middle", {}).startsWith("ERR"), true);
+eq(V.checkValue("layout", "bars.top.prism.wings.left.colour", "red").startsWith("ERR"), true);
+eq(V.checkValue("layout", "bars.top.prism.wings.right.faces", [{ name: "X", keys: ["bad key!"] }]).startsWith("ERR"), true);
+eq(V.checkValue("layout", "bars.top.prism.wings.left.faces", [null]).startsWith("ERR"), true);
+eq(V.checkValue("layout", "bars.top.prism.wings.left.home", 9).startsWith("ERR"), true);
 for (const [p, v] of [["enabled", "yes"], ["feel", "bouncy"], ["layout", "left"], ["home", 1.5], ["home", 9], ["homeDelay", -1], ["tilt", 40],
                       ["prevShape", "blob"], ["faces", "SYS"], ["faces", Array(7).fill({ name: "X", keys: [] })],
                       ["faces", [null]], ["faces", [{ name: "WAY TOO LONG NAME", keys: [] }]], ["faces", [{ name: "A", keys: "clock" }]],

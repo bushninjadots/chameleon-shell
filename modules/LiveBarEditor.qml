@@ -169,6 +169,7 @@ Scope {
                     EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
                     EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
                     EditorChip { text: "+ NOTCH"; onPicked: root.addNotch() }
+                    EditorChip { text: "PRISM"; active: Ui.prismEditOpen; visible: root.barId === "top"; onPicked: { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen } }
                     Item { Layout.fillWidth: true }
                     EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
                 }
@@ -198,4 +199,5 @@ Scope {
     NotchToolbar { id: notchToolbar; editor: root }
     CornerToolbar { id: cornerStyleToolbar; editor: root }
     ModuleInspector { id: moduleInspector; editor: root }
+    PrismEditPanel { editor: root }
 }

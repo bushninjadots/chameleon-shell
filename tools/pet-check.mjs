@@ -258,5 +258,24 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     ok("nudge ignored while paused", R3.next(R3.next(sl, { type: "gate", blocked: true }, 1500, 0.5, O3), { type: "nudge" }, 2000, 0.5, O3).state === "sleep")
 }
 
+// perch: up under the prism instead of a hop, at most every 4 min, never while paused / asleep / mid-hop
+{
+    const R4 = load("PetBrain.js", ["initial", "next", "wantsFrames", "mood"])
+    const O4 = { reducedMotion: false, mood: R4.mood(12) }
+    const awake = R4.next(R4.initial(0, 0.5, O4.mood), { type: "tick" }, 1e9, 0.5, O4)
+    const wander = awake.state === "wander" ? awake : Object.assign({}, awake, { state: "wander", hopping: false })
+    const up = R4.next(wander, { type: "perchStart" }, 1e9, 0.1, O4)
+    ok("perchStart (lucky roll) climbs up", up.state === "perch", up.state)
+    ok("perchStart (unlucky roll) stays down", R4.next(wander, { type: "perchStart" }, 1e9, 0.9, O4).state === "wander")
+    ok("no second perch within 4 min", R4.next(R4.next(up, { type: "perchDone" }, 1e9 + 1000, 0.5, O4), { type: "perchStart" }, 1e9 + 60000, 0.0, O4).state === "wander")
+    ok("force perches even on an unlucky roll", R4.next(wander, { type: "perchStart", force: true }, 1e9, 0.99, O4).state === "perch")
+    ok("never perches mid-hop", R4.next(Object.assign({}, wander, { hopping: true }), { type: "perchStart", force: true }, 1e9, 0, O4).state === "wander")
+    ok("never perches while paused", R4.next(Object.assign({}, wander, { paused: true }), { type: "perchStart", force: true }, 1e9, 0, O4).state === "wander")
+    ok("never perches asleep", R4.next(R4.initial(0, 0.5, O4.mood), { type: "perchStart", force: true }, 10, 0, O4).state === "sleep")
+    ok("perched: nudge and snack leave him up", R4.next(up, { type: "nudge" }, 1e9 + 10, 0.5, O4).state === "perch" && R4.next(up, { type: "snack" }, 1e9 + 10, 0.5, O4).tongueAt === up.tongueAt)
+    ok("perched: no frame loop on the floor", !R4.wantsFrames(up, O4))
+    ok("perchDone drops him back to wandering", R4.next(up, { type: "perchDone" }, 1e9 + 30000, 0.5, O4).state === "wander")
+}
+
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

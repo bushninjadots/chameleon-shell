@@ -1,0 +1,1 @@
+MOTION-1 · theme.motion validated against 8 keys + key-sync test · services/state/StateValidator.js, services/state/ThemeState.qml, tools/state-check.mjs · node tools/state-check.mjs (pass, 138 assertions); bash tools/smoke.sh --static (fails only lint-contract changed-files check due shared dirty files); qmlformat services/state/ThemeState.qml (pass)

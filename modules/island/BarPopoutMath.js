@@ -130,6 +130,9 @@ function shouldQueueShow(open, reveal, targetX, drawnCenter) {
     return !open && (Number(reveal) || 0) > 0 && Math.abs((Number(targetX) || 0) - (Number(drawnCenter) || 0)) > 40
 }
 
+// revealOpacity / revealScale: keep identical to services/Theme.qml revealOpacity / revealScale (same maths, Theme's
+// current style). pop: scale 60 % -> 100 % and opacity 0 -> 1 (1.4x, so it is opaque by 70 % open); zoom: scale 110 %
+// -> 100 %, same fade; fade: the fade alone; slide (Bouncy too): neither.
 function revealOpacity(p, style, reducedMotion) {
     if (reducedMotion || !style || style === "slide") return 1
     return Math.max(0, Math.min(1, (Number(p) || 0) * 1.4))

@@ -12,7 +12,7 @@ QtObject {
     property string velocityProperty: "velocity"
     property real to: 1
     property bool running: false
-    property string style: Theme.motionStyle
+    property string style: Theme.motionSpring      // the preset's spring (Bouncy: "bouncy"; otherwise its style)
     property real speed: Theme.motionSpeed
     signal finished()
 

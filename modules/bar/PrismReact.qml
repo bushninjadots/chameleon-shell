@@ -1,0 +1,76 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Hyprland
+import qs.services
+
+// PrismReact — what rolls the prism on its own (bars.<id>.prism.react): a new track or play, a workspace switch,
+// volume, a new notification, plugging in or unplugging, low battery, the network dropping or joining, new updates.
+// Each rolls to the first face holding one of the listed modules; the prism goes home after homeDelay seconds.
+// Faces without any of those modules are left alone.
+Item {
+    id: react
+    required property var prism
+    readonly property bool on: prism.react
+    visible: false
+
+    property int lastNotes: 0
+    property int lastUpdates: 0
+    property real lastPct: -1
+    Component.onCompleted: {
+        lastNotes = NotificationService.notifications.length
+        lastUpdates = UpdatesService.total
+        lastPct = BatteryWatch.pct
+    }
+    function go(keys) { react.prism.rollToKey(keys) }
+
+    Connections {   // music: a new track, or playback starting
+        target: MprisService
+        enabled: react.on
+        function onTitleChanged() { if (MprisService.hasPlayer && MprisService.playing) react.go(["player", "visualizer", "lyrics"]) }
+        function onPlayingChanged() { if (MprisService.playing) react.go(["player", "visualizer", "lyrics"]) }
+    }
+    Connections {
+        target: Hyprland
+        enabled: react.on
+        function onFocusedWorkspaceChanged() { react.go(["workspaces", "overview", "layout"]) }
+    }
+    Connections {
+        target: AudioService
+        enabled: react.on
+        function onVolumeChanged() { react.go(["volume"]) }
+        function onMutedChanged() { react.go(["volume"]) }
+    }
+    Connections {
+        target: NotificationService
+        enabled: react.on
+        function onNotificationsChanged() {
+            const c = NotificationService.notifications.length
+            if (c > react.lastNotes) react.go(["notifications"])
+            react.lastNotes = c
+        }
+    }
+    Connections {   // power: plugged in / unplugged, and crossing 20 % and 10 % on battery
+        target: BatteryWatch
+        enabled: react.on
+        function onDischargingChanged() { react.go(["battery"]) }
+        function onPctChanged() {
+            const p = BatteryWatch.pct, was = react.lastPct
+            react.lastPct = p
+            if (BatteryWatch.discharging && was >= 0 && ((was > 0.2 && p <= 0.2) || (was > 0.1 && p <= 0.1))) react.go(["battery"])
+        }
+    }
+    Connections {
+        target: NetworkService
+        enabled: react.on
+        function onConnectedChanged() { react.go(["net"]) }
+        function onSsidChanged() { if (NetworkService.connected) react.go(["net"]) }
+    }
+    Connections {
+        target: UpdatesService
+        enabled: react.on
+        function onTotalChanged() {
+            if (UpdatesService.total > react.lastUpdates) react.go(["updates"])
+            react.lastUpdates = UpdatesService.total
+        }
+    }
+}

@@ -97,7 +97,7 @@ Module {
     }
     onIsOpenChanged: {
         if (bar && "herdrOpen" in bar) bar.herdrOpen = isOpen
-        if (isOpen) { HerdrService.markSeen(); HerdrService.dismissAnnouncement() }   // the drawer answers the banner
+        if (isOpen) HerdrService.dismissAnnouncement()   // opening the drawer alone does not acknowledge attention
         else requestedTab = -1
         if (isOpen && bar) {
             if (drawerLoader.item && drawerLoader.item.closing) drawerLoader.item.cancelClose()   // reopened mid-close

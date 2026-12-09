@@ -7,28 +7,22 @@ import "PrismMath.js" as PM
 // PrismStrip — the centre section as a prism island (chameleon-66b, opt-in: bars.<id>.prism.enabled).
 // Each face is a row of ordinary bar modules (PrismFace). It rolls on scroll (modules that use the wheel keep it),
 // on a vertical drag (a fling coasts over detents), back to the home face after homeDelay s, and to the face holding
-// "volume" / "notifications" when those change. Popouts are the bar's own BarPopoutStage: modules register as
+// whatever just happened (music, workspace, volume, notifications, power, network, updates: PrismReact).
+// Popouts are the bar's own BarPopoutStage: modules register as
 // usual and Module.hostInfo() finds this island's chassis. Physics: PrismMath.js; frames run only while moving.
 Item {
     id: prism
     required property var barWin
     readonly property bool isPrismIsland: true     // BarPopoutStage: modules in here open islands on click only
+    // "" = the centre prism; "left" / "right" = a wing (layout "wings"), with faces of its own under prism.wings.<side>
+    property string wing: ""
     readonly property var pcfg: barWin.cfg.prism || ({})
-    // hand-edited state may hold anything: keep only { name, keys[] } faces (QVariantList: no Array.isArray)
-    readonly property var faces: {
-        const src = pcfg.faces, out = []
-        for (let i = 0; src && i < src.length && out.length < 6; i++) {
-            const f = src[i]
-            if (!f || typeof f !== "object") continue
-            const ks = []
-            for (let j = 0; f.keys && typeof f.keys !== "string" && j < f.keys.length; j++) if (typeof f.keys[j] === "string") ks.push(f.keys[j])
-            out.push({ name: String(f.name || "").slice(0, 10), keys: ks })
-        }
-        return out.length > 0 ? out : PM.DEFAULT_FACES
-    }
+    readonly property var own: wing ? ((pcfg.wings && pcfg.wings[wing]) || ({})) : pcfg
+    // hand-edited state may hold anything: PrismMath keeps only { name, keys[] } faces (QVariantList-safe)
+    readonly property var faces: wing ? PM.wingsFor(pcfg, barWin.cfg.left || [], barWin.cfg.right || [], PM.cornerKeys(ShellState.layout.corners))[wing] : PM.centerFaces(pcfg)
     readonly property int n: faces.length
     readonly property var feel: PM.feel(pcfg.feel)
-    readonly property int home: PM.mod(Math.round(Number(pcfg.home) || 0), Math.max(1, n))
+    readonly property int home: PM.mod(Math.round(Number(own.home) || 0), Math.max(1, n))
     readonly property real homeDelay: pcfg.homeDelay !== undefined ? Math.max(0, Number(pcfg.homeDelay)) : 6
     readonly property real tiltMax: pcfg.tilt !== undefined ? Number(pcfg.tilt) : 6
     readonly property bool react: pcfg.react !== false
@@ -44,7 +38,6 @@ Item {
     property real tiltTarget: 0
     property bool moving: false
     property bool armed: false            // events only after startup settles
-    property int lastNotes: 0
 
     readonly property real contentW: {
         const ws = []
@@ -66,7 +59,7 @@ Item {
     Keys.onUpPressed: roll(-1)
     Keys.onDownPressed: roll(1)
     Keys.onPressed: ev => { if (ev.key === Qt.Key_Home) { rollTo(home); homeTimer.stop(); ev.accepted = true } }
-    Accessible.name: "Prism, face " + String((faces[front] && faces[front].name) || "") + ", " + (front + 1) + " of " + n
+    Accessible.name: (wing ? wing.charAt(0).toUpperCase() + wing.slice(1) + " wing" : "Prism") + ", face " + String((faces[front] && faces[front].name) || "") + ", " + (front + 1) + " of " + n
 
     function kick() {
         if (Theme.reducedMotion) { angle = targetAngle; vel = 0; free = false; moving = false; return }
@@ -86,11 +79,14 @@ Item {
         free = false
         kick()
     }
+    // k: a module key or a list of them; rolls to the first face holding one (PrismReact calls this)
     function rollToKey(k) {
-        if (!react || !armed || n < 2 || drag.active) return
+        if (!react || !armed || n < 2 || drag.active || hover.hovered) return   // never yank it from under the pointer
         if (barWin.popouts && barWin.popouts.open) return   // never roll an open island away from under the user
         let idx = -1
-        for (let i = 0; i < n && idx < 0; i++) { const ks = faces[i].keys || []; for (let j = 0; j < ks.length; j++) if (ks[j] === k) { idx = i; break } }
+        const want = typeof k === "string" ? [k] : k
+        for (let w = 0; w < want.length && idx < 0; w++)
+            for (let i = 0; i < n && idx < 0; i++) { const ks = faces[i].keys || []; for (let j = 0; j < ks.length; j++) if (ks[j] === want[w]) { idx = i; break } }
         if (idx < 0) return
         if (idx !== front) rollTo(idx)
         homeTimer.restart()
@@ -99,7 +95,7 @@ Item {
     // the window-level handler sees the event before this island's own WheelHandler does
     property real wheelAcc: 0
     function wheelBy(dy) {
-        if (Ui.editMode || n < 2 || !dy) return
+        if (n < 2 || !dy) return   // rolls in Edit Mode too, to reach each face's modules
         if (Math.sign(dy) !== Math.sign(wheelAcc)) wheelAcc = 0
         wheelAcc += dy
         if (Math.abs(wheelAcc) < 120) return
@@ -118,10 +114,14 @@ Item {
         moving = more || Math.abs(tiltTarget - tilt) > 0.05
     }
 
-    onFrontChanged: if (barWin.popouts && barWin.popouts.open && !barWin.popouts.pinned) barWin.popouts.close()
+    onFrontChanged: {
+        if (!wing) Ui.prismRolls++
+        if (barWin.popouts && barWin.popouts.open && !barWin.popouts.pinned) barWin.popouts.close()
+    }
     onHomeChanged: rollTo(home)
     onNChanged: { targetAngle = angle = PM.targetFor(Math.min(front, Math.max(0, n - 1)), angle, Math.max(1, n), 0); kick() }
-    Component.onCompleted: { angle = targetAngle = home * PM.step(n); lastNotes = NotificationService.notifications.length }
+    Component.onCompleted: { angle = targetAngle = home * PM.step(n); if (!wing) Ui.prismItem = prism }
+    Component.onDestruction: if (Ui.prismItem === prism) Ui.prismItem = null
 
     FrameAnimation {
         running: prism.moving && prism.visible && prism.barWin.visible
@@ -137,21 +137,7 @@ Item {
             prism.rollTo(prism.home)
         }
     }
-    Connections {
-        target: AudioService
-        enabled: prism.react
-        function onVolumeChanged() { prism.rollToKey("volume") }
-        function onMutedChanged() { prism.rollToKey("volume") }
-    }
-    Connections {
-        target: NotificationService
-        enabled: prism.react
-        function onNotificationsChanged() {
-            const c = NotificationService.notifications.length
-            if (c > prism.lastNotes) prism.rollToKey("notifications")
-            prism.lastNotes = c
-        }
-    }
+    PrismReact { prism: prism }
 
     AdaptiveContainer {
         id: chassis
@@ -178,6 +164,7 @@ Item {
                     required property int index
                     barWin: prism.barWin
                     spec: modelData
+                    section: prism.wing || "center"
                     width: view.width
                     height: view.height
                     rel: PM.rel(index, prism.angle, prism.n)
@@ -236,6 +223,30 @@ Item {
             prism.tiltTarget = 0
             prism.moving = !Theme.reducedMotion
             homeTimer.restart()
+        }
+    }
+
+    // Edit Mode: the way into the prism's settings (PrismEditPanel)
+    Rectangle {
+        id: editBtn
+        visible: Ui.editMode && !prism.wing
+        z: 20
+        x: prism.width - width - 2; y: 2
+        width: 20; height: 20; radius: 10
+        color: Ui.prismEditOpen ? Theme.signal : editMa.containsMouse ? Theme.elevated : Theme.surface
+        border.width: 1; border.color: Ui.prismEditOpen ? Theme.signal : Theme.hairline
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Prism settings")
+        Accessible.onPressAction: Ui.prismEditOpen = !Ui.prismEditOpen
+        Text {
+            anchors.centerIn: parent; text: "◈"
+            color: Ui.prismEditOpen ? Theme.base : Theme.signal
+            font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+        }
+        MouseArea {
+            id: editMa
+            anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen }
         }
     }
 }

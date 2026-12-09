@@ -9,7 +9,7 @@ import "../../../components/Spring.js" as Spring
 // Static geometry: recomputed only when the style, speed or size changes.
 Item {
     id: graph
-    property string style: Theme.motionStyle
+    property string style: Theme.motionSpring
     property real speed: Theme.motionPreset.speed || 1
     property bool instant: Theme.reducedMotion
     property real seconds: 1
@@ -25,7 +25,7 @@ Item {
         let x = open ? 0 : 1, v = 0, t90 = -1
         const pts = [Qt.point(0, graph.yOf(x))]
         for (let i = 1; i <= graph.samples; i++) {
-            if (graph.instant || !(graph.speed > 0)) x = target
+            if (graph.instant || !(graph.speed > 0)) { x = target; if (t90 < 0) t90 = 0 }   // lands at once: 0, not one sample
             else if (!open && x <= 0.001) { x = 0; v = 0 }
             else { const s = Spring.step(x, v, target, k[0], k[1], dt / graph.speed); x = s.x; v = s.v }
             if (t90 < 0 && Math.abs(x - (open ? 0 : 1)) >= 0.9) t90 = i * dt
@@ -38,11 +38,14 @@ Item {
     readonly property int open90Ms: Math.round(openRun.t90 * 1000)    // -1: never reaches 90% within seconds
     readonly property int close90Ms: Math.round(closeRun.t90 * 1000)
     function msText(ms) { return ms < 0 ? "> " + Math.round(graph.seconds * 1000) : String(ms) }
+    // the card's readout: "INSTANT" under reduced motion (or speed 0), else "N MS"
+    function readout(ms) { return ms === 0 ? "INSTANT" : graph.msText(ms) + " MS" }
 
     implicitHeight: 90
     Accessible.role: Accessible.Graphic
-    Accessible.name: "Spring response over " + graph.seconds + " second: open reaches 90 percent in " + graph.msText(graph.open90Ms)
-                     + " ms, close in " + graph.msText(graph.close90Ms) + " ms"
+    Accessible.name: graph.open90Ms === 0 ? "Spring response: instant (reduced motion)"
+                     : "Spring response over " + graph.seconds + " second: open reaches 90 percent in " + graph.msText(graph.open90Ms)
+                       + " ms, close in " + graph.msText(graph.close90Ms) + " ms"
 
     Rectangle { anchors.fill: parent; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
     Shape {

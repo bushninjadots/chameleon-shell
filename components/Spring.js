@@ -26,14 +26,18 @@ function step(x, v, target, k, c, dt) {
     return { x: target + C1 * e1 + C2 * e2, v: C1 * r1 * e1 + C2 * r2 * e2 }
 }
 
-// [stiffness, damping] per Theme.motionStyle. Open: "slide" (and anything unknown) is critically damped, 90 % open in
-// about 180 ms, never past its place; "pop"/"zoom" have a damping ratio of 0.75, about 3 % past and back. Close: a
-// ratio of 0.85 at 34 rad/s for every style, so the free edge reaches the bar in about 145 ms still moving and stops.
+// [stiffness, damping] per Theme.motionSpring (the preset's spring; its style when it names none). Open: "slide" (and
+// anything unknown) is critically damped, 90 % open in about 180 ms, never past its place; "pop"/"zoom" have a damping
+// ratio of 0.75, about 3 % past and back; "bouncy" (the Bouncy preset, still a slide) 0.62, about 8 % past and back.
+// Close: a ratio of 0.85 at 34 rad/s for every style, so the free edge reaches the bar in about 145 ms still moving
+// and stops.
 const OPEN_SLIDE = [467, 2 * Math.sqrt(467)]
 const OPEN_LIVELY = [576, 36]
+const OPEN_BOUNCY = [520, 28.3]
 const CLOSE = [1156, 57.8]
 function preset(style) {
-    return { open: style === "pop" || style === "zoom" ? OPEN_LIVELY : OPEN_SLIDE, close: CLOSE }
+    const open = style === "bouncy" ? OPEN_BOUNCY : style === "pop" || style === "zoom" ? OPEN_LIVELY : OPEN_SLIDE
+    return { open: open, close: CLOSE }
 }
 
 // One frame of a reveal from p (0 closed, 1 open) at velocity v (per second) towards to. speed is Theme's motion speed
