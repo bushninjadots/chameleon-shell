@@ -197,4 +197,13 @@ eq([TL.bars.top.notchMotion.modules, TL.bars.top.left], [["clock"], []]);
 H.toggleNotchChild(TL, "top", "clock", false);
 eq(TL.bars.top.notchMotion.modules, []);
 
+// chameleon-66b: bars.<id>.prism writes are checked key by key
+eq(V.checkValue("layout", "bars.top.prism", { enabled: true, faces: [{ name: "SYS", keys: ["net", "volume"] }], home: 0, feel: "snappy", homeDelay: 6, tilt: 6, react: true, layout: "wings" }), "");
+eq(V.checkValue("layout", "bars.top.prism.prevShape", undefined), "");
+for (const [p, v] of [["enabled", "yes"], ["feel", "bouncy"], ["layout", "left"], ["home", 1.5], ["home", 9], ["homeDelay", -1], ["tilt", 40],
+                      ["prevShape", "blob"], ["faces", "SYS"], ["faces", Array(7).fill({ name: "X", keys: [] })],
+                      ["faces", [null]], ["faces", [{ name: "WAY TOO LONG NAME", keys: [] }]], ["faces", [{ name: "A", keys: "clock" }]],
+                      ["faces", [{ name: "A", keys: ["clock; rm"] }]], ["", []]])
+    eq(V.checkValue("layout", "bars.top.prism" + (p ? "." + p : ""), v).startsWith("ERR"), true);
+
 console.log(`StateHelpers: ${checks} assertions passed`);

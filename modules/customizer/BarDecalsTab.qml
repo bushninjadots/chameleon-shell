@@ -102,7 +102,7 @@ ColumnLayout {
         ctx: barTab.ctx
         tabId: "bar"
         options: barTab.classicBar
-            ? [ { v: "surface", t: "SURFACE" }, { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" }, { v: "clock", t: "CLOCK" } ]
+            ? [ { v: "surface", t: "SURFACE" }, { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" }, { v: "prism", t: "PRISM" }, { v: "clock", t: "CLOCK" } ]
             : [ { v: "surface", t: "SURFACE" }, { v: "clock", t: "CLOCK" } ]
     }
 
@@ -247,6 +247,11 @@ ColumnLayout {
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
         ModuleListCard { visible: barTab.classicBar; tab: barTab }
+    }
+
+    SettingsSection {
+        ctx: barTab.ctx; tabId: "bar"; settingsSection: "prism"; chips: chips
+        PrismCard { visible: barTab.classicBar; ctx: barTab.ctx }
     }
 
     SettingsSection {

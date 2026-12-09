@@ -28,6 +28,15 @@ QtObject {
                     clickPin: true,
                     peekOnEvents: []         // notifications | volume | music | workspace
                 },
+                prism: {                     // chameleon-66b: centre section as a rolling prism island (PrismStrip)
+                    enabled: false,
+                    faces: [],               // [{ name: "SYS", keys: ["net", "volume"] }]; empty = PrismMath.DEFAULT_FACES
+                    home: 0,
+                    feel: "snappy",          // snappy | dial | heavy | wobbly
+                    homeDelay: 6,            // s back to the home face; 0 = stay
+                    tilt: 6,                 // degrees of hover tilt
+                    react: true              // roll to the volume / notifications face when they change
+                },
                 notchMotion: {
                     behavior: "static",      // static | fold-in | extend | fold-away
                     trigger: "hover+click",  // hover | click | hover+click | event
@@ -113,7 +122,7 @@ QtObject {
         // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
-        wallpaperPicker: "skwd",        // skwd | chameleon
+        wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)

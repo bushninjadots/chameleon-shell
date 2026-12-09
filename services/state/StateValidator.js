@@ -11,7 +11,8 @@ var ranges = {
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], borderWidth: [1, 4], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
     padX: [0, 200], dotIntensity: [0, 1], crt: [0, 1], wallTransitionMs: [200, 4000],
-    inset: [0, 64], length: [0.3, 1], holdMs: [1000, 8000]   // layout.penBar (modules/PenBar.js), activityPill.holdMs
+    inset: [0, 64], length: [0.3, 1], holdMs: [1000, 8000],
+    affection: [0, 100], todayGain: [0, 21]   // hud.pet.memory (modules/pet/PetVitals.js)   // layout.penBar (modules/PenBar.js), activityPill.holdMs
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
@@ -108,7 +109,33 @@ function layoutContainerError(file, where, value) {
     var valid = expected === "list" ? Array.isArray(value) : typeof value === "object" && !Array.isArray(value)
     return valid ? "" : "ERR: " + where + " must be an " + expected
 }
+// chameleon-66b: bars.<id>.prism (modules/bar/PrismStrip.qml, customizer/PrismCard.qml)
+var prismFeels = ["snappy", "dial", "heavy", "wobbly"], prismLayouts = ["inline", "solo", "wings"]
+function prismError(file, where, value) {
+    if (file !== "layout" || value === undefined) return ""
+    var m = /^bars\.[^.]+\.prism(?:\.(.+))?$/.exec(where)
+    if (!m) return ""
+    var sub = m[1] || "", bad = function (what) { return "ERR: " + where + " must be " + what + ", got " + JSON.stringify(value) }
+    if (value === null && !/^faces\.\d+/.test(sub)) return ""   // null = delete marker, except inside a face list
+    var num = function (lo, hi) { return typeof value === "number" && isFinite(value) && value >= lo && value <= hi }
+    if (sub === "") return typeof value === "object" && !Array.isArray(value) ? "" : bad("an object")
+    if (sub === "enabled" || sub === "react") return typeof value === "boolean" ? "" : bad("true or false")
+    if (sub === "feel") return prismFeels.indexOf(value) >= 0 ? "" : bad(prismFeels.join("|"))
+    if (sub === "layout") return prismLayouts.indexOf(value) >= 0 ? "" : bad(prismLayouts.join("|"))
+    if (sub === "prevShape") return enums.shape.indexOf(value) >= 0 ? "" : bad(enums.shape.join("|"))
+    if (sub === "home") return num(0, 5) && value === Math.floor(value) ? "" : bad("a face index 0..5")
+    if (sub === "homeDelay") return num(0, 20) ? "" : bad("0..20 seconds")
+    if (sub === "tilt") return num(0, 15) ? "" : bad("0..15 degrees")
+    if (sub === "faces") return Array.isArray(value) && value.length <= 6 ? "" : bad("a list of at most 6 faces")
+    if (/^faces\.\d+$/.test(sub)) return value !== null && typeof value === "object" && !Array.isArray(value) ? "" : bad("a face { name, keys }")
+    if (/^faces\.\d+\.name$/.test(sub)) return typeof value === "string" && value.length <= 10 ? "" : bad("a name of at most 10 characters")
+    if (/^faces\.\d+\.keys$/.test(sub)) return Array.isArray(value) && value.length <= 12 ? "" : bad("a list of at most 12 module keys")
+    if (/^faces\.\d+\.keys\.\d+$/.test(sub)) return typeof value === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(value) ? "" : bad("a module key")
+    return ""
+}
 function _walk(file, key, value, where, depth) {
+    var prismErr = prismError(file, where, value)
+    if (prismErr) return prismErr
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)

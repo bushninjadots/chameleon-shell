@@ -11,6 +11,19 @@ CustomizerCard {
     title: "Bar modules"
     description: "Split gives a module its own island and switches a continuous bar to Islands. Stash removes it from the bar. Click a stashed module to add it on the right."
     badge: card.tab.activeMods.length + " ACTIVE"
+    // chameleon-66b: with the prism on (and a shape that seats it) the CENTRE list is not drawn; the faces are
+    readonly property var prismCfg: card.tab.ctx.bar().prism || ({})
+    readonly property bool prismReplacesCenter: card.prismCfg.enabled === true && ["cutout", "islands", "frameless"].indexOf(card.tab.ctx.bar().shape || "islands") >= 0
+        RowLayout {
+            visible: card.prismReplacesCenter
+            Layout.fillWidth: true; spacing: 6
+            CustomizerLabel {
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: qsTr("The prism is on: CENTRE modules (C) are not shown. The prism's faces show instead.")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            }
+            CustomizerChoice { text: qsTr("EDIT FACES"); Layout.fillWidth: false; implicitWidth: 72; onPicked: Ui.settingsTab = "bar/prism" }
+        }
         RowLayout {
             Layout.fillWidth: true; spacing: 4
             CustomizerChoice { text: ":: LIVE DRAG"; active: Ui.editMode; onPicked: Ui.editMode = !Ui.editMode }
@@ -32,6 +45,8 @@ CustomizerCard {
                 readonly property real expanderSpan: Catalog.isVerticalBar(card.tab.ctx.barId) ? (card.tab.ctx.screenNow?.height || 0) : (card.tab.ctx.screenNow?.width || 0)
                 function styleValue(key, fallback) { return Number(ShellState.resolve(card.tab.ctx.barId, mrow.mk, key) ?? fallback) }
                 readonly property bool expanded: card.tab.expandedModKey === mk
+                readonly property bool parked: card.prismReplacesCenter && modelData.section === "center"
+                opacity: parked ? 0.5 : 1
                 Layout.fillWidth: true; spacing: 4
 
                 RowLayout {

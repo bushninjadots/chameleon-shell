@@ -44,7 +44,9 @@ PanelWindow {
     readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, activeProfile, bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
-    readonly property bool activeBar: (cfg.enabled !== false && (!isBottom || (cfg.mode || "off") !== "off")) || dragTargetsHere
+    readonly property bool outputBarEnabled: ((ShellState.layout.screenProfiles || {})[outputName] || {}).barEnabled !== false
+    readonly property bool activeBar: outputBarEnabled
+        && ((cfg.enabled !== false && (!isBottom || (cfg.mode || "off") !== "off")) || dragTargetsHere)
     readonly property string shape: barMetrics.shape
     readonly property bool isCutout: barMetrics.cutout === true
     readonly property bool isPillOnly: barMetrics.pillOnly === true
@@ -461,11 +463,15 @@ PanelWindow {
     readonly property real cornerClearR: (_cR && _cR.w > 0) ? (_cR.w + islandGap) : 0
     // sides that can't fit beside the centre move modules from their inner end behind a +N badge (SideFit.js)
     readonly property var sideFit: Ui.editMode ? ({ left: -1, right: -1 }) : single
-        ? SideFit.budgets(singleBox.width - pad * 2 - (win.isCutout ? dynPill.width + 24 + pad * 2 : (secC.width > 0 ? secC.width + pad * 2 : pad)), secL.fullW, secR.fullW, notchDepth > 0)
+        ? SideFit.budgets(singleBox.width - pad * 2 - (win.isCutout ? prismPill.seatW(win.centerPill) + 24 + pad * 2 : (secC.width > 0 ? secC.width + pad * 2 : pad)), secL.fullW, secR.fullW, notchDepth > 0)
         : SideFit.budgets(width - Math.max(stripInset, cornerClearL) - Math.max(stripInset, cornerClearR) - (centerBox.visible ? centerBox.width + islandGap * 2 : islandGap),
                           leftBox.visible ? leftBox.need : 0, rightBox.visible ? rightBox.need : 0, false)
 
-    DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar; visible: win.pillMode && !win.isRuler; z: 5 }
+    readonly property bool prismCenter: prismPill.center   // chameleon-66b prism hook: rules live in bar/PrismPillHost.qml
+    readonly property bool prismPillOn: prismPill.on
+    readonly property Item centerPill: prismPill.item ? prismPill.item : (dynPill.visible ? dynPill : null)
+    DynamicPillHost { id: dynPill; bar: win; active: win.pillMode && win.activeBar && !win.prismPillOn; visible: win.pillMode && !win.isRuler && !win.prismPillOn; z: 5 }
+    PrismPillHost { id: prismPill; barWin: win }
     SectionStrip { id: leftBox; barWin: win; name: "left"; x: Math.max(win.stripInset, win.cornerClearL) }
     SectionStrip { id: centerBox; barWin: win; name: "center"; x: BarGeometry.centerX(win.width, width, leftBox.visible ? leftBox.x + leftBox.width : Math.max(win.stripInset, win.cornerClearL), rightBox.visible ? rightBox.x : (win.width - Math.max(win.stripInset, win.cornerClearR)), win.islandGap) }
     SectionStrip { id: rightBox; barWin: win; name: "right"; x: Math.round(win.width - Math.max(win.stripInset, win.cornerClearR) - width) }
@@ -505,7 +511,7 @@ PanelWindow {
             ? (win.isBottom ? ({ tl: { chamfer: 14, radius: 0 }, tr: { chamfer: 0, radius: 0 }, br: { chamfer: 14, radius: 0 }, bl: { chamfer: 0, radius: 0 } })
                             : ({ tl: { chamfer: 0, radius: 0 }, tr: { chamfer: 14, radius: 0 }, br: { chamfer: 0, radius: 0 }, bl: { chamfer: 14, radius: 0 } }))
             : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
-        cutout: win.isCutout && dynPill.visible ? ({ cx: dynPill.x + dynPill.width / 2 - singleBox.x, w: dynPill.width, h: dynPill.height, gap: 10, depthFrac: 0.92, slant: 0.9 }) : null
+        cutout: win.isCutout && win.centerPill ? ({ cx: prismPill.x + (prismPill.item ? 0 : dynPill.x) + win.centerPill.width / 2 - singleBox.x, w: win.centerPill.width, h: win.centerPill.height, gap: 10, depthFrac: 0.92, slant: 0.9 }) : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")

@@ -35,6 +35,8 @@ Item {
     Component.onCompleted: clusters = JSON.parse(_clusterJson)
 
     readonly property bool pinned: strip.barWin.isSectionPinned(name)
+    // chameleon-66b: the centre section can be a prism island instead of clusters (bars.<id>.prism.enabled)
+    readonly property bool prismOn: name === "center" && !strip.barWin.isBottom && Boolean(strip.barWin.cfg.prism && strip.barWin.cfg.prism.enabled === true)
     // SideFit: the width this side wants with every module shown (one shared island), and the room it gets
     readonly property real need: clRep.count === 1 && clRep.itemAt(0) && !clRep.itemAt(0).isSplit ? clRep.itemAt(0).need : clusterRow.implicitWidth
     readonly property real sideBudget: strip.barWin.sideFit ? (strip.barWin.sideFit[name] ?? -1) : -1
@@ -50,14 +52,15 @@ Item {
         ? (strip.barWin.isBottom ? 24 : -24) * (1.0 - strip.barWin.revealFrac) : 0
 
     visible: !strip.barWin.isRuler && !strip.barWin.single && !strip.barWin.isPillOnly && (pinned || strip.barWin.revealFrac > 0.01)
-             && ((strip.barWin.cfg[name] || []).length > 0 || (!strip.barWin.isBottom && Ui.editMode))
+             && (strip.prismOn || (strip.barWin.cfg[name] || []).length > 0 || (!strip.barWin.isBottom && Ui.editMode))
+             && !(name !== "center" && strip.barWin.prismCenter === true && (strip.barWin.cfg.prism.layout || "") === "solo")
     opacity: pinned ? 1.0 : strip.barWin.revealFrac
     transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
     y: strip.barWin.isBottom ? (strip.barWin.height - height) : 0
     height: Math.max(strip.barWin.floatRimY + strip.barWin.barH + strip.barWin.rawInset
                      + ((strip.barWin.centerFlush && name === "center" && strip.barWin.nmBehavior !== "static") ? strip.barWin.nmExtDepth : 0),
                      strip.barWin.frameReach > 0 ? strip.barWin.frameRim + strip.barWin.frameReach : 0)
-    width: Math.max((clusters.length <= 1 ? (strip.barWin.minW[name] || 0) : 0), clusterRow.implicitWidth, (!strip.barWin.isBottom && Ui.editMode ? 72 : 0))
+    width: strip.prismOn ? (prismLoader.item ? prismLoader.item.layoutW : 0) : Math.max((clusters.length <= 1 ? (strip.barWin.minW[name] || 0) : 0), clusterRow.implicitWidth, (!strip.barWin.isBottom && Ui.editMode ? 72 : 0))
 
     HoverHandler {
         enabled: strip.barWin.revealMode !== "all" && (strip.pinned ? strip.barWin.revealTrigger === "pinned" : strip.barWin.revealFrac > 0.05)
@@ -71,8 +74,19 @@ Item {
         onTapped: strip.barWin.revealPinned = !strip.barWin.revealPinned
     }
 
+    Loader {
+        id: prismLoader
+        active: strip.prismOn
+        width: item ? item.width : 0
+        x: Math.round((strip.width - width) / 2)   // the strip keeps the widest face's width, so side islands never shift mid-roll
+        height: strip.barWin.barH
+        y: strip.barWin.isBottom ? strip.height - height - strip.barWin.rawInset - strip.barWin.floatRimY : strip.barWin.rawInset + strip.barWin.floatRimY
+        sourceComponent: Component { PrismStrip { barWin: strip.barWin } }
+    }
+
     Row {
         id: clusterRow
+        visible: !strip.prismOn
         spacing: strip.barWin.islandGap
         height: parent.height
         x: strip.name === "center" ? Math.round((strip.width - implicitWidth) / 2) : 0
