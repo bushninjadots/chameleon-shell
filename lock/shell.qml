@@ -81,7 +81,8 @@ ShellRoot {
         ScriptAction { script: { if (!root.preview) lock.locked = false; Qt.quit() } }   // exit 0 = unlocked on purpose
     }
     // ── data ──
-    SystemClock { id: clock; precision: SystemClock.Seconds }
+    // ticks once a minute unless the chosen clock format shows seconds (less redrawing while locked)
+    SystemClock { id: clock; precision: /s/.test(auth.clockFormat) ? SystemClock.Seconds : SystemClock.Minutes }
     readonly property var batt: UPower.displayDevice
     readonly property string battText: !batt || !batt.isPresent ? "AC" :
         Math.round((batt.percentage > 1 ? batt.percentage / 100 : batt.percentage) * 100) + "%" +
@@ -215,7 +216,8 @@ ShellRoot {
                         visible: !root.busy && root.phase !== "ok"
                         x: 10 + Math.min(root.pass.length, 28) * 9; width: 2; height: 12; anchors.verticalCenter: parent.verticalCenter
                         color: root.cSignal
-                        SequentialAnimation on opacity { running: !root.reducedMotion; loops: Animation.Infinite; NumberAnimation { to: 0; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
+                        // a plain on/off blink: two redraws a second, not a 60 fps fade of the whole lock surface
+                        Timer { running: parent.visible && !root.reducedMotion; repeat: true; interval: 530; onTriggered: parent.opacity = parent.opacity > 0 ? 0 : 1 }
                     }
                     TextInput {
                         id: input

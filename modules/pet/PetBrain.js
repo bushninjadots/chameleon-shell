@@ -93,9 +93,11 @@ function next(b, ev, now, rand, opts) {
         if (!ev.force && (now - n.lastPerchAt < PERCH_EVERY || rand >= PERCH_CHANCE)) return n
         n.lastPerchAt = now; n.watchUntil = -1; n.slowSince = -1
         return _to(n, "perch", now)
-    case "perchDone":                              // dropped back down to the floor
+    case "perchDone":                              // dropped back down to the floor: a couple of extra hops out before home
         if (n.state !== "perch") return n
-        return _wander(n, now, rand, m)
+        n = _wander(n, now, rand, m)
+        n.hops += 2; n.homeward = false
+        return n
     case "peekDone":
         if (n.state !== "peek") return n
         n.peek = null

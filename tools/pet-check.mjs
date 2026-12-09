@@ -279,6 +279,7 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     ok("perched: nudge and snack leave him up", R4.next(up, { type: "nudge" }, 1e9 + 10, 0.5, O4).state === "perch" && R4.next(up, { type: "snack" }, 1e9 + 10, 0.5, O4).tongueAt === up.tongueAt)
     ok("perched: no frame loop on the floor", !R4.wantsFrames(up, O4))
     ok("perchDone drops him back to wandering", R4.next(up, { type: "perchDone" }, 1e9 + 30000, 0.5, O4).state === "wander")
+    ok("after a trip he stays out a while (not straight home)", (() => { const d = R4.next(up, { type: "perchDone" }, 1e9 + 30000, 0, O4); return d.hops >= 3 && !d.homeward })())
 }
 
 console.log(fails ? fails + " failing" : "all cases pass")
