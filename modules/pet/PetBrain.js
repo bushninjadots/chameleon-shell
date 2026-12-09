@@ -6,7 +6,7 @@
 // mood } (mood() of the hour). Checked by tools/pet-check.mjs.
 
 var SLEEP_AFTER = 30000, WAKE_MIN = 20000, WAKE_SPAN = 40000, WATCH_MS = 2000, FLING_SPEED = 80
-var PET_MS = 600, SNACK_EVERY = 20000, PEEK_EVERY = 45000, PEEK_CHANCE = 0.3, LONG_AGO = -1e12
+var PET_MS = 600, SNACK_EVERY = 20000, PEEK_EVERY = 20000, PEEK_CHANCE = 0.6, LONG_AGO = -1e12
 var PERCH_EVERY = 240000, PERCH_CHANCE = 0.25   // climbing up to hang under the prism: at most every 4 min, 1 hop in 4
 var CHESHIRE_EVERY = 35000, CHESHIRE_CHANCE = 0.35, CHESHIRE_MIN = 4200, CHESHIRE_SPAN = 2800
 

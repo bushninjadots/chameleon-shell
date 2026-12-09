@@ -182,6 +182,8 @@ ShellRoot {
         function petClimb(): string { if (!Ui.prismItem) return "ERR: no centre prism"; Ui.petClimbAsked("prism"); return "OK" }
         // Cham moves into a free gap of the top bar for a while
         function petBar(): string { Ui.petClimbAsked("bar"); return "OK" }
+        // Cham runs the prism like a hamster wheel
+        function petHamster(): string { if (!Ui.prismItem) return "ERR: no centre prism"; Ui.petClimbAsked("hamster"); return "OK" }
         function petCamo(): string { Ui.petCamoAsked(); return "OK" }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it

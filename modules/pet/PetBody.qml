@@ -47,7 +47,7 @@ Item {
     readonly property real cx: 40
     readonly property real cy: 46
     function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-    readonly property color skin: mix(mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), moodTint, moodAmount), Theme.surface, camo * camoMix)
+    readonly property color skin: mix(mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), moodTint, moodAmount), Qt.tint(Theme.surface, Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)), camo * camoMix)   // asleep: pale, like a real one
     readonly property color belly: mix(skin, Theme.text, 0.38)
     readonly property color scaleTint: mix(skin, Theme.base, 0.28)
     readonly property var dots: [[31, 33], [38, 31], [45, 33], [27, 39], [35, 37], [42, 37], [50, 38], [31, 43], [46, 43], [54, 44]]

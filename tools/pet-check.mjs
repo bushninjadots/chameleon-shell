@@ -195,9 +195,9 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     let pk = peekAt(wa, 100100, 0.1); ok("peek from wander", pk.state === "peek" && pk.lastPeekAt === 100100 && pk.peek.bottom === 1040)
     ok("peek wants no frames (the peek window animates)", R2.wantsFrames(pk, O) === false)
     ok("peekDone → wander", g2(pk, "peekDone", 101700).state === "wander")
-    ok("peek only ~30%", peekAt(wa, 100100, 0.3).state === "wander")
-    ok("no second peek within 45 s", peekAt(g2(pk, "peekDone", 101700), 120000, 0.1).state === "wander")
-    ok("peek again after 45 s", peekAt(g2(pk, "peekDone", 101700), 145200, 0.1).state === "peek")
+    ok("peek only ~60%", peekAt(wa, 100100, 0.6).state === "wander")
+    ok("no second peek within 20 s", peekAt(g2(pk, "peekDone", 101700), 120000, 0.1).state === "wander")
+    ok("peek again after 20 s", peekAt(g2(pk, "peekDone", 101700), 145200, 0.1).state === "peek")
     ok("no peek asleep / paused / reduced motion", peekAt(R2.initial(0, 0.5), 100100, 0.1).state === "sleep" && peekAt(g2(wa, "gate", 100050, { blocked: true }), 100100, 0.1).state === "wander" && peekAt(wa, 100100, 0.1, RM).state === "wander")
     // homeward: the last hop of a wander goes home
     let hw = g2(R2.initial(0, 0.5), "tick", 100000); ok("multi-hop wander not homeward yet", hw.hops === 2 && hw.homeward === false)
@@ -243,6 +243,10 @@ if (existsSync(fileURLToPath(new URL("../modules/pet/PetBrain.js", import.meta.u
     ok("tune keeps other mood keys", V.tune(m, c({}), 0).camoMix === 0.85)
     ok("petted tints primary", V.tint("petted", c({})).key === "primary")
     ok("idle has no tint", V.tint("wander", c({})).amount === 0)
+    ok("busy CPU darkens", V.tint("wander", c({ cpu: 0.95 })).key === "dark")
+    ok("excited flushes primary", V.tint("wander", c({}), true).key === "primary" && V.tint("wander", c({}), true).amount > 0.5)
+    ok("struggling beats excited", V.tint("wander", c({ battery: 0.05, discharging: true }), true).key === "dark")
+    ok("asleep is pale", V.tint("sleep", c({})).key === "pale")
     let mem = { affection: 10, lastDay: 100, todayGain: 0 }
     for (let i = 0; i < 20; i++) mem = V.petted(mem, 100)
     ok("daily gain capped at 21", mem.affection === 31 && mem.todayGain === 21)

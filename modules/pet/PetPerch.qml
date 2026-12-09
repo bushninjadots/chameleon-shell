@@ -33,6 +33,10 @@ PanelWindow {
     property real look: 0
     property real gait: 0
     property bool hanging: false
+    property bool hamster: false            // run on the prism instead of just hanging: it rolls under his feet
+    property bool wheeling: false
+    property int laps: 0
+    property int dir: 1
 
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -60,7 +64,7 @@ PanelWindow {
 
     NumberAnimation on gait {
         from: 0; to: Math.PI * 2; duration: 380; loops: Animation.Infinite
-        running: trip.running && !root.hanging && !root.reduced
+        running: ((trip.running || drop.running) && !root.hanging || root.wheeling) && !root.reduced
     }
     SequentialAnimation {
         id: trip
@@ -71,8 +75,11 @@ PanelWindow {
         NumberAnimation { target: root; property: "py"; to: root.hangY; duration: root.travel(root.floorY - root.hangY); easing.type: Easing.InOutSine }
         NumberAnimation { target: root; property: "rot"; to: 180 * root.turn; duration: Theme.animMs(240); easing.type: Easing.OutBack }
         NumberAnimation { target: root; property: "px"; to: root.hangX; duration: root.travel(root.edgeX - root.hangX); easing.type: Easing.InOutSine }
-        ScriptAction { script: { root.hanging = true; root.swingV = 50 * root.turn } }
-        PauseAnimation { duration: 30000 }
+        ScriptAction { script: { root.hanging = true; if (root.hamster && Ui.prismItem) root.startWheel(); else { root.swingV = 50 * root.turn; hang.start() } } }
+    }
+    SequentialAnimation { id: hang; PauseAnimation { duration: 30000 } ScriptAction { script: drop.start() } }
+    SequentialAnimation {
+        id: drop
         ScriptAction { script: root.hanging = false }
         ParallelAnimation {                    // let go: flips upright on the way down
             NumberAnimation { target: root; property: "py"; to: root.floorY; duration: Theme.animMs(620); easing.type: Easing.InQuad }
@@ -80,6 +87,40 @@ PanelWindow {
             NumberAnimation { target: root; property: "swing"; to: 0; duration: Theme.animMs(200) }
         }
         ScriptAction { script: root.finished(root.hangX) }
+    }
+
+    // hamster: runs in place under the prism; every stride-burst it rolls one face, faster and faster, then he is
+    // dizzy (eyes spinning, wobbling) and lets go. The prism goes back to its home face by itself (its home timer).
+    function startWheel() {
+        root.dir = Math.random() < 0.5 ? -1 : 1
+        root.laps = 5 + Math.floor(Math.random() * 4)
+        root.wheeling = true
+        wheel.interval = 1300
+        wheel.start()
+    }
+    Timer {
+        id: wheel
+        repeat: true
+        onTriggered: {
+            const p = Ui.prismItem
+            if (p && p.roll) p.roll(root.dir)
+            root.swing = -8 * root.dir         // leans into the run
+            if (--root.laps <= 0) { stop(); root.wheeling = false; dizzy.start(); return }
+            interval = Math.max(320, interval * 0.78)
+        }
+    }
+    SequentialAnimation {
+        id: dizzy
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "look"; from: 0; to: Math.PI * 8; duration: 1600; easing.type: Easing.OutCubic }
+            SequentialAnimation {
+                loops: 3
+                NumberAnimation { target: root; property: "swing"; to: 14; duration: 260; easing.type: Easing.InOutSine }
+                NumberAnimation { target: root; property: "swing"; to: -14; duration: 260; easing.type: Easing.InOutSine }
+            }
+        }
+        PauseAnimation { duration: 300 }
+        ScriptAction { script: drop.start() }
     }
     SequentialAnimation {
         running: root.reduced
@@ -101,7 +142,7 @@ PanelWindow {
     }
     Connections {
         target: Ui
-        enabled: root.hanging
+        enabled: root.hanging && !root.wheeling && !dizzy.running
         function onPrismRollsChanged() {
             if (!root.reduced) root.swingV += (Math.random() < 0.5 ? -1 : 1) * 90
             root.look = Math.PI / 2            // upside down, "down" in his own frame is up at the prism

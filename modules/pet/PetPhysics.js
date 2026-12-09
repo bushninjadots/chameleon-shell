@@ -102,7 +102,9 @@ function _ease(from, to, rate, dt) {
 
 // each eye turns on its own: with a pointer both ease toward it at different rates; without one the left eye
 // returns forward and the right one wanders (the chameleon look). Radians.
-function eyes(prev, eyePos, pointer, dt) {
+// scan: [left, right] angles each eye eases to on its own (PetQuirks: independent eyes); null = the usual rule
+function eyes(prev, eyePos, pointer, dt, scan) {
+    if (scan) return [_ease(prev[0], scan[0], EYE_RATE_L, dt), _ease(prev[1], scan[1], EYE_RATE_R, dt)]
     if (pointer) {
         var a = Math.atan2(pointer.y - eyePos.y, pointer.x - eyePos.x)
         return [_ease(prev[0], a, EYE_RATE_L, dt), _ease(prev[1], a, EYE_RATE_R, dt)]

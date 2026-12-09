@@ -92,8 +92,9 @@ PanelWindow {
         root.schedule()
     }
     function snack(angle) { root.snackAngle = angle; root.feed("snack") }
-    function lick(angle) { if (angle !== undefined) root.snackAngle = angle; flick.restart() }   // PetTongue
+    function lick(angle) { if (angle !== undefined) root.snackAngle = angle; flick.restart() }   // PetTongue (with chew)
     function chew() { gulp.restart() }
+    property QtObject quirks: null                                 // PetQuirks sets itself (PetSenses calls shed())
     function pointerEntered() { if (leaveGrace.running) { leaveGrace.stop(); return } root.lastPointer = null; root.pointerSpeed = 0; root.feed("pointerEnter") }
     function pointerLeft() { root.pointer = null; root.feed("pointerLeave") }
     // his hit box moves with him, so it can slip from under a still pointer for a frame: leave only after a short grace
@@ -195,8 +196,7 @@ PanelWindow {
         const cov = b.homeward ? null : senses.coveredAt(root.hopTo)
         if (cov) { root.feed("peekStart", { covered: cov }); if (root.brain.state === "peek") return }
         else if (!b.homeward) { root.feed("cheshireStart"); if (root.brain.state === "cheshire") return }
-        root.phys = PP.hop(root.phys, root.hopTo, 24, 1400)
-        root.feed("hopStart")
+        quirks.rock(() => { if (root.brain.state === "wander" && !root.brain.hopping) { root.phys = PP.hop(root.phys, root.hopTo, 24, 1400); root.feed("hopStart") } })
     }
     Timer {
         id: wake
@@ -234,7 +234,7 @@ PanelWindow {
                 root.eyeAngles[1] - dt * (1.4 + 1.1 * Math.cos(t * 2.3))
             ]
         } else {
-            root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt)
+            root.eyeAngles = PP.eyes(root.eyeAngles, Qt.point(root.phys.x, root.phys.y - 13), p, dt, quirks.scan(p ? Math.atan2(p.y - root.phys.y + 13, p.x - root.phys.x) : null))
         }
         const rest = PP.atRest(root.phys, { onFloor: true })
         if (b.state === "flung" && rest) { root.feed("settled"); senses.settledAt(root.phys.x) }
@@ -261,6 +261,7 @@ PanelWindow {
     PetPerchHost { id: perch; pet: root }
     PetCamoFail { id: camoFail; pet: root }
     PetTongue { pet: root }
+    PetQuirks { id: quirks; pet: root; visible: pet.visible }
     PetBadges { x: root.phys.x; y: root.phys.y; visible: pet.visible; zz: vitals.cond.zz; sweat: vitals.panting; waiting: vitals.waiting; moving: !root.reducedMotion }
     // the covering window closed/moved or fullscreen started mid-peek: duck at once
     Connections {
@@ -272,10 +273,12 @@ PanelWindow {
     PetBody {
         id: pet
         visible: root.readyToEat || (root.brain.state !== "peek" && root.brain.state !== "perch")
-        x: root.phys.x - pet.cx
+        x: root.phys.x - pet.cx + quirks.sway
         y: root.phys.y - pet.cy
+        rotation: quirks.lean
         stretchX: root.deform.sx; stretchY: root.deform.sy; angle: root.deform.angle
-        eyeL: root.eyeAngles[0]; eyeR: root.eyeAngles[1]
+        eyeL: root.framesRunning || root.brain.state === "cheshire" ? root.eyeAngles[0] : quirks.l
+        eyeR: root.framesRunning || root.brain.state === "cheshire" ? root.eyeAngles[1] : quirks.r
         eyeMode: camoFail.sheepish ? "squint" : gulp.running ? "happy" : (root.readyToEat || root.brain.state === "cheshire") ? "open" : root.brain.state === "sleep" ? "closed" : root.brain.state === "petted" ? "happy" : root.brain.state === "held" ? "squint" : vitals.droopy ? "squint" : "open"
         mouth: food.containsDrag ? 1 : gulp.running ? 0.3 : vitals.panting ? 0.35 : 0
         moodTint: vitals.tint

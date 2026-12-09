@@ -30,11 +30,15 @@ function tune(mood, cond, affection) {
 }
 
 // mood tint: which theme accent his skin leans toward and how far (prism tokens only; never signal/warning)
-function tint(state, cond) {
+// Like a real chameleon his colour is mood, not hiding: dark and dull when the computer struggles (low battery, busy
+// CPU), a bright flush for a moment when something good happens (excited: music starts, charger in, a toast), pale asleep.
+function tint(state, cond, excited) {
     if (state === "petted") return { key: "primary", amount: 0.45 }
     if (state === "flung") return { key: "primary", amount: 0.3 }
     if (state === "held") return { key: "secondary", amount: 0.3 }
-    if (cond && (cond.kind === "tired" || cond.kind === "hot")) return { key: "surface", amount: 0.35 }
+    if (state === "sleep") return { key: "pale", amount: 0.3 }
+    if (cond && (cond.kind === "tired" || cond.kind === "hot")) return { key: "dark", amount: 0.5 }
+    if (excited) return { key: "primary", amount: 0.55 }
     if (cond && cond.kind === "dance") return { key: "tertiary", amount: 0.25 }
     return { key: "", amount: 0 }
 }

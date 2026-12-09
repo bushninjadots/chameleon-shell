@@ -9,6 +9,7 @@ Item {
     id: host
     required property var pet
     property var rect: null
+    property bool hamster: false          // a prism trip where he runs it like a hamster wheel (PetPerch)
     property var gap: null                 // set: this trip is a stay in the top bar's gap (PetBarNest), not the prism
     property int tries: 0
 
@@ -50,6 +51,8 @@ Item {
     }
     // where: "prism" | "bar" | "" (either, at random, whichever exists)
     function tryClimb(force, where) {
+        host.hamster = where === "hamster" || (where !== "prism" && Math.random() < 0.5)
+        if (where === "hamster") where = "prism"
         const pr = where === "bar" ? null : host.prismRect()
         const gp = where === "prism" ? null : host.barGap()
         if (!pr && !gp) return false
@@ -71,6 +74,7 @@ Item {
             startX: host.pet.origin.x - (host.pet.screen ? host.pet.screen.x : 0) + host.pet.phys.x
             floorY: host.pet.origin.y - (host.pet.screen ? host.pet.screen.y : 0) + host.pet.phys.y
             prismRect: host.rect
+            hamster: host.hamster
             skinColor: host.pet.skinColor
             onFinished: landX => Qt.callLater(() => host.pet.landFromPerch(landX))   // not from inside its own animation
         }

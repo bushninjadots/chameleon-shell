@@ -44,7 +44,10 @@ Item {
     function tertiary() { return { r: Theme.prismTertiary.r, g: Theme.prismTertiary.g, b: Theme.prismTertiary.b } }
     function apply(rgb) {
         const c = rgb ? PC.readable(rgb, root.tertiary()) : root.tertiary()
+        const old = root.pet.skinColor
         root.pet.skinColor = Qt.rgba(c.r, c.g, c.b, 1)
+        // a big change (new wallpaper / theme): he sheds the old skin in patches (PetQuirks)
+        if (root.pet.quirks && Math.abs(old.r - c.r) + Math.abs(old.g - c.g) + Math.abs(old.b - c.b) > 0.35) root.pet.quirks.shed(old)
     }
 
     onAwakeChanged: {

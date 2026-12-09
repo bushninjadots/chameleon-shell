@@ -26,9 +26,16 @@ Item {
     readonly property int waiting: host.messenger && HerdrService.available ? HerdrService.needsYouCount : 0
     readonly property var mem: PV.decay(host.cfg.memory || ({}), PV.dayOf(Date.now()))
     readonly property real affection: host.mem.affection
-    readonly property var tintSpec: PV.tint(host.pet.brain.state, host.cond)
+    // excited: a short bright flush when music starts, the charger goes in or a toast lands (PetVitals.tint)
+    property bool excited: false
+    Timer { id: calm; interval: 2600; onTriggered: host.excited = false }
+    function excite() { if (host.on) { host.excited = true; calm.restart() } }
+    Connections { target: MprisService; function onPlayingChanged() { if (MprisService.playing) host.excite() } }
+    Connections { target: BatteryWatch; function onDischargingChanged() { if (!BatteryWatch.discharging) host.excite() } }
+    readonly property var tintSpec: PV.tint(host.pet.brain.state, host.cond, host.excited)
     readonly property color tint: ({ primary: Theme.prismPrimary, secondary: Theme.prismSecondary, tertiary: Theme.prismTertiary,
-                                     surface: Theme.surface })[host.tintSpec.key] || Theme.prismPrimary
+                                     surface: Theme.surface, dark: Theme.base,
+                                     pale: Qt.tint(Theme.surface, Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.5)) })[host.tintSpec.key] || Theme.prismPrimary
     readonly property real tintAmount: host.tintSpec.amount
     property string _prevState: ""
     property int _lastWaiting: 0
