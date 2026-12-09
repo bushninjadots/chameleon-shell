@@ -32,7 +32,8 @@ Item {
         return JSON.stringify(out)
     }
     on_ClusterJsonChanged: clusters = JSON.parse(_clusterJson)
-    Component.onCompleted: clusters = JSON.parse(_clusterJson)
+    Component.onCompleted: { clusters = JSON.parse(_clusterJson); if (!strip.barWin.isBottom && strip.barWin.barId === "top") Ui.registerIsland(strip, true) }
+    Component.onDestruction: Ui.registerIsland(strip, false)
 
     readonly property bool pinned: strip.barWin.isSectionPinned(name)
     // chameleon-66b: the centre section can be a prism island instead of clusters (bars.<id>.prism.enabled)

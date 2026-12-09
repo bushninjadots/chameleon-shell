@@ -370,7 +370,13 @@ PanelWindow {
         Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
         Region { item: !win.isRuler && barPopouts.reveal > 0 ? barPopouts.hitbox : null }
     }
-    mask: Ui.editMode ? null : normalMask
+    // edit mode: the whole bar takes drops, except over the corner pods (they sit under it; their own clicks open the corner toolbar)
+    property Region editMask: Region {
+        width: win.width; height: win.height
+        Region { intersection: Intersection.Subtract; width: win._cL ? win._cL.w : 0; height: win._cL ? win._cL.h : 0; y: win.isBottom ? win.height - height : 0 }
+        Region { intersection: Intersection.Subtract; width: win._cR ? win._cR.w : 0; height: win._cR ? win._cR.h : 0; x: win.width - width; y: win.isBottom ? win.height - height : 0 }
+    }
+    mask: Ui.editMode ? editMask : normalMask
 
     // Screen-edge hotspot strip when bar reveal trigger === "edge"
     Item {

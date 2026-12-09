@@ -39,6 +39,14 @@ Singleton {
     property bool addOpen: false
     property bool prismEditOpen: false   // edit mode: the prism panel (modules/editor/PrismEditPanel.qml)
     property var prismItem: null         // the centre prism island (PrismStrip), for Cham's climb (pet/PetPerchHost.qml)
+    signal petClimbAsked(string where)   // IPC petClimb / petBar: Cham goes up now ("prism" | "bar"; pet/PetPerchHost.qml)
+    signal petCamoAsked()                // IPC petCamo: Cham tries (and fails) to camouflage now (pet/PetCamoFail.qml)
+    property var barIslands: []          // the top bars' SectionStrips, so Cham can find a free gap to live in
+    function registerIsland(item, on) {
+        const l = barIslands.filter(x => x && x !== item)
+        if (on) l.push(item)
+        barIslands = l
+    }
     property int prismRolls: 0           // counts the centre prism's rolls (Cham swings when it rolls under him)
     // perimeter drag & direct-manipulation notch state (transient, edit-mode only)
     property var drag: null             // { key, fromBar, fromSection, screen, x, y, w, h }

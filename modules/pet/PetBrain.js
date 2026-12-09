@@ -89,7 +89,7 @@ function next(b, ev, now, rand, opts) {
         n.lastPeekAt = now; n.peek = ev.covered || null
         return _to(n, "peek", now)
     case "perchStart":                             // instead of a hop: climb up and hang under the prism (ev.force: always)
-        if (n.paused || n.state !== "wander" || n.hopping) return n
+        if (n.paused || n.hopping || !(n.state === "wander" || (ev.force && (n.state === "curious" || (ev.wake && n.state === "sleep"))))) return n
         if (!ev.force && (now - n.lastPerchAt < PERCH_EVERY || rand >= PERCH_CHANCE)) return n
         n.lastPerchAt = now; n.watchUntil = -1; n.slowSince = -1
         return _to(n, "perch", now)

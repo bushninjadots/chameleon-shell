@@ -141,6 +141,12 @@ Item {
             // one screen-space selection path for pointer and assistive activation
             function selectSlot() {
                 if (!slot.barWin) return
+                if (slot.barWin.isCorner === true) {   // a corner module: open its corner's toolbar (style, MODULES ✕ to remove)
+                    const w = slot.barWin
+                    Ui.selected = null; Ui.selectedNotch = null
+                    Ui.selectedCorner = { cornerId: slot.section, screen: w.screen, x: w.screenOriginX, y: w.screenOriginY, w: w.width, h: w.height }
+                    return
+                }
                 const p = slot.mapToItem(null, 0, 0)
                 const ox = slot.barWin.screenOriginX !== undefined ? slot.barWin.screenOriginX : 0
                 const oy = slot.barWin.screenOriginY !== undefined ? slot.barWin.screenOriginY : 0

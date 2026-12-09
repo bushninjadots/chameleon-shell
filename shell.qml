@@ -178,6 +178,11 @@ ShellRoot {
         function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
         function pet(): string { Ui.petPreview = false; const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         // transient preview for tools/smoke.sh: shows the pet without writing hud.pet.enabled
+        // Cham climbs to the prism now instead of waiting for his random turn (tries for 15 s while he is busy)
+        function petClimb(): string { if (!Ui.prismItem) return "ERR: no centre prism"; Ui.petClimbAsked("prism"); return "OK" }
+        // Cham moves into a free gap of the top bar for a while
+        function petBar(): string { Ui.petClimbAsked("bar"); return "OK" }
+        function petCamo(): string { Ui.petCamoAsked(); return "OK" }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
         function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) { Ui.openHub(HubRoute.hubView(view)); return "OK" } if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }

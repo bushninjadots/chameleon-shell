@@ -39,6 +39,8 @@ Item {
     property real camoOpacity: 0.45        // mood: day 0.45, night 0.35
     property color moodTint: Theme.prismPrimary   // PetVitals.tint: his skin leans toward this with his mood
     property real moodAmount: 0
+    property string pattern: ""            // bad camouflage (PetCamoFail): "stripes" | "plaid" | "rainbow" | "zebra"
+    property real patternMix: 0            // 0..1 how strongly the pattern covers his skin
 
     Behavior on mouth { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
 
@@ -51,6 +53,9 @@ Item {
     readonly property var dots: [[31, 33], [38, 31], [45, 33], [27, 39], [35, 37], [42, 37], [50, 38], [31, 43], [46, 43], [54, 44]]
     readonly property color ink: Theme.base
     readonly property string outline: "M 17 46 A 23 21 0 1 1 63 46 A 23 21 0 1 1 17 46 Z"
+    readonly property string crestPath: "M 33 28 Q 40 14 47 28 Z M 16 39 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 19 33 a 2.8 2.8 0 1 0 5.6 0 a 2.8 2.8 0 1 0 -5.6 0 M 24 28.5 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0"
+    readonly property string skinPath: outline + " " + crestPath
+    function pc(c, a) { const k = Qt.color(c); return Qt.rgba(k.r, k.g, k.b, (a === undefined ? 1 : a) * body.patternMix * (1 - body.camo)) }
     readonly property string tailPath: {
         let x = 18, y = 52, h = Math.PI
         let p = "M " + x + " " + y
@@ -103,7 +108,54 @@ Item {
             ShapePath {   // casque and crest bumps as their own layer: no overlap with the body can cancel out
                 fillRule: ShapePath.WindingFill
                 fillColor: body.skin; strokeColor: "transparent"
-                PathSvg { path: "M 33 28 Q 40 14 47 28 Z M 16 39 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 19 33 a 2.8 2.8 0 1 0 5.6 0 a 2.8 2.8 0 1 0 -5.6 0 M 24 28.5 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0" }
+                PathSvg { path: body.crestPath }
+            }
+            // bad camouflage: wrong patterns over his skin (all theme colours; alpha = patternMix)
+            ShapePath {
+                fillRule: ShapePath.WindingFill; strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 0; y1: 0; x2: 9; y2: 4; spread: ShapeGradient.RepeatSpread
+                    GradientStop { position: 0; color: body.pc(Theme.prismPrimary) }
+                    GradientStop { position: 0.5; color: body.pc(Theme.prismPrimary) }
+                    GradientStop { position: 0.5; color: body.pc(Theme.base) }
+                    GradientStop { position: 1; color: body.pc(Theme.base) }
+                }
+                PathSvg { path: body.pattern === "stripes" || body.pattern === "plaid" ? body.skinPath : "" }
+            }
+            ShapePath {
+                fillRule: ShapePath.WindingFill; strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 0; y1: 0; x2: 0; y2: 8; spread: ShapeGradient.RepeatSpread
+                    GradientStop { position: 0; color: body.pc(Theme.base, 0.55) }
+                    GradientStop { position: 0.4; color: body.pc(Theme.base, 0.55) }
+                    GradientStop { position: 0.4; color: "transparent" }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+                PathSvg { path: body.pattern === "plaid" ? body.skinPath : "" }
+            }
+            ShapePath {
+                fillRule: ShapePath.WindingFill; strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 17; y1: 30; x2: 63; y2: 62
+                    GradientStop { position: 0; color: body.pc(Theme.hueColors[0]) }
+                    GradientStop { position: 0.2; color: body.pc(Theme.hueColors[1]) }
+                    GradientStop { position: 0.4; color: body.pc(Theme.hueColors[2]) }
+                    GradientStop { position: 0.6; color: body.pc(Theme.hueColors[3]) }
+                    GradientStop { position: 0.8; color: body.pc(Theme.hueColors[4]) }
+                    GradientStop { position: 1; color: body.pc(Theme.hueColors[5]) }
+                }
+                PathSvg { path: body.pattern === "rainbow" ? body.skinPath : "" }
+            }
+            ShapePath {
+                fillRule: ShapePath.WindingFill; strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: 0; y1: 0; x2: 5; y2: -1.5; spread: ShapeGradient.RepeatSpread
+                    GradientStop { position: 0; color: body.pc(Theme.text) }
+                    GradientStop { position: 0.5; color: body.pc(Theme.text) }
+                    GradientStop { position: 0.5; color: body.pc(Theme.base) }
+                    GradientStop { position: 1; color: body.pc(Theme.base) }
+                }
+                PathSvg { path: body.pattern === "zebra" ? body.skinPath : "" }
             }
             // lighter belly
             ShapePath {
