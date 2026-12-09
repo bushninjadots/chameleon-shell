@@ -10,6 +10,7 @@ POS_DIR_SET=0
 MIN_W="${MIN_W:-0}"
 MIN_H="${MIN_H:-0}"
 MODE="move"
+OUTPUT=""
 UPSCALE=0
 PORTRAIT_OK=0
 MODEL="${MODEL:-realesrgan-x4plus}"
@@ -19,7 +20,8 @@ usage() {
 Usage: check-wallpapers.sh [DIR] [options]
   DIR              Folder to scan (default: current directory; skips passed/ and failed/)
   --min WxH        Minimum resolution (default: auto from hyprctl monitors, fallback 1920x1080)
-  --copy           Copy passing images to passed/ instead of moving them
+  --output DIR     Save passing and upscaled images to DIR (default: input/passed/)
+  --copy           Copy passing images instead of moving them
   --dry-run        Report without moving, copying, or upscaling files
   --upscale        4x AI-upscale landscape images below --min that reach >= --min at 4x (needs realesrgan-ncnn-vulkan)
   --model NAME     Real-ESRGAN model for --upscale (default: realesrgan-x4plus)
@@ -35,6 +37,7 @@ while [[ $# -gt 0 ]]; do
       [[ "${1:-}" =~ ^([0-9]+)x([0-9]+)$ ]] || { echo "invalid --min WxH: ${1:-}" >&2; exit 2; }
       MIN_W="${BASH_REMATCH[1]}"; MIN_H="${BASH_REMATCH[2]}" ;;
     --copy) MODE="copy" ;;
+    --output) shift; [[ -n "${1:-}" ]] || { echo "missing --output directory" >&2; exit 2; }; OUTPUT="$1" ;;
     --move) MODE="move" ;;
     --dry-run|-n) MODE="dry" ;;
     --upscale) UPSCALE=1 ;;
@@ -49,7 +52,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -d "$DIR" ]] || { echo "not a directory: $DIR" >&2; exit 1; }
-DIR="${DIR%/}"
+DIR="$(realpath -- "$DIR")" || exit 1
 
 if [[ "$MIN_W" -le 0 || "$MIN_H" -le 0 ]]; then
   if command -v hyprctl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
@@ -97,10 +100,13 @@ unique_dest() {
   printf '%s' "$dst"
 }
 
-PASSED_DIR="$DIR/passed"
-[[ "$MODE" != "dry" || $UPSCALE -eq 1 ]] && mkdir -p "$PASSED_DIR"
+PASSED_DIR="${OUTPUT:-$DIR/passed}"
+if [[ "$MODE" != "dry" ]]; then
+  mkdir -p -- "$PASSED_DIR" || exit 1
+  PASSED_DIR="$(realpath -- "$PASSED_DIR")" || exit 1
+fi
 
-pass_n=0; up_n=0; small_n=0; port_n=0; bad_n=0; total=0
+pass_n=0; up_n=0; small_n=0; port_n=0; bad_n=0; total=0; errors=0
 
 printf "Checking %s (min %dx%d, mode=%s%s)\n" "$DIR" "$MIN_W" "$MIN_H" "$MODE" "$([[ $UPSCALE -eq 1 ]] && echo ', +upscale')"
 while IFS= read -r -d '' f; do
@@ -128,12 +134,22 @@ while IFS= read -r -d '' f; do
     (( w * h * 4 > 256 * 1024 * 1024 )) && note=" [>256MB decoded]"
     if [[ "$MODE" == "dry" ]]; then
       printf "  PASS %-42s %dx%d%s\n" "$name" "$w" "$h" "$note"
+    elif [[ "$PASSED_DIR" == "$DIR" ]] || { [[ -n "$OUTPUT" && "$MODE" == "copy" ]] && cmp -s -- "$f" "$PASSED_DIR/$name"; }; then
+      printf "  PASS %-42s already in output\n" "$name"
     elif [[ "$MODE" == "copy" ]]; then
       dst="$(unique_dest "$PASSED_DIR" "$name")"
-      cp -p -- "$f" "$dst" && printf "  PASS %-42s %dx%d -> passed/%s%s\n" "$name" "$w" "$h" "$(basename "$dst")" "$note"
+      if cp -p -- "$f" "$dst"; then
+        printf "  PASS %-42s %dx%d -> %s%s\n" "$name" "$w" "$h" "$dst" "$note"
+      else
+        errors=$((errors + 1))
+      fi
     else
       dst="$(unique_dest "$PASSED_DIR" "$name")"
-      mv -- "$f" "$dst" && printf "  PASS %-42s %dx%d -> passed/%s%s\n" "$name" "$w" "$h" "$(basename "$dst")" "$note"
+      if mv -- "$f" "$dst"; then
+        printf "  PASS %-42s %dx%d -> %s%s\n" "$name" "$w" "$h" "$dst" "$note"
+      else
+        errors=$((errors + 1))
+      fi
     fi
     continue
   fi
@@ -143,6 +159,7 @@ while IFS= read -r -d '' f; do
   if [[ $UPSCALE -eq 1 && $can_4x -eq 1 && "$MODE" != "dry" ]]; then
     if [[ $HAVE_ESRGAN -eq 0 ]]; then
       echo "realesrgan-ncnn-vulkan not found; cannot upscale $name" >&2
+      errors=$((errors + 1))
       small_n=$((small_n + 1))
       continue
     fi
@@ -150,8 +167,9 @@ while IFS= read -r -d '' f; do
     out_png="$(unique_dest "$PASSED_DIR" "${stem}-4x.png")"
     if realesrgan-ncnn-vulkan -i "$f" -o "$out_png" -n "$MODEL" >/dev/null 2>&1; then
       up_n=$((up_n + 1))
-      printf "  UP4X %-42s %dx%d -> passed/%s\n" "$name" "$w" "$h" "$(basename "$out_png")"
+      printf "  UP4X %-42s %dx%d -> %s\n" "$name" "$w" "$h" "$out_png"
     else
+      errors=$((errors + 1))
       bad_n=$((bad_n + 1))
       printf "  FAIL %-42s %dx%d (upscale failed)\n" "$name" "$w" "$h"
     fi
@@ -161,7 +179,14 @@ while IFS= read -r -d '' f; do
     [[ $can_4x -eq 1 ]] && hint=" (4x -> $((w*4))x$((h*4)))"
     printf "  SMAL %-42s %dx%d%s\n" "$name" "$w" "$h" "$hint"
   fi
-done < <(find "$DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.avif' -o -iname '*.bmp' \) -print0 | sort -z)
+done < <(find -L "$DIR" -maxdepth 1 -type f \( \
+  -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.avif' -o -iname '*.bmp' -o \
+  -iname '*.tif' -o -iname '*.tiff' -o -iname '*.svg' -o -iname '*.svgz' -o -iname '*.ico' -o -iname '*.heic' -o -iname '*.heif' -o -iname '*.jxl' \
+\) -print0 | sort -z)
 
 printf "Done: %d scanned | %d passed | %d upscaled | %d small | %d portrait | %d invalid\n" \
   "$total" "$pass_n" "$up_n" "$small_n" "$port_n" "$bad_n"
+if (( errors > 0 )); then
+  printf "Export finished with %d error(s). Check the output folder.\n" "$errors"
+  exit 1
+fi

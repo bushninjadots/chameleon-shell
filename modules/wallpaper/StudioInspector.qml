@@ -6,6 +6,12 @@ import qs.services
 // StudioInspector — right-hand action inspector (AI upscale, folder triage, make-panels, gallery-dl, matugen & indexing).
 Flickable {
     id: root
+    property string page: ""
+    function togglePage(next) {
+        page = page === next ? "" : next
+        contentY = 0
+    }
+
     readonly property bool inputFocused: urlIn.activeFocus
     contentWidth: width
     contentHeight: col.implicitHeight + 8
@@ -17,8 +23,8 @@ Flickable {
         width: root.width
         spacing: 8
 
-        // 01. AI Upscale (Real-ESRGAN)
         Rectangle {
+            visible: root.page === "upscale"
             Layout.fillWidth: true; implicitHeight: upCol.implicitHeight + 14
             radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
@@ -27,24 +33,10 @@ Flickable {
                 spacing: 5
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "01 // AI UPSCALE (REALESRGAN)"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                    Item { Layout.fillWidth: true }
-                    StudioBtn {
-                        text: WallpaperStudioService.outToWallpapers ? "OUT: WALLPAPERS" : "OUT: PASSED/"
-                        active: WallpaperStudioService.outToWallpapers
-                        onClicked: WallpaperStudioService.outToWallpapers = !WallpaperStudioService.outToWallpapers
-                    }
+                    Text { text: qsTr("Upscale selected image"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 7
-                    Rectangle {
-                        width: 88; height: 54; radius: 3; color: Theme.base; border.width: 1; border.color: Theme.hairline; clip: true
-                        Image {
-                            anchors.fill: parent; asynchronous: true; cache: true
-                            source: WallpaperStudioService.selectedPath ? ("file://" + WallpaperStudioService.selectedPath) : ""
-                            sourceSize.width: 180; fillMode: Image.PreserveAspectCrop
-                        }
-                    }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 3
                         Text {
@@ -81,58 +73,53 @@ Flickable {
                     StudioBtn {
                         Layout.fillWidth: true; primary: true; accent: Theme.signal
                         text: WallpaperStudioService.busyAction === "upscale" ? ("UPSCALING " + Math.round(WallpaperStudioService.progress * 100) + "%") : ("UPSCALE " + WallpaperStudioService.upscaleScale + "X")
-                        enabledBtn: !WallpaperStudioService.busy && Boolean(WallpaperStudioService.selectedPath)
+                        enabledBtn: !WallpaperStudioService.busy && Boolean(WallpaperStudioService.selectedEntry)
                         onClicked: WallpaperStudioService.runUpscale(WallpaperStudioService.selectedPath)
                     }
-                    StudioBtn {
-                        text: "APPLY + MATUGEN"; accent: Theme.nominal
-                        enabledBtn: !WallpaperStudioService.busy && Boolean(WallpaperStudioService.selectedPath)
-                        onClicked: WallpaperStudioService.applyMatugen(WallpaperStudioService.selectedPath)
-                    }
+
                 }
             }
         }
 
-        // 02. Folder Triage (check-wallpapers.sh)
         Rectangle {
+            visible: root.page === "folder"
             Layout.fillWidth: true; implicitHeight: chkCol.implicitHeight + 14
             radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: chkCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
                 spacing: 5
+                Text { text: qsTr("Export input folder"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 4
-                    Text { text: "02 // FOLDER CHECK"; color: Theme.nominal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                    Item { Layout.fillWidth: true }
+                    Layout.fillWidth: true
                     StudioBtn {
-                        text: WallpaperStudioService.minOverride === "" ? "AUTO" : WallpaperStudioService.minOverride
+                        text: WallpaperStudioService.minOverride === "" ? qsTr("Target: display size") : WallpaperStudioService.minOverride
                         onClicked: WallpaperStudioService.minOverride = WallpaperStudioService.minOverride === "" ? "2560x1440"
                             : WallpaperStudioService.minOverride === "2560x1440" ? "3840x2160" : ""
                     }
-                    StudioBtn { text: WallpaperStudioService.checkPortraitOk ? "PORT:OK" : "LAND"; active: WallpaperStudioService.checkPortraitOk; onClicked: WallpaperStudioService.checkPortraitOk = !WallpaperStudioService.checkPortraitOk }
-                    StudioBtn { text: WallpaperStudioService.checkCopy ? "COPY" : "MOVE"; active: WallpaperStudioService.checkCopy; onClicked: WallpaperStudioService.checkCopy = !WallpaperStudioService.checkCopy }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 5
-                    StudioBtn { Layout.fillWidth: true; text: "DRY CHECK"; enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runCheck(true, false) }
-                    StudioBtn { Layout.fillWidth: true; text: "CHECK → PASSED"; accent: Theme.nominal; active: true; enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runCheck(false, false) }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 5
-                    StudioBtn { Layout.fillWidth: true; text: "CHECK + 4X UPSCALE"; enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runCheck(false, true) }
                     StudioBtn {
-                        Layout.fillWidth: true; accent: Theme.nominal
-                        text: "IMPORT PASSED (" + WallpaperStudioService.passedCount + ")"
-                        enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.passedCount > 0
-                        onClicked: WallpaperStudioService.importPassed()
+                        text: WallpaperStudioService.checkPortraitOk ? qsTr("Portraits allowed") : qsTr("Landscape only")
+                        active: WallpaperStudioService.checkPortraitOk
+                        onClicked: WallpaperStudioService.checkPortraitOk = !WallpaperStudioService.checkPortraitOk
                     }
+                }
+                StudioBtn {
+                    text: qsTr("Copy qualifying images (%1)").arg(WallpaperStudioService.passingCount)
+                    enabledBtn: !WallpaperStudioService.busy && !WallpaperStudioService.scanning && WallpaperStudioService.folder !== WallpaperStudioService.outputDir && WallpaperStudioService.passingCount > 0
+                    Layout.fillWidth: true
+                    onClicked: WallpaperStudioService.runCheck(false)
+                }
+                StudioBtn {
+                    text: qsTr("Export with 4× upscale")
+                    enabledBtn: !WallpaperStudioService.busy && !WallpaperStudioService.scanning && WallpaperStudioService.files.length > 0
+                    Layout.fillWidth: true
+                    onClicked: WallpaperStudioService.runCheck(true)
                 }
             }
         }
 
-        // 03. Make Panels (strips / shards / slice)
         Rectangle {
+            visible: root.page === "compose"
             Layout.fillWidth: true; implicitHeight: panCol.implicitHeight + 14
             radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
@@ -141,9 +128,15 @@ Flickable {
                 spacing: 5
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "03 // MAKE PANELS (" + WallpaperStudioService.panelQueue.length + "/6)"; color: Theme.decor; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                    Text { text: qsTr("Composition (%1 of 6)").arg(WallpaperStudioService.panelQueue.length); color: Theme.decor; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                     Item { Layout.fillWidth: true }
                     StudioBtn { text: "CLEAR"; enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.panelQueue.length > 0; onClicked: WallpaperStudioService.clearQueue() }
+                }
+                StudioBtn {
+                    readonly property bool inQueue: WallpaperStudioService.queueIndex(WallpaperStudioService.selectedPath) >= 0
+                    text: inQueue ? qsTr("Remove selected image") : WallpaperStudioService.panelQueue.length >= 6 ? qsTr("Composition full") : qsTr("Add selected image")
+                    enabledBtn: Boolean(WallpaperStudioService.selectedEntry) && (inQueue || WallpaperStudioService.panelQueue.length < 6)
+                    onClicked: WallpaperStudioService.toggleQueue(WallpaperStudioService.selectedPath)
                 }
                 Row {
                     spacing: 4; height: 32; visible: WallpaperStudioService.panelQueue.length > 0
@@ -152,14 +145,14 @@ Flickable {
                         Rectangle {
                             required property string modelData
                             width: 32; height: 32; radius: 2; color: Theme.base; border.width: 1; border.color: Theme.decor; clip: true
-                            Image { anchors.fill: parent; source: "file://" + modelData; sourceSize.width: 72; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; source: WallpaperStudioService.imageUrl(modelData); sourceSize.width: 72; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: WallpaperStudioService.toggleQueue(modelData) }
                         }
                     }
                 }
                 Text {
                     visible: WallpaperStudioService.panelQueue.length < 2
-                    text: "Drag 2–6 images in or click + on cards to compose strips/shards/slice."
+                    text: qsTr("Queue 2–6 images with + or Add selected image to build.")
                     color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; wrapMode: Text.WordWrap; Layout.fillWidth: true
                 }
                 Row {
@@ -188,7 +181,7 @@ Flickable {
                         anchors.fill: parent
                         anchors.margins: 1
                         visible: WallpaperStudioService.panelQueue.length >= 2 && WallpaperStudioService.panelPreviewPath.length > 0
-                        source: visible ? "file://" + WallpaperStudioService.panelPreviewPath + "?v=" + WallpaperStudioService.panelPreviewRev : ""
+                        source: visible ? WallpaperStudioService.imageUrl(WallpaperStudioService.panelPreviewPath) + "?v=" + WallpaperStudioService.panelPreviewRev : ""
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         cache: false
@@ -219,23 +212,28 @@ Flickable {
                     }
                 }
                 StudioBtn {
-                    Layout.fillWidth: true; primary: true; accent: Theme.decor
-                    text: WallpaperStudioService.busyAction === "panels" ? "COMPOSING PANEL…" : ("COMPOSE " + WallpaperStudioService.panelMode.toUpperCase())
+                    primary: true
+                    accent: Theme.decor
+                    text: WallpaperStudioService.busyAction === "panels" ? qsTr("BUILDING WALLPAPER…")
+                        : WallpaperStudioService.busy ? qsTr("WAIT FOR CURRENT TASK")
+                        : WallpaperStudioService.panelQueue.length < 2 ? qsTr("ADD 2+ IMAGES")
+                        : qsTr("BUILD %1").arg(WallpaperStudioService.panelMode.toUpperCase())
                     enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.panelQueue.length >= 2
+                    Layout.fillWidth: true
                     onClicked: WallpaperStudioService.runMakePanels()
                 }
             }
         }
 
-        // 04. Pinterest Fetch (gallery-dl) & Wallpaper Cache Index
         Rectangle {
+            visible: root.page === "folder"
             Layout.fillWidth: true; implicitHeight: netCol.implicitHeight + 14
             radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: netCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
                 spacing: 5
-                Text { text: "04 // FETCH (GALLERY-DL) & CACHE INDEX"; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { text: qsTr("Download images to output"); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 5
                     Rectangle {
@@ -253,35 +251,11 @@ Flickable {
                             Text { anchors.verticalCenter: parent.verticalCenter; visible: !urlIn.text; text: "Paste or drop Pinterest board/pin URL…"; color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs }
                         }
                     }
-                    StudioBtn { text: "FETCH"; primary: true; accent: Theme.signal; enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.galleryUrl.trim().length > 0; onClicked: WallpaperStudioService.runGalleryDl(urlIn.text) }
+                    StudioBtn { text: qsTr("Download"); primary: true; accent: Theme.signal; enabledBtn: !WallpaperStudioService.busy && WallpaperStudioService.galleryUrl.trim().length > 0; onClicked: WallpaperStudioService.runGalleryDl(urlIn.text) }
                 }
                 StudioBtn { Layout.fillWidth: true; text: "INDEX COLORS + REBUILD THUMBS (WALLPAPERS/)"; enabledBtn: !WallpaperStudioService.busy; onClicked: WallpaperStudioService.runIndex() }
             }
         }
 
-        // Output Preview
-        Rectangle {
-            visible: WallpaperStudioService.lastOutput !== ""
-            Layout.fillWidth: true; implicitHeight: outCol.implicitHeight + 12
-            radius: 4; color: Theme.elevated; border.width: 1; border.color: Theme.nominal
-            ColumnLayout {
-                id: outCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
-                spacing: 5
-                Rectangle {
-                    Layout.fillWidth: true; height: 102; radius: 3; color: Theme.base; clip: true
-                    Image {
-                        anchors.fill: parent; asynchronous: true; cache: false
-                        source: WallpaperStudioService.lastOutput ? ("file://" + WallpaperStudioService.lastOutput + "?r=" + WallpaperStudioService.outputRev) : ""
-                        sourceSize.width: 440; fillMode: Image.PreserveAspectCrop
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: WallpaperStudioService.lastOutput.split("/").pop(); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs }
-                    StudioBtn { text: "APPLY NOW"; primary: true; accent: Theme.nominal; onClicked: WallpaperStudioService.applyMatugen(WallpaperStudioService.lastOutput) }
-                }
-            }
-        }
     }
 }

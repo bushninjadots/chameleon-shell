@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Chameleon · tools/wall-prep-scan.py
 Modes:
-  wall-prep-scan.py DIR [minW] [minH]
+  wall-prep-scan.py [--stream] DIR [minW] [minH]
   wall-prep-scan.py --paths MIN_W MIN_H PATH1 [PATH2 ...]
 Prints JSON: { isDir, dir, minW, minH, passedCount, files: [{ path, name, w, h, status, portrait, can4x }] }.
 """
@@ -13,7 +13,8 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp"}
+EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp",
+        ".tif", ".tiff", ".svg", ".svgz", ".ico", ".heic", ".heif", ".jxl"}
 HAVE_VIPS = shutil.which("vipsheader") is not None
 HAVE_MAGICK = shutil.which("magick") is not None
 DIM_RE = re.compile(r"(\d+)x(\d+)\s")
@@ -66,6 +67,9 @@ def inspect_path(path, min_w, min_h):
 
 def main():
     args = sys.argv[1:]
+    stream = args[:1] == ["--stream"]
+    if stream:
+        args = args[1:]
     if len(args) >= 4 and args[0] == "--paths":
         min_w, min_h = int(args[1]), int(args[2])
         raw_paths = [os.path.expanduser(p) for p in args[3:]]
@@ -86,9 +90,14 @@ def main():
         print(json.dumps({"isDir": False, "dir": target, "minW": min_w, "minH": min_h, "passedCount": 0, "files": [], "error": "Folder not found"}))
         return
     paths = [
-        os.path.join(target, f) for f in sorted(os.listdir(target))
+        os.path.join(target, f) for f in sorted(os.listdir(target), key=lambda name: (name.casefold(), name))
         if os.path.isfile(os.path.join(target, f)) and os.path.splitext(f)[1].lower() in EXTS
     ]
+    if stream and paths:
+        print(json.dumps({"dir": target, "listing": True, "files": [
+            {"path": p, "name": os.path.basename(p), "w": 0, "h": 0, "pending": True}
+            for p in paths
+        ]}), flush=True)
     with ThreadPoolExecutor(max_workers=8) as ex:
         files = list(ex.map(lambda p: inspect_path(p, min_w, min_h), paths))
     passed_dir = os.path.join(target, "passed")

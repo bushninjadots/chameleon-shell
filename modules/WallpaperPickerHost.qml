@@ -66,7 +66,7 @@ PanelWindow {
         Ui.wallpaperOpen = false
         Ui.wallpaperCarouselOpen = true
     }
-    function openStudio() { const p = selectedPath; closePicker(); WallpaperStudioService.openWith(p ? WallpaperStudioService.wallDir : "", p) }
+    function openStudio() { const p = selectedPath; closePicker(); WallpaperStudioService.openWith("", p) }
     function chooseColor(index) { WallhavenService.active = false; WallpaperService.colorChoice = index; selectPath(""); carouselMode ? focusCarousel() : focusFilmstrip() }
     function jumpRandom() { selectPath(WallhavenService.active ? (items.length ? items[Math.floor(Math.random() * items.length)] : "") : WallpaperService.randomPath()) }
     onVisibleChanged: if (visible) {

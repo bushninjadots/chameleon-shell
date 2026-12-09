@@ -20,7 +20,7 @@ if [ "$kind" = multi ] || [ "$kind" = images ]; then
     exit 3
 fi
 if [ "$kind" = dir ] || [ "$kind" = folder ]; then
-    title="Select wallpaper folder"
+    title="${3:-Select wallpaper folder}"
     start_dir="${2:-$start_dir}"
     [ -d "$start_dir" ] || start_dir="$HOME"
     if command -v zenity >/dev/null 2>&1; then

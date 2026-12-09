@@ -13,7 +13,7 @@ Rectangle {
     signal clicked()
 
     implicitWidth: bLbl.implicitWidth + 12
-    implicitHeight: 24
+    implicitHeight: 28
     radius: 3
     opacity: enabledBtn ? 1.0 : 0.42
     color: primary && enabledBtn ? accent : active ? Qt.rgba(accent.r, accent.g, accent.b, 0.18)
@@ -34,7 +34,7 @@ Rectangle {
         anchors.centerIn: parent
         text: b.text
         color: b.primary && b.enabledBtn ? Theme.base : b.active ? b.accent : Theme.text
-        font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+        font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
     }
     MouseArea {
         id: bMa

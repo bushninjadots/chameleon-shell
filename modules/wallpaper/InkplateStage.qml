@@ -260,7 +260,7 @@ Item {
                 }
                 PillChip { text: "↝"; labelName: qsTr("Random wallpaper"); onClicked: root.selectRandom() }
                 PillChip { text: qsTr("+ Import"); onClicked: if (!importProc.running) importProc.running = true }
-                PillChip { text: qsTr("Studio"); onClicked: { const p = root.curItem && !root.curItem.isRemote ? root.curItem.path : ""; root.dismissRequested(); WallpaperStudioService.openWith(p ? WallpaperStudioService.wallDir : "", p) } }
+                PillChip { text: qsTr("Studio"); onClicked: { const p = root.curItem && !root.curItem.isRemote ? root.curItem.path : ""; root.dismissRequested(); WallpaperStudioService.openWith("", p) } }
                 PillChip { text: "✕"; labelName: qsTr("Close wallpaper switcher"); onClicked: root.dismissRequested() }
             }
 

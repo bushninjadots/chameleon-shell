@@ -36,11 +36,14 @@ Item {
     function pad2(n) { return RG.pad2(n) }
 
     // ── data ──
+    // sound is playing: an MPRIS player says so, or any app has a running PipeWire output stream (browsers, games,
+    // players without MPRIS). Drives the wave and the "playing" bar state; play/pause controls stay on MPRIS.
+    readonly property bool audioPlaying: MprisService.playing || AudioService.playbackStreamRunning
     readonly property bool batteryPresent: BatteryWatch.present
     readonly property real battery: BatteryWatch.pct
     readonly property bool charging: batteryPresent && BatteryWatch.device.state === UPowerDeviceState.Charging
     readonly property string barState: RG.barState({ batteryPresent: batteryPresent, battery: battery, charging: charging,
-                                                     dnd: NotificationService.dnd, playing: MprisService.playing })
+                                                     dnd: NotificationService.dnd, playing: root.audioPlaying })
     readonly property bool critical: barState === "critical"
     readonly property bool focusLock: barState === "focus"
 
@@ -59,7 +62,8 @@ Item {
 
     // ── service holds: only while the bar is on screen ──
     RelayHold { target: MprisService; when: root.live }
-    RelayHold { target: AudioService; key: "spectrumUsers"; when: root.motion && MprisService.playing }
+    RelayHold { target: AudioService; key: "playbackStateUsers"; when: root.live }
+    RelayHold { target: AudioService; key: "spectrumUsers"; when: root.motion && root.audioPlaying }
 
     // ── boot: the wing draws itself, cells pop in, wings scan in (sandbox .boot, 2.4 s) ──
     property real boot: 1

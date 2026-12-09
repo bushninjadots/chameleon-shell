@@ -5,18 +5,17 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "wallpaper/StudioJob.js" as SJ
 
-// WallpaperStudioService — orchestrates folder triage, drag-and-drop staging, 4x upscaling, panels, gallery-dl, and indexing.
-
 Singleton {
     id: root
     readonly property string home: Quickshell.env("HOME")
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     readonly property string wallDir: home + "/Pictures/Wallpapers"
-    readonly property string incomingDir: home + "/Pictures/incoming"
     property string folder: home + "/Pictures"
-    property string filterMode: "all"        // all | dropped | pass | upscalable | portrait | small
+    property string outputDir: wallDir
+    property string searchText: ""
+    property string sortMode: "name"
+    property int thumbnailWidth: 200
     property string selectedPath: ""
-    property var droppedFiles: []
     property var panelQueue: []
     property string panelMode: "shards"      // strips | shards | slice
     property int panelGap: 12
@@ -27,18 +26,16 @@ Singleton {
     property bool panelPreviewRunning: false
     property string upscaleModel: "realesrgan-x4plus"
     property int upscaleScale: 4
-    property bool checkCopy: false
     property bool checkPortraitOk: false
-    property bool outToWallpapers: true
     property string minOverride: ""          // "" = auto monitor, else "1920x1080" | "2560x1440" | "3840x2160"
     property string galleryUrl: ""
-    property var files: []; property int passedCount: 0
+    property var files: []
     property bool scanning: false
     property bool busy: false
     property string busyAction: ""; property real progress: 0
-    property string statusLine: "Ready — choose a folder, browse files, or drag & drop images here."; property bool statusError: false
+    property string statusLine: "Choose an input folder to browse its images."; property bool statusError: false
     property string lastOutput: ""; property int outputRev: 0
-
+    readonly property int passingCount: files.filter(f => SJ.classify(f, minW, minH, checkPortraitOk) === "pass").length
     readonly property int minW: {
         if (minOverride) return parseInt(minOverride.split("x")[0], 10) || 1920
         const m = Hyprland.focusedMonitor
@@ -84,73 +81,65 @@ Singleton {
     }
 
     readonly property var combinedFiles: {
-        const seen = {}
-        const out = []
-        for (let i = 0; i < droppedFiles.length; i++) {
-            const d = droppedFiles[i]; seen[d.path] = true; out.push(Object.assign({}, d, { dropped: true }))
-        }
-        for (let i = 0; i < files.length; i++) {
-            if (!seen[files[i].path]) out.push(files[i])
-        }
-        return out
+        const query = searchText.trim().toLocaleLowerCase()
+        const entries = files.filter(f => !query || f.name.toLocaleLowerCase().includes(query))
+            .map(f => Object.assign({}, f, { status: SJ.classify(f, minW, minH, checkPortraitOk) }))
+        if (sortMode === "largest") entries.sort((a, b) => b.w * b.h - a.w * a.h || a.name.localeCompare(b.name))
+        else if (sortMode === "smallest") entries.sort((a, b) => a.w * a.h - b.w * b.h || a.name.localeCompare(b.name))
+        else if (sortMode === "resolution") entries.sort((a, b) => b.w - a.w || b.h - a.h || a.name.localeCompare(b.name))
+        return entries
     }
-    readonly property var selectedEntry: {
-        const list = combinedFiles
-        for (let i = 0; i < list.length; i++) if (list[i].path === selectedPath) return list[i]
-        return null
-    }
-    readonly property var filteredFiles: {
-        if (filterMode === "dropped") return droppedFiles.map(d => Object.assign({}, d, { dropped: true }))
-        if (filterMode === "all") return combinedFiles
-        return combinedFiles.filter(f => f.status === filterMode)
+    readonly property var selectedEntry: files.find(f => f.path === selectedPath) || null
+
+    function imageUrl(path) {
+        return path ? "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/") : ""
     }
 
     function openWith(folderPath, pickedPath) {
-        if (folderPath && folderPath.length > 0) folder = folderPath
-        if (pickedPath && pickedPath.length > 0) selectedPath = pickedPath
-        if (Ui.wallStudioOpen) scan(); else Ui.wallStudioOpen = true
+        const path = pickedPath || ""
+        const slash = path.lastIndexOf("/")
+        setFolder(slash >= 0 ? path.slice(0, slash) || "/" : folderPath || folder, path)
+        Ui.wallStudioOpen = true
     }
 
-    function setFolder(path) {
-        const p = SJ.decodeUrlPath(path, home)
-        if (!p || p === folder) { scan(); return }
-        folder = p; selectedPath = ""; panelQueue = []
+    function setFolder(path, pickedPath) {
+        const decoded = SJ.decodeUrlPath(path, home)
+        if (!decoded) return
+        const p = decoded.replace(/\/+$/, "") || "/"
+        if (p !== folder) {
+            folder = p
+            files = []
+            panelQueue = []
+            selectedPath = ""
+            statusLine = "Reading " + p + "…"
+            statusError = false
+        }
+        if (pickedPath) selectedPath = pickedPath
         scan()
     }
-    function clearDrops() { droppedFiles = []; if (filterMode === "dropped") filterMode = "all" }
-    function scan() {
-        if (scanProc.running) { scanProc.pending = true; return }
+    function scan(preserveStatus = false) {
+        if (scanProc.running) {
+            scanProc.pending = true
+            scanProc.pendingFolder = folder
+            scanProc.pendingPreserveStatus = preserveStatus
+            return
+        }
         scanning = true
         scanProc.pending = false
-        scanProc.command = ["python3", toolDir + "/wall-prep-scan.py", folder, String(minW), String(minH)]
+        scanProc.preserveStatus = preserveStatus
+        scanProc.requestedFolder = folder
+        scanProc.result = null
+        scanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--stream", folder, String(minW), String(minH)]
         scanProc.running = true
     }
 
-    function acceptsDrop(event) { return event.hasUrls || event.hasText }
-    function handleDrop(event) {
-        const urls = event.hasUrls ? Array.from(event.urls, u => String(u)) : []
-        const paths = urls.map(u => SJ.decodeUrlPath(u, home)).filter(Boolean)
-        if (paths.length) { inspectDropped(paths); return }
-        const text = event.hasText ? String(event.text || "").trim() : ""
-        const web = urls.find(u => /^https?:\/\/\S+$/i.test(u)) || (/^https?:\/\/\S+$/i.test(text) ? text : "")
-        if (web) {
-            galleryUrl = web
-            statusLine = "URL ready for gallery-dl in " + folder
-            statusError = false
-            return
-        }
-        const lines = text.split(/\r?\n/).map(p => SJ.decodeUrlPath(p, home)).filter(p => p.startsWith("/"))
-        if (lines.length) inspectDropped(lines)
-        else { statusLine = "Drop a local image, a folder, or a web link."; statusError = true }
+    function droppedPath(event) {
+        return event.hasUrls && event.urls.length === 1 ? SJ.decodeUrlPath(event.urls[0], home) : ""
     }
-
-    function inspectDropped(paths) {
-        if (dropScanProc.running) {
-            dropScanProc.pending = (dropScanProc.pending || []).concat(paths)
-            return
-        }
-        dropScanProc.pending = null
-        dropScanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--paths", String(minW), String(minH)].concat(paths)
+    function handleDrop(event) {
+        const path = droppedPath(event)
+        if (!path || dropScanProc.running) return
+        dropScanProc.command = ["python3", toolDir + "/wall-prep-scan.py", "--paths", String(minW), String(minH), path]
         dropScanProc.running = true
     }
     function queueIndex(path) { return panelQueue.indexOf(path) }
@@ -162,30 +151,38 @@ Singleton {
         panelQueue = next
     }
     function clearQueue() { panelQueue = [] }
-    function targetOutDir() { return outToWallpapers ? wallDir : (folder + "/passed") }
-    function runCheck(dryRun, withUpscale) {
-        if (busy) return
+    function saveCopy(path) {
+        if (busy || !path) return
+        busy = true; busyAction = "save"; progress = 0; statusError = false
+        statusLine = "Saving a copy to " + outputDir + "…"
+        jobProc._pendingOutput = ""
+        jobProc.command = ["python3", toolDir + "/wall-save-copy.py", path, outputDir]
+        jobProc.running = true
+    }
+    function runCheck(withUpscale) {
+        if (busy || scanning) return
         busy = true; busyAction = "check"; progress = 0; statusError = false
-        statusLine = (dryRun ? "Dry check " : withUpscale ? "Check + 4x upscale " : "Checking ") + folder + "…"
-        const args = [toolDir + "/check-wallpapers.sh", folder, "--min", minW + "x" + minH, "--model", upscaleModel]
-        if (dryRun) args.push("--dry-run"); else if (checkCopy) args.push("--copy")
+        statusLine = "Exporting images to " + outputDir + "…"
+        const args = [toolDir + "/check-wallpapers.sh", folder, "--output", outputDir, "--copy",
+            "--min", minW + "x" + minH, "--model", upscaleModel]
         if (checkPortraitOk) args.push("--portrait-ok")
-        if (withUpscale && !dryRun) args.push("--upscale")
+        if (withUpscale) args.push("--upscale")
         jobProc._pendingOutput = ""; jobProc.command = args; jobProc.running = true
     }
     function runUpscale(srcPath) {
         if (busy || !srcPath) return
         const base = srcPath.split("/").pop().replace(/\.[^.]+$/, "")
-        const out = targetOutDir() + "/" + base + "-" + upscaleScale + "x.png"
+        const name = base + "-" + upscaleScale + "x-" + Date.now() + ".png"
+        const out = outputDir + "/" + name
         busy = true; busyAction = "upscale"; progress = 0; statusError = false; lastOutput = ""
-        statusLine = "AI upscaling " + upscaleScale + "x (" + upscaleModel + ") → " + base + "-" + upscaleScale + "x.png…"
+        statusLine = "AI upscaling " + upscaleScale + "x (" + upscaleModel + ") → " + name + "…"
         jobProc._pendingOutput = out
         jobProc.command = [toolDir + "/upscale-wallpaper.sh", srcPath, out, upscaleModel, String(upscaleScale)]
         jobProc.running = true
     }
     function runMakePanels() {
         if (busy || panelQueue.length < 2) return
-        const out = targetOutDir() + "/panel-" + panelMode + "-" + Math.floor(Date.now() / 1000) + ".jpg"
+        const out = outputDir + "/panel-" + panelMode + "-" + Date.now() + ".jpg"
         busy = true; busyAction = "panels"; progress = 0.2; statusError = false; lastOutput = ""
         statusLine = "Composing " + panelMode + " (" + panelQueue.length + " images)…"
         jobProc._pendingOutput = out
@@ -193,24 +190,12 @@ Singleton {
                       "--angle", String(panelAngle), "--border", panelBorder ? "#1e2430" : "none"].concat(panelQueue)
         jobProc.command = args; jobProc.running = true
     }
-    function importPassed() {
-        if (busy || passedCount <= 0) return
-        busy = true; busyAction = "import"; progress = 0.5; statusError = false
-        statusLine = "Moving passed/ images → Wallpapers/…"
-        jobProc._pendingOutput = ""
-        jobProc.command = ["python3", "-c",
-            "import os, shutil, sys; s, d = sys.argv[1], sys.argv[2]; os.makedirs(d, exist_ok=True); n=0\n"
-            + "for f in sorted(os.listdir(s)):\n  p = os.path.join(s, f)\n"
-            + "  if os.path.isfile(p) and not os.path.exists(os.path.join(d, f)): shutil.move(p, os.path.join(d, f)); n += 1\n"
-            + "print(f'Imported {n} images to Wallpapers/')", folder + "/passed", wallDir]
-        jobProc.running = true
-    }
     function runGalleryDl(url) {
         const u = String(url || galleryUrl).trim()
         if (busy || !u) return
         busy = true; busyAction = "gallery"; progress = 0.2; statusError = false; jobProc._pendingOutput = ""
-        statusLine = "gallery-dl → " + folder + "…"
-        jobProc.command = ["gallery-dl", "-d", folder, u]; jobProc.running = true
+        statusLine = "Downloading to " + outputDir + "…"
+        jobProc.command = ["gallery-dl", "-D", outputDir, "--", u]; jobProc.running = true
     }
     function runIndex() {
         if (busy) return
@@ -227,72 +212,86 @@ Singleton {
         jobProc._pendingOutput = ""
         root.busy = false; root.busyAction = ""; root.progress = result.progress; root.statusError = result.statusError
         if (result.failedToStart) { root.lastOutput = ""; root.statusLine = result.statusLine; return }
-        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true) }
+        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true); if (result.action === "fit-wallpaper") WallpaperService.apply(result.output, { fit: "Fit" }) }
         else if (result.rescan) WallpaperService.scan(true)
-        root.scan()
+        if (root.folder === root.outputDir) root.scan(true)
     }
-    function applyMatugen(srcPath) {
-        if (!srcPath) return
-        WallpaperService.apply(srcPath)
-        statusLine = "Applied wallpaper + matugen palette: " + srcPath.split("/").pop()
+    function applyMatugen(srcPath, fitMode) {
+        if (!srcPath || busy) return
+        const fit = fitMode === "Fill" ? "Fill" : fitMode === "Backdrop" ? "Backdrop" : "Fit"
+        if (fit === "Backdrop") {
+            const out = outputDir + "/" + srcPath.split("/").pop().replace(/\.[^.]+$/, "") + "-screen-" + Date.now() + ".png"
+            busy = true; busyAction = "fit-wallpaper"; progress = 0; statusError = false; lastOutput = ""
+            statusLine = "Creating " + minW + "×" + minH + " wallpaper canvas…"
+            jobProc._pendingOutput = out; jobProc.command = [toolDir + "/fit-wallpaper.sh", srcPath, out, minW + "x" + minH]; jobProc.running = true
+            return
+        }
+        WallpaperService.apply(srcPath, { fit: fit })
+        statusLine = "Wallpaper apply requested (" + (fit === "Fit" ? "full image" : "Fill / crop") + "): " + srcPath.split("/").pop()
     }
-    function pickFolder() { if (!pickProc.running) { pickProc._mode = "dir"; pickProc.command = [toolDir + "/pick-image.sh", "dir", folder]; pickProc.running = true } }
-    function pickFiles() { if (!pickProc.running) { pickProc._mode = "files"; pickProc.command = [toolDir + "/pick-image.sh", "multi", folder]; pickProc.running = true } }
+    function pickFolder(forOutput) {
+        if (pickProc.running) return
+        pickProc.forOutput = Boolean(forOutput)
+        pickProc.command = [toolDir + "/pick-image.sh", "dir", forOutput ? outputDir : folder,
+            forOutput ? "Choose output folder" : "Choose input folder"]
+        pickProc.running = true
+    }
     Process {
         id: scanProc
         property bool pending: false
-        property string buf: ""
-        stdout: SplitParser { splitMarker: ""; onRead: d => scanProc.buf += d }
-        onStarted: buf = ""
+        property string requestedFolder: ""
+        property string pendingFolder: ""
+        property bool preserveStatus: false
+        property bool pendingPreserveStatus: false
+        property var result: null
+        stdout: SplitParser {
+            onRead: line => {
+                if (scanProc.pending || scanProc.requestedFolder !== root.folder) return
+                try {
+                    const parsed = JSON.parse(line)
+                    if (parsed.listing && parsed.dir === scanProc.requestedFolder) root.files = parsed.files
+                    else scanProc.result = parsed
+                } catch (_) {}
+            }
+        }
         onExited: code => {
-            const raw = scanProc.buf.trim()
-            scanProc.buf = ""
-            if (scanProc.pending) { Qt.callLater(root.scan); return }
+            if (scanProc.pending || scanProc.requestedFolder !== root.folder) {
+                scanProc.pending = false
+                root.scanning = false
+                const preserve = scanProc.pendingPreserveStatus
+                Qt.callLater(() => root.scan(preserve))
+                return
+            }
+            const parsed = scanProc.result
+            scanProc.result = null
             root.scanning = false
-            if (code !== 0 || !raw) { root.statusLine = "Scan failed"; root.statusError = true; return }
-            try {
-                const parsed = JSON.parse(raw)
-                root.files = parsed.files || []; root.passedCount = parsed.passedCount || 0
-                if (parsed.error) { root.statusLine = parsed.error; root.statusError = true; return }
-                if (!root.selectedPath && root.combinedFiles.length > 0) root.selectedPath = root.combinedFiles[0].path
-                if (!root.busy) root.statusLine = root.files.length + " images in " + root.folder + (root.passedCount > 0 ? " (" + root.passedCount + " in passed/)" : "")
+            if (code !== 0 || !parsed || parsed.error) {
+                root.files = []; root.selectedPath = ""
+                root.statusLine = parsed && parsed.error ? parsed.error : "Could not read the input folder."
+                root.statusError = true
+                return
+            }
+            root.files = parsed.files || []
+            if (!root.selectedEntry) root.selectedPath = ""
+            if (!root.busy && !scanProc.preserveStatus) {
+                root.statusLine = root.files.length + " images in " + root.folder
                 root.statusError = false
-            } catch (e) { root.statusLine = "Scan parse error"; root.statusError = true }
+            }
         }
     }
     Process {
         id: dropScanProc
-        property var pending: null
         property string buf: ""
         stdout: SplitParser { splitMarker: ""; onRead: d => dropScanProc.buf += d }
         onStarted: buf = ""
         onExited: code => {
-            const raw = dropScanProc.buf.trim(); dropScanProc.buf = ""
-            const pending = dropScanProc.pending
-            dropScanProc.pending = null
-            if (pending) Qt.callLater(() => root.inspectDropped(pending))
-            if (code !== 0 || !raw) {
-                root.statusLine = "Could not read the dropped items."; root.statusError = true
-                return
-            }
             try {
-                const res = JSON.parse(raw)
-                if (res.isDir && res.dir) { root.setFolder(res.dir); return }
-                const added = res.files || []
-                if (!added.length) { root.statusLine = "Dropped items had no supported images."; root.statusError = true; return }
-                const seen = {}; const next = root.droppedFiles.slice()
-                for (let i = 0; i < next.length; i++) seen[next[i].path] = true
-                for (let i = 0; i < added.length; i++) if (!seen[added[i].path]) { next.push(added[i]); seen[added[i].path] = true }
-                root.droppedFiles = next
-                root.selectedPath = added[0].path
-                if (added.length >= 2) {
-                    const q = root.panelQueue.slice()
-                    for (let i = 0; i < added.length && q.length < 6; i++) if (q.indexOf(added[i].path) < 0) q.push(added[i].path)
-                    root.panelQueue = q
-                }
-                root.statusLine = "Loaded " + added.length + " image(s) (" + root.panelQueue.length + " queued for panels)"
-                root.statusError = false
-            } catch (e) {}
+                const result = code === 0 ? JSON.parse(buf) : {}
+                if (result.isDir && result.dir) { root.setFolder(result.dir); return }
+                if (result.files && result.files.length) { root.openWith("", result.files[0].path); return }
+            } catch (_) {}
+            root.statusLine = "Drop one folder or a supported image."
+            root.statusError = true
         }
     }
     Timer {
@@ -336,15 +335,15 @@ Singleton {
     }
     Process {
         id: pickProc
-        property string _mode: "dir"
+        property bool forOutput: false
         property string buf: ""
         stdout: SplitParser { splitMarker: ""; onRead: d => pickProc.buf += d }
         onStarted: buf = ""
         onExited: code => {
             const raw = pickProc.buf.trim(); pickProc.buf = ""
             if (code !== 0 || !raw) return
-            if (pickProc._mode === "dir") root.setFolder(raw)
-            else root.inspectDropped(raw.split(/\r?\n/).filter(Boolean))
+            if (pickProc.forOutput) root.outputDir = raw.replace(/\/+$/, "") || "/"
+            else root.setFolder(raw)
         }
     }
 }

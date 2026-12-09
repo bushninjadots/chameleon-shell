@@ -5,7 +5,7 @@ import "RelayGeom.js" as RG
 
 // RelayWave — the live waveform in the console dip: two sines under a half-sine envelope, the first driven by the
 // kick (low bins of AudioService.spectrum, cava), the second by the mids. Steps on a FrameAnimation only while a
-// player is playing, the bar is on screen and motion is allowed; otherwise two flat idle lines.
+// sound is playing (MPRIS or a PipeWire stream, host.audioPlaying), the bar is on screen and motion is allowed; otherwise two flat idle lines.
 // rail: the vertical console's RG.vframe; when set, the waveform is transposed into its dip.
 Item {
     id: root
@@ -14,7 +14,7 @@ Item {
     property var rail: null
     readonly property var g: host.g
     function mk(t, amp, freq, speed) { return rail ? RG.vwave(rail, t, amp, freq, speed) : RG.wave(g, t, amp, freq, speed) }
-    readonly property bool running: host.motion && MprisService.playing
+    readonly property bool running: host.motion && host.audioPlaying
     property real t: 0
     property var w1: mk(0, 0.4, 14, -9)
     property var w2: mk(0, 0.3, 22, 6)

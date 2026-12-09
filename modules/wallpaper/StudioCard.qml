@@ -7,6 +7,7 @@ Item {
     id: root
     required property var itemData
     required property bool selected
+    required property bool composing
     required property int queuePos          // -1 when not queued for make-panels
     signal selectRequested(string path)
     signal queueToggled(string path)
@@ -15,34 +16,28 @@ Item {
                                       : itemData.status === "upscalable" ? Theme.signal
                                       : itemData.status === "portrait" ? Theme.decor
                                       : Theme.warning
-    readonly property string badgeText: itemData.status === "pass" ? "PASS"
-                                      : itemData.status === "upscalable" ? "4X"
-                                      : itemData.status === "portrait" ? "PORT"
-                                      : itemData.status === "small" ? "SMAL" : "BAD"
+    readonly property string badgeText: itemData.status === "pass" ? qsTr("Meets target")
+                                      : itemData.status === "upscalable" ? qsTr("Can upscale 4×")
+                                      : itemData.status === "portrait" ? qsTr("Portrait")
+                                      : itemData.status === "small" ? qsTr("Below target") : itemData.pending ? qsTr("Reading dimensions") : qsTr("Unreadable")
 
-    width: 146; height: 98
-    // Tab reaches each card; Enter/Space selects it, Q (or Insert) adds/removes it from the panel queue
-    activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: itemData.name + " " + itemData.w + "x" + itemData.h
-    Accessible.description: root.queuePos >= 0 ? qsTr("In panel queue, position %1. Press Q to remove.").arg(root.queuePos + 1) : qsTr("Press Q to add to the panel queue.")
+    Accessible.name: itemData.w > 0 ? qsTr("%1, %2 × %3").arg(itemData.name).arg(itemData.w).arg(itemData.h) : itemData.name
+    Accessible.description: badgeText
     Accessible.onPressAction: root.selectRequested(root.itemData.path)
-    Keys.onReturnPressed: root.selectRequested(root.itemData.path)
-    Keys.onEnterPressed: root.selectRequested(root.itemData.path)
-    Keys.onSpacePressed: root.selectRequested(root.itemData.path)
-    Keys.onPressed: event => { if (event.key === Qt.Key_Q || event.key === Qt.Key_Insert) { root.queueToggled(root.itemData.path); event.accepted = true } }
 
     Rectangle {
         anchors.fill: parent; anchors.margins: 3
         radius: 4
         color: cardMa.containsMouse || root.selected ? Theme.elevated : Theme.surface
-        border.width: root.selected || root.activeFocus ? 1.5 : 1
-        border.color: root.selected || root.activeFocus ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.hairline
+        border.width: root.selected ? 1.5 : 1
+        border.color: root.selected ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.hairline
 
         Image {
-            anchors { fill: parent; margins: 2; bottomMargin: 18 }
-            source: "file://" + root.itemData.path
-            sourceSize.width: 220
+            id: thumbnail
+            anchors { fill: parent; margins: 2; bottomMargin: 23 }
+            source: WallpaperStudioService.imageUrl(root.itemData.path)
+            sourceSize.width: 300
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
@@ -51,19 +46,29 @@ Item {
 
         // Status pill (top-left)
         Rectangle {
-            x: 5; y: 5; height: 13; width: stLbl.implicitWidth + 8; radius: 2
+            visible: !root.itemData.pending && thumbnail.status === Image.Ready
+            x: 5; y: 5; height: 15; width: stLbl.implicitWidth + 8; radius: 2
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.badgeColor
             Text {
                 id: stLbl; anchors.centerIn: parent
-                text: (root.itemData.dropped ? "DROP·" : "") + root.badgeText
-                color: root.badgeColor; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                text: root.badgeText
+                color: root.badgeColor; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
+        }
+
+        MouseArea {
+            id: cardMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.selectRequested(root.itemData.path)
         }
 
         // Panel queue button (top-right): click adds/removes from make-panels queue
         Rectangle {
-            x: parent.width - width - 5; y: 5; height: 15; width: 20; radius: 2
+            visible: root.composing || root.queuePos >= 0
+            x: parent.width - width - 5; y: 5; height: 24; width: 26; radius: 2
             color: root.queuePos >= 0 ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.queuePos >= 0 ? Theme.signal : (qMa.containsMouse ? Theme.text : Theme.hairline)
             Accessible.role: Accessible.Button
@@ -73,7 +78,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.queuePos >= 0 ? ("#" + (root.queuePos + 1)) : "+"
                 color: root.queuePos >= 0 ? Theme.base : Theme.textSecondary
-                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             MouseArea {
                 id: qMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -84,26 +89,30 @@ Item {
         // Bottom metadata bar
         Rectangle {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 2 }
-            height: 16; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
+            height: 21; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
             Text {
                 anchors { left: parent.left; leftMargin: 4; right: dimLbl.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                 text: root.itemData.name; elide: Text.ElideMiddle
-                color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs
+                textFormat: Text.PlainText
+                color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm
             }
             Text {
                 id: dimLbl
                 anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
                 text: root.itemData.w > 0 ? (root.itemData.w + "×" + root.itemData.h) : "—"
-                color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+                color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
             }
         }
     }
 
-    MouseArea {
-        id: cardMa
-        anchors { fill: parent; topMargin: 22 }
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.selectRequested(root.itemData.path)
+    Text {
+        anchors.centerIn: parent
+        visible: thumbnail.status === Image.Error
+        text: qsTr("Preview unavailable")
+        color: Theme.textSecondary
+        font.family: Theme.font
+        font.pixelSize: Theme.sizeSm
     }
+
+
 }

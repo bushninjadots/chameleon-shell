@@ -10,6 +10,14 @@ function decodeUrlPath(value, home) {
     return path.replace(/^~(?=\/|$)/, home)
 }
 
+function classify(entry, minW, minH, portraitOk) {
+    if (entry.pending) return "pending"
+    if (entry.w <= 0 || entry.h <= 0) return "invalid"
+    if (!portraitOk && entry.h > entry.w) return "portrait"
+    if (entry.w >= minW && entry.h >= minH) return "pass"
+    return entry.w * 4 >= minW && entry.h * 4 >= minH ? "upscalable" : "small"
+}
+
 // Normalize Wallpaper Studio job completion and FailedToStart fallback state.
 function finish(action, pendingOutput, command, exitCode, failedToStart) {
     if (!action) return null
@@ -23,6 +31,6 @@ function finish(action, pendingOutput, command, exitCode, failedToStart) {
         statusError: failedToStart || exitCode !== 0,
         statusLine: failedToStart ? "Tool not found or failed to start: " + executable : "",
         output: success ? String(pendingOutput || "") : "",
-        rescan: success && (action === "import" || action === "check" || action === "index")
+        rescan: success && (action === "save" || action === "gallery" || action === "check" || action === "index")
     }
 }

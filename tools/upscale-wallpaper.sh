@@ -28,6 +28,6 @@ else
   OUT="${STEM}-${SCALE}x.png"
 fi
 
-mkdir -p "$(dirname "$OUT")"
-realesrgan-ncnn-vulkan -i "$IN" -o "$OUT" -n "$MODEL" -s "$SCALE"
+mkdir -p "$(dirname "$OUT")" || exit 1
+realesrgan-ncnn-vulkan -i "$IN" -o "$OUT" -n "$MODEL" -s "$SCALE" || exit 1
 echo "Upscaled ($MODEL ${SCALE}x) -> $OUT"
