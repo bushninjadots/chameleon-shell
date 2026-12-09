@@ -79,6 +79,7 @@ Singleton {
     property string deckQuery: ""
     // the desk pet's floor (modules/DeskPet.qml, 120px): bottom-right neighbours lift only while he is near that corner
     property bool petNearCorner: true                // DeskPet writes it when he settles (not per frame)
+    property bool petPreview: false                  // transient preview (tools/smoke.sh); never persisted
     readonly property real petZoneLift: (ShellState.hud.pet || {}).enabled === true && petNearCorner ? 128 : 0
     function petLift(scr) { return scr && scr === Quickshell.screens[0] ? petZoneLift : 0 }   // the pet lives on screens[0] only
     function openDeck(tab, query) {

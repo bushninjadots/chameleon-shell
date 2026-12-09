@@ -76,7 +76,7 @@ Singleton {
         panelPreviewRunning = true
         previewProc.command = [toolDir + "/make-panels.sh", panelMode, previewPath(), "--size", w + "x" + h,
             "--gap", String(panelGap), "--angle", String(panelAngle),
-            "--border", panelBorder ? "#1e2430" : "none"].concat(panelQueue)
+            "--border", panelBorder ? "auto" : "none"].concat(panelQueue)
         previewProc.running = true
     }
 
@@ -187,7 +187,7 @@ Singleton {
         statusLine = "Composing " + panelMode + " (" + panelQueue.length + " images)…"
         jobProc._pendingOutput = out
         const args = [toolDir + "/make-panels.sh", panelMode, out, "--size", minW + "x" + minH, "--gap", String(panelGap),
-                      "--angle", String(panelAngle), "--border", panelBorder ? "#1e2430" : "none"].concat(panelQueue)
+                      "--angle", String(panelAngle), "--border", panelBorder ? "auto" : "none"].concat(panelQueue)
         jobProc.command = args; jobProc.running = true
     }
     function runGalleryDl(url) {
@@ -209,24 +209,25 @@ Singleton {
     function _finishJob(code, failedToStart) {
         const result = SJ.finish(root.busyAction, jobProc._pendingOutput, jobProc.command, code, failedToStart)
         if (!result) return
-        jobProc._pendingOutput = ""
+        const applyOptions = jobProc._pendingApplyOptions; jobProc._pendingApplyOptions = null; jobProc._pendingOutput = ""
         root.busy = false; root.busyAction = ""; root.progress = result.progress; root.statusError = result.statusError
         if (result.failedToStart) { root.lastOutput = ""; root.statusLine = result.statusLine; return }
-        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true); if (result.action === "fit-wallpaper") WallpaperService.apply(result.output, { fit: "Fit" }) }
+        if (result.output) { root.lastOutput = result.output; root.outputRev++; WallpaperService.scan(true); if (result.action === "fit-wallpaper") WallpaperService.apply(result.output, applyOptions || { fit: "Fit" }) }
         else if (result.rescan) WallpaperService.scan(true)
         if (root.folder === root.outputDir) root.scan(true)
     }
-    function applyMatugen(srcPath, fitMode) {
+    function applyMatugen(srcPath, fitMode, outputName, targetWidth, targetHeight) {
         if (!srcPath || busy) return
-        const fit = fitMode === "Fill" ? "Fill" : fitMode === "Backdrop" ? "Backdrop" : "Fit"
+        const fit = fitMode === "Fill" ? "Fill" : fitMode === "Backdrop" ? "Backdrop" : "Fit", output = outputName && outputName !== "All outputs" ? String(outputName) : ""
         if (fit === "Backdrop") {
+            const w = Math.max(1, Number(targetWidth) || minW), h = Math.max(1, Number(targetHeight) || minH)
             const out = outputDir + "/" + srcPath.split("/").pop().replace(/\.[^.]+$/, "") + "-screen-" + Date.now() + ".png"
             busy = true; busyAction = "fit-wallpaper"; progress = 0; statusError = false; lastOutput = ""
-            statusLine = "Creating " + minW + "×" + minH + " wallpaper canvas…"
-            jobProc._pendingOutput = out; jobProc.command = [toolDir + "/fit-wallpaper.sh", srcPath, out, minW + "x" + minH]; jobProc.running = true
+            statusLine = "Creating " + w + "×" + h + " wallpaper canvas…"; jobProc._pendingOutput = out; jobProc._pendingApplyOptions = { fit: "Fit", output: output }
+            jobProc.command = [toolDir + "/fit-wallpaper.sh", srcPath, out, w + "x" + h]; jobProc.running = true
             return
         }
-        WallpaperService.apply(srcPath, { fit: fit })
+        WallpaperService.apply(srcPath, { fit: fit, output: output })
         statusLine = "Wallpaper apply requested (" + (fit === "Fit" ? "full image" : "Fill / crop") + "): " + srcPath.split("/").pop()
     }
     function pickFolder(forOutput) {
@@ -316,7 +317,7 @@ Singleton {
     }
     Process {
         id: jobProc
-        property string _pendingOutput: ""
+        property string _pendingOutput: ""; property var _pendingApplyOptions: null
         onRunningChanged: if (!running && root.busyAction !== "") jobSettleTimer.restart()
         stdout: SplitParser { onRead: line => { const t = String(line || "").trim(); if (t) root.statusLine = t } }
         stderr: SplitParser { onRead: line => { const m = String(line || "").match(/([0-9]+(?:\.[0-9]+)?)%/); if (m) root.progress = Math.max(0, Math.min(1, parseFloat(m[1]) / 100)) } }

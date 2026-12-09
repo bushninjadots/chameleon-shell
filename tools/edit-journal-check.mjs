@@ -12,7 +12,8 @@ const load = (rel, names, ctx) => {
     return out
 }
 const SD = load("StateDiff.js", "changedPaths")
-const EJ = load("EditJournal.js", "record, revert, size, MAX", { SD })
+const H = load("StateHelpers.js", "clone")
+const EJ = load("EditJournal.js", "record, revert, size, MAX", { SD, H })
 
 let fails = 0
 const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }

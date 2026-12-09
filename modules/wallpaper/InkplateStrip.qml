@@ -86,6 +86,7 @@ Item {
             required property var modelData
             required property int index
             property bool thumbMissing: false
+            readonly property int thumbsRevision: WallpaperService.thumbsRev
             readonly property bool sel: tile.index === root.curIdx
             readonly property bool isStar: !tile.modelData.isRemote && root.stars.indexOf(tile.modelData.path) >= 0
             readonly property string directUrl: tile.modelData.isRemote ? "" : IE.toFileUrl(tile.modelData.path)
@@ -95,6 +96,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(180) } }
             ListView.onReused: thumbMissing = false
             onModelDataChanged: thumbMissing = false
+            onThumbsRevisionChanged: thumbMissing = false
 
             transform: Matrix4x4 { matrix: Qt.matrix4x4(1, root.kineticBend, 0, -root.kineticBend * tile.height / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
 

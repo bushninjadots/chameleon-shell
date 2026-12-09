@@ -60,7 +60,7 @@ toggle "clipboard"           chameleon clipboard
 toggle "notifications"       chameleon notifications
 toggle "edit mode + dock"    chameleon edit
 toggle "bento"               chameleon bento home
-toggle "desk pet"            chameleon pet
+toggle "desk pet"            chameleon petPreview
 toggle "connections → bento" chameleon connections
 toggle "mixer → bento"       chameleon mixer
 toggle "wallpaper switcher"  chameleon wallpaper

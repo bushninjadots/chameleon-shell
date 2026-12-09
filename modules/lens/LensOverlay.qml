@@ -86,13 +86,13 @@ Scope {
             }
 
             // Dim everything except the region being picked (four bands, no shader needed)
-            Rectangle { x: 0; y: 0; width: win.width; height: win.dragging || win.chosen ? win.selY : win.height; color: "#99000000" }
+            Rectangle { x: 0; y: 0; width: win.width; height: win.dragging || win.chosen ? win.selY : win.height; color: Theme.scrim }
             Rectangle { x: 0; y: win.dragging || win.chosen ? win.selY + win.selH : 0
-                        width: win.width; height: win.height - y; color: "#99000000" }
+                        width: win.width; height: win.height - y; color: Theme.scrim }
             Rectangle { visible: win.dragging || win.chosen; x: 0; y: win.selY
-                        width: win.selX; height: win.selH; color: "#99000000" }
+                        width: win.selX; height: win.selH; color: Theme.scrim }
             Rectangle { visible: win.dragging || win.chosen; x: win.selX + win.selW; y: win.selY
-                        width: win.width - x; height: win.selH; color: "#99000000" }
+                        width: win.width - x; height: win.selH; color: Theme.scrim }
 
             // Window under the pointer (click it to select the whole window)
             Rectangle {

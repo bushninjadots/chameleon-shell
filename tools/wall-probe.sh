@@ -4,7 +4,11 @@ STATE_DIR="$HOME/.local/state/chameleon"
 case "${1:-}" in
   scan)
     DIR="${2:-$HOME/Pictures/Wallpapers}"
-    find -L "$DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -printf '%T@\t%p\n' 2>/dev/null
+    SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+    "$SCRIPT_DIR/wall-image-list.sh" "$DIR" | while IFS= read -r -d '' path; do
+      modified=$(stat -c '%Y' -- "$path" 2>/dev/null) || continue
+      printf '%s\t%s\n' "$modified" "$path"
+    done
     ;;
   init)
     command -v matugen >/dev/null 2>&1 && echo yes || echo no

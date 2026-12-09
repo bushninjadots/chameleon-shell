@@ -92,6 +92,7 @@ Singleton {
                                         : hudContrast === "auto" ? Math.max(0, Math.min(0.68, (bgLuma - 0.28) * 1.45))
                                         : 0.0
     readonly property color hudScrim: Qt.rgba(base.r, base.g, base.b, hudScrimAlpha)
+    readonly property color scrim: Qt.rgba(base.r, base.g, base.b, 0.6)   // fixed dim behind a selection or modal (never background-adaptive)
     // legibility floor for translucent fills that carry text (glass, wireframe islands): same ramp as the HUD scrim,
     // so 0 on dark wallpapers (fills unchanged) and ~0.72 on near-white ones, keeping bar text >= 4.5:1
     readonly property real glassFloor: Math.min(0.85, hudScrimAlpha * 1.06)

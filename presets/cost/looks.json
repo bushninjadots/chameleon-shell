@@ -1,0 +1,58 @@
+{
+  "_meta": {
+    "generatedAt": "2026-12-09T20:43:15+00:00",
+    "startupS": 1.49,
+    "method": "tools/perf-baseline.py: copy of the shell beside the live one, settle 15s, sample 30s",
+    "machine": "bender-ender",
+    "loadAvgBefore": 0.52
+  },
+  "classic-island": {
+    "cpuPct": 0.07,
+    "wakeups": 2,
+    "rssMb": 267,
+    "tier": "light",
+    "notIdle": []
+  },
+  "faultline": {
+    "cpuPct": 0.07,
+    "wakeups": 10,
+    "rssMb": 323,
+    "tier": "light",
+    "notIdle": []
+  },
+  "glass-pills": {
+    "cpuPct": 0.6,
+    "wakeups": 70,
+    "rssMb": 325,
+    "tier": "light",
+    "notIdle": []
+  },
+  "minimal-islands": {
+    "cpuPct": 0.07,
+    "wakeups": 6,
+    "rssMb": 319,
+    "tier": "light",
+    "notIdle": []
+  },
+  "neon-noir": {
+    "cpuPct": 0.2,
+    "wakeups": 17,
+    "rssMb": 340,
+    "tier": "light",
+    "notIdle": []
+  },
+  "rounded-islands": {
+    "cpuPct": 0.03,
+    "wakeups": 2,
+    "rssMb": 335,
+    "tier": "light",
+    "notIdle": []
+  },
+  "whisper-minimal": {
+    "cpuPct": 0.03,
+    "wakeups": 5,
+    "rssMb": 372,
+    "tier": "light",
+    "notIdle": []
+  }
+}

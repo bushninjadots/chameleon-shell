@@ -69,6 +69,7 @@ PanelWindow {
     function openStudio() { const p = selectedPath; closePicker(); WallpaperStudioService.openWith("", p) }
     function chooseColor(index) { WallhavenService.active = false; WallpaperService.colorChoice = index; selectPath(""); carouselMode ? focusCarousel() : focusFilmstrip() }
     function jumpRandom() { selectPath(WallhavenService.active ? (items.length ? items[Math.floor(Math.random() * items.length)] : "") : WallpaperService.randomPath()) }
+    function refreshWallpapers() { if (!WallhavenService.active) WallpaperService.refresh() }
     onVisibleChanged: if (visible) {
         if (carouselMode) Ui.wallpaperOpen = false
         else Ui.wallpaperCarouselOpen = false
@@ -79,7 +80,12 @@ PanelWindow {
         Qt.callLater(() => root.carouselMode ? root.focusCarousel() : root.focusFilmstrip())
     }
     Timer { interval: 5000; repeat: true; running: root.visible && (root.carouselMode ? !ring.item?.moving : !filmstrip.item?.moving) && !WallhavenService.active; onTriggered: WallpaperService.scan(true) }
-    Connections { target: WallpaperService; function onFilesChanged() { if (!WallhavenService.active) root.syncItems() } }
+    Connections {
+        target: WallpaperService
+        function onFilesChanged() {
+            if (!WallhavenService.active) Qt.callLater(() => { if (!WallhavenService.active) root.syncItems() })
+        }
+    }
     Connections { target: WallhavenService; function onActiveChanged() { root.syncItems() } function onItemsChanged() { if (WallhavenService.active) root.syncItems() } }
     function followsFirstResult() { return !WallhavenService.active && (WallpaperService.sortMode === "newest" || (WallpaperService.sortMode === "color" && WallpaperService.colorChoice >= 0)) }
     function syncItems() {
@@ -173,6 +179,38 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter; rightPadding: 6
                 text: "COLOR INDEX " + WallpaperService.indexDone + " / " + WallpaperService.indexTotal
                 color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
+            }
+            Rectangle {
+                id: refreshChip
+                visible: !WallhavenService.active
+                width: refreshLabel.implicitWidth + 12
+                height: 13
+                color: refreshMouse.containsMouse ? Theme.elevated : "transparent"
+                border.width: 1
+                border.color: activeFocus ? Theme.signal : Theme.hairline
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Refresh wallpaper folder")
+                Accessible.onPressAction: root.refreshWallpapers()
+                Keys.onReturnPressed: root.refreshWallpapers()
+                Keys.onSpacePressed: root.refreshWallpapers()
+                Text {
+                    id: refreshLabel
+                    anchors.centerIn: parent
+                    text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH")
+                    color: WallpaperService.scanning ? Theme.signal : Theme.textSecondary
+                    font.family: Theme.font
+                    font.pixelSize: Theme.sizeXs
+                    font.weight: Font.Bold
+                }
+                MouseArea {
+                    id: refreshMouse
+                    anchors.fill: parent
+                    anchors.margins: -5
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.refreshWallpapers()
+                }
             }
             Repeater {
                 model: [ { v: "name", t: "1 NAME" }, { v: "newest", t: "2 NEWEST" }, { v: "color", t: "3 COLOR" } ]

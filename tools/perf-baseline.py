@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chameleon · tools/perf-baseline.py — measure each look's idle cost and write presets/cost.json.
+"""Chameleon · tools/perf-baseline.py — measure each look's idle cost and write presets/cost/looks.json.
 
 Runs a COPY of the shell (rsync of this repo into $XDG_RUNTIME_DIR/chameleon-perf, its own HOME) next to the live one,
 so the live shell, state/*.json and ~/.config/hypr are never touched. For each preset: presetKeep, settle, then sample

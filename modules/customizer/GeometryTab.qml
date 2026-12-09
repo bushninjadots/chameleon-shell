@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 
@@ -83,5 +84,35 @@ ColumnLayout {
             onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
         CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.shellStyle.border || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1; onMoved: v => ShellState.set("geometry", "global.borderSize", v) }
+    }
+
+    CustomizerCard {
+        title: "Outputs"
+        advanced: true
+        description: "Show or hide the bar on a display. The choice is stored per output and kept across presets."
+        badge: Quickshell.screens.length + " OUTPUT" + (Quickshell.screens.length === 1 ? "" : "S")
+        Repeater {
+            model: Quickshell.screens
+            RowLayout {
+                id: outRow
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 6
+                CustomizerLabel {
+                    Layout.fillWidth: true
+                    text: outRow.modelData.name + " · " + outRow.modelData.width + "×" + outRow.modelData.height
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.sizeRead
+                }
+                CustomizerChoice {
+                    readonly property bool on: ((ShellState.layout.screenProfiles || {})[outRow.modelData.name] || {}).barEnabled !== false
+                    Layout.preferredWidth: 96
+                    text: on ? "BAR ON" : "BAR OFF"
+                    active: on
+                    hint: (on ? "Hide" : "Show") + " the bar on " + outRow.modelData.name
+                    onPicked: ShellState.set("layout", "screenProfiles." + outRow.modelData.name + ".barEnabled", !on)
+                }
+            }
+        }
     }
 }

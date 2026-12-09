@@ -6,9 +6,9 @@ Item {
     id: wipe
     property bool active: false
     property bool reducedMotion: false
-    property color baseColor: "#111214"
-    property color lineColor: "#38E5E5E5"
-    property color accentColor: "#FF4D29"
+    required property color baseColor
+    required property color lineColor
+    required property color accentColor
     property int columns: 12
 
     visible: active && !reducedMotion

@@ -154,6 +154,7 @@ Window {
             // Main body: Drop-enabled Grid + Inspector
             RowLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
+                StudioBatchRunner { id: batchRunner }
 
                 Rectangle {
                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 4
@@ -164,6 +165,7 @@ Window {
 
                     GridView {
                         id: grid
+                        enabled: !studioActions.reviewing
                         anchors { fill: parent; margins: 6 }
                         readonly property int columns: Math.max(1, Math.floor(width / WallpaperStudioService.thumbnailWidth))
                         cellWidth: Math.floor(width / columns)
@@ -219,11 +221,13 @@ Window {
                             itemData: modelData
                             selected: !win.showOutput && WallpaperStudioService.selectedPath === modelData.path
                             queuePos: WallpaperStudioService.queueIndex(modelData.path)
+                            batchSelected: batchRunner.contains(modelData.path)
                             onSelectRequested: {
                                 grid.forceActiveFocus()
                                 grid.selectAt(index)
                             }
                             onQueueToggled: path => WallpaperStudioService.toggleQueue(path)
+                            onBatchToggled: path => batchRunner.toggle(path)
                         }
                     }
 
@@ -245,71 +249,18 @@ Window {
                     }
                 }
 
-                ColumnLayout {
-                    spacing: 7
+                StudioPreviewPanel {
+                    id: studioActions
+                    previewPath: win.previewPath
+                    showOutput: win.showOutput
+                    hasOutput: Boolean(WallpaperStudioService.lastOutput)
+                    batchRunner: batchRunner
                     Layout.preferredWidth: Math.max(240, Math.min(330, win.width * 0.32))
                     Layout.minimumWidth: 240
-                    Layout.maximumWidth: Layout.preferredWidth
+                    Layout.maximumWidth: Math.max(240, Math.min(330, win.width * 0.32))
                     Layout.fillHeight: true
-
-                    Rectangle {
-                        color: Theme.surface
-                        border.color: Theme.hairline
-                        border.width: 1
-                        radius: 4
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: inspector.page ? Math.min(width * 0.62, win.height * 0.28)
-                            : Math.min(width * 0.70, win.height * 0.40)
-                        Image {
-                            id: preview
-                            anchors.fill: parent
-                            anchors.margins: 2
-                            source: win.previewPath ? WallpaperStudioService.imageUrl(win.previewPath)
-                                + (win.showOutput && WallpaperStudioService.lastOutput ? "?r=" + WallpaperStudioService.outputRev : "") : ""
-                            sourceSize.width: 700
-                            sourceSize.height: 650
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            Accessible.name: win.previewPath.split("/").pop()
-                        }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: preview.status !== Image.Ready
-                            text: preview.status === Image.Error ? qsTr("Preview unavailable")
-                                : preview.status === Image.Loading ? qsTr("Loading preview…") : qsTr("Select an image to preview")
-                            color: Theme.textSecondary
-                            font.family: Theme.font
-                            font.pixelSize: Theme.sizeMd
-                        }
-                    }
-                    Text {
-                        visible: Boolean(WallpaperStudioService.selectedEntry)
-                        text: WallpaperStudioService.selectedEntry
-                            ? qsTr("%1 × %2").arg(WallpaperStudioService.selectedEntry.w).arg(WallpaperStudioService.selectedEntry.h) : ""
-                        color: Theme.textSecondary
-                        font.family: Theme.font
-                        font.pixelSize: Theme.sizeSm
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideMiddle
-                        text: win.previewPath ? win.previewPath.split("/").pop() : ""
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.sizeMd
-                        font.weight: Font.Bold
-                        visible: Boolean(text)
-                    }
-                    StudioActionControls {
-                        id: studioActions
-                        previewPath: win.previewPath
-                        previewReady: preview.status === Image.Ready
-                        showOutput: win.showOutput
-                        hasOutput: Boolean(WallpaperStudioService.lastOutput)
-                        onSelectedImageRequested: win.showOutput = false
-                        onLastOutputRequested: win.showOutput = true
-                    }
+                    onSelectedImageRequested: win.showOutput = false
+                    onLastOutputRequested: win.showOutput = true
                 }
             }
 

@@ -32,7 +32,7 @@ Singleton {
     property string _scanSnapshot: ""
     property var hsl: ({})
     property string _lastTsv: ""
-    property bool scanning: false
+    property bool scanning: false; property bool scanPending: false; property bool refreshPending: false
     property bool indexing: false
     property int indexDone: 0
     property int indexTotal: 0
@@ -98,32 +98,36 @@ Singleton {
         return "scheme-tonal-spot"
     }
     function scan(quiet) {
-        if (lister.running) return
+        if (lister.running) { if (quiet !== true) { root.scanPending = true; root.scanning = true } return }
         scanning = quiet !== true
         lister.command = [root.toolDir + "/wall-probe.sh", "scan", root.dir]
         lister.running = true
     }
-    Timer { interval: 2200; running: true; onTriggered: root.scan(true) }
+    function refresh() { root.refreshPending = true; root.scan(false) }
+    // no idle poll: picker hosts scan while visible; one startup scan fills the first open.
     Process {
         id: lister
         stdout: StdioCollector {
             onStreamFinished: {
-                if (text !== root._scanSnapshot) {
+                const changed = text !== root._scanSnapshot
+                if (changed) {
                     root._scanSnapshot = text
                     root.entries = text.split("\n").filter(s => s.length).map(l => {
                         const i = l.indexOf("\t")
                         return { t: Number(l.slice(0, i)), p: l.slice(i + 1) }
                     })
                     root.index()
-                    root.makeThumbs()
                 }
-                root.scanning = false
+                if ((changed || root.refreshPending) && !root.scanPending) root.makeThumbs()
+                if (root.scanPending) { root.scanPending = false; Qt.callLater(() => root.scan(false)) }
+                else { root.scanning = false; root.refreshPending = false }
             }
         }
     }
     // filmstrip thumbnails (tools/wall-thumbs.sh): cards load these instead of the full-size originals; "" = none yet
     readonly property string thumbDir: home + "/.cache/chameleon/thumbs"
     property int thumbsRev: 0                          // bumps when a thumbnail run finishes (cards retry a missing one)
+    property bool thumbPending: false
     property var _thumbCache: ({})
     function thumbFor(path) {
         if (!path || path === "horizon") return ""
@@ -132,11 +136,11 @@ Singleton {
         return url
     }
     function makeThumbs() {
-        if (thumbs.running) return
+        if (thumbs.running) { root.thumbPending = true; return }
         thumbs.command = [root.toolDir + "/wall-thumbs.sh", root.dir]
         thumbs.running = true
     }
-    Process { id: thumbs; onExited: root.thumbsRev++ }
+    Process { id: thumbs; onExited: { root.thumbsRev++; if (root.thumbPending) { root.thumbPending = false; Qt.callLater(() => root.makeThumbs()) } } }
     function index() {
         if (indexer.running) return
         indexing = true
@@ -322,7 +326,7 @@ Singleton {
     }
     // chameleon-kmv: a hotplugged output starts on awww's empty surface; paint the current picture on it only
     property list<string> _outputs: []      // a snapshot, not a binding: it must lag the screen list until the sync
-    Component.onCompleted: root._outputs = Quickshell.screens.map(s => s.name)
+    Component.onCompleted: { root._outputs = Quickshell.screens.map(s => s.name); root.scan(true) }
     function _syncOutputs() {
         const names = Quickshell.screens.map(s => s.name)
         const fresh = WO.newOutputs(root._outputs, names)

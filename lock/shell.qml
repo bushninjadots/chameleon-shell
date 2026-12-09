@@ -58,7 +58,7 @@ ShellRoot {
     readonly property color cNominal: sh(tok.accentNominal, true)
     readonly property color cWarn: sh(tok.accentWarning)   // contrast only, hue never shifted (semantic rule)
     readonly property string font: "JetBrains Mono"
-    readonly property int sizeXs: 8; readonly property int sizeSm: 9; readonly property int sizeDisplay: 40   // type scale, mirrors Theme (no qs.* here)
+    readonly property int sizeXs: 8; readonly property int sizeSm: 9; readonly property int sizeMd: 11; readonly property int sizeDisplay: 40   // type scale, mirrors Theme (no qs.* here)
     // ── auth ──
     property string pass: ""
     property bool busy: false

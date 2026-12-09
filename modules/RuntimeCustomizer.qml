@@ -29,6 +29,21 @@ Scope {
     }
     readonly property var resetDomains: ["theme", "geometry", "layout", "hud", "hypr"]
     function previewPreset(name, label) { risky("Apply " + label + " preset", () => { ShellState.applyPreset(name); Hypr.refreshRuntime() }) }
+    // IPC preset path: resolve the short alias, apply the bundle, and arm the same 10 s revert unless kept.
+    // Lives here because the revert bookkeeping (pendingChanges/countdown) is this component's.
+    function applyLook(name, guarded) {
+        const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
+        const id = Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name
+        let result = ""
+        const apply = () => { result = ShellState.applyPreset(id); if (result === "OK") Hypr.refreshRuntime() }
+        if (!guarded) { apply(); return result }
+        risky("Apply " + id + " preset", apply)
+        if (result !== "OK") {   // nothing applied: drop only this entry, keep any earlier pending change's countdown
+            pendingChanges = pendingChanges.slice(0, -1)
+            if (!pendingChanges.length) keep()
+        }
+        return result
+    }
     function bar() { return ShellState.bar(barId) }
     function setBar(key, v) { ShellState.set("layout", "bars." + barId + "." + key, v) }
 

@@ -8,9 +8,11 @@ Item {
     required property var itemData
     required property bool selected
     required property bool composing
+    required property bool batchSelected
     required property int queuePos          // -1 when not queued for make-panels
     signal selectRequested(string path)
     signal queueToggled(string path)
+    signal batchToggled(string path)
 
     readonly property color badgeColor: itemData.status === "pass" ? Theme.nominal
                                       : itemData.status === "upscalable" ? Theme.signal
@@ -83,6 +85,29 @@ Item {
             MouseArea {
                 id: qMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: root.queueToggled(root.itemData.path)
+            }
+        }
+
+        Rectangle {
+            x: parent.width - width - (root.composing || root.queuePos >= 0 ? 35 : 5)
+            y: 5; height: 24; width: 26; radius: 2
+            color: root.batchSelected ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
+            border.width: 1; border.color: root.batchSelected ? Theme.signal : (batchMa.containsMouse ? Theme.text : Theme.hairline)
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: root.batchSelected ? qsTr("Remove %1 from batch selection").arg(root.itemData.name)
+                : qsTr("Add %1 to batch selection").arg(root.itemData.name)
+            Accessible.checked: root.batchSelected
+            Accessible.onPressAction: root.batchToggled(root.itemData.path)
+            Text {
+                anchors.centerIn: parent
+                text: root.batchSelected ? "✓" : "+"
+                color: root.batchSelected ? Theme.base : Theme.textSecondary
+                font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+            }
+            MouseArea {
+                id: batchMa; anchors.fill: parent; anchors.margins: -3
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.batchToggled(root.itemData.path)
             }
         }
 

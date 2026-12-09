@@ -249,6 +249,13 @@ Singleton {
     function revertSession() { return editSession.revert() }
     // a write from outside the editor (IPC): applied like set(), never undone by REVERT SESSION
     function setExternal(file, path, value) { editSession.external = true; try { return set(file, path, value) } finally { editSession.external = false } }
+    // the IPC write path: type-check against the file's defaults, then write; never throws into the log
+    function setFromIpc(file, path, value) {
+        const defs = ({ layout: defaultLayout, geometry: defaultGeometry, theme: defaultTheme, hud: defaultHud, hypr: defaultHypr })[file]
+        const typeErr = value === undefined || !defs ? "" : V.checkIpcType(defs, path, value)
+        if (typeErr) return typeErr
+        try { return setExternal(file, path, value) || "OK" } catch (e) { return "ERR: " + e }
+    }
 
     function resetSafe() {
         theme = defaultTheme; geometry = defaultGeometry; layout = defaultLayout; hud = defaultHud; hypr = defaultHypr

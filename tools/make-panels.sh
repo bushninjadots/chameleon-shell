@@ -15,7 +15,7 @@ Options:
   --gap PX     Gap between panels in pixels (default: 12)
   --bg HEX     Background colour (default: #0b0d11)
   --angle DEG  Shard slant angle in degrees for 'shards' mode (default: 10)
-  --border HEX Subtle 1px panel frame accent (default: #1e2430; "none" disables)
+  --border HEX|auto Subtle 1px panel frame accent (default: #1e2430; "none" disables)
 EOF
 }
 
@@ -46,7 +46,7 @@ while [[ $# -gt 0 ]]; do
     --gap) shift; GAP="${1:-12}" ;;
     --bg) shift; BG="${1:-#0b0d11}" ;;
     --angle) shift; ANGLE="${1:-10}" ;;
-    --border) shift; BORDER="${1:-#1e2430}" ;;
+    --border) shift; BORDER="${1:-#1e2430}"; [[ "$BORDER" == "auto" ]] && BORDER="#1e2430" ;;
     *) INPUTS+=("$1") ;;
   esac
   shift

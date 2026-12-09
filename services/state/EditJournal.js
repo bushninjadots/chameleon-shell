@@ -1,5 +1,6 @@
 .pragma library
 .import "StateDiff.js" as SD
+.import "StateHelpers.js" as H
 
 // EditJournal — the SYS.CFG session undo (ShellState.beginEditSession / revertSession). Pure: each change to a domain
 // becomes one entry of leaf paths with their old and new values; revert walks the entries newest first and puts a
@@ -20,7 +21,7 @@ function _put(o, path, v) {
     if (v === undefined) delete o[path[path.length - 1]]; else o[path[path.length - 1]] = v
 }
 function _same(a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b) }
-function _copy(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)) }   // leaf values only (no clone helper in a library)
+function _copy(v) { return v === undefined ? undefined : H.clone(v) }   // leaf values only (the library clone)
 
 function size(journal) { let n = 0; for (const e of journal) n += e.changes.length; return n }
 

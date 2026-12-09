@@ -8,6 +8,7 @@ set -u
 command -v magick >/dev/null 2>&1 || { echo "[!] WALL THUMBS // magick not found (install imagemagick)" >&2; exit 3; }
 DIR="${1:-$HOME/Pictures/Wallpapers}"
 OUT="$HOME/.cache/chameleon/thumbs"
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p "$OUT"
 export OUT
 
@@ -29,7 +30,7 @@ export -f thumb
 jobs=$(( $(nproc) / 2 )); [ "$jobs" -lt 1 ] && jobs=1
 lowprio=(nice -n 19)
 command -v ionice >/dev/null 2>&1 && lowprio+=(ionice -c 3)
-find -L "$DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print0 2>/dev/null \
+"$SCRIPT_DIR/wall-image-list.sh" "$DIR" \
     | "${lowprio[@]}" xargs -0 -r -P "$jobs" -n 1 bash -c 'thumb "$1"' _
 count=$(find "$OUT" -maxdepth 1 -name '*.jpg' | wc -l)
 printf '{"dir":"%s","count":%d}\n' "$OUT" "$count"

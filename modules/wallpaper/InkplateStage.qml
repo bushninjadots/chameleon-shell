@@ -90,6 +90,7 @@ Item {
         strip.finishWheel(); _syncSelection(i, dir); strip.setCurrentIndex(i)
     }
     function setLocalSort(mode) { WallhavenService.active = false; if (WallpaperService.sortMode !== mode) { root.selectedPath = ""; WallpaperService.setSort(mode) } else if (root.filteredList.length > 0) root.selectIndex(0, -1) }
+    function refreshLocal() { WallhavenService.active = false; WallpaperService.refresh() }
     function savePrefs() { prefsSave.restart() }
     function toggleStar() { if (!curItem || curItem.isRemote) return; const p = curItem.path; root.stars = root.stars.indexOf(p) >= 0 ? root.stars.filter(x => x !== p) : root.stars.concat([p]); if (root.showStars) rebuildList(); savePrefs() }
     function selectRandom() { if (root.filteredList.length > 1) root.selectIndex(root.curIdx + 1 + Math.floor(Math.random() * (root.filteredList.length - 1)), 1) }
@@ -120,7 +121,12 @@ Item {
         WallpaperService.apply(item.path, opts); _finishApplied(item.path, item.title)
     }
 
-    Connections { target: WallpaperService; function onFilesChanged() { if (!root.whActive) root.rebuildList() } }
+    Connections {
+        target: WallpaperService
+        function onFilesChanged() {
+            if (!root.whActive) Qt.callLater(() => { if (!root.whActive) root.rebuildList() })
+        }
+    }
     Connections {
         target: WallhavenService
         function onActiveChanged() { root.rebuildList() }
@@ -139,7 +145,7 @@ Item {
     Process {
         id: importProc; command: [Quickshell.shellDir + "/tools/wall-import.sh"]
         stdout: StdioCollector {
-            onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.scan(false); root.statusMsg = qsTr("%1 imported").arg(lines.length) } }
+            onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.refresh(); root.statusMsg = qsTr("%1 imported").arg(lines.length) } }
         }
     }
 
@@ -242,6 +248,7 @@ Item {
                 PillChip { visible: !root.whActive; text: qsTr("Newest"); active: WallpaperService.sortMode === "newest"; onClicked: root.setLocalSort("newest") }
                 PillChip { visible: !root.whActive; text: qsTr("Name"); active: WallpaperService.sortMode === "name"; onClicked: root.setLocalSort("name") }
                 PillChip { visible: !root.whActive; text: qsTr("Color"); active: WallpaperService.sortMode === "color"; onClicked: root.setLocalSort("color") }
+                PillChip { visible: !root.whActive; text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH"); labelName: qsTr("Refresh wallpaper folder"); active: WallpaperService.scanning; onClicked: root.refreshLocal() }
                 PillChip { text: qsTr("Live"); labelName: qsTr("Toggle live wallpaper preview"); active: root.livePreview; onClicked: root.toggleLivePreview() }
                 WallEffectBar { id: fxBar; inlineDrawer: false; Layout.alignment: Qt.AlignVCenter }
                 Item { Layout.fillWidth: true }

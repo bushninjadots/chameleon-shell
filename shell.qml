@@ -1,10 +1,5 @@
 // Chameleon Shell — entry point.   Run:  qs -p ~/.config/quickshell/chameleon
-// IPC (also for keybinds):
-//   qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
-//   qs ipc -p … call chameleon set geometry global.cornerRadius 18      (value is JSON: 18, "glass", true, [..])
-//   qs ipc -p … call chameleon bento home | connections | mixer          (panels on the focused screen)
-//   qs ipc -p … call chameleon deck TOOLS | keys                           (Command Deck, modules/deck)
-//   qs ipc -p … call chameleon doctor | restoreGood | snapshot            (settings health, state/snapshots)
+// IPC and keybind commands: README.md § IPC Commands. Every write goes through ShellState.setFromIpc.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -12,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
 import qs.modules
+import qs.modules.overview
 import qs.modules.deck
 import qs.modules.lens
 import qs.modules.stash
@@ -22,11 +18,7 @@ import "modules/hub/HubRoute.js" as HubRoute
 ShellRoot {
     id: shell
     // IPC write path: validation errors come back as "ERR: …"; nothing here may throw into the log
-    function write(file, path, value) {
-        const defs = ({ layout: ShellState.defaultLayout, geometry: ShellState.defaultGeometry, theme: ShellState.defaultTheme, hud: ShellState.defaultHud, hypr: ShellState.defaultHypr })[file]
-        const typeErr = value === undefined || !defs ? "" : V.checkIpcType(defs, path, value); if (typeErr) return typeErr
-        try { return ShellState.setExternal(file, path, value) || "OK" } catch (e) { return "ERR: " + e }
-    }
+    function write(file, path, value) { return ShellState.setFromIpc(file, path, value) }
     // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
     settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
     Variants {
@@ -97,15 +89,15 @@ ShellRoot {
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
-    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || StashService.feedMode; DeskPet {} }
+    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; DeskPet {} }
     LazyLoader { active: StashService.opened; StashDrawer {} }
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
         // preset arms the same 10 s auto-revert as a SYS.CFG look preview (KEEP CHANGES on the toast);
         // presetKeep applies for good, for scripts that must not be reverted
-        function preset(name: string): string { return shell.applyLook(name, true) }
-        function presetKeep(name: string): string { return shell.applyLook(name, false) }
+        function preset(name: string): string { return customizer.applyLook(name, true) }
+        function presetKeep(name: string): string { return customizer.applyLook(name, false) }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function wallStudio(): void { Ui.wallStudioOpen = !Ui.wallStudioOpen }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
@@ -184,31 +176,14 @@ ShellRoot {
         function mixer(): void { const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) Ui.openHub("audio"); else b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
-        function pet(): string { const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
+        function pet(): string { Ui.petPreview = false; const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
+        // transient preview for tools/smoke.sh: shows the pet without writing hud.pet.enabled
+        function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
         function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) { Ui.openHub(HubRoute.hubView(view)); return "OK" } if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
     // Register once at the shell root; OverviewModule is instantiated once per screen/bar.
-    IpcHandler {
-        target: "overview"
-        function toggle(): void { const b = shell.focusedBar(), t = shell._ov(b); if (t) b.popouts.toggle("overview", t.item, t.host, false) }
-        function open(): void { const b = shell.focusedBar(), t = shell._ov(b); if (t && (!b.popouts.open || b.popouts.current !== "overview")) b.popouts.toggle("overview", t.item, t.host, false) }
-        function close(): void { const b = shell.focusedBar(); if (b && b.popouts && b.popouts.open && b.popouts.current === "overview") b.popouts.close() }
-        function style(next: string): string { const t = shell._ov(shell.focusedBar()); return t && t.item ? t.item.overviewStyle : "pins" }
-    }
-    function applyLook(name, guarded) {
-        const alias = { whisper: "whisper-minimal", islands: "rounded-islands", minimal: "minimal-islands", neon: "neon-noir" }
-        const id = Object.prototype.hasOwnProperty.call(alias, name) ? alias[name] : name
-        let result = ""
-        const apply = () => { result = ShellState.applyPreset(id); if (result === "OK") Hypr.refreshRuntime() }
-        if (!guarded) { apply(); return result }
-        customizer.risky("Apply " + id + " preset", apply)
-        if (result !== "OK") {   // nothing applied: drop only this entry, keep any earlier pending change's countdown
-            customizer.pendingChanges = customizer.pendingChanges.slice(0, -1)
-            if (!customizer.pendingChanges.length) customizer.keep()
-        }
-        return result
-    }
+    OverviewIpc { host: shell }
     function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
     function focusedBar() {
         const m = Hyprland.focusedMonitor

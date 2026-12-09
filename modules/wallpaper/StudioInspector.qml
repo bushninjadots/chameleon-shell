@@ -7,6 +7,7 @@ import qs.services
 Flickable {
     id: root
     property string page: ""
+    property var batchRunner
     function togglePage(next) {
         page = page === next ? "" : next
         contentY = 0
@@ -22,6 +23,80 @@ Flickable {
         id: col
         width: root.width
         spacing: 8
+
+        Rectangle {
+            visible: root.page === "batch"
+            Layout.fillWidth: true; implicitHeight: batchCol.implicitHeight + 14
+            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            ColumnLayout {
+                id: batchCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
+                spacing: 5
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: qsTr("Batch · %1 selected").arg(root.batchRunner ? root.batchRunner.selectedPaths.length : 0)
+                        color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
+                    }
+                    Item { Layout.fillWidth: true }
+                    StudioBtn {
+                        text: qsTr("Select visible")
+                        enabledBtn: root.batchRunner && !root.batchRunner.running && WallpaperStudioService.combinedFiles.length > 0
+                        onClicked: root.batchRunner.selectVisible(WallpaperStudioService.combinedFiles.map(image => image.path))
+                    }
+                    StudioBtn {
+                        text: qsTr("Clear")
+                        enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
+                        onClicked: root.batchRunner.clear()
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: root.batchRunner && root.batchRunner.running ? root.batchRunner.status
+                        : root.batchRunner && root.batchRunner.failedPaths.length
+                            ? qsTr("%1 failed · retry is available").arg(root.batchRunner.failedPaths.length)
+                            : qsTr("Select images with the checkmark on each thumbnail.")
+                    color: root.batchRunner && root.batchRunner.failedPaths.length ? Theme.warning : Theme.textSecondary
+                    font.family: Theme.font; font.pixelSize: Theme.sizeXs; elide: Text.ElideMiddle
+                }
+                Rectangle {
+                    visible: root.batchRunner && root.batchRunner.running
+                    Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2
+                    color: Theme.elevated
+                    Rectangle {
+                        width: parent.width * (root.batchRunner && root.batchRunner.total > 0
+                            ? (root.batchRunner.completed + root.batchRunner.itemProgress) / root.batchRunner.total : 0)
+                        height: parent.height; radius: 2; color: Theme.signal
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 4
+                    StudioBtn {
+                        Layout.fillWidth: true
+                        text: root.batchRunner && root.batchRunner.running ? qsTr("Working…") : qsTr("Copy selected")
+                        primary: true
+                        enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
+                        onClicked: root.batchRunner.run("copy", root.batchRunner.selectedPaths)
+                    }
+                    StudioBtn {
+                        Layout.fillWidth: true
+                        text: qsTr("Upscale selected")
+                        enabledBtn: root.batchRunner && !root.batchRunner.running && root.batchRunner.selectedPaths.length > 0
+                        onClicked: root.batchRunner.run("upscale", root.batchRunner.selectedPaths)
+                    }
+                    StudioBtn {
+                        text: qsTr("Cancel")
+                        visible: root.batchRunner && root.batchRunner.running && !root.batchRunner.cancelled
+                        onClicked: root.batchRunner.cancel()
+                    }
+                    StudioBtn {
+                        text: qsTr("Retry failed")
+                        visible: root.batchRunner && !root.batchRunner.running && root.batchRunner.failedPaths.length > 0
+                        onClicked: root.batchRunner.retryFailed()
+                    }
+                }
+            }
+        }
 
         Rectangle {
             visible: root.page === "upscale"
@@ -139,13 +214,13 @@ Flickable {
                     onClicked: WallpaperStudioService.toggleQueue(WallpaperStudioService.selectedPath)
                 }
                 Row {
-                    spacing: 4; height: 32; visible: WallpaperStudioService.panelQueue.length > 0
+                    spacing: 4; Layout.preferredHeight: 32; visible: WallpaperStudioService.panelQueue.length > 0
                     Repeater {
                         model: WallpaperStudioService.panelQueue
                         Rectangle {
                             required property string modelData
                             width: 32; height: 32; radius: 2; color: Theme.base; border.width: 1; border.color: Theme.decor; clip: true
-                            Image { anchors.fill: parent; source: WallpaperStudioService.imageUrl(modelData); sourceSize.width: 72; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; source: WallpaperStudioService.imageUrl(modelData); sourceSize.width: 72; sourceSize.height: 72; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: WallpaperStudioService.toggleQueue(modelData) }
                         }
                     }
@@ -182,6 +257,8 @@ Flickable {
                         anchors.margins: 1
                         visible: WallpaperStudioService.panelQueue.length >= 2 && WallpaperStudioService.panelPreviewPath.length > 0
                         source: visible ? WallpaperStudioService.imageUrl(WallpaperStudioService.panelPreviewPath) + "?v=" + WallpaperStudioService.panelPreviewRev : ""
+                        sourceSize.width: 700
+                        sourceSize.height: 300
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         cache: false
@@ -237,7 +314,7 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 5
                     Rectangle {
-                        Layout.fillWidth: true; height: 22; radius: 3; color: Theme.base
+                        Layout.fillWidth: true; Layout.preferredHeight: 22; radius: 3; color: Theme.base
                         border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.hairline
                         TextInput {
                             id: urlIn
