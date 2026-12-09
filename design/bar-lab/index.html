@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chameleon · Bar Lab (physics)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Bar Lab v2 — a sandbox copy of the live top bar (measured from the screen 2026-12-09), driven by spring physics:
+     the chassis joins, splits and breaks into pods, pieces lean with their speed, melt together while moving (goo filter),
+     modules expand on hover and push their neighbours, the island twists when its content changes, pieces can be dragged.
+     Text is never skewed or scaled: only the shapes deform, so everything stays readable. Nothing here touches the shell. -->
+<style>
+:root {
+  --barTop: #3b1b19; --barBottom: #2a0d0c; --border: #ffb4a8; --chip: #1e1615; --chipBorder: #473d3c;
+  --text: #e6d6d2; --muted: #a99491; --nominal: #c8cc78; --backdrop: #c1120d; --signal: var(--border);
+  --font: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #070505; color: var(--text); font: 12px/1.3 var(--font); overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+#stage { position: absolute; inset: 0 340px 0 0; overflow: hidden; background: var(--backdrop) center top / cover no-repeat; }
+#scale { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#mockWin { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; background: #1e0b0e; outline: 1px solid #f5958b; }
+#mockWin .wt { position: absolute; left: 24px; top: 18px; color: #b08a86; font-size: 13px; line-height: 1.5; }
+#mat, #ovl { position: absolute; left: 0; top: 0; pointer-events: none; }
+#mat { display: none; }
+.gauge { position: relative; isolation: isolate; overflow: hidden; }
+.liq { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--border) 26%, transparent); }
+.kbd { border: 1px solid #3a2724; padding: 0 4px; color: #e9d3cf; }
+svg#chassis { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+#pods { position: absolute; inset: 0; pointer-events: none; }
+.podc { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; perspective: 420px; touch-action: none; user-select: none; }
+.podc.clipR { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent); }
+.podc.clipC { -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.layer { position: absolute; top: 50%; left: 0; white-space: nowrap; display: flex; align-items: center; gap: 8px; transform: translateY(-50%); }
+.podc.center .layer { left: 50%; }
+.chip { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--chipBorder);
+  background: var(--chip); white-space: nowrap; font-weight: 700; font-size: 12px; letter-spacing: .03em; font-variant-numeric: tabular-nums;
+  transition: border-color 90ms ease-out; }
+.podc:hover .chip { border-color: var(--border); }
+.dim { color: var(--muted); font-weight: 500; }
+.tt { color: var(--border); opacity: .8; letter-spacing: .08em; }
+.ic { width: 22px; height: 22px; display: inline-grid; place-items: center; font-size: 15px; }
+.sb { width: 24px; height: 24px; display: inline-grid; place-items: center; background: #3d1e1d; color: var(--muted); font-size: 16px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--nominal); display: inline-block; }
+.seg { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seg:hover { color: var(--border); }
+.sep { width: 1px; height: 18px; background: var(--chipBorder); }
+.clk { font-size: 15px; letter-spacing: .02em; }
+.sec { color: var(--nominal); font-size: 12px; }
+.date { color: var(--muted); font-size: 11px; letter-spacing: .06em; font-weight: 500; }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.bars i { width: 3px; background: var(--border); display: block; }
+.prog { width: 70px; height: 3px; background: var(--chipBorder); position: relative; }
+.prog::after { content: ""; position: absolute; inset: 0 40% 0 0; background: var(--border); }
+.pop { position: absolute; min-width: 240px; padding: 12px; background: var(--chip); border: 1px solid var(--border);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  opacity: 0; pointer-events: none; transform-origin: 50% 0; z-index: 4; display: none; }
+.pop.open { pointer-events: auto; }
+.pop h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+.pop .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 0; border-top: 1px solid var(--chipBorder); }
+.pop input[type=range] { width: 100%; accent-color: var(--border); }
+#zoomBar { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 5; }
+#stats { position: absolute; right: 10px; bottom: 12px; z-index: 5; color: #e9d3cf; background: #0d0909cc; padding: 4px 8px; font-size: 11px; }
+#panel { position: absolute; top: 0; right: 0; bottom: 0; width: 340px; background: #0d0909; border-left: 1px solid #2a1c1a;
+  overflow-y: auto; padding: 12px 14px 40px; font-size: 12px; line-height: 1.5; }
+#panel h2 { font-size: 12px; letter-spacing: .14em; margin: 4px 0 2px; }
+#panel h3 { font-size: 11px; letter-spacing: .14em; color: var(--muted); margin: 16px 0 6px; border-top: 1px solid #2a1c1a; padding-top: 10px; }
+#panel label { display: grid; grid-template-columns: 1fr 112px 38px; align-items: center; gap: 6px; margin: 4px 0; color: #cdb8b4; }
+#panel label.full { grid-template-columns: 1fr 150px; }
+#panel output { text-align: right; color: var(--muted); }
+#panel input[type=range] { accent-color: var(--signal); }
+#panel select, #panel input[type=text] { background: #1a1110; border: 1px solid #3a2724; padding: 3px 5px; }
+#panel input[type=color] { width: 112px; height: 20px; border: 1px solid #3a2724; background: none; padding: 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.btn { background: #1a1110; border: 1px solid #3a2724; padding: 5px 8px; cursor: pointer; letter-spacing: .06em; }
+.btn:hover { border-color: var(--signal); }
+.btn.primary { border-color: var(--signal); color: var(--signal); }
+canvas#curve { width: 100%; height: 120px; background: #120b0a; border: 1px solid #2a1c1a; display: block; margin-top: 6px; }
+#versions div { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+#versions div span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.hint { color: #b8958e; font-size: 12px; line-height: 1.5; margin: 4px 0; }
+#toast { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1a1110; border: 1px solid var(--signal);
+  padding: 8px 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="scale">
+    <div id="mockWin"><span class="wt">your windows sit here (mock) · drag any piece of the bar and let go</span></div>
+    <canvas id="mat" width="1920" height="80"></canvas>
+    <svg id="chassis" width="1920" height="140">
+      <defs>
+        <linearGradient id="barGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="36"><stop id="g0" offset="0"/><stop id="g1" offset="1"/></linearGradient>
+        <filter id="goo" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2040" height="240" color-interpolation-filters="sRGB">
+          <feGaussianBlur id="gooBlur" in="SourceGraphic" stdDeviation="0.6" result="b"/>
+          <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11" result="goo"/>
+          <feMorphology id="gooErode" in="goo" operator="erode" radius="1" result="er"/>
+          <feComposite in="goo" in2="er" operator="out" result="ring0"/>
+          <feFlood id="ringCol" flood-color="#ffb4a8" result="fc"/>
+          <feComposite in="fc" in2="ring0" operator="in" result="ring"/>
+          <feGaussianBlur id="glowBlur" in="ring" stdDeviation="0" result="glow"/>
+          <feComponentTransfer in="goo" result="fill"><feFuncA id="fillA" type="linear" slope="1"/></feComponentTransfer>
+          <feMerge><feMergeNode in="fill"/><feMergeNode in="glow"/><feMergeNode in="ring"/></feMerge>
+        </filter>
+      </defs>
+      <g id="slabs" filter="url(#goo)"></g>
+    </svg>
+    <canvas id="ovl" width="1920" height="90"></canvas>
+    <div id="pods"></div>
+    <div class="pop" id="pop"></div>
+  </div>
+  <div id="zoomBar"><button class="btn" data-zoom="fit">FIT</button><button class="btn" data-zoom="1">100%</button><button class="btn" data-zoom="1.5">150%</button><button class="btn" data-zoom="2">200%</button></div>
+  <div id="stats"></div>
+</div>
+
+<div id="panel">
+  <h2>BAR LAB · PHYSICS</h2>
+  <div class="hint">Your live top bar on springs. Hover pieces to expand them, drag and fling them, scroll the island, switch FORM. Shapes bend; text never does. Nothing here touches the running shell.</div>
+
+  <h3>FORM</h3>
+  <div class="btns"><button class="btn" data-form="joined">JOINED (live)</button><button class="btn" data-form="split">SPLIT</button><button class="btn" data-form="pods">PODS</button></div>
+  <label>Pod gap<input type="range" id="podGap" min="2" max="40" step="1"><output></output></label>
+  <div class="btns"><button class="btn primary" id="demo">PLAY DEMO</button><button class="btn" id="peek">PEEK: NOTIFICATION</button><button class="btn" id="peekMusic">PEEK: TRACK</button></div>
+
+  <h3>NEW TRICKS</h3>
+  <label class="full">Material shader <select id="material"><option value="none">none (live gradient)</option><option value="flow">ember flow</option><option value="spectrum">spectrum (audio)</option><option value="day">day ribbon (time)</option><option value="heat">heat (CPU load)</option><option value="crt">CRT</option></select></label>
+  <label>Material strength<input type="range" id="matStrength" min="0" max="1" step="0.05"><output></output></label>
+  <label class="full">Data seam <select id="seam"><option value="off">off</option><option value="audio">audio waveform</option><option value="net">network graph</option></select></label>
+  <label class="full">Liquid gauges <input type="checkbox" id="gauges"></label>
+  <label class="full">Network packets <input type="checkbox" id="packets"></label>
+  <label class="full">Magnetic bulge <input type="checkbox" id="bulge"></label>
+  <label class="full">Pull / flick gestures <input type="checkbox" id="gestures"></label>
+  <label class="full">Touch ripples <input type="checkbox" id="ripples"></label>
+  <div class="btns"><button class="btn primary" id="comet">COMET NOTIFICATION</button><button class="btn" id="focusBtn">FOCUS MODE</button></div>
+  <div class="hint">Pull a piece <b>down</b> to tear its popout open. Fling the island <b>sideways</b> to skip a track. Scroll the volume. Double-click the island for focus mode. Keys: <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> form, <span class="kbd">F</span> focus, <span class="kbd">N</span> comet, <span class="kbd">D</span> demo.</div>
+
+  <h3>PHYSICS</h3>
+  <label class="full">Feel <select id="physics"></select></label>
+  <label>Stiffness<input type="range" id="k" min="20" max="900" step="5"><output></output></label>
+  <label>Damping<input type="range" id="c" min="2" max="70" step="0.5"><output></output></label>
+  <label>Mass<input type="range" id="m" min="0.3" max="4" step="0.05"><output></output></label>
+  <label>Time ×<input type="range" id="time" min="0.1" max="1.5" step="0.05"><output></output></label>
+  <label>Lean<input type="range" id="lean" min="0" max="2" step="0.05"><output></output></label>
+  <label>Liquid<input type="range" id="liquid" min="0" max="10" step="0.5"><output></output></label>
+  <canvas id="curve" width="600" height="240"></canvas>
+  <div class="hint" id="feelText"></div>
+  <label class="full">Expand on hover <input type="checkbox" id="expandHover"></label>
+  <label class="full">Twist on change <input type="checkbox" id="twist"></label>
+  <label class="full">Reduced motion <input type="checkbox" id="reduced"></label>
+  <label class="full">Popout <select id="popStyle"><option value="unfold">unfold (flip down)</option><option value="drop">drop</option><option value="pop">pop</option><option value="fade">fade</option></select></label>
+
+  <h3>SHAPE</h3>
+  <label>Height<input type="range" id="h" min="28" max="56" step="1"><output></output></label>
+  <label>Cut depth<input type="range" id="cd" min="14" max="50" step="1"><output></output></label>
+  <label>Slope run<input type="range" id="cs" min="0" max="70" step="1"><output></output></label>
+  <label>Island gap<input type="range" id="ig" min="2" max="40" step="1"><output></output></label>
+  <label>Corner cut<input type="range" id="ch" min="0" max="20" step="1"><output></output></label>
+  <label>Island corner<input type="range" id="ich" min="0" max="16" step="1"><output></output></label>
+  <label>Search gap<input type="range" id="pg" min="0" max="40" step="1"><output></output></label>
+  <label>Border<input type="range" id="bw" min="0" max="4" step="0.5"><output></output></label>
+  <label>Opacity<input type="range" id="op" min="0.2" max="1" step="0.01"><output></output></label>
+  <label class="full">Border glow <input type="checkbox" id="glow"></label>
+
+  <h3>COLOUR</h3>
+  <div class="btns"><button class="btn" data-pal="live">LIVE</button><button class="btn" data-pal="ember">EMBER</button><button class="btn" data-pal="neon">NEON</button><button class="btn" data-pal="mono">MONO</button></div>
+  <label class="full">Bar top <input type="color" id="c_barTop"></label>
+  <label class="full">Bar bottom <input type="color" id="c_barBottom"></label>
+  <label class="full">Border / accent <input type="color" id="c_border"></label>
+  <label class="full">Chip <input type="color" id="c_chip"></label>
+  <label class="full">Chip border <input type="color" id="c_chipBorder"></label>
+  <label class="full">Text <input type="color" id="c_text"></label>
+  <label class="full">Muted <input type="color" id="c_muted"></label>
+  <label class="full">Nominal <input type="color" id="c_nominal"></label>
+  <label class="full">Behind the bar <input type="color" id="c_backdrop"></label>
+  <label class="full">Mock window below <input type="checkbox" id="mock"></label>
+  <div class="btns"><button class="btn" id="bg">WALLPAPER IMAGE…</button><button class="btn" id="bgClear">NO IMAGE</button><input type="file" id="bgFile" accept="image/*" hidden></div>
+
+  <h3>VERSIONS</h3>
+  <div class="btns"><input type="text" id="vname" placeholder="name this version" style="flex:1"><button class="btn primary" id="save">SAVE</button></div>
+  <div id="versions"></div>
+  <div class="btns"><button class="btn" id="reset">RESET TO LIVE</button><button class="btn" id="export">EXPORT JSON</button><button class="btn" id="import">IMPORT</button><input type="file" id="impFile" accept=".json" hidden></div>
+  <div class="hint">The shell animates with bezier curves today; springs would map to Qt's SpringAnimation (spring / damping / mass). EXPORT keeps the raw numbers for that.</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id)
+const W = 1920, RIGHT = 1894, CX = W / 2
+const FEELS = {
+  snappy:   { k: 400, c: 30, m: 1 },
+  gentle:   { k: 120, c: 15, m: 1 },
+  wobbly:   { k: 180, c: 7,  m: 1 },
+  liquid:   { k: 90,  c: 11, m: 1.2 },
+  stiff:    { k: 760, c: 54, m: 1 },
+  molasses: { k: 40,  c: 14, m: 1.6 },
+}
+const PALETTES = {   // live = sampled from the screen 2026-12-09
+  live:  { barTop: "#3b1b19", barBottom: "#2a0d0c", border: "#ffb4a8", chip: "#1e1615", chipBorder: "#473d3c", text: "#e6d6d2", muted: "#a99491", nominal: "#c8cc78", backdrop: "#c1120d" },
+  ember: { barTop: "#2b1a0e", barBottom: "#1a0f08", border: "#ffb870", chip: "#1d140d", chipBorder: "#4a3626", text: "#f3e3d2", muted: "#b19378", nominal: "#d6e07a", backdrop: "#7a3a0c" },
+  neon:  { barTop: "#15112a", barBottom: "#0a0815", border: "#ff2bd6", chip: "#110f1f", chipBorder: "#3a2f5e", text: "#eae6ff", muted: "#8e84bb", nominal: "#2bffd5", backdrop: "#2a0b4a" },
+  mono:  { barTop: "#1c1c1c", barBottom: "#101010", border: "#e8e8e8", chip: "#161616", chipBorder: "#3a3a3a", text: "#f2f2f2", muted: "#8a8a8a", nominal: "#cfcfcf", backdrop: "#2b2b2b" },
+}
+const LIVE = { physics: "snappy", k: 400, c: 30, m: 1, time: 1, lean: 0.6, liquid: 4, expandHover: true, twist: true, reduced: false,
+  popStyle: "unfold", form: "joined", podGap: 10, h: 36, cd: 32, cs: 26, ig: 11, ch: 8, ich: 9, pg: 15, bw: 1, op: 1, glow: false, mock: true,
+  material: "none", matStrength: 0.6, seam: "off", gauges: false, packets: false, bulge: false, gestures: false, ripples: false, focus: false,
+  colours: Object.assign({}, PALETTES.live) }
+const TRICKS = { material: "flow", seam: "audio", gauges: true, packets: true, bulge: true, gestures: true, ripples: true }
+const clone = o => JSON.parse(JSON.stringify(o))
+let S = Object.assign(clone(LIVE), TRICKS)
+
+// ── springs ─────────────────────────────────────────────────────────────────────────────────────
+const SPRINGS = []
+function spring(x, eps) { const s = { x: x, v: 0, t: x, eps: eps || 0.02 }; SPRINGS.push(s); return s }
+function stepSprings(dt) {
+  for (const s of SPRINGS) {
+    if (S.reduced) { s.x = s.t; s.v = 0; continue }
+    const a = (-S.k * (s.x - s.t) - S.c * s.v) / S.m
+    s.v += a * dt; s.x += s.v * dt
+  }
+}
+const settled = () => SPRINGS.every(s => Math.abs(s.x - s.t) < s.eps && Math.abs(s.v) < s.eps * 4)
+let running = false, last = 0, dragging = null
+function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame) } }
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000) * S.time; last = now
+  const n = Math.max(1, Math.ceil(dt * 600)); for (let i = 0; i < n; i++) stepSprings(dt / n)
+  render()
+  if (!settled() || dragging) requestAnimationFrame(frame)
+  else { for (const s of SPRINGS) { s.x = s.t; s.v = 0 } render(); running = false }
+}
+
+// ── pieces ──────────────────────────────────────────────────────────────────────────────────────
+const TRACKS = [["Lunatic", "Hypure"], ["Hypure", "Lunatic"], ["Night Drive", "Kavinsky"], ["Static Bloom", "Halo Fade"], ["Redline", "Sable"]]
+let tr = 0
+const vol = { v: 90 }
+const islandC = () => "<span class='seg' data-pop='bento'><span style='font-size:16px'>▦</span> CTRL</span><span class='sep'></span>" +
+  "<span class='seg' data-pop='clock'><b class='clk'>17:25</b><span class='sec'>00</span><span class='date'>2026.343</span><span class='dim'>⌄</span></span><span class='sep'></span>" +
+  "<span class='seg' data-pop='player'>♪ <span class='trk'>" + TRACKS[tr][0] + "</span></span>"
+const islandX = () => "<span class='seg' data-pop='bento'><span style='font-size:16px'>▦</span> CTRL <span class='dim'>wifi bt ☾</span></span><span class='sep'></span>" +
+  "<span class='seg' data-pop='clock'><b class='clk'>17:25</b><span class='sec'>00</span><span class='date'>WED 09 DEC 2026</span></span><span class='sep'></span>" +
+  "<span class='seg' data-pop='player'>♪ <span class='trk'>" + TRACKS[tr][0] + "</span><span class='dim'>" + TRACKS[tr][1] + "</span><span class='prog'></span><span class='dim'>2:14</span></span>"
+const volBars = () => "<span class='bars'>" + [4, 6, 8, 10, 12].map((hh, i) => "<i style='height:" + hh + "px;opacity:" + (vol.v / 20 > i ? 1 : .25) + "'></i>").join("") + "</span>"
+const PIECES = [
+  { id: "search", side: "L", pop: "search", cc: () => "<span class='sb'>⌕</span>", xx: () => "<span class='chip'>⌕ <span class='dim'>search apps, files, commands</span></span>" },
+  { id: "apps", side: "L", pop: "apps", cc: () => "<span class='chip' style='padding:0 6px;gap:6px'><span class='ic' style='color:#c9a27a'>▣</span><span class='ic' style='color:#bdb2b0'>◎</span><span class='ic' style='color:#5c8fd6'>▲</span><span class='ic' style='color:#e8e2e0'>◐</span><span class='ic' style='color:#a99491'>▦</span></span>", xx: () => "<span class='chip' style='padding:0 6px;gap:6px'><span class='ic' style='color:#c9a27a'>▣</span><span class='dim'>herdr</span><span class='ic' style='color:#bdb2b0'>◎</span><span class='ic' style='color:#5c8fd6'>▲</span><span class='dim'>antigravity</span><span class='ic' style='color:#e8e2e0'>◐</span><span class='ic' style='color:#a99491'>▦</span></span>" },
+  { id: "title", side: "L", pop: "title", cc: () => "<span class='chip'><span class='tt'>T&amp;T</span> HERDR-APP :: HERDR</span>", xx: () => "<span class='chip'><span class='tt'>T&amp;T</span> HERDR-APP :: HERDR <span class='dim'>· WS 01 · 3 windows</span></span>" },
+  { id: "fillL", fill: true },
+  { id: "floor", fill: true },
+  { id: "island", side: "C", pop: "clock", cc: islandC, xx: islandX },
+  { id: "fillR", fill: true },
+  { id: "net", side: "R", pop: "net", cc: () => "<span class='chip'><span class='dot'></span> NET <span class='dim'>// OK</span> <span class='dim'>↑<span class='up'>3K</span> ↓<span class='dn'>5K</span></span></span>", xx: () => "<span class='chip'><span class='dot'></span> NET <span class='dim'>// OK</span> home-5g <span class='dim'>-48 dBm ↑<span class='up'>3K</span> ↓<span class='dn'>5K</span></span></span>" },
+  { id: "volume", side: "R", pop: "volume", cc: () => "<span class='chip gauge' data-g='vol'><span class='liq'></span>◁) <span class='vv'>" + vol.v + "%</span></span>", xx: () => "<span class='chip gauge' data-g='vol'><span class='liq'></span>◁) <span class='vv'>" + vol.v + "%</span> " + volBars() + " <span class='dim'>SPEAKERS</span></span>" },
+  { id: "battery", side: "R", pop: "battery", cc: () => "<span class='chip gauge' data-g='batt'><span class='liq'></span>▭ AC 97%</span>", xx: () => "<span class='chip gauge' data-g='batt'><span class='liq'></span>▭ AC 97% <span class='dim'>· full in 0:10 · balanced</span></span>" },
+  { id: "settings", side: "R", pop: "settings", cc: () => "<span class='chip' style='padding:0 8px'>≡</span>", xx: () => "<span class='chip' style='padding:0 8px'>≡ <span class='dim'>SYS.CFG</span></span>" },
+]
+const P = {}
+const ns = "http://www.w3.org/2000/svg"
+for (const p of PIECES) {
+  P[p.id] = p
+  for (const k of ["x", "w", "y", "h", "cbl", "cbr", "ctl", "ctr", "sl", "sr", "dx", "dy", "tw"]) p[k] = spring(0, k === "tw" ? 0.05 : 0.02)
+  p.path = document.createElementNS(ns, "path"); p.path.setAttribute("fill", "url(#barGrad)"); p.path.id = "s_" + p.id; $("slabs").appendChild(p.path)
+  p.slosh = { x: 0, v: 0, lastV: 0 }
+  p.hover = false; p.peek = null
+  if (p.fill) continue
+  const d = document.createElement("div"); d.className = "podc" + (p.side === "C" ? " center" : ""); d.dataset.id = p.id
+  d.innerHTML = "<div class='layer lc'></div><div class='layer lx'></div>"
+  $("pods").appendChild(d); p.el = d; p.lc = d.children[0]; p.lx = d.children[1]
+  p.flip = spring(0, 0.2)
+  fill(p)
+  d.addEventListener("mouseenter", () => { clearTimeout(p.leaveT); if (S.expandHover && !p.hover) { p.hover = true; layout() } })
+  d.addEventListener("mouseleave", () => { p.leaveT = setTimeout(() => { if (p.hover) { p.hover = false; layout() } }, 160) })
+  d.addEventListener("pointerdown", e => startDrag(p, e))
+}
+function fill(p) {
+  p.lc.innerHTML = p.peek || p.cc(); p.lx.innerHTML = p.peek || p.xx()
+  p.wc = p.lc.offsetWidth; p.wx = p.lx.offsetWidth
+}
+
+// ── where everything wants to be ───────────────────────────────────────────────────────────────
+const ORDER_L = ["apps", "title"], ORDER_R = ["net", "volume", "battery", "settings"]
+const chipW = p => (p.hover || (S.focus && p === P.island)) && !p.peek ? p.wx : p.wc
+function set(p, o) { for (const k in o) p[k].t = o[k] }
+const mouse = { x: null, y: null }
+function layout() {
+  if (S.focus) P.island.hover = true
+  const H = S.h, depth = Math.min(S.cd, H - 4), run = S.cs, f = S.form, ch = S.ch, g = S.podGap
+  const zero = { cbl: 0, cbr: 0, ctl: 0, ctr: 0, sl: 0, sr: 0 }
+  // search
+  const sw = f === "joined" ? Math.max(48, chipW(P.search) + 24) : chipW(P.search) + 24
+  set(P.search, Object.assign({}, zero, { x: 0, w: sw, y: 0, h: H, cbr: ch, cbl: f === "pods" ? ch : 0 }))
+  P.search.pad = 12
+  let x = sw + (f === "pods" ? g : S.pg)
+  const lastL = ORDER_L[ORDER_L.length - 1]
+  ORDER_L.forEach((id, i) => {
+    const p = P[id], first = i === 0, padL = f === "pods" ? 6 : first ? 10 : 4, padR = f === "pods" ? 6 : 4
+    const w = padL + chipW(p) + padR
+    set(p, Object.assign({}, zero, { x: x, w: w, y: 0, h: H, cbl: (first || f === "pods") ? ch : 0, cbr: (f === "pods" || (f === "split" && id === lastL)) ? ch : 0 }))
+    p.pad = padL; x += w + (f === "pods" ? g : 0)
+  })
+  const leftEnd = x - (f === "pods" ? g : 0)
+  // right side, packed from the right edge
+  let rx = RIGHT
+  ORDER_R.slice().reverse().forEach((id, i) => {
+    const p = P[id], lastR = i === 0, padL = f === "pods" ? 6 : 4, padR = f === "pods" ? 6 : lastR ? 10 : 4
+    const w = padL + chipW(p) + padR
+    rx -= w
+    set(p, Object.assign({}, zero, { x: rx, w: w, y: 0, h: H, cbr: (lastR || f === "pods") ? ch : 0, cbl: (f === "pods" || (f === "split" && id === ORDER_R[0])) ? ch : 0 }))
+    p.pad = padL; rx -= (f === "pods" ? g : 0)
+  })
+  const rightStart = P[ORDER_R[0]].x.t
+  // island
+  const iw = chipW(P.island) + 28
+  const ix = CX - iw / 2
+  if (f === "joined") {
+    set(P.island, Object.assign({}, zero, { x: ix, w: iw, y: 3, h: depth - 3, cbl: S.ich, cbr: S.ich, ctl: S.ich, ctr: S.ich }))
+    const cutL = ix - S.ig - run, cutR = ix + iw + S.ig + run
+    set(P.fillL, Object.assign({}, zero, { x: leftEnd, w: Math.max(0, cutL + run - leftEnd), y: 0, h: H, sr: run }))
+    set(P.floor, Object.assign({}, zero, { x: cutL + run - 1, w: Math.max(0, cutR - cutL - 2 * run + 2), y: depth, h: H - depth }))
+    set(P.fillR, Object.assign({}, zero, { x: cutR - run, w: Math.max(0, rightStart - (cutR - run)), y: 0, h: H, sl: run }))
+  } else {
+    set(P.island, Object.assign({}, zero, { x: ix, w: iw, y: 0, h: H, cbl: ch, cbr: ch, ctl: f === "pods" ? 0 : 0, ctr: 0 }))
+    set(P.fillL, Object.assign({}, zero, { x: leftEnd, w: 0, y: 0, h: H }))
+    set(P.floor, Object.assign({}, zero, { x: CX, w: 0, y: H, h: 0 }))
+    set(P.fillR, Object.assign({}, zero, { x: rightStart, w: 0, y: 0, h: H }))
+  }
+  P.island.pad = 0
+  if (S.focus) {   // everything folds into the island; the island shows its full details
+    const fx0 = P.island.x.t, fx1 = fx0 + P.island.w.t
+    for (const p of PIECES) if (p !== P.island) { const r = p.side === "R" || p.id === "fillR"; set(p, { x: r ? fx1 : fx0, w: 0 }) }
+    set(P.island, { y: 0, h: H, ctl: 0, ctr: 0, cbl: ch, cbr: ch })
+  }
+  if (S.bulge && mouse.x !== null && !dragging) {   // the bar swells toward the cursor; text keeps its size
+    for (const p of PIECES) {
+      const c = p.x.t + p.w.t / 2, d = Math.max(0, Math.abs(c - mouse.x) - p.w.t / 2)
+      p.h.t += 7 * Math.exp(-(d * d) / (2 * 110 * 110))
+    }
+  }
+  kick()
+}
+
+// ── drawing ─────────────────────────────────────────────────────────────────────────────────────
+const r1 = v => Math.round(v * 10) / 10
+function slabPath(p) {
+  const x = p.x.x + p.dx.x, y = p.y.x + p.dy.x, w = Math.max(0, p.w.x), h = Math.max(0, p.h.x)
+  if (w < 0.6 || h < 0.6) return ""
+  const lim = v => Math.max(0, Math.min(v, w / 2, h / 2))
+  const ctl = lim(p.ctl.x), ctr = lim(p.ctr.x), cbl = lim(p.cbl.x), cbr = lim(p.cbr.x)
+  const sl = Math.max(0, Math.min(p.sl.x, w)), sr = Math.max(0, Math.min(p.sr.x, w)), sd = Math.min(S.cd, S.h - 4)
+  const lean = Math.max(-12, Math.min(12, -(p.x.v + p.dx.v) * S.lean * 0.008)) + p.tw.x
+  const pts = []
+  if (sl > 0.3) pts.push([x + sl, y], [x, y + Math.min(sd, h)]); else pts.push([x + ctl, y], [x, y + ctl])
+  pts.push([x, y + h - cbl], [x + cbl, y + h], [x + w - cbr, y + h], [x + w, y + h - cbr])
+  if (sr > 0.3) pts.push([x + w, y + Math.min(sd, h)], [x + w - sr, y]); else pts.push([x + w, y + ctr], [x + w - ctr, y])
+  return "M" + pts.map(([px, py]) => r1(px + lean * (0.5 - (py - y) / h)) + "," + r1(py)).join(" L") + " Z"
+}
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+function render() {
+  let speed = 0
+  for (const p of PIECES) {
+    p.path.setAttribute("d", slabPath(p))
+    speed += Math.abs(p.x.v) + Math.abs(p.w.v) + Math.abs(p.dx.v) + Math.abs(p.dy.v)
+    if (p.fill) continue
+    const x = p.x.x + p.dx.x, y = p.y.x + p.dy.x, w = Math.max(0, p.w.x), h = Math.max(0, p.h.x)
+    p.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)"
+    p.el.style.width = Math.round(w) + "px"; p.el.style.height = Math.round(h) + "px"
+    // compact ↔ expanded: the expanded text only shows once there is room for it, so it never reads half-cut
+    const need = p.wc + (p.side === "C" ? 28 : 2 * p.pad), needX = p.wx + (p.side === "C" ? 28 : 2 * p.pad)
+    const prog = needX > need + 1 ? (w - need) / (needX - need) : 0
+    const showX = p.hover && !p.peek
+    p.lc.style.opacity = showX ? 1 - smooth(0.05, 0.45, prog) : 1
+    p.lx.style.opacity = showX ? smooth(0.6, 0.95, prog) : 0
+    const flip = "rotateX(" + r1(p.flip.x) + "deg)"
+    if (p.side === "C") { p.lc.style.transform = p.lx.style.transform = "translate(-50%,-50%) " + flip }
+    else { p.lc.style.left = p.lx.style.left = p.pad + "px"; p.lc.style.transform = p.lx.style.transform = "translateY(-50%) " + flip }
+    const over = (showX ? p.wx : p.wc) + (p.side === "C" ? 28 : 2 * p.pad) > w + 1
+    p.el.classList.toggle("clipR", over && p.side !== "C"); p.el.classList.toggle("clipC", over && p.side === "C")
+    p.el.style.overflow = "hidden"
+    p.el.style.opacity = smooth(0.3, 0.85, w / Math.max(1, need))
+    p.el.style.pointerEvents = w < 8 ? "none" : "auto"
+  }
+  for (const p of PIECES) p.d = p.path.getAttribute("d")
+  $("gooBlur").setAttribute("stdDeviation", r1(0.6 + S.liquid * Math.min(1, speed / 2500)))
+  if (!fxRun) fxKick()
+  renderPop()
+  $("stats").textContent = running && !settled() ? "moving · " + Math.round(speed) + " px/s" : "at rest · physics asleep"
+}
+
+// ── drag + fling (neighbours follow on a chain) ─────────────────────────────────────────────────
+const rubber = (d, lim) => Math.sign(d) * lim * (1 - Math.exp(-Math.abs(d) / lim))
+function startDrag(p, e) {
+  const sx = e.clientX, sy = e.clientY, s = currentScale(), idx = PIECES.indexOf(p)
+  let moved = false, torn = false, flicked = false
+  addRipple(p.x.x + p.dx.x + (e.clientX - p.el.getBoundingClientRect().left) / s, (e.clientY - p.el.getBoundingClientRect().top) / s + p.y.x)
+  const move = ev => {
+    const dx = (ev.clientX - sx) / s, dy = (ev.clientY - sy) / s
+    if (!moved && Math.hypot(dx, dy) < 4) return
+    moved = true; dragging = p; hidePop()
+    if (S.gestures && !p.fill && dy > 34 && !torn) { torn = true; p.dy.v += 500; up(ev, true); showPop(p, p.pop); return }
+    if (S.gestures && p === P.island && Math.abs(dx) > 90 && !flicked) { flicked = true; switchTrack(dx < 0 ? 1 : -1) }
+    PIECES.forEach((q, i) => { const k = Math.pow(0.5, Math.abs(i - idx)); q.dx.t = rubber(dx, 160) * k; q.dy.t = i === idx ? rubber(dy, 40) : rubber(dy, 40) * k * 0.6 })
+    kick()
+  }
+  const up = (ev, viaTear) => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up)
+    for (const q of PIECES) { q.dx.t = 0; q.dy.t = 0 }
+    dragging = null; kick()
+    if (!moved && viaTear !== true) { const t = ev.target.closest("[data-pop]"); showPop(p, t ? t.dataset.pop : p.pop) }
+  }
+  addEventListener("pointermove", move); addEventListener("pointerup", up)
+}
+
+// ── popouts on a spring ─────────────────────────────────────────────────────────────────────────
+const popS = spring(0, 0.002)
+let openKey = null, popAnchor = null
+const POPS = {
+  search: () => "<h4>INKFORM SEARCH</h4><div class='row'><span class='dim'>type to search apps, files, commands…</span></div>",
+  apps: () => "<h4>PINNED</h4><div class='row'>Herdr <span class='dim'>running</span></div><div class='row'>Antigravity <span class='dim'>2 windows</span></div><div class='row'>Apps grid</div>",
+  title: () => "<h4>WINDOW</h4><div class='row'>herdr <span class='dim'>herdr-app</span></div><div class='row'>Workspace <b>01</b></div>",
+  bento: () => "<h4>CONTROL</h4><div class='row'>Wi-Fi <span style='color:var(--nominal)'>ON</span></div><div class='row'>Bluetooth <span class='dim'>OFF</span></div><div class='row'>Night light <span class='dim'>OFF</span></div><div class='row'>Brightness</div><input type='range' value='70'>",
+  clock: () => "<h4>CALENDAR // DEC 2026</h4><div class='row'>Wed 09 <span class='dim'>no events</span></div><div class='row'>Timer <span class='dim'>25:00</span></div><div class='row'>Stopwatch <span class='dim'>00:00</span></div>",
+  player: () => "<h4>NOW PLAYING</h4><div class='row'><b>" + TRACKS[tr][0] + "</b><span class='dim'>" + TRACKS[tr][1] + "</span></div><input type='range' value='60'><div class='row'><button class='btn' id='prev'>⏮</button><button class='btn'>⏯</button><button class='btn' id='next'>⏭</button></div>",
+  net: () => "<h4>NETWORK</h4><div class='row'><span><span class='dot'></span> home-5g</span><span class='dim'>-48 dBm</span></div><div class='row'>↑ 3K/s <span class='dim'>↓ 5K/s</span></div>",
+  volume: () => "<h4>AUDIO</h4><div class='row'>Speakers <span id='pv'>" + vol.v + "%</span></div><input type='range' id='volr' value='" + vol.v + "'>",
+  battery: () => "<h4>POWER</h4><div class='row'>AC <span style='color:var(--nominal)'>97%</span></div><div class='row'>Profile <span class='dim'>balanced</span></div>",
+  settings: () => "<h4>SYS.CFG</h4><div class='row'>This is the lab copy.</div><div class='row dim'>Tune it in the panel →</div>",
+}
+function showPop(p, key) {
+  if (openKey === key) return hidePop()
+  openKey = key; popAnchor = p
+  const pop = $("pop"); pop.innerHTML = POPS[key](); pop.style.display = "block"; pop.classList.add("open")
+  popS.x = 0; popS.v = 0; popS.t = 1
+  const vr = $("volr"); if (vr) vr.oninput = () => { vol.v = Number(vr.value); $("pv").textContent = vol.v + "%"; fill(P.volume); layout() }
+  const nx = $("next"); if (nx) nx.onclick = e => { e.stopPropagation(); switchTrack(1) }
+  const pv = $("prev"); if (pv) pv.onclick = e => { e.stopPropagation(); switchTrack(-1) }
+  kick()
+}
+function hidePop() { if (!openKey) return; openKey = null; $("pop").classList.remove("open"); popS.t = 0; kick() }
+function renderPop() {
+  const pop = $("pop"); if (!popAnchor) return
+  const v = popS.x
+  if (!openKey && v < 0.02) { pop.style.display = "none"; return }
+  const ax = popAnchor.x.x + popAnchor.dx.x + popAnchor.w.x / 2
+  pop.style.left = Math.round(Math.min(RIGHT - pop.offsetWidth - 4, Math.max(6, ax - pop.offsetWidth / 2))) + "px"
+  pop.style.top = Math.round(S.h + 8 + popAnchor.dy.x) + "px"
+  const st = S.popStyle
+  pop.style.opacity = Math.max(0, Math.min(1, v * (st === "fade" ? 1 : 1.8)))
+  pop.style.transform = st === "unfold" ? "perspective(700px) rotateX(" + r1((1 - v) * -80) + "deg)"
+    : st === "drop" ? "translateY(" + r1((1 - v) * -26) + "px)"
+    : st === "pop" ? "scale(" + r1(0.5 + 0.5 * v * 100) / 100 + ")" : "none"
+}
+$("stage").addEventListener("pointerdown", e => { if (!$("pop").contains(e.target) && !e.target.closest(".podc")) hidePop() })
+
+// ── content changes: track switch, peek, twist ──────────────────────────────────────────────────
+function twist(p, dir) {
+  if (!S.twist) return
+  p.tw.v += 520 * (dir || 1); p.flip.x = -75 * (dir || 1); p.flip.v = 0
+}
+function switchTrack(dir) {
+  tr = (tr + dir + TRACKS.length) % TRACKS.length
+  fill(P.island); twist(P.island, dir); layout()
+  if (openKey === "player") $("pop").innerHTML = POPS.player()
+}
+P.island.el.addEventListener("wheel", e => { e.preventDefault(); switchTrack(e.deltaY > 0 ? 1 : -1) }, { passive: false })
+let peekT = null
+function peek(html) {
+  clearTimeout(peekT)
+  P.island.peek = "<span class='seg'>" + html + "</span>"; fill(P.island); twist(P.island, 1); layout()
+  peekT = setTimeout(() => { P.island.peek = null; fill(P.island); twist(P.island, -1); layout() }, 3200)
+}
+$("peek").onclick = () => peek("✉ <span class='dim'>Discord</span> new message from bushninja: &quot;bar looks sick&quot;")
+$("peekMusic").onclick = () => peek("♪ <span class='dim'>up next</span> " + TRACKS[(tr + 1) % TRACKS.length][0] + " <span class='dim'>— " + TRACKS[(tr + 1) % TRACKS.length][1] + "</span>")
+
+// ── demo: walks through every form and motion ───────────────────────────────────────────────────
+let demoT = []
+$("demo").onclick = () => {
+  demoT.forEach(clearTimeout); demoT = []
+  const at = (ms, fn) => demoT.push(setTimeout(fn, ms / S.time))
+  at(0, () => setForm("split")); at(1400, () => setForm("pods"))
+  at(2800, () => { P.island.hover = true; layout() }); at(4000, () => { P.island.hover = false; P.volume.hover = true; layout() })
+  at(5000, () => { P.volume.hover = false; layout(); switchTrack(1) }); at(6000, () => peek("✉ <span class='dim'>Discord</span> new message from bushninja"))
+  at(9600, () => setForm("split")); at(11000, () => setForm("joined"))
+  at(12200, () => $("comet").click()); at(16500, () => toggleFocus()); at(18500, () => toggleFocus())
+}
+function setForm(f) { S.form = f; document.querySelectorAll("[data-form]").forEach(b => b.classList.toggle("primary", b.dataset.form === f)); layout() }
+document.querySelectorAll("[data-form]").forEach(b => b.onclick = () => setForm(b.dataset.form))
+
+// ── panel ───────────────────────────────────────────────────────────────────────────────────────
+for (const k in FEELS) $("physics").add(new Option(k, k))
+$("physics").add(new Option("custom", "custom"))
+const RANGES = ["matStrength", "k", "c", "m", "time", "lean", "liquid", "podGap", "h", "cd", "cs", "ig", "ch", "ich", "pg", "bw", "op"]
+const CHECKS = ["expandHover", "twist", "reduced", "glow", "mock", "gauges", "packets", "bulge", "gestures", "ripples"]
+const COLOURS = Object.keys(PALETTES.live)
+function apply() {
+  const r = document.documentElement.style, c = S.colours
+  for (const k of COLOURS) r.setProperty("--" + k, c[k])
+  $("g0").setAttribute("stop-color", c.barTop); $("g1").setAttribute("stop-color", c.barBottom); $("barGrad").setAttribute("y2", S.h)
+  $("ringCol").setAttribute("flood-color", c.border); $("gooErode").setAttribute("radius", S.bw)
+  $("ringCol").setAttribute("flood-opacity", S.bw > 0 ? 1 : 0)
+  $("fillA").setAttribute("slope", S.material !== "none" ? 0 : S.op); $("mat").style.display = S.material !== "none" ? "block" : "none"; $("glowBlur").setAttribute("stdDeviation", S.glow ? 3 : 0)
+  $("mockWin").style.display = S.mock ? "block" : "none"; $("mockWin").style.top = (S.h + 4) + "px"
+  if (S.seam !== "off" && S.mock) $("mockWin").style.top = (S.h + 8) + "px"
+  setForm(S.form); drawCurve(); fxKick()
+}
+function syncInputs() {
+  $("physics").value = S.physics; $("popStyle").value = S.popStyle; $("material").value = S.material; $("seam").value = S.seam
+  for (const k of CHECKS) $(k).checked = !!S[k]
+  for (const k of RANGES) { $(k).value = S[k]; $(k).nextElementSibling.textContent = S[k] }
+  for (const k of COLOURS) $("c_" + k).value = S.colours[k]
+}
+for (const k of RANGES) $(k).addEventListener("input", e => {
+  S[k] = Number(e.target.value); e.target.nextElementSibling.textContent = S[k]
+  if (["k", "c", "m"].includes(k)) { S.physics = "custom"; $("physics").value = "custom" }
+  apply()
+})
+for (const k of CHECKS) $(k).addEventListener("change", e => { S[k] = e.target.checked; if (k === "expandHover" && !S[k]) PIECES.forEach(p => p.hover = false); apply() })
+$("physics").onchange = e => { S.physics = e.target.value; if (FEELS[S.physics]) Object.assign(S, FEELS[S.physics]); if (S.physics === "liquid") S.liquid = 8; syncInputs(); apply(); setForm(S.form === "joined" ? "split" : "joined") }
+$("popStyle").onchange = e => { S.popStyle = e.target.value }
+$("material").onchange = e => { S.material = e.target.value; if (S.material !== "none" && !initGL()) { S.material = "none"; e.target.value = "none"; toast("WebGL is not available in this browser") } apply() }
+$("seam").onchange = e => { S.seam = e.target.value; apply() }
+for (const k of COLOURS) $("c_" + k).addEventListener("input", e => { S.colours[k] = e.target.value; apply() })
+document.querySelectorAll("[data-pal]").forEach(b => b.onclick = () => { S.colours = Object.assign({}, PALETTES[b.dataset.pal]); syncInputs(); apply() })
+$("bg").onclick = () => $("bgFile").click()
+$("bgFile").onchange = e => { const f = e.target.files[0]; if (f) $("stage").style.backgroundImage = "url(" + URL.createObjectURL(f) + ")" }
+$("bgClear").onclick = () => { $("stage").style.backgroundImage = "" }
+
+// step response of the current spring: what one move looks like over time
+function drawCurve() {
+  const cv = $("curve"), g = cv.getContext("2d"), Wc = cv.width, Hc = cv.height, pad = 30, T = 1.4
+  let x = 0, v = 0, peak = 0, settle = 0; const pts = []
+  for (let i = 0; i <= 840; i++) { const t = i / 600; if (i) { const a = (-S.k * (x - 1) - S.c * v) / S.m; v += a / 600; x += v / 600 } pts.push([t, x]); peak = Math.max(peak, x); if (Math.abs(x - 1) > 0.02) settle = t }
+  const lo = Math.min(0, ...pts.map(p => p[1])), hi = Math.max(1.05, peak + 0.05)
+  const px = t => pad + t / T * (Wc - 2 * pad), py = y => Hc - pad - (y - lo) / (hi - lo) * (Hc - 2 * pad)
+  g.clearRect(0, 0, Wc, Hc); g.strokeStyle = "#3a2724"; g.lineWidth = 1
+  g.beginPath(); g.moveTo(px(0), py(1)); g.lineTo(px(T), py(1)); g.stroke()
+  g.strokeStyle = S.colours.border; g.lineWidth = 3; g.beginPath(); pts.forEach(([t, y], i) => i ? g.lineTo(px(t), py(y)) : g.moveTo(px(t), py(y))); g.stroke()
+  g.fillStyle = "#cdb8b4"; g.font = "22px JetBrains Mono, monospace"
+  const over = Math.max(0, Math.round((peak - 1) * 100)), ms = Math.round(settle * 1000 / S.time)
+  g.fillText("settles " + ms + " ms · overshoot " + over + "%", pad, 24)
+  const zeta = S.c / (2 * Math.sqrt(S.k * S.m))
+  $("feelText").textContent = zeta >= 1 ? "No bounce: glides in and stops." : zeta > 0.7 ? "Firm: a hint of overshoot, settles fast." : zeta > 0.4 ? "Springy: visible overshoot, one or two wobbles." : "Jelly: big overshoot and several wobbles."
+}
+
+// ── versions, export / import ───────────────────────────────────────────────────────────────────
+const KEY = "chameleon-bar-lab-versions-v3"
+const versions = () => JSON.parse(localStorage.getItem(KEY) || "{}")
+function listVersions() {
+  const v = versions(), box = $("versions"); box.innerHTML = ""
+  for (const name of Object.keys(v).sort()) {
+    const row = document.createElement("div")
+    row.innerHTML = "<span></span><button class='btn'>LOAD</button><button class='btn'>✕</button>"
+    row.firstChild.textContent = name
+    row.children[1].onclick = () => { S = Object.assign(clone(LIVE), clone(v[name])); syncInputs(); apply(); toast("Loaded " + name) }
+    row.children[2].onclick = () => { const all = versions(); delete all[name]; localStorage.setItem(KEY, JSON.stringify(all)); listVersions() }
+    box.appendChild(row)
+  }
+  if (!Object.keys(v).length) box.innerHTML = "<div class='hint'>No saved versions yet.</div>"
+}
+$("save").onclick = () => {
+  const name = $("vname").value.trim() || "version " + new Date().toLocaleTimeString()
+  const all = versions(); all[name] = clone(S); localStorage.setItem(KEY, JSON.stringify(all))
+  $("vname").value = ""; listVersions(); toast("Saved " + name)
+}
+$("reset").onclick = () => { S = clone(LIVE); clearOvl(); PIECES.forEach(p => p.hover = false); syncInputs(); apply(); toast("Back to the live bar") }
+$("export").onclick = () => {
+  const out = { lab: S, shell: {
+    geometry: { global: { chamferSize: S.ch, borderSize: S.bw, opacity: S.op, border: S.glow ? "glow" : "accent" } },
+    layout: { bars: { top: { height: S.h, notches: [{ edge: "bottom", pos: 0.5, depth: Math.max(0, S.cd - 8), slope: Math.max(0, S.cs - 2), radius: 0 }] } } },
+    notes: { form: S.form, spring: { stiffness: S.k, damping: S.c, mass: S.m, dampingRatio: +(S.c / (2 * Math.sqrt(S.k * S.m))).toFixed(3) },
+      lean: S.lean, liquid: S.liquid, popout: S.popStyle, colours: S.colours,
+      todo: "springs, forms and goo are lab-only; the shell needs SpringAnimation + a split/pod chassis to match" } } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }))
+  a.download = "bar-lab-" + Date.now() + ".json"; a.click(); toast("Exported JSON")
+}
+$("import").onclick = () => $("impFile").click()
+$("impFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return
+  try { const j = JSON.parse(await f.text()); S = Object.assign(clone(LIVE), j.lab || j); syncInputs(); apply(); toast("Imported") }
+  catch (err) { toast("Not a Bar Lab file") }
+}
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1600) }
+
+// ── NEW TRICKS: simulated live data, shader material, overlay motion graphics, liquid gauges ───────
+const D = { t: 0, bands: new Float32Array(16), up: 3, dn: 5, hist: [], histT: 0, cpu: 0.3, day: 0, numT: 0 }
+function simulate(dt) {
+  D.t += dt
+  const ph = (D.t * 118 / 60) % 1, kickA = Math.exp(-ph * 7)
+  for (let i = 0; i < 16; i++) {
+    const tg = Math.max(0, (0.3 + 0.3 * Math.sin(D.t * (1.3 + i * 0.37) + i) * Math.sin(D.t * 0.7 + i * 1.7)) * (1 - i / 22) + (i < 4 ? kickA * 0.65 : 0) + (i > 9 ? Math.random() * 0.12 : 0))
+    D.bands[i] += (Math.min(1, tg) - D.bands[i]) * Math.min(1, dt * 18)
+  }
+  if (Math.random() < dt * 0.5) D.dn += 400 + Math.random() * 2200
+  if (Math.random() < dt * 0.3) D.up += 80 + Math.random() * 500
+  D.dn += (5 - D.dn) * Math.min(1, dt * 1.6) + (Math.random() - 0.5) * dt * 30; D.dn = Math.max(1, D.dn)
+  D.up += (3 - D.up) * Math.min(1, dt * 2) + (Math.random() - 0.5) * dt * 20; D.up = Math.max(1, D.up)
+  D.histT += dt; while (D.histT > 1 / 30) { D.histT -= 1 / 30; D.hist.push(D.dn); if (D.hist.length > 300) D.hist.shift() }
+  const want = 0.25 + 0.18 * Math.sin(D.t * 0.31) + (Math.sin(D.t * 0.11) > 0.8 ? 0.45 : 0)
+  D.cpu += (want - D.cpu) * Math.min(1, dt * 0.9)
+  const d = new Date(); D.day = (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) / 86400
+}
+const rate = n => n < 1000 ? Math.round(n) + "K" : (n / 1000).toFixed(1) + "M"
+function updateNumbers(dt) {
+  D.numT += dt; if (D.numT < 0.4) return; D.numT = 0
+  document.querySelectorAll(".up").forEach(e => e.textContent = rate(D.up).padStart(4, " "))
+  document.querySelectorAll(".dn").forEach(e => e.textContent = rate(D.dn).padStart(4, " "))
+}
+
+// shader material: one fragment shader, five looks; drawn under the chassis, clipped to its outline
+let gl = null, prog = null, U = {}
+const glCanvas = Object.assign(document.createElement("canvas"), { width: 1920, height: 80 })   // drawn offscreen, copied into #mat (clipped to the chassis)
+const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"
+const FS = [
+  "precision mediump float;",
+  "uniform vec2 res;uniform float t,H,strength,op,day,cpu;uniform int mode;uniform vec3 cTop,cBot,cAcc;uniform float bands[16];uniform vec3 rip[4];uniform vec2 mouse;",
+  "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+  "float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}",
+  "float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}",
+  "void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);float v=clamp(p.y/H,0.,1.);vec3 base=mix(cTop,cBot,v);vec3 col=base;",
+  " if(mode==1){vec2 q=p/vec2(160.,42.);float w=fbm(q*1.6-vec2(0.,t*.15));float n=fbm(q+vec2(t*.06,0.)+w*1.4);col=mix(base,mix(base,cAcc,.55),smoothstep(.5,.85,n)*strength);}",
+  " if(mode==2){float x=p.x/res.x*16.;float b=0.;for(int k=0;k<16;k++){if(k==int(x))b=bands[k];}float cell=fract(x);float bar=step(.12,cell)*step(cell,.88)*step(H-p.y,b*H*.95);",
+  "  float glow=exp(-abs((H-p.y)-b*H*.95)*.35)*step(.12,cell)*step(cell,.88);col=mix(base,mix(base,cAcc,.5),bar*strength*.55)+cAcc*glow*.35*strength;}",
+  " if(mode==3){float fx=p.x/res.x;float past=step(fx,day);col=mix(base,base*1.25+cAcc*.06,past*strength);float now=exp(-abs(fx-day)*res.x*.35);col+=cAcc*now*strength;",
+  "  float tick=step(fract(fx*24.),.0016*24.)*step(H-6.,p.y);float sixh=step(fract(fx*4.),.0016*4.);col=mix(col,cAcc,(tick*.35+sixh*.25*step(H-12.,p.y))*strength);}",
+  " if(mode==4){float n=fbm(vec2(p.x/80.,p.y/14.+t*(1.+cpu*2.5)));float hot=smoothstep(.5,.9,n)*smoothstep(0.,1.,cpu*1.4)*(.4+.6*v);col=mix(base,mix(cAcc,vec3(1.,.55,.15),.35),hot*strength*.8);}",
+  " if(mode==5){float scan=.82+.18*sin(p.y*3.1416);float roll=exp(-pow((p.y/H)-fract(t*.25)*1.6+.3,2.)*40.);float g=step(.992,hash(vec2(floor(t*9.),floor(p.y/2.))));",
+  "  col=base*scan+cAcc*(roll*.08+g*.25)*strength;col.r+=g*.06*strength;}",
+  " float m=exp(-dot(p-mouse,p-mouse)/(2.*70.*70.));col+=cAcc*m*.10*strength;",
+  " for(int i=0;i<4;i++){vec3 r=rip[i];if(r.z>0.&&r.z<1.){float d=length(p-r.xy);float ring=exp(-pow(d-r.z*260.,2.)/40.)*(1.-r.z);col+=cAcc*ring*.45*strength;}}",
+  " gl_FragColor=vec4(col,op);}",
+].join("\n")
+function initGL() {
+  if (gl) return true
+  const cv = glCanvas; gl = cv.getContext("webgl", { premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true })
+  if (!gl) return false
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
+  try { prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog) }
+  catch (err) { console.error(err); gl = null; return false }
+  gl.useProgram(prog)
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+  const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0)
+  for (const n of ["res", "t", "H", "strength", "op", "day", "cpu", "mode", "cTop", "cBot", "cAcc", "bands", "rip", "mouse"]) U[n] = gl.getUniformLocation(prog, n)
+  return true
+}
+const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+const MODES = { flow: 1, spectrum: 2, day: 3, heat: 4, crt: 5 }
+function drawMat() {
+  if (S.material === "none" || !gl) return
+  const cv = glCanvas; gl.viewport(0, 0, cv.width, cv.height)
+  gl.uniform2f(U.res, cv.width, cv.height); gl.uniform1f(U.t, D.t); gl.uniform1f(U.H, S.h); gl.uniform1f(U.strength, S.matStrength)
+  gl.uniform1f(U.op, S.op); gl.uniform1f(U.day, D.day); gl.uniform1f(U.cpu, D.cpu); gl.uniform1i(U.mode, MODES[S.material])
+  gl.uniform3fv(U.cTop, hex3(S.colours.barTop)); gl.uniform3fv(U.cBot, hex3(S.colours.barBottom)); gl.uniform3fv(U.cAcc, hex3(S.colours.border))
+  gl.uniform1fv(U.bands, D.bands)
+  const rp = new Float32Array(12); ripples.slice(-4).forEach((r, i) => rp.set([r.x, r.y, r.t], i * 3)); gl.uniform3fv(U.rip, rp)
+  gl.uniform2f(U.mouse, mouse.x === null ? -999 : mouse.x, mouse.y === null ? -999 : mouse.y)
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  const m = $("mat").getContext("2d"); m.clearRect(0, 0, 1920, 80); m.save(); chassisClip(m); m.drawImage(glCanvas, 0, 0); m.restore()
+}
+
+// overlay: data seam under the bar, network packets, ripples, comet notifications
+const ripples = [], packets = []
+let comet = null, packAcc = 0
+function addRipple(x, y) { if (S.ripples) { ripples.push({ x: x, y: y, t: 0 }); fxKick() } }
+function chassisClip(g) { const all = new Path2D(); for (const p of PIECES) if (p.d) all.addPath(new Path2D(p.d)); g.clip(all, "nonzero") }
+function clearOvl() { const c = $("ovl"); c.getContext("2d").clearRect(0, 0, c.width, c.height); packets.length = 0; ripples.length = 0; comet = null }
+function drawOvl(dt) {
+  const cv = $("ovl"), g = cv.getContext("2d"), acc = S.colours.border, H = S.h
+  g.clearRect(0, 0, cv.width, cv.height)
+  // data seam: the 4 px gap under the bar becomes a live line
+  if (S.seam !== "off") {
+    const y0 = H + 4; g.save(); g.strokeStyle = acc; g.lineWidth = 1.5; g.shadowColor = acc; g.shadowBlur = 6; g.beginPath()
+    if (S.seam === "audio") {
+      for (let x = 0; x <= W; x += 4) {
+        const f = x / W * 15, i = Math.floor(f), b = D.bands[i] + (D.bands[Math.min(15, i + 1)] - D.bands[i]) * (f - i)
+        const y = y0 + Math.sin(x * 0.09 + D.t * 9) * b * 2.6 + Math.sin(x * 0.023 - D.t * 3) * b * 1.2
+        x ? g.lineTo(x, y) : g.moveTo(x, y)
+      }
+    } else {
+      const hs = D.hist, n = hs.length, mx = Math.max(50, ...hs)
+      for (let i = 0; i < n; i++) { const x = W - (n - 1 - i) * (W / 300), y = y0 + 3 - Math.sqrt(hs[i] / mx) * 6; i ? g.lineTo(x, y) : g.moveTo(x, y) }
+    }
+    g.stroke(); g.restore()
+  }
+  g.save(); chassisClip(g)
+  // network packets: downloads stream in from the right edge to NET, uploads leave NET towards the island
+  if (S.packets && S.form !== "pods") {
+    const net = P.net, nx = net.x.x + net.dx.x, ix = P.island.x.x + P.island.w.x
+    packAcc += dt * (D.dn / 40 + D.up / 60)
+    while (packAcc > 1) { packAcc -= 1; const up = Math.random() < D.up / (D.up + D.dn) + 0.15
+      packets.push(up ? { x: nx, to: ix, y: H * (0.3 + Math.random() * 0.4), sp: -(260 + Math.random() * 300) } : { x: RIGHT + 4, to: nx + net.w.x, y: H * (0.3 + Math.random() * 0.4), sp: -(200 + Math.random() * 260) }) }
+    g.fillStyle = acc
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const k = packets[i]; k.x += k.sp * dt
+      if (k.x < k.to) { packets.splice(i, 1); continue }
+      g.globalAlpha = 0.85; g.fillRect(k.x, k.y, 3, 2); g.globalAlpha = 0.25; g.fillRect(k.x + 3, k.y, 16, 2)
+    }
+    g.globalAlpha = 1
+  }
+  // touch ripples (also feed the shader)
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i]; r.t += dt / 0.7
+    if (r.t >= 1) { ripples.splice(i, 1); continue }
+    if (S.material === "none") { g.strokeStyle = acc; g.globalAlpha = (1 - r.t) * 0.6; g.lineWidth = 2; g.beginPath(); g.arc(r.x, r.y, r.t * 220, 0, 7); g.stroke(); g.globalAlpha = 1 }
+  }
+  g.restore()
+  // comet: a notification arrives as a light that runs along the bar's edge into the island, then the island opens
+  if (comet) {
+    comet.t += dt / 1.15
+    const e = comet.t < 1 ? 1 - Math.pow(1 - comet.t, 3) : 1
+    const tx = P.island.x.x + P.island.w.x / 2, ty = H * 0.5
+    const pos = s => { const sx = RIGHT - 6, x = sx + (tx - sx) * s; const y = s < 0.82 ? H - 1 : H - 1 + (ty - H + 1) * ((s - 0.82) / 0.18); return [x, y] }
+    g.save(); g.shadowColor = acc; g.shadowBlur = 14
+    for (let j = 24; j >= 0; j--) { const s = Math.max(0, e - j * 0.012), [x, y] = pos(s); g.globalAlpha = (1 - j / 25) * (comet.t < 1 ? 1 : Math.max(0, 1.6 - comet.t)); g.fillStyle = j ? acc : "#fff"; g.beginPath(); g.arc(x, y, j ? 2.2 - j * 0.06 : 3.2, 0, 7); g.fill() }
+    g.restore()
+    if (comet.t >= 1 && !comet.fired) { comet.fired = true; addRipple(tx, ty); peek(comet.html) }
+    if (comet.t > 1.6) comet = null
+  }
+}
+
+// liquid gauges: battery level and volume as liquid inside their chips; it sloshes when the bar moves
+function updateGauges(dt) {
+  if (!S.gauges) { document.querySelectorAll(".liq").forEach(l => l.style.display = "none"); return }
+  for (const id of ["battery", "volume"]) {
+    const p = P[id], sl = p.slosh, v = p.x.v + p.dx.v + p.w.v * 0.5, acc = (v - sl.lastV) / Math.max(dt, 1e-3); sl.lastV = v
+    sl.v += -acc * 0.00025 + (-90 * sl.x - 5 * sl.v) * dt; sl.x += sl.v * dt; sl.x = Math.max(-0.5, Math.min(0.5, sl.x))
+    p.el.querySelectorAll(".liq").forEach(l => {
+      l.style.display = "block"
+      const w = l.offsetWidth, h = l.offsetHeight, pts = []
+      if (id === "battery") {
+        const lvl = h * (1 - 0.97) + 3
+        for (let x = 0; x <= w; x += 4) pts.push(x + "px " + (lvl + Math.sin(x * 0.22 + D.t * 4) * (0.8 + Math.abs(sl.x) * 5) + sl.x * (x - w / 2)).toFixed(1) + "px")
+        l.style.clipPath = "polygon(0px " + h + "px, " + pts.join(", ") + ", " + w + "px " + h + "px)"
+      } else {
+        const edge = w * vol.v / 100
+        for (let y = 0; y <= h; y += 3) pts.push((edge + Math.sin(y * 0.5 + D.t * 6) * (0.8 + Math.abs(sl.x) * 6) + sl.x * (y - h / 2) * 3).toFixed(1) + "px " + y + "px")
+        l.style.clipPath = "polygon(0px 0px, " + pts.join(", ") + ", 0px " + h + "px)"
+      }
+    })
+  }
+}
+
+let fxRun = false, fxLast = 0
+const fxNeeded = () => !document.hidden && (S.material !== "none" || S.seam !== "off" || S.gauges || S.packets || comet || ripples.length || S.bulge)
+function fxKick() { if (!fxRun && fxNeeded()) { fxRun = true; fxLast = performance.now(); requestAnimationFrame(fxFrame) } else if (!fxNeeded()) clearOvl() }
+function fxFrame(now) {
+  const dt = Math.min(0.05, (now - fxLast) / 1000), md = S.reduced ? 0 : dt * S.time; fxLast = now
+  simulate(md); drawMat(); drawOvl(md); updateGauges(Math.max(md, 1e-3)); updateNumbers(dt)
+  if (fxNeeded() && !S.reduced) requestAnimationFrame(fxFrame); else fxRun = false   // reduced motion: one still frame, then sleep
+}
+document.addEventListener("visibilitychange", fxKick)
+
+// new interactions
+$("comet").onclick = () => { comet = { t: 0, html: "✉ <span class='dim'>Discord</span> new message from bushninja" }; fxKick() }
+function toggleFocus() { S.focus = !S.focus; if (!S.focus) P.island.hover = false; $("focusBtn").classList.toggle("primary", S.focus); layout() }
+$("focusBtn").onclick = toggleFocus
+P.island.el.addEventListener("dblclick", e => { e.preventDefault(); toggleFocus() })
+P.volume.el.addEventListener("wheel", e => {
+  e.preventDefault(); vol.v = Math.max(0, Math.min(100, vol.v + (e.deltaY < 0 ? 5 : -5)))
+  P.volume.el.querySelectorAll(".vv").forEach(s => s.textContent = vol.v + "%"); P.volume.slosh.v += e.deltaY < 0 ? 6 : -6; fxKick()
+}, { passive: false })
+$("scale").addEventListener("mousemove", e => {
+  const r = $("scale").getBoundingClientRect(), s = currentScale()
+  mouse.x = (e.clientX - r.left) / s; mouse.y = (e.clientY - r.top) / s
+  if (mouse.y > S.h + 60) mouse.x = null
+  if (S.bulge) layout()
+})
+$("scale").addEventListener("mouseleave", () => { mouse.x = null; if (S.bulge) layout() })
+addEventListener("keydown", e => {
+  if (e.target.closest("input, select, textarea")) return
+  const k = e.key.toLowerCase()
+  if (k === "1") setForm("joined"); else if (k === "2") setForm("split"); else if (k === "3") setForm("pods")
+  else if (k === "f") toggleFocus(); else if (k === "n") $("comet").click(); else if (k === "d") $("demo").click()
+})
+
+// ── clock, zoom, start ──────────────────────────────────────────────────────────────────────────
+function tick() {
+  const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), ss = String(d.getSeconds()).padStart(2, "0")
+  document.querySelectorAll(".clk").forEach(e => e.textContent = hm); document.querySelectorAll(".sec").forEach(e => e.textContent = ss)
+}
+setInterval(tick, 1000)
+let zoom = "fit"
+function currentScale() { return zoom === "fit" ? $("stage").clientWidth / W : Number(zoom) }
+function fit() {
+  const s = currentScale(); $("scale").style.transform = "scale(" + s + ")"
+  $("scale").style.left = zoom === "fit" ? "0px" : Math.round(($("stage").clientWidth - W * s) / 2) + "px"
+}
+document.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => { zoom = b.dataset.zoom; fit() })
+addEventListener("resize", fit)
+function boot() {
+  tick(); PIECES.forEach(p => { if (!p.fill) fill(p) })
+  // #form=pods&hover=island,volume opens the lab in that state (handy for sharing a look)
+  const q = new URLSearchParams(location.hash.slice(1))
+  if (["joined", "split", "pods"].includes(q.get("form"))) S.form = q.get("form")
+  ;(q.get("hover") || "").split(",").forEach(id => { if (P[id] && !P[id].fill) P[id].hover = true })
+  if (q.get("material")) S.material = q.get("material")
+  if (S.material !== "none" && !initGL()) S.material = "none"
+  fit(); syncInputs(); apply(); listVersions()
+  for (const s of SPRINGS) { s.x = s.t; s.v = 0 }   // start at rest in the live shape
+  render()
+}
+boot()
+document.fonts && document.fonts.ready.then(() => { PIECES.forEach(p => { if (!p.fill) fill(p) }); layout(); for (const s of SPRINGS) { s.x = s.t; s.v = 0 }; render() })
+</script>
+</body>
+</html>

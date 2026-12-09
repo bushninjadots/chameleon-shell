@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chameleon · Prism Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Prism Lab v2: the bar as one or three prisms. Any module on any face, 1-6 faces per prism, presets, wings,
+     dial detents, peek/tilt, hinge-unfold, app-follow spin, OSD/inbox rolls, home return, liquid gauges, day ribbon.
+     Fake data, real clock. Nothing here touches the running shell. -->
+<style>
+:root { --barTop:#3b1b19; --barBottom:#2a0d0c; --border:#ffb4a8; --chip:#1e1615; --chipBorder:#473d3c; --text:#e6d6d2; --muted:#a99491; --nominal:#c8cc78; --backdrop:#c1120d;
+  --font:"JetBrains Mono", ui-monospace, monospace; --H:34px; --ch:8px; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#070505; color:var(--text); font:12px/1.4 var(--font); overflow:hidden; }
+button, input, select { font:inherit; color:inherit; }
+#stage { position:absolute; inset:0 340px 0 0; overflow:hidden; background:var(--backdrop); }
+#scale { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+#desk { position:absolute; left:0; right:0; top:44px; bottom:0; background:#1e0b0e; outline:1px solid #f5958b; }
+.win { position:absolute; background:#160a0b; border:1px solid #4a2a27; cursor:pointer; padding:14px 16px; color:#b08a86; font-size:14px; line-height:1.6; transition:border-color 120ms; }
+.win b { color:#e6d6d2; display:block; font-size:15px; margin-bottom:4px; }
+.win:hover { border-color:#8a5a52; }
+.win.focus { border-color:var(--border); box-shadow:0 0 0 1px var(--border); }
+.prism { position:absolute; top:3px; height:var(--H); perspective:900px; perspective-origin:50% 50%; touch-action:none; }
+.face, .cap { position:absolute; left:0; top:0; transform-origin:50% 50%; will-change:transform; }
+.face { width:100%; height:var(--H); background:linear-gradient(var(--barTop), var(--barBottom)); border:1px solid var(--border); overflow:hidden; cursor:pointer;
+  clip-path:polygon(var(--ch) 0,calc(100% - var(--ch)) 0,100% var(--ch),100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,var(--ch) 100%,0 calc(100% - var(--ch)),0 var(--ch)); }
+.face .fc { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:10px; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums; }
+.face .tag { position:absolute; left:calc(var(--ch) + 6px); top:50%; transform:translateY(-50%); font-size:11px; color:var(--muted); letter-spacing:.12em; font-weight:600; }
+.face .shade { position:absolute; inset:0; background:#000; pointer-events:none; }
+.face .spec { position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.18), transparent 45%); pointer-events:none; opacity:0; }
+.face .rib { position:absolute; left:0; bottom:0; height:2px; background:var(--border); pointer-events:none; }
+.face .rib2 { position:absolute; left:0; right:0; bottom:0; height:2px; background:rgba(255,180,168,.15); pointer-events:none; }
+.face.unf .tag { color:var(--border); }
+.cap { pointer-events:none; }
+.dim { color:var(--muted); font-weight:500; } .acc { color:var(--border); } .nom { color:var(--nominal); }
+.dot { width:6px; height:6px; border-radius:50%; background:var(--nominal); display:inline-block; }
+.sep { width:1px; height:16px; background:var(--chipBorder); display:inline-block; }
+.g { position:relative; isolation:isolate; overflow:hidden; display:inline-flex; align-items:center; gap:6px; padding:1px 8px; border:1px solid var(--chipBorder); background:var(--chip); }
+.liq { position:absolute; inset:0; z-index:-1; background:color-mix(in srgb, var(--border) 30%, transparent); }
+.mini { display:inline-flex; gap:3px; } .mini i { width:7px; height:7px; border:1px solid var(--muted); display:inline-block; } .mini i.on { background:var(--border); border-color:var(--border); }
+.do { background:#1a1110; border:1px solid #3a2724; padding:1px 8px; cursor:pointer; font-weight:600; font-size:11px; letter-spacing:.04em; }
+.do:hover { border-color:var(--border); color:var(--border); }
+.rip { position:absolute; width:240px; height:240px; margin:-120px 0 0 -120px; border:2px solid var(--border); border-radius:50%; pointer-events:none; animation:rip 700ms ease-out forwards; }
+@keyframes rip { from { transform:scale(.05); opacity:.8 } to { transform:scale(1); opacity:0 } }
+.badge { background:var(--border); color:#2a0d0c; padding:0 5px; font-size:11px; font-weight:800; }
+#card { position:absolute; min-width:260px; max-width:420px; padding:12px; background:var(--chip); border:1px solid var(--border); display:none; z-index:20;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); transform-origin:50% 0; }
+#card h4 { margin:0 0 8px; font-size:11px; letter-spacing:.12em; color:var(--muted); }
+#card .row { display:flex; justify-content:space-between; gap:14px; padding:5px 0; border-top:1px solid var(--chipBorder); }
+#hud { position:absolute; left:14px; bottom:12px; color:#e9d3cf; background:#0d0909cc; padding:4px 8px; font-size:12px; z-index:25; }
+#zoomBar { position:absolute; right:14px; bottom:10px; display:flex; gap:6px; z-index:25; }
+#panel { position:absolute; top:0; right:0; bottom:0; width:340px; background:#0d0909; border-left:1px solid #2a1c1a; overflow-y:auto; padding:14px 14px 40px; font-size:12px; line-height:1.5; }
+#panel h2 { font-size:16px; letter-spacing:.1em; margin:2px 0 6px; }
+#panel h3 { font-size:11px; letter-spacing:.14em; color:var(--muted); margin:14px 0 6px; border-top:1px solid #2a1c1a; padding-top:10px; }
+#panel p { color:#cdb8b4; margin:4px 0; }
+#panel label { display:grid; grid-template-columns:1fr 120px 40px; align-items:center; gap:6px; margin:4px 0; color:#cdb8b4; }
+#panel label.full { grid-template-columns:1fr auto; }
+#panel output { text-align:right; color:var(--muted); }
+#panel input[type=range] { accent-color:var(--border); }
+#panel select { background:#1a1110; border:1px solid #3a2724; padding:3px 5px; }
+.btns { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+.btn { background:#1a1110; border:1px solid #3a2724; padding:5px 9px; cursor:pointer; letter-spacing:.05em; }
+.btn:hover, .btn.on { border-color:var(--border); color:var(--border); }
+.facesel { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; }
+.facesel label { display:flex !important; gap:6px; margin:0 !important; }
+#toast { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); background:#1a1110; border:1px solid var(--border); padding:8px 12px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:30; }
+@media (prefers-reduced-motion: reduce) { .rip { animation:none; opacity:0; } }
+
+.face { border-color:var(--fa, var(--border)); }
+.face .acc { color:var(--fa, var(--border)); }
+.face.tinted .tag { color:var(--fa); }
+.face.urgent { border-color:#fbba73; }
+.face.urgent::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(-45deg, rgba(251,186,115,.16) 0 6px, transparent 6px 12px); }
+.face.urgent .tag { color:#fbba73; }
+#hline { position:absolute; left:0; top:0; width:1920px; height:2px; pointer-events:none; opacity:0; z-index:6; }
+#hdot { position:absolute; top:-2px; width:6px; height:6px; border-radius:50%; background:#fff; }
+#lock { position:absolute; inset:0; display:none; z-index:40; background:radial-gradient(ellipse at 50% 30%, #3a1412, #0c0606 70%); }
+#lockPrisms { position:absolute; left:0; top:300px; width:1920px; height:200px; transform:scale(2.4); transform-origin:960px 0; }
+#lock .lk { position:absolute; left:0; right:0; top:640px; text-align:center; color:#cdb8b4; font-size:15px; line-height:1.7; }
+#lock input { background:#1a1110; border:1px solid var(--border); padding:8px 12px; width:320px; text-align:center; font-size:15px; }
+.ed textarea, .ed input.wide { width:100%; background:#1a1110; border:1px solid #3a2724; padding:3px 6px; margin-top:4px; }
+.binds td { padding:2px 6px 2px 0; color:#cdb8b4; } .binds td:first-child { color:var(--border); white-space:nowrap; }
+.frame { position:absolute; inset:0; background:linear-gradient(var(--barTop), var(--barBottom)); border:1px solid var(--fa, var(--border)); pointer-events:none;
+  clip-path:polygon(var(--ch) 0,calc(100% - var(--ch)) 0,100% var(--ch),100% calc(100% - var(--ch)),calc(100% - var(--ch)) 100%,var(--ch) 100%,0 calc(100% - var(--ch)),0 var(--ch)); }
+.col { position:absolute; perspective:600px; cursor:pointer; }
+.cface { position:absolute; left:0; top:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; white-space:nowrap; font-weight:700;
+  font-variant-numeric:tabular-nums; transform-origin:50% 50%; gap:8px; }
+.cface.cell { background:var(--chip); border:1px solid var(--mc, var(--chipBorder)); clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px); }
+.cface .acc { color:var(--mc, var(--fa, var(--border))); }
+.cface.tagc { font-size:11px; color:var(--fa, var(--muted)); letter-spacing:.12em; font-weight:600; }
+.cface .cshade { position:absolute; inset:0; background:#000; pointer-events:none; }
+.wsp, .lyp { display:inline-block; position:relative; z-index:3; height:20px; vertical-align:middle; overflow:hidden; }
+.cface .cc { position:relative; z-index:2; display:flex; align-items:center; gap:8px; }
+.wsp { width:74px; } .lyp { width:34px; }
+.wsp .wf, .lyp .wf { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:5px; background:var(--chip); border:1px solid var(--chipBorder); font-size:12px; }
+.wsp .wf b { color:var(--border); }
+.dots { display:inline-flex; gap:4px; align-items:center; }
+.dots i { width:9px; height:11px; border:1px solid var(--muted); position:relative; cursor:pointer; overflow:hidden; }
+.dots i .lv { position:absolute; left:0; right:0; bottom:0; background:var(--muted); }
+.dots i.on { border-color:var(--border); } .dots i.on .lv { background:var(--border); }
+.dots i.urg { border-color:#fbba73; background:repeating-linear-gradient(-45deg, rgba(251,186,115,.5) 0 2px, transparent 2px 4px); }
+.dots.big i { width:22px; height:16px; font-size:11px; display:inline-flex; align-items:center; justify-content:center; color:var(--text); }
+#island { position:absolute; display:none; z-index:30; background:linear-gradient(#1d1110, #140c0b); border:1px solid var(--border); border-top:0; padding:12px 14px; min-width:260px; color:#e9dcd9; font-size:13px; line-height:1.5; transform-origin:50% 0; }
+#island::before, #island::after { content:""; position:absolute; top:0; width:12px; height:12px; }
+#island::before { left:-13px; background:radial-gradient(circle at 0 100%, transparent 11px, var(--border) 11px, var(--border) 12px, #1d1110 12px); }
+#island::after { right:-13px; background:radial-gradient(circle at 100% 100%, transparent 11px, var(--border) 11px, var(--border) 12px, #1d1110 12px); }
+#island.float { border-top:1px solid var(--border); } #island.float::before, #island.float::after { display:none; }
+#island h4 { margin:0 0 8px; font-size:11px; letter-spacing:.14em; color:var(--border); }
+#island .row { display:flex; justify-content:space-between; gap:16px; padding:3px 0; }
+#island .strip { display:flex; gap:10px; }
+#island .tile { cursor:pointer; text-align:center; font-size:11px; color:#cdb8b4; }
+#island .tile.on .th { outline:1px solid var(--border); }
+.th { position:relative; background:#0d0807; border:1px solid #3a2724; overflow:hidden; }
+.th .tw { position:absolute; border:1px solid rgba(255,255,255,.18); font-size:9px; padding:1px 3px; color:rgba(255,255,255,.75); overflow:hidden; }
+#island input[type=range] { accent-color:var(--border); }
+.th .live { position:absolute; right:4px; bottom:4px; background:#0d0807; padding:0 3px; font-size:9px; color:#c8cc78; }
+.th .bar { position:absolute; left:0; height:2px; background:#c8cc78; }
+#wsprev { position:absolute; display:none; z-index:35; padding:6px; background:#140c0b; border:1px solid var(--border); font-size:11px; color:#cdb8b4; pointer-events:none; }
+#drop { position:absolute; display:none; z-index:36; background:#140c0b; border:1px solid var(--border); padding:6px; gap:6px; }
+#drop button { background:#1a1110; border:1px solid #3a2724; color:#e9dcd9; padding:4px 8px; cursor:pointer; font:inherit; font-size:11px; }
+#drop button:hover { border-color:var(--border); }
+#ghost { position:absolute; display:none; z-index:37; pointer-events:none; padding:4px 8px; background:#1a1110; border:1px solid var(--border); font-size:12px; }
+.lmap rect { fill:none; stroke:currentColor; }
+/* materials */
+#prisms.mat-glass .face, #prisms.mat-glass .frame, #prisms.mat-glass .cface.cell { background:linear-gradient(rgba(255,255,255,.13), rgba(255,255,255,.04)) !important; backdrop-filter:blur(10px) saturate(1.5); }
+#prisms.mat-metal .face, #prisms.mat-metal .frame, #prisms.mat-metal .cface.cell { background:repeating-linear-gradient(90deg, color-mix(in srgb, var(--barTop) 78%, #9a9a9a) 0 1px, var(--barTop) 1px 3px) !important; }
+#prisms.mat-matte .face, #prisms.mat-matte .frame { background:var(--barBottom) !important; }
+#prisms.mat-matte .spec { display:none; }
+#prisms.mat-glass .spec, #prisms.mat-metal .spec { opacity:1 !important; background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 48%, transparent 60%); background-size:300% 100%; background-position:var(--sx, 50%) 0; }
+.edgel { position:absolute; left:0; top:0; pointer-events:none; overflow:visible; filter:drop-shadow(0 0 3px var(--wash, var(--border))); }
+.edgel polygon { fill:none; stroke:var(--wash, var(--border)); stroke-linecap:round; }
+.pshadow { position:absolute; height:12px; pointer-events:none; background:radial-gradient(ellipse at center, rgba(0,0,0,.6), transparent 70%); filter:blur(3px); }
+.prism.wash .frame { border-color:var(--wash); }
+.mw { display:inline-flex; align-items:center; gap:8px; position:relative; }
+.prism.shat .face { overflow:visible; }
+.eq { display:inline-flex; gap:2px; align-items:flex-end; height:12px; } .eq i { width:3px; background:var(--border); height:30%; }
+.tg { background:var(--chip); border:1px solid var(--chipBorder); color:var(--muted); font:inherit; font-size:12px; padding:1px 6px; cursor:pointer; }
+.tg.on { color:var(--border); border-color:var(--border); }
+.tg.flip { animation:tgflip 380ms cubic-bezier(.3,1.4,.5,1); } @keyframes tgflip { from { transform:perspective(200px) rotateX(-180deg) } to { transform:perspective(200px) rotateX(0) } }
+.mp { display:inline-block; position:relative; z-index:3; width:96px; height:20px; vertical-align:middle; overflow:hidden; }
+.mp .wf { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:5px; font-size:12px; }
+.mp .wf b { color:var(--border); font-size:10px; letter-spacing:.08em; }
+#pins { position:absolute; left:0; top:0; }
+.pin { position:absolute; top:3px; height:var(--H); display:flex; align-items:center; gap:8px; padding:0 12px; background:linear-gradient(var(--barTop), var(--barBottom)); border:1px solid var(--border); font-weight:700; white-space:nowrap; cursor:pointer;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+.pin .x { color:var(--muted); cursor:pointer; font-weight:500; } .pin .x:hover { color:var(--border); }
+.prism.editing .face { outline:1px dashed var(--border); outline-offset:-4px; }
+.prism.editing .mw { outline:1px dashed var(--muted); padding:0 4px; cursor:grab; }
+.mw .x { color:var(--border); cursor:pointer; font-weight:500; margin-left:2px; }
+#addMenu { position:absolute; display:none; z-index:40; background:#140c0b; border:1px solid var(--border); padding:6px; max-height:300px; overflow:auto; }
+#addMenu div { padding:3px 8px; cursor:pointer; font-size:12px; color:#e9dcd9; } #addMenu div:hover { color:var(--border); }
+#themes .btn { position:relative; }
+.ed { border:1px solid #2a1c1a; padding:8px; margin:6px 0; background:#110b0a; }
+.ed .hd { display:flex; gap:6px; align-items:center; }
+.ed .hd input { flex:1; background:#1a1110; border:1px solid #3a2724; padding:3px 6px; min-width:0; }
+.ed .mods { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+.ed .mod { border:1px solid #3a2724; padding:1px 6px; display:inline-flex; gap:6px; align-items:center; }
+.ed .mod b { cursor:pointer; color:var(--muted); font-weight:500; } .ed .mod b:hover { color:var(--border); }
+.ed select { width:100%; }
+.ib { background:#1a1110; border:1px solid #3a2724; padding:1px 7px; cursor:pointer; }
+.ib:hover, .ib.on { border-color:var(--border); color:var(--border); }
+</style>
+</head>
+<body>
+<div id="stage"><div id="scale">
+  <div id="desk">
+    <div class="win" data-app="terminal" style="left:24px;top:24px;width:620px;height:420px"><b>herdr — terminal</b>3 agents running · chameleon-66b in progress<br>click a window to focus it: the APP face follows</div>
+    <div class="win" data-app="browser" style="left:664px;top:24px;width:620px;height:420px"><b>zen — YouTube</b>Lunatic — Hypure · 2:14 / 3:40</div>
+    <div class="win" data-app="editor" style="left:1304px;top:24px;width:592px;height:420px"><b>code — ShellState.qml</b>services/ShellState.qml · 295 lines</div>
+    <div class="win" data-app="game" style="left:24px;top:464px;width:940px;height:540px"><b>Hollow Knight — game</b>144 fps · GPU 62°C</div>
+    <div class="win" data-app="files" style="left:984px;top:464px;width:912px;height:540px"><b>thunar — ~/Pictures</b>1,204 items · 3.1 GB free</div>
+  </div>
+  <div id="hline"><div id="hdot"></div></div>
+  <div id="prisms"></div>
+  <div id="card"></div>
+  <div id="pins"></div><div id="addMenu"></div>
+  <div id="island"></div><div id="wsprev"></div><div id="drop"></div><div id="ghost"></div>
+  <div id="lock"><div id="lockPrisms"></div><div class="lk">Scroll the prism · double-click to see every face<br><input id="pw" type="password" placeholder="password (anything)"><br>Enter to unlock</div></div>
+</div>
+<div id="hud"></div>
+<div id="zoomBar"><button class="btn" data-zoom="fit">FIT</button><button class="btn" data-zoom="1">100%</button><button class="btn" data-zoom="1.5">150%</button><button class="btn" data-zoom="2">200%</button></div>
+</div>
+
+<div id="panel">
+  <h2>PRISM LAB</h2>
+  <p><b>Scroll</b> a prism to roll it. <b>Drag</b> and let go to spin it like a dial. <b>Hover</b> the top or bottom edge to peek; click there to roll. <b>Double-click</b> (Space) hinges it open. Click a window below to change the APP face.</p>
+  <p class="dim">Keys: ↑ ↓ roll · Space unfold · V / Shift+V volume · N notification · T track · H home</p>
+
+  <h3>LAYOUT</h3>
+  <label class="full">Bar <select id="layout"><option value="solo">one prism (centre)</option><option value="wings">prism + wings (3 prisms)</option></select></label>
+  <div class="btns" id="presets"><button class="btn" data-preset="default">DEFAULT</button><button class="btn" data-preset="minimal">MINIMAL</button><button class="btn" data-preset="everything">EVERYTHING</button><button class="btn" data-preset="flip">FLIP CARD</button></div>
+
+  <h3>MONITOR</h3>
+  <div class="btns" id="mons"><button class="btn" data-mon="0">DP-1 · main</button><button class="btn" data-mon="1">HDMI-A-1 · side</button></div>
+  <p class="dim">Each monitor keeps its own layout and faces.</p>
+
+  <h3>FACES &amp; MODULES</h3>
+  <div class="btns" id="edTabs"></div>
+  <div id="editor"></div>
+  <div class="btns"><button class="btn" id="addFace">+ ADD FACE</button></div>
+  <p class="dim">Any module on any face, 1–6 faces per prism (1 = a plain chip, 2 = a card that flips, 3+ = a prism). ★ marks the home face.</p>
+
+  <h3>EFFECTS</h3>
+  <label class="full">Material <select id="material"><option value="flat">flat (current)</option><option value="glass">glass</option><option value="metal">brushed metal</option><option value="matte">matte</option></select></label>
+  <label class="full">Wallpaper <select id="wall"></select></label>
+  <div class="btns"><button class="btn" id="newWall" title="spins every prism and recolours it">NEW WALLPAPER</button></div>
+  <label class="full">Show wallpaper picture <input type="checkbox" id="wallArt"></label>
+  <label class="full">Edge light <input type="checkbox" id="edge"></label>
+  <label class="full">Music reactive <input type="checkbox" id="music"></label>
+  <label class="full">Shadow under the bar <input type="checkbox" id="shadow"></label>
+  <label class="full">Colour flows between faces <input type="checkbox" id="wash"></label>
+  <label class="full">Break apart on big events <input type="checkbox" id="shatter"></label>
+
+  <h3>SHAPE</h3>
+  <label class="full">Shape <select id="shape"><option value="prism">prism (rolls up / down)</option><option value="flip">flip card</option><option value="cube">cube (sides showing)</option><option value="ring">ring (spins sideways)</option></select></label>
+
+  <h3>HOME &amp; FOCUS</h3>
+  <label class="full">Home face <select id="homeMode"><option value="fixed">always the ★ face</option><option value="smart">smart (time + what you're doing)</option></select></label>
+  <label class="full">Mini prisms roll by themselves <input type="checkbox" id="mpAuto"></label>
+  <div class="btns"><button class="btn" id="focusBtn">FOCUS MODE (F)</button></div>
+  <p class="dim">Pin a module: long-press it on the prism and drag it down, or use PIN in its island. Edit on the bar: right-click a prism.</p>
+
+  <h3>THEMES</h3>
+  <div class="btns" id="themes"></div>
+  <div class="btns"><input id="themeName" placeholder="theme name" style="background:#1a1110;border:1px solid #3a2724;padding:4px 6px;flex:1"><button class="btn" id="saveTheme">SAVE THEME</button></div>
+
+  <h3>MODULE ROLL</h3>
+  <label class="full">Roll style <select id="rollStyle"><option value="whole">whole face turns</option><option value="cells">each module turns (together)</option><option value="wave">each module turns (wave)</option><option value="alternate">each module turns (opposite directions)</option><option value="altwave">opposite directions + wave</option></select></label>
+  <label>Wave delay ms<input type="range" id="stagger" min="0" max="200" step="5"><output></output></label>
+  <label class="full">Border <select id="cellBorder"><option value="frame">one frame around it</option><option value="cells">a border per module</option><option value="both">frame + module borders</option><option value="none">no borders</option></select></label>
+  <label class="full">Colour per module <input type="checkbox" id="modColorsOn"></label>
+  <p class="dim">With module colours on, each module in the face editor gets a colour swatch.</p>
+
+  <h3>ISLANDS &amp; SCROLL</h3>
+  <label class="full">Islands open on <select id="islandOpen"><option value="click">click</option><option value="hover">hover (like the current bar)</option></select></label>
+  <label class="full">Island shape <select id="islandStyle"><option value="attached">grows out of the bar (current)</option><option value="float">floating card</option></select></label>
+  <label class="full">Scroll on a module does its action <input type="checkbox" id="modScroll"></label>
+  <p class="dim">Scroll on a module: workspaces switch, volume changes, layout resizes. Scroll on the frame or face name, or Shift+scroll anywhere on the prism, rolls it.</p>
+
+  <h3>APP RULES</h3>
+  <p class="dim">What the App module shows for each app.</p>
+  <div class="btns" id="ruleTabs"></div>
+  <div id="rules"></div>
+
+  <h3>SCRIPT MODULES</h3>
+  <p class="dim">A module that shows the output of a command. The lab cycles the sample lines; the shell would run the command through a tools/ script every N seconds.</p>
+  <div id="scripts"></div>
+  <div class="btns"><button class="btn" id="addScript">+ ADD SCRIPT MODULE</button></div>
+
+  <h3>WORKSPACES</h3>
+  <label class="full">Per workspace <select id="perWs"><option value="off">same faces everywhere</option><option value="remember">remember the face per workspace</option></select></label>
+  <div id="wsPresets"></div>
+  <div class="btns" id="wsBtns"></div>
+
+  <h3>BEHAVIOUR</h3>
+  <label class="full">When the app changes <select id="appChange"><option value="spin">full spin</option><option value="flip">quick flip</option><option value="none">just swap</option></select></label>
+  <label>Back home after s<input type="range" id="homeDelay" min="0" max="20" step="1"><output></output></label>
+  <label class="full">Volume rolls to its face (OSD) <input type="checkbox" id="osd"></label>
+  <label class="full">Notifications roll to INBOX <input type="checkbox" id="notifRoll"></label>
+  <label class="full">Peek on edge hover <input type="checkbox" id="peek"></label>
+  <label class="full">Rest as a horizon line <input type="checkbox" id="rest"></label>
+  <label>Rest after s<input type="range" id="restAfter" min="3" max="60" step="1"><output></output></label>
+  <label class="full">Expand on hover <input type="checkbox" id="expand"></label>
+
+  <h3>MOTION</h3>
+  <label class="full">Feel <select id="feel"><option>snappy</option><option>dial</option><option>heavy</option><option>wobbly</option><option>custom</option></select></label>
+  <label>Stiffness<input type="range" id="k" min="40" max="900" step="10"><output></output></label>
+  <label>Damping<input type="range" id="c" min="4" max="70" step="1"><output></output></label>
+  <label>Detents<input type="range" id="detent" min="40" max="900" step="10"><output></output></label>
+  <label>Friction<input type="range" id="friction" min="0.5" max="12" step="0.5"><output></output></label>
+  <label>Tilt °<input type="range" id="tilt" min="0" max="20" step="1"><output></output></label>
+  <label class="full">Motion blur while spinning <input type="checkbox" id="blur"></label>
+  <label class="full">Reduced motion <input type="checkbox" id="reduced"></label>
+  <label class="full">Detent tick sound <input type="checkbox" id="tick"></label>
+  <label class="full">Sound <select id="tickSound"><option value="soft">soft</option><option value="mech">mechanical</option><option value="glass">glass</option></select></label>
+  <label>Scroll speed ×<input type="range" id="spdUser" min="0.5" max="2" step="0.1"><output></output></label>
+  <label>Automatic rolls ×<input type="range" id="spdAuto" min="0.5" max="2" step="0.1"><output></output></label>
+  <label>Wings ×<input type="range" id="spdWing" min="0.5" max="2" step="0.1"><output></output></label>
+
+  <h3>LOOK</h3>
+  <label>Height<input type="range" id="H" min="26" max="48" step="1"><output></output></label>
+  <label>Corner cut<input type="range" id="ch" min="0" max="16" step="1"><output></output></label>
+  <label>Lighting<input type="range" id="light" min="0" max="1" step="0.05"><output></output></label>
+  <label>Wing gap<input type="range" id="wingGap" min="0" max="40" step="1"><output></output></label>
+  <label class="full">End caps <input type="checkbox" id="caps"></label>
+  <label class="full">Liquid gauges <input type="checkbox" id="gauges"></label>
+  <label class="full">Colour per face <input type="checkbox" id="faceAccent"></label>
+
+  <h3>INPUT</h3>
+  <table class="binds"><tr><td>Super + scroll</td><td>workspace next / previous, unchanged (lab: Meta + scroll, or the buttons)</td></tr>
+  <tr><td>Super + Alt + scroll</td><td>roll the prism under the cursor (lab: Alt + scroll anywhere)</td></tr>
+  <tr><td>Shift + scroll on prism</td><td>always rolls</td></tr><tr><td>hold Super</td><td>workspace numbers + apps (lab: hold Alt)</td></tr>
+  <tr><td>3-finger swipe ↑ ↓</td><td>roll the centre prism</td></tr><tr><td>Super + Space</td><td>unfold / fold</td></tr><tr><td>Super + 1…5</td><td>workspace (lab: Alt + 1…5)</td></tr></table>
+  <div class="btns"><button class="btn" id="supUp">SUPER+SCROLL ↑</button><button class="btn" id="supDn">SUPER+SCROLL ↓</button></div>
+  <p class="dim">Drag a window from the desktop onto a workspace dot: SPLIT / STACK / FLOAT.</p>
+  <div class="btns"><button class="btn" id="swUp">SWIPE ↑</button><button class="btn" id="swDn">SWIPE ↓</button></div>
+
+  <h3>SIMULATE</h3>
+  <div class="btns"><button class="btn" id="sLow">LOW NOTE</button><button class="btn" id="sUrgent">URGENT NOTE</button><button class="btn" id="sFull">FULLSCREEN APP</button><button class="btn" id="sBig">DOWNLOAD DONE</button><button class="btn" id="sPlay">PLAY / PAUSE</button><button class="btn" id="sLock">LOCK SCREEN</button></div>
+  <div class="btns"><button class="btn" id="sNote">NOTIFICATION</button><button class="btn" id="sVolUp">VOLUME +</button><button class="btn" id="sVolDn">VOLUME −</button><button class="btn" id="sTrack">NEXT TRACK</button></div>
+
+  <h3>SAVE</h3>
+  <div class="btns"><button class="btn" id="save">SAVE AS DEFAULT</button><button class="btn" id="reset">RESET</button><button class="btn" id="export">EXPORT JSON</button><button class="btn" id="import">IMPORT</button><input type="file" id="impFile" accept=".json" hidden></div>
+  <p class="dim">Fake data, real clock. Nothing here touches the running shell.</p>
+</div>
+<div id="toast"></div>
+
+<script>
+const W1920 = 1920, $ = id => document.getElementById(id)
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, mod = (a, n) => ((a % n) + n) % n
+const pad2 = n => String(Math.floor(n)).padStart(2, "0")
+const clone = o => JSON.parse(JSON.stringify(o))
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1500) }
+
+// ── fake data ──────────────────────────────────────────────────────────────────────────────────
+const TRACKS = [["Lunatic", "Hypure"], ["Night Drive", "Kavinsky"], ["Static Bloom", "Halo Fade"], ["Redline", "Sable"]]
+const D = { t: 0, up: 3, dn: 5, cpu: 0.24, ram: 0.46, vol: 90, bat: 97, tr: 0, ws: 0, notes: [], app: "terminal", unread: 0, timer: 0 }
+const NOTES = [["Discord", "bushninja: the bar looks sick"], ["Mail", "invoice #2291 from hetzner"], ["Build", "smoke.sh --static passed 9/9"], ["Calendar", "review: prism bar in 30 min"]]
+let noteI = 0
+function simulate(dt) {
+  D.t += dt
+  if (Math.random() < dt * 0.5) D.dn += 400 + Math.random() * 2200
+  if (Math.random() < dt * 0.3) D.up += 80 + Math.random() * 500
+  D.dn += (5 - D.dn) * Math.min(1, dt * 1.6); D.up += (3 - D.up) * Math.min(1, dt * 2)
+  D.cpu += ((0.22 + 0.18 * Math.sin(D.t * 0.31) + (Math.sin(D.t * 0.11) > 0.8 ? 0.45 : 0)) - D.cpu) * Math.min(1, dt * 0.9)
+  if (D.timer > 0) D.timer = Math.max(0, D.timer - dt)
+}
+const rate = n => (n < 1000 ? Math.round(n) + "K" : (n / 1000).toFixed(1) + "M").padStart(4, " ")
+const clock = () => { const d = new Date(); return { hm: pad2(d.getHours()) + ":" + pad2(d.getMinutes()), s: pad2(d.getSeconds()), date: ["SUN","MON","TUE","WED","THU","FRI","SAT"][d.getDay()] + " " + pad2(d.getDate()) + " DEC", day: (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 1440 } }
+const gauge = (id, label) => "<span class='g' data-g='" + id + "'><span class='liq'></span>" + label + "</span>"
+const btn = (act, label) => "<button class='do' data-do='" + act + "'>" + label + "</button>"
+const X = m => m !== "c", U = m => m === "u"
+
+// ── workspaces + layouts (fake) ─────────────────────────────────────────────────────────────────
+const APPCOL = { terminal: "#5a2f2a", browser: "#2f4050", editor: "#3d3a5a", game: "#2f4a35", files: "#4a432d", discord: "#3a3560", mail: "#4a3030" }
+const GLY = { terminal: "▣", browser: "◉", editor: "⎇", game: "▶", files: "▤", discord: "◆", mail: "✉" }
+const WSD = [
+  { name: "WORK", apps: ["terminal", "editor", "browser"], layout: "scrolling" },
+  { name: "WEB", apps: ["browser", "discord"], layout: "dwindle" },
+  { name: "GAME", apps: ["game"], layout: "master" },
+  { name: "FILES", apps: ["files", "terminal"], layout: "dwindle" },
+  { name: "MAIL", apps: [], layout: "scrolling" },
+]
+D.cw = 0.65; D.mfact = 0.55; D.super = false
+const LAYS = ["scrolling", "dwindle", "master"]
+function layoutRects(lay, n) {
+  const r = []; if (!n) return r
+  if (lay === "scrolling") { for (let i = 0; i < n; i++) r.push({ x: 0.5 - D.cw / 2 + i * D.cw, y: 0, w: D.cw, h: 1 }); return r }
+  if (lay === "master") { if (n === 1) return [{ x: 0, y: 0, w: 1, h: 1 }]; r.push({ x: 0, y: 0, w: D.mfact, h: 1 }); for (let i = 1; i < n; i++) r.push({ x: D.mfact, y: (i - 1) / (n - 1), w: 1 - D.mfact, h: 1 / (n - 1) }); return r }
+  let b = { x: 0, y: 0, w: 1, h: 1 }
+  for (let i = 0; i < n; i++) { if (i === n - 1) { r.push(b); break } if (b.w >= b.h) { r.push({ x: b.x, y: b.y, w: b.w / 2, h: b.h }); b = { x: b.x + b.w / 2, y: b.y, w: b.w / 2, h: b.h } } else { r.push({ x: b.x, y: b.y, w: b.w, h: b.h / 2 }); b = { x: b.x, y: b.y + b.h / 2, w: b.w, h: b.h / 2 } } }
+  return r
+}
+const layTag = lay => lay === "scrolling" ? "[SCR // " + D.cw.toFixed(2) + "]" : lay === "master" ? "[MST // " + Math.round(D.mfact * 100) + "%]" : "[DWN]"
+function lmap(lay, n, w, h) { return "<svg class='lmap' width='" + w + "' height='" + h + "' viewBox='0 0 " + w + " " + h + "'>" + layoutRects(lay, Math.max(1, n)).map(q => "<rect x='" + (q.x * w + 1).toFixed(1) + "' y='" + (q.y * h + 1).toFixed(1) + "' width='" + Math.max(1, q.w * w - 2).toFixed(1) + "' height='" + Math.max(1, q.h * h - 2).toFixed(1) + "'/>").join("") + "</svg>" }
+function thumb(i, w, h, live) {   // a fake live preview: the workspace's windows in its layout, one with moving content
+  const ws = WSD[i], rs = layoutRects(ws.layout, ws.apps.length)
+  return "<div class='th' style='width:" + w + "px;height:" + h + "px'>" + ws.apps.map((a, j) => { const q = rs[j]; return "<div class='tw' style='left:" + (q.x * w).toFixed(1) + "px;top:" + (q.y * h).toFixed(1) + "px;width:" + (q.w * w - 2).toFixed(1) + "px;height:" + (q.h * h - 2).toFixed(1) + "px;background:" + APPCOL[a] + "'>" + GLY[a] + " " + a + "</div>" }).join("") +
+    (ws.apps.length ? "" : "<div class='tw' style='inset:0;border:0;display:flex;align-items:center;justify-content:center'>empty</div>") +
+    (live && ws.apps.length ? "<span class='live'>● LIVE</span><div class='bar' data-livebar style='top:" + (h - 3) + "px;width:" + ((D.t * 23) % w).toFixed(0) + "px'></div>" : "") + "</div>"
+}
+const TOGS = [{ k: "wifi", g: "◉", n: "Wi-Fi" }, { k: "bt", g: "✱", n: "BT" }, { k: "dnd", g: "☾", n: "DND" }, { k: "caf", g: "◍", n: "AWAKE" }, { k: "night", g: "◐", n: "NIGHT" }]
+D.tg = { wifi: true, bt: true, dnd: false, caf: false, night: false }; D.playing = true
+const MP = {
+  zones: () => { const d = new Date(), z = (o, l) => "<b>" + l + "</b>" + pad2((d.getUTCHours() + o + 24) % 24) + ":" + pad2(d.getUTCMinutes()); return [z(1, "CET"), z(-5, "NYC"), z(9, "TYO")] },
+  vitals: () => ["<b>BAT</b>" + D.bat + "%", "<b>CPU</b>" + Math.round(D.cpu * 100) + "%", "<b>GPU</b>62°C"],
+}
+const MPS = {}; for (const k in MP) MPS[k] = { ang: { x: 0, v: 0, t: 0 }, idx: 0, at: 0 }
+function mpRoll(k, d) { const s = MPS[k]; s.idx += d; s.ang.t = s.idx * 120; s.at = D.t; tick() }
+const wsAng = { x: 0, v: 0, t: 0 }, layAng = { x: 0, v: 0, t: 0 }; let wsIdx = 0, layIdx = 0
+function mpMinis() {
+  document.querySelectorAll(".mp").forEach(w => { const k = w.dataset.mp, s = MPS[k]; if (!s) return
+    if (w.dataset.b !== String(D.t | 0)) { w.dataset.b = String(D.t | 0); w.innerHTML = MP[k]().map(h => "<span class='wf'>" + h + "</span>").join("") }
+    w.querySelectorAll(".wf").forEach((f, i) => { const rel = mod(i * 120 - s.ang.x + 180, 360) - 180, rr = rel * Math.PI / 180; f.style.transform = "translateZ(0.6px) translateY(" + (-Math.sin(rr) * 14).toFixed(2) + "px) scaleY(" + Math.max(0, Math.cos(rr)).toFixed(3) + ")"; f.style.opacity = Math.max(0, Math.cos(rr)).toFixed(3); f.style.visibility = Math.cos(rr) > 0.05 ? "inherit" : "hidden" }) })
+}
+function minis() {   // the workspace prism and layout prism inside modules (2D-projected cylinders: they nest anywhere)
+    document.querySelectorAll(".wsp").forEach(w => { if (w.dataset.b !== String(D.t | 0)) { w.dataset.b = String(D.t | 0); w.innerHTML = WSD.map((s, i) => "<span class='wf'><b>" + (i + 1) + "</b>" + (s.apps.map(a => GLY[a]).join("") || "<span class='dim'>·</span>") + "</span>").join("") }
+      w.querySelectorAll(".wf").forEach((f, i) => { const rel = mod(i * 72 - wsAng.x + 180, 360) - 180, rr = rel * Math.PI / 180; f.style.transform = "translateZ(0.6px) translateY(" + (-Math.sin(rr) * 14).toFixed(2) + "px) scaleY(" + Math.max(0, Math.cos(rr)).toFixed(3) + ")"; f.style.opacity = Math.max(0, Math.cos(rr)).toFixed(3); f.style.visibility = Math.cos(rr) > 0.05 ? "inherit" : "hidden" }) })
+    document.querySelectorAll(".lyp").forEach(w => { const key = WSD[D.ws].apps.length + ":" + D.cw + ":" + D.mfact; if (w.dataset.b !== key) { w.dataset.b = key; w.innerHTML = LAYS.map(l => "<span class='wf' style='color:#ffb4a8'>" + lmap(l, Math.max(2, WSD[D.ws].apps.length), 28, 14) + "</span>").join("") }
+      w.querySelectorAll(".wf").forEach((f, i) => { const rel = mod(i * 120 - layAng.x + 180, 360) - 180, rr = rel * Math.PI / 180; f.style.transform = "translateZ(0.6px) translateY(" + (-Math.sin(rr) * 14).toFixed(2) + "px) scaleY(" + Math.max(0, Math.cos(rr)).toFixed(3) + ")"; f.style.opacity = Math.max(0, Math.cos(rr)).toFixed(3); f.style.visibility = Math.cos(rr) > 0.05 ? "inherit" : "hidden" }) })
+}
+const LTAG = { scrolling: "SCR", dwindle: "DWN", master: "MST" }
+
+// ── module library: c = compact, x = hover, u = unfolded sheet row ─────────────────────────────────
+const APPS = {
+  terminal: m => "<span class='acc'>▣</span> herdr <span class='sep'></span><span class='dot'></span> 3 agents" + (X(m) ? " <span class='dim'>· chameleon-66b in progress</span>" : "") + (U(m) ? " " + btn("toast:new tab", "NEW TAB") + btn("toast:agents", "AGENTS") : ""),
+  browser: m => "♪ " + TRACKS[D.tr][0] + " <span class='dim'>" + TRACKS[D.tr][1] + "</span>" + (X(m) ? " <span class='dim'>· 2:14 / 3:40</span>" : "") + (U(m) ? " " + btn("prev", "⏮") + btn("toast:play/pause", "⏯") + btn("next", "⏭") : ""),
+  editor: m => "<span class='acc'>⎇</span> main <span class='sep'></span><span class='nom'>✓</span> build <span class='sep'></span><span class='acc'>⚠</span> 3" + (X(m) ? " <span class='dim'>· ShellState.qml saved</span>" : "") + (U(m) ? " " + btn("toast:run checks", "RUN CHECKS") + btn("toast:problems", "PROBLEMS") : ""),
+  game: m => "<span class='nom'>▶</span> 144 FPS <span class='sep'></span>GPU 62°C" + (X(m) ? " <span class='dim'>· 1% lows 118</span>" : "") + (U(m) ? " " + btn("toast:recording", "⏺ REC") + btn("toast:game mode", "GAME MODE") : ""),
+  files: m => "<span class='acc'>▤</span> ~/Pictures <span class='sep'></span>1,204 items" + (X(m) ? " <span class='dim'>· 3.1 GB free</span>" : "") + (U(m) ? " " + btn("toast:new folder", "NEW FOLDER") : ""),
+}
+const MODS = {
+  app:     { name: "App (follows focus)", html: m => ((S.appRules && S.appRules[D.app]) || ["ctx"]).map(k => k === "ctx" ? APPS[D.app](m) : (MODS[k] && k !== "app" && !MODS[k].ribbon ? MODS[k].html(m) : "")).filter(Boolean).join(" <span class='sep'></span> ") },
+  clock:   { name: "Clock", html: m => { const c = clock(); return "<span style='font-size:16px'>" + c.hm + "</span><span class='nom'>" + c.s + "</span>" } },
+  date:    { name: "Date", html: m => "<span class='dim'>" + clock().date + (X(m) ? " · review in 34 min" : "") + "</span>" },
+  ribbon:  { name: "Day ribbon (edge)", html: () => "", ribbon: true },
+  timer:   { name: "Timer", html: m => "⏲ " + (D.timer > 0 ? pad2(D.timer / 60) + ":" + pad2(D.timer % 60) : "<span class='dim'>25:00</span>") + (U(m) ? " " + btn("timer", D.timer > 0 ? "STOP" : "START") : "") },
+  net:     { name: "Network", html: m => "<span class='dot'></span> NET <span class='dim'>↑" + rate(D.up) + " ↓" + rate(D.dn) + "</span>" + (X(m) ? " <span class='dim'>home-5g</span>" : "") },
+  vol:     { name: "Volume (liquid)", scroll: "vol", html: m => gauge("vol", "◁) " + D.vol + "%") + (U(m) ? " " + btn("vol-", "−") + btn("vol+", "+") : "") },
+  bat:     { name: "Battery (liquid)", html: m => gauge("bat", "▭ " + D.bat + "%") + (X(m) ? " <span class='dim'>AC</span>" : "") },
+  cpu:     { name: "CPU", html: m => "CPU " + String(Math.round(D.cpu * 100)).padStart(2, " ") + "%" },
+  ram:     { name: "Memory", html: m => "RAM " + Math.round(D.ram * 100) + "%" },
+  ws:      { name: "Workspace dots", scroll: "ws", html: m => "<span class='dots" + (D.super ? " big" : "") + "'>" + WSD.map((w, i) => "<i class='" + (i === D.ws ? "on " : "") + (w.urgent ? "urg" : "") + "' data-wsdot='" + i + "' data-do='ws:" + i + "'>" + (D.super ? (i + 1) + (w.apps[0] ? GLY[w.apps[0]] : "") : "<span class='lv' style='height:" + Math.min(100, w.apps.length * 34) + "%'></span>") + "</i>").join("") + "</span>" + (X(m) ? " <span class='dim'>" + WSD[D.ws].name + "</span>" : "") },
+  toggles: { name: "Quick toggles", html: m => TOGS.map(t => "<button class='tg" + (D.tg[t.k] ? " on" : "") + "' data-do='tg:" + t.k + "'>" + t.g + (X(m) || U(m) ? " " + t.n : "") + "</button>").join("") },
+  zones:   { name: "Clock · time zones (mini prism)", scroll: "mp:zones", html: m => "<span class='mp' data-mp='zones'></span>" },
+  vitals:  { name: "Battery · CPU · temp (mini prism)", scroll: "mp:vitals", html: m => "<span class='mp' data-mp='vitals'></span>" },
+  wsprism: { name: "Workspace prism", scroll: "ws", html: m => "<span class='wsp'></span>" + (X(m) ? " <span class='dim'>" + WSD[D.ws].apps.length + " windows</span>" : "") },
+  layout:  { name: "Layout", scroll: "layout", html: m => "<span class='lyp'></span> <span class='dim'>" + layTag(WSD[D.ws].layout) + "</span>" },
+  title:   { name: "Window title", html: m => ({ terminal: "herdr :: HERDR", browser: "zen :: YouTube", editor: "code :: ShellState.qml", game: "Hollow Knight", files: "thunar :: Pictures" })[D.app] + (X(m) ? " <span class='dim'>· 3 windows</span>" : "") },
+  media:   { name: "Media", html: m => (S.music && D.playing ? "<span class='eq'><i></i><i></i><i></i><i></i></span> " : "♪ ") + TRACKS[D.tr][0] + " <span class='dim'>" + TRACKS[D.tr][1] + "</span>" + (U(m) ? " " + btn("prev", "⏮") + btn("next", "⏭") : "") },
+  inbox:   { name: "Inbox", html: m => { const n = D.notes[0]; return (D.unread ? "<span class='badge'>" + D.unread + "</span>" : "<span class='dim'>✉</span>") + " " + (n ? "<span class='dim'>" + n[0] + "</span> " + n[1] : "<span class='dim'>no notifications</span>") + (U(m) && D.notes.length ? " " + btn("clear", "CLEAR") : "") } },
+  weather: { name: "Weather", html: m => "☁ 9°" + (X(m) ? " <span class='dim'>rain at 20:00</span>" : "") },
+  search:  { name: "Search", html: m => "<span class='acc'>⌕</span>" + (X(m) ? " <span class='dim'>search apps, files…</span>" : "") },
+  tray:    { name: "Tray", html: m => "<span class='dim'>◔ ◎ ⚙ ☁</span>" },
+}
+
+// ── settings ─────────────────────────────────────────────────────────────────────────────────────
+const ACCENTS = ["#ffb4a8", "#e9c7a0", "#b9d0e0", "#c8cc78", "#d2b8e6", "#9fd6c8"]
+const F = (name, mods, accent) => ({ name: name, mods: mods, accent: accent || "" })
+const MOD_PAL = ["#ffb4a8", "#e9c7a0", "#b9d0e0", "#c8cc78", "#d2b8e6", "#9fd6c8", "#f0a6c0"]
+function modColor(k) { if (S.modColors && S.modColors[k]) return S.modColors[k]; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return MOD_PAL[h % MOD_PAL.length] }
+const PRESETS = {
+  default: { layout: "solo", center: { home: 0, faces: [F("APP", ["app"]), F("TIME", ["clock", "date", "ribbon"]), F("SYS", ["net", "vol", "bat"]), F("SPACE", ["wsprism", "ws", "layout"]), F("INBOX", ["inbox"]), F("QUICK", ["toggles", "zones"])] } },
+  minimal: { layout: "solo", center: { home: 0, faces: [F("NOW", ["app", "clock", "ribbon"]), F("SYS", ["net", "vol", "bat"])] } },
+  everything: { layout: "wings", center: { home: 0, faces: [F("APP", ["app"]), F("TIME", ["clock", "date", "weather", "ribbon"]), F("MEDIA", ["media"]), F("INBOX", ["inbox"]), F("FOCUS", ["timer", "clock"]), F("PERF", ["cpu", "ram"])] },
+    left: { home: 0, faces: [F("GO", ["search", "ws"]), F("WINDOW", ["title"]), F("TRAY", ["tray"])] }, right: { home: 0, faces: [F("SYS", ["net", "vol", "bat"]), F("PERF", ["cpu", "ram"]), F("TIME", ["clock"])] } },
+  flip: { layout: "solo", center: { home: 0, faces: [F("NOW", ["app", "clock"]), F("SYS", ["net", "vol", "bat", "ribbon"])] } },
+}
+const WINGS = { left: { home: 0, faces: [F("GO", ["search", "wsprism", "layout"]), F("WINDOW", ["title"]), F("TRAY", ["tray"])] }, right: { home: 0, faces: [F("SYS", ["net", "vol", "bat"]), F("PERF", ["cpu", "ram"]), F("WEATHER", ["weather"])] } }
+const FEELS = { snappy: { k: 380, c: 30, detent: 320, friction: 4 }, dial: { k: 520, c: 26, detent: 600, friction: 2.5 }, heavy: { k: 160, c: 24, detent: 180, friction: 6 }, wobbly: { k: 220, c: 9, detent: 260, friction: 1.5 } }
+const DEFAULTS = Object.assign({ appChange: "spin", homeDelay: 6, osd: true, notifRoll: true, peek: true, expand: true, feel: "snappy", tilt: 7, blur: true, reduced: false,
+  H: 34, ch: 8, light: 0.8, caps: true, gauges: true, wingGap: 12, rest: true, restAfter: 12, tick: false, material: "flat", wall: 0, wallArt: false, edge: false, music: true, shadow: true, wash: true, shatter: true, shape: "prism", homeMode: "fixed", mpAuto: true,
+  tickSound: "mech", spdUser: 1, spdAuto: 1, spdWing: 1, pins: [], themes: {}, islandOpen: "click", islandStyle: "attached", modScroll: true, rollStyle: "whole", stagger: 45, cellBorder: "frame", modColorsOn: false, modColors: {}, faceAccent: false, perWs: "remember",
+  wsPreset: ["", "", "", "", ""], mon: 0, monCfg: [null, { layout: "solo", center: clone(PRESETS.minimal.center) }],
+  appRules: { terminal: ["ctx"], browser: ["ctx"], editor: ["ctx"], game: ["ctx", "cpu"], files: ["ctx"] },
+  scripts: [{ id: "wx", name: "WTTR", cmd: "curl -s wttr.in/?format=%c%t", every: 600, lines: "☁ +9°C|🌧 +8°C|☁ +9°C" },
+            { id: "gh", name: "GITHUB", cmd: "gh api notifications --jq length", every: 120, lines: "⎇ 3 PRs to review|⎇ 4 PRs to review" }],
+  lock: { home: 0, faces: [F("TIME", ["clock", "date", "ribbon"]), F("MEDIA", ["media"]), F("INBOX", ["inbox"]), F("POWER", ["bat", "net"])] } }, FEELS.snappy, clone(PRESETS.default), clone(WINGS))
+let S = Object.assign(clone(DEFAULTS), JSON.parse(localStorage.getItem("prism-lab-v4") || "{}"))
+function syncScriptMods() {
+  for (const k of Object.keys(MODS)) if (k.startsWith("s:")) delete MODS[k]
+  for (const sc of S.scripts) { const lines = (sc.lines || "").split("|"); MODS["s:" + sc.id] = { name: "Script · " + sc.name, html: m => "<span class='acc'>❯</span> " + lines[Math.floor(D.t / 5) % lines.length] + (X(m) ? " <span class='dim'>· every " + sc.every + " s</span>" : "") } }
+}
+syncScriptMods()
+
+// ── one prism (the bar has one or three) ───────────────────────────────────────────────────────
+function spr(s, dt, km, cm) { if (S.reduced) { s.x = s.t; s.v = 0; return } const a = -S.k * (km || 1) * (s.x - s.t) - S.c * (cm || 1) * s.v; s.v += a * dt; s.x += s.v * dt }
+let PRISMS = [], scaleNow = 1
+function makePrism(key, anchor, container) {
+  const cfg = () => S[key]
+  const p = { key: key, anchor: anchor, ang: { x: 0, v: 0, t: 0, free: false }, tilt: { x: 0, v: 0, t: 0 }, peek: { x: 0, v: 0, t: 0 }, Wd: { x: 200, v: 0, t: 200 },
+    unfold: [], unfoldOn: false, hover: false, faces: [], caps: [], lastInput: performance.now(), dragging: false, wheelAcc: 0, slosh: { x: 0, v: 0, lastV: 0 } }
+  const el = document.createElement("div"); el.className = "prism"; (container || $("prisms")).appendChild(el); p.el = el; p.lastDet = 0
+  const N = () => Math.max(1, cfg().faces.length), step = () => 360 / N()
+  const apo = () => N() < 3 ? 0 : S.H / (2 * Math.tan(Math.PI / N())), circ = () => S.H / (2 * Math.sin(Math.PI / Math.max(3, N())))
+  p.front = a => mod(Math.round((a === undefined ? p.ang.t : a) / step()), N())
+  p.faceMods = i => cfg().faces[i] ? cfg().faces[i].mods : []
+  p.build = () => {
+    el.innerHTML = ""; p.faces = []; p.caps = []
+    cfg().faces.forEach((f, i) => {
+      const d = document.createElement("div"); d.className = "face"; d.dataset.i = i
+      d.innerHTML = "<span class='tag'></span><div class='fc'></div><div class='rib2'></div><div class='rib'></div><div class='spec'></div><div class='shade'></div>"
+      el.appendChild(d); p.faces.push({ el: d, fc: d.querySelector(".fc"), tag: d.querySelector(".tag"), last: "" })
+    })
+    for (const side of [-1, 1]) { const c = document.createElementNS("http://www.w3.org/2000/svg", "svg"); c.classList.add("cap"); c.innerHTML = "<polygon/>"; c.dataset.side = side; el.appendChild(c); p.caps.push(c) }
+    p.unfold = cfg().faces.map(() => ({ x: p.unfoldOn ? 1 : 0, v: 0, t: p.unfoldOn ? 1 : 0 }))
+    p.cols = []; p.frame = null
+    if (S.rollStyle !== "whole") {
+      const fr = document.createElement("div"); fr.className = "frame"; el.insertBefore(fr, el.firstChild); p.frame = fr
+      const M = 1 + Math.max.apply(null, cfg().faces.map(f => f.mods.filter(k => MODS[k] && !MODS[k].ribbon).length))
+      for (let j = 0; j < M; j++) {
+        const c = document.createElement("div"); c.className = "col"; el.appendChild(c)
+        const col = { el: c, faces: [], ang: { x: 0, v: 0, t: 0 }, w: { x: 0, v: 0, t: 0 } }
+        cfg().faces.forEach(() => { const d = document.createElement("div"); d.className = "cface" + (j === 0 ? " tagc" : ""); d.innerHTML = "<span class='cc'></span><span class='cshade'></span>"; c.appendChild(d); col.faces.push({ el: d, cc: d.querySelector(".cc"), last: "" }) })
+        p.cols.push(col)
+      }
+    }
+    const h = mod(cfg().home || 0, N()); p.ang.x = p.ang.t = h * step(); p.ang.v = 0
+    p.hist = [{ time: -1e9, v: p.ang.t }]; p.lastT = p.ang.t
+    p.cols.forEach(c => { c.ang.x = c.ang.t = p.ang.t; c.ang.v = 0 })
+    p.fill(true); p.cols.forEach(c => { c.w.x = c.w.t = p.colW(c, p.ang.x) }); p.Wd.x = p.Wd.t = p.widthAt(p.ang.x); p.Wd.v = 0
+  }
+  p.fill = force => {
+    const fr = p.front()
+    cfg().faces.forEach((f, i) => {
+      const m = p.unfoldOn ? "u" : (S.expand && p.hover && i === fr ? "x" : "c"), fe = p.faces[i]; if (!fe) return
+      const h = (f.mods.filter(k => MODS[k] && !MODS[k].ribbon).map(k => "<span class='mw' data-mod='" + k + "'>" + MODS[k].html(m) + (p.editing ? "<b class='x' data-do='edrm:" + p.key + ":" + i + ":" + k + "'>×</b>" : "") + "</span>").join(" <span class='sep'></span> ") || "<span class='dim'>empty face</span>")
+        + (p.editing ? " <button class='do' data-do='edadd:" + p.key + ":" + i + "'>+ MODULE</button>" : "")
+      if (force || h !== fe.last) { fe.fc.innerHTML = h; fe.last = h }
+      const urgent = D.urgent && f.mods.includes("inbox")
+      fe.tag.textContent = (urgent ? "[!] " : "") + f.name; fe.el.classList.toggle("unf", p.unfoldOn); fe.el.classList.toggle("urgent", !!urgent)
+      const acc = S.faceAccent ? (f.accent || ACCENTS[i % ACCENTS.length]) : ""
+      if (acc) fe.el.style.setProperty("--fa", acc); else fe.el.style.removeProperty("--fa"); fe.el.classList.toggle("tinted", !!acc)
+      if (i === fr && p.frame) { if (acc) p.frame.style.setProperty("--fa", acc); else p.frame.style.removeProperty("--fa"); p.frame.style.display = S.cellBorder === "frame" || S.cellBorder === "both" ? "block" : "none" }
+      const cmods = f.mods.filter(k => MODS[k] && !MODS[k].ribbon)
+      p.cols.forEach((col, j) => {
+        const cf = col.faces[i]; if (!cf) return
+        const k = j === 0 ? null : cmods[j - 1]
+        const html = j === 0 ? ((urgent ? "[!] " : "") + f.name) : k ? "<span class='mw' data-mod='" + k + "'>" + MODS[k].html(m) + "</span>" : ""
+        if (force || html !== cf.last) { cf.cc.innerHTML = html; cf.last = html }
+        cf.el.classList.toggle("cell", !!k && (S.cellBorder === "cells" || S.cellBorder === "both"))
+        const mc = k && S.modColorsOn ? modColor(k) : ""; if (mc) cf.el.style.setProperty("--mc", mc); else cf.el.style.removeProperty("--mc")
+        if (acc) cf.el.style.setProperty("--fa", acc); else cf.el.style.removeProperty("--fa")
+      })
+      const rib = f.mods.includes("ribbon"); fe.el.querySelector(".rib").style.display = fe.el.querySelector(".rib2").style.display = rib ? "block" : "none"
+    })
+  }
+  p.rollTo = (idx, dir) => { p.cause = "auto"; const cur = Math.round(p.ang.t / step()), n = N(); let best = cur, bd = 1e9
+    for (let k = cur - n; k <= cur + n; k++) if (mod(k, n) === idx) { const d = k - cur; if ((dir === undefined || Math.sign(d) === dir || d === 0) && Math.abs(d) < bd) { bd = Math.abs(d); best = k } }
+    p.ang.free = false; p.ang.t = best * step(); p.fill() }
+  p.roll = d => { p.cause = "user"; p.ang.free = false; p.ang.t = Math.round(p.ang.t / step()) * step() + d * step(); p.lastInput = performance.now(); p.fill() }
+  p.physics = dt => {
+    const a = p.ang
+    if (S.reduced) { a.x = a.t; a.v = 0 }
+    else if (a.free) { const s = step(), ph = a.x / s * 2 * Math.PI; a.v += (-S.detent * Math.sin(ph) * s / (2 * Math.PI) - S.friction * a.v) * dt; a.x += a.v * dt
+      if (Math.abs(a.v) < 25) { a.free = false; a.t = Math.round(a.x / s) * s; p.fill() } }
+    else { const sm = (p.cause === "auto" ? S.spdAuto : S.spdUser) * (p.key === "left" || p.key === "right" ? S.spdWing : 1); spr(a, dt, sm * sm, sm) }
+    if (p.cols.length) {
+      const now = performance.now(); if (a.t !== p.lastT) { p.hist.push({ time: now, v: a.t }); p.lastT = a.t; if (p.hist.length > 40) p.hist.shift() }
+      const wave = S.rollStyle === "wave" || S.rollStyle === "altwave"
+      p.cols.forEach((c, j) => {
+        if (a.free) c.ang.t = a.x
+        else { const cut = now - (wave ? j * S.stagger : 0); let v = p.hist[0].v; for (const h of p.hist) if (h.time <= cut) v = h.v; c.ang.t = v }
+        spr(c.ang, dt, 1, 1); spr(c.w, dt, 1.6, 1.3)
+      })
+    }
+    const det = Math.round(a.x / step()); if (det !== p.lastDet) { p.lastDet = det; if (Math.abs(a.v) > 5) tick() }
+    spr(p.tilt, dt, 0.6, 1); spr(p.peek, dt, 1.2, 1); spr(p.Wd, dt, 1.6, 1.3); p.unfold.forEach(u => spr(u, dt, 0.8, 1))
+  }
+  const cellPad = () => (S.cellBorder === "cells" || S.cellBorder === "both") ? 20 : 6
+  const colW = (c, a) => { const s = step(), q = a / s, i0 = Math.floor(q), f = q - i0, e = f * f * (3 - 2 * f)
+    const w = i => { const cf = c.faces[mod(i, N())]; if (!cf || !cf.cc.innerHTML) return 0; return cf.cc.offsetWidth + cellPad() }
+    return lerp(w(i0), w(i0 + 1), e) }
+  p.colW = colW
+  const faceW = i => { const fe = p.faces[mod(i, N())]; return fe ? fe.fc.offsetWidth + 2 * (S.ch + 6) + 2 * 46 : 160 }
+  p.widthAt = a => {
+    if (p.cols && p.cols.length && !p.unfoldOn) { let t = 2 * (S.ch + 4); p.cols.forEach(c => { const w = colW(c, c.ang.x); t += w + (w > 0.5 ? 6 : 0) }); return t } const s = step(), q = a / s, i0 = Math.floor(q), f = q - i0, e = f * f * (3 - 2 * f); return lerp(faceW(i0), faceW(i0 + 1), e) }
+  p.uMax = () => Math.max.apply(null, p.unfold.map(u => u.x).concat([0]))
+  p.render = () => {
+    const n = N(), s = step(), a = apo(), H = S.H, A = p.ang.x + p.peek.x * s, uMax = p.uMax()
+    p.Wd.t = uMax > 0.01 || p.unfoldOn ? Math.max.apply(null, p.faces.map(f => f.fc.offsetWidth)) + 2 * (S.ch + 6) + 2 * 56 : p.widthAt(A)
+    const Wp = p.Wd.x
+    el.style.width = Math.round(Wp) + "px"
+    el.style.left = Math.round(p.anchor === "center" ? 960 - Wp / 2 : p.anchor === "left" ? 12 : W1920 - 12 - Wp) + "px"
+    const blur = S.blur && !S.reduced ? clamp(Math.abs(p.ang.v) / 900 - 0.15, 0, 1.6) : 0, frT = p.front()
+    p.faces.forEach((f, i) => {
+      const rel = n === 1 ? 0 : mod(i * s - A + 180, 360) - 180, r = mod(i - frT, n), u = clamp(p.unfold[i] ? p.unfold[i].x : 0, -0.1, 1.15), k = 1 - clamp(u, 0, 1)
+      let relU = rel, aU = a, tiltU = p.tilt.x + (S.shape === "cube" && n >= 3 ? 16 : 0)
+      if (S.shape === "flip" && n > 1) { relU = clamp(rel * 180 / s, -180, 180); aU = 0 }
+      if (S.shape === "ring" && n >= 3) aU = Wp / (2 * Math.tan(Math.PI / n))
+      const rot = S.shape === "ring" && n >= 3 ? "rotateX(" + (p.tilt.x * 0.4 * k).toFixed(2) + "deg) rotateY(" + (relU * k).toFixed(2) + "deg)" : "rotateY(" + (tiltU * k).toFixed(2) + "deg) rotateX(" + (-relU * k).toFixed(2) + "deg)"
+      f.el.style.transform = "translateY(" + (u * r * (H + 6)).toFixed(2) + "px) translateZ(" + (-aU * k).toFixed(2) + "px) " + rot + " translateZ(" + (aU * k).toFixed(2) + "px)"
+      const facing = Math.cos(relU * Math.PI / 180) * k + (1 - k)
+      f.el.style.visibility = facing > 0.02 ? "visible" : "hidden"; f.el.style.zIndex = Math.round(facing * 100)
+      f.el.style.backfaceVisibility = "hidden"
+      f.el.querySelector(".shade").style.opacity = ((1 - Math.max(0, facing)) * 0.85 * S.light).toFixed(3)
+      f.el.querySelector(".spec").style.opacity = (Math.max(0, Math.sin(-rel * Math.PI / 180)) * S.light * k).toFixed(3)
+      f.fc.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : ""
+      f.el.querySelector(".rib").style.width = (clock().day * 100).toFixed(2) + "%"
+    })
+    const R = circ()
+    p.caps.forEach(c => {
+      const side = Number(c.dataset.side)
+      c.style.display = S.caps && n >= 3 && uMax < 0.05 && (Math.abs(p.tilt.x) > 0.8 || S.shape === "cube") && S.shape !== "ring" && S.shape !== "flip" && !p.cols.length ? "block" : "none"; if (c.style.display === "none") return
+      c.setAttribute("width", 2 * R); c.setAttribute("height", 2 * R); c.style.width = 2 * R + "px"; c.style.height = 2 * R + "px"
+      c.style.left = (Wp / 2 - R) + "px"; c.style.top = (H / 2 - R) + "px"
+      const pts = []; for (let i = 0; i < n; i++) { const phi = (i * s + s / 2 - A) * Math.PI / 180, z = R * Math.cos(phi), y = -R * Math.sin(phi); pts.push((R + (side > 0 ? -z : z)).toFixed(1) + "," + (R + y).toFixed(1)) }
+      const poly = c.querySelector("polygon"); poly.setAttribute("points", pts.join(" ")); poly.style.fill = "var(--barBottom)"; poly.style.stroke = "var(--border)"
+      c.style.transform = "translateZ(" + (-a).toFixed(2) + "px) rotateY(" + (p.tilt.x + (S.shape === "cube" ? 16 : 0)).toFixed(2) + "deg) rotateY(" + (side * 90) + "deg) translateZ(" + (Wp / 2).toFixed(2) + "px)"; c.style.backfaceVisibility = "hidden"
+    })
+    const colMode = p.cols.length && uMax < 0.02 && !p.unfoldOn
+    if (colMode) p.faces.forEach(f => f.el.style.visibility = "hidden")
+    if (p.frame) p.frame.style.visibility = colMode ? "visible" : "hidden"
+    if (p.cols.length) {
+      const framed = S.cellBorder === "frame" || S.cellBorder === "both", cellH = framed ? H - 8 : H, ca = n < 3 ? 0 : cellH / (2 * Math.tan(Math.PI / n))
+      const alt = S.rollStyle === "alternate" || S.rollStyle === "altwave"
+      let x = S.ch + 4
+      p.cols.forEach((c, j) => {
+        c.el.style.display = colMode ? "block" : "none"; if (!colMode) return
+        c.w.t = colW(c, c.ang.x); const w = Math.max(0, c.w.x), dir = alt && j % 2 ? -1 : 1
+        c.el.style.clipPath = p.shat > 0.003 ? "none" : "inset(0px -40px 0px -40px)"
+        c.el.style.transform = p.shat > 0.003 ? "translate(" + (Math.sin(j * 12.9898 + 1) * 70 * p.shat).toFixed(1) + "px," + (Math.cos(j * 7.233) * 28 * p.shat).toFixed(1) + "px) rotate(" + (Math.sin(j * 4.1) * 50 * p.shat).toFixed(1) + "deg)" : ""
+        c.el.style.left = x.toFixed(1) + "px"; c.el.style.width = w.toFixed(1) + "px"; c.el.style.top = ((H - cellH) / 2) + "px"; c.el.style.height = cellH + "px"
+        c.faces.forEach((cf, i) => {
+          const rel = n === 1 ? 0 : mod(i * s - c.ang.x + 180, 360) - 180
+          cf.el.style.transform = "translateZ(" + (-ca).toFixed(2) + "px) rotateY(" + (p.tilt.x * 0.6).toFixed(2) + "deg) rotateX(" + (dir * -rel).toFixed(2) + "deg) translateZ(" + ca.toFixed(2) + "px)"
+          const facing = Math.cos(rel * Math.PI / 180)
+          cf.el.style.visibility = facing > 0.02 ? "visible" : "hidden"
+          cf.el.querySelector(".cshade").style.opacity = ((1 - Math.max(0, facing)) * 0.85 * S.light).toFixed(3)
+          cf.cc.style.filter = blur > 0.05 ? "blur(" + blur.toFixed(2) + "px)" : ""
+        })
+        x += w + (w > 0.5 ? 6 : 0)
+      })
+      if (colMode) p.Wd.t = x + S.ch + 4
+    }
+    el.style.height = Math.round(H + uMax * (n - 1) * (H + 6)) + "px"
+    p.fx(Wp, H, A, s, uMax)
+    el.style.clipPath = p.shat > 0.003 ? "none" : uMax < 0.02 ? "polygon(-80px 0px, calc(100% + 80px) 0px, calc(100% + 80px) 100%, -80px 100%)" : "none"
+    // gauges slosh with this prism's roll
+    const sl = p.slosh, acc = (p.ang.v - sl.lastV) * 60; sl.lastV = p.ang.v
+    sl.v += -acc * 0.00004 + (-80 * sl.x - 5 * sl.v) / 60; sl.x = clamp(sl.x + sl.v / 60, -0.6, 0.6)
+    el.querySelectorAll(".g").forEach(g => { const l = g.querySelector(".liq"); l.style.display = S.gauges ? "block" : "none"; if (!S.gauges) return
+      const w = g.offsetWidth, h = g.offsetHeight, top = h * (1 - (g.dataset.g === "vol" ? D.vol : D.bat) / 100), pts = []
+      for (let x = 0; x <= w; x += 4) pts.push(x + "px " + (top + Math.sin(x * 0.25 + D.t * 4) * (0.7 + Math.abs(sl.x) * 6) + sl.x * (x - w / 2)).toFixed(1) + "px")
+      l.style.clipPath = "polygon(0px " + h + "px, " + pts.join(", ") + ", " + w + "px " + h + "px)" })
+  }
+  p.shat = 0; p.shatS = { x: 0, v: 0, t: 0 }; p.editing = false; p.cause = "user"; p.edgeDir = 0; p.edgeAt = 0
+  const edg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); edg.classList.add("edgel"); edg.innerHTML = "<polygon/>"; el.appendChild(edg)
+  const shd = document.createElement("div"); shd.className = "pshadow"; el.parentNode.insertBefore(shd, el)
+  p.fx = (Wp, H, A, s, uMax) => {
+    const now = performance.now()
+    el.style.setProperty("--sx", (mod(A, 360) / 360 * 200).toFixed(1) + "%")
+    // colour flowing between faces (OKLCH mix of the two faces around the current angle)
+    const fs = cfg().faces, q = A / s, i0 = Math.floor(q), fr = q - i0
+    const ac = i => { const f = fs[mod(i, fs.length)]; return f ? (f.accent || ACCENTS[mod(i, fs.length) % ACCENTS.length]) : "#ffb4a8" }
+    el.classList.toggle("wash", S.wash && S.faceAccent); if (S.wash && S.faceAccent) el.style.setProperty("--wash", "color-mix(in oklch, " + ac(i0 + 1) + " " + (fr * 100).toFixed(1) + "%, " + ac(i0) + ")"); else el.style.removeProperty("--wash")
+    // edge light: a dash of light running round the outline, pulsing with the beat
+    const on = S.edge && uMax < 0.02 && !S.reduced; edg.style.display = on ? "block" : "none"
+    if (on) { const c = S.ch; edg.setAttribute("width", Wp); edg.setAttribute("height", H); const pg = edg.querySelector("polygon")
+      pg.setAttribute("points", [[c, 0.5], [Wp - c, 0.5], [Wp - 0.5, c], [Wp - 0.5, H - c], [Wp - c, H - 0.5], [c, H - 0.5], [0.5, H - c], [0.5, c]].map(v => v.join(",")).join(" "))
+      const per = 2 * (Wp + H); pg.style.strokeDasharray = (per * 0.12).toFixed(0) + " " + (per * 0.38).toFixed(0); pg.style.strokeDashoffset = (-(D.t * 140) % per).toFixed(1)
+      pg.style.strokeWidth = (1.2 + beat() * 1.6).toFixed(2); edg.style.opacity = (0.6 + beat() * 0.4).toFixed(2) }
+    // music: the prism breathes on the beat; level bars move
+    el.style.transform = S.music && D.playing && !S.reduced ? "scale(" + (1 + beat() * 0.014).toFixed(4) + ")" : ""
+    if (S.music) el.querySelectorAll(".eq i").forEach((b, j) => b.style.height = (25 + 75 * Math.abs(Math.sin(D.t * (5 + j * 1.7) + j)) * (0.4 + beat() * 0.6)).toFixed(0) + "%")
+    // shadow under the bar, sliding with the tilt
+    shd.style.display = S.shadow && uMax < 0.02 && el.style.display !== "none" ? "block" : "none"
+    shd.style.left = (el.offsetLeft + 14 + p.tilt.x * 1.5).toFixed(1) + "px"; shd.style.width = Math.max(0, Wp - 28).toFixed(0) + "px"; shd.style.top = (3 + H + 1) + "px"
+    // break apart: module pieces fly out and snap back
+    spr(p.shatS, 1 / 60, 0.45, 0.45); p.shat = Math.abs(p.shatS.x) > 0.003 ? p.shatS.x : 0; el.classList.toggle("shat", p.shat !== 0)
+    if (p.shat) { const fr0 = p.front(); p.faces.forEach((f, i) => { if (i !== fr0) f.el.style.visibility = "hidden" }) }
+    if (!p.cols.length || uMax > 0.02) el.querySelectorAll(".face .mw").forEach((m, j) => m.style.transform = p.shat ? "translate(" + (Math.sin(j * 12.9898 + 1) * 70 * p.shat).toFixed(1) + "px," + (Math.cos(j * 7.233) * 26 * p.shat).toFixed(1) + "px) rotate(" + (Math.sin(j * 4.1) * 50 * p.shat).toFixed(1) + "deg)" : "")
+    // hold on an edge to tip it further open
+    if (p.hover && p.edgeDir && S.peek && N() > 1 && !p.unfoldOn) p.peek.t = p.edgeDir * (now - p.edgeAt > 450 ? 0.5 : 0.2)
+  }
+  p.toggleUnfold = () => { p.unfoldOn = !p.unfoldOn; closeCard(); p.peek.t = 0; p.tilt.t = 0; const fr = p.front(), n = N()
+    p.unfold.forEach((u, i) => { const r = mod(i - fr, n); setTimeout(() => u.t = p.unfoldOn ? 1 : 0, (p.unfoldOn ? r : n - 1 - r) * (S.reduced ? 0 : 55)) }); p.fill(true); p.lastInput = performance.now() }
+  p.goHome = () => { if (D.urgent && p.faceMods(p.front()).includes("inbox")) return; const h = mod(S.homeMode === "smart" ? smartHome(p).i : (cfg().home || 0), N()); if (p.front() !== h) p.rollTo(h); if (p.faceMods(p.front()).includes("inbox")) D.unread = 0 }
+  // pointer
+  p.modAcc = 0
+  el.addEventListener("wheel", e => { e.preventDefault(); if (p.unfoldOn || e.altKey || e.metaKey) return
+    const mw = e.target.closest("[data-mod]"), sk = mw && MODS[mw.dataset.mod] && MODS[mw.dataset.mod].scroll
+    if (sk && S.modScroll && !e.shiftKey) { p.modAcc += e.deltaY; if (Math.abs(p.modAcc) >= 40) { modScroll(sk, Math.sign(p.modAcc)); p.modAcc = 0 } return }
+    p.wheelAcc += e.deltaY; if (Math.abs(p.wheelAcc) >= 40) { p.roll(Math.sign(p.wheelAcc)); p.wheelAcc = 0; closeCard() } }, { passive: false })
+  el.addEventListener("mouseover", e => {
+    const dot = e.target.closest("[data-wsdot]"); if (dot) showPrev(Number(dot.dataset.wsdot), dot); else hidePrev()
+    if (S.islandOpen === "hover") { const mw = e.target.closest("[data-mod]"); clearTimeout(hoverT); if (mw && (!islandOpen || islandKey !== mw.dataset.mod)) hoverT = setTimeout(() => { const r2 = mw.getBoundingClientRect(), sr = $("scale").getBoundingClientRect(); openIsland(mw.dataset.mod, (r2.left + r2.width / 2 - sr.left) / scaleNow, p) }, 260) }
+  })
+  el.addEventListener("mouseenter", () => { p.hover = true; hovered = p; p.fill() })
+  el.addEventListener("contextmenu", e => { e.preventDefault(); if (p.key === "lock") return; p.editing = !p.editing; el.classList.toggle("editing", p.editing); if (p.editing !== p.unfoldOn && N() > 1) p.toggleUnfold(); p.fill(true); toast(p.editing ? "Editing " + p.key + ": drag modules between faces, × removes, + adds. Right-click or Esc to finish." : "Done") })
+  el.addEventListener("mouseleave", () => { hidePrev(); clearTimeout(hoverT); p.edgeDir = 0; p.hover = false; if (hovered === p) hovered = null; p.peek.t = 0; p.tilt.t = 0; p.fill() })
+  el.addEventListener("pointermove", e => { if (p.dragging || p.unfoldOn) return; const r = el.getBoundingClientRect(), rx = (e.clientX - r.left) / r.width - 0.5, ry = (e.clientY - r.top) / r.height
+    p.tilt.t = -rx * 2 * S.tilt; const ed = ry < 0.3 ? -1 : ry > 0.7 ? 1 : 0; if (ed !== p.edgeDir) { p.edgeDir = ed; p.edgeAt = performance.now() } p.peek.t = S.peek && N() > 1 ? ed * 0.2 : 0 })
+  el.addEventListener("dblclick", e => { e.preventDefault(); if (N() > 1) p.toggleUnfold() })
+  el.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-do]")) return
+    const r = el.getBoundingClientRect(), ry = (e.clientY - r.top) / (p.unfoldOn ? S.H * scaleNow : r.height), y0 = e.clientY / scaleNow, a0 = p.ang.x
+    let moved = false, ly = y0, lt = performance.now(), vy = 0, dragKey = null, dragMode = "", dragSrc = -1
+    const mwd = e.target.closest("[data-mod]")
+    if (p.editing && mwd) { const fe0 = mwd.closest(".face"); dragKey = mwd.dataset.mod; dragMode = "move"; dragSrc = fe0 ? Number(fe0.dataset.i) : -1; ghostShow(dragKey, e) }
+    const lp = !p.editing && mwd && !p.unfoldOn && p.key !== "lock" ? setTimeout(() => { if (!moved) { dragKey = mwd.dataset.mod; dragMode = "pin"; ghostShow(dragKey, e); toast("Drag down to pin " + MODS[dragKey].name) } }, 420) : 0
+    const face = e.target.closest(".face")
+    if (face) { const fr = face.getBoundingClientRect(), rp = document.createElement("span"); rp.className = "rip"; rp.style.left = (e.clientX - fr.left) / scaleNow + "px"; rp.style.top = (e.clientY - fr.top) / scaleNow + "px"; face.appendChild(rp); setTimeout(() => rp.remove(), 720) }
+    const mv = ev => { if (dragKey) { ghostAt(ev); return } if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 4) clearTimeout(lp); if (p.unfoldOn || N() < 2) return; const y = ev.clientY / scaleNow, dy = y - y0; if (Math.abs(dy) > 3) moved = true; if (!moved) return
+      p.dragging = true; p.peek.t = 0; p.ang.free = false; p.ang.x = p.ang.t = a0 - dy * 4; p.ang.v = 0; const nt = performance.now(); vy = (y - ly) / Math.max(1, nt - lt) * 1000; ly = y; lt = nt }
+    const up = ev => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); p.dragging = false; p.lastInput = performance.now(); clearTimeout(lp)
+      if (dragKey) { $("ghost").style.display = "none"; const sr = $("scale").getBoundingClientRect(), yy = (ev.clientY - sr.top) / scaleNow
+        if (dragMode === "pin") { if (yy > S.H + 14) pinMod(dragKey); else toast("Not pinned: drop it below the bar") }
+        else { const t = document.elementFromPoint(ev.clientX, ev.clientY), tf = t && t.closest(".face"), ti = tf && el.contains(tf) ? Number(tf.dataset.i) : -1
+          if (ti >= 0 && ti !== dragSrc && dragSrc >= 0) { const fs = cfg().faces; fs[dragSrc].mods = fs[dragSrc].mods.filter(m => m !== dragKey); if (!fs[ti].mods.includes(dragKey)) fs[ti].mods.push(dragKey); p.build(); p.fill(true); editor(); toast(MODS[dragKey].name + " → " + fs[ti].name) } }
+        return }
+      if (moved) { p.ang.v = -vy * 4; p.ang.free = !S.reduced; if (S.reduced) p.ang.t = Math.round(p.ang.x / step()) * step(); closeCard(); return }
+      if (p.unfoldOn) { if (face) { const i = Number(face.dataset.i); p.toggleUnfold(); p.rollTo(i) } return }
+      if (S.peek && N() > 1 && ry < 0.3) p.roll(-1); else if (S.peek && N() > 1 && ry > 0.7) p.roll(1)
+      else if (e.target.closest("[data-mod]") && p.key !== "lock") { const mw = e.target.closest("[data-mod]"); const r2 = mw.getBoundingClientRect(), sr = $("scale").getBoundingClientRect(); openIsland(mw.dataset.mod, (r2.left + r2.width / 2 - sr.left) / scaleNow, p) }
+      else { const f = cfg().faces[p.front()]; if (f.mods.includes("inbox") && D.urgent) { D.urgent = false; D.unread = 0; fillAll(true) } if (p.key === "lock") return; if (cardOpen) closeCard(); else openCard(el.offsetLeft + el.offsetWidth / 2, cardFor(f)) } }
+    addEventListener("pointermove", mv); addEventListener("pointerup", up)
+  })
+  p.build(); setTimeout(() => { p.Wd.x = p.Wd.t = p.widthAt(p.ang.x) }, 0)
+  return p
+}
+let hovered = null, actx = null
+function tick() {   // a tiny mechanical click per detent (WebAudio; the shell would use pw-play or a haptic touchpad)
+  if (!S.tick || S.reduced) return
+  try { actx = actx || new AudioContext(); const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain()
+    const snd = { soft: ["sine", 900, 500, 0.06, 0.03], mech: ["square", 1900, 600, 0.05, 0.03], glass: ["sine", 2600, 2300, 0.05, 0.12] }[S.tickSound] || ["square", 1900, 600, 0.05, 0.03]
+    o.type = snd[0]; o.frequency.setValueAtTime(snd[1], t); o.frequency.exponentialRampToValueAtTime(snd[2], t + 0.02)
+    g.gain.setValueAtTime(snd[3], t); g.gain.exponentialRampToValueAtTime(0.0001, t + snd[4]); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + snd[4] + 0.01) } catch (e) {}
+}
+function buildPrisms() {
+  $("prisms").innerHTML = ""
+  PRISMS = [makePrism("center", "center")]
+  if (S.layout === "wings") PRISMS.push(makePrism("left", "left"), makePrism("right", "right"))
+}
+const findMod = m => { for (const p of PRISMS) { const i = S[p.key].faces.findIndex(f => f.mods.includes(m)); if (i >= 0) return { p: p, i: i } } return null }
+const fillAll = force => { PRISMS.forEach(p => p.fill(force)); if (typeof minis === "function") { minis(); mpMinis(); fillPins() } }
+
+// ── card ─────────────────────────────────────────────────────────────────────────────────────────
+const cardS = { x: 0, v: 0, t: 0 }; let cardOpen = false, cardX = 960
+function openCard(x, html) { const c = $("card"); c.innerHTML = html; c.style.display = "block"; cardS.x = 0; cardS.v = 0; cardS.t = 1; cardOpen = true; cardX = x }
+function closeCard() { cardOpen = false; cardS.t = 0 }
+function renderCard() { const c = $("card"), v = cardS.x; if (!cardOpen && v < 0.02) { c.style.display = "none"; return }
+  c.style.left = Math.round(clamp(cardX - c.offsetWidth / 2, 8, W1920 - c.offsetWidth - 8)) + "px"; c.style.top = (S.H + 12) + "px"
+  c.style.opacity = clamp(v * 1.8, 0, 1); c.style.transform = "perspective(700px) rotateX(" + ((1 - v) * -70).toFixed(1) + "deg)" }
+function cardFor(f) { return "<h4>" + f.name + "</h4>" + f.mods.filter(k => MODS[k] && !MODS[k].ribbon).map(k => "<div class='row'><span class='dim'>" + MODS[k].name + "</span><span>" + MODS[k].html("x") + "</span></div>").join("") + "<div class='row dim'>double-click the prism to see every face</div>" }
+$("stage").addEventListener("pointerdown", e => { if (!e.target.closest(".prism,#card")) closeCard() })
+
+// ── islands: the same popouts the current bar opens, growing out of the prism ─────────────────────────
+let islandOpen = false, islandKey = "", islandX = 960, hoverT = 0
+const isl = { x: 0, v: 0, t: 0 }
+function islandBody(k) {
+  const c = clock()
+  if (k === "clock" || k === "date" || k === "timer") { const d = new Date(), first = new Date(d.getFullYear(), d.getMonth(), 1).getDay(), days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+    let g = "<div style='display:grid;grid-template-columns:repeat(7,26px);gap:2px;text-align:center'>" + ["S","M","T","W","T","F","S"].map(x => "<span class='dim'>" + x + "</span>").join("")
+    for (let i = 0; i < first; i++) g += "<span></span>"; for (let i = 1; i <= days; i++) g += "<span" + (i === d.getDate() ? " style='outline:1px solid var(--border)'" : "") + ">" + i + "</span>"
+    return "<h4>TIME</h4><div style='font-size:22px'>" + c.hm + "<span class='nom' style='font-size:13px'> " + c.s + "</span></div><div class='dim'>" + c.date + "</div>" + g + "</div><div class='row'><span class='dim'>Timer</span>" + btn("timer", D.timer > 0 ? "STOP" : "START 25:00") + "</div>" }
+  if (k === "vol") return "<h4>VOLUME</h4><div class='row'><span>Speakers</span><span>" + D.vol + "%</span></div><input type='range' min='0' max='100' value='" + D.vol + "' data-isl='vol' style='width:100%'><div class='row dim'><span>Headphones</span><span>off</span></div><div class='row dim'><span>Zen</span><span>72%</span></div>"
+  if (k === "bat") return "<h4>BATTERY</h4><div class='row'><span>" + D.bat + "%</span><span class='dim'>on AC · full in 12 min</span></div><div class='row'>" + btn("toast:power saver", "SAVER") + btn("toast:balanced", "BALANCED") + btn("toast:performance", "PERFORMANCE") + "</div>"
+  if (k === "net") return "<h4>NETWORK</h4><div class='row'><span><span class='dot'></span> home-5g</span><span class='dim'>↑" + rate(D.up) + " ↓" + rate(D.dn) + "</span></div><div class='row dim'><span>neighbour-2g</span><span>▂▄▆</span></div><div class='row dim'><span>Bluetooth</span><span>2 devices</span></div>"
+  if (k === "media" || (k === "app" && D.app === "browser")) return "<h4>PLAYER</h4><div class='row'><span>" + TRACKS[D.tr][0] + "</span><span class='dim'>" + TRACKS[D.tr][1] + "</span></div><div class='row'>" + btn("prev", "⏮") + btn("toast:play/pause", "⏯") + btn("next", "⏭") + "</div>"
+  if (k === "ws" || k === "wsprism") return "<h4>WORKSPACES · live</h4><div class='strip'>" + WSD.map((w, i) => "<div class='tile" + (i === D.ws ? " on" : "") + "' data-do='ws:" + i + "'>" + thumb(i, 150, 84, true) + (i + 1) + " · " + w.name + " <span class='dim'>" + LTAG[w.layout] + "</span></div>").join("") + "</div><div class='row dim'><span>Click to go · drag a window onto a tile</span><span>Super+X scratchpad</span></div>"
+  if (k === "layout") return "<h4>LAYOUT · workspace " + (D.ws + 1) + "</h4><div class='strip'>" + LAYS.map(l => "<div class='tile" + (WSD[D.ws].layout === l ? " on" : "") + "' data-do='lay:" + l + "'><div class='th' style='width:96px;height:54px;color:#ffb4a8;padding:2px'>" + lmap(l, Math.max(2, WSD[D.ws].apps.length), 90, 48) + "</div>" + l + "</div>").join("") + "</div>" +
+    "<div class='row'><span class='dim'>Column width</span><span>" + D.cw.toFixed(2) + "</span></div><input type='range' min='30' max='100' value='" + Math.round(D.cw * 100) + "' data-isl='cw' style='width:100%'>" +
+    "<div class='row'><span class='dim'>Master size</span><span>" + Math.round(D.mfact * 100) + "%</span></div><input type='range' min='30' max='80' value='" + Math.round(D.mfact * 100) + "' data-isl='mf' style='width:100%'>" +
+    "<div class='row dim'><span>Per workspace</span><span>" + WSD.map((w, i) => (i + 1) + " " + LTAG[w.layout]).join(" · ") + "</span></div>"
+  if (k === "inbox") return "<h4>NOTIFICATIONS</h4>" + (D.notes.length ? D.notes.slice(0, 5).map(n => "<div class='row'><span class='dim'>" + n[0] + "</span><span>" + n[1] + "</span></div>").join("") + "<div class='row'>" + btn("clear", "CLEAR ALL") + "</div>" : "<div class='dim'>Nothing new</div>")
+  const M = MODS[k]; return "<h4>" + (M ? M.name.toUpperCase() : k) + "</h4><div class='row'><span>" + (M ? M.html("x") : "") + "</span></div><div class='row dim'>" + btn("toast:settings", "SETTINGS") + "</div>"
+}
+function openIsland(k, x, p) { closeCard(); islandKey = k; islandX = x; islandOpen = true; isl.t = 1; renderIsland(true) }
+function closeIsland() { islandOpen = false; isl.t = 0 }
+function renderIsland(force) {
+  const el = $("island"), v = clamp(isl.x, 0, 1.05)
+  if (!islandOpen && v < 0.02) { el.style.display = "none"; return }
+  if (force || (islandOpen && Math.floor(D.t * 2) !== renderIsland.tk)) { renderIsland.tk = Math.floor(D.t * 2); const focused = document.activeElement && el.contains(document.activeElement); if (force || !focused) { el.innerHTML = islandBody(islandKey) + (S.pins.includes(islandKey) ? "" : "<div class='row' style='justify-content:flex-end;margin-top:6px'>" + btn("pin:" + islandKey, "PIN BESIDE PRISM") + "</div>"); bindIsland() } }
+  el.style.display = "block"; el.className = S.islandStyle === "float" ? "float" : ""
+  el.style.left = Math.round(clamp(islandX - el.offsetWidth / 2, 20, W1920 - el.offsetWidth - 20)) + "px"
+  el.style.top = (3 + S.H + (S.islandStyle === "float" ? 10 : -1) - (sink.x * (S.H + 10))) + "px"
+  el.style.clipPath = "inset(0 -20px " + ((1 - Math.min(1, v)) * 100).toFixed(1) + "% -20px)"
+  el.style.opacity = S.islandStyle === "float" ? clamp(v * 1.6, 0, 1) : 1
+  el.querySelectorAll("[data-livebar]").forEach(b => b.style.width = ((D.t * 23) % 150).toFixed(0) + "px")
+}
+function bindIsland() { $("island").querySelectorAll("[data-isl]").forEach(r => r.oninput = () => {
+  const v = Number(r.value); if (r.dataset.isl === "vol") { D.vol = v; fillAll(true) } else if (r.dataset.isl === "cw") D.cw = v / 100; else if (r.dataset.isl === "mf") D.mfact = v / 100; fillAll(true) }) }
+$("stage").addEventListener("pointerdown", e => { if (!e.target.closest(".prism,#island,#drop")) closeIsland() })
+// workspace hover preview
+function showPrev(i, dot) { const r = dot.getBoundingClientRect(), sr = $("scale").getBoundingClientRect(), el = $("wsprev")
+  el.innerHTML = thumb(i, 220, 124, true) + "<div style='margin-top:4px'>" + (i + 1) + " · " + WSD[i].name + " · " + WSD[i].apps.length + " windows · " + WSD[i].layout + "</div>"
+  el.style.display = "block"; el.style.left = Math.round((r.left + r.width / 2 - sr.left) / scaleNow - 116) + "px"; el.style.top = (S.H + 14) + "px" }
+function hidePrev() { $("wsprev").style.display = "none" }
+// scroll actions owned by modules
+function modScroll(k, d) {
+  if (k === "ws") switchWs(mod(D.ws + d, WSD.length))
+  else if (k === "vol") volume(-d * 5)
+  else if (k.startsWith("mp:")) mpRoll(k.slice(3), d)
+  else if (k === "layout") { const l = WSD[D.ws].layout; if (l === "scrolling") D.cw = clamp(D.cw - d * 0.05, 0.3, 1); else if (l === "master") D.mfact = clamp(D.mfact - d * 0.05, 0.3, 0.8); else toast("dwindle has no size to scroll: click to change layout"); fillAll(true) }
+}
+// drag a window onto a workspace dot: SPLIT / STACK / FLOAT
+document.querySelectorAll(".win").forEach(w => w.addEventListener("pointerdown", e => {
+  const x0 = e.clientX, y0 = e.clientY; let drag = false
+  const mv = ev => { if (!drag && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { drag = true; $("ghost").textContent = GLY[w.dataset.app] + " " + w.dataset.app; $("ghost").style.display = "block"; wake(5) }
+    if (drag) { const sr = $("scale").getBoundingClientRect(); $("ghost").style.left = (ev.clientX - sr.left) / scaleNow + 10 + "px"; $("ghost").style.top = (ev.clientY - sr.top) / scaleNow + 10 + "px"
+      const t = document.elementFromPoint(ev.clientX, ev.clientY), dot = t && t.closest("[data-wsdot],.tile[data-do]"); if (dot && dot.dataset.wsdot) showPrev(Number(dot.dataset.wsdot), dot); else hidePrev() } }
+  const up = ev => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); $("ghost").style.display = "none"; hidePrev(); if (!drag) return
+    w.dataset.dragged = "1"; setTimeout(() => delete w.dataset.dragged, 50)
+    const t = document.elementFromPoint(ev.clientX, ev.clientY), dot = t && t.closest("[data-wsdot]"); if (!dot) return
+    const i = Number(dot.dataset.wsdot), r = dot.getBoundingClientRect(), sr = $("scale").getBoundingClientRect(), dp = $("drop")
+    dp.innerHTML = "<div class='dim' style='font-size:11px;margin-bottom:4px'>" + w.dataset.app + " → workspace " + (i + 1) + "</div>" + ["SPLIT", "STACK", "FLOAT"].map(m => "<button data-m='" + m + "'>" + m + "</button>").join(" ")
+    dp.style.display = "block"; dp.style.left = Math.round((r.left - sr.left) / scaleNow - 60) + "px"; dp.style.top = (S.H + 14) + "px"
+    dp.querySelectorAll("button").forEach(b => b.onclick = () => { const app = w.dataset.app; WSD.forEach(ws => { const j = ws.apps.indexOf(app); if (j >= 0) ws.apps.splice(j, 1) }); WSD[i].apps.push(app); dp.style.display = "none"; toast(app + " → " + (i + 1) + " · " + b.dataset.m.toLowerCase()); fillAll(true) }) }
+  addEventListener("pointermove", mv); addEventListener("pointerup", up)
+}))
+// fake urgent window on workspace 4 now and then
+setInterval(() => { if (Math.random() < 0.3) { WSD[3].urgent = !WSD[3].urgent; fillAll(true) } }, 7000)
+
+// ── look helpers ────────────────────────────────────────────────────────────────────────────────────
+const WALLS = [
+  { name: "Crimson (current)", backdrop: "#c1120d", border: "#ffb4a8", barTop: "#3b1b19", barBottom: "#2a0d0c", chip: "#1e1615", chipBorder: "#473d3c", art: "radial-gradient(circle at 25% 30%, #e0301f, #8a0b08 45%, #2a0605 85%)" },
+  { name: "Teal dusk", backdrop: "#0f5560", border: "#8fd6dc", barTop: "#123338", barBottom: "#0a2125", chip: "#0f1a1c", chipBorder: "#2f4a4e", art: "radial-gradient(circle at 20% 30%, #2a8a8f, #0f3b44 50%, #071a1e)" },
+  { name: "Violet haze", backdrop: "#4b2a7a", border: "#d2b8e6", barTop: "#2c1e40", barBottom: "#1c122b", chip: "#18121f", chipBorder: "#3f3352", art: "linear-gradient(160deg, #7b4fc0, #2a1748 55%, #120a1e)" },
+  { name: "Amber field", backdrop: "#8a5a12", border: "#f3c98b", barTop: "#3a2a12", barBottom: "#271b0a", chip: "#1c150c", chipBorder: "#4a3c26", art: "radial-gradient(circle at 70% 20%, #e09a3a, #6a4210 50%, #20140a)" },
+]
+function applyWall() { const w = WALLS[S.wall] || WALLS[0], r = document.documentElement.style
+  for (const k of ["border", "barTop", "barBottom", "chip", "chipBorder", "backdrop"]) r.setProperty("--" + k, w[k])
+  $("stage").style.background = S.wallArt || S.material === "glass" ? w.art : w.backdrop
+  $("prisms").className = "mat-" + S.material }
+function newWall() { S.wall = (S.wall + 1) % WALLS.length; $("wall").value = S.wall
+  PRISMS.forEach(p => { p.cause = "auto"; p.ang.free = false; p.ang.t += 360 }); setTimeout(applyWall, S.reduced ? 0 : 320); toast("Wallpaper: " + WALLS[S.wall].name) }
+const beat = () => { if (!D.playing) return 0; const ph = (D.t * 2) % 1; return Math.exp(-ph * 7) * (0.6 + 0.4 * Math.abs(Math.sin(D.t * 0.7))) }
+function bigEvent(msg) { toast(msg); if (!S.shatter || S.reduced) return; PRISMS.forEach(p => { p.shatS.x = 1; p.shatS.v = 0; p.shatS.t = 0 }) }
+// smart home: picks the face from the time of day and what you're doing
+function smartHome(p) { const fs = S[p.key].faces, has = m => fs.findIndex(f => f.mods.includes(m)), hr = new Date().getHours(), def = S[p.key].home || 0
+  if (p.key !== "center") return { i: def, why: "" }
+  if (D.timer > 0 && has("timer") >= 0) return { i: has("timer"), why: "timer running" }
+  if (D.app === "game") { const i = has("cpu") >= 0 ? has("cpu") : has("app"); if (i >= 0) return { i: i, why: "gaming" } }
+  if ((hr >= 19 || hr < 6) && D.playing && has("media") >= 0) return { i: has("media"), why: "evening + music" }
+  return { i: def, why: "default" } }
+// pins: modules lifted off the prism, kept beside it
+function pinMod(k) { if (!S.pins.includes(k)) S.pins.push(k); fillPins(); toast("Pinned " + MODS[k].name + " beside the prism") }
+function fillPins() { const box = $("pins"); if (!box) return
+  box.innerHTML = S.pins.filter(k => MODS[k]).map(k => "<div class='pin' data-pin='" + k + "'>" + MODS[k].html("c") + " <b class='x' data-unpin='" + k + "'>×</b></div>").join("")
+  box.querySelectorAll("[data-unpin]").forEach(b => b.onclick = e => { e.stopPropagation(); S.pins = S.pins.filter(x => x !== b.dataset.unpin); fillPins() })
+  box.querySelectorAll("[data-pin]").forEach(c => c.onclick = () => openIsland(c.dataset.pin, c.offsetLeft + c.offsetWidth / 2)) }
+function layoutPins() { const c = PRISMS[0] && PRISMS[0].el; if (!c) return; let x = c.offsetLeft + c.offsetWidth + 10
+  $("pins").style.transform = $("prisms").style.transform
+  $("pins").querySelectorAll(".pin").forEach(pn => { pn.style.left = x + "px"; x += pn.offsetWidth + 8 }) }
+// drag ghost
+function ghostShow(k, e) { $("ghost").textContent = MODS[k] ? MODS[k].name : k; $("ghost").style.display = "block"; ghostAt(e) }
+function ghostAt(e) { const sr = $("scale").getBoundingClientRect(); $("ghost").style.left = (e.clientX - sr.left) / scaleNow + 10 + "px"; $("ghost").style.top = (e.clientY - sr.top) / scaleNow + 10 + "px" }
+// focus mode
+let focusStash = null
+function focusMode() {
+  if (focusStash) { Object.assign(S, focusStash); focusStash = null; D.timer = 0; toast("Focus off") }
+  else { focusStash = clone({ layout: S.layout, center: S.center, left: S.left, right: S.right, pins: S.pins }); S.layout = "solo"; S.pins = []; S.center = { home: 0, faces: [F("FOCUS", ["clock", "timer"])] }; D.timer = 1500; toast("Focus: only the time and a 25 min timer") }
+  $("focusBtn").classList.toggle("on", !!focusStash); buildPrisms(); fillPins(); editor() }
+// themes
+const THEME_KEYS = ["material", "wall", "wallArt", "edge", "music", "shadow", "wash", "shatter", "shape", "rollStyle", "cellBorder", "faceAccent", "modColorsOn", "feel", "k", "c", "detent", "friction", "tilt", "H", "ch", "light", "tickSound", "stagger"]
+const BUILTIN_THEMES = {
+  "Glass night": { material: "glass", wall: 1, wallArt: true, edge: true, shadow: true, wash: true, faceAccent: true, shape: "prism", rollStyle: "whole", cellBorder: "frame", feel: "snappy", k: 380, c: 30, detent: 320, friction: 4, tilt: 9, light: 0.9, tickSound: "glass" },
+  "Brutal flat": { material: "matte", wall: 0, wallArt: false, edge: false, shadow: false, wash: false, faceAccent: false, shape: "flip", rollStyle: "alternate", cellBorder: "cells", feel: "dial", k: 520, c: 26, detent: 600, friction: 2.5, tilt: 0, ch: 0, light: 0.4, tickSound: "mech" },
+  "Arcade": { material: "metal", wall: 3, wallArt: true, edge: true, music: true, shadow: true, wash: true, faceAccent: true, modColorsOn: true, shape: "cube", rollStyle: "altwave", cellBorder: "both", feel: "wobbly", k: 220, c: 9, detent: 260, friction: 1.5, tilt: 12, tickSound: "soft" },
+}
+function themesUI() { const all = Object.assign({}, BUILTIN_THEMES, S.themes)
+  $("themes").innerHTML = Object.keys(all).map(n => "<button class='btn' data-theme='" + n.replace(/'/g, "") + "'>" + n.toUpperCase() + (S.themes[n] ? " <b data-deltheme='" + n.replace(/'/g, "") + "'>×</b>" : "") + "</button>").join("")
+  $("themes").querySelectorAll("[data-theme]").forEach(b => b.onclick = e => { const n = b.dataset.theme
+    if (e.target.dataset.deltheme) { delete S.themes[n]; themesUI(); return }
+    Object.assign(S, clone(all[n])); applyWall(); buildPrisms(); syncPanel(); toast("Theme: " + n) }) }
+$("saveTheme").onclick = () => { const n = $("themeName").value.trim(); if (!n) { toast("Name the theme first"); return } const t = {}; THEME_KEYS.forEach(k => t[k] = S[k]); S.themes[n] = clone(t); $("themeName").value = ""; themesUI(); toast("Saved theme " + n) }
+// add-module menu for edit-on-bar
+function addMenu(key, fi, x, y) { const m = $("addMenu"); m.innerHTML = Object.keys(MODS).filter(k => !S[key].faces[fi].mods.includes(k)).map(k => "<div data-k='" + k + "'>" + MODS[k].name + "</div>").join("")
+  m.style.display = "block"; m.style.left = x + "px"; m.style.top = y + "px"
+  m.querySelectorAll("[data-k]").forEach(d => d.onclick = () => { S[key].faces[fi].mods.push(d.dataset.k); m.style.display = "none"; const p = PRISMS.find(q => q.key === key); if (p) { p.build(); p.fill(true) } editor() }) }
+$("stage").addEventListener("pointerdown", e => { if (!e.target.closest("#addMenu,[data-do^='edadd']")) $("addMenu").style.display = "none" })
+
+// ── actions + context ────────────────────────────────────────────────────────────────────────────
+document.addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (!b) return; e.stopPropagation(); act(b.dataset.do) })
+function act(a) {
+  if (a.startsWith("toast:")) toast(a.slice(6))
+  else if (a === "next") nextTrack(); else if (a === "prev") { D.tr = mod(D.tr - 1, TRACKS.length); fillAll(true) }
+  else if (a === "vol+") volume(5); else if (a === "vol-") volume(-5)
+  else if (a === "clear") { D.notes = []; D.unread = 0; fillAll(true) }
+  else if (a === "timer") { D.timer = D.timer > 0 ? 0 : 1500; fillAll(true) }
+  else if (a.startsWith("ws:")) { switchWs(Number(a.slice(3))); if (islandOpen) renderIsland(true) }
+  else if (a.startsWith("tg:")) { const k = a.slice(3); D.tg[k] = !D.tg[k]; fillAll(true); tick(); document.querySelectorAll("[data-do='tg:" + k + "']").forEach(b => b.classList.add("flip")) }
+  else if (a.startsWith("pin:")) { pinMod(a.slice(4)); closeIsland() }
+  else if (a.startsWith("edrm:")) { const [, key, fi, k] = a.split(":"); S[key].faces[Number(fi)].mods = S[key].faces[Number(fi)].mods.filter(m => m !== k); const p = PRISMS.find(q => q.key === key); if (p) { p.build(); p.fill(true) } editor() }
+  else if (a.startsWith("edadd:")) { const [, key, fi] = a.split(":"); const b = document.querySelector("[data-do='" + a + "']"), r = b.getBoundingClientRect(), sr = $("scale").getBoundingClientRect(); addMenu(key, Number(fi), (r.left - sr.left) / scaleNow, (r.bottom - sr.top) / scaleNow + 4) }
+  else if (a.startsWith("lay:")) { WSD[D.ws].layout = a.slice(4); fillAll(true); renderIsland(true) }
+}
+function focusApp(app) {
+  document.querySelectorAll(".win").forEach(w => w.classList.toggle("focus", w.dataset.app === app))
+  if (app === D.app) return
+  D.app = app; fillAll(true)
+  const hit = findMod("app"); if (!hit || hit.p.unfoldOn) return
+  hit.p.lastInput = performance.now()
+  if (hit.p.front() === hit.i) { if (S.appChange === "spin" && S[hit.p.key].faces.length > 0) { hit.p.ang.free = false; hit.p.ang.t += 360 * (Math.random() < 0.5 ? 1 : -1) } else if (S.appChange === "flip") hit.p.ang.v += 900 }
+  else hit.p.rollTo(hit.i)
+}
+document.querySelectorAll(".win").forEach(w => w.addEventListener("click", () => { if (!w.dataset.dragged) focusApp(w.dataset.app) }))
+function volume(d) {
+  D.vol = clamp(D.vol + d, 0, 100); fillAll(true)
+  const hit = findMod("vol"); if (!hit) return; hit.p.slosh.v += d > 0 ? 3 : -3
+  if (S.osd && !hit.p.unfoldOn && hit.p.front() !== hit.i) hit.p.rollTo(hit.i)
+  hit.p.lastInput = performance.now() - Math.max(0, S.homeDelay - 2) * 1000
+}
+function notify(prio) {   // low: a nod + badge; normal: roll to INBOX, then home; urgent: roll and stay, striped, until you click it
+  prio = prio || "normal"
+  const n = prio === "urgent" ? ["Battery", "12% left — plug in now"] : prio === "low" ? ["Steam", "friend came online"] : NOTES[noteI++ % NOTES.length]
+  D.notes.unshift(n); D.unread++; if (prio === "urgent") D.urgent = true; fillAll(true); wake(4)
+  const hit = findMod("inbox")
+  if (prio === "low" || !hit || !S.notifRoll || hit.p.unfoldOn) { (hit ? hit.p : PRISMS[0]).ang.v += 420; return }
+  hit.p.rollTo(hit.i, 1); hit.p.lastInput = performance.now() - (prio === "urgent" ? -1e9 : Math.max(0, S.homeDelay - 4) * 1000)
+}
+function nextTrack() { D.tr = (D.tr + 1) % TRACKS.length; fillAll(true) }
+$("sNote").onclick = () => notify(); $("sLow").onclick = () => notify("low"); $("sUrgent").onclick = () => notify("urgent")
+$("sFull").onclick = () => { D.fullscreen = !D.fullscreen; $("sFull").classList.toggle("on", D.fullscreen); toast(D.fullscreen ? "Fullscreen app: the bar rests as a line" : "Fullscreen off") }
+$("sLock").onclick = lock
+$("swUp").onclick = () => PRISMS[0].roll(-1); $("swDn").onclick = () => PRISMS[0].roll(1); $("sVolUp").onclick = () => volume(5); $("sVolDn").onclick = () => volume(-5); $("sTrack").onclick = nextTrack
+addEventListener("keyup", e => { if (e.key === "Alt" && D.super) { D.super = false; fillAll(true) } })
+addEventListener("blur", () => { if (D.super) { D.super = false; fillAll(true) } })
+addEventListener("keydown", e => {
+  if (e.target.closest("input,select")) return
+  const k = e.key, p = hovered || PRISMS[0]
+  if (k === "ArrowUp") { e.preventDefault(); p.roll(-1) } else if (k === "ArrowDown") { e.preventDefault(); p.roll(1) }
+  else if (k === " ") { e.preventDefault(); p.toggleUnfold() } else if (k === "v") volume(5); else if (k === "V") volume(-5)
+  else if (e.altKey && "12345".includes(k)) { e.preventDefault(); switchWs(Number(k) - 1) }
+  else if (k === "Escape" && LOCKP) unlock()
+  else if (k === "Escape" && islandOpen) closeIsland()
+  else if (k === "Escape" && PRISMS.some(p => p.editing)) PRISMS.forEach(p => { if (p.editing) { p.editing = false; p.el.classList.remove("editing"); if (p.unfoldOn) p.toggleUnfold(); p.fill(true) } })
+  else if (k === "f" || k === "F") focusMode()
+  else if (k === "Alt") { if (!D.super) { D.super = true; fillAll(true) } }
+  else if (k === "n" || k === "N") notify(); else if (k === "t" || k === "T") nextTrack(); else if (k === "h" || k === "H") PRISMS.forEach(q => q.goHome())
+})
+
+// ── workspaces: remember the face per workspace, or swap in a preset ─────────────────────────────
+const wsMem = {}; let wsBase = null
+function switchWs(i) {
+  if (i === D.ws) return
+  wsMem[D.ws] = PRISMS.map(p => [p.key, p.front()])
+  const pre = S.wsPreset[i]
+  if (pre && PRESETS[pre]) { if (!wsBase) wsBase = clone({ layout: S.layout, center: S.center, left: S.left, right: S.right }); Object.assign(S, clone(PRESETS[pre])); if (!S.left) { S.left = clone(WINGS.left); S.right = clone(WINGS.right) } buildPrisms() }
+  else if (wsBase) { Object.assign(S, wsBase); wsBase = null; buildPrisms() }
+  D.ws = i; WSD[i].urgent = false; fillAll(true); wake(3)
+  if (S.perWs === "remember" && wsMem[i]) wsMem[i].forEach(([k, f]) => { const p = PRISMS.find(q => q.key === k); if (p && f < S[k].faces.length) p.rollTo(f) })
+  document.querySelectorAll("[data-ws]").forEach(b => b.classList.toggle("on", Number(b.dataset.ws) === i)); editor()
+}
+// ── monitors: each keeps its own layout + faces ─────────────────────────────────────────────────
+function switchMon(m) {
+  if (m === S.mon) return
+  S.monCfg[S.mon] = clone({ layout: S.layout, center: S.center, left: S.left, right: S.right })
+  const c = S.monCfg[m] || clone(PRESETS.default); Object.assign(S, clone(c)); if (!S.left) { S.left = clone(WINGS.left); S.right = clone(WINGS.right) }
+  S.mon = m; buildPrisms(); syncPanel(); document.querySelectorAll("[data-mon]").forEach(b => b.classList.toggle("on", Number(b.dataset.mon) === m))
+  toast(m ? "HDMI-A-1: its own bar" : "DP-1: its own bar")
+}
+document.querySelectorAll("[data-mon]").forEach(b => b.onclick = () => switchMon(Number(b.dataset.mon)))
+// ── lock screen: one giant prism ────────────────────────────────────────────────────────────────
+let LOCKP = null
+function lock() { $("lock").style.display = "block"; $("lockPrisms").innerHTML = ""; LOCKP = makePrism("lock", "center", $("lockPrisms")); LOCKP.Wd.x = LOCKP.Wd.t = LOCKP.widthAt(0); setTimeout(() => $("pw").focus(), 50) }
+function unlock() { $("lock").style.display = "none"; $("lockPrisms").innerHTML = ""; LOCKP = null; $("pw").value = ""; wake(3) }
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") unlock(); if (e.key === "Escape") unlock() })
+// ── horizon rest: the bar sinks into a line of light; the top edge, a notification or a key brings it back ─
+const sink = { x: 0, v: 0, t: 0 }; let lastNear = performance.now(), holdUntil = 0, mouseY = 1e9
+function wake(s) { holdUntil = performance.now() + (s || 3) * 1000; lastNear = performance.now() }
+addEventListener("pointermove", e => { const r = $("scale").getBoundingClientRect(); mouseY = (e.clientY - r.top) / scaleNow; if (mouseY < S.H + 40 && e.target.closest("#stage")) lastNear = performance.now() })
+function restTick(dt) {
+  const near = mouseY < (sink.x > 0.5 ? 24 : S.H + 40), anyOpen = PRISMS.some(p => p.unfoldOn || p.hover) || cardOpen
+  const idle = performance.now() - lastNear > S.restAfter * 1000
+  sink.t = S.rest && (idle || D.fullscreen) && !near && !anyOpen && performance.now() > holdUntil && !D.urgent ? 1 : 0
+  if (near) lastNear = performance.now()
+  spr(sink, dt, 0.7, 1)
+  const s = clamp(sink.x, 0, 1.1), lift = s * (S.H + 10)
+  $("prisms").style.transform = "translateY(" + (-lift).toFixed(1) + "px)"; $("prisms").style.opacity = (1 - Math.max(0, s - 0.7) / 0.3).toFixed(3)
+  const day = clock().day * 100, hl = $("hline")
+  hl.style.opacity = clamp(s * 1.4 - 0.2, 0, 1).toFixed(3)
+  hl.style.background = "linear-gradient(90deg, rgba(255,180,168,.95) 0%, rgba(255,180,168,.95) " + day.toFixed(2) + "%, rgba(255,180,168,.35) " + day.toFixed(2) + "%, rgba(255,180,168,.35) 100%)"
+  $("hdot").style.left = (day * 19.2 - 3).toFixed(1) + "px"
+  $("desk").style.top = Math.round(lerp(S.H + 10, 4, clamp(s, 0, 1))) + "px"
+}
+
+// ── panel: layout, face editor, settings ───────────────────────────────────────────────────────────
+let edKey = "center"
+function editor() {
+  $("edTabs").innerHTML = ["center"].concat(S.layout === "wings" ? ["left", "right"] : [], ["lock"]).map(k => "<button class='btn" + (k === edKey ? " on" : "") + "' data-ed='" + k + "'>" + k.toUpperCase() + "</button>").join("")
+  if (S.layout !== "wings" && (edKey === "left" || edKey === "right")) edKey = "center"
+  $("edTabs").querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { edKey = b.dataset.ed; editor() })
+  const cfg = S[edKey], opts = Object.keys(MODS).map(k => "<option value='" + k + "'>" + MODS[k].name + "</option>").join("")
+  $("editor").innerHTML = cfg.faces.map((f, i) => "<div class='ed' data-f='" + i + "'><div class='hd'><button class='ib" + ((cfg.home || 0) === i ? " on" : "") + "' data-a='home' title='home face'>★</button><input value='" + f.name.replace(/'/g, "") + "' data-a='name'>" +
+    (S.faceAccent ? "<input type='color' data-a='accent' value='" + (f.accent || ACCENTS[i % ACCENTS.length]) + "' style='width:26px;height:22px;padding:0;border:1px solid #3a2724;background:none'>" : "") + "<button class='ib' data-a='up'>↑</button><button class='ib' data-a='down'>↓</button><button class='ib' data-a='del'>✕</button></div>" +
+    "<div class='mods'>" + f.mods.map((m, j) => "<span class='mod'>" + (S.modColorsOn && !(MODS[m] && MODS[m].ribbon) ? "<input type='color' data-a='mcol' data-m='" + m + "' value='" + modColor(m) + "' style='width:18px;height:16px;padding:0;border:0;background:none'>" : "") + (MODS[m] ? MODS[m].name : m) + " <b data-a='rm' data-j='" + j + "'>×</b></span>").join("") + "</div>" +
+    "<select data-a='add'><option value=''>+ add module…</option>" + opts + "</select></div>").join("")
+  $("editor").querySelectorAll(".ed").forEach(box => {
+    const i = Number(box.dataset.f), f = cfg.faces[i]
+    box.querySelectorAll("[data-a]").forEach(c => {
+      const a = c.dataset.a
+      if (a === "name") c.oninput = () => { f.name = c.value.toUpperCase().slice(0, 10); PRISMS.forEach(p => p.fill(true)) }
+      else if (a === "mcol") c.oninput = () => { S.modColors[c.dataset.m] = c.value; fillAll(true) }
+      else if (a === "accent") c.oninput = () => { f.accent = c.value; PRISMS.forEach(p => p.fill(true)) }
+      else if (a === "add") c.onchange = () => { if (c.value && !f.mods.includes(c.value)) f.mods.push(c.value); changed() }
+      else c.onclick = () => {
+        if (a === "home") cfg.home = i
+        else if (a === "up" && i > 0) cfg.faces.splice(i - 1, 0, cfg.faces.splice(i, 1)[0])
+        else if (a === "down" && i < cfg.faces.length - 1) cfg.faces.splice(i + 1, 0, cfg.faces.splice(i, 1)[0])
+        else if (a === "del") { if (cfg.faces.length <= 1) { toast("A prism keeps at least one face"); return } cfg.faces.splice(i, 1); cfg.home = Math.min(cfg.home || 0, cfg.faces.length - 1) }
+        else if (a === "rm") f.mods.splice(Number(c.dataset.j), 1)
+        changed()
+      }
+    })
+  })
+}
+function changed() { const p = PRISMS.find(q => q.key === edKey); if (p) p.build(); if (edKey === "lock" && LOCKP) LOCKP.build(); editor() }
+// app rules editor
+let ruleApp = "terminal"
+function rulesUI() {
+  $("ruleTabs").innerHTML = Object.keys(APPS).map(a => "<button class='btn" + (a === ruleApp ? " on" : "") + "' data-rapp='" + a + "'>" + a.toUpperCase() + "</button>").join("")
+  $("ruleTabs").querySelectorAll("[data-rapp]").forEach(b => b.onclick = () => { ruleApp = b.dataset.rapp; rulesUI(); focusApp(ruleApp) })
+  const r = S.appRules[ruleApp] = S.appRules[ruleApp] || ["ctx"]
+  const opts = "<option value='ctx'>Built-in context for this app</option>" + Object.keys(MODS).filter(k => k !== "app" && !MODS[k].ribbon).map(k => "<option value='" + k + "'>" + MODS[k].name + "</option>").join("")
+  $("rules").innerHTML = "<div class='ed'><div class='mods'>" + r.map((m, j) => "<span class='mod'>" + (m === "ctx" ? "Built-in context" : MODS[m] ? MODS[m].name : m) + " <b data-j='" + j + "'>×</b></span>").join("") + "</div><select id='ruleAdd'><option value=''>+ add to " + ruleApp + "…</option>" + opts + "</select></div>"
+  $("rules").querySelectorAll("b[data-j]").forEach(b => b.onclick = () => { r.splice(Number(b.dataset.j), 1); rulesUI(); fillAll(true) })
+  $("ruleAdd").onchange = e => { if (e.target.value && !r.includes(e.target.value)) r.push(e.target.value); rulesUI(); fillAll(true) }
+}
+// script modules editor
+function scriptsUI() {
+  $("scripts").innerHTML = S.scripts.map((sc, i) => "<div class='ed' data-s='" + i + "'><div class='hd'><input value='" + sc.name.replace(/'/g, "") + "' data-k='name'><button class='ib' data-k='del'>✕</button></div>" +
+    "<input class='wide' value='" + sc.cmd.replace(/'/g, "&#39;") + "' data-k='cmd' title='command'><input class='wide' value='" + sc.lines.replace(/'/g, "&#39;") + "' data-k='lines' title='sample output lines, separated by |'>" +
+    "<label style='grid-template-columns:1fr 120px 40px'>Every s<input type='range' min='5' max='900' step='5' value='" + sc.every + "' data-k='every'><output>" + sc.every + "</output></label></div>").join("")
+  $("scripts").querySelectorAll(".ed").forEach(box => { const sc = S.scripts[Number(box.dataset.s)]
+    box.querySelectorAll("[data-k]").forEach(c => { const k = c.dataset.k
+      if (k === "del") c.onclick = () => { S.scripts.splice(Number(box.dataset.s), 1); syncScriptMods(); scriptsUI(); editor(); rulesUI(); fillAll(true) }
+      else c.oninput = () => { sc[k] = k === "every" ? Number(c.value) : k === "name" ? c.value.toUpperCase().slice(0, 12) : c.value; if (k === "every") c.nextElementSibling.textContent = c.value; syncScriptMods(); fillAll(true) }
+      if (k === "name") c.onchange = () => { editor(); rulesUI() } }) })
+}
+$("addScript").onclick = () => { const id = "x" + Date.now().toString(36); S.scripts.push({ id: id, name: "SCRIPT", cmd: "date +%H:%M", every: 30, lines: "output line one|output line two" }); syncScriptMods(); scriptsUI(); editor(); rulesUI() }
+function wsUI() {
+  $("perWs").value = S.perWs
+  $("wsPresets").innerHTML = [0, 1, 2, 3, 4].map(i => "<label class='full'>Workspace " + (i + 1) + " faces <select data-wsp='" + i + "'><option value=''>the normal bar</option>" + Object.keys(PRESETS).map(k => "<option value='" + k + "'>" + k + "</option>").join("") + "</select></label>").join("")
+  $("wsPresets").querySelectorAll("[data-wsp]").forEach(s => { s.value = S.wsPreset[Number(s.dataset.wsp)] || ""; s.onchange = () => S.wsPreset[Number(s.dataset.wsp)] = s.value })
+  $("wsBtns").innerHTML = [0, 1, 2, 3, 4].map(i => "<button class='btn" + (i === D.ws ? " on" : "") + "' data-ws='" + i + "'>WS " + (i + 1) + "</button>").join("")
+  $("wsBtns").querySelectorAll("[data-ws]").forEach(b => b.onclick = () => switchWs(Number(b.dataset.ws)))
+}
+$("perWs").onchange = e => S.perWs = e.target.value
+$("wall").innerHTML = WALLS.map((w, i) => "<option value='" + i + "'>" + w.name + "</option>").join("")
+$("material").onchange = e => { S.material = e.target.value; applyWall() }
+$("wall").onchange = e => { S.wall = Number(e.target.value); applyWall() }
+$("newWall").onclick = newWall
+$("shape").onchange = e => { S.shape = e.target.value; toast(e.target.selectedOptions[0].textContent) }
+$("homeMode").onchange = e => S.homeMode = e.target.value
+$("tickSound").onchange = e => { S.tickSound = e.target.value; const was = S.tick; S.tick = true; tick(); S.tick = was }
+$("focusBtn").onclick = focusMode
+$("sBig").onclick = () => bigEvent("Download finished: chameleon-v2.tar.zst")
+$("sPlay").onclick = () => { D.playing = !D.playing; fillAll(true); toast(D.playing ? "Playing" : "Paused") }
+$("islandOpen").onchange = e => S.islandOpen = e.target.value
+$("islandStyle").onchange = e => { S.islandStyle = e.target.value; closeIsland() }
+$("rollStyle").onchange = e => { S.rollStyle = e.target.value; PRISMS.forEach(p => p.build()); if (LOCKP) LOCKP.build() }
+$("cellBorder").onchange = e => { S.cellBorder = e.target.value; PRISMS.forEach(p => p.build()) }
+$("addFace").onclick = () => { const cfg = S[edKey]; if (cfg.faces.length >= 6) { toast("Six faces is the most a prism takes"); return } cfg.faces.push(F("FACE " + (cfg.faces.length + 1), ["clock"])); changed() }
+$("layout").onchange = e => { S.layout = e.target.value; if (S.layout === "wings") { if (!S.left) S.left = clone(WINGS.left); if (!S.right) S.right = clone(WINGS.right) } buildPrisms(); editor() }
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { const pr = clone(PRESETS[b.dataset.preset]); Object.assign(S, pr); if (!pr.left) { S.left = S.left || clone(WINGS.left); S.right = S.right || clone(WINGS.right) } $("layout").value = S.layout; buildPrisms(); edKey = "center"; editor(); toast(b.textContent.trim()) })
+const RANGES = ["spdUser", "spdAuto", "spdWing", "stagger", "restAfter", "homeDelay", "k", "c", "detent", "friction", "tilt", "H", "ch", "light", "wingGap"]
+const CHECKS = ["wallArt", "edge", "music", "shadow", "wash", "shatter", "mpAuto", "modScroll", "modColorsOn", "rest", "tick", "faceAccent", "osd", "notifRoll", "peek", "expand", "blur", "reduced", "caps", "gauges"]
+function syncPanel() {
+  $("layout").value = S.layout; $("appChange").value = S.appChange; $("feel").value = S.feel
+  for (const k of RANGES) { $(k).value = S[k]; $(k).nextElementSibling.textContent = S[k] }
+  for (const k of CHECKS) $(k).checked = !!S[k]
+  $("material").value = S.material; $("wall").value = S.wall; $("shape").value = S.shape; $("homeMode").value = S.homeMode; $("tickSound").value = S.tickSound
+  applyWall(); themesUI(); fillPins()
+  $("islandOpen").value = S.islandOpen; $("islandStyle").value = S.islandStyle
+  $("rollStyle").value = S.rollStyle; $("cellBorder").value = S.cellBorder
+  applyLook(); editor(); rulesUI(); scriptsUI(); wsUI()
+  document.querySelectorAll("[data-mon]").forEach(b => b.classList.toggle("on", Number(b.dataset.mon) === S.mon))
+}
+function applyLook() { document.documentElement.style.setProperty("--H", S.H + "px"); document.documentElement.style.setProperty("--ch", S.ch + "px") }
+for (const k of RANGES) $(k).addEventListener("input", e => { S[k] = Number(e.target.value); e.target.nextElementSibling.textContent = S[k]; if (["k", "c", "detent", "friction"].includes(k)) { S.feel = "custom"; $("feel").value = "custom" } applyLook(); if (k === "H") PRISMS.forEach(p => p.build()) })
+for (const k of CHECKS) $(k).addEventListener("change", e => { S[k] = e.target.checked; fillAll(true); if (k === "wallArt") applyWall(); if (k === "faceAccent" || k === "modColorsOn") editor(); if (k === "tick" && S.tick) { S.tick = true; tick() } })
+$("appChange").onchange = e => S.appChange = e.target.value
+$("feel").onchange = e => { S.feel = e.target.value; if (FEELS[S.feel]) Object.assign(S, FEELS[S.feel]); syncPanel(); PRISMS[0].ang.v += 600; PRISMS[0].ang.free = true }
+$("save").onclick = () => { localStorage.setItem("prism-lab-v4", JSON.stringify(S)); toast("Saved: the lab opens like this next time") }
+$("reset").onclick = () => { localStorage.removeItem("prism-lab-v4"); S = clone(DEFAULTS); syncScriptMods(); buildPrisms(); syncPanel(); toast("Reset") }
+$("export").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ prismLab: S, modules: Object.keys(MODS), note: "Prism Lab settings for the chameleon-66b build plan" }, null, 2)], { type: "application/json" })); a.download = "prism-lab.json"; a.click() }
+$("import").onclick = () => $("impFile").click()
+$("impFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); S = Object.assign(clone(DEFAULTS), j.prismLab || j); syncScriptMods(); buildPrisms(); syncPanel(); toast("Imported") } catch (err) { toast("Not a Prism Lab file") } }
+
+let supAcc = 0
+$("stage").addEventListener("wheel", e => { if (e.metaKey) { e.preventDefault(); supAcc += e.deltaY; if (Math.abs(supAcc) >= 40) { switchWs(mod(D.ws + Math.sign(supAcc), WSD.length)); supAcc = 0 } return } }, { passive: false })
+$("supUp").onclick = () => switchWs(mod(D.ws - 1, WSD.length)); $("supDn").onclick = () => switchWs(mod(D.ws + 1, WSD.length))
+$("stage").addEventListener("wheel", e => { if (!e.altKey) return; e.preventDefault()
+  const r = $("scale").getBoundingClientRect(), x = (e.clientX - r.left) / scaleNow
+  const p = PRISMS.length === 3 ? (x < 640 ? PRISMS[1] : x > 1280 ? PRISMS[2] : PRISMS[0]) : PRISMS[0]
+  p.wheelAcc += e.deltaY; if (Math.abs(p.wheelAcc) >= 40) { p.roll(Math.sign(p.wheelAcc)); p.wheelAcc = 0; wake(2) } }, { passive: false })
+
+// ── zoom, loop ──────────────────────────────────────────────────────────────────────────────────
+let zoom = "fit"
+function fit() { scaleNow = zoom === "fit" ? $("stage").clientWidth / W1920 : Number(zoom); $("scale").style.transform = "scale(" + scaleNow + ")"
+  $("scale").style.left = zoom === "fit" ? "0px" : Math.round(($("stage").clientWidth - W1920 * scaleNow) / 2) + "px" }
+document.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => { zoom = b.dataset.zoom; fit() })
+addEventListener("resize", fit)
+let last = performance.now(), fillT = 0
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now
+  if (!document.hidden) {
+    simulate(dt); const n = Math.max(1, Math.ceil(dt * 600))
+    for (let i = 0; i < n; i++) { PRISMS.forEach(p => p.physics(dt / n)); spr(cardS, dt / n) }
+    fillT += dt; if (fillT > 0.5) { fillT = 0; fillAll() }
+    for (const p of PRISMS) if (S.homeDelay > 0 && !(D.urgent && p.faceMods(p.front()).includes("inbox")) && !p.hover && !p.unfoldOn && !p.dragging && !cardOpen && performance.now() - p.lastInput > S.homeDelay * 1000) { p.goHome(); p.lastInput = performance.now() }
+    if (LOCKP) { for (let i = 0; i < n; i++) LOCKP.physics(dt / n); LOCKP.render() }
+    restTick(dt)
+    if (wsIdx !== D.ws) { const n5 = WSD.length; wsAng.t += (mod(D.ws - wsIdx + Math.floor(n5 / 2), n5) - Math.floor(n5 / 2)) * 72; wsIdx = D.ws }
+    const li = LAYS.indexOf(WSD[D.ws].layout); if (li !== layIdx) { layAng.t += (mod(li - layIdx + 1, 3) - 1) * 120; layIdx = li }
+    for (let i = 0; i < n; i++) { spr(wsAng, dt / n); spr(layAng, dt / n); spr(isl, dt / n, 1.3, 1) }
+    minis(); mpMinis(); layoutPins()
+    for (const k in MPS) { const s = MPS[k]; if (S.mpAuto && !S.reduced && D.t - s.at > 5) { s.at = D.t; s.idx++; s.ang.t = s.idx * 120 } for (let i = 0; i < n; i++) spr(s.ang, dt / n) }
+    renderIsland()
+    PRISMS.forEach(p => p.render())
+    // wings never overlap the centre prism: they keep a gap and slide aside if the centre grows
+    if (PRISMS.length === 3) { const c = PRISMS[0].el, l = PRISMS[1].el, r = PRISMS[2].el, cl = c.offsetLeft, cr = cl + c.offsetWidth
+      l.style.left = Math.min(12, cl - S.wingGap - l.offsetWidth) + "px"; r.style.left = Math.max(W1920 - 12 - r.offsetWidth, cr + S.wingGap) + "px" }
+    $("hud").textContent = (S.homeMode === "smart" ? "smart home: " + S.center.faces[smartHome(PRISMS[0]).i].name + " (" + smartHome(PRISMS[0]).why + ") · " : "") + PRISMS.map(p => p.key + ": " + S[p.key].faces[p.front()].name).join(" · ") + (PRISMS.some(p => p.ang.free) ? " · spinning" : "")
+    renderCard()
+  }
+  requestAnimationFrame(loop)
+}
+const q = new URLSearchParams(location.hash.slice(1))
+if (q.get("preset") && PRESETS[q.get("preset")]) Object.assign(S, clone(PRESETS[q.get("preset")]))
+if (q.has("accent")) S.faceAccent = true
+if (q.get("roll")) S.rollStyle = q.get("roll")
+if (q.get("border")) S.cellBorder = q.get("border")
+if (q.has("mcol")) S.modColorsOn = true
+if (q.get("home")) S.center.home = Number(q.get("home"))
+const bootIsland = () => { const k = q.get("island"), el = document.querySelector("[data-mod='" + k + "']"); const r2 = el ? el.getBoundingClientRect() : { left: 960, width: 0 }, sr = $("scale").getBoundingClientRect(); openIsland(k, (r2.left + r2.width / 2 - sr.left) / scaleNow); isl.x = 1; renderIsland(true) }
+if (q.has("super")) D.super = true
+for (const k of ["material", "shape"]) if (q.get(k)) S[k] = q.get(k)
+if (q.get("wall")) S.wall = Number(q.get("wall"))
+if (q.has("edge")) S.edge = true
+if (q.get("pins")) S.pins = q.get("pins").split(",")
+if (q.get("tilt")) S.tilt = Number(q.get("tilt"))
+buildPrisms(); syncPanel(); fit(); focusApp("terminal")
+PRISMS.forEach(p => { p.Wd.x = p.Wd.t = p.widthAt(p.ang.x); p.render() })
+if (q.has("urgent")) notify("urgent")
+if (q.has("lock")) { lock(); LOCKP.render() }
+if (q.has("rest")) { sink.x = sink.t = 1; S.rest = true; lastNear = -1e9; restTick(0) }
+minis()
+if (q.get("island")) bootIsland()
+if (q.has("edit")) { const p0 = PRISMS[0]; p0.editing = true; p0.el.classList.add("editing"); p0.unfoldOn = true; p0.unfold.forEach(u => u.x = u.t = 1); p0.fill(true); p0.render() }
+if (q.has("shat")) PRISMS.forEach(p => { p.shatS.x = 0.6; p.render() })
+if (q.has("unfold")) { const p0 = PRISMS[0]; p0.unfoldOn = true; p0.unfold.forEach(u => u.x = u.t = 1); p0.fill(true); p0.render() }
+requestAnimationFrame(loop)
+document.fonts && document.fonts.ready.then(() => { fillAll(true); PRISMS.forEach(p => { p.Wd.x = p.Wd.t = p.widthAt(p.ang.x); p.render() }) })
+</script>
+</body>
+</html>

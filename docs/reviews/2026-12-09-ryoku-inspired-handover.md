@@ -11,6 +11,14 @@ This report adds to those; it does not replace their fix queues.
 > Treat all of it as another agent's live work: do not revert, reformat or "clean" it. The only file this
 > report adds is itself. `tools/state-revert-check.mjs` is untracked and is the test for the revert engine
 > below — commit it with W3 rather than rewriting it.
+>
+> **Status update, later the same day.** The resilience layer landed in HEAD while this was being written:
+> `services/state/Invariants.js`, `services/StateDoctor.qml`, `tools/chameleon-doctor.mjs`,
+> `tools/state-snapshot.sh`, `tools/lint-contract.mjs` (+ `smoke.sh --static`), and
+> `EditJournal.js` / `EditSession.qml` / `PresetApply.js` with `ShellState.beginEditSession/revertSession`.
+> **W1 and W3 are done; W2 is done except `modules/SafeBar.qml` and the `shell.qml` safe-mode gate;
+> W4 and W5 are still open.** Run `git log --oneline -10` and `bd ready` before starting anything below —
+> the gap list in this document is the state at writing time, not now.
 
 ---
 
@@ -56,23 +64,24 @@ Do **not** copy Ryoku's restart-on-switch. Chameleon's promise is live morphing;
 | Runtime surface smoke | `tools/smoke.sh` opens every IPC surface, greps the log | lab checks per contribution |
 | Measured idle cost | `docs/reviews/2026-12-02-performance.md` (4.48 % → 0.05 %) | `bin/ryoku-dev-perf-baseline` |
 
-### Real gaps
+### Real gaps (status at writing time)
 
-1. **No mechanical contract gate.** `ARCHITECTURE.md` ceilings and rules are prose. There is no `qmllint`
-   on PATH, no `.github/`, no pre-commit hook. The 2026-12-04 audit found 1,500 lint findings by hand.
-2. **No safe mode.** State falls back to defaults, but a *valid* state with a hostile value (bar `height: 0`,
-   `opacity: 0.05`, a preset with a NaN geometry) still produces an unusable desktop. `resetSafe` exists
-   but nothing detects the need for it, and `chameleon preset` bypasses the 10 s revert.
-3. **No good-state snapshot.** Ten edits and a bad save later, there is no "last known good" to return to.
-4. **No editor session undo.** The 10 s timer is a one-shot safety net; there is no way to undo the last
-   twenty minutes of SYS.CFG work. 86 `ShellState.set()` calls across `modules/customizer`, `LiveBarEditor`
-   and `modules/editor` write immediately.
-5. **No repeatable perf measurement or cost label.** The one measurement is a review document. The preset
-   gallery shows no cost, so "dense" is sold on looks alone.
-6. **Presets stop at shell state.** `presets/*.json` carry only `name/theme/geometry/layout`; a "cockpit"
-   preset cannot set Hypr gaps or blur, and if it could there is nothing to restore.
-7. **IPC preset applies are unguarded.** `shell.qml:103` calls `ShellState.applyPreset()` with no snapshot
-   and no revert window; only the customizer's `previewPreset()` is guarded.
+1. **[DONE]** **Contract gate.** `tools/lint-contract.mjs` + `contract-baseline.json` + `smoke.sh --static` landed
+   after this section was written. Verify it is green before building on it.
+2. **[PARTIAL]** **Safe mode.** State falls back to defaults, and `StateDoctor` now raises a fatal finding, but
+   there is still no `modules/SafeBar.qml` and no `shell.qml` gate: a valid state with a hostile value
+   (bar `height: 0`, `opacity: 0.05`, a preset with a NaN geometry) still needs `chameleon resetSafe`.
+3. **[DONE]** **Good-state snapshot.** `tools/state-snapshot.sh` + `StateDoctor.snapshot()` keep
+   `state/snapshots/good-1..5` after a stable boot.
+4. **[DONE]** **Editor session undo.** `EditJournal.js` / `EditSession.qml` + `ShellState.beginEditSession`,
+   `revertSession`, `sessionChanges` are in. The remaining work is only the visible `REVERT SESSION` action
+   in `RuntimeCustomizer`.
+5. **[OPEN]** **No repeatable perf measurement or cost label.** The one measurement is a review document. The
+   preset gallery shows no cost, so "dense" is sold on looks alone.
+6. **[OPEN]** **Presets stop at shell state.** `presets/*.json` carry only `name/theme/geometry/layout`; a
+   "cockpit" preset cannot set Hypr gaps or blur, and if it could there is nothing to restore.
+7. **[OPEN]** **IPC preset applies are unguarded.** `shell.qml:103` calls `ShellState.applyPreset()` with no
+   snapshot and no revert window; only the customizer's `previewPreset()` is guarded.
 
 ---
 
@@ -299,6 +308,9 @@ These came out of the Ryoku reading and belong to the product backlog, not this 
 ---
 
 ## Wave plan and claims
+
+Waves 1 and 3 are already landed (see the status update); wave 2 is one file plus a gate away. Treat the
+table as the full sequence and skip what HEAD already contains.
 
 | Wave | Work | Files | Gate |
 |---|---|---|---|

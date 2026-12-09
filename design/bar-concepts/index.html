@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chameleon · Bar Concepts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Four new bar concepts as live sandboxes: Time tape, Horizon line, Prism, Tide. Fake data, real clock.
+     Nothing here touches the running shell. Keys: 1-4 concept, N notification, T next track. -->
+<style>
+:root { --barTop:#3b1b19; --barBottom:#2a0d0c; --border:#ffb4a8; --chip:#1e1615; --chipBorder:#473d3c; --text:#e6d6d2; --muted:#a99491; --nominal:#c8cc78; --backdrop:#c1120d;
+  --font:"JetBrains Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:#070505; color:var(--text); font:12px/1.4 var(--font); overflow:hidden; }
+button, input, select { font:inherit; color:inherit; }
+#stage { position:absolute; inset:0 330px 0 0; overflow:hidden; background:var(--backdrop); }
+#scale { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+#desk { position:absolute; left:0; right:0; top:56px; bottom:0; background:#1e0b0e; outline:1px solid #f5958b; }
+#desk .wt { position:absolute; left:28px; top:24px; color:#b08a86; font-size:14px; line-height:1.6; max-width:900px; }
+.concept { position:absolute; left:0; top:0; width:1920px; height:0; opacity:0; pointer-events:none; }
+.ready .concept { transition:opacity 220ms ease-out; }
+.concept.on { opacity:1; pointer-events:auto; }
+canvas.cv { position:absolute; left:0; top:0; pointer-events:none; }
+.chip { height:36px; padding:8px 10px; display:inline-flex; align-items:center; gap:7px; border:1px solid var(--chipBorder); background:var(--chip);
+  white-space:nowrap; font-weight:700; font-size:12px; letter-spacing:.03em; font-variant-numeric:tabular-nums; }
+.dim { color:var(--muted); font-weight:500; }
+.acc { color:var(--border); }
+.nom { color:var(--nominal); }
+.dot { width:6px; height:6px; border-radius:50%; background:var(--nominal); display:inline-block; }
+.sep { width:1px; height:16px; background:var(--chipBorder); display:inline-block; }
+/* card (popout) */
+#card { position:absolute; min-width:260px; max-width:420px; padding:12px; background:var(--chip); border:1px solid var(--border); display:none; z-index:20;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%); transform-origin:50% 0; }
+#card h4 { margin:0 0 8px; font-size:11px; letter-spacing:.12em; color:var(--muted); }
+#card .row { display:flex; justify-content:space-between; gap:14px; padding:5px 0; border-top:1px solid var(--chipBorder); }
+.btns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.btn { background:#1a1110; border:1px solid #3a2724; padding:5px 9px; cursor:pointer; letter-spacing:.06em; }
+.btn:hover { border-color:var(--border); }
+.btn.on { border-color:var(--border); color:var(--border); }
+/* tape */
+#tapeItems { position:absolute; left:0; top:0; width:1920px; height:58px; overflow:hidden; cursor:grab;
+  -webkit-mask-image:linear-gradient(to right,transparent 250px,#000 330px,#000 1560px,transparent 1640px); mask-image:linear-gradient(to right,transparent 250px,#000 330px,#000 1560px,transparent 1640px); }
+.titem { position:absolute; left:0; top:0; height:27px; display:inline-flex; align-items:center; gap:5px; padding:4px 7px; font-size:11px; white-space:nowrap;
+  background:var(--chip); border:1px solid var(--chipBorder); cursor:pointer; }
+.titem .tl { display:none; } .titem.hv .ts { display:none; } .titem.hv .tl { display:inline; } .titem.hv { border-color:var(--border); z-index:3; }
+.titem.fut { border-style:dashed; border-color:#8a5a52; }
+.titem .ti { color:var(--border); }
+.cluster { position:absolute; top:6px; display:flex; gap:6px; z-index:4; }
+#lens { position:absolute; top:3px; left:840px; width:240px; height:44px; background:var(--chip); border:1px solid var(--border); z-index:5; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px); }
+#lens .lt { font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+#lens .ls { font-size:11px; color:var(--muted); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* horizon */
+#pool { position:absolute; top:0; left:0; overflow:hidden; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+#pool .pz { position:absolute; display:flex; align-items:center; gap:10px; white-space:nowrap; font-weight:700; transition:opacity 160ms ease-out; opacity:0; pointer-events:none; }
+#pool .pz.on { opacity:1; pointer-events:auto; }
+#pool .it { cursor:pointer; padding:2px 4px; } #pool .it:hover { color:var(--border); }
+/* prism */
+#prism { position:absolute; top:3px; height:34px; perspective:700px; cursor:ns-resize; }
+.face { position:absolute; left:0; top:0; width:100%; height:34px; background:var(--chip); border:1px solid var(--border); display:flex; align-items:center; justify-content:center;
+  backface-visibility:hidden; clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px); }
+.face .fc { display:flex; align-items:center; gap:10px; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums; }
+.face .shade { position:absolute; inset:0; background:#000; pointer-events:none; }
+.face .tag { position:absolute; left:10px; font-size:11px; color:var(--muted); letter-spacing:.1em; }
+/* tide */
+.vl { position:absolute; top:9px; height:26px; display:flex; align-items:center; justify-content:space-between; padding:0 9px; font-weight:700; font-size:12px; cursor:pointer;
+  text-shadow:0 0 3px #000, 0 0 6px #000; white-space:nowrap; overflow:hidden; font-variant-numeric:tabular-nums; }
+#tideMid { position:absolute; top:7px; left:660px; width:780px; height:30px; display:flex; align-items:center; justify-content:center; gap:12px; font-weight:700; }
+/* panel */
+#panel { position:absolute; top:0; right:0; bottom:0; width:330px; background:#0d0909; border-left:1px solid #2a1c1a; overflow-y:auto; padding:14px 14px 40px; font-size:12px; line-height:1.5; }
+#panel h2 { font-size:16px; letter-spacing:.1em; margin:2px 0 10px; }
+#panel h3 { font-size:11px; letter-spacing:.14em; color:var(--muted); margin:14px 0 6px; border-top:1px solid #2a1c1a; padding-top:10px; }
+#panel .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+#panel .tabs .btn { text-align:left; padding:8px; letter-spacing:normal; }
+#panel .tabs .btn b { display:block; letter-spacing:.08em; }
+#panel .tabs .btn span { color:var(--muted); font-size:11px; }
+#panel p, #panel li { color:#cdb8b4; margin:4px 0; }
+#panel ul { padding-left:16px; margin:4px 0; }
+#panel label { display:flex; justify-content:space-between; align-items:center; margin:5px 0; color:#cdb8b4; }
+#panel select { background:#1a1110; border:1px solid #3a2724; padding:3px 5px; }
+#toast { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); background:#1a1110; border:1px solid var(--border); padding:8px 12px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:30; }
+#zoomBar { position:absolute; left:10px; bottom:10px; display:flex; gap:6px; z-index:25; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="scale">
+  <div id="desk"><div class="wt" id="deskText"></div></div>
+
+  <!-- 1 TIME TAPE -->
+  <div class="concept" id="c-tape">
+    <canvas class="cv" id="tapeBg" width="1920" height="60"></canvas>
+    <div id="tapeItems"></div>
+    <div class="cluster" style="left:12px"><span class="chip">⌕</span><span class="chip"><span class="acc">●</span> 1 <span class="dim">2 3 4 5</span></span><span class="chip dim" style="font-weight:500">herdr</span></div>
+    <div class="cluster" style="right:12px"><span class="chip"><span class="dot"></span> NET <span class="dim">↑<span class="up">3K</span> ↓<span class="dn">5K</span></span></span><span class="chip">◁) <span class="vv">90%</span></span><span class="chip">▭ AC 97%</span></div>
+    <div id="lens" title="Click: back to now"><div class="lt" id="lensT">17:25:00</div><div class="ls" id="lensS">♪ Lunatic</div></div>
+  </div>
+
+  <!-- 2 HORIZON -->
+  <div class="concept" id="c-hz">
+    <canvas class="cv" id="hzCv" width="1920" height="140"></canvas>
+    <div id="pool">
+      <div class="pz" data-z="L"><span class="it" data-card="search">⌕</span><span class="sep"></span><span class="it" data-card="apps">▣ ◎ ▲ ◐ ▦</span><span class="sep"></span><span class="it" data-card="ws"><span class="acc">●</span> 1 <span class="dim">2 3 4 5</span></span><span class="it dim" data-card="win">herdr :: HERDR</span></div>
+      <div class="pz" data-z="C"><span class="it" data-card="clock"><span class="clk" style="font-size:16px">17:25</span> <span class="sec nom">00</span> <span class="dim">WED 09 DEC</span></span><span class="sep"></span><span class="it" data-card="player">♪ <span class="trk">Lunatic</span> <span class="dim art">Hypure</span></span></div>
+      <div class="pz" data-z="R"><span class="it" data-card="net"><span class="dot"></span> NET <span class="dim">↑<span class="up">3K</span> ↓<span class="dn">5K</span></span></span><span class="sep"></span><span class="it" data-card="vol">◁) <span class="vv">90%</span></span><span class="sep"></span><span class="it" data-card="bat">▭ AC 97%</span><span class="sep"></span><span class="it" data-card="cfg">≡</span></div>
+      <div class="pz" data-z="N"><span class="acc">✉</span><span id="hzNote"></span></div>
+    </div>
+  </div>
+
+  <!-- 3 PRISM -->
+  <div class="concept" id="c-prism">
+    <div id="prism"></div>
+  </div>
+
+  <!-- 4 TIDE -->
+  <div class="concept" id="c-tide">
+    <canvas class="cv" id="tideCv" width="1920" height="120"></canvas>
+    <div id="tideLabels"></div>
+    <div id="tideMid"><span class="clk" style="font-size:16px">17:25</span><span class="sec nom">00</span><span class="sep"></span><span id="tideTxt">♪ <span class="trk">Lunatic</span> <span class="dim art">Hypure</span></span></div>
+  </div>
+
+  <div id="card"></div>
+</div>
+<div id="zoomBar"><button class="btn" data-zoom="fit">FIT</button><button class="btn" data-zoom="1">100%</button><button class="btn" data-zoom="1.5">150%</button></div>
+</div>
+
+<div id="panel">
+  <h2>BAR CONCEPTS</h2>
+  <div class="tabs">
+    <button class="btn" data-c="tape"><b>1 · TIME TAPE</b><span>your day as a strip you can rewind</span></button>
+    <button class="btn" data-c="hz"><b>2 · HORIZON</b><span>a line that pools where you look</span></button>
+    <button class="btn" data-c="prism"><b>3 · PRISM</b><span>one island, four faces, it turns</span></button>
+    <button class="btn" data-c="tide"><b>4 · TIDE</b><span>workspaces as pools of liquid</span></button>
+  </div>
+  <h3 id="cTitle">ABOUT</h3>
+  <p id="cDesc"></p>
+  <h3>TRY THIS</h3>
+  <ul id="cTry"></ul>
+  <h3>SIMULATE</h3>
+  <div class="btns"><button class="btn" id="simNote">NOTIFICATION (N)</button><button class="btn" id="simTrack">NEXT TRACK (T)</button></div>
+  <div class="btns" id="cExtra"></div>
+  <h3>FEEL</h3>
+  <label>Physics <select id="feel"><option>snappy</option><option>wobbly</option><option>gentle</option></select></label>
+  <label>Reduced motion <input type="checkbox" id="reduced"></label>
+  <p class="dim" style="font-size:12px">Fake data (music, network, CPU, notifications), real clock. Nothing here touches the running shell.</p>
+</div>
+<div id="toast"></div>
+
+<script>
+const W = 1920, $ = id => document.getElementById(id)
+const FEELS = { snappy: { k: 380, c: 30 }, wobbly: { k: 200, c: 9 }, gentle: { k: 120, c: 16 } }
+let feel = FEELS.snappy, reduced = false
+const sp = (x, km, cm) => ({ x: x, v: 0, t: x, km: km || 1, cm: cm || 1 })
+function st(s, dt) { if (reduced) { s.x = s.t; s.v = 0; return } const a = -feel.k * s.km * (s.x - s.t) - feel.c * s.cm * s.v; s.v += a * dt; s.x += s.v * dt }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+const rgba = (hex, a) => "rgba(" + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",") + "," + a + ")"
+const css = n => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim()
+const COL = { barTop: "#3b1b19", barBottom: "#2a0d0c", border: "#ffb4a8", chip: "#1e1615", chipBorder: "#473d3c", text: "#e6d6d2", muted: "#a99491", nominal: "#c8cc78" }
+const pad2 = n => String(Math.floor(n)).padStart(2, "0")
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / 60000 }
+const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return pad2(m / 60) + ":" + pad2(m % 60) }
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1600) }
+
+// ── fake live data ───────────────────────────────────────────────────────────────────────────────
+const TRACKS = [["Lunatic", "Hypure"], ["Night Drive", "Kavinsky"], ["Static Bloom", "Halo Fade"], ["Redline", "Sable"], ["Glass Rain", "Nuit"]]
+const D = { t: 0, bands: new Float32Array(16), up: 3, dn: 5, cpu: 0.24, ram: 0.46, vol: 90, bat: 97, tr: 0, numT: 0 }
+function simulate(dt) {
+  D.t += dt
+  const ph = (D.t * 118 / 60) % 1, kick = Math.exp(-ph * 7)
+  for (let i = 0; i < 16; i++) { const tg = Math.max(0, (0.3 + 0.3 * Math.sin(D.t * (1.3 + i * 0.37) + i) * Math.sin(D.t * 0.7 + i * 1.7)) * (1 - i / 22) + (i < 4 ? kick * 0.65 : 0)); D.bands[i] += (Math.min(1, tg) - D.bands[i]) * Math.min(1, dt * 18) }
+  if (Math.random() < dt * 0.5) D.dn += 400 + Math.random() * 2200
+  if (Math.random() < dt * 0.3) D.up += 80 + Math.random() * 500
+  D.dn += (5 - D.dn) * Math.min(1, dt * 1.6); D.up += (3 - D.up) * Math.min(1, dt * 2)
+  D.cpu += ((0.22 + 0.18 * Math.sin(D.t * 0.31) + (Math.sin(D.t * 0.11) > 0.8 ? 0.45 : 0)) - D.cpu) * Math.min(1, dt * 0.9)
+  D.ram += ((0.46 + 0.05 * Math.sin(D.t * 0.07)) - D.ram) * Math.min(1, dt * 0.5)
+  D.numT += dt
+  if (D.numT > 0.4) {
+    D.numT = 0
+    const rate = n => n < 1000 ? Math.round(n) + "K" : (n / 1000).toFixed(1) + "M"
+    document.querySelectorAll(".up").forEach(e => e.textContent = rate(D.up).padStart(4, " "))
+    document.querySelectorAll(".dn").forEach(e => e.textContent = rate(D.dn).padStart(4, " "))
+    const d = new Date()
+    document.querySelectorAll(".clk").forEach(e => e.textContent = pad2(d.getHours()) + ":" + pad2(d.getMinutes()))
+    document.querySelectorAll(".sec").forEach(e => e.textContent = pad2(d.getSeconds()))
+    document.querySelectorAll(".vv").forEach(e => e.textContent = D.vol + "%")
+  }
+}
+const avgBand = () => { let s = 0; for (let i = 0; i < 16; i++) s += D.bands[i]; return s / 16 }
+const NOTES = [
+  { app: "Discord", short: "bushninja", long: "Discord · bushninja: \"the bar looks sick\"", detail: "bushninja: the bar looks sick, push it" },
+  { app: "Mail", short: "invoice", long: "Mail · invoice #2291 from hetzner", detail: "Invoice #2291 — €4.15, due 2026-12-16" },
+  { app: "Build", short: "passed", long: "Build · chameleon static checks passed", detail: "smoke.sh --static: 9/9 checks passed in 4.2 s" },
+  { app: "Calendar", short: "review", long: "Calendar · review: bar concepts in 30 min", detail: "Review: bar concepts — 18:00, herdr space" },
+]
+let noteI = 0
+
+// ── card (popout on a spring) ───────────────────────────────────────────────────────────────────
+const cardS = sp(0, 1, 1); let cardOpen = false, cardX = 960
+const CARDS = {
+  search: "<h4>SEARCH</h4><div class='row'><span class='dim'>type to search apps, files, commands…</span></div>",
+  apps: "<h4>PINNED</h4><div class='row'>Herdr <span class='dim'>running</span></div><div class='row'>Antigravity <span class='dim'>2 windows</span></div>",
+  ws: "<h4>WORKSPACES</h4><div class='row'>1 <span class='dim'>herdr, zen, kitty</span></div><div class='row'>2 <span class='dim'>antigravity</span></div><div class='row'>3 <span class='dim'>4 windows</span></div>",
+  win: "<h4>WINDOW</h4><div class='row'>herdr <span class='dim'>herdr-app</span></div>",
+  clock: "<h4>CALENDAR // DEC 2026</h4><div class='row'>Wed 09 <span class='dim'>review 18:00</span></div><div class='row'>Timer <span class='dim'>25:00</span></div>",
+  player: "<h4>NOW PLAYING</h4><div class='row'><b class='trk'>Lunatic</b><span class='dim art'>Hypure</span></div><div class='btns'><button class='btn' data-act='previous'>⏮</button><button class='btn' data-act='play/pause'>⏯</button><button class='btn' data-act='next'>⏭</button></div>",
+  net: "<h4>NETWORK</h4><div class='row'><span><span class='dot'></span> home-5g</span><span class='dim'>-48 dBm</span></div>",
+  vol: "<h4>AUDIO</h4><div class='row'>Speakers <span class='vv'>90%</span></div>",
+  bat: "<h4>POWER</h4><div class='row'>AC <span class='nom'>97%</span></div><div class='row'>Profile <span class='dim'>balanced</span></div>",
+  cfg: "<h4>SYS.CFG</h4><div class='row dim'>settings would open here</div>",
+}
+let cardTop = () => 56
+function openCard(x, html) {
+  const c = $("card"); c.innerHTML = html; c.style.display = "block"; cardX = x; cardS.x = 0; cardS.v = 0; cardS.t = 1; cardOpen = true
+  c.querySelectorAll("[data-act]").forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.act === "next") nextTrack(); else toast(b.dataset.act); closeCard() })
+  const t = TRACKS[D.tr]; c.querySelectorAll(".trk").forEach(e => e.textContent = t[0]); c.querySelectorAll(".art").forEach(e => e.textContent = t[1])
+  c.querySelectorAll(".vv").forEach(e => e.textContent = D.vol + "%")
+}
+function closeCard() { cardOpen = false; cardS.t = 0 }
+function renderCard() {
+  const c = $("card"), v = cardS.x
+  if (!cardOpen && v < 0.02) { c.style.display = "none"; return }
+  c.style.left = Math.round(clamp(cardX - c.offsetWidth / 2, 8, W - c.offsetWidth - 8)) + "px"; c.style.top = Math.round(cardTop()) + "px"
+  c.style.opacity = clamp(v * 1.8, 0, 1); c.style.transform = "perspective(700px) rotateX(" + ((1 - v) * -70).toFixed(1) + "deg)"
+}
+$("stage").addEventListener("pointerdown", e => { if (!$("card").contains(e.target) && !e.target.closest("[data-card],.titem,.vl,#prism")) closeCard() })
+document.addEventListener("click", e => { const t = e.target.closest("[data-card]"); if (t) { const r = t.getBoundingClientRect(), s = scale(), sr = $("scale").getBoundingClientRect(); openCard((r.left + r.width / 2 - sr.left) / s, CARDS[t.dataset.card]) } })
+
+let mouse = { x: -1, y: 1e9 }
+function stagePt(e) { const r = $("scale").getBoundingClientRect(), s = scale(); return { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s } }
+addEventListener("pointermove", e => { mouse = e.target.closest("#stage") ? stagePt(e) : { x: -1, y: 1e9 } })
+
+// ══ 1 · TIME TAPE ══════════════════════════════════════════════════════════════════════════════
+const TAPE = (() => {
+  const TH = 58, bg = $("tapeBg"), g = bg.getContext("2d")
+  const off = sp(0, 0.5, 1.1), ppm = sp(3, 0.7, 1.1), items = [], ripples = []
+  let drag = null
+  function add(dt, kind, icon, short, long, detail, acts) {
+    const el = document.createElement("div"); el.className = "titem"
+    el.innerHTML = "<span class='ti'>" + icon + "</span><span class='ts'>" + short + "</span><span class='tl'>" + long + "</span>"
+    $("tapeItems").appendChild(el)
+    const it = { t: nowMin() + dt, kind: kind, long: long, detail: detail, acts: acts || ["open"], el: el, hover: false, born: performance.now(), x: 0 }
+    el.onmouseenter = () => it.hover = true; el.onmouseleave = () => it.hover = false
+    el.onclick = e => { e.stopPropagation(); if (drag && drag.moved) return; openCard(it.x + 60, "<h4>" + kind.toUpperCase() + " · " + hhmm(it.t) + "</h4><div class='row'>" + detail + "</div><div class='btns'>" + it.acts.map(a => "<button class='btn' data-act='" + a + "'>" + a.toUpperCase() + "</button>").join("") + "</div>") }
+    items.push(it); measure(it); return it
+  }
+  function measure(it) { it.el.classList.add("hv"); it.wl = it.el.offsetWidth; it.el.classList.remove("hv"); it.ws = it.el.offsetWidth }
+  const seed = [
+    [-9, "notif", "✉", "bushninja", "Discord · bushninja: the bar looks sick", "bushninja: the bar looks sick, push it", ["reply", "open"]],
+    [-22, "song", "♪", "Lunatic", "Lunatic — Hypure", "Played 3:40 · from the Ryoku playlist", ["play again"]],
+    [-31, "shot", "▣", "screenshot", "Screenshot 1920×1080 · bar-lab.png", "~/Pictures/Screenshots/bar-lab.png", ["open", "copy"]],
+    [-47, "clip", "⧉", "qs ipc…", "Copied: qs ipc call chameleon cfg undo", "qs ipc -p ~/.config/quickshell/chameleon call chameleon cfg undo", ["copy again"]],
+    [-63, "build", "✓", "passed", "Build · smoke.sh --static passed", "9/9 checks passed in 4.2 s", ["open log"]],
+    [-88, "song", "♪", "Night Drive", "Night Drive — Kavinsky", "Played 4:02", ["play again"]],
+    [-121, "notif", "✉", "invoice", "Mail · invoice #2291 from hetzner", "Invoice #2291 — €4.15, due 2026-12-16", ["open"]],
+    [-150, "commit", "⎇", "55e70c2", "Commit · settings safety net", "55e70c2 feat(state): settings safety net", ["show"]],
+    [-185, "shot", "▣", "screenshot", "Screenshot · wallpaper studio", "~/Pictures/Screenshots/studio.png", ["open"]],
+    [-240, "cal", "◷", "standup", "Calendar · standup (done)", "Standup 30 min, 3 people", ["notes"]],
+    [-300, "song", "♪", "Static Bloom", "Static Bloom — Halo Fade", "Played 3:12", ["play again"]],
+    [-380, "clip", "⧉", "hex color", "Copied: #ffb4a8", "#ffb4a8 (signal)", ["copy again"]],
+    [14, "timer", "⏲", "tea", "Timer · tea ready", "Tea timer, 15 min", ["cancel"]],
+    [34, "cal", "◷", "review", "Calendar · review: bar concepts", "Review: bar concepts — herdr space", ["join", "snooze"]],
+    [95, "cal", "◷", "gym", "Calendar · gym", "Gym — 1 h", ["snooze"]],
+    [170, "remind", "⚑", "beads", "Reminder · push beads + perf rerun", "bd sgj: rerun perf with music paused", ["done"]],
+    [260, "sun", "☾", "night", "Night light turns on", "Night light 21:30, 4500 K", ["skip today"]],
+  ]
+  function init() { seed.forEach(a => add.apply(null, a).born = 0) }
+  function xOf(t) { return 960 + (t - (nowMin() + off.x)) * ppm.x }
+  function step(dt) { st(off, dt); st(ppm, dt) }
+  function draw(dt) {
+    const now = nowMin(), nowX = 960 - off.x * ppm.x
+    g.clearRect(0, 0, W, 60)
+    // chassis
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, TH - 8); g.lineTo(W - 8, TH); g.lineTo(8, TH); g.lineTo(0, TH - 8); g.closePath()
+    const gr = g.createLinearGradient(0, 0, 0, TH); gr.addColorStop(0, COL.barTop); gr.addColorStop(1, COL.barBottom); g.fillStyle = gr; g.fill()
+    // day ribbon: the past is lit, the future is plain
+    g.save(); g.clip()
+    g.fillStyle = rgba(COL.border, 0.07); g.fillRect(0, 0, clamp(nowX, 0, W), TH)
+    g.fillStyle = rgba(COL.border, 0.04); for (let x = Math.max(nowX, 0) + 6; x < W; x += 12) g.fillRect(x, TH - 10, 1, 10)
+    // hour ticks + labels
+    const pph = ppm.x * 60, every = pph < 45 ? 3 : 1, t0 = now + off.x - 960 / ppm.x, t1 = now + off.x + 960 / ppm.x
+    g.font = "11px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"
+    for (let h = Math.floor(t0 / 60 / every) * every; h * 60 < t1; h += every) {
+      const x = xOf(h * 60), mid = ((h % 24) + 24) % 24 === 0
+      g.fillStyle = rgba(COL.border, mid ? 0.7 : 0.35); g.fillRect(Math.round(x), TH - (mid ? 14 : 8), 1, mid ? 14 : 8)
+      if (pph * every > 50) { g.fillStyle = mid ? COL.border : COL.muted; g.fillText(mid ? "◆ " + (h < 0 ? "YESTERDAY" : h >= 24 ? "TOMORROW" : "TODAY") : hhmm(h * 60), Math.round(x) + 4, TH - 3) }
+    }
+    // now line
+    g.shadowColor = COL.border; g.shadowBlur = 10; g.fillStyle = COL.border; g.fillRect(Math.round(nowX), 0, 2, TH); g.shadowBlur = 0
+    if (Math.abs(nowX - 960) > 140) { g.fillStyle = COL.border; g.fillText("NOW", Math.round(nowX) + 5, 12) }
+    for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt / 0.8; if (r.t > 1) { ripples.splice(i, 1); continue } g.strokeStyle = rgba(COL.border, (1 - r.t) * 0.7); g.lineWidth = 2; g.beginPath(); g.arc(r.x, r.y, r.t * 260, 0, 7); g.stroke() }
+    g.restore()
+    g.strokeStyle = COL.border; g.lineWidth = 1; g.beginPath(); g.moveTo(0, TH - 8.5); g.lineTo(0.5, TH - 8); g.lineTo(8.5, TH - 0.5); g.lineTo(W - 8.5, TH - 0.5); g.lineTo(W - 0.5, TH - 8); g.stroke()
+    // items: two lanes; what doesn't fit becomes a dot on the line, hover always wins
+    const sorted = items.slice().sort((a, b) => a.t - b.t), ends = [-1e9, -1e9]
+    for (const it of sorted) {
+      it.x = xOf(it.t)
+      const w = it.hover ? it.wl : it.ws, left = it.x + 3
+      let lane = -1
+      if (it.hover || left > ends[0] + 6) lane = 0; else if (left > ends[1] + 6) lane = 1
+      const age = (performance.now() - it.born) / 1000, drop = age < 1.2 ? Math.exp(-age * 6) * Math.cos(age * 18) * -26 : 0
+      it.el.classList.toggle("hv", it.hover); it.el.classList.toggle("fut", it.t > now)
+      if (lane < 0 || it.x < 200 || it.x > 1720) { it.el.style.opacity = 0; it.el.style.pointerEvents = "none"; if (it.x > 0 && it.x < W) { g.fillStyle = rgba(COL.border, 0.6); g.fillRect(Math.round(it.x) - 1, TH - 11, 3, 3) } continue }
+      ends[lane] = left + w
+      it.el.style.opacity = it.t > now ? 0.85 : 1; it.el.style.pointerEvents = "auto"
+      it.el.style.transform = "translate(" + Math.round(left) + "px," + Math.round((lane ? 30 : 1) + drop) + "px)"
+      g.fillStyle = COL.border; g.fillRect(Math.round(it.x), lane ? 57 : 28, 1, lane ? 1 : 2)
+    }
+    // lens
+    const scrub = Math.abs(off.x) > 0.6
+    $("lensT").textContent = scrub ? hhmm(now + off.x) : (() => { const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) })()
+    const dm = Math.round(Math.abs(off.t)), lbl = (off.t < 0 ? "−" : "+") + (dm >= 60 ? Math.floor(dm / 60) + "h " : "") + (dm % 60) + "m"
+    $("lensS").textContent = scrub ? lbl + " · click: back to now" : "♪ " + TRACKS[D.tr][0] + " — " + TRACKS[D.tr][1]
+    $("lens").style.borderColor = scrub ? COL.nominal : COL.border
+  }
+  // interaction: wheel = scrub, shift/ctrl+wheel = zoom, drag + fling, click lens = now
+  const area = $("tapeItems")
+  area.addEventListener("wheel", e => { e.preventDefault()
+    if (e.ctrlKey || e.shiftKey) ppm.t = clamp(ppm.t * Math.exp(-e.deltaY * 0.0015), 0.4, 16)
+    else off.t = clamp(off.t + e.deltaY * 0.5 / ppm.t, -720, 600) }, { passive: false })
+  area.addEventListener("pointerdown", e => {
+    const p0 = stagePt(e); drag = { x: p0.x, off: off.x, moved: false, lx: p0.x, lt: performance.now(), vx: 0 }
+    ripples.push({ x: p0.x, y: p0.y, t: 0 })
+    const mv = ev => { const p = stagePt(ev), dx = p.x - drag.x; if (Math.abs(dx) > 4) drag.moved = true
+      if (!drag.moved) return; area.style.cursor = "grabbing"
+      off.x = off.t = clamp(drag.off - dx / ppm.x, -720, 600); off.v = 0
+      const nt = performance.now(); drag.vx = (p.x - drag.lx) / Math.max(1, nt - drag.lt) * 1000; drag.lx = p.x; drag.lt = nt }
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); area.style.cursor = ""
+      if (drag.moved) off.t = clamp(off.x - drag.vx / ppm.x * 0.35, -720, 600); setTimeout(() => drag = null, 0) }
+    addEventListener("pointermove", mv); addEventListener("pointerup", up)
+  })
+  $("lens").onclick = () => { off.t = 0; ripples.push({ x: 960, y: 26, t: 0 }) }
+  return {
+    name: "TIME TAPE", cardTop: () => TH + 8,
+    desc: "The bar is a strip of your day. Now sits in the lens in the middle; the past drifts left (notifications, songs, screenshots, clipboard, commits) and the future comes in from the right (timers, calendar, reminders). Scroll back to rewind your day, zoom out to see all of it. The lit part of the strip is the day already gone.",
+    tries: ["Scroll over the strip to rewind or look ahead; drag it and fling it", "Shift+scroll (or Ctrl+scroll) to zoom from minutes to the whole day", "Hover an item to read it in full, click it for actions", "Click the lens to snap back to now", "Send a notification: it drops onto the tape at now"],
+    extra: [["BACK TO NOW", () => $("lens").click()], ["WHOLE DAY", () => { ppm.t = 1.3; off.t = -180 }], ["CLOSE-UP", () => { ppm.t = 10 }]],
+    init: init, step: step, draw: draw,
+    note: n => { add(0, "notif", "✉", n.short, n.long, n.detail, ["reply", "open"]); ripples.push({ x: 960 - off.x * ppm.x, y: 26, t: 0 }) },
+    track: () => { const t = TRACKS[D.tr]; add(0, "song", "♪", t[0], t[0] + " — " + t[1], "Started just now", ["play again"]) },
+    remeasure: () => items.forEach(measure),
+  }
+})()
+
+// ══ 2 · HORIZON ═══════════════════════════════════════════════════════════════════════════════
+const HZ = (() => {
+  const cv = $("hzCv"), g = cv.getContext("2d"), N = 481, DX = 4, u = new Float32Array(N), uv = new Float32Array(N)
+  const A = sp(0, 0.7, 1), X = sp(960, 0.45, 1), HW = sp(240, 0.8, 1), DEPTH = 44
+  let zone = "C", pinned = 0, comet = null, open = false
+  const ys = new Float32Array(N)
+  const bump = x => A.x * Math.exp(-Math.pow(Math.abs(x - X.x) / Math.max(40, HW.x), 4))
+  function step(dt) {
+    const k = 9000, d = 2.2, s = 10
+    for (let i = 1; i < N - 1; i++) uv[i] += (k * (u[i - 1] + u[i + 1] - 2 * u[i]) / (DX * DX) * 0.02 - d * uv[i] - s * u[i]) * dt
+    for (let i = 1; i < N - 1; i++) u[i] += uv[i] * dt
+    st(A, dt); st(X, dt); st(HW, dt)
+  }
+  function lineY(i) { const x = i * DX, b = avgBand(), w = Math.exp(-Math.pow((x - 960) / 280, 2)) * (1 - A.x / DEPTH)
+    return 1.5 + bump(x) + u[i] + Math.sin(x * 0.06 - D.t * 7) * b * 2.2 * w }
+  function draw(dt) {
+    pinned = Math.max(0, pinned - dt)
+    const near = mouse.y < (A.x > 10 ? A.x + 22 : 40) && mouse.x >= 0
+    open = near || pinned > 0
+    zone = pinned > 0 ? "N" : (X.t < 640 ? "L" : X.t < 1280 ? "C" : "R")
+    if (near && !pinned) X.t = clamp(mouse.x, HW.t + 12, W - HW.t - 12)
+    if (pinned > 0) X.t = 960
+    A.t = open ? DEPTH : 0
+    const layer = document.querySelector("#pool .pz[data-z='" + zone + "']")
+    document.querySelectorAll("#pool .pz").forEach(p => p.classList.toggle("on", p === layer && A.x > DEPTH * 0.55))
+    if (layer) HW.t = layer.offsetWidth / 2 + 54
+    for (let i = 0; i < N; i++) ys[i] = lineY(i)
+    g.clearRect(0, 0, W, 140)
+    g.beginPath(); g.moveTo(0, 0); for (let i = 0; i < N; i++) g.lineTo(i * DX, ys[i]); g.lineTo(W, 0); g.closePath()
+    const gr = g.createLinearGradient(0, 0, 0, DEPTH); gr.addColorStop(0, COL.barTop); gr.addColorStop(1, COL.barBottom); g.fillStyle = gr; g.fill()
+    const day = nowMin() / 1440, sg = g.createLinearGradient(0, 0, W, 0)
+    sg.addColorStop(0, rgba(COL.border, 0.95)); sg.addColorStop(day, rgba(COL.border, 0.95)); sg.addColorStop(Math.min(1, day + 0.0005), rgba(COL.border, 0.35)); sg.addColorStop(1, rgba(COL.border, 0.35))
+    g.strokeStyle = sg; g.lineWidth = 1.6; g.shadowColor = COL.border; g.shadowBlur = 8
+    g.beginPath(); for (let i = 0; i < N; i++) i ? g.lineTo(i * DX, ys[i]) : g.moveTo(0, ys[0]); g.stroke()
+    const di = Math.round(day * W / DX); g.fillStyle = "#fff"; g.beginPath(); g.arc(di * DX, ys[di], 2.5, 0, 7); g.fill(); g.shadowBlur = 0
+    if (comet) {
+      comet.t += dt / 1.1; const e = 1 - Math.pow(1 - Math.min(1, comet.t), 3), x0 = W - 4, x = lerp(x0, 960, e)
+      for (let j = 22; j >= 0; j--) { const xx = lerp(x0, 960, Math.max(0, e - j * 0.012)), i = clamp(Math.round(xx / DX), 0, N - 1)
+        g.globalAlpha = 1 - j / 23; g.fillStyle = j ? COL.border : "#fff"; g.beginPath(); g.arc(xx, ys[i] + 1, j ? 2.2 - j * 0.07 : 3.4, 0, 7); g.fill() }
+      g.globalAlpha = 1
+      if (comet.t >= 1 && !comet.done) { comet.done = true; u[240] += 16; $("hzNote").textContent = comet.n.long; pinned = 3.6 }
+      if (comet.t > 1.2) comet = null
+    }
+    const pool = $("pool"), w = Math.max(0, 2 * HW.x - 60)
+    pool.style.left = Math.round(X.x - w / 2) + "px"; pool.style.width = Math.round(w) + "px"; pool.style.height = Math.max(0, Math.round(A.x - 4)) + "px"
+    pool.style.pointerEvents = A.x > DEPTH * 0.6 ? "auto" : "none"
+  }
+  $("c-hz").addEventListener("pointerdown", e => { const p = stagePt(e); if (p.y < 60 && !e.target.closest(".it")) { const i = clamp(Math.round(p.x / DX), 1, N - 2); u[i] += 18 } })
+  return {
+    name: "HORIZON", cardTop: () => A.x + 10,
+    desc: "No bar at rest: a thin line of light along the top edge. The line carries the music as a ripple in the middle and the day as brightness (lit up to now, dim after, a white dot marks this moment). Bring your mouse to the top and the line wells up into a liquid pool exactly where you are, showing what belongs there: apps and workspaces on the left, time and music in the middle, system on the right.",
+    tries: ["Move the mouse along the very top edge: the pool follows you and changes content by zone", "Click the line to pluck it: the wave travels both ways", "Send a notification: a comet runs along the line, the pool opens with the message", "Click anything inside the pool for its card"],
+    extra: [["PLUCK", () => { u[120] += 22; u[360] -= 22 }]],
+    step: step, draw: draw,
+    note: n => { comet = { t: 0, n: n } },
+    track: () => { u[240] -= 12 },
+  }
+})()
+
+// ══ 3 · PRISM ═════════════════════════════════════════════════════════════════════════════════
+const PRISM = (() => {
+  const H = 34, el = $("prism"), angle = sp(0, 0.9, 0.85), unf = sp(0, 0.8, 1), Wd = sp(420, 0.8, 1)
+  let ctx = "editor", hover = false, override = null
+  const CTX = {
+    editor: ex => "<span class='acc'>⎇</span> main <span class='sep'></span><span class='nom'>✓</span> build 12s <span class='sep'></span><span class='acc'>⚠</span> 3" + (ex ? " <span class='sep'></span><span class='dim'>✎ ShellState.qml · 295 lines · saved</span>" : ""),
+    browser: ex => "♪ <span class='trk'>" + TRACKS[D.tr][0] + "</span> <span class='dim'>" + TRACKS[D.tr][1] + "</span>" + (ex ? " <span class='sep'></span><span class='dim'>2:14 / 3:40 · ⏮ ⏯ ⏭</span>" : ""),
+    game: ex => "<span class='nom'>▶</span> 144 FPS <span class='sep'></span>GPU 62°C <span class='sep'></span><span class='dim'>1% lows 118</span>" + (ex ? " <span class='sep'></span><span class='dim'>⏺ REC off · VRR on</span>" : ""),
+  }
+  const FACES = [
+    { tag: "APP", html: ex => CTX[ctx](ex) },
+    { tag: "TIME", html: ex => "<span class='clk' style='font-size:16px'>17:25</span><span class='sec nom'>00</span> <span class='dim'>WED 09 DEC</span>" + (ex ? " <span class='sep'></span><span class='dim'>☁ 9° · review 18:00</span>" : "") },
+    { tag: "SYS", html: ex => "<span class='dot'></span> NET <span class='dim'>↑<span class='up'>3K</span> ↓<span class='dn'>5K</span></span> <span class='sep'></span>◁) <span class='vv'>90%</span> <span class='sep'></span>▭ 97%" + (ex ? " <span class='sep'></span><span class='dim'>CPU " + Math.round(D.cpu * 100) + "% · RAM " + Math.round(D.ram * 100) + "%</span>" : "") },
+    { tag: "SPACE", html: ex => "<span class='acc'>●</span> 1 <span class='dim'>2 3 4 5</span> <span class='sep'></span>herdr :: HERDR" + (ex ? " <span class='sep'></span><span class='dim'>3 windows · zen, kitty</span>" : "") },
+  ]
+  FACES.forEach((f, i) => { const d = document.createElement("div"); d.className = "face"; d.innerHTML = "<span class='tag'></span><div class='fc'></div><div class='shade'></div>"; el.appendChild(d); f.el = d
+    d.onclick = e => { if (unf.t > 0.5) { e.stopPropagation(); goFace(i); unf.t = 0 } } })
+  const front = () => (((Math.round(angle.t / 90)) % 4) + 4) % 4
+  function goFace(i) { const cur = Math.round(angle.t / 90); let best = cur, bd = 99; for (let k = cur - 4; k <= cur + 4; k++) if (((k % 4) + 4) % 4 === i && Math.abs(k - cur) < bd) { bd = Math.abs(k - cur); best = k } angle.t = best * 90 }
+  let fillT = 0
+  function fill(force) {
+    fillT = 0
+    FACES.forEach((f, i) => { const ex = (hover && i === front()) || unf.t > 0.5; const h = override && override.i === i ? override.html : f.html(ex)
+      if (force || f.last !== h) { f.el.querySelector(".fc").innerHTML = h; f.last = h }
+      f.el.querySelector(".tag").textContent = override && override.i === i ? "NEW" : f.tag })
+  }
+  function step(dt) { st(angle, dt); st(unf, dt); st(Wd, dt) }
+  function draw(dt) {
+    fillT += dt; if (fillT > 0.5) fill()
+    const fr = (((Math.round(angle.x / 90)) % 4) + 4) % 4, u = clamp(unf.x, 0, 1.2)
+    const widths = FACES.map(f => f.el.querySelector(".fc").offsetWidth + 110)
+    Wd.t = unf.t > 0.5 ? Math.max.apply(null, widths) : widths[front()]
+    el.style.width = Math.round(Wd.x) + "px"; el.style.left = Math.round(960 - Wd.x / 2) + "px"
+    FACES.forEach((f, i) => {
+      let rel = ((i * 90 - angle.x) % 360 + 540) % 360 - 180
+      const r = ((i - fr) + 4) % 4
+      const ty = u * (r * (H + 6)), rx = (1 - Math.min(1, u)) * -rel, tz = (1 - Math.min(1, u)) * H / 2
+      f.el.style.transform = "translateY(" + ty.toFixed(1) + "px) rotateX(" + rx.toFixed(1) + "deg) translateZ(" + tz.toFixed(1) + "px)"
+      const facing = Math.cos(rel * Math.PI / 180)
+      f.el.style.visibility = u > 0.05 || facing > 0.02 ? "visible" : "hidden"
+      f.el.style.backfaceVisibility = u > 0.05 ? "visible" : "hidden"
+      f.el.querySelector(".shade").style.opacity = ((1 - Math.max(0, facing)) * 0.75 * (1 - Math.min(1, u))).toFixed(2)
+      f.el.style.cursor = u > 0.5 ? "pointer" : ""
+    })
+    el.style.height = Math.round(H + u * 3 * (H + 6)) + "px"
+  }
+  // interaction: wheel turns one face, vertical drag spins with a flick, hover shows more, double-click unfolds
+  el.addEventListener("wheel", e => { e.preventDefault(); if (unf.t > 0.5) return; angle.t = Math.round(angle.t / 90) * 90 + (e.deltaY > 0 ? 90 : -90); setTimeout(() => fill(true), 0) }, { passive: false })
+  el.addEventListener("mouseenter", () => { hover = true; fill() }); el.addEventListener("mouseleave", () => { hover = false; fill() })
+  el.addEventListener("dblclick", () => { unf.t = unf.t > 0.5 ? 0 : 1; fill(true) })
+  el.addEventListener("pointerdown", e => {
+    if (unf.t > 0.5) return
+    const p0 = stagePt(e), a0 = angle.x; let moved = false, ly = p0.y, lt = performance.now(), vy = 0
+    const mv = ev => { const p = stagePt(ev), dy = p.y - p0.y; if (Math.abs(dy) > 3) moved = true; if (!moved) return
+      angle.x = angle.t = a0 - dy * 2.2; angle.v = 0; const nt = performance.now(); vy = (p.y - ly) / Math.max(1, nt - lt) * 1000; ly = p.y; lt = nt }
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up)
+      if (moved) { angle.t = Math.round((angle.x - vy * 0.35) / 90) * 90; angle.v = -vy * 1.2; fill(true) }
+      else { const f = FACES[front()]; if (f.tag === "TIME") openCard(960, CARDS.clock); else if (f.tag === "SYS") openCard(960, CARDS.net); else if (f.tag === "SPACE") openCard(960, CARDS.ws); else openCard(960, ctx === "browser" ? CARDS.player : "<h4>" + ctx.toUpperCase() + "</h4><div class='row dim'>context actions would live here</div>") } }
+    addEventListener("pointermove", mv); addEventListener("pointerup", up)
+  })
+  function setCtx(c) { ctx = c; fill(true)
+    if (front() === 0) angle.t += 360; else goFace(0)   // a full spin when the app changes: the twist, done properly
+    document.querySelectorAll("[data-ctx]").forEach(b => b.classList.toggle("on", b.dataset.ctx === c)) }
+  let noteT = null
+  return {
+    name: "PRISM", cardTop: () => 3 + H + unf.x * 3 * (H + 6) + 10,
+    desc: "The whole bar is one island, and the island is a prism with four faces: APP (changes with the app you are using), TIME, SYSTEM and SPACE (workspaces). Turning it is the twist done properly: a real 3D roll on springs. Notifications roll in on the next face and roll away again. Double-click unfolds the prism into a sheet so you see all four faces at once (that is focus mode).",
+    tries: ["Scroll over the prism to roll to the next face", "Drag it up or down and flick: it spins and snaps to a face", "Switch the app below: the prism does a full spin and the APP face changes", "Hover for more detail, click for the card", "Double-click to unfold all faces; click a face to fold back to it"],
+    extra: [["EDITOR", () => setCtx("editor"), "editor"], ["BROWSER", () => setCtx("browser"), "browser"], ["GAME", () => setCtx("game"), "game"], ["UNFOLD", () => { unf.t = unf.t > 0.5 ? 0 : 1; fill(true) }]],
+    init: () => fill(true), step: step, draw: draw,
+    note: n => { clearTimeout(noteT); const nx = (front() + 1) % 4; override = { i: nx, html: "<span class='acc'>✉</span> " + n.long }; fill(true); angle.t = Math.round(angle.t / 90) * 90 + 90
+      noteT = setTimeout(() => { angle.t -= 90; setTimeout(() => { override = null; fill(true) }, 400) }, 3400) },
+    track: () => { fill(true); if (ctx === "browser" && front() === 0) angle.t += 360 },
+  }
+})()
+
+// ══ 4 · TIDE ═════════════════════════════════════════════════════════════════════════════════
+const TIDE = (() => {
+  const cv = $("tideCv"), g = cv.getContext("2d"), BH = 44
+  const WS = [{ n: 1, apps: "herdr, zen, kitty", win: 3 }, { n: 2, apps: "antigravity", win: 1 }, { n: 3, apps: "zen, mpv, kitty, obs", win: 4 }, { n: 4, apps: "", win: 0 }, { n: 5, apps: "discord, steam", win: 2 }]
+  const V = []
+  let active = 0, orb = null
+  const drops = []
+  function vessel(x, w, kind, label) {
+    const el = document.createElement("div"); el.className = "vl"; el.style.left = x + "px"; el.style.width = w + "px"; $("tideLabels").appendChild(el)
+    const v = { x: x, w: w, kind: kind, label: label, lvl: sp(0, 0.5, 0.9), u: new Float32Array(18), uv: new Float32Array(18), el: el, hover: false }
+    el.onmouseenter = () => v.hover = true; el.onmouseleave = () => v.hover = false
+    V.push(v); return v
+  }
+  WS.forEach((ws, i) => { const v = vessel(16 + i * 126, 118, "ws", () => v.hover && ws.apps ? ws.apps : "WS " + ws.n); v.ws = ws; v.idx = i
+    v.el.onclick = () => switchTo(i) })
+  const SYS = [["cpu", "CPU", () => D.cpu, () => Math.round(D.cpu * 100) + "%"], ["ram", "RAM", () => D.ram, () => Math.round(D.ram * 100) + "%"],
+               ["vol", "◁) VOL", () => D.vol / 100, () => D.vol + "%"], ["bat", "▭ AC", () => D.bat / 100, () => D.bat + "%"]]
+  SYS.forEach((s, i) => { const v = vessel(1456 + i * 112, 104, s[0], null); v.name = s[1]; v.get = s[2]; v.val = s[3]
+    v.el.onclick = () => openCard(v.x + v.w / 2, CARDS[s[0] === "vol" ? "vol" : s[0] === "bat" ? "bat" : "net"].replace("NETWORK", s[0] === "cpu" ? "CPU" : s[0] === "ram" ? "MEMORY" : "NETWORK")) })
+  const vVol = V.find(v => v.kind === "vol")
+  vVol.el.addEventListener("wheel", e => { e.preventDefault(); D.vol = clamp(D.vol + (e.deltaY < 0 ? 5 : -5), 0, 100); splash(vVol, 6) }, { passive: false })
+  $("tideLabels").addEventListener("wheel", e => { if (e.target.closest(".vl") === vVol.el) return; const p = stagePt(e); if (p.x < 650) { e.preventDefault(); switchTo(clamp(active + (e.deltaY > 0 ? 1 : -1), 0, 4)) } }, { passive: false })
+  function splash(v, a, at) { const i = at === undefined ? 9 : at; v.uv[i] += a * 30 }
+  function switchTo(i) { if (i === active) return; const a = V[active], b = V[i]
+    orb = { from: a.x + a.w / 2, to: b.x + b.w / 2, t: 0, toI: i }; splash(a, -8); active = i }
+  function moveWindow() { const a = V[active], tgt = (active + 1) % 5, b = V[tgt]
+    if (a.ws.win <= 0) { toast("Workspace " + a.ws.n + " is empty"); return }
+    a.ws.win--; splash(a, -6)
+    for (let k = 0; k < 7; k++) drops.push({ from: a.x + a.w / 2 + (Math.random() - 0.5) * 30, to: b.x + b.w / 2 + (Math.random() - 0.5) * 40, t: -k * 0.05, v: b, last: k === 6 }) }
+  function step(dt) {
+    for (const v of V) { st(v.lvl, dt); const u = v.u, uv = v.uv, n = u.length
+      for (let i = 0; i < n; i++) { const l = u[i > 0 ? i - 1 : i], r = u[i < n - 1 ? i + 1 : i]; uv[i] += (900 * (l + r - 2 * u[i]) - 40 * u[i] - 3 * uv[i]) * dt }
+      for (let i = 0; i < n; i++) u[i] += uv[i] * dt }
+  }
+  function draw(dt) {
+    for (const v of V) v.lvl.t = v.kind === "ws" ? v.ws.win / 5 : v.get()
+    g.clearRect(0, 0, W, 120)
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, BH - 8); g.lineTo(W - 8, BH); g.lineTo(8, BH); g.lineTo(0, BH - 8); g.closePath()
+    const gr = g.createLinearGradient(0, 0, 0, BH); gr.addColorStop(0, COL.barTop); gr.addColorStop(1, COL.barBottom); g.fillStyle = gr; g.fill()
+    g.strokeStyle = COL.border; g.lineWidth = 1; g.stroke()
+    for (const v of V) {
+      const x = v.x, y = 6, w = v.w, h = 32, c = 6, isA = v.kind === "ws" && v.idx === active
+      g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - c); g.lineTo(x + w - c, y + h); g.lineTo(x + c, y + h); g.lineTo(x, y + h - c); g.closePath()
+      g.fillStyle = COL.chip; g.fill(); g.clip()
+      const lvl = clamp(v.lvl.x, 0, 1.05), top = y + h - lvl * (h - 4), n = v.u.length
+      g.beginPath(); g.moveTo(x, y + h)
+      for (let i = 0; i < n; i++) g.lineTo(x + i * w / (n - 1), top + v.u[i] + Math.sin(i * 0.9 + D.t * 3) * 0.6)
+      g.lineTo(x + w, y + h); g.closePath()
+      g.fillStyle = rgba(COL.border, isA ? 0.42 : v.kind === "ws" ? 0.22 : 0.28); g.fill()
+      g.strokeStyle = rgba(COL.border, 0.9); g.lineWidth = 1.2; g.beginPath()
+      for (let i = 0; i < n; i++) { const px = x + i * w / (n - 1), py = top + v.u[i] + Math.sin(i * 0.9 + D.t * 3) * 0.6; i ? g.lineTo(px, py) : g.moveTo(px, py) }
+      g.stroke(); g.restore()
+      g.strokeStyle = isA ? COL.border : COL.chipBorder; g.lineWidth = isA ? 1.5 : 1; if (isA) { g.shadowColor = COL.border; g.shadowBlur = 10 }
+      g.beginPath(); g.moveTo(x + 0.5, y + 0.5); g.lineTo(x + w - 0.5, y + 0.5); g.lineTo(x + w - 0.5, y + h - c); g.lineTo(x + w - c, y + h - 0.5); g.lineTo(x + c, y + h - 0.5); g.lineTo(x + 0.5, y + h - c); g.closePath(); g.stroke(); g.shadowBlur = 0
+      const txt = v.kind === "ws" ? "<span>" + v.label() + "</span><span class='" + (isA ? "acc" : "dim") + "'>" + v.ws.win + "</span>" : "<span>" + v.name + "</span><span>" + v.val() + "</span>"
+      if (v.lastTxt !== txt) { v.el.innerHTML = txt; v.lastTxt = txt }
+    }
+    // the active workspace is a glowing orb that dives under the bar to its new pool
+    if (orb) { orb.t += dt / 0.6; const e = orb.t < 1 ? 0.5 - 0.5 * Math.cos(Math.PI * orb.t) : 1, x = lerp(orb.from, orb.to, e), y = 22 + Math.sin(Math.PI * Math.min(1, orb.t)) * 48
+      g.shadowColor = COL.border; g.shadowBlur = 16
+      for (let j = 14; j >= 0; j--) { const tt = Math.max(0, orb.t - j * 0.02), ee = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, tt)); g.globalAlpha = 1 - j / 15; g.fillStyle = j ? COL.border : "#fff"
+        g.beginPath(); g.arc(lerp(orb.from, orb.to, ee), 22 + Math.sin(Math.PI * Math.min(1, tt)) * 48, j ? 3 - j * 0.15 : 4.5, 0, 7); g.fill() }
+      g.globalAlpha = 1; g.shadowBlur = 0
+      if (orb.t >= 1) { splash(V[orb.toI], 10); orb = null } }
+    for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt / 0.7; if (d.t < 0) continue
+      const e = Math.min(1, d.t), x = lerp(d.from, d.to, e), y = 30 + Math.sin(Math.PI * e) * 40
+      g.fillStyle = COL.border; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill()
+      if (d.t >= 1) { splash(d.v, 4, clamp(Math.round((d.to - d.v.x) / d.v.w * 17), 0, 17)); if (d.last) d.v.ws.win++; drops.splice(i, 1) } }
+  }
+  let noteT = null
+  return {
+    name: "TIDE", cardTop: () => BH + 10,
+    desc: "Every workspace is a pool; how full it is shows how many windows it holds. The active workspace glows, and switching sends a glowing orb diving under the bar into the new pool. Moving a window pours liquid from one pool to the next. On the right, CPU, memory, volume and battery are pools too. A notification sends a shockwave through every pool.",
+    tries: ["Click a workspace pool, or scroll over the left side, to switch", "MOVE WINDOW pours a window into the next workspace", "Hover a workspace to see its apps; scroll over VOL to change volume", "Watch CPU rise and fall; send a notification for the shockwave"],
+    extra: [["MOVE WINDOW →", () => moveWindow()], ["NEXT WORKSPACE", () => switchTo((active + 1) % 5)]],
+    init: () => {}, step: step, draw: draw,
+    note: n => { V.forEach(v => setTimeout(() => splash(v, 7), Math.abs(v.x + v.w / 2 - 960) * 0.6))
+      clearTimeout(noteT); $("tideTxt").innerHTML = "<span class='acc'>✉</span> " + n.long; noteT = setTimeout(() => { $("tideTxt").innerHTML = "♪ <span class='trk'>" + TRACKS[D.tr][0] + "</span> <span class='dim art'>" + TRACKS[D.tr][1] + "</span>" }, 3600) },
+    track: () => { const t = TRACKS[D.tr]; if (!noteT || true) $("tideTxt").innerHTML = "♪ <span class='trk'>" + t[0] + "</span> <span class='dim art'>" + t[1] + "</span>" },
+  }
+})()
+
+// ── concept switching, sim, loop ────────────────────────────────────────────────────────────────
+const CONCEPTS = { tape: TAPE, hz: HZ, prism: PRISM, tide: TIDE }
+const EL = { tape: "c-tape", hz: "c-hz", prism: "c-prism", tide: "c-tide" }
+let cur = "tape"
+function show(id) {
+  cur = id; closeCard()
+  for (const k in EL) $(EL[k]).classList.toggle("on", k === id)
+  document.querySelectorAll("[data-c]").forEach(b => b.classList.toggle("on", b.dataset.c === id))
+  const c = CONCEPTS[id]; cardTop = c.cardTop
+  $("cTitle").textContent = c.name; $("cDesc").textContent = c.desc
+  $("cTry").innerHTML = c.tries.map(t => "<li>" + t + "</li>").join("")
+  $("cExtra").innerHTML = ""
+  c.extra.forEach(x => { const b = document.createElement("button"); b.className = "btn"; b.textContent = x[0]; if (x[2]) b.dataset.ctx = x[2]; b.onclick = x[1]; $("cExtra").appendChild(b) })
+  $("desk").style.top = (id === "hz" ? 6 : 56) + "px"
+  $("deskText").textContent = id === "hz" ? "Your windows can use the whole screen: bring the mouse to the very top edge." : "Your windows sit here (mock). Switch concepts with 1 2 3 4."
+  history.replaceState(null, "", "#" + id)
+  c.step(0); c.draw(0)
+}
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => show(b.dataset.c))
+function notify() { const n = NOTES[noteI++ % NOTES.length]; CONCEPTS[cur].note(n) }
+function nextTrack() { D.tr = (D.tr + 1) % TRACKS.length; const t = TRACKS[D.tr]
+  document.querySelectorAll(".trk").forEach(e => e.textContent = t[0]); document.querySelectorAll(".art").forEach(e => e.textContent = t[1]); CONCEPTS[cur].track() }
+$("simNote").onclick = notify; $("simTrack").onclick = nextTrack
+$("feel").onchange = e => feel = FEELS[e.target.value]
+$("reduced").onchange = e => reduced = e.target.checked
+addEventListener("keydown", e => { if (e.target.closest("input,select")) return; const k = e.key.toLowerCase()
+  if ("1234".includes(k) && k) show(["tape", "hz", "prism", "tide"][Number(k) - 1]); else if (k === "n") notify(); else if (k === "t") nextTrack() })
+let zoom = "fit"
+const scale = () => zoom === "fit" ? $("stage").clientWidth / W : Number(zoom)
+function fit() { const s = scale(); $("scale").style.transform = "scale(" + s + ")"; $("scale").style.left = zoom === "fit" ? "0px" : Math.round(($("stage").clientWidth - W * s) / 2) + "px" }
+document.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => { zoom = b.dataset.zoom; fit() })
+addEventListener("resize", fit)
+let last = performance.now()
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now
+  if (!document.hidden) {
+    const md = reduced ? 0 : dt; simulate(md)
+    const c = CONCEPTS[cur], n = Math.max(1, Math.ceil(dt * 480))
+    for (let i = 0; i < n; i++) { c.step(dt / n); st(cardS, dt / n) }
+    c.draw(md); renderCard()
+  }
+  requestAnimationFrame(loop)
+}
+TAPE.init(); PRISM.init(); fit()
+show(["tape", "hz", "prism", "tide"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "tape")
+simulate(0.5); requestAnimationFrame(loop)
+setTimeout(() => document.body.classList.add("ready"), 50)
+document.fonts && document.fonts.ready.then(() => { TAPE.remeasure() })
+</script>
+</body>
+</html>
