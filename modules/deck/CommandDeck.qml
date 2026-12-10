@@ -4,13 +4,14 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.modules.deck
 
-// CommandDeck — the Aperture Spine (design/command-deck, concept 3). Super+H opens it on KEYS, Super+Shift+T on
-// TOOLS, Tab cycles to COMMANDS. A 260px blade docks inside the bezel's left inner line (vernier ruler = group
-// index, UPD cartridge on top, CAPTURE cartridge at the foot); the selected row unfolds a 340px inspector leaf.
-// Loader-gated: nothing exists, scans or animates while closed. Owns query, selection and placeholder values;
-// DeckService owns data and actions.
+// CommandDeck — the Inkform deck (docs/superpowers/specs/2026-12-10-inkform-deck-design.md). Super+H opens it on
+// KEYS, Super+Shift+T on TOOLS, Tab cycles to COMMANDS. One centred stage: header (ink orb + display prompt + tabs),
+// the grouped list on the left, the inspector docked right with UPD and CAPTURE under it, a key-hint footer. Living
+// ink (DeckInk) sits between the glass and the content. Loader-gated: nothing exists, scans or animates while closed.
+// Owns query, selection and placeholder values; DeckService owns data and actions.
 Scope {
     id: deck
 
@@ -30,7 +31,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-            readonly property string query: Ui.deckQuery    // Ui.deckQuery is the one source; DeckSearch writes it
+            readonly property string query: Ui.deckQuery    // Ui.deckQuery is the one source; DeckHeader writes it
             property string selectedId: ""
             readonly property int sel: Math.max(0, rows.findIndex(row => row.item.id === selectedId))
             property var values: ({})             // placeholder name to typed value, for the selected row
@@ -43,19 +44,13 @@ Scope {
             readonly property real bottomY: Math.max(ShellState.bottomBarReservedHeight, ShellState.bezelCutBottom) + 4
             readonly property real leftX: Math.max(8, ShellState.bezelWidth + ShellState.bezelInnerGap)
 
-            readonly property real usableHeight: Math.max(0, height - topY - bottomY)
-            readonly property real usableWidth: Math.max(0, width - 2 * leftX)
-            readonly property bool stacked: usableWidth < 520
-            readonly property real compactInspectorHeight: Math.min(inspector.contentHeight,
-                Math.max(0, Math.min(usableHeight * 0.56, usableHeight - 232)))
-
             onQueryChanged: { selectedId = ""; message = "" }
             Connections {
                 target: Ui
                 function onDeckTabChanged() { if (!win.query) win.selectedId = "" }
             }
             onCurrentChanged: { values = ({}); message = ""; fillIndex = -1 }
-            Component.onCompleted: { DeckService.scan(); blade.focusSearch() }
+            Component.onCompleted: { DeckService.scan(); deckHeader.focusInput() }
 
             function select(index) {
                 if (rows.length) selectedId = rows[Math.max(0, Math.min(rows.length - 1, index))].item.id
@@ -84,32 +79,140 @@ Scope {
             }
             function close() { Ui.deckOpen = false }
             function startFill() { if (current && (current.placeholders || []).length) fillIndex = 0 }
-            function endFill() { fillIndex = -1; blade.focusSearch() }
+            function endFill() { fillIndex = -1; deckHeader.focusInput() }
 
-            // scrim: the desktop stays readable behind the spine; click outside closes
-            Rectangle { anchors.fill: parent; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35) }
-            MouseArea { anchors.fill: parent; Accessible.role: Accessible.Button; Accessible.name: "Close command deck"; Accessible.onPressAction: win.close(); onClicked: win.close() }
+            readonly property real usableHeight: Math.max(0, height - topY - bottomY)
+            readonly property real usableWidth: Math.max(0, width - 2 * leftX)
 
-            DeckBlade {
-                id: blade
-                deckWin: win
-                x: win.leftX
-                y: win.topY
-                width: win.stacked ? Math.min(420, win.usableWidth) : Math.min(260, Math.floor(win.usableWidth * 0.43))
-                height: win.stacked && win.current ? Math.max(0, win.usableHeight - win.compactInspectorHeight - 8) : win.usableHeight
-                transform: Translate { id: bladeSlide; x: Theme.reducedMotion ? 0 : -260 }
-                Component.onCompleted: if (!Theme.reducedMotion) slideIn.start()
-                NumberAnimation { id: slideIn; target: bladeSlide; property: "x"; to: 0; duration: Theme.animMs(160); easing.type: Easing.OutExpo }
+            // scrim: the desktop stays faintly visible; click outside closes
+            Rectangle {
+                id: scrim
+                anchors.fill: parent; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
+                opacity: Theme.reducedMotion ? 1 : 0
+                OpacityAnimator on opacity { running: !Theme.reducedMotion; from: 0; to: 1; duration: Theme.animMs(180) }
             }
+            MouseArea { anchors.fill: parent; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close command deck"); Accessible.onPressAction: win.close(); onClicked: win.close() }
 
-            DeckInspector {
-                id: inspector
-                deckWin: win
-                visible: win.current !== null
-                width: win.stacked ? blade.width : Math.min(340, win.usableWidth - blade.width - 8)
-                x: win.stacked ? blade.x : blade.x + blade.width + 8
-                y: win.stacked ? blade.y + blade.height + 8 : blade.y + 44
-                height: win.stacked ? win.compactInspectorHeight : Math.max(0, Math.min(contentHeight, win.height - win.bottomY - y))
+            Item {
+                id: stage
+                width: Math.min(1180, win.usableWidth - 32)
+                height: Math.min(720, win.usableHeight - 32)
+                x: win.leftX + Math.round((win.usableWidth - width) / 2)
+                y: win.topY + Math.round((win.usableHeight - height) / 2)
+                readonly property bool stacked: width < 900
+                readonly property real pad: 18
+
+                // open: the stage scales 0.97 → 1 and fades; the list and the side column follow 40ms apart
+                opacity: Theme.reducedMotion ? 1 : 0
+                scale: Theme.reducedMotion ? 1 : 0.97
+                Component.onCompleted: if (!Theme.reducedMotion) arrive.start()
+                ParallelAnimation {
+                    id: arrive
+                    OpacityAnimator { target: stage; from: 0; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
+                    ScaleAnimator { target: stage; from: 0.97; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutExpo }
+                    SequentialAnimation {
+                        PauseAnimation { duration: Theme.animMs(40) }
+                        OpacityAnimator { target: deckList; from: 0; to: 1; duration: Theme.animMs(160); easing.type: Easing.OutCubic }
+                    }
+                    SequentialAnimation {
+                        PauseAnimation { duration: Theme.animMs(80) }
+                        OpacityAnimator { target: side; from: 0; to: 1; duration: Theme.animMs(160); easing.type: Easing.OutCubic }
+                    }
+                }
+
+                MouseArea { anchors.fill: parent }       // clicks on the stage never reach the scrim
+                Rectangle {                              // glass body: Theme's glass floor keeps text readable
+                    anchors.fill: parent
+                    radius: 12
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.9, Theme.glassFloor))
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
+                }
+
+                DeckInk {
+                    id: ink
+                    anchors.fill: parent
+                    deckWin: win
+                    header: deckHeader
+                    list: deckList
+                }
+
+                DeckHeader {
+                    id: deckHeader
+                    deckWin: win
+                    x: stage.pad; y: 12
+                    width: stage.width - 2 * stage.pad
+                }
+
+                DeckList {
+                    id: deckList
+                    opacity: Theme.reducedMotion ? 1 : 0
+                    deckWin: win
+                    x: stage.pad; y: deckHeader.y + deckHeader.height + 8
+                    width: stage.stacked ? stage.width - 2 * stage.pad : Math.floor((stage.width - 2 * stage.pad) * 0.56)
+                    height: stage.stacked ? Math.max(0, (hints.y - y) * 0.5 - 4) : Math.max(0, hints.y - y - 8)
+                }
+                Column {
+                    visible: win.rows.length === 0
+                    x: deckList.x + 30; width: deckList.width - 30
+                    anchors.verticalCenter: deckList.verticalCenter
+                    spacing: 8
+                    ChamLabel {
+                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                        text: win.query.length > 0 ? qsTr("NOTHING FOR “%1”").arg(win.query.trim())
+                            : DeckService.scanning ? qsTr("SCANNING THE DECK…") : qsTr("NOTHING HERE YET")
+                        elide: Text.ElideMiddle
+                        color: Theme.text; font.pixelSize: Theme.sizeMd; font.letterSpacing: 1.2
+                    }
+                    ChamLabel {
+                        visible: win.query.length > 0
+                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Searched keys, tools and commands · Esc clears the filter")
+                        color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                    }
+                }
+
+                Column {
+                    id: side
+                    opacity: Theme.reducedMotion ? 1 : 0
+                    x: stage.stacked ? deckList.x : deckList.x + deckList.width + 16
+                    y: stage.stacked ? deckList.y + deckList.height + 8 : deckList.y
+                    width: stage.stacked ? deckList.width : stage.width - x - stage.pad
+                    height: hints.y - y - 8
+                    spacing: 8
+                    DeckInspector {
+                        id: inspector
+                        deckWin: win
+                        width: side.width
+                        height: Math.max(0, side.height - caps.height - side.spacing)
+                    }
+                    Row {
+                        id: caps
+                        width: side.width; spacing: 8
+                        DeckUpdCap { height: 72; width: Math.floor((caps.width - caps.spacing) * 0.45) }
+                        DeckCaptureCap { width: caps.width - caps.spacing - Math.floor((caps.width - caps.spacing) * 0.45) }
+                    }
+                }
+
+                Rectangle { x: stage.pad; y: hints.y - 1; width: stage.width - 2 * stage.pad; height: 1; color: Theme.hairline }
+                ChamLabel {
+                    id: hints
+                    x: stage.pad; y: stage.height - height - 10
+                    width: stage.width - 2 * stage.pad
+                    elide: Text.ElideRight
+                    topPadding: 8
+                    // only what works on the selected row
+                    text: {
+                        const it = win.current
+                        const nav = win.query ? qsTr("↑↓ move · PgUp/PgDn groups · Alt+1..3 tabs") : qsTr("↑↓ move · PgUp/PgDn groups · Tab or Alt+1..3 tabs")
+                        if (!it) return nav + qsTr(" · Esc close")
+                        if (it.kind === "key") return nav + qsTr(" · Alt+Y copy combo · Alt+P pin · Esc close")
+                        const fill = (it.placeholders || []).length ? qsTr(" · → fill fields") : ""
+                        const bg = it.kind !== "ipc" && !it.tui ? qsTr(" · Shift+Enter background") : ""
+                        return nav + qsTr(" · Enter run") + bg + fill + qsTr(" · Alt+Y copy · Alt+P pin · ? help · Esc close")
+                    }
+                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                }
             }
         }
     }

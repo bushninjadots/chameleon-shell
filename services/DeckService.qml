@@ -19,6 +19,7 @@ Singleton {
     property string helpFor: ""          // item id whose help is loaded / loading
     property string helpText: ""
     property bool helpLoading: false
+    property var pendingHelp: null       // the row asked for while a help lookup was still running
 
     readonly property var tabs: Rank.TABS
     function nowSec() { return Math.floor(Date.now() / 1000) }
@@ -82,12 +83,28 @@ Singleton {
         Quickshell.execDetached(["wl-copy", "--", text])
     }
 
+    // tldr --raw is markdown: drop the "# title", unquote "> ", keep "- what it does:" as a sentence and show
+    // `cmd {{arg}}` as "  $ cmd <arg>". Plain --help text passes through unchanged. 40 lines at most.
+    function plainHelp(raw) {
+        const out = []
+        String(raw).trim().split("\n").forEach(line => {
+            if (/^#\s/.test(line)) return
+            let l = line.replace(/^>\s?/, "").replace(/^-\s+/, "")
+            const cmd = /^\`(.*)\`$/.exec(l)
+            if (cmd) l = "  $ " + cmd[1].replace(/\{\{(.*?)\}\}/g, "<$1>")
+            else l = l.replace(/\`([^\`]*)\`/g, "$1")
+            if (l.trim() || (out.length && out[out.length - 1].trim())) out.push(l)
+        })
+        return out.slice(0, 40).join("\n").trim()
+    }
+
     // ? — help for the item's program (cached tldr page, else --help)
     function loadHelp(item) {
         if (!item || item.kind === "key" || item.kind === "ipc") return
         const bin = String(item.bin || (item.run || "").split(/\s+/)[0] || "")
         if (!/^[A-Za-z0-9._+-]+$/.test(bin)) { helpFor = item.id; helpText = "No help for this row."; return }
-        if (helpProc.running) return
+        if (helpProc.running) { pendingHelp = item; return }    // fast scrolling: run the latest one when this ends
+        pendingHelp = null
         helpFor = item.id
         helpText = ""
         helpLoading = true
@@ -98,10 +115,13 @@ Singleton {
         id: helpProc
         stdout: StdioCollector {
             onStreamFinished: {
-                root.helpText = text.trim().split("\n").slice(0, 40).join("\n")
+                root.helpText = root.plainHelp(text)
                 root.helpLoading = false
             }
         }
-        onExited: code => root.helpLoading = false
+        onExited: code => {
+            root.helpLoading = false
+            if (root.pendingHelp) { const p = root.pendingHelp; root.pendingHelp = null; Qt.callLater(() => root.loadHelp(p)) }
+        }
     }
 }

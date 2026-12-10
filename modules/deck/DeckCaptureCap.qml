@@ -27,6 +27,12 @@ Item {
     Rectangle {
         x: 12; y: 26; width: 64; height: 36
         color: Theme.elevated; border.width: 1; border.color: Theme.hairline
+        Text {
+            anchors.centerIn: parent
+            visible: !CaptureService.lastShot
+            text: qsTr("NONE"); color: Theme.muted
+            font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1
+        }
         Image {
             anchors.fill: parent; anchors.margins: 1
             // encode each path segment ('#', '%' in a filename), and hide the frame content if the file is gone

@@ -3,8 +3,10 @@ import QtQuick
 import qs.services
 import qs.components
 
-// DeckList — grouped rows. 4px dot: nominal = installed, muted = missing (keys have none). Selected row:
-// 12% signal tint + 1px signal outline. Section headers are the groups the ruler indexes.
+// DeckList — grouped 34px rows: status dot (nominal = installed, muted = missing; keys have none), the name with the
+// query's letters in ink colour, the blurb after it, and on the right key combos as caps or a kind tag. Selected row:
+// 12% signal tint + 1px signal outline. selY is the selected row's centre in list coordinates (-1 when out of view):
+// DeckInk lands its tendril there.
 ListView {
     id: list
     required property var deckWin
@@ -12,9 +14,61 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     model: list.deckWin.rows
     currentIndex: list.deckWin.sel
-    highlightFollowsCurrentItem: false
-    onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+    // one shared selection plate that slides between rows (Antigravity review, 2026-12-10)
+    highlightFollowsCurrentItem: true
+    highlightMoveDuration: Theme.animMs(120)
+    highlightMoveVelocity: -1
+    highlightResizeDuration: 0
+    highlight: Item {
+        z: 0
+        Rectangle {
+            x: 30; width: parent.width - x; height: parent.height - 2; radius: 6
+            color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
+            border.width: 1; border.color: Theme.signal
+        }
+    }
+    // tab switch: the first 8 rows cascade in over ~120ms
+    property int cascade: 0
+    Connections {
+        target: Ui
+        function onDeckTabChanged() { if (!Theme.reducedMotion) list.cascade++ }
+    }
+    onCurrentIndexChanged: {
+        if (currentIndex < 0) return
+        positionViewAtIndex(currentIndex, ListView.Contain)
+        // keep ~2 rows of look-ahead above and below the selection
+        const ci = currentItem, pad = 68
+        if (ci) {
+            if (ci.y + ci.height + pad > contentY + height) contentY = Math.min(Math.max(originY, contentHeight + originY - height), ci.y + ci.height + pad - height)
+            else if (ci.y - pad < contentY) contentY = Math.max(originY, ci.y - pad)
+        }
+        // the first row of a group: keep its 30px section header in view too
+        if (list.deckWin.anchorsList.some(a => a.index === currentIndex) && currentItem && currentItem.y - contentY < 30)
+            contentY = Math.max(originY, currentItem.y - 30)
+    }
     reuseItems: true
+    readonly property var tokens: String(list.deckWin.query).toLowerCase().split(/\s+/).filter(w => w.length > 0)
+    readonly property real selY: {
+        const it = list.highlightItem          // the sliding plate, so the ink tendril moves with it
+        if (!it || list.deckWin.rows.length === 0) return -1
+        const y = it.y - list.contentY + it.height / 2
+        return y < 0 || y > list.height ? -1 : y
+    }
+
+    // name with the matched letters in prism ink; plain text otherwise (names can hold < and &)
+    function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    function marked(name) {
+        if (!list.tokens.length) return esc(name)
+        const low = String(name).toLowerCase(), on = new Array(low.length).fill(false)
+        list.tokens.forEach(tok => { const at = low.indexOf(tok); if (at >= 0) for (let i = at; i < at + tok.length; i++) on[i] = true })
+        const ink = Theme.prismPrimary.toString()
+        let out = "", open = false
+        for (let i = 0; i < low.length; i++) {
+            if (on[i] !== open) { out += on[i] ? "<font color=\"" + ink + "\">" : "</font>"; open = on[i] }
+            out += esc(String(name).charAt(i))
+        }
+        return out + (open ? "</font>" : "")
+    }
 
     component Mono: ChamLabel { font.letterSpacing: 0.4 }
 
@@ -23,8 +77,23 @@ ListView {
     section.delegate: Item {
         id: hdr
         required property string section
-        width: list.width; height: 22
-        Mono { y: 8; x: 4; text: hdr.section; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+        width: list.width; height: 30
+        readonly property int count: {
+            const a = list.deckWin.anchorsList, i = a.findIndex(x => x.sect === hdr.section)
+            return i < 0 ? 0 : (i + 1 < a.length ? a[i + 1].index : list.deckWin.rows.length) - a[i].index
+        }
+        Mono {
+            id: hdrT
+            x: 42; y: 12
+            text: hdr.section === "FRECENT" ? qsTr("RECENT") : hdr.section
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
+        }
+        Mono {
+            id: hdrN
+            x: hdrT.x + hdrT.implicitWidth + 8; anchors.baseline: hdrT.baseline
+            text: hdr.count; color: Theme.muted; font.pixelSize: Theme.sizeXs
+        }
+        Rectangle { x: hdrN.x + hdrN.implicitWidth + 10; y: Math.round(hdrT.y + hdrT.height / 2); width: Math.max(0, parent.width - x - 10); height: 1; color: Theme.hairline }
     }
 
     delegate: Item {
@@ -34,45 +103,99 @@ ListView {
         readonly property var it: modelData.item
         readonly property bool on: index === list.deckWin.sel
         readonly property string sect: modelData.sect
-        width: list.width; height: 24
+        readonly property bool isKey: it.kind === "key"
+        readonly property var caps: isKey ? String(it.keys[0] || "").split("+").map(k => k.trim()).filter(k => k) : []
+        width: list.width; height: 34
 
         Rectangle {
-            anchors.fill: parent; anchors.bottomMargin: 2
-            visible: row.on || hover.hovered
-            color: row.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12) : (hover.hovered ? Theme.surface : "transparent")
-            border.width: row.on ? 1 : 0; border.color: Theme.signal
-            Behavior on color { ColorAnimation { duration: Theme.animMs(80) } }
+            x: 30; width: parent.width - x; height: parent.height - 2; radius: 6
+            visible: hover.hovered && !row.on
+            color: Theme.surface
         }
+        Connections {
+            target: list
+            function onCascadeChanged() { if (row.index < 8) { row.opacity = 0; cascadeIn.restart() } }
+        }
+        SequentialAnimation {
+            id: cascadeIn
+            PauseAnimation { duration: Theme.animMs(row.index * 12) }
+            OpacityAnimator { target: row; from: 0; to: 1; duration: Theme.animMs(80); easing.type: Easing.OutCubic }
+            onStopped: row.opacity = 1          // stopped early (pooled, tab switched again): never leave a row hidden
+        }
+        ListView.onPooled: { cascadeIn.stop(); row.opacity = 1 }
+        ListView.onReused: row.opacity = 1
         Rectangle {
-            visible: row.it.kind !== "key"
-            x: 8; y: 9; width: 4; height: 4
+            visible: !row.isKey
+            x: 42; y: 14; width: 5; height: 5; radius: 2.5
             color: row.it.installed ? Theme.nominal : Theme.muted
         }
-        Mono {
-            x: 20; y: 4; width: Math.max(0, parent.width - x - tag.width - 14)
-            text: row.it.name
-            elide: Text.ElideRight
-            color: row.it.installed ? (row.on ? Theme.text : Theme.textSecondary) : Theme.muted
-            font.weight: row.on ? Font.Bold : Font.Medium
+        Row {
+            x: 56
+            transform: Translate { x: row.on ? 2 : 0; Behavior on x { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } } }
+            width: Math.max(0, parent.width - x - right.width - 16)
+            anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
+            spacing: 10
+            Text {
+                id: nameT
+                width: Math.min(implicitWidth, parent.width)
+                text: list.marked(row.it.name)
+                textFormat: Text.StyledText
+                elide: Text.ElideRight
+                color: row.it.installed ? Theme.text : Theme.muted
+                font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeMd
+                font.weight: row.on ? Font.Bold : Font.Medium
+            }
+            Mono {
+                visible: !row.isKey && width > 30
+                width: Math.max(0, parent.width - nameT.width - parent.spacing)
+                anchors.baseline: nameT.baseline
+                text: list.marked(row.it.blurb || "")
+                textFormat: Text.StyledText
+                elide: Text.ElideRight
+                color: Theme.textSecondary; font.weight: Font.Medium; font.pixelSize: Theme.sizeXs
+            }
         }
-        Mono {
-            id: tag
-            anchors.right: parent.right; anchors.rightMargin: 8; y: 6
-            text: (DeckService.isPinned(row.it.id) ? "PIN " : "") + (row.it.kind === "key" ? row.it.keys[0] : row.it.tui ? "TUI" : row.it.kind.toUpperCase())
-            width: Math.min(implicitWidth, Math.floor(parent.width * 0.42))
-            horizontalAlignment: Text.AlignRight
-            elide: Text.ElideRight
-            color: row.it.kind === "key" ? Theme.textSecondary : Theme.muted
-            font.pixelSize: Theme.sizeXs
+        Row {
+            id: right
+            anchors.right: parent.right; anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Mono {
+                visible: DeckService.isPinned(row.it.id)
+                anchors.verticalCenter: parent.verticalCenter
+                text: "PIN"; color: Theme.prismPrimary; font.pixelSize: Theme.sizeXs
+            }
+            Repeater {
+                model: row.caps
+                Rectangle {
+                    id: cap
+                    required property string modelData
+                    width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: 4
+                    color: row.on ? Theme.signal : Theme.surface; border.width: 1; border.color: row.on ? Theme.signal : Theme.hairline
+                    Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeXs; color: row.on ? Theme.base : Theme.text }
+                }
+            }
+            Mono {   // a second combo (up / down pairs): the full set is in the inspector
+                readonly property int more: row.isKey ? (row.it.keys || []).length - 1 : 0
+                visible: more > 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: "+" + more; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+            }
+            Mono {
+                visible: !row.isKey
+                anchors.verticalCenter: parent.verticalCenter
+                text: row.it.tui ? "TUI" : row.it.kind.toUpperCase()
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
+            }
         }
         HoverHandler { id: hover }
         Accessible.role: Accessible.ListItem
-        Accessible.name: row.it.kind === "key" ? qsTr("%1, %2").arg(row.it.name).arg(row.it.keys.join(", ")) : row.it.name
+        Accessible.name: row.isKey ? qsTr("%1, %2").arg(row.it.name).arg(row.it.keys.join(", ")) : row.it.name
         Accessible.selected: row.on
         Accessible.onPressAction: list.deckWin.select(row.index)
         TapHandler {
             onTapped: list.deckWin.select(row.index)
-            onDoubleTapped: { list.deckWin.select(row.index); if (row.it.kind !== "key") list.deckWin.runCurrent(false) }
+            onDoubleTapped: { list.deckWin.select(row.index); if (!row.isKey) list.deckWin.runCurrent(false) }
         }
     }
 }
