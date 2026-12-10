@@ -24,6 +24,18 @@ ColumnLayout {
     SettingsSection {
         ctx: styleTab.ctx; tabId: "look"; settingsSection: "colour"; chips: chips
         ThemeTab     { ctx: styleTab.ctx }
+        CustomizerCard {
+            title: "Text size"
+            badge: Math.round(Theme.textScale * 100) + "%"
+            description: "Scales every label in the shell together. Bars keep their height, so very long labels may shorten with an ellipsis at larger sizes."
+            CustomizerPicker {
+                settingFile: "theme"
+                settingPath: "textScale"
+                options: [ { v: 1, t: "100%" }, { v: 1.15, t: "115%" }, { v: 1.3, t: "130%" } ]
+                current: Theme.textScale
+                onChose: v => ShellState.set("theme", "textScale", v)
+            }
+        }
     }
     SettingsSection {
         ctx: styleTab.ctx; tabId: "look"; settingsSection: "shape"; chips: chips

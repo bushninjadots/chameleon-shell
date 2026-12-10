@@ -11,7 +11,7 @@ Row {
     spacing: 4
 
     Repeater {
-        model: [{ name: "All colors" }].concat(WallpaperService.colorSamples)
+        model: [{ name: "All colours" }].concat(WallpaperService.colorSamples)
         Rectangle {
             id: swatchButton
             required property int index

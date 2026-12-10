@@ -159,7 +159,7 @@ PanelWindow {
                     EditorChip { visible: insp.hasOptions; text: "OPTIONS"; active: insp.inspTab === "options"; onPicked: insp.inspTab = "options" }
                     EditorChip { text: "SURFACE"; active: insp.inspTab === "surface"; onPicked: insp.inspTab = "surface" }
                     EditorChip { text: "SHAPE"; active: insp.inspTab === "shape"; onPicked: insp.inspTab = "shape" }
-                    EditorChip { text: "COLORS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
+                    EditorChip { text: "COLOURS"; active: insp.inspTab === "colors"; onPicked: insp.inspTab = "colors" }
                 }
 
                 HerdrInspectorTab { visible: insp.isHerdr && insp.inspTab === "herdr"; Layout.fillWidth: true; mk: insp.mk; ov: insp.ov }

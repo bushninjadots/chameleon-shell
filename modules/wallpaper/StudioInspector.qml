@@ -90,7 +90,7 @@ Flickable {
                         onClicked: root.batchRunner.cancel()
                     }
                     StudioBtn {
-                        text: qsTr("Retry failed")
+                        text: qsTr("Retry %1 failed").arg(root.batchRunner ? root.batchRunner.failedPaths.length : 0)
                         visible: root.batchRunner && !root.batchRunner.running && root.batchRunner.failedPaths.length > 0
                         onClicked: root.batchRunner.retryFailed()
                     }

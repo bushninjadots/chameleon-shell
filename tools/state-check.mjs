@@ -122,6 +122,9 @@ for (const motion of ["m3", "snappy", "fluid", "bouncy", "smooth", "fade", "pop"
 for (const motion of ["nonsense", 42, null, "M3"])
     eq(V.checkValue("theme", "motion", motion), `ERR: theme.motion must be one of m3|snappy|fluid|bouncy|smooth|fade|pop|zoom, got ${JSON.stringify(motion)}`);
 eq(V.checkValue("theme", "motion", undefined), "");
+for (const scale of [0.85, 1, 1.15, 1.3, 1.5]) eq(V.checkValue("theme", "textScale", scale), "");
+for (const scale of [0.5, 2, "1.3", true]) eq(V.checkValue("theme", "textScale", scale), `ERR: theme.textScale must be a number from 0.85 to 1.5, got ${JSON.stringify(scale)}`);
+eq(V.checkValue("theme", "textScale", undefined), "");
 eq(V.isPresetId("minimal-islands"), true);
 eq(V.isPresetId("hud-max_2"), true);
 for (const bad of ["", "../etc/passwd", "a/b", ".hidden", "__proto__", "a b", "a.json"])

@@ -36,7 +36,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
-    CustomizerLabel { text: qsTr("Fill color"); color: Theme.textSecondary }
+    CustomizerLabel { text: qsTr("Fill colour"); color: Theme.textSecondary }
     CustomizerPicker {
         options: [{ v: "", t: qsTr("Theme base") }, { v: "surface", t: qsTr("Surface") },
                   { v: "elevated", t: qsTr("Elevated") }]
@@ -72,7 +72,7 @@ ColumnLayout {
         onMoved: v => root.setValue("borderWidth", v)
     }
     RowLayout {
-        CustomizerLabel { text: qsTr("Border color"); color: Theme.textSecondary }
+        CustomizerLabel { text: qsTr("Border colour"); color: Theme.textSecondary }
         Rectangle {
             visible: root.borderOn
             implicitWidth: 18
@@ -84,15 +84,15 @@ ColumnLayout {
     }
     CustomizerPicker {
         enabled: root.borderOn
-        options: [{ v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme color") },
-                  { v: "custom", t: qsTr("Custom color") }]
+        options: [{ v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme colour") },
+                  { v: "custom", t: qsTr("Custom colour") }]
         current: root.colorMode
         onChose: v => root.setValue("borderColorMode", v)
     }
     CustomizerLabel {
-        text: root.colorMode === "shell" ? qsTr("Follows the shell-wide border color, including Matugen updates when the shell uses a palette color.")
-              : root.colorMode === "theme" ? qsTr("Uses the selected color from the live Matugen palette.")
-              : qsTr("Enter a six-digit RGB hex color. It stays fixed when the wallpaper changes.")
+        text: root.colorMode === "shell" ? qsTr("Follows the shell-wide border colour, including Matugen updates when the shell uses a palette colour.")
+              : root.colorMode === "theme" ? qsTr("Uses the selected colour from the live Matugen palette.")
+              : qsTr("Enter a six-digit RGB hex colour. It stays fixed when the wallpaper changes.")
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
@@ -109,14 +109,14 @@ ColumnLayout {
         IslandField {
             id: rgb
             text: root.cfg.borderCustomColor || (/^#[0-9a-f]{6}$/i.test(root.cfg.borderColor) ? root.cfg.borderColor : "")
-            placeholder: qsTr("Border color hex")
+            placeholder: qsTr("Border colour hex")
             maximumLength: 7
             validator: RegularExpressionValidator { regularExpression: /^#[0-9a-fA-F]{6}$/ }
             Layout.fillWidth: true
             onAccepted: if (acceptable) root.setValue("borderCustomColor", text)
         }
         CustomizerChoice {
-            text: qsTr("Apply color")
+            text: qsTr("Apply colour")
             enabled: rgb.acceptable
             onPicked: root.setValue("borderCustomColor", rgb.text)
         }

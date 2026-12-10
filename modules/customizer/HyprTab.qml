@@ -225,14 +225,14 @@ ColumnLayout {
                                onMoved: v => Hypr.setHyprOption("decoration.rounding_power", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Border angle"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole); from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
                                onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
-            CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            CustomizerLabel { text: "ACTIVE BORDER COLOUR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
                 options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
                            { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
                 current: tab.ctx.activeBorderRole
                 onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
             }
-            CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            CustomizerLabel { text: "INACTIVE BORDER COLOUR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
                 options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" }, { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
                 current: tab.ctx.inactiveBorderRole

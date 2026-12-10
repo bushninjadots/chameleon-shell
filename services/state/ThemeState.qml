@@ -10,6 +10,7 @@ QtObject {
         hudContrast: "auto",           // auto | scrim | dark | light
         motion: "m3",                  // m3 | snappy | fluid | bouncy | smooth | fade | pop | zoom
         reducedMotion: false,
+        textScale: 1,                  // shell-wide text size: 1 | 1.15 | 1.3 (Theme clamps 0.85..1.5)
         hsl: { hue: 0, saturation: 0, contrast: 0 },
         fonts: { ui: "JetBrains Mono", display: "JetBrains Mono", mono: "JetBrains Mono" },   // theme presets (Neon Noir, Overcast Relay) may swap families
         tokens: {

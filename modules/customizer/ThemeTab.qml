@@ -99,6 +99,6 @@ ColumnLayout {
                            onMoved: v => ShellState.set("theme", "hsl.contrast", v) }
         CustomizerSlider { Layout.fillWidth: true; label: "Accent hue shift"; from: 0; to: 360; step: 1; unit: "°"; displayScale: 1; rainbow: true
                            value: (ShellState.theme.hsl || {}).hue || 0; onMoved: v => ShellState.set("theme", "hsl.hue", v) }
-        CustomizerChoice { text: "↺ RESET COLOR SHIFTS"; onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
+        CustomizerChoice { text: "↺ RESET COLOUR SHIFTS"; onPicked: ShellState.set("theme", "hsl", { hue: 0, saturation: 0, contrast: 0 }) }
     }
 }

@@ -54,6 +54,8 @@ function checkKey(file, key, value, where) {
     if (file === "theme" && where === "motion" && value !== undefined && (value === null || motions.indexOf(value) < 0))
         return "ERR: theme.motion must be one of m3|snappy|fluid|bouncy|smooth|fade|pop|zoom, got " + JSON.stringify(value)
     if (value === undefined || value === null) return ""   // unset / delete-override
+    if (file === "theme" && where === "textScale" && !(typeof value === "number" && value >= 0.85 && value <= 1.5))
+        return "ERR: theme.textScale must be a number from 0.85 to 1.5, got " + JSON.stringify(value)
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
@@ -70,7 +72,7 @@ function checkKey(file, key, value, where) {
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))
         return "ERR: " + where + " must be \"\" (local) or a zoneinfo name like \"Europe/Madrid\", got " + JSON.stringify(value)
     if (key === "borderCustomColor" && !(typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)))
-        return "ERR: " + where + " must be a six-digit RGB hex color"
+        return "ERR: " + where + " must be a six-digit RGB hex colour"
     var own = function (o) { return Object.prototype.hasOwnProperty.call(o, key) ? o[key] : undefined }   // "toString" etc. are not settings
     var r = own(ranges)
     if (r) {

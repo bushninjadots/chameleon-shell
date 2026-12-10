@@ -211,8 +211,8 @@ FocusScope {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 3
-                    Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.title || qsTr("Unknown Track")) : (ActivityService.transientTitle || root.clockNow); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No Artist")) : (ActivityService.transientBody || qsTr("WORKSPACE %1").arg(AL.toRoman(Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1))); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.title || qsTr("Unknown track")) : (ActivityService.transientTitle || root.clockNow); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No artist")) : (ActivityService.transientBody || qsTr("WORKSPACE %1").arg(AL.toRoman(Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1))); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                     Text { Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                 }
                 Rectangle {

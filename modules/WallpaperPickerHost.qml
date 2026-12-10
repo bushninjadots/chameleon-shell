@@ -177,7 +177,7 @@ PanelWindow {
             Text {
                 visible: WallpaperService.sortMode === "color" && WallpaperService.indexing
                 anchors.verticalCenter: parent.verticalCenter; rightPadding: 6
-                text: "COLOR INDEX " + WallpaperService.indexDone + " / " + WallpaperService.indexTotal
+                text: "COLOUR INDEX " + WallpaperService.indexDone + " / " + WallpaperService.indexTotal
                 color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             }
             Rectangle {
@@ -213,7 +213,7 @@ PanelWindow {
                 }
             }
             Repeater {
-                model: [ { v: "name", t: "1 NAME" }, { v: "newest", t: "2 NEWEST" }, { v: "color", t: "3 COLOR" } ]
+                model: [ { v: "name", t: "1 NAME" }, { v: "newest", t: "2 NEWEST" }, { v: "color", t: "3 COLOUR" } ]
                 Rectangle {
                     id: chip
                     required property var modelData

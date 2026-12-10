@@ -243,7 +243,7 @@ Item {
                 Rectangle { visible: !root.whActive; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline; opacity: 0.65 }
                 PillChip { visible: !root.whActive; text: qsTr("Newest"); active: WallpaperService.sortMode === "newest"; onClicked: root.setLocalSort("newest") }
                 PillChip { visible: !root.whActive; text: qsTr("Name"); active: WallpaperService.sortMode === "name"; onClicked: root.setLocalSort("name") }
-                PillChip { visible: !root.whActive; text: qsTr("Color"); active: WallpaperService.sortMode === "color"; onClicked: root.setLocalSort("color") }
+                PillChip { visible: !root.whActive; text: qsTr("Colour"); active: WallpaperService.sortMode === "color"; onClicked: root.setLocalSort("color") }
                 PillChip { visible: !root.whActive; text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH"); labelName: qsTr("Refresh wallpaper folder"); active: WallpaperService.scanning; onClicked: root.refreshLocal() }
                 PillChip { text: qsTr("Live"); labelName: qsTr("Toggle live wallpaper preview"); active: root.livePreview; onClicked: root.toggleLivePreview() }
                 WallEffectBar { id: fxBar; inlineDrawer: false; Layout.alignment: Qt.AlignVCenter }

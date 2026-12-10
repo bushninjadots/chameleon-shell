@@ -259,7 +259,7 @@ Singleton {
         onSaved: root.layoutSaveError = ""
         onSaveFailed: {
             root._layoutDirty = true
-            root.layoutSaveError = qsTr("Control Center layout could not be saved. Change anything to retry.")
+            root.layoutSaveError = qsTr("Control Centre layout could not be saved. Change anything to retry.")
         }
         onLoaded: {
             try {

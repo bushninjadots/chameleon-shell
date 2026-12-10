@@ -194,13 +194,16 @@ Singleton {
     readonly property string fontDisplay: root.fonts.display || root.font     // big clocks / headings in themed skins
     readonly property string fontMono: root.fonts.mono || "JetBrains Mono"   // readouts
     readonly property var fontFeatures: ({ "tnum": 1 })
-    readonly property int sizeXs: 8
-    readonly property int sizeSm: 9
-    readonly property int sizeMd: 11
-    readonly property int sizeLg: 12
-    readonly property int sizeXl: 18
+    // textScale (theme.textScale, Look → Colour → Text size) multiplies every step, so the whole scale grows together
+    readonly property real textScale: { const v = Number(ShellState.theme.textScale); return isFinite(v) && v > 0 ? Math.max(0.85, Math.min(1.5, v)) : 1 }
+    function _ts(px) { return Math.round(px * textScale) }
+    readonly property int sizeXs: _ts(8)
+    readonly property int sizeSm: _ts(9)
+    readonly property int sizeMd: _ts(11)
+    readonly property int sizeLg: _ts(12)
+    readonly property int sizeXl: _ts(18)
     // settings surfaces read at arm's length, not from the bar: a 10px floor (end-4 stops at 10, Caelestia at 11)
-    readonly property int sizeRead: 10
+    readonly property int sizeRead: _ts(10)
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null

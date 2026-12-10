@@ -20,7 +20,7 @@ ColumnLayout {
     CustomizerCard {
         id: bezelCard
         title: "Screen frame"
-        description: qsTr("Thickness sizes the screen frame. Border width sizes its inner line. Keeping the bezel across presets preserves its settings. Inherited colors can still change with the shell.")
+        description: qsTr("Thickness sizes the screen frame. Border width sizes its inner line. Keeping the bezel across presets preserves its settings. Inherited colours can still change with the shell.")
         badge: bezelCard.housed ? Math.round(Number(bezelCard.bz.width) || ShellState.bezelWidth) + " PX" : "OFF"
         readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
         readonly property bool housed: ShellState.bezelWidth > 0
@@ -180,7 +180,7 @@ ColumnLayout {
             current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
             onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
         }
-        CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: "OVERLAY COLOUR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
             options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""

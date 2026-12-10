@@ -164,14 +164,14 @@ Item {
         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
         width: 24; height: 24; radius: 12
         z: 10
-        color: delHit.containsMouse ? Theme.warning : Theme.elevated
+        color: delHit.containsMouse || delHit.activeFocus ? Theme.signal : Theme.elevated   // focus, not a fault: warning stays for faults
         border.width: 1; border.color: Theme.hairline
         scale: delHit.pressed && !Theme.reducedMotion ? 0.9 : 1
         BentoLabel {
             anchors.centerIn: parent
             text: "✕"
             font.pixelSize: Theme.sizeMd
-            color: delHit.containsMouse ? Theme.base : Theme.textSecondary
+            color: delHit.containsMouse || delHit.activeFocus ? Theme.base : Theme.textSecondary
         }
         PanelAction {
             id: delHit
