@@ -201,7 +201,7 @@ elif mode == "rails":
     x = (W - group_w) // 2
     for idx, src in enumerate(imgs):
         ph = round(H * (0.67 if idx % 2 == 0 else 0.59))
-        y = max(0, min(H - ph, round((H - ph) / 2 + (0.07 * H if idx % 2 else -0.07 * H)))
+        y = max(0, min(H - ph, round((H - ph) / 2 + (0.07 * H if idx % 2 else -0.07 * H))))
         tile = os.path.join(tmp, f"rail_{idx}.png")
         cap_h = round(ph * 0.27)
         red_h = round(ph * 0.18)
