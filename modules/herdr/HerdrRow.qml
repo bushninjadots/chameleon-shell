@@ -50,7 +50,7 @@ Item {
 
     Column {
         anchors { left: mark.right; leftMargin: 10; right: side.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-        spacing: 2
+        spacing: Theme.spaceXxs
         HerdrLabel {
             width: parent.width
             text: row.compact && row.lead.address ? (row.workspace.name || "") + " · " + row.lead.address : row.workspace.name || ""
@@ -70,7 +70,7 @@ Item {
     Row {
         id: side
         anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-        spacing: 8
+        spacing: Theme.spaceMd
         Row {   // agent dots: parents 5.5px, helpers 4px
             visible: row.agents.length > 1
             height: 6; anchors.verticalCenter: parent.verticalCenter
@@ -97,7 +97,7 @@ Item {
             text: row.st === "needs" || row.st === "fault" ? HerdrService.fmtWait(row.lead.waitS || 0) : row.lead.ageText || ""
             size: "xs"
             horizontalAlignment: Text.AlignRight
-            color: row.st === "needs" ? Theme.signal : Theme.muted
+            color: row.st === "needs" ? Theme.signalInk : Theme.muted
         }
     }
 

@@ -52,8 +52,8 @@ CustomizerCard {
     GridLayout {
         Layout.fillWidth: true
         columns: 2
-        rowSpacing: 4
-        columnSpacing: 4
+        rowSpacing: Theme.spaceXs
+        columnSpacing: Theme.spaceXs
         Repeater {
             model: [ { v: "notify", t: "NOTIFICATION", h: "Send a normal test notification" },
                      { v: "critical", t: "CRITICAL ALERT", h: "Send a critical test notification" },

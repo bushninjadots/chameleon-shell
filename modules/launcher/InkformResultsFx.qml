@@ -56,7 +56,7 @@ Item {
             color: root.accentColor; opacity: 0.85
         }
         Rectangle {
-            anchors.fill: parent; radius: 8; opacity: 0.18
+            anchors.fill: parent; radius: Theme.radiusXl; opacity: 0.18
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: root.accentColor }

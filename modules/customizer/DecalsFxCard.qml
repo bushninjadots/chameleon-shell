@@ -8,7 +8,7 @@ ColumnLayout {
     id: root
     required property var tab
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
     readonly property var shellStyle: ShellState.geometry.global || ({})
     readonly property var visSample: {
         const out = []
@@ -26,30 +26,30 @@ ColumnLayout {
         CustomizerPicker { options: [ { v: "solid", t: "SOLID" }, { v: "glass", t: "GLASS" }, { v: "gradient", t: "GRADIENT" }, { v: "tinted", t: "TINTED" }, { v: "none", t: "NONE" } ]
                            current: root.shellStyle.fill; onChose: v => ShellState.set("geometry", "global.fill", v) }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; value: root.shellStyle.opacity ?? 0.92
                                onMoved: v => v < 0.15 ? root.tab.ctx.risky("Panel opacity below 15%", () => ShellState.set("geometry", "global.opacity", v)) : ShellState.set("geometry", "global.opacity", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; enabled: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1; value: (ShellState.hypr.decoration || {}).blur_size ?? 6; onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             TacticalToggle { settingsRow: true; label: "Hyprland blur"; checked: Hypr.blurEnabled; onToggled: on => Hypr.setBlur(on) }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             // prismatic rim + droplet bevel + event glint (master-spec §2.2–2.4); skipped on ruler, frameless and bezel-fused bars
             TacticalToggle { settingsRow: true; label: "Prism glass"; checked: root.tab.ctx.g("prismRim") === true; onToggled: on => root.tab.ctx.setG("prismRim", on) }
             // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
             TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             // Bar Lab picks (2026-12-10): all off by default except the focus fold
             TacticalToggle { settingsRow: true; label: "Liquid gauges"; checked: root.tab.ctx.g("liquidGauges") === true; onToggled: on => root.tab.ctx.setG("liquidGauges", on) }
             TacticalToggle { settingsRow: true; label: "Day ribbon"; checked: root.tab.ctx.g("dayRibbon") === true; onToggled: on => root.tab.ctx.setG("dayRibbon", on) }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             TacticalToggle { settingsRow: true; label: "Focus folds the bar"; checked: root.tab.ctx.g("focusFold") !== false; onToggled: on => root.tab.ctx.setG("focusFold", on) }
         }
         CustomizerLabel { text: "LABEL DENSITY"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -63,7 +63,7 @@ ColumnLayout {
         description: "Spectrum style and colour. Add the visualiser to a bar in BAR › MODULES (or Home quick switches). Bar dots draw inside the bar itself."
         badge: (root.tab.ctx.g("visStyle") || "strands").toUpperCase()
         GridLayout {
-            Layout.fillWidth: true; columns: 4; rowSpacing: 4; columnSpacing: 4
+            Layout.fillWidth: true; columns: 4; rowSpacing: Theme.spaceXs; columnSpacing: Theme.spaceXs
             Repeater {
                 model: ["waves", "bars", "mirror", "strands", "led", "spikes", "dots", "scope"]
                 Rectangle {
@@ -78,7 +78,7 @@ ColumnLayout {
                     Layout.fillWidth: true; implicitHeight: 40; color: Theme.base
                     border.width: 1; border.color: activeFocus ? Theme.text : on ? Theme.signal : (tm.containsMouse ? Theme.textSecondary : Theme.hairline)
                     SpectrumVis { x: 4; y: 4; width: parent.width - 8; height: 20; style: tile.modelData; preview: true; wanted: false; levels: root.visSample }
-                    CustomizerLabel { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    CustomizerLabel { x: 4; y: 27; text: tile.modelData.toUpperCase(); color: tile.on ? Theme.signalInk : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.tab.ctx.setG("visStyle", tile.modelData) }
                 }
             }

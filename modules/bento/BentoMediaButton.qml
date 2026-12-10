@@ -14,7 +14,7 @@ Rectangle {
 
     implicitHeight: primary ? 34 : 28
     implicitWidth: caption.implicitWidth + 16
-    radius: 4
+    radius: Theme.radiusMd
     color: hit.pressed ? Theme.base : hit.containsMouse || primary || selected ? Theme.elevated : Theme.surface
     border.width: 1
     border.color: enabled && (selected || primary || hit.activeFocus) ? Theme.signal : Theme.hairline
@@ -26,7 +26,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         text: button.label
         font.pixelSize: Theme.sizeMd
-        color: !button.enabled ? Theme.muted : button.selected ? Theme.signal : Theme.text
+        color: !button.enabled ? Theme.muted : button.selected ? Theme.signalInk : Theme.text
     }
 
     PanelAction {

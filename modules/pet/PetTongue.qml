@@ -108,7 +108,7 @@ Item {
         color: Theme.surface; border.width: 1; border.color: Theme.hairline
         Row {
             id: burpRow
-            anchors.centerIn: parent; spacing: 4
+            anchors.centerIn: parent; spacing: Theme.spaceXs
             IconImage { implicitSize: 14; source: tg.src(tg.burpIcon); visible: status === Image.Ready; anchors.verticalCenter: parent.verticalCenter }
             ChamLabel { text: "burp"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter }
         }

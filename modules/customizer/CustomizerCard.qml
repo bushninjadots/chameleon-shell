@@ -37,9 +37,9 @@ Item {
         color: hm.pressed ? Theme.surface : hm.containsMouse ? Theme.elevated : "transparent"
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 4
-            anchors.rightMargin: 4
-            spacing: 6
+            anchors.leftMargin: Theme.spaceXs
+            anchors.rightMargin: Theme.spaceXs
+            spacing: Theme.spaceSm
             // Theme.signal is focus/selection only: card titles stay in text, so the selected chip is the one orange thing
             CustomizerLabel { text: card.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerLabel { text: card.title; elide: Text.ElideRight; color: Theme.text; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
@@ -57,7 +57,7 @@ Item {
     // search-jump highlight
     Rectangle {
         anchors.fill: parent
-        radius: 3
+        radius: Theme.radiusSm
         color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
         border.width: 1.5
         border.color: Theme.signal
@@ -102,7 +102,7 @@ Item {
         visible: card.open
         y: headerBar.height + 8
         width: parent.width
-        spacing: 8
+        spacing: Theme.spaceMd
         CustomizerLabel {
             visible: card.description.length > 0
             Layout.fillWidth: true
@@ -112,6 +112,6 @@ Item {
             color: Theme.textSecondary
             text: card.description
         }
-        ColumnLayout { id: controls; Layout.fillWidth: true; spacing: 8 }
+        ColumnLayout { id: controls; Layout.fillWidth: true; spacing: Theme.spaceMd }
     }
 }

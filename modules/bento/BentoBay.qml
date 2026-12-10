@@ -125,7 +125,7 @@ Item {
             Column {
                 id: cardsCol
                 width: homeFlick.width - (homeFlick.interactive ? 6 : 0)   // clear of the scroll indicator
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 Repeater {
                     id: cardRep
@@ -162,16 +162,16 @@ Item {
                             height: active && item ? item.height : 0
                             sourceComponent: Rectangle {
                                 readonly property alias slotFocus: slotFocus
-                                width: slot.width; height: 20; radius: 2
+                                width: slot.width; height: 20; radius: Theme.radiusXs
                                 color: slotFocus.activeFocus ? Theme.elevated : Theme.surface
                                 border.width: 1
                                 border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
 
                                 RowLayout {
-                                    spacing: 6
-                                    anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                                    spacing: Theme.spaceSm
+                                    anchors.fill: parent; anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm
                                     BentoLabel {
-                                        text: "::"; color: Theme.signal; font.pixelSize: Theme.sizeMd
+                                        text: "::"; color: Theme.signalInk; font.pixelSize: Theme.sizeMd
                                         MouseArea {
                                             preventStealing: true; cursorShape: Qt.OpenHandCursor; anchors.fill: parent; anchors.margins: -4
                                             onPressed: e => root.panel.beginDrag(slot.modelData, mapToItem(root.panel.boxItem, e.x, e.y))
@@ -182,7 +182,7 @@ Item {
                                     }
                                     BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
                                     BentoLabel {
-                                        text: "−"; font.pixelSize: Theme.sizeMd; color: hideHit.containsMouse ? Theme.warning : Theme.textSecondary
+                                        text: "−"; font.pixelSize: Theme.sizeMd; color: hideHit.containsMouse ? Theme.warningInk : Theme.textSecondary
                                         PanelAction { id: hideHit; hoverEnabled: true; label: qsTr("Hide %1").arg(slot.meta.title); cursorShape: Qt.PointingHandCursor; anchors.fill: parent; anchors.margins: -4; onActivated: { ControlCenterService.hideCard(slot.modelData); root.panel.changed() } }
                                     }
                                 }
@@ -219,7 +219,7 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 visible: parent.boxed
-                                radius: 4
+                                radius: Theme.radiusMd
                                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.25)
                                 border.width: 1
                                 border.color: Theme.hairline
@@ -260,7 +260,7 @@ Item {
                                 anchors.fill: cardLoader
                                 visible: cardLoader.failed
                                 text: "[!] CARD UNAVAILABLE"
-                                color: Theme.warning
+                                color: Theme.warningInk
                                 font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                                 font.features: Theme.fontFeatures
                                 horizontalAlignment: Text.AlignHCenter
@@ -280,7 +280,7 @@ Item {
                     width: cardsCol.width
                     height: Math.max(180, homeFlick.height)
                     visible: root.cards.length === 0
-                    radius: 4
+                    radius: Theme.radiusMd
                     color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.elevated : Theme.surface
                     border.width: 1
                     border.color: root.panel.dropBay === root.bayIndex && root.panel.dragCardId !== "" ? Theme.signal : Theme.hairline
@@ -289,7 +289,7 @@ Item {
                         anchors.centerIn: parent
                         text: root.panel.dragCardId !== "" ? "DROP CARD HERE" : "EMPTY BAY"
                         font.pixelSize: Theme.sizeXs
-                        color: root.panel.dragCardId !== "" ? Theme.signal : Theme.muted
+                        color: root.panel.dragCardId !== "" ? Theme.signalInk : Theme.muted
                     }
                 }
             }
@@ -304,14 +304,14 @@ Item {
         sourceComponent: ColumnLayout {
             id: drillWrap
             enabled: root.showingSubView
-            spacing: 6
+            spacing: Theme.spaceSm
             function focusDetail() { drillFlick.contentY = 0; backAction.forceActiveFocus() }
             function pageItem(name) {
                 return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage, media: mediaPage })[name] || null
             }
 
             RowLayout {
-                spacing: 6
+                spacing: Theme.spaceSm
                 Layout.fillWidth: true
                 BentoLabel {
                     text: qsTr("‹ BACK")

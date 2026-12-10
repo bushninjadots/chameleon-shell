@@ -64,7 +64,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.spaceSm
         BentoLabel { text: qsTr("WORKSPACES"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
         Item { Layout.fillWidth: true }
         BentoLabel {
@@ -85,7 +85,7 @@ ColumnLayout {
 
         Row {
             id: row
-            spacing: 6
+            spacing: Theme.spaceSm
 
             Repeater {
                 model: root.wsList
@@ -99,7 +99,7 @@ ColumnLayout {
 
                     width: 72
                     height: 52
-                    radius: 3
+                    radius: Theme.radiusSm
                     color: tile.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
                                        : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
                     border.width: 1
@@ -120,7 +120,7 @@ ColumnLayout {
                             BentoLabel {
                                 text: String(tile.wsId).padStart(2, "0")
                                 font.pixelSize: Theme.sizeMd
-                                color: tile.active ? Theme.signal : Theme.text
+                                color: tile.active ? Theme.signalInk : Theme.text
                             }
                             Item { Layout.fillWidth: true }
                             BentoLabel {
@@ -132,7 +132,7 @@ ColumnLayout {
                         }
 
                         Row {
-                            spacing: 2
+                            spacing: Theme.spaceXxs
                             Repeater {
                                 model: tile.apps.slice(0, 4)
                                 AppIcon {

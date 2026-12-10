@@ -101,17 +101,17 @@ Scope {
                 ColumnLayout {
                     id: col
                     width: parent.width
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 8
+                        spacing: Theme.spaceMd
                         Rectangle {
                             visible: root.kind === "shot" && root.filePath.length > 0
                             implicitWidth: 108; implicitHeight: 68
                             color: Theme.base; border.width: 1; border.color: Theme.hairline
                             Image {
                                 id: thumb
-                                anchors.fill: parent; anchors.margins: 2
+                                anchors.fill: parent; anchors.margins: Theme.spaceXxs
                                 source: root.kind === "shot" && root.filePath ? "file://" + root.filePath : ""
                                 sourceSize: Qt.size(216, 136)
                                 fillMode: Image.PreserveAspectFit
@@ -128,7 +128,7 @@ Scope {
                                 Label {
                                     Layout.fillWidth: true; elide: Text.ElideRight
                                     text: root.kind === "error" ? "[!] " + root.title : root.title
-                                    color: root.kind === "error" ? Theme.warning : root.kind === "song" ? Theme.text : Theme.nominal
+                                    color: root.kind === "error" ? Theme.warningInk : root.kind === "song" ? Theme.text : Theme.nominalInk
                                     font.pixelSize: root.kind === "song" ? Theme.sizeMd : Theme.sizeSm
                                 }
                                 Label {
@@ -145,7 +145,7 @@ Scope {
                             Item { Layout.fillHeight: true }
                             Flow {
                                 Layout.fillWidth: true
-                                spacing: 4
+                                spacing: Theme.spaceXs
                                 visible: root.kind !== "error"
                                 Act { visible: root.kind === "shot"; text: "ANNOTATE"
                                       onHit: { Quickshell.execDetached([Quickshell.shellDir + "/tools/edit-capture.sh", root.filePath, root.filePath.replace(/\.png$/, "-edit.png")]); root.dismiss() } }

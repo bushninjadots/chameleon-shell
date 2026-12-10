@@ -24,12 +24,12 @@ QtObject {
             id: wifiFace
             // QA hook: has* flags are read by the external Bento QA harness. Keep.
             readonly property bool hasList: true
-            spacing: 6
+            spacing: Theme.spaceSm
             NetDemand { scan: true }
             Component.onCompleted: { NetworkService.refresh(); if (NetworkService.wifiOn) NetworkService.scan() }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 TacticalToggle {
                     settingsRow: true; Layout.fillWidth: true
                     label: NetworkService.wifiRadioBusy ? qsTr("WORKING") : qsTr("WI-FI")
@@ -43,7 +43,7 @@ QtObject {
                     border.width: 1
                     border.color: NetworkService.scanning ? Theme.signal : Theme.hairline
                     opacity: scanHit.enabled ? 1 : 0.5
-                    BentoLabel { anchors.centerIn: parent; text: NetworkService.scanning ? "SCAN…" : "SCAN"; color: NetworkService.scanning ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeMd }
+                    BentoLabel { anchors.centerIn: parent; text: NetworkService.scanning ? "SCAN…" : "SCAN"; color: NetworkService.scanning ? Theme.signalInk : Theme.text; font.pixelSize: Theme.sizeMd }
                     PanelAction {
                         id: scanHit
                         label: qsTr("Scan networks")
@@ -67,7 +67,7 @@ QtObject {
         ColumnLayout {
             // QA hook: has* flags are read by the external Bento QA harness. Keep.
             readonly property bool hasList: true
-            spacing: 6
+            spacing: Theme.spaceSm
             NetDemand { scan: true }
             Component.onCompleted: NetworkService.refresh()
             TacticalToggle {
@@ -80,7 +80,7 @@ QtObject {
             BentoFault { message: NetworkService.btRadioError }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 ConnSectionHeader {
                     Layout.fillWidth: true
                     title: "DEVICES"
@@ -97,7 +97,7 @@ QtObject {
             ConnLabel {
                 visible: NetworkService.btBusyMac !== ""
                 text: qsTr("WAITING — CONFIRM ON THE DEVICE")
-                color: Theme.signal
+                color: Theme.signalInk
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Medium
                 Layout.fillWidth: true
@@ -121,10 +121,10 @@ QtObject {
             readonly property bool hasMute: true
             readonly property bool hasStreams: true
             readonly property bool hasOutputs: true
-            spacing: 6
+            spacing: Theme.spaceSm
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Theme.spaceMd
                 ParametricSlider {
                     settingsRow: true; Layout.fillWidth: true
                     label: "VOL // MASTER"
@@ -143,9 +143,9 @@ QtObject {
                 readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
                 Layout.fillWidth: true
                 visible: fault.length > 0
-                spacing: 6
+                spacing: Theme.spaceSm
                 HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
-                BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
+                BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warningInk }
             }
             MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
             MixerStreamList { drawer: views.panel; Layout.fillWidth: true }

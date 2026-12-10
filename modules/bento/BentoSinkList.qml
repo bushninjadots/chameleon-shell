@@ -11,7 +11,7 @@ ColumnLayout {
     property bool input: false
     readonly property var devices: input ? AudioService.sources : AudioService.sinks
     readonly property var defaultNode: input ? AudioService.source : AudioService.sink
-    spacing: 4
+    spacing: Theme.spaceXs
     MixerSectionHeader { title: sinks.input ? qsTr("INPUTS") : qsTr("OUTPUTS"); meta: String(sinks.devices.length) }
     BentoLabel {
         visible: sinks.devices.length === 0
@@ -32,15 +32,15 @@ ColumnLayout {
             border.color: isDefault ? Theme.nominal : Theme.hairline
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 6; anchors.rightMargin: 6
-                spacing: 6
+                anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm
+                spacing: Theme.spaceSm
                 BentoLabel {
                     Layout.fillWidth: true
                     text: AudioService.sinkLabel(sinkRow.modelData)
-                    color: sinkRow.isDefault ? Theme.nominal : Theme.text
+                    color: sinkRow.isDefault ? Theme.nominalInk : Theme.text
                     font.weight: sinkRow.isDefault ? Font.Bold : Font.Medium
                 }
-                BentoLabel { text: sinkRow.isDefault ? "DEFAULT" : "USE"; color: sinkRow.isDefault ? Theme.nominal : sinkMouse.containsMouse ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeXs }
+                BentoLabel { text: sinkRow.isDefault ? "DEFAULT" : "USE"; color: sinkRow.isDefault ? Theme.nominalInk : sinkMouse.containsMouse ? Theme.signalInk : Theme.text; font.pixelSize: Theme.sizeXs }
             }
             PanelAction {
                 id: sinkMouse

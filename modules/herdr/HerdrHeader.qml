@@ -27,7 +27,7 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Repeater {
             model: [qsTr("WORKSPACES"), qsTr("TRACE")]
@@ -84,7 +84,7 @@ Item {
         HerdrLabel {
             text: "◆ PIN"
             size: "xs"
-            color: hdr.pinned ? Theme.signal : Theme.textSecondary
+            color: hdr.pinned ? Theme.signalInk : Theme.textSecondary
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             PanelAction { anchors.fill: parent; label: qsTr("Pin drawer open"); Accessible.role: Accessible.CheckBox; Accessible.checked: hdr.pinned; onActivated: hdr.pinToggled() }
         }

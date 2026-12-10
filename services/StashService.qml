@@ -164,7 +164,7 @@ Singleton {
         }
         onExited: code => {
             if (code !== 0) {
-                root.status = qsTr("The stash operation failed.")
+                root.status = qsTr("The stash operation failed. Try again.")
                 if (root._feeding) {
                     root.feedMode = false
                     root.opened = true

@@ -70,4 +70,19 @@ check("every-palette-text-roles-pass-after-floor (" + palettes.length + ")", () 
     }
 })
 
+// accent ink (Theme.signalInk / nominalInk / warningInk): an accent drawn as text gets the same floor
+check("every-palette-accent-ink-passes-after-floor (" + palettes.length + ")", () => {
+    let raised = 0
+    for (const [name, t] of palettes) {
+        const bgs = [t.chassisBase, t.chassisSurface || t.chassisBase, t.chassisElevated || t.chassisBase].map(hex)
+        for (const k of ["accentSignal", "accentNominal", "accentWarning"]) {
+            if (!t[k] || !/^#[0-9a-f]{6}/i.test(t[k])) continue
+            const raw = hex(t[k]), ink = C.floorColor(raw, bgs, 4.5)
+            if (bgs.some(b => C.ratio(raw, b) < 4.5)) raised++
+            for (const b of bgs) assert.ok(C.ratio(ink, b) >= 4.5, name + " " + k + " ink")
+        }
+    }
+    console.log("  accent roles the ink floor had to lift: " + raised)
+})
+
 console.log(passed + " checks passed")

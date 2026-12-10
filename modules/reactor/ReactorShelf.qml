@@ -113,10 +113,10 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: Theme.spaceXl
             anchors.topMargin: shelf.down ? 22 : 14
             anchors.bottomMargin: shelf.down ? 14 : 22
-            spacing: 8
+            spacing: Theme.spaceMd
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
@@ -126,15 +126,15 @@ Item {
                     visible: !shelf.page
                     Layout.fillWidth: true
                     implicitHeight: 24
-                    radius: 3
+                    radius: Theme.radiusSm
                     color: "transparent"
                     border.width: 1
                     border.color: field.activeFocus ? Theme.signal : Theme.hairline
                     TextInput {
                         id: field
                         anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
+                        anchors.leftMargin: Theme.spaceMd
+                        anchors.rightMargin: Theme.spaceMd
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text
                         font.family: Theme.font
@@ -187,7 +187,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                spacing: 4
+                spacing: Theme.spaceXs
                 model: shelf.rows
                 footer: Text {                           // keyboard hint
                     visible: list.count > 0 && shelf.kind !== "playlists" && shelf.kind !== "next"

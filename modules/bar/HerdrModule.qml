@@ -163,7 +163,7 @@ Module {
     Component {
         id: quietLayout
         Row {
-            spacing: 6
+            spacing: Theme.spaceSm
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
             BarLabel {
                 text: root.faulted ? "[!] HERDR" : !root.up ? "AGT --"
@@ -191,7 +191,7 @@ Module {
                 Row {
                     id: leftEar
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     BarLabel {
                         visible: root.needs > 0 || root.faulted
                         text: root.faulted ? "[!] HERDR" : "[!] " + root.pad2(root.needs) + " · " + root.waitText
@@ -209,7 +209,7 @@ Module {
                 Row {
                     id: rightEar
                     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     BarLabel { visible: root.up && root.unseen > 0 && !root.banner; text: "+" + root.unseen; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
                     HerdrMiniTrace { visible: !root.banner; anchors.verticalCenter: parent.verticalCenter }
                     Tag { visible: root.offline > 0 && !root.banner; label: "[!]"; ink: Theme.warning; edge: Theme.warning }
@@ -221,7 +221,7 @@ Module {
     Component {
         id: telemetryLayout
         Row {
-            spacing: 6
+            spacing: Theme.spaceSm
             HerdrReticle { mode: root.mode; anchors.verticalCenter: parent.verticalCenter }
             BarLabel { text: "AGT"; font.pixelSize: Theme.sizeXs; baseColor: Theme.textSecondary; strong: true }
             BarLabel {

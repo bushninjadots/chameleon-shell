@@ -9,7 +9,7 @@ import qs.modules.connections
 ColumnLayout {
     id: vpn
     visible: NetworkService.vpns.length > 0
-    spacing: 4
+    spacing: Theme.spaceXs
     ConnSectionHeader { title: "VPN"; meta: NetworkService.vpns.length + " PROFILES" }
     Repeater {
         model: NetworkService.vpns
@@ -25,13 +25,13 @@ ColumnLayout {
             border.color: modelData.active ? Theme.nominal : Theme.hairline
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 6; anchors.rightMargin: 6
-                spacing: 6
-                BentoLabel { text: vpnRow.modelData.type; color: vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                BentoLabel { Layout.fillWidth: true; text: vpnRow.modelData.name; color: vpnRow.modelData.active ? Theme.nominal : Theme.text }
+                anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm
+                spacing: Theme.spaceSm
+                BentoLabel { text: vpnRow.modelData.type; color: vpnRow.modelData.active ? Theme.nominalInk : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                BentoLabel { Layout.fillWidth: true; text: vpnRow.modelData.name; color: vpnRow.modelData.active ? Theme.nominalInk : Theme.text }
                 BentoLabel {
                     text: vpnRow.isBusy ? "..." : (vpnRow.modelData.active ? "ON" : "OFF")
-                    color: vpnRow.isBusy ? Theme.signal : (vpnRow.modelData.active ? Theme.nominal : Theme.textSecondary)
+                    color: vpnRow.isBusy ? Theme.signalInk : (vpnRow.modelData.active ? Theme.nominalInk : Theme.textSecondary)
                     font.pixelSize: Theme.sizeXs
                 }
             }

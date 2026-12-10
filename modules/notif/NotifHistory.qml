@@ -51,7 +51,7 @@ PanelWindow {
                 // Top controls: DND toggle + CLEAR ALL + Close
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: Theme.spaceSm
 
                     TacticalToggle { settingsRow: true
                         label: "DND"
@@ -171,7 +171,7 @@ PanelWindow {
                     Column {
                         id: groupsCol
                         width: parent.width
-                        spacing: 8
+                        spacing: Theme.spaceMd
 
                         Repeater {
                             model: drawerWin.drawer.appGroups
@@ -187,7 +187,7 @@ PanelWindow {
                                     width: parent.width
                                     NotifLabel {
                                         text: appGroup.modelData.appName.toUpperCase()
-                                        color: Theme.signal
+                                        color: Theme.signalInk
                                         font.pixelSize: Theme.sizeXs
                                     }
                                     Item { Layout.fillWidth: true }
@@ -232,17 +232,17 @@ PanelWindow {
                                             id: cardCol
                                             x: 8; y: 5
                                             width: parent.width - 14
-                                            spacing: 2
+                                            spacing: Theme.spaceXxs
 
                                             RowLayout {
                                                 Layout.fillWidth: true
-                                                spacing: 6
+                                                spacing: Theme.spaceSm
 
                                                 NotifLabel {
                                                     Layout.fillWidth: true
                                                     elide: Text.ElideRight
                                                     text: (histCard.isCritical ? "[!] " : "") + (histCard.modelData.summary || histCard.modelData.appName)
-                                                    color: histCard.isCritical ? Theme.warning : Theme.text
+                                                    color: histCard.isCritical ? Theme.warningInk : Theme.text
                                                     font.pixelSize: Theme.sizeSm
                                                 }
 
@@ -270,7 +270,7 @@ PanelWindow {
                                             Flow {
                                                 visible: (histCard.modelData.actions || []).length > 0
                                                 Layout.fillWidth: true
-                                                spacing: 4
+                                                spacing: Theme.spaceXs
 
                                                 Repeater {
                                                     model: histCard.modelData.actions || []

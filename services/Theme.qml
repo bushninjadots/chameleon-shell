@@ -51,6 +51,11 @@ Singleton {
     readonly property color decor: textSecondary
     readonly property color nominal: tok("accentNominal", true)
     readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
+    // accent INK: the same roles drawn as text. Fills, strokes and dots keep the raw accent (3:1 non-text rule); text
+    // gets the text floor (4.5:1 on base, surface and elevated) so a pale Matugen accent never becomes unreadable
+    readonly property color signalInk: contrastFloor(signal)
+    readonly property color nominalInk: contrastFloor(nominal)
+    readonly property color warningInk: contrastFloor(warning)
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
     // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
     readonly property color prismPrimary: pick("prismPrimary") ? tok("prismPrimary", true) : signal
@@ -204,6 +209,25 @@ Singleton {
     readonly property int sizeXl: _ts(18)
     // settings surfaces read at arm's length, not from the bar: a 10px floor (end-4 stops at 10, Caelestia at 11)
     readonly property int sizeRead: _ts(10)
+
+    // spacing scale (spacing, margins, padding). Off-scale literals (1, 3, 5, 7, 10 px) still exist and move onto
+    // the scale surface by surface, with a visual check (design wave 2)
+    readonly property int spaceXxs: 2
+    readonly property int spaceXs: 4
+    readonly property int spaceSm: 6
+    readonly property int spaceMd: 8
+    readonly property int spaceLg: 12
+    readonly property int spaceXl: 16
+    // inner corner radii (chips, cards, buttons). radiusScale is fixed at 1 for now; wave 2 derives it from the
+    // preset's geometry.global.cornerRadius (0 = chamfered/square looks, larger = rounder) once screenshots can check it
+    readonly property real radiusScale: 1
+    function _rs(px) { return Math.round(px * radiusScale) }
+    readonly property int radiusXs: _rs(2)
+    readonly property int radiusSm: _rs(3)
+    readonly property int radiusMd: _rs(4)
+    readonly property int radiusLg: _rs(6)
+    readonly property int radiusXl: _rs(8)
+    readonly property int radiusXxl: _rs(12)
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null

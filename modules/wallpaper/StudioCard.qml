@@ -30,14 +30,14 @@ Item {
 
     Rectangle {
         anchors.fill: parent; anchors.margins: 3
-        radius: 4
+        radius: Theme.radiusMd
         color: cardMa.containsMouse || root.selected ? Theme.elevated : Theme.surface
         border.width: root.selected ? 1.5 : 1
         border.color: root.selected ? Theme.signal : root.queuePos >= 0 ? Theme.decor : Theme.hairline
 
         Image {
             id: thumbnail
-            anchors { fill: parent; margins: 2; bottomMargin: 23 }
+            anchors { fill: parent; margins: Theme.spaceXxs; bottomMargin: 23 }
             source: WallpaperStudioService.imageUrl(root.itemData.path)
             sourceSize.width: 300
             fillMode: Image.PreserveAspectCrop
@@ -49,7 +49,7 @@ Item {
         // Status pill (top-left)
         Rectangle {
             visible: !root.itemData.pending && thumbnail.status === Image.Ready
-            x: 5; y: 5; height: 15; width: stLbl.implicitWidth + 8; radius: 2
+            x: 5; y: 5; height: 15; width: stLbl.implicitWidth + 8; radius: Theme.radiusXs
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.badgeColor
             Text {
@@ -70,7 +70,7 @@ Item {
         // Panel queue button (top-right): click adds/removes from make-panels queue
         Rectangle {
             visible: root.composing || root.queuePos >= 0
-            x: parent.width - width - 5; y: 5; height: 24; width: 26; radius: 2
+            x: parent.width - width - 5; y: 5; height: 24; width: 26; radius: Theme.radiusXs
             color: root.queuePos >= 0 ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.queuePos >= 0 ? Theme.signal : (qMa.containsMouse ? Theme.text : Theme.hairline)
             Accessible.role: Accessible.Button
@@ -90,7 +90,7 @@ Item {
 
         Rectangle {
             x: parent.width - width - (root.composing || root.queuePos >= 0 ? 35 : 5)
-            y: 5; height: 24; width: 26; radius: 2
+            y: 5; height: 24; width: 26; radius: Theme.radiusXs
             color: root.batchSelected ? Theme.signal : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
             border.width: 1; border.color: root.batchSelected ? Theme.signal : (batchMa.containsMouse ? Theme.text : Theme.hairline)
             Accessible.role: Accessible.CheckBox
@@ -113,17 +113,17 @@ Item {
 
         // Bottom metadata bar
         Rectangle {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 2 }
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.spaceXxs }
             height: 21; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
             Text {
-                anchors { left: parent.left; leftMargin: 4; right: dimLbl.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                anchors { left: parent.left; leftMargin: Theme.spaceXs; right: dimLbl.left; rightMargin: Theme.spaceXs; verticalCenter: parent.verticalCenter }
                 text: root.itemData.name; elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm
             }
             Text {
                 id: dimLbl
-                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: Theme.spaceXs; verticalCenter: parent.verticalCenter }
                 text: root.itemData.w > 0 ? (root.itemData.w + "×" + root.itemData.h) : "—"
                 color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
             }

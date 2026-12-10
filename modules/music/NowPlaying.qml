@@ -19,7 +19,7 @@ ColumnLayout {
     Row {
         spacing: 10
         Rectangle {
-            width: 6; height: 6; radius: 3
+            width: 6; height: 6; radius: Theme.radiusSm
             anchors.verticalCenter: parent.verticalCenter
             color: np.p.playing ? Theme.prismPrimary : Theme.textSecondary
             SequentialAnimation on opacity {
@@ -33,7 +33,7 @@ ColumnLayout {
         Text {
             text: np.host.actionError ? qsTr("[!] MPD ACTION FAILED") : !np.p.hasPlayer ? qsTr("NO PLAYER") : np.p.playing ? qsTr("NOW PLAYING") : qsTr("PAUSED")
             Accessible.description: np.host.actionError
-            color: np.host.actionError ? Theme.warning : Theme.textSecondary
+            color: np.host.actionError ? Theme.warningInk : Theme.textSecondary
             font { family: Theme.fontMono; pixelSize: np.host.tLabel; letterSpacing: 1.8 }
         }
     }
@@ -41,7 +41,7 @@ ColumnLayout {
     // title block
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.spaceSm
         Text {
             Layout.fillWidth: true
             text: np.p.title
@@ -88,7 +88,7 @@ ColumnLayout {
                 readonly property bool isLike: modelData.id === "like"
                 readonly property bool on: isLike ? np.host.mpd.liked : addMenu.visible
                 readonly property bool usable: np.playlistTrack !== ""
-                width: 54; height: 46; radius: 6
+                width: 54; height: 46; radius: Theme.radiusLg
                 color: sqMa.containsMouse && usable ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05) : "transparent"
                 border.width: 1
                 border.color: Theme.hairline
@@ -131,14 +131,14 @@ ColumnLayout {
         y: acts.y + acts.height
         width: Math.min(280, np.width)
         height: Math.min(270, 42 + names.length * 30)
-        margins: 12
-        padding: 8
+        margins: Theme.spaceLg
+        padding: Theme.spaceMd
         focus: true
         closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutside
         onOpened: { addList.currentIndex = 0; addList.forceActiveFocus() }
-        background: Rectangle { radius: 6; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
+        background: Rectangle { radius: Theme.radiusLg; color: Theme.surface; border.width: 1; border.color: Theme.hairline }
         contentItem: ColumnLayout {
-            Text { text: qsTr("ADD TO"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: np.host.tLabel; letterSpacing: 1.4 } bottomPadding: 6 }
+            Text { text: qsTr("ADD TO"); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: np.host.tLabel; letterSpacing: 1.4 } bottomPadding: Theme.spaceSm }
             ListView {
                 id: addList
                 Layout.fillWidth: true
@@ -151,7 +151,7 @@ ColumnLayout {
                 delegate: Rectangle {
                     id: addRow
                     required property string modelData
-                    width: addList.width; height: 30; radius: 4
+                    width: addList.width; height: 30; radius: Theme.radiusMd
                     color: arMa.containsMouse || (ListView.isCurrentItem && addList.activeFocus) ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent"
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Add to %1").arg(modelData)
@@ -172,7 +172,7 @@ ColumnLayout {
     // seek: spectrum behind the rail, times under it
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.spaceMd
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 28
@@ -181,7 +181,7 @@ ColumnLayout {
                 anchors { left: parent.left; right: parent.right; bottom: parent.verticalCenter; bottomMargin: 3 }
                 height: 20
                 opacity: 0.6
-                spacing: 2
+                spacing: Theme.spaceXxs
                 Repeater {
                     model: 64
                     Rectangle {
@@ -237,7 +237,7 @@ ColumnLayout {
     // volume
     RowLayout {
         Layout.fillWidth: true
-        spacing: 12
+        spacing: Theme.spaceLg
         MusicButton { icon: np.host.audio.muted ? "volMute" : "vol"; size: 36; label: qsTr("Mute (M)"); checkable: true; on: np.host.audio.muted; onClicked: np.host.audio.toggleMute() }
         MusicSlider {
             Layout.fillWidth: true

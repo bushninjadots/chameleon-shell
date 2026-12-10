@@ -102,7 +102,7 @@ Item {
             border.width: 1.5
             border.color: vinyl.host.accent
             antialiasing: true
-            Rectangle { x: parent.width / 2 - 2; y: 4; width: 4; height: 4; radius: 2; color: vinyl.host.accent2 }
+            Rectangle { x: parent.width / 2 - 2; y: 4; width: 4; height: 4; radius: Theme.radiusXs; color: vinyl.host.accent2 }
         }
         Rectangle { anchors.centerIn: parent; width: 7; height: 7; radius: 3.5; color: Theme.text; antialiasing: true }
     }
@@ -158,11 +158,11 @@ Item {
         y: arm.y - 8
         width: 16
         height: 16
-        radius: 8
+        radius: Theme.radiusXl
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
-        Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Theme.textSecondary }
+        Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: Theme.radiusSm; color: Theme.textSecondary }
     }
 
     Item {                                               // the label plays / pauses

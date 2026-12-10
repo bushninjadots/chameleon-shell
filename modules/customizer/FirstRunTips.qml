@@ -20,8 +20,8 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 4
-            CustomizerLabel { text: "FIRST RUN // THREE THINGS"; color: Theme.signal; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+            spacing: Theme.spaceXs
+            CustomizerLabel { text: "FIRST RUN // THREE THINGS"; color: Theme.signalInk; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
             CustomizerChoice {
                 Layout.fillWidth: false
                 implicitWidth: 22

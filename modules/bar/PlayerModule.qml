@@ -63,7 +63,7 @@ Module {
         }
 
         Row {
-            spacing: 6
+            spacing: Theme.spaceSm
             EqBars {
                 visible: root.eqPill && MprisService.playing
                 playing: MprisService.playing

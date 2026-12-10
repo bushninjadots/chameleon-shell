@@ -33,7 +33,7 @@ ColumnLayout {
         charging: root.charging
     })
 
-    spacing: 8
+    spacing: Theme.spaceMd
 
     function pct(v) { return v < 0 ? "—" : Math.round(Math.max(0, Math.min(1, v)) * 100) + "%" }
     function hm(seconds) {
@@ -64,7 +64,7 @@ ColumnLayout {
         property bool fault: false
         Layout.fillWidth: true
         implicitHeight: tileCol.implicitHeight + 12
-        radius: 3
+        radius: Theme.radiusSm
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
         border.width: 1
         border.color: tile.fault ? Theme.warning : Theme.hairline
@@ -76,10 +76,10 @@ ColumnLayout {
             spacing: 3
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 4
-                BentoLabel { text: (tile.fault ? "[!] " : "") + tile.title; font.pixelSize: Theme.sizeXs; color: tile.fault ? Theme.warning : Theme.textSecondary }
+                spacing: Theme.spaceXs
+                BentoLabel { text: (tile.fault ? "[!] " : "") + tile.title; font.pixelSize: Theme.sizeXs; color: tile.fault ? Theme.warningInk : Theme.textSecondary }
                 Item { Layout.fillWidth: true }
-                BentoLabel { text: tile.value; font.pixelSize: Theme.sizeLg; color: tile.fault ? Theme.warning : Theme.text }
+                BentoLabel { text: tile.value; font.pixelSize: Theme.sizeLg; color: tile.fault ? Theme.warningInk : Theme.text }
             }
             BentoSpark { values: tile.values; max: tile.max; floor: tile.floor; color: tile.fault ? Theme.warning : Theme.text; Layout.fillWidth: true; Layout.preferredHeight: 22 }
             BentoLabel { visible: tile.sub.length > 0; text: tile.sub; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium; color: Theme.textSecondary; Layout.fillWidth: true }
@@ -88,8 +88,8 @@ ColumnLayout {
 
     GridLayout {
         columns: root.wideCard ? 4 : 2
-        rowSpacing: 6
-        columnSpacing: 6
+        rowSpacing: Theme.spaceSm
+        columnSpacing: Theme.spaceSm
         Layout.fillWidth: true
         Tile {
             title: "CPU"
@@ -136,7 +136,7 @@ ColumnLayout {
             id: coreRow
             Layout.fillWidth: true
             Layout.preferredHeight: 24
-            spacing: 2
+            spacing: Theme.spaceXxs
             readonly property real barW: Math.max(2, (width - spacing * (SystemStats.cores.length - 1)) / Math.max(1, SystemStats.cores.length))
             Repeater {
                 model: SystemStats.cores
@@ -181,27 +181,27 @@ ColumnLayout {
         columnSpacing: 10
         rowSpacing: 3
         Layout.fillWidth: true
-        BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("DISK /"); font.pixelSize: Theme.sizeXs; color: root.diskFull ? Theme.warning : Theme.textSecondary }
+        BentoLabel { text: (root.diskFull ? "[!] " : "") + qsTr("DISK /"); font.pixelSize: Theme.sizeXs; color: root.diskFull ? Theme.warningInk : Theme.textSecondary }
         BentoLabel {
             text: SystemStats.diskSize > 0 ? P.gib(SystemStats.diskUsed) + " / " + P.gib(SystemStats.diskSize) + " GiB" : "—"
             font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true
         }
         Rectangle {
             Layout.columnSpan: 2; Layout.fillWidth: true
-            implicitHeight: 4; radius: 2
+            implicitHeight: 4; radius: Theme.radiusXs
             color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
             Rectangle {
                 width: parent.width * (SystemStats.diskSize > 0 ? SystemStats.diskUsed / SystemStats.diskSize : 0)
-                height: parent.height; radius: 2
+                height: parent.height; radius: Theme.radiusXs
                 color: root.diskFull ? Theme.warning : Theme.text
             }
         }
-        BentoLabel { text: qsTr("BATTERY"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.topMargin: 4 }
+        BentoLabel { text: qsTr("BATTERY"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.topMargin: Theme.spaceXs }
         BentoLabel {
-            Layout.topMargin: 4; Layout.fillWidth: true
+            Layout.topMargin: Theme.spaceXs; Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
             font.pixelSize: Theme.sizeSm
-            color: root.battPct >= 0 && root.battPct < 0.15 && !root.charging ? Theme.warning : Theme.text
+            color: root.battPct >= 0 && root.battPct < 0.15 && !root.charging ? Theme.warningInk : Theme.text
             text: (root.battPct < 0 ? "AC"
                    : Math.round(root.battPct * 100) + "% " + (root.charging ? "CHG" : root.fullBat ? "FULL" : "DIS")
                      + (root.battLeft > 0 ? " · " + root.hm(root.battLeft) : "")) + "  ›"
@@ -218,7 +218,7 @@ ColumnLayout {
     // busiest processes right now
     ColumnLayout {
         visible: SystemStats.topProcs.length > 0
-        spacing: 2
+        spacing: Theme.spaceXxs
         Layout.fillWidth: true
         RowLayout {
             Layout.fillWidth: true
@@ -241,9 +241,9 @@ ColumnLayout {
 
     RowLayout {
         visible: root.faultText.length > 0
-        spacing: 6
+        spacing: Theme.spaceSm
         Layout.fillWidth: true
         HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
-        BentoLabel { text: root.faultText; color: Theme.warning; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
+        BentoLabel { text: root.faultText; color: Theme.warningInk; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true }
     }
 }

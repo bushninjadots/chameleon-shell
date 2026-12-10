@@ -74,7 +74,7 @@ Scope {
 
             ColumnLayout {
                 width: frame.width - frame.padding * 2
-                spacing: 6
+                spacing: Theme.spaceSm
                 PanelHeader {
                     Layout.fillWidth: true
                     eyebrow: "SYS.SETUPS"
@@ -101,12 +101,12 @@ Scope {
                 ColumnLayout {
                     id: col
                     width: parent.width
-                    spacing: 4
+                    spacing: Theme.spaceXs
 
                     Label {
                         visible: root.error.length > 0 || root.setups.length === 0
                         text: root.error || (lister.running ? "LOADING…" : "NO SETUPS IN ~/.config/hypr/setups.json")
-                        color: root.error ? Theme.warning : Theme.muted
+                        color: root.error ? Theme.warningInk : Theme.muted
                     }
 
                     Repeater {
@@ -127,12 +127,12 @@ Scope {
                             Label {
                                 x: 10; anchors.verticalCenter: parent.verticalCenter
                                 text: "[" + (row.index + 1) + "]"
-                                color: row.selected ? Theme.signal : Theme.muted
+                                color: row.selected ? Theme.signalInk : Theme.muted
                             }
                             Column {
                                 x: 40; anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 50
-                                spacing: 2
+                                spacing: Theme.spaceXxs
                                 Label { text: String(row.modelData.name || row.modelData.id).toUpperCase(); color: row.selected ? Theme.text : Theme.textSecondary }
                                 Label {
                                     width: parent.width; elide: Text.ElideRight

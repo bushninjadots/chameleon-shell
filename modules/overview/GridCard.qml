@@ -86,9 +86,9 @@ Item {
             font.weight: Font.DemiBold
         }
         Rectangle {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 }
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.spaceSm }
             width: instr.implicitWidth + 14; height: 18
-            radius: 4
+            radius: Theme.radiusMd
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
             border.width: 1; border.color: Theme.hairline
             Text {
@@ -143,11 +143,11 @@ Item {
         Row {
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: Theme.spaceSm
             Text {
                 id: num
                 text: OM.pad2(card.wsId)
-                color: card.current || card.drop ? Theme.signal : Theme.text
+                color: card.current || card.drop ? Theme.signalInk : Theme.text
                 font.family: Theme.fontMono
                 font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeMd
@@ -203,7 +203,7 @@ Item {
         visible: !card.fresh
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 5 }
         text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : card.count > 0 ? qsTr("CLICK TO FOCUS") : qsTr("CLICK TO SWITCH")
-        color: card.drop || card.current ? Theme.signal : Theme.muted
+        color: card.drop || card.current ? Theme.signalInk : Theme.muted
         font.family: Theme.font
         font.pixelSize: Theme.sizeXs
         font.letterSpacing: 0.8
@@ -233,7 +233,7 @@ Item {
         color: "transparent"
         border.width: 1.5
         border.color: Theme.text
-        radius: 2
+        radius: Theme.radiusXs
         z: 40
         Accessible.ignored: true
     }

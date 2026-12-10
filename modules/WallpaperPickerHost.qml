@@ -137,23 +137,23 @@ PanelWindow {
         panelOpacity: 0.94
         radius: Math.min(inh("cornerRadius", 0), 16)
         chamfer: Math.min(inh("chamferSize", 0), 14)
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.spaceSm }
         Row {
             x: 10; y: 5; spacing: 10
-            Text { text: "WALLPAPER // VERNIER"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+            Text { text: "WALLPAPER // VERNIER"; color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8 }
             Text {
                 text: WallhavenService.active
                     ? (WallhavenService.loading ? "WALLHAVEN…" : String(Math.max(0, root.currentIndex)).padStart(2, "0") + " / " + String(Math.max(0, root.items.length - 1)).padStart(2, "0"))
                     : (WallpaperService.scanning ? "SCANNING…" : String(Math.max(0, root.currentIndex)).padStart(4, "0") + " / " + String(Math.max(0, root.items.length - 1)).padStart(4, "0"))
                 color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             }
-            Text { text: WallpaperService.hasMatugen ? "MATUGEN // ON" : "MATUGEN // NOT INSTALLED"; color: WallpaperService.hasMatugen ? Theme.nominal : Theme.muted
+            Text { text: WallpaperService.hasMatugen ? "MATUGEN // ON" : "MATUGEN // NOT INSTALLED"; color: WallpaperService.hasMatugen ? Theme.nominalInk : Theme.muted
                    font.family: Theme.font; font.pixelSize: Theme.sizeXs }
             WallEffectBar { id: fxBar; y: -2 }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 10; y: 3
-            spacing: 4
+            spacing: Theme.spaceXs
             Rectangle {
                 visible: !root.carouselMode
                 width: visible ? handText.implicitWidth + 10 : 0
@@ -176,7 +176,7 @@ PanelWindow {
             }
             Text {
                 visible: WallpaperService.sortMode === "color" && WallpaperService.indexing
-                anchors.verticalCenter: parent.verticalCenter; rightPadding: 6
+                anchors.verticalCenter: parent.verticalCenter; rightPadding: Theme.spaceSm
                 text: "COLOUR INDEX " + WallpaperService.indexDone + " / " + WallpaperService.indexTotal
                 color: Theme.muted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs
             }
@@ -198,7 +198,7 @@ PanelWindow {
                     id: refreshLabel
                     anchors.centerIn: parent
                     text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH")
-                    color: WallpaperService.scanning ? Theme.signal : Theme.textSecondary
+                    color: WallpaperService.scanning ? Theme.signalInk : Theme.textSecondary
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Bold
@@ -247,7 +247,7 @@ PanelWindow {
             Rectangle {
                 width: rndT.implicitWidth + 10; height: 13
                 color: rm.containsMouse ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.signal
-                Text { id: rndT; anchors.centerIn: parent; text: "⟳ RANDOM"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { id: rndT; anchors.centerIn: parent; text: "⟳ RANDOM"; color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: e => (!WallhavenService.active && (e.button === Qt.RightButton || (e.modifiers & Qt.ShiftModifier))) ? WallpaperService.applyRandom() : root.jumpRandom() }
             }

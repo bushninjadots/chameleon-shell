@@ -11,7 +11,7 @@ ColumnLayout {
     required property var ctx
     readonly property string settingsTab: "look"
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     SectionChips {
         id: chips

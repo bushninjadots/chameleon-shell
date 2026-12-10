@@ -72,7 +72,7 @@ PanelWindow {
     Column {
         id: toastCol
         width: parent.width
-        spacing: 8
+        spacing: Theme.spaceMd
         onImplicitHeightChanged: {
             if (implicitHeight < toastWin._lastH && !Theme.reducedMotion) { toastWin._hold = toastWin._lastH; holdTimer.restart() }
             toastWin._lastH = implicitHeight
@@ -137,17 +137,17 @@ PanelWindow {
                     ColumnLayout {
                         id: bodyCol
                         width: parent.width
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: Theme.spaceSm
 
                             NotifLabel {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: toastCard.modelData.summary || toastCard.modelData.appName
-                                color: toastCard.isCritical ? Theme.warning : Theme.text
+                                color: toastCard.isCritical ? Theme.warningInk : Theme.text
                                 font.pixelSize: Theme.sizeMd
                             }
 
@@ -182,7 +182,7 @@ PanelWindow {
                         Flow {
                             visible: (toastCard.modelData.actions || []).length > 0
                             Layout.fillWidth: true
-                            spacing: 4
+                            spacing: Theme.spaceXs
 
                             Repeater {
                                 model: toastCard.modelData.actions || []
@@ -229,8 +229,8 @@ PanelWindow {
                             TextInput {
                                 id: replyInput
                                 anchors.fill: parent
-                                anchors.leftMargin: 6
-                                anchors.rightMargin: 6
+                                anchors.leftMargin: Theme.spaceSm
+                                anchors.rightMargin: Theme.spaceSm
                                 verticalAlignment: Text.AlignVCenter
                                 color: Theme.text
                                 selectionColor: Theme.signal

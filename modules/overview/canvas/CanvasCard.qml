@@ -125,7 +125,7 @@ Item {
         opacity: card.frontFacing * (card.host.inkActive && card.host.overviewInkMode === "full" && !card.host.searchActive && !card.host.editMode && !card.host.hudOpen ? 0.22 : 1.0)
         text: "+"
         font.family: Theme.font; font.pixelSize: Theme.sizeXl * 2; font.weight: Font.Light
-        color: card.isHovered || card.isSelected ? Theme.signal : Theme.textSecondary
+        color: card.isHovered || card.isSelected ? Theme.signalInk : Theme.textSecondary
     }
 
     // an existing workspace with no windows says so instead of showing a blank panel
@@ -196,7 +196,7 @@ Item {
                 anchors.centerIn: parent
                 text: qsTr("DROP: %1").arg(card.host.dragMode.toUpperCase())
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1
-                color: Theme.signal
+                color: Theme.signalInk
             }
         }
     }
@@ -205,7 +205,7 @@ Item {
     Rectangle {
         x: 0; y: card.height + 9
         width: Math.min(card.width, footerRow.implicitWidth + 14)
-        height: 20; radius: 4
+        height: 20; radius: Theme.radiusMd
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
         border.width: 1; border.color: (card.isActive || card.dropTarget || card.isSelected || card.searchSpotlit) ? Theme.signal : Theme.hairline
         opacity: card.frontFacing * card.openPose.opacity * CM.clamp(1 - card.host.closeP * 1.8, 0, 1)
@@ -220,7 +220,7 @@ Item {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                color: card.isActive || card.dropTarget || card.isSelected || card.searchSpotlit ? Theme.signal : Theme.text
+                color: card.isActive || card.dropTarget || card.isSelected || card.searchSpotlit ? Theme.signalInk : Theme.text
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -228,7 +228,7 @@ Item {
                      : card.dropTarget ? qsTr("DROP HERE")
                      : card.winCount + qsTr(" WIN"))
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
-                color: card.dropTarget || card.searchSpotlit ? Theme.signal : Theme.textSecondary
+                color: card.dropTarget || card.searchSpotlit ? Theme.signalInk : Theme.textSecondary
             }
         }
     }

@@ -25,7 +25,7 @@ Item {
                 required property int index
                 readonly property bool on: rail.host.tab === index
                 text: modelData
-                color: on ? Theme.signal : (tabMa.containsMouse || activeFocus ? Theme.text : Theme.textSecondary)
+                color: on ? Theme.signalInk : (tabMa.containsMouse || activeFocus ? Theme.text : Theme.textSecondary)
                 font { family: Theme.font; pixelSize: rail.host.tRow; weight: on ? Font.DemiBold : Font.Normal }
                 Behavior on color { ColorAnimation { duration: Theme.animMs(200) } }
                 activeFocusOnTab: on
@@ -66,7 +66,7 @@ Item {
     }
 
     Rectangle {
-        anchors { left: parent.left; right: parent.right; top: brush.bottom; topMargin: 6 }
+        anchors { left: parent.left; right: parent.right; top: brush.bottom; topMargin: Theme.spaceSm }
         height: 1
         gradient: Gradient {
             orientation: Gradient.Horizontal

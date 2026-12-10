@@ -65,11 +65,11 @@ Item {
             anchors.verticalCenter: slot.vertical ? undefined : parent.verticalCenter
             anchors.horizontalCenter: slot.vertical ? parent.horizontalCenter : undefined
             y: slot.vertical ? -1 : 0
-            text: slot.vertical ? "··" : "::"; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
+            text: slot.vertical ? "··" : "::"; color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
         }
         Rectangle {
             visible: slot.isSelected || editMa.containsMouse || Ui.editMode
-            anchors.fill: parent; anchors.margins: -2; radius: 4
+            anchors.fill: parent; anchors.margins: -2; radius: Theme.radiusMd
             color: slot.isSelected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
                  : editMa.containsMouse ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
                  : "transparent"
@@ -106,7 +106,7 @@ Item {
             x: slot.vertical ? Math.round((parent.width - width) / 2) : (slot.pad + slot.handleW)
             y: slot.vertical ? (slot.pad + slot.handleH) : Math.round((parent.height - height) / 2)
             text: slot.vertical ? "[!]" : ("[!] " + slot.key.toUpperCase())
-            color: Theme.warning; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            color: Theme.warningInk; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         // Specific-module hover-reveal trigger (when bar.reveal.trigger === "module")
         HoverHandler {

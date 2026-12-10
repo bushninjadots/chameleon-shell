@@ -8,7 +8,7 @@ Column {
     signal returnFocus()
     readonly property bool textFocused: searchIn.activeFocus || keyIn.activeFocus
     property bool showKey: false
-    spacing: 4
+    spacing: Theme.spaceXs
 
     component Chip: Rectangle {
         id: chip
@@ -34,7 +34,7 @@ Column {
     }
 
     Row {
-        spacing: 4
+        spacing: Theme.spaceXs
         height: 20
 
         Rectangle {
@@ -45,7 +45,7 @@ Column {
             clip: true
             TextInput {
                 id: searchIn
-                anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                anchors.fill: parent; anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm
                 verticalAlignment: TextInput.AlignVCenter
                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                 font.family: Theme.font; font.pixelSize: Theme.sizeXs
@@ -56,7 +56,7 @@ Column {
                 Keys.onEscapePressed: e => { e.accepted = true; root.returnFocus() }
             }
             Text {
-                anchors.verticalCenter: parent.verticalCenter; leftPadding: 6
+                anchors.verticalCenter: parent.verticalCenter; leftPadding: Theme.spaceSm
                 visible: searchIn.text.length === 0 && !searchIn.activeFocus
                 text: "SEARCH // TAG OR QUERY"
                 color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs
@@ -90,18 +90,18 @@ Column {
             onClicked: WallhavenService.loadMore()
         }
         Text {
-            anchors.verticalCenter: parent.verticalCenter; leftPadding: 4
+            anchors.verticalCenter: parent.verticalCenter; leftPadding: Theme.spaceXs
             visible: WallhavenService.loading || WallhavenService.downloadingId !== "" || WallhavenService.error !== ""
             text: WallhavenService.downloadingId !== "" ? ("DOWNLOADING WH-" + WallhavenService.downloadingId.toUpperCase() + "…")
                 : WallhavenService.loading ? "FETCHING…" : WallhavenService.error
-            color: WallhavenService.error !== "" ? Theme.warning : Theme.signal
+            color: WallhavenService.error !== "" ? Theme.warningInk : Theme.signalInk
             font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
     }
 
     Row {
         visible: WallhavenService.keyPanelOpen
-        spacing: 4
+        spacing: Theme.spaceXs
         height: 20
 
         Text {
@@ -117,7 +117,7 @@ Column {
             clip: true
             TextInput {
                 id: keyIn
-                anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                anchors.fill: parent; anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm
                 verticalAlignment: TextInput.AlignVCenter
                 echoMode: root.showKey ? TextInput.Normal : TextInput.Password
                 color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
@@ -128,7 +128,7 @@ Column {
                 Keys.onEscapePressed: e => { e.accepted = true; root.returnFocus() }
             }
             Text {
-                anchors.verticalCenter: parent.verticalCenter; leftPadding: 6
+                anchors.verticalCenter: parent.verticalCenter; leftPadding: Theme.spaceSm
                 visible: keyIn.text.length === 0 && !keyIn.activeFocus
                 text: WallhavenService.hasApiKey ? "•••••••• (saved — paste new to replace)" : "Paste API key from wallhaven.cc/settings/account"
                 color: Theme.muted; font.family: Theme.font; font.pixelSize: Theme.sizeXs

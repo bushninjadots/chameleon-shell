@@ -61,11 +61,11 @@ Module {
             }
             Row {
                 visible: root.activity !== null
-                spacing: 4
+                spacing: Theme.spaceXs
                 anchors.verticalCenter: parent.verticalCenter
                 Rectangle {
                     visible: root.activity !== null && root.activity.tone === "live"
-                    width: 6; height: 6; radius: 3
+                    width: 6; height: 6; radius: Theme.radiusSm
                     color: Theme.signal
                     anchors.verticalCenter: parent.verticalCenter
                 }

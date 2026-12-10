@@ -44,8 +44,8 @@ Item {
         Rectangle { anchors.centerIn: parent; width: parent.width * 0.16; height: width; radius: width / 2; color: Theme.base }
     }
     Column {
-        anchors { left: parent.left; right: parent.right; top: disc.bottom; topMargin: 8 }
-        Text { width: parent.width; text: d.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: d.playing ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: d.host.tRow; weight: d.playing ? Font.DemiBold : Font.Normal } }
+        anchors { left: parent.left; right: parent.right; top: disc.bottom; topMargin: Theme.spaceMd }
+        Text { width: parent.width; text: d.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: d.playing ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: d.host.tRow; weight: d.playing ? Font.DemiBold : Font.Normal } }
         Text { width: parent.width; text: d.sub; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: d.host.tMeta } }
     }
     FocusRing { shown: d.activeFocus; controlRadius: d.width / 2 }

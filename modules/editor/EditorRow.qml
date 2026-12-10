@@ -12,7 +12,7 @@ ColumnLayout {
     property var options: []
     property var resetFn: null
     Layout.fillWidth: true
-    spacing: 4
+    spacing: Theme.spaceXs
 
     RowLayout {
         Layout.fillWidth: true

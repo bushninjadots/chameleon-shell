@@ -47,7 +47,7 @@ CustomizerCard {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.spaceMd
         visible: card.style === "silk"
         CustomizerPicker {
             options: [ { v: "sea", t: "PARTICLE SEA", hint: "Rolling ocean of dots" }, { v: "threads", t: "THREADS", hint: "Fine flowing dotted lines" },
@@ -87,7 +87,7 @@ CustomizerCard {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.spaceMd
         visible: card.style !== "silk"
         enabled: card.style !== ""
         opacity: enabled ? 1 : 0.5

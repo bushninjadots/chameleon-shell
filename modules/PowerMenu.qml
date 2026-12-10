@@ -165,7 +165,7 @@ Scope {
                 ColumnLayout {
                     id: mainCol
                     width: parent.width
-                    spacing: 6
+                    spacing: Theme.spaceSm
 
                     PanelHeader {
                         Layout.fillWidth: true
@@ -216,7 +216,7 @@ Scope {
                                     Label {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: tile.confirming ? "[!]" : ("[" + tile.modelData.glyph + "]")
-                                        color: tile.confirming ? Theme.warning
+                                        color: tile.confirming ? Theme.warningInk
                                              : tile.selected ? Theme.signal
                                              : Theme.textSecondary
                                         font.pixelSize: Theme.sizeMd
@@ -225,7 +225,7 @@ Scope {
                                     Label {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: tile.confirming ? "CONFIRM" : tile.modelData.label
-                                        color: tile.confirming ? Theme.warning
+                                        color: tile.confirming ? Theme.warningInk
                                              : tile.selected ? Theme.text
                                              : Theme.textSecondary
                                         font.pixelSize: Theme.sizeXs
@@ -273,7 +273,7 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "[!] CONFIRM " + root.pendingId.toUpperCase()
                                 + " — PRESS ENTER (" + Math.ceil(root.remainingMs / 1000) + "s)"
-                            color: Theme.warning
+                            color: Theme.warningInk
                             font.pixelSize: Theme.sizeXs
                         }
 
@@ -287,7 +287,7 @@ Scope {
 
                     KeyHints {
                         Layout.fillWidth: true
-                        Layout.topMargin: 2
+                        Layout.topMargin: Theme.spaceXxs
                         hints: root.currentIndex < 0
                             ? [{ k: "←→", t: qsTr("choose") }, { k: "Esc", t: qsTr("close") }]
                             : [{ k: "←→", t: qsTr("choose") }, { k: "⏎", t: root.pendingId ? qsTr("confirm") : qsTr("run") }, { k: "Esc", t: qsTr("close") }]

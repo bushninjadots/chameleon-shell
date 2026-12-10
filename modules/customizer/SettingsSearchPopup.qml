@@ -20,8 +20,8 @@ Rectangle {
     anchors.top: root.below.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.margins: 12
-    anchors.topMargin: 6
+    anchors.margins: Theme.spaceLg
+    anchors.topMargin: Theme.spaceSm
     height: Math.min(7, Math.max(1, root.results.length)) * 26 + 10
     color: Theme.surface
     border.width: 1
@@ -70,7 +70,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 5
         clip: true
-        spacing: 2
+        spacing: Theme.spaceXxs
         model: root.results
         currentIndex: Ui.settingsIndex
         boundsBehavior: Flickable.StopAtBounds
@@ -90,9 +90,9 @@ Rectangle {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
-                spacing: 6
+                anchors.leftMargin: Theme.spaceSm
+                anchors.rightMargin: Theme.spaceSm
+                spacing: Theme.spaceSm
                 CustomizerLabel {
                     Layout.fillWidth: true
                     text: row.modelData.label

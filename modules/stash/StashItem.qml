@@ -9,7 +9,7 @@ import qs.modules.bento
 RowLayout {
     id: root
     required property var modelData
-    spacing: 4
+    spacing: Theme.spaceXs
     Accessible.role: Accessible.ListItem
     Accessible.name: root.modelData.name
     Accessible.description: qsTr("Drag to drop it somewhere; right-click for more")
@@ -90,7 +90,7 @@ RowLayout {
             color: Theme.surface
             border.width: 1
             border.color: Theme.hairline
-            radius: 3
+            radius: Theme.radiusSm
         }
         Controls.MenuItem {
             text: qsTr("SEND TO PHONE")
@@ -114,7 +114,7 @@ RowLayout {
             onClosing: Qt.callLater(() => { note.active = false })
             Flickable {
                 anchors.fill: parent
-                anchors.margins: 12
+                anchors.margins: Theme.spaceLg
                 contentHeight: noteText.implicitHeight
                 clip: true
                 TextEdit {

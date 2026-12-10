@@ -19,9 +19,9 @@ Item {
     }
 
     RowLayout {
-        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 8 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: Theme.spaceMd }
         height: 26
-        spacing: 8
+        spacing: Theme.spaceMd
 
         Repeater {
             model: root.workspaces
@@ -42,7 +42,7 @@ Item {
                 Rectangle {
                     id: cellBg
                     anchors.fill: parent
-                    radius: 6
+                    radius: Theme.radiusLg
                     color: stripCell.current
                         ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, cellMouse.containsMouse ? 0.24 : 0.16)
                         : (cellMouse.containsMouse || stripCell.activeFocus) ? Theme.elevated
@@ -58,7 +58,7 @@ Item {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: stripCell.current ? -1 : 0
                     text: String(stripCell.wsId)
-                    color: stripCell.current ? Theme.signal
+                    color: stripCell.current ? Theme.signalInk
                         : cellMouse.containsMouse ? Theme.text : Theme.textSecondary
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.sizeSm
@@ -68,7 +68,7 @@ Item {
                     visible: stripCell.current
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 2
+                    anchors.bottomMargin: Theme.spaceXxs
                     width: 16; height: 2; radius: 1
                     color: Theme.signal
                 }
@@ -86,7 +86,7 @@ Item {
             id: newBtn
             Layout.preferredWidth: 64
             Layout.preferredHeight: 26
-            radius: 6
+            radius: Theme.radiusLg
             color: (newMouse.containsMouse || newBtn.activeFocus) ? Theme.elevated : Theme.surface
             border.width: 1
             border.color: newBtn.activeFocus ? Theme.signal : Theme.hairline

@@ -108,7 +108,7 @@ Item {
                     id: fallbackCol
                     visible: !cardLoader.active
                     width: cardFlick.width
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     BentoLabel { text: wrapper.legend.toUpperCase(); font.pixelSize: Theme.sizeMd; color: Theme.text }
                     BentoLabel { text: wrapper.subtitle; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
                 }
@@ -129,7 +129,7 @@ Item {
             anchors.centerIn: parent
             text: wrapper.legend.toLowerCase()
             font.pixelSize: Theme.sizeSm
-            color: wrapper.hovered ? Theme.signal : Theme.muted
+            color: wrapper.hovered ? Theme.signalInk : Theme.muted
         }
     }
 
@@ -161,8 +161,8 @@ Item {
     Rectangle {
         id: delBtn
         visible: wrapper.editing && wrapper.visible
-        anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
-        width: 24; height: 24; radius: 12
+        anchors.top: parent.top; anchors.right: parent.right; anchors.margins: Theme.spaceMd
+        width: 24; height: 24; radius: Theme.radiusXxl
         z: 10
         color: delHit.containsMouse || delHit.activeFocus ? Theme.signal : Theme.elevated   // focus, not a fault: warning stays for faults
         border.width: 1; border.color: Theme.hairline

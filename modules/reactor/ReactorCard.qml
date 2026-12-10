@@ -22,7 +22,7 @@ Rectangle {
     Layout.minimumWidth: 60
     Layout.maximumWidth: 260          // two cards don't stretch across the whole bar (R-3); the row left-aligns them
     implicitHeight: 40
-    radius: 3
+    radius: Theme.radiusSm
     color: card.hot ? Qt.rgba(card.host.accent.r, card.host.accent.g, card.host.accent.b, 0.09) : "transparent"
     border.width: card.activeFocus || card.current ? 1 : 0
     border.color: Theme.signal
@@ -58,9 +58,9 @@ Rectangle {
     }
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 6
-        anchors.rightMargin: 6
-        spacing: 8
+        anchors.leftMargin: Theme.spaceSm
+        anchors.rightMargin: Theme.spaceSm
+        spacing: Theme.spaceMd
         Text {
             visible: card.num !== ""
             text: card.num
@@ -71,7 +71,7 @@ Rectangle {
         Rectangle {
             implicitWidth: 30
             implicitHeight: 30
-            radius: 2
+            radius: Theme.radiusXs
             color: Qt.rgba(card.host.accent.r, card.host.accent.g, card.host.accent.b, 0.16)
             Text {                                       // no cover: the title's first letter
                 anchors.centerIn: parent
@@ -108,7 +108,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: card.sub
-                color: card.current ? Theme.signal : Theme.textSecondary
+                color: card.current ? Theme.signalInk : Theme.textSecondary
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeMd
                 elide: Text.ElideRight

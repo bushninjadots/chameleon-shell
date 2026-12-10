@@ -40,21 +40,21 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 4
-        radius: 2
+        radius: Theme.radiusXs
         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
     }
     Rectangle {
         anchors { left: rail.left; verticalCenter: rail.verticalCenter }
         width: Math.round(rail.width * s.shown)
         height: 4
-        radius: 2
+        radius: Theme.radiusXs
         color: s.fillColor
     }
     Rectangle {
         visible: !s.readOnly
         width: 16
         height: 16
-        radius: 8
+        radius: Theme.radiusXl
         x: Math.round(s.shown * s.width - 8)
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.text

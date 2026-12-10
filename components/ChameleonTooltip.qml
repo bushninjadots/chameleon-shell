@@ -6,7 +6,7 @@ import qs.services
 T.ToolTip {
     id: control
 
-    property real radius: 3
+    property real radius: Theme.radiusSm
     property color backgroundColor: Theme.elevated
     property color foregroundColor: Theme.text
     property color borderColor: Theme.hairline
@@ -16,11 +16,11 @@ T.ToolTip {
     implicitWidth: implicitContentWidth + leftPadding + rightPadding
     implicitHeight: implicitContentHeight + topPadding + bottomPadding
     delay: 450
-    margins: 4
-    leftPadding: 8
-    rightPadding: 8
-    topPadding: 4
-    bottomPadding: 4
+    margins: Theme.spaceXs
+    leftPadding: Theme.spaceMd
+    rightPadding: Theme.spaceMd
+    topPadding: Theme.spaceXs
+    bottomPadding: Theme.spaceXs
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent | T.Popup.CloseOnReleaseOutsideParent
 
     contentItem: Text {

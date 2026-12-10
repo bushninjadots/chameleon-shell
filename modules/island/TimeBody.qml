@@ -24,7 +24,7 @@ ColumnLayout {
     Component.onCompleted: resetTab()
 
     RowLayout {
-        spacing: 4
+        spacing: Theme.spaceXs
         Layout.fillWidth: true
         Repeater {
             model: [{ k: "calendar", t: qsTr("CALENDAR") }, { k: "stopwatch", t: qsTr("STOPWATCH") }, { k: "timer", t: qsTr("TIMER") }]

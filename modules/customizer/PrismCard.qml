@@ -72,7 +72,7 @@ CustomizerCard {
     ColumnLayout {
         visible: card.on
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.spaceSm
 
         CustomizerLabel { text: qsTr("LAYOUT"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
@@ -83,7 +83,7 @@ CustomizerCard {
         CustomizerLabel {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: card.shapeHolds ? Theme.textSecondary : Theme.warning
+            color: card.shapeHolds ? Theme.textSecondary : Theme.warningInk
             text: !card.shapeHolds ? qsTr("[!] The %1 shape has no centre island for the prism. Choose Cutout, Islands or Frameless, or a prism layout.").arg(card.shape.toUpperCase())
                 : card.layoutMode === "solo" ? qsTr("The prism floats on its own; your left and right modules are hidden until you switch back.")
                 : card.layoutMode === "wings" ? qsTr("Your left and right sides become small prisms with faces of their own. Pick one below to edit it.")
@@ -148,7 +148,7 @@ CustomizerCard {
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
             CustomizerSlider {
                 Layout.fillWidth: true; label: qsTr("Back home after"); from: 0; to: 20; step: 1; unit: " s"; displayScale: 1
                 value: card.pcfg.homeDelay !== undefined ? Number(card.pcfg.homeDelay) : 6

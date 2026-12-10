@@ -12,7 +12,7 @@ Row {
     property bool inlineDrawer: true
     readonly property var lengths: [400, 700, 1000, 1500, 2500]
     readonly property int ms: Number(ShellState.layout.wallTransitionMs) || 700
-    spacing: 4
+    spacing: Theme.spaceXs
 
     function choose(kind) { ShellState.set("layout", "wallTransition", kind); bar.open = false }
     function cycle(dir) { bar.choose(WT.cycle(WallpaperService.transition, dir)) }

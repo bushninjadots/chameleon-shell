@@ -21,7 +21,7 @@ Text {
     visible: k > 0.02
     opacity: k
     text: tag.mins > 0 ? qsTr("FOCUS %1 MIN").arg(tag.mins) : qsTr("FOCUS")
-    color: Theme.nominal
+    color: Theme.nominalInk
     font.family: Theme.fontMono
     font.pixelSize: Theme.sizeXs
     font.weight: Font.DemiBold

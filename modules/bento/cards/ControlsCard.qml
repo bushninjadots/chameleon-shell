@@ -20,7 +20,7 @@ ColumnLayout {
     readonly property string barId: root.panel.bar.barId
     readonly property bool glassOn: ShellState.barValue(root.barId, "prismRim") === true
 
-    spacing: 6
+    spacing: Theme.spaceSm
 
     function setGlass(on) {
         const scope = ShellState.sourceOf(root.barId, "", "prismRim") === "bar" ? "bars." + root.barId : "global"
@@ -144,8 +144,8 @@ ColumnLayout {
 
     GridLayout {
         columns: 2
-        rowSpacing: 4
-        columnSpacing: 4
+        rowSpacing: Theme.spaceXs
+        columnSpacing: Theme.spaceXs
         Layout.fillWidth: true
 
         Repeater {
@@ -176,8 +176,8 @@ ColumnLayout {
         Layout.preferredHeight: active && item ? item.implicitHeight : 0
         sourceComponent: GridLayout {
             columns: 2
-            columnSpacing: 4
-            rowSpacing: 4
+            columnSpacing: Theme.spaceXs
+            rowSpacing: Theme.spaceXs
 
             BentoLabel {
                 text: qsTr("PINNED CONTROLS")
@@ -199,7 +199,7 @@ ColumnLayout {
                     }
                     Layout.fillWidth: true
                     implicitHeight: 24
-                    radius: 3
+                    radius: Theme.radiusSm
                     color: Theme.surface
                     border.width: 1
                     border.color: picker.activeFocus ? Theme.signal : Theme.hairline
@@ -210,8 +210,8 @@ ColumnLayout {
                     Keys.onRightPressed: picker.step(1)
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 4; anchors.rightMargin: 4
-                        spacing: 2
+                        anchors.leftMargin: Theme.spaceXs; anchors.rightMargin: Theme.spaceXs
+                        spacing: Theme.spaceXxs
                         BentoLabel {
                             text: "‹"; font.pixelSize: Theme.sizeLg; color: prevHit.containsMouse ? Theme.text : Theme.textSecondary
                             Layout.preferredWidth: 14; horizontalAlignment: Text.AlignHCenter

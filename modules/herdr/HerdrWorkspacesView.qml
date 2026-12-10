@@ -83,7 +83,7 @@ Item {
         Layout.preferredHeight: 20
         spacing: 7
         HazardBar { variant: "warning"; Layout.preferredWidth: 22; Layout.preferredHeight: 6; stripeWidth: 3; stripeGap: 3 }
-        HerdrLabel { Layout.fillWidth: true; text: "[!] " + notice.text; size: "xs"; color: Theme.warning }
+        HerdrLabel { Layout.fillWidth: true; text: "[!] " + notice.text; size: "xs"; color: Theme.warningInk }
     }
     Timer { id: dwell; interval: view.inspectedWorkspace ? 140 : 220; onTriggered: { view.selectedIndex = Math.max(0, view.indexOf(view.pendingWorkspace)); view.inspect(view.pendingWorkspace) } }
 
@@ -102,7 +102,7 @@ Item {
                     id: cnt
                     required property var modelData
                     spacing: 5
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: cnt.modelData.c }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: Theme.radiusSm; color: cnt.modelData.c }
                     HerdrLabel { text: cnt.modelData.n; size: "sm" }
                     HerdrLabel { text: cnt.modelData.t; size: "xs"; strong: false; color: Theme.textSecondary }
                 }
@@ -132,7 +132,7 @@ Item {
             }
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 4
+            Layout.topMargin: Theme.spaceXs
             contentHeight: listCol.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -155,7 +155,7 @@ Item {
                         HerdrLabel {
                             visible: view.showHeaders
                             height: 20
-                            leftPadding: 4
+                            leftPadding: Theme.spaceXs
                             text: String(sec.modelData.name || sec.modelData.id || "").toUpperCase()
                                   + (sec.modelData.hiddenIdleCount > 0 ? " · " + sec.modelData.hiddenIdleCount + qsTr(" idle") : "")
                             size: "xs"; color: Theme.muted

@@ -26,7 +26,7 @@ ColumnLayout {
     ]
     readonly property var customFields: styleFields.filter(field => overrides[field.key] !== undefined)
     Layout.fillWidth: true
-    spacing: 4
+    spacing: Theme.spaceXs
 
     RowLayout {
         Layout.fillWidth: true

@@ -69,7 +69,7 @@ Item {
         id: top
         x: root.colX; y: 4
         width: root.colW
-        spacing: 8
+        spacing: Theme.spaceMd
         opacity: root.host.bootIn(1000, 900)
 
         Item {                                         // emblem: launcher
@@ -101,7 +101,7 @@ Item {
         Column {                                       // clock: hours over minutes, unit block, date
             id: clock
             width: parent.width
-            spacing: 2
+            spacing: Theme.spaceXxs
             objectName: "relay-clock"
             readonly property bool hot: false
             Accessible.role: Accessible.StaticText
@@ -131,7 +131,7 @@ Item {
             Column {
                 id: badgeCol
                 anchors.centerIn: parent
-                spacing: 2
+                spacing: Theme.spaceXxs
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.host.critical ? "[!] LOW" : "◆ FOCUS"
@@ -154,7 +154,7 @@ Item {
         Item { width: 1; height: 8 }
         Flow {
             width: parent.width
-            spacing: 4
+            spacing: Theme.spaceXs
             RelayLink { objectName: "relay-music"; host: root.host; text: "MUSIC ›"; accessibleName: qsTr("Open the music panel"); onClicked: Ui.musicOpen = !Ui.musicOpen }
             RelayLink { host: root.host; text: "CFG"; accessibleName: qsTr("Settings"); onClicked: Ui.settingsOpen = !Ui.settingsOpen }
         }

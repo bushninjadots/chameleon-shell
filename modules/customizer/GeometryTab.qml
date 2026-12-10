@@ -13,7 +13,7 @@ ColumnLayout {
     readonly property var shellStyle: ShellState.geometry.global || ({})
     readonly property string settingsTab: "look"
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     CustomizerCard {
         title: "Corners"
@@ -29,7 +29,7 @@ ColumnLayout {
             }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
             // Geometry.js clamps a chamfer to 45% of the smaller dimension at draw time and AdaptiveContainer
             // caps island bars at 8, so 24 is a safe UI ceiling that still covers the 10/12 preset and quick-look cuts.
@@ -97,7 +97,7 @@ ColumnLayout {
                 id: outRow
                 required property var modelData
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 CustomizerLabel {
                     Layout.fillWidth: true
                     text: outRow.modelData.name + " · " + outRow.modelData.width + "×" + outRow.modelData.height

@@ -167,7 +167,7 @@ Item {
         }
     }
     Item {
-        x: 10; width: parent.width - 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; height: 10
+        x: 10; width: parent.width - 20; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.spaceXs; height: 10
         Repeater {
             model: 101
             Rectangle { required property int index; x: Math.round(index / 100 * (parent.width - 1)); width: 1; height: index % 10 === 0 ? 8 : index % 5 === 0 ? 5 : 3; anchors.bottom: parent.bottom; color: Theme.hairline }

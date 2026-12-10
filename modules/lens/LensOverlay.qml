@@ -115,7 +115,7 @@ Scope {
                 Text {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.margins: 6
+                    anchors.margins: Theme.spaceSm
                     text: Math.round(win.selW) + " × " + Math.round(win.selH)
                     color: Theme.text
                     font.family: Theme.font
@@ -156,7 +156,7 @@ Scope {
                 Row {
                     id: acts
                     anchors.centerIn: parent
-                    spacing: 4
+                    spacing: Theme.spaceXs
 
                     component Act: Rectangle {
                         id: act

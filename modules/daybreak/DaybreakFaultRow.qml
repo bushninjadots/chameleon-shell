@@ -42,7 +42,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -1
             text: row.host.pad2(row.host.activeWs)
-            color: Theme.signal
+            color: Theme.signalInk
             font.family: Theme.fontDisplay
             // sandbox 57 px display numeral at the default 76 px thickness, scaled with the bar
             font.pixelSize: Math.round(Math.min(Theme.sizeXl * 3.6, row.height * 0.75))
@@ -80,7 +80,7 @@ Item {
     Row {
         anchors.right: parent.right
         y: row.flip ? row.height - row.islandH : 0
-        spacing: 8
+        spacing: Theme.spaceMd
 
         DaybreakButton {
             id: launch

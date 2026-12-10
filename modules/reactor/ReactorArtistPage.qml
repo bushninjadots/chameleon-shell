@@ -80,7 +80,7 @@ Flickable {
         Accessible.name: al.dashed ? qsTr("%1 isn't in your library: find it on MusicBrainz").arg(al.title) : qsTr("Play album %1").arg(al.title)
         Keys.onReturnPressed: al.go()
         Rectangle {
-            width: 92; height: 92; radius: 3
+            width: 92; height: 92; radius: Theme.radiusSm
             color: Qt.rgba(page.host.accent.r, page.host.accent.g, page.host.accent.b, al.dashed ? 0.06 : 0.2)
             scale: alArea.containsMouse ? 1.04 : 1
             Behavior on scale { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
@@ -107,14 +107,14 @@ Flickable {
             }
             Rectangle {                                  // hover: what a click does
                 anchors.fill: parent
-                radius: 3
+                radius: Theme.radiusSm
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
                 visible: alArea.containsMouse || al.activeFocus
                 border.width: 1
                 border.color: Theme.signal
                 Label { anchors.centerIn: parent; text: al.dashed ? qsTr("FIND ↗") : qsTr("▶ PLAY"); color: Theme.text; font.bold: true }
             }
-            Rectangle { anchors.fill: parent; radius: 3; color: "transparent"; border.width: 2; border.color: Theme.signal; visible: al.now }
+            Rectangle { anchors.fill: parent; radius: Theme.radiusSm; color: "transparent"; border.width: 2; border.color: Theme.signal; visible: al.now }
         }
         Text {
             y: 96; width: 92
@@ -131,11 +131,11 @@ Flickable {
     ColumnLayout {
         id: col
         width: page.width - 8
-        spacing: 12
+        spacing: Theme.spaceLg
         RowLayout {
             spacing: 14
             Rectangle {
-                implicitWidth: 84; implicitHeight: 84; radius: 3
+                implicitWidth: 84; implicitHeight: 84; radius: Theme.radiusSm
                 color: Qt.rgba(page.host.accent.r, page.host.accent.g, page.host.accent.b, 0.2)
                 Image {
                     anchors.fill: parent
@@ -148,7 +148,7 @@ Flickable {
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: Theme.spaceXs
                 Text { Layout.fillWidth: true; text: page.name || qsTr("No artist playing"); color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeXl; font.weight: Font.DemiBold; elide: Text.ElideRight }
                 Label {
                     Layout.fillWidth: true
@@ -161,7 +161,7 @@ Flickable {
                 }
                 Flow {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     Repeater {
                         model: page.found ? page.info.tags : []
                         Rectangle {
@@ -192,7 +192,7 @@ Flickable {
         Label { visible: page.owned.length > 0; text: qsTr("IN YOUR LIBRARY · %1").arg(page.owned.length) }
         Flow {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: Theme.spaceLg
             Repeater {
                 model: page.owned
                 Album {
@@ -208,7 +208,7 @@ Flickable {
         Label { visible: page.missing.length > 0; text: qsTr("NOT IN YOUR LIBRARY · %1").arg(page.missing.length) }
         Flow {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: Theme.spaceLg
             Repeater {
                 model: page.missing
                 Album {

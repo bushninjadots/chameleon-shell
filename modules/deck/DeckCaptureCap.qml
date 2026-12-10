@@ -47,7 +47,7 @@ Item {
         x: 86; y: 26; width: parent.width - 98; elide: Text.ElideMiddle
         text: CaptureService.recording ? "● REC " + CaptureService.clock(CaptureService.elapsed)
             : CaptureService.lastShot ? CaptureService.lastShot.replace(/^.*\//, "") : qsTr("no capture yet")
-        color: CaptureService.recording ? Theme.signal : Theme.textSecondary
+        color: CaptureService.recording ? Theme.signalInk : Theme.textSecondary
         font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
     }
     Row {

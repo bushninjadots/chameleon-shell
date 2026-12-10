@@ -188,7 +188,7 @@ Module {
                 id: pinsGrid
                 visible: root.pinsMode
                 columns: root.vertical ? 1 : 10
-                spacing: 2
+                spacing: Theme.spaceXxs
                 Repeater {
                     model: 10
                     delegate: Item {
@@ -213,7 +213,7 @@ Module {
                             anchors.fill: parent
                             anchors.topMargin: root.trimY
                             anchors.bottomMargin: root.trimY
-                            radius: 3
+                            radius: Theme.radiusSm
                             color: Qt.rgba(pinCell.tint.r, pinCell.tint.g, pinCell.tint.b, 0.14)
                             border.width: pinCell.activeFocus ? 1 : 0
                             border.color: pinCell.tint
@@ -270,7 +270,7 @@ Module {
             }
             Grid {
                 anchors.centerIn: parent
-                columns: 2; spacing: 2
+                columns: 2; spacing: Theme.spaceXxs
                 Repeater {
                     model: 4
                     Rectangle {

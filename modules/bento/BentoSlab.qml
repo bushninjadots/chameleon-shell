@@ -147,19 +147,19 @@ AdaptiveContainer {
         spacing: 7
 
         RowLayout {
-            spacing: 8
+            spacing: Theme.spaceMd
             Layout.fillWidth: true
             BentoLabel { text: "SYSTEM // CONTROL"; font.pixelSize: Theme.sizeMd }
             Rectangle {
-                implicitWidth: editLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
+                implicitWidth: editLbl.implicitWidth + 12; implicitHeight: 24; radius: Theme.radiusSm
                 color: root.panel.editLayout ? Theme.elevated : Theme.surface
                 border.width: 1; border.color: root.panel.editLayout ? Theme.signal : Theme.hairline
-                BentoLabel { id: editLbl; anchors.centerIn: parent; text: root.panel.editLayout ? qsTr("DONE") : qsTr("EDIT LAYOUT"); font.pixelSize: Theme.sizeMd; color: root.panel.editLayout ? Theme.signal : Theme.textSecondary }
+                BentoLabel { id: editLbl; anchors.centerIn: parent; text: root.panel.editLayout ? qsTr("DONE") : qsTr("EDIT LAYOUT"); font.pixelSize: Theme.sizeMd; color: root.panel.editLayout ? Theme.signalInk : Theme.textSecondary }
                 PanelAction { id: editModeAction; anchors.fill: parent; label: root.panel.editLayout ? qsTr("Finish editing") : qsTr("Edit layout"); cursorShape: Qt.PointingHandCursor; onActivated: { root.panel.editLayout = !root.panel.editLayout; if (root.panel.editLayout) root.panel.bar.openBento("home") } }
             }
             Rectangle {
                 visible: root.panel.editLayout
-                implicitWidth: rstLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
+                implicitWidth: rstLbl.implicitWidth + 12; implicitHeight: 24; radius: Theme.radiusSm
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
                 BentoLabel { id: rstLbl; anchors.centerIn: parent; text: root.resetSnapshot ? qsTr("UNDO") : qsTr("RESET"); font.pixelSize: Theme.sizeMd; color: Theme.textSecondary }
                 PanelAction {
@@ -180,10 +180,10 @@ AdaptiveContainer {
             }
             Rectangle {
                 visible: root.panel.editLayout
-                implicitWidth: brdLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
+                implicitWidth: brdLbl.implicitWidth + 12; implicitHeight: 24; radius: Theme.radiusSm
                 color: Theme.surface; border.width: 1
                 border.color: bordersAction.activeFocus ? Theme.signal : ControlCenterService.cardBorders ? Theme.nominal : Theme.hairline
-                BentoLabel { id: brdLbl; anchors.centerIn: parent; text: qsTr("BORDERS"); font.pixelSize: Theme.sizeMd; color: ControlCenterService.cardBorders ? Theme.nominal : Theme.textSecondary }
+                BentoLabel { id: brdLbl; anchors.centerIn: parent; text: qsTr("BORDERS"); font.pixelSize: Theme.sizeMd; color: ControlCenterService.cardBorders ? Theme.nominalInk : Theme.textSecondary }
                 PanelAction {
                     id: bordersAction
                     anchors.fill: parent
@@ -260,7 +260,7 @@ AdaptiveContainer {
                 width: viewport.width - (viewport.interactive ? 5 : 0)
                 columns: root.focusedMedia || root.singleColumn ? 1 : stacked ? 2 : 3
                 columnSpacing: 10
-                rowSpacing: 8
+                rowSpacing: Theme.spaceMd
                 readonly property real bayH: Math.max(308, Math.min(430, Math.max(bay0.desiredHeight, bay1.desiredHeight, bay2.desiredHeight)))
 
                 BentoBay {
@@ -300,7 +300,7 @@ AdaptiveContainer {
         Flow {
             id: hiddenCards
             visible: root.panel.editLayout && ControlCenterService.hidden.length > 0
-            spacing: 6
+            spacing: Theme.spaceSm
             Layout.fillWidth: true
             BentoLabel { text: "HIDDEN:"; font.pixelSize: Theme.sizeXs; color: Theme.muted }
             Repeater {
@@ -308,7 +308,7 @@ AdaptiveContainer {
                 Rectangle {
                     id: addChip
                     required property string modelData
-                    width: addLbl.implicitWidth + 12; height: 22; radius: 3
+                    width: addLbl.implicitWidth + 12; height: 22; radius: Theme.radiusSm
                     color: Theme.surface; border.width: 1; border.color: Theme.hairline
                     BentoLabel { id: addLbl; anchors.centerIn: parent; text: "+ " + (LayoutMath.CARD_META[addChip.modelData]?.short || addChip.modelData.toUpperCase()); font.pixelSize: Theme.sizeMd; color: Theme.textSecondary }
                     PanelAction { anchors.fill: parent; label: qsTr("Show %1").arg(addChip.modelData); cursorShape: Qt.PointingHandCursor; onActivated: { ControlCenterService.showCard(addChip.modelData); root.panel.changed() } }
@@ -323,13 +323,13 @@ AdaptiveContainer {
         Rectangle {
             x: Math.max(8, Math.min(root.width - width - 8, root.panel.dragX - width / 2))
             y: Math.max(8, Math.min(root.height - height - 8, root.panel.dragY - 12))
-            width: 150; height: 24; radius: 3
+            width: 150; height: 24; radius: Theme.radiusSm
             color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.92)
             border.width: 1; border.color: Theme.signal
             BentoLabel {
                 anchors.centerIn: parent
                 text: ":: " + (LayoutMath.CARD_META[root.panel.dragCardId]?.title || root.panel.dragCardId.toUpperCase())
-                font.pixelSize: Theme.sizeXs; color: Theme.signal
+                font.pixelSize: Theme.sizeXs; color: Theme.signalInk
             }
         }
     }

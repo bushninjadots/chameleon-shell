@@ -69,7 +69,7 @@ PanelWindow {
         Flickable {
             id: inspFlick
             anchors.fill: parent
-            anchors.margins: 12
+            anchors.margins: Theme.spaceLg
             contentWidth: width
             contentHeight: col.implicitHeight
             clip: true
@@ -79,10 +79,10 @@ PanelWindow {
             ColumnLayout {
                 id: col
                 width: inspFlick.width
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 6
+                    Layout.fillWidth: true; spacing: Theme.spaceSm
                     ColumnLayout {
                         spacing: 1
                         EditorLabel { text: (insp.sel ? insp.editor.labelOf(insp.sel.key) : ""); font.pixelSize: Theme.sizeLg }
@@ -100,9 +100,9 @@ PanelWindow {
                 ModuleStyleSummary { moduleKey: insp.mk; overrides: insp.ov }
 
                 ColumnLayout {
-                    Layout.fillWidth: true; spacing: 8
+                    Layout.fillWidth: true; spacing: Theme.spaceMd
                     RowLayout {
-                        Layout.fillWidth: true; spacing: 4
+                        Layout.fillWidth: true; spacing: Theme.spaceXs
                         EditorLabel { text: "ISLAND MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 82 }
                         EditorChip {
                             text: "GROUPED"; active: !insp.isSplit
@@ -168,7 +168,7 @@ PanelWindow {
 
                 ColumnLayout {
                     visible: insp.inspTab === "surface"
-                    Layout.fillWidth: true; spacing: 6
+                    Layout.fillWidth: true; spacing: Theme.spaceSm
                     FrameAttachSection { Layout.fillWidth: true; mk: insp.mk; bid: insp.bid; ov: insp.ov }   // CHAM-27 PLACE in frame
                     EditorRow {
                         title: "FILL"; value: insp.styleLabel("fill", insp.isOv("fill") ? insp.cur("fill") : ""); overridden: insp.isOv("fill")
@@ -212,7 +212,7 @@ PanelWindow {
 
                 ColumnLayout {
                     visible: insp.inspTab === "shape"
-                    Layout.fillWidth: true; spacing: 6
+                    Layout.fillWidth: true; spacing: Theme.spaceSm
 
                     EditorRow {
                         title: "SHAPE"; value: insp.styleLabel("shapeOverride", insp.ov.shapeOverride === "inherit" ? "" : (insp.ov.shapeOverride || "")); overridden: insp.isOv("shapeOverride")
@@ -230,7 +230,7 @@ PanelWindow {
                             t: o.t, apply: () => ShellState.setModuleMany(insp.mk, { cornerRadius: o.r, chamferSize: o.c }) }))
                     }
                     RowLayout {
-                        Layout.fillWidth: true; spacing: 8
+                        Layout.fillWidth: true; spacing: Theme.spaceMd
                         CustomizerSlider {
                             Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
                             enabled: (insp.cur("cornerRadius") || 0) < 99; opacity: enabled ? 1 : 0.4   // Pill (>=99) is a mode: a touch must not drop it to 14; island modules render at most 14 (AdaptiveContainer)
@@ -267,7 +267,7 @@ PanelWindow {
 
                 ColumnLayout {
                     visible: insp.inspTab === "colors"
-                    Layout.fillWidth: true; spacing: 6
+                    Layout.fillWidth: true; spacing: Theme.spaceSm
 
                     EditorRow {
                         title: "ACCENT COLOUR"; value: insp.styleLabel("accent", insp.isOv("accent") ? insp.cur("accent") : ""); overridden: insp.isOv("accent")
@@ -290,7 +290,7 @@ PanelWindow {
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 4
+                    Layout.fillWidth: true; spacing: Theme.spaceXs
                     EditorLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     Repeater {
                         model: Catalog.sectionsFor(insp.bid).map(s => ({ v: s, t: s.charAt(0).toUpperCase() })).concat(ShellState.bar(insp.bid).shape === "notch" && ShellState.frameModeOf(insp.bid) !== "tabs" ? (ShellState.bar(insp.bid).notches || []).map((n, i) => ({ v: "notch" + i, t: "BAY " + (i + 1) })) : [])

@@ -94,7 +94,7 @@ Rectangle {
                 id: resetText
                 visible: root.showReset
                 text: "↺"
-                color: Theme.signal
+                color: Theme.signalInk
                 font.family: Theme.font
                 font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeXs
@@ -113,7 +113,7 @@ Rectangle {
             Text {
                 id: stateText
                 text: root.checked ? root.labelOn : root.labelOff
-                color: root.checked ? Theme.nominal : root.settingsRow ? Theme.textSecondary : Theme.muted
+                color: root.checked ? Theme.nominalInk : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Bold
@@ -173,7 +173,7 @@ Rectangle {
                 id: thumb
                 width: 12
                 height: 8
-                radius: 2
+                radius: Theme.radiusXs
                 y: 2
                 x: root.checked ? parent.width - width - 2 : 2
                 color: root.checked ? Theme.nominal : Theme.muted

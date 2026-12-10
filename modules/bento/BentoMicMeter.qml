@@ -51,7 +51,7 @@ ColumnLayout {
         onExited: code => {
             if (mic.visible && mic.enabled && mic.testing && !AudioService.micMuted) {
                 mic.testing = false
-                mic.error = qsTr("Could not read the microphone level.")
+                mic.error = qsTr("Could not read the microphone level. Check that the microphone is connected, then test again.")
             }
             mic.level = 0
         }

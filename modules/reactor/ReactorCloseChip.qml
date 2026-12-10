@@ -8,7 +8,7 @@ Rectangle {
     signal picked()
     implicitWidth: 22
     implicitHeight: 22
-    radius: 3
+    radius: Theme.radiusSm
     color: chipArea.containsMouse ? Theme.elevated : "transparent"
     border.width: 1
     border.color: chip.activeFocus ? Theme.signal : Theme.hairline

@@ -19,7 +19,7 @@ Item {
     RowLayout {
         id: band
         anchors.fill: parent
-        spacing: 8
+        spacing: Theme.spaceMd
 
         Rectangle {
             Layout.preferredWidth: 132
@@ -30,7 +30,7 @@ Item {
 
             Image {
                 anchors.fill: parent
-                anchors.margins: 2
+                anchors.margins: Theme.spaceXxs
                 visible: !root.imgFailed
                 source: CaptureService.lensFile ? "file://" + CaptureService.lensFile : ""
                 sourceSize: Qt.size(264, 156)
@@ -45,7 +45,7 @@ Item {
                 visible: root.imgFailed
                 anchors.centerIn: parent
                 text: qsTr("[!] PREVIEW UNAVAILABLE")
-                color: Theme.warning
+                color: Theme.warningInk
                 font.pixelSize: Theme.sizeXs
                 font.weight: Font.Medium
             }
@@ -65,7 +65,7 @@ Item {
 
             LauncherLabel {
                 text: "LENS // CAPTURE"
-                color: Theme.signal
+                color: Theme.signalInk
                 font.pixelSize: Theme.sizeXs
                 font.letterSpacing: 0.8
             }

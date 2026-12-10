@@ -34,7 +34,7 @@ CustomizerCard {
             readonly property bool shown: card.on.indexOf(r.modelData) >= 0
             readonly property int at: card.on.indexOf(r.modelData)
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.spaceSm
             TacticalToggle {
                 checked: r.shown
                 interactive: !(r.shown && card.on.length === 1)

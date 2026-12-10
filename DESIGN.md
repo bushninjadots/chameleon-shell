@@ -23,6 +23,7 @@ Never hardcode hex colors in QML components or modules; bind exclusively to `The
   - `Theme.signal` (`accentSignal`, default `#FF4D29` vermilion) — active workspace, focus brackets, selection, slider fill, critical alerts.
   - `Theme.nominal` (`accentNominal`, default `#B8FF2C` chartreuse) — healthy/connected/active status (`SYS.NOMINAL`, `NET // OK`, audio active).
   - `Theme.warning` (`accentWarning`, default `#FFB800` amber) — non-blocking faults; **always** paired with `HazardBar` diagonal stripes and `[!]` text prefix.
+  - **Accent as text → `*Ink`:** `Theme.signalInk` / `nominalInk` / `warningInk` are the same roles lifted to 4.5:1 on base, surface and elevated. Use them for any text (`Text`, `*Label`) in an accent; fills, strokes and dots keep the raw accent. Checked by `tools/contrast-check.mjs`.
 
 ## Typography & Compact Scale (`JetBrains Mono`, `tnum: 1`)
 Never write literal `font.pixelSize` numbers in shell QML; use the 5-step scale in `Theme.qml`:
@@ -31,6 +32,13 @@ Never write literal `font.pixelSize` numbers in shell QML; use the 5-step scale 
 - `Theme.sizeMd` (`11px`) — drawer headers, active tabs, launcher search input.
 - `Theme.sizeLg` (`12px`) — focal bar clock, primary status callouts.
 - `Theme.sizeXl` (`18px`) — large numeric telemetry readouts.
+- `Theme.sizeRead` (`10px`) — settings and panel copy read at arm's length (SYS.CFG descriptions, drawer prose).
+- **Text size setting:** `theme.textScale` (Look → Colour → Text size: 100 / 115 / 130 %) multiplies every step above, so never hand-scale a token for legibility.
+
+## Spacing & Radius Scale (`Theme.qml`)
+- **Spacing** (`spacing`, margins, padding): `spaceXxs` 2 · `spaceXs` 4 · `spaceSm` 6 · `spaceMd` 8 · `spaceLg` 12 · `spaceXl` 16. `0` stays literal.
+- **Inner radii** (chips, cards, buttons): `radiusXs` 2 · `radiusSm` 3 · `radiusMd` 4 · `radiusLg` 6 · `radiusXl` 8 · `radiusXxl` 12, times `Theme.radiusScale` (fixed at 1 today; planned to follow the preset's `geometry.global.cornerRadius`). Outer shell geometry stays with `Geometry.js`.
+- Off-scale literals (1, 3, 5, 7, 10 px spacing; 1, 5, 10 px radii) are legacy: move them onto the scale when a surface is next visually checked, not blindly.
 
 ## Layout, Geometry & Anti-Slop Rules
 1. **No Nested Card Soup:** Use `AdaptiveContainer` for primary shells (`DynamicBar`, drawers, `HudFrame`) and divide internal sections with 1px `Theme.hairline` rules rather than wrapping every row in nested boxes.

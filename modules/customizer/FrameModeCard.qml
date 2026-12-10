@@ -12,7 +12,7 @@ import "../bar/BarGeometry.js" as BarGeometry
 // Per-island overrides live in the module inspector (ATTACH).
 ColumnLayout {
     id: card
-    spacing: 8
+    spacing: Theme.spaceMd
     readonly property var bz: (ShellState.geometry && ShellState.geometry.bezel) || ({})
     readonly property var modes: [
         { v: "fused", t: "FUSED", hint: "The bezel itself forms the bar." },
@@ -34,7 +34,7 @@ ColumnLayout {
             id: barRow
             required property var modelData
             Layout.fillWidth: true
-            spacing: 4
+            spacing: Theme.spaceXs
             RowLayout {
                 Layout.fillWidth: true
                 CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 72 }

@@ -34,8 +34,8 @@ Rectangle {
     CustomizerLabel {
         id: caption
         anchors.fill: parent
-        anchors.leftMargin: 4
-        anchors.rightMargin: 4
+        anchors.leftMargin: Theme.spaceXs
+        anchors.rightMargin: Theme.spaceXs
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

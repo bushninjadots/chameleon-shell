@@ -68,7 +68,7 @@ Item {
 
         Row {
             id: clockRow
-            spacing: 6
+            spacing: Theme.spaceSm
             DotMatrixText {                         // 7 dots tall: 28 px on a thin bar, 38 px otherwise
                 text: root.clockText
                 dot: root.host.barH < 90 ? 3 : 4

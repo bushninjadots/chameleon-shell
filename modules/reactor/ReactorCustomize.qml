@@ -32,7 +32,7 @@ RowLayout {
     ColumnLayout {                                       // blocks
         Layout.alignment: Qt.AlignTop
         Layout.preferredWidth: 300
-        spacing: 6
+        spacing: Theme.spaceSm
         Head { text: qsTr("BLOCKS · FIRST SITS BY THE DIAL") }
         Repeater {
             model: cz.rows
@@ -42,7 +42,7 @@ RowLayout {
                 readonly property int at: cz.on.indexOf(r.modelData)
                 readonly property bool shown: r.at >= 0
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 Chip {
                     text: r.shown ? qsTr("ON") : qsTr("OFF")
                     active: r.shown
@@ -66,10 +66,10 @@ RowLayout {
     ColumnLayout {                                       // length + looks
         Layout.alignment: Qt.AlignTop
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.spaceSm
         Head { text: qsTr("LENGTH") }
         RowLayout {
-            spacing: 6
+            spacing: Theme.spaceSm
             Chip { text: qsTr("FIT"); active: cz.fit; hint: qsTr("Just long enough for the blocks"); onPicked: cz.put("fit", true) }
             Chip { text: qsTr("FIXED"); active: !cz.fit; hint: qsTr("Set the length with the slider"); onPicked: cz.put("fit", false) }
             CustomizerSlider {
@@ -82,7 +82,7 @@ RowLayout {
         }
         Head { text: qsTr("DIAL · VISUALISER") }
         RowLayout {
-            spacing: 6
+            spacing: Theme.spaceSm
             Chip { text: qsTr("HUD"); active: cz.host.dialStyle !== "vinyl"; onPicked: cz.put("dial", "hud") }
             Chip { text: qsTr("RECORD"); active: cz.host.dialStyle === "vinyl"; onPicked: cz.put("dial", "vinyl") }
             Item { implicitWidth: 10 }
@@ -98,7 +98,7 @@ RowLayout {
         }
         Head { text: qsTr("CORNER") }
         RowLayout {
-            spacing: 6
+            spacing: Theme.spaceSm
             Repeater {
                 model: [ { v: "top-left", t: qsTr("TOP L") }, { v: "top-right", t: qsTr("TOP R") }, { v: "bottom-left", t: qsTr("BOTTOM L") }, { v: "bottom-right", t: qsTr("BOTTOM R") } ]
                 Chip {

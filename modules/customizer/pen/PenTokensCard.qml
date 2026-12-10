@@ -68,7 +68,7 @@ CustomizerCard {
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: Theme.spaceSm
             contentWidth: editor.paintedWidth
             contentHeight: editor.paintedHeight
             clip: true
@@ -97,7 +97,7 @@ CustomizerCard {
     }
     RowLayout {
         Layout.fillWidth: true
-        spacing: 4
+        spacing: Theme.spaceXs
         CustomizerChoice { text: "RELOAD"; hint: "Read the current state again (drops your edits)"; onPicked: card.refresh() }
         CustomizerChoice { text: "COPY"; hint: "Copy the JSON to the clipboard"; onPicked: card.copy() }
         CustomizerChoice { text: "APPLY JSON"; hint: "Validate and apply the edited JSON (10 s auto-revert)"; onPicked: card.apply() }
@@ -106,7 +106,7 @@ CustomizerCard {
         visible: card.status.length > 0
         Layout.fillWidth: true
         text: card.status
-        color: card.statusError ? Theme.warning : Theme.textSecondary
+        color: card.statusError ? Theme.warningInk : Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         wrapMode: Text.Wrap
     }

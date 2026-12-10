@@ -33,7 +33,7 @@ Module {
         Grid {
             columns: root.vertical ? 1 : 2
             rowSpacing: 3
-            columnSpacing: 6
+            columnSpacing: Theme.spaceSm
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             LineIcon {

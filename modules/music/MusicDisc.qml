@@ -123,7 +123,7 @@ Item {
             width: 64; height: 64; radius: 32
             color: Theme.base
             antialiasing: true
-            Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: Theme.signal; antialiasing: true }
+            Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: Theme.radiusMd; color: Theme.signal; antialiasing: true }
         }
 
         SequentialAnimation {

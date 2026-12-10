@@ -8,7 +8,7 @@ import qs.services
 T.ComboBox {
     id: control
 
-    property real radius: 3
+    property real radius: Theme.radiusSm
     property color backgroundColor: Theme.surface
     property color foregroundColor: Theme.text
     property color borderColor: Theme.hairline
@@ -18,7 +18,7 @@ T.ComboBox {
 
     implicitWidth: 180
     implicitHeight: 26
-    leftPadding: 8
+    leftPadding: Theme.spaceMd
     rightPadding: 24
     hoverEnabled: true
     opacity: enabled ? 1 : 0.5
@@ -82,7 +82,7 @@ T.ComboBox {
 
         width: ListView.view ? ListView.view.width : control.width - 8
         implicitHeight: 26
-        leftPadding: 8
+        leftPadding: Theme.spaceMd
         rightPadding: 24
         hoverEnabled: true
         highlighted: control.highlightedIndex === index
@@ -127,7 +127,7 @@ T.ComboBox {
         y: control.height + 4
         width: control.width
         implicitHeight: Math.min(contentItem.implicitHeight + padding * 2, 240)
-        padding: 4
+        padding: Theme.spaceXs
 
         contentItem: ListView {
             clip: true

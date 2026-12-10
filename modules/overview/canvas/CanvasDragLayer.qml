@@ -54,11 +54,11 @@ Item {
 
         Column {
             anchors { fill: parent; margins: 10 }
-            spacing: 4
+            spacing: Theme.spaceXs
             Text {
                 text: (host.dragClass ? host.dragClass.toUpperCase() : "WIN") + " // MOVE"
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1
-                color: Theme.signal
+                color: Theme.signalInk
             }
             Text {
                 width: parent.width
@@ -94,16 +94,16 @@ Item {
             color: Theme.textSecondary
         }
         Text {
-            anchors.right: parent.right; anchors.rightMargin: 12; y: 8
+            anchors.right: parent.right; anchors.rightMargin: Theme.spaceLg; y: 8
             text: layer.host.dropWs > 0 ? qsTr("WS %1").arg(String(layer.host.dropWs).padStart(2, "0")) : ""
             font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 1.6
-            color: Theme.signal
+            color: Theme.signalInk
         }
 
         Row {
             id: chipRow
             x: 10; y: 26
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Repeater {
                 id: chipRep
@@ -158,7 +158,7 @@ Item {
                         y: 60
                         text: chip.modelData.label
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1.4
-                        color: chip.on ? Theme.signal : Theme.text
+                        color: chip.on ? Theme.signalInk : Theme.text
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter

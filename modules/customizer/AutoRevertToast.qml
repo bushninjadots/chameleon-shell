@@ -41,7 +41,7 @@ PanelWindow {
             StatusMorph { text: win.riskText; color: Theme.muted; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium; width: implicitWidth }   // R5: the change swaps in place
         }
         Row {
-            anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+            anchors.right: parent.right; anchors.rightMargin: Theme.spaceMd; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.spaceSm
             CustomizerChoice { width: 104; height: 24; text: "KEEP CHANGES"; active: true; onPicked: win.keep() }
             CustomizerChoice { width: 60; height: 24; text: "REVERT"; onPicked: win.revert() }
         }

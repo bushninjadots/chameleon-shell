@@ -13,7 +13,7 @@ ColumnLayout {
     required property string mk          // module key, e.g. "top.right.net"
     required property string bid
     required property var ov
-    spacing: 6
+    spacing: Theme.spaceSm
     visible: ShellState.bezelWidth > 0
 
     readonly property string barMode: ShellState.frameModeOf(bid)
@@ -29,7 +29,7 @@ ColumnLayout {
         required property string current
         signal picked(string v)
         Layout.fillWidth: true
-        spacing: 4
+        spacing: Theme.spaceXs
         EditorLabel { text: row.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 78 }
         Repeater {
             model: row.choices

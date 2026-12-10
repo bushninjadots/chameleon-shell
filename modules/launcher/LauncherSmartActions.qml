@@ -9,7 +9,7 @@ import qs.components
 Row {
     id: acts
     required property var launcher
-    spacing: 2
+    spacing: Theme.spaceXxs
     UsersDemand { service: CaptureService; active: Ui.launcherOpen }
 
     Rectangle { width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Theme.hairline }
@@ -42,7 +42,7 @@ Row {
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 0.6
             }
             Text {
-                anchors.right: parent.right; anchors.rightMargin: 2; anchors.bottom: parent.bottom
+                anchors.right: parent.right; anchors.rightMargin: Theme.spaceXxs; anchors.bottom: parent.bottom
                 text: btn.modelData.n
                 color: Theme.muted
                 font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold

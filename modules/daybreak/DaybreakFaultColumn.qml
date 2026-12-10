@@ -18,7 +18,7 @@ Item {
 
     Column {
         width: col.width
-        spacing: 8
+        spacing: Theme.spaceMd
 
         Item {
             id: wsBlock
@@ -43,7 +43,7 @@ Item {
                 id: num
                 anchors.centerIn: parent
                 text: col.host.pad2(col.host.activeWs)
-                color: Theme.signal
+                color: Theme.signalInk
                 font.family: Theme.fontDisplay
                 // sandbox 41 px in a vertical bar; narrower bars shrink it so both digits stay inside
                 font.pixelSize: Math.round(Math.min(Theme.sizeXl * 2.3, col.width * 0.6))

@@ -82,18 +82,18 @@ PanelWindow {
         anchors.fill: parent
         panelOpacity: 0.97
         fillMode: "solid"
-        radius: 6
+        radius: Theme.radiusLg
         chamfer: 0
         focus: cb.visible
         Keys.onEscapePressed: Ui.selectedCorner = null
         ColumnLayout {
             id: col
-            anchors.fill: parent; anchors.margins: 8; spacing: 5
+            anchors.fill: parent; anchors.margins: Theme.spaceMd; spacing: 5
             RowLayout {
-                Layout.fillWidth: true; spacing: 6
+                Layout.fillWidth: true; spacing: Theme.spaceSm
                 EditorLabel {
                     text: "CORNER " + cb.cid.toUpperCase()
-                    color: Theme.signal; font.pixelSize: Theme.sizeXs
+                    color: Theme.signalInk; font.pixelSize: Theme.sizeXs
                 }
                 EditorLabel {
                     text: cb.curStyle.toUpperCase() + (cb.curRadius >= 90 ? " · FULL" : cb.curRadius >= 0 ? (" · " + Math.round(cb.curRadius) + "PX") : "")
@@ -104,7 +104,7 @@ PanelWindow {
                 EditorChip { text: "✕"; Layout.fillWidth: false; implicitWidth: 22; onPicked: Ui.selectedCorner = null }
             }
             RowLayout {   // what sits in this corner: ✕ takes it out
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 EditorLabel { text: cb.mods.length ? "MODULES" : "EMPTY CORNER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                 Repeater {
                     model: cb.mods
@@ -120,7 +120,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 Repeater {
                     model: [
                         { id: "auto", label: "AUTO" },
@@ -138,7 +138,7 @@ PanelWindow {
                 }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 enabled: cb.radiusEnabled
                 opacity: cb.radiusEnabled ? 1 : 0.45
                 EditorLabel { text: "RADIUS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }

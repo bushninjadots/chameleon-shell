@@ -46,7 +46,7 @@ Item {
     Column {   // nothing selected: what the deck does
         visible: leaf.it === null
         x: 18; y: 18; width: Math.max(0, parent.width - 36)
-        spacing: 8
+        spacing: Theme.spaceMd
         Mono { text: qsTr("COMMAND DECK"); color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2 }
         Mono {
             width: parent.width; wrapMode: Text.WordWrap; font.weight: Font.Medium; color: Theme.textSecondary
@@ -68,7 +68,7 @@ Item {
         Column {
             id: col
             width: scroller.width
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Mono { text: leaf.it ? leaf.it.group : ""; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Mono { width: parent.width; wrapMode: Text.Wrap; text: leaf.it ? leaf.it.name : ""; font.pixelSize: String(text).length > 28 ? Theme.sizeLg : Theme.sizeXl }
@@ -76,7 +76,7 @@ Item {
                 width: parent.width; wrapMode: Text.WordWrap
                 visible: text.length > 0
                 text: !leaf.it ? "" : leaf.isKey ? "" : leaf.it.installed ? leaf.it.blurb : "[!] " + qsTr("not installed") + (leaf.it.blurb ? " · " + leaf.it.blurb : "")
-                color: leaf.it && !leaf.it.installed ? Theme.warning : Theme.textSecondary
+                color: leaf.it && !leaf.it.installed ? Theme.warningInk : Theme.textSecondary
                 font.weight: Font.Medium
             }
 
@@ -99,7 +99,7 @@ Item {
             // key combos as caps
             Flow {
                 visible: leaf.isKey
-                width: parent.width; spacing: 6
+                width: parent.width; spacing: Theme.spaceSm
                 Repeater {
                     model: leaf.isKey ? leaf.it.keys : []
                     Row {                // one combo: separate caps, the same style as the list rows
@@ -123,11 +123,11 @@ Item {
             // keys: the other binds of the same group, so the panel teaches the family; click one to select it
             Column {
                 visible: leaf.isKey && leaf.siblings.length > 0
-                width: parent.width; spacing: 2; topPadding: 14
+                width: parent.width; spacing: Theme.spaceXxs; topPadding: 14
                 Mono {
                     text: qsTr("ALSO IN %1").arg(leaf.it ? String(leaf.it.group).replace(/^KEYS \/\/ /, "") : "")
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
-                    bottomPadding: 4
+                    bottomPadding: Theme.spaceXs
                 }
                 Repeater {
                     model: leaf.siblings
@@ -143,7 +143,7 @@ Item {
                         }
                         Mono {
                             id: sibKeys
-                            anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right; anchors.rightMargin: Theme.spaceSm; anchors.verticalCenter: parent.verticalCenter
                             text: String(sib.modelData.keys[0] || "").split("+").join(" + ")
                             color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
                         }
@@ -162,7 +162,7 @@ Item {
                     visible: leaf.family.length > leaf.siblings.length
                     text: qsTr("+%1 more in the list").arg(leaf.family.length - leaf.siblings.length)
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
-                    leftPadding: 6; topPadding: 4
+                    leftPadding: Theme.spaceSm; topPadding: Theme.spaceXs
                 }
             }
 
@@ -170,7 +170,7 @@ Item {
             Flow {
                 visible: !leaf.isKey
                 width: parent.width; spacing: 0
-                Mono { text: "$ "; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                Mono { text: "$ "; color: Theme.signalInk; font.pixelSize: Theme.sizeMd }
                 Repeater {
                     model: leaf.parts
                     Item {
@@ -194,7 +194,7 @@ Item {
                             x: part.ph ? 3 : 0; anchors.verticalCenter: parent.verticalCenter
                             text: part.shown; font.pixelSize: Theme.sizeMd
                             width: Math.max(0, parent.width - x * 2); wrapMode: Text.Wrap
-                            color: part.ph ? Theme.nominal : Theme.text
+                            color: part.ph ? Theme.nominalInk : Theme.text
                             visible: !part.active
                         }
                         TapHandler {
@@ -215,7 +215,7 @@ Item {
                                 })
                             }
                             text: leaf.deckWin.values[part.ph] || ""
-                            color: Theme.nominal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
+                            color: Theme.nominalInk; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
                             onTextEdited: { const v = Object.assign({}, leaf.deckWin.values); v[part.ph] = text; leaf.deckWin.values = v }
                             Accessible.role: Accessible.EditableText
                             Accessible.name: qsTr("Value for %1").arg(part.ph)
@@ -233,12 +233,12 @@ Item {
                 }
             }
             Mono { visible: leaf.deckWin.message.length > 0; width: parent.width; wrapMode: Text.WordWrap
-                   text: "[!] " + leaf.deckWin.message; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+                   text: "[!] " + leaf.deckWin.message; color: Theme.warningInk; font.pixelSize: Theme.sizeXs }
 
             // anatomy: one row per token, signal tick + explanation
             Column {
                 visible: !leaf.isKey && leaf.it && (leaf.it.anatomy || []).length > 0
-                width: parent.width; spacing: 6; topPadding: 4
+                width: parent.width; spacing: Theme.spaceSm; topPadding: Theme.spaceXs
                 Repeater {
                     model: leaf.it && !leaf.isKey ? (leaf.it.anatomy || []) : []
                     Item {
@@ -289,7 +289,7 @@ Item {
     Flow {
         id: actions
         x: 18; y: parent.height - height - 10; width: Math.max(0, parent.width - 36)
-        spacing: 4
+        spacing: Theme.spaceXs
 
         Repeater {
             model: {

@@ -101,7 +101,7 @@ Item {
                     HoverHandler { onHoveredChanged: hovered ? trace.showTip(youBar, youBar.tip) : trace.hideTip(youBar.tip) }
                     HerdrLabel {
                         visible: youBar.width > 40
-                        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
+                        anchors { fill: parent; leftMargin: Theme.spaceXs; rightMargin: Theme.spaceXs }
                         text: youBar.modelData.space || ""
                         size: "xs"; color: Theme.base
                     }
@@ -196,7 +196,7 @@ Item {
                             text: lane.modelData.waited >= 60 ? qsTr("waited ") + lane.modelData.waitedText
                                 : lane.modelData.ran >= 60 && !lane.child ? qsTr("ran ") + lane.modelData.ranText : ""
                             size: "xs"; strong: false
-                            color: lane.modelData.waited >= 60 ? Theme.signal : Theme.muted
+                            color: lane.modelData.waited >= 60 ? Theme.signalInk : Theme.muted
                         }
                         HoverHandler {
                             id: laneHover
@@ -256,7 +256,7 @@ Item {
                 x: Math.round(trace.trackX + trace.trackW) + 4
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("now")
-                size: "xs"; color: Theme.signal
+                size: "xs"; color: Theme.signalInk
             }
         }
     }

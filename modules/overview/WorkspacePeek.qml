@@ -91,11 +91,11 @@ Item {
                 wallpaper: peek.wallpaper
             }
             Row {
-                spacing: 8
+                spacing: Theme.spaceMd
                 Text {
                     id: n
                     text: OM.pad2(Math.max(0, peek.wsId))
-                    color: Theme.signal
+                    color: Theme.signalInk
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.sizeMd
                     font.weight: Font.DemiBold

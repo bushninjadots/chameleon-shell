@@ -26,7 +26,7 @@ ColumnLayout {
     spacing: 7
 
     RowLayout {
-        spacing: 4
+        spacing: Theme.spaceXs
         Layout.fillWidth: true
         Repeater {
             id: presets
@@ -50,7 +50,7 @@ ColumnLayout {
         }
         IslandButton { text: qsTr("START"); label: qsTr("Start custom timer"); enabled: custom.acceptable && !root.full; onActivated: root.startCustom() }
     }
-    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warningInk; font.pixelSize: Theme.sizeXs }
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
     Repeater {
         id: timerRows
@@ -61,7 +61,7 @@ ColumnLayout {
             required property int index
             property alias toggleButton: toggleBtn
             readonly property bool paused: row.modelData.pausedLeft !== null
-            spacing: 6
+            spacing: Theme.spaceSm
             Layout.fillWidth: true
             BentoLabel {
                 text: TimeService.fmtLeft(TimeService.timerLeft(row.modelData))

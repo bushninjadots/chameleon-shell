@@ -12,7 +12,7 @@ ColumnLayout {
     required property var ctx
     readonly property string settingsTab: "system"
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     SectionChips {
         id: chips
@@ -28,7 +28,7 @@ ColumnLayout {
             badge: sysTab.ctx.changedCount > 0 ? sysTab.ctx.changedCount + " CHANGED" : "DEFAULTS"
             description: "Each reset applies at once and can be undone for 10 seconds from the toast."
             GridLayout {
-                Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
+                Layout.fillWidth: true; columns: 2; rowSpacing: Theme.spaceXs; columnSpacing: Theme.spaceMd
                 CustomizerChoice { text: "↺ THEME"; hint: "Colours, contrast and motion back to defaults"; onPicked: sysTab.ctx.resetDomain("theme", "theme") }
                 CustomizerLabel { Layout.fillWidth: true; text: qsTr("Colours, contrast, motion"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 CustomizerChoice { text: "↺ SHAPE"; hint: "Corners, borders and notches back to defaults"; onPicked: sysTab.ctx.resetDomain("geometry", "shape") }

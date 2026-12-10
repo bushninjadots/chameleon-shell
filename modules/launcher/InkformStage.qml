@@ -69,7 +69,7 @@ Item {
 
         Item {
             id: stageBox
-            anchors { left: parent.left; right: parent.right; top: topHdr.bottom; bottom: keyBar.top; topMargin: 6; bottomMargin: 6 }
+            anchors { left: parent.left; right: parent.right; top: topHdr.bottom; bottom: keyBar.top; topMargin: Theme.spaceSm; bottomMargin: Theme.spaceSm }
 
             Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
@@ -162,7 +162,7 @@ Item {
             }
 
             RowLayout {
-                anchors { left: parent.left; bottom: parent.bottom; margins: 12 }
+                anchors { left: parent.left; bottom: parent.bottom; margins: Theme.spaceLg }
                 spacing: 5
                 LauncherLabel { text: qsTr("TOOLS"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                 Repeater {
@@ -171,7 +171,7 @@ Item {
                         id: modeBtn
                         required property var modelData
                         readonly property bool on: stage.modeNow === modelData.m
-                        Layout.preferredWidth: mbLbl.implicitWidth + 12; Layout.preferredHeight: 20; radius: 2
+                        Layout.preferredWidth: mbLbl.implicitWidth + 12; Layout.preferredHeight: 20; radius: Theme.radiusXs
                         color: on ? stage.accentTint : (mbMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58))
                         opacity: on ? 1.0 : 0.92
                         border.width: 1; border.color: on ? stage.accentTint : Theme.hairline
@@ -184,7 +184,7 @@ Item {
                 }
                 Rectangle {
                     visible: stage.launcher.query.length > 0
-                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 2
+                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.radiusXs
                     color: clrMa.containsMouse ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search")
                     MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { stage.launcher.query = ""; searchInput.forceActiveFocus() } }
@@ -205,7 +205,7 @@ Item {
             ColumnLayout {
                 id: resultsCol
                 x: Math.round(stageBox.width * 0.56); width: Math.round(stageBox.width * 0.41)
-                anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                anchors.verticalCenter: parent.verticalCenter; spacing: Theme.spaceMd
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -261,14 +261,14 @@ Item {
                             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: stage.launcher.currentIndex = rowItem.index; onClicked: stage.launcher.launchIndex(rowItem.index) }
 
                             RowLayout {
-                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+                                anchors.fill: parent; anchors.leftMargin: Theme.spaceLg; anchors.rightMargin: Theme.spaceLg; spacing: 10
                                 LauncherLabel { text: String(rowItem.index + 1).padStart(2, "0"); color: rowItem.selected ? stage.accentTint : Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                                 Item {
                                     Layout.preferredWidth: rowItem.showBadge && (rowItem.modelData.command || rowItem.modelData.smart) ? Math.max(28, badgeLbl.implicitWidth + 10) : 20
                                     Layout.preferredHeight: 20
                                     Image { id: rImg; anchors.fill: parent; sourceSize: Qt.size(20, 20); asynchronous: true; source: rowItem.iconUrl; visible: rowItem.iconUrl.length > 0 && status === Image.Ready; smooth: true }
                                     Rectangle {
-                                        anchors.fill: parent; radius: 2; visible: rowItem.showBadge
+                                        anchors.fill: parent; radius: Theme.radiusXs; visible: rowItem.showBadge
                                         color: Theme.elevated; border.width: 1
                                         border.color: rowItem.modelData.kind === "WARN" ? Theme.hairline : ((rowItem.modelData.command || rowItem.modelData.web) ? stage.accentTint : Theme.hairline)
                                         LauncherLabel {
@@ -310,11 +310,11 @@ Item {
             LauncherLabel { text: stage.launcher.query.trim().length > 0 ? qsTr("LIVE MATCH · %1").arg(stage.activeItem ? (stage.activeItem.name || stage.activeItem.text || "") : qsTr("NONE")) : qsTr("READY"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             RowLayout {
-                spacing: 8
+                spacing: Theme.spaceMd
                 Repeater {
                     model: stage.launcher.clipMode ? [{ k: "↑↓", l: "NAV" }, { k: "↵", l: "COPY" }, { k: "DEL", l: "REMOVE" }, { k: "CTRL+TAB", l: "APPS" }, { k: "ESC", l: "CLOSE" }]
                                                    : [{ k: "~/", l: "FILES" }, { k: "TAB", l: "DIR" }, { k: "TR", l: "TRANS" }, { k: "=", l: "CALC" }, { k: "#", l: "UNITS" }, { k: ":", l: "EMOJI" }, { k: "ALT+↵", l: "ZEN" }]
-                    RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } LauncherLabel { text: kh.modelData.l; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead } }
+                    RowLayout { id: kh; required property var modelData; spacing: Theme.spaceXs; Kbd { text: kh.modelData.k } LauncherLabel { text: kh.modelData.l; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead } }
                 }
             }
         }

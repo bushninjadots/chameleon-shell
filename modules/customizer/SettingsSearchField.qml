@@ -31,7 +31,7 @@ Rectangle {
             text: "CTRL+K"
         }
 
-        CustomizerLabel { text: ">"; color: Theme.signal; font.pixelSize: Theme.sizeRead }
+        CustomizerLabel { text: ">"; color: Theme.signalInk; font.pixelSize: Theme.sizeRead }
 
         TextInput {
             id: input

@@ -45,7 +45,7 @@ Module {
         focused: root.activeFocus
         Row {
             visible: !root.vertical
-            spacing: 6
+            spacing: Theme.spaceSm
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.density !== "icon"

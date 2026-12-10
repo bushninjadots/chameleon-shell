@@ -123,7 +123,7 @@ PanelWindow {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.margins: 12
+            anchors.margins: Theme.spaceLg
             spacing: 7
 
             // Header + quick triggers
@@ -158,7 +158,7 @@ PanelWindow {
                 CustomizerLabel {
                     visible: host.changedCount > 0 && ShellState.sessionChanges === 0   // UNDO takes its place in the header
                     text: host.changedCount + " CHANGED"
-                    color: Theme.signal
+                    color: Theme.signalInk
                     font.pixelSize: Theme.sizeSm
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -193,9 +193,9 @@ PanelWindow {
             anchors.bottom: footerBar.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.margins: 12
-            anchors.topMargin: 8
-            anchors.bottomMargin: 4
+            anchors.margins: Theme.spaceLg
+            anchors.topMargin: Theme.spaceMd
+            anchors.bottomMargin: Theme.spaceXs
             contentWidth: width
             contentHeight: content.implicitHeight
             clip: true
@@ -217,7 +217,7 @@ PanelWindow {
             ColumnLayout {
                 id: content
                 width: flick.width - 6
-                spacing: 16
+                spacing: Theme.spaceXl
 
                 FirstRunTips {}
 
@@ -231,12 +231,12 @@ PanelWindow {
 
             Rectangle {
                 id: searchHighlight
-                z: 80; enabled: false; radius: 4
+                z: 80; enabled: false; radius: Theme.radiusMd
                 color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
                 border.width: 1.5; border.color: Theme.signal
                 opacity: 0; visible: opacity > 0.01
                 property var targetItem: null
-                Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 2 } width: 3; radius: 1.5; color: Theme.signal }
+                Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: Theme.spaceXxs } width: 3; radius: 1.5; color: Theme.signal }
                 function syncBounds() {
                     if (!targetItem || !targetItem.visible) return
                     const pos = targetItem.mapToItem(flick.contentItem, 0, 0)
@@ -270,8 +270,8 @@ PanelWindow {
 
         RowLayout {
             id: footerBar
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 7 }
-            height: 22; spacing: 6
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.spaceLg; bottomMargin: 7 }
+            height: 22; spacing: Theme.spaceSm
             Kbd { text: "ALT+1-5" }
             CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
             Kbd { text: "CTRL+K" }

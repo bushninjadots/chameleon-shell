@@ -32,7 +32,7 @@ Item {
     Flickable {
         visible: AudioService.streams.length > 0
         anchors.fill: parent
-        anchors.margins: 4
+        anchors.margins: Theme.spaceXs
         contentHeight: streamsCol.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -68,11 +68,11 @@ Item {
                         id: streamInner
                         x: 7; y: 5
                         width: parent.width - 14
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: Theme.spaceSm
 
                             Image {
                                 visible: streamCard.iconPath.length > 0 && status === Image.Ready

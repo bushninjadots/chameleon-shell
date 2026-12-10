@@ -30,12 +30,12 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: Theme.radiusLg
         color: row.hovered || row.activeFocus ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04) : "transparent"
     }
     RowLayout {
-        anchors { fill: parent; leftMargin: 6; rightMargin: 8 }
-        spacing: 12
+        anchors { fill: parent; leftMargin: Theme.spaceSm; rightMargin: Theme.spaceMd }
+        spacing: Theme.spaceLg
         Item {
             Layout.preferredWidth: 24
             Layout.fillHeight: true
@@ -43,7 +43,7 @@ Item {
                 anchors.centerIn: parent
                 visible: !(row.reorderable && row.hovered)
                 text: row.num
-                color: row.current ? Theme.signal : Theme.muted
+                color: row.current ? Theme.signalInk : Theme.muted
                 font { family: Theme.fontMono; pixelSize: row.host.tMeta; features: { "tnum": 1 } }
             }
             LineIcon { anchors.centerIn: parent; visible: row.reorderable && row.hovered; width: 14; height: 14; name: "grip"; color: Theme.textSecondary }
@@ -53,7 +53,7 @@ Item {
             visible: row.showArt
             Layout.preferredWidth: 44
             Layout.preferredHeight: 44
-            radius: 4
+            radius: Theme.radiusMd
             color: Theme.surface
             clip: true
             LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 14; height: 14; name: "note"; color: Theme.muted }
@@ -61,8 +61,8 @@ Item {
         }
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
-            Text { Layout.fillWidth: true; text: row.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: row.current ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: row.host.tRow; weight: row.current ? Font.DemiBold : Font.Normal } }
+            spacing: Theme.spaceXxs
+            Text { Layout.fillWidth: true; text: row.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: row.current ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: row.host.tRow; weight: row.current ? Font.DemiBold : Font.Normal } }
             Text { Layout.fillWidth: true; visible: text !== ""; text: row.meta; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: row.host.tMeta } }
         }
         Text { visible: row.seconds > 0; text: IM.fmt(row.seconds); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: row.host.tMeta; features: { "tnum": 1 } } }

@@ -68,7 +68,7 @@ PanelWindow {
         id: content
         anchors.fill: parent
         anchors.margins: 10
-        spacing: 8
+        spacing: Theme.spaceMd
         focus: true
         Keys.onEscapePressed: StashService.opened = false
 
@@ -81,7 +81,7 @@ PanelWindow {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.spaceSm
             BentoLabel {
                 text: qsTr("PHONE")
                 color: Theme.textSecondary
@@ -130,7 +130,7 @@ PanelWindow {
         BentoLabel {
             visible: text.length > 0
             text: StashService.busy ? qsTr("Saving…") : StashService.status
-            color: StashService.status ? Theme.warning : Theme.textSecondary
+            color: StashService.status ? Theme.warningInk : Theme.textSecondary
             wrapMode: Text.Wrap
             elide: Text.ElideNone
             Layout.fillWidth: true
@@ -138,8 +138,8 @@ PanelWindow {
 
         BentoLabel {
             visible: PhoneSendService.status.length > 0
-            text: PhoneSendService.status
-            color: PhoneSendService.statusFault ? Theme.warning : Theme.nominal
+            text: (PhoneSendService.statusFault ? "[!] " : "") + PhoneSendService.status   // faults carry [!], not colour alone
+            color: PhoneSendService.statusFault ? Theme.warningInk : Theme.nominalInk
             font.pixelSize: Theme.sizeSm
             wrapMode: Text.Wrap
             Layout.fillWidth: true
@@ -149,7 +149,7 @@ PanelWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(count * 36, 280)
             clip: true
-            spacing: 4
+            spacing: Theme.spaceXs
             model: StashService.items
             delegate: StashItem { width: ListView.view.width; height: 32 }
         }

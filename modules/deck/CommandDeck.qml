@@ -123,7 +123,7 @@ Scope {
                 MouseArea { anchors.fill: parent }       // clicks on the stage never reach the scrim
                 Rectangle {                              // glass body: Theme's glass floor keeps text readable
                     anchors.fill: parent
-                    radius: 12
+                    radius: Theme.radiusXxl
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.9, Theme.glassFloor))
                     border.width: 1
                     border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
@@ -156,7 +156,7 @@ Scope {
                     visible: win.rows.length === 0
                     x: deckList.x + 30; width: deckList.width - 30
                     anchors.verticalCenter: deckList.verticalCenter
-                    spacing: 8
+                    spacing: Theme.spaceMd
                     ChamLabel {
                         width: parent.width; horizontalAlignment: Text.AlignHCenter
                         text: win.query.length > 0 ? qsTr("NOTHING FOR “%1”").arg(win.query.trim())
@@ -179,7 +179,7 @@ Scope {
                     y: stage.stacked ? deckList.y + deckList.height + 8 : deckList.y
                     width: stage.stacked ? deckList.width : stage.width - x - stage.pad
                     height: hints.y - y - 8
-                    spacing: 8
+                    spacing: Theme.spaceMd
                     DeckInspector {
                         id: inspector
                         deckWin: win
@@ -188,7 +188,7 @@ Scope {
                     }
                     Row {
                         id: caps
-                        width: side.width; spacing: 8
+                        width: side.width; spacing: Theme.spaceMd
                         DeckUpdCap { height: 72; width: Math.floor((caps.width - caps.spacing) * 0.45) }
                         DeckCaptureCap { width: caps.width - caps.spacing - Math.floor((caps.width - caps.spacing) * 0.45) }
                     }
@@ -200,7 +200,7 @@ Scope {
                     x: stage.pad; y: stage.height - height - 10
                     width: stage.width - 2 * stage.pad
                     elide: Text.ElideRight
-                    topPadding: 8
+                    topPadding: Theme.spaceMd
                     // only what works on the selected row
                     text: {
                         const it = win.current

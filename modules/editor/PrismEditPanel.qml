@@ -43,25 +43,25 @@ PanelWindow {
         anchors.fill: parent
         panelOpacity: 0.97
         fillMode: "solid"
-        radius: 6
+        radius: Theme.radiusLg
         chamfer: 0
         focus: panel.visible
         Keys.onEscapePressed: Ui.prismEditOpen = false
 
         Flickable {
             anchors.fill: parent
-            anchors.margins: 8
+            anchors.margins: Theme.spaceMd
             contentHeight: body.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Column {
                 id: body
                 width: parent.width
-                spacing: 6
+                spacing: Theme.spaceSm
                 Row {
                     width: parent.width
-                    spacing: 6
-                    EditorLabel { text: "PRISM"; color: Theme.signal; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter }
+                    spacing: Theme.spaceSm
+                    EditorLabel { text: "PRISM"; color: Theme.signalInk; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter }
                     EditorLabel { text: "SCROLL THE PRISM TO SEE EACH FACE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100; elide: Text.ElideRight }
                     EditorChip { text: "✕"; hint: qsTr("Close the prism panel"); width: 22; onPicked: Ui.prismEditOpen = false }
                 }

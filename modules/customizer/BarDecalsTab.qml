@@ -12,7 +12,7 @@ ColumnLayout {
     required property var ctx
     readonly property string settingsTab: "bar"
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     property string expandedModKey: Ui.settingsFocusModule
     Connections {
@@ -130,7 +130,7 @@ ColumnLayout {
             }
             BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
             ColumnLayout {
-                spacing: 4
+                spacing: Theme.spaceXs
                 visible: barTab.topMetrics.shape === "cutout" || barTab.topMetrics.shape === "pill-only"
                 Layout.fillWidth: true
                 TacticalToggle {
@@ -147,7 +147,7 @@ ColumnLayout {
                 }
                 CustomizerLabel { text: qsTr("ACTIVITY EVENTS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                 Flow {
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     Layout.fillWidth: true
                     Repeater {
                         model: ["music", "notifications", "volume", "charging", "workspace"]
@@ -186,7 +186,7 @@ ColumnLayout {
                 onChose: v => barTab.ctx.setBar("attach", v)
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: 22; to: 46; step: 1; unit: "px"; displayScale: 1; value: barTab.topMetrics.height; onMoved: v => barTab.ctx.setBar("height", v) }
                 CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: ShellState.frameModeOf("top") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().gapsOut !== undefined ? barTab.ctx.bar().gapsOut : 6; onMoved: v => barTab.ctx.setBar("gapsOut", v) }
                 CustomizerSlider { Layout.fillWidth: true; label: "Split gap"; from: 2; to: 24; step: 1; unit: "px"; displayScale: 1; value: barTab.ctx.bar().islandGap !== undefined ? barTab.ctx.bar().islandGap : 8; onMoved: v => barTab.ctx.setBar("islandGap", v) }
@@ -233,7 +233,7 @@ ColumnLayout {
             }
             RowLayout {
                 visible: barTab.bottomVisible
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Height"; from: barTab.bottomConfig.mode === "dock" ? 26 : 18; to: barTab.bottomConfig.mode === "ruler" ? 28 : 46; step: 1; unit: "px"; displayScale: 1
                                    value: barTab.bottomMetrics.height; onMoved: v => ShellState.set("layout", "bars.bottom.height", v) }
                 CustomizerSlider { Layout.fillWidth: true; label: "Outer gap"; enabled: barTab.bottomConfig.mode !== "ruler" && ShellState.frameModeOf("bottom") !== "fused"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1

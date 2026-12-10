@@ -43,7 +43,7 @@ Item {
 
         ColumnLayout {
             anchors { fill: parent; margins: 20 }
-            spacing: 12
+            spacing: Theme.spaceLg
 
             Text {
                 text: hud.tagPrefix
@@ -54,7 +54,7 @@ Item {
             // Volume interactive slider
             Column {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 RowLayout {
                     width: parent.width
                     Text { text: AudioService.muted ? qsTr("VOLUME · MUTED") : qsTr("VOLUME"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
@@ -80,7 +80,7 @@ Item {
             Column {
                 visible: BrightnessService.available
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 RowLayout {
                     width: parent.width
                     Text { text: qsTr("BRIGHTNESS"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
@@ -155,7 +155,7 @@ Item {
             // Quick Capture Row
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Theme.spaceMd
                 Repeater {
                     model: [
                         { id: "region", label: qsTr("AREA SHOT") },
@@ -212,7 +212,7 @@ Item {
 
         ColumnLayout {
             anchors { fill: parent; margins: 20 }
-            spacing: 8
+            spacing: Theme.spaceMd
 
             Text {
                 text: qsTr("SYSTEM // TELEMETRY")
@@ -244,7 +244,7 @@ Item {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         text: (mRow.modelData.hot ? "[!] " : "") + mRow.modelData.v
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                        color: mRow.modelData.hot ? Theme.warning : Theme.text
+                        color: mRow.modelData.hot ? Theme.warningInk : Theme.text
                     }
                     Rectangle { visible: !mRow.modelData.hot; x: 0; y: parent.height - 1; width: parent.width; height: 1; color: Theme.hairline }
                     HazardBar { visible: mRow.modelData.hot; variant: "warning"; x: 0; y: parent.height - 3; width: parent.width; height: 3 }
@@ -279,7 +279,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Theme.spaceMd
 
                 Repeater {
                     model: [
@@ -319,7 +319,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Row {
-                    spacing: 2
+                    spacing: Theme.spaceXxs
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {
                         model: 16

@@ -15,7 +15,7 @@ ColumnLayout {
         return m === "brackets" || m === "clamps" ? "hairline" : m
     }
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     CustomizerCard {
         id: bezelCard
@@ -102,7 +102,7 @@ ColumnLayout {
         // Section gauge at 2×: plate | rim | gap (focus line inside it) | window
         RowLayout {
             visible: bezelCard.housed
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             Item {
                 id: gauge
                 Layout.preferredWidth: 132; Layout.preferredHeight: 12
@@ -133,17 +133,17 @@ ColumnLayout {
             CustomizerLabel {
                 Layout.fillWidth: true
                 text: bezelCard.focusDrawn ? "Requested gap: " + bezelCard.gap + " px" : "Focus frame off"
-                color: bezelCard.gapConflict ? Theme.warning : Theme.muted; font.pixelSize: Theme.sizeRead
+                color: bezelCard.gapConflict ? Theme.warningInk : Theme.muted; font.pixelSize: Theme.sizeRead
             }
         }
         RowLayout {
             visible: bezelCard.gapConflict
-            Layout.fillWidth: true; spacing: 6
+            Layout.fillWidth: true; spacing: Theme.spaceSm
             HazardBar { variant: "warning"; Layout.preferredWidth: 28; Layout.preferredHeight: 8 }
             CustomizerLabel {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: "[!] The compositor adds clearance for the focus frame."
-                color: Theme.warning; font.pixelSize: Theme.sizeRead
+                color: Theme.warningInk; font.pixelSize: Theme.sizeRead
             }
             CustomizerChoice {
                 Layout.fillWidth: false; implicitWidth: 66
@@ -193,7 +193,7 @@ ColumnLayout {
         }
         RowLayout {
             visible: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry === false
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             CustomizerSlider { Layout.fillWidth: true; label: "Frame chamfer"; to: 24; step: 1; unit: "px"; displayScale: 1
                                value: ((ShellState.geometry || {}).frame || {}).frameChamfer !== undefined ? Number(ShellState.geometry.frame.frameChamfer) : 8
                                onMoved: v => ShellState.set("geometry", "frame.frameChamfer", v) }
@@ -202,14 +202,14 @@ ColumnLayout {
                                onMoved: v => ShellState.set("geometry", "frame.frameRadius", v) }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             CustomizerSlider { Layout.fillWidth: true; label: "Padding"; to: 32; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusPadding
                                onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Stroke"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
                                onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) } }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab === true; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
         }
         CustomizerPicker {

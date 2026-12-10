@@ -24,7 +24,7 @@ Rectangle {
     y: sw.host.cy + (sw.host.atTop ? 1 : -1) * Math.sin(sw.ang) * sw.host.r0 * 1.5 - 12
     width: sw.host.c0 > 0.02 ? 24 : 0
     height: 24
-    radius: 12
+    radius: Theme.radiusXxl
     opacity: sw.host.c0
     visible: sw.host.c0 > 0.02
     color: sw.lit ? Theme.signal : switchArea.containsMouse ? Theme.elevated : Theme.surface

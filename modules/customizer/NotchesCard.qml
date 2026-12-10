@@ -42,7 +42,7 @@ CustomizerCard {
                 id: ncol; x: 6; y: 4; width: parent.width - 12; spacing: 3
                 CustomizerLabel { text:  "Notch " + (nrow.index + 1) + " · " + Math.round(nrow.modelData.pos * 100) + "%  ·  " + nrow.modelData.width + "×" + nrow.modelData.depth + "  r" + (nrow.modelData.radius || 0) }
                 GridLayout {
-                    columns: 2; Layout.fillWidth: true; rowSpacing: 5; columnSpacing: 6
+                    columns: 2; Layout.fillWidth: true; rowSpacing: 5; columnSpacing: Theme.spaceSm
                     CustomizerSlider { Layout.fillWidth: true; label: "Position"; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
                     CustomizerSlider { Layout.fillWidth: true; label: "Width"; unit: "px"; displayScale: 1; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
                     CustomizerSlider { Layout.fillWidth: true; label: "Depth"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }

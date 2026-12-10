@@ -46,7 +46,7 @@ Item {
         id: frame
         width: parent.width
         height: root.bannerH
-        radius: 4
+        radius: Theme.radiusMd
         color: Theme.surface
         border.width: 1
         border.color: Theme.hairline
@@ -85,7 +85,7 @@ Item {
             active: root.showFetch
             visible: active
             width: root.fetchW
-            anchors { top: parent.top; right: parent.right; margins: 8 }
+            anchors { top: parent.top; right: parent.right; margins: Theme.spaceMd }
             sourceComponent: ProfileFetch {
                 compact: !root.fetchSide
                 showLogo: root.fetchSide && root.width >= 640
@@ -94,11 +94,11 @@ Item {
 
         RowLayout {
             spacing: 10
-            anchors { left: parent.left; bottom: parent.bottom; margins: 8 }
+            anchors { left: parent.left; bottom: parent.bottom; margins: Theme.spaceMd }
             width: (root.showFetch && root.fetchSide ? frame.width - root.fetchW - 8 : frame.width) - 16
 
             Rectangle {
-                radius: 4
+                radius: Theme.radiusMd
                 color: Theme.elevated
                 border.width: 1
                 border.color: avatarBtn.activeFocus ? Theme.signal : Theme.hairline
@@ -152,7 +152,7 @@ Item {
             }
 
             Row {
-                spacing: 4
+                spacing: Theme.spaceXs
                 opacity: root.showTools ? 1 : 0.65
                 Layout.alignment: Qt.AlignBottom
 
@@ -173,14 +173,14 @@ Item {
         Rectangle {
             visible: root.spanPreview !== ""
             anchors.centerIn: parent
-            width: spanLbl.implicitWidth + 16; height: 22; radius: 3
+            width: spanLbl.implicitWidth + 16; height: 22; radius: Theme.radiusSm
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
             border.width: 1; border.color: Theme.signal
             BentoLabel {
                 id: spanLbl
                 anchors.centerIn: parent
                 font.pixelSize: Theme.sizeSm
-                color: Theme.signal
+                color: Theme.signalInk
                 text: root.spanPreview === ControlCenterService.profile.span
                       ? (root.spanPreview === "wide" ? qsTr("← DRAG IN FOR CARD WIDTH") : qsTr("DRAG OUT FOR FULL WIDTH →"))
                       : (root.spanPreview === "wide" ? qsTr("RELEASE: FULL WIDTH") : qsTr("RELEASE: CARD WIDTH"))
@@ -235,7 +235,7 @@ Item {
             Flow {
                 id: tuner
                 y: frame.height + 6
-                width: parent.width; spacing: 4
+                width: parent.width; spacing: Theme.spaceXs
                 BentoLabel { text: qsTr("DRAG THE GRIPS TO RESIZE"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; height: 18; verticalAlignment: Text.AlignVCenter }
                 Item { width: 6; height: 18 }
                 ProfileChip { text: qsTr("FETCH"); on: ControlCenterService.profile.fetch; label: qsTr("Show system info in the banner"); onActivated: ControlCenterService.setProfile("fetch", !ControlCenterService.profile.fetch) }
@@ -266,11 +266,11 @@ Item {
         property alias label: chipAct.label
         property bool on: false          // a toggle that is ON (nominal)
         signal activated()
-        implicitWidth: chipLbl.implicitWidth + 10; implicitHeight: 18; radius: 2
+        implicitWidth: chipLbl.implicitWidth + 10; implicitHeight: 18; radius: Theme.radiusXs
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
         border.width: 1
         border.color: chipAct.activeFocus ? Theme.signal : chip.on ? Theme.nominal : Theme.hairline
-        BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeXs; color: chip.on ? Theme.nominal : Theme.textSecondary }
+        BentoLabel { id: chipLbl; anchors.centerIn: parent; font.pixelSize: Theme.sizeXs; color: chip.on ? Theme.nominalInk : Theme.textSecondary }
         PanelAction { id: chipAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onActivated: chip.activated() }
     }
 }

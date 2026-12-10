@@ -24,19 +24,19 @@ Flickable {
         id: col
         width: root.width
         height: implicitHeight
-        spacing: 8
+        spacing: Theme.spaceMd
 
         Rectangle {
             visible: root.page === "batch"
             Layout.fillWidth: true; implicitHeight: batchCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            radius: Theme.radiusMd; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: batchCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
                 spacing: 5
                 Flow {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     Text {
                         text: qsTr("Batch · %1 selected").arg(root.batchRunner ? root.batchRunner.selectedPaths.length : 0)
                         color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
@@ -58,21 +58,21 @@ Flickable {
                         : root.batchRunner && root.batchRunner.failedPaths.length
                             ? qsTr("%1 failed · retry is available").arg(root.batchRunner.failedPaths.length)
                             : qsTr("Select images with + on each thumbnail.")
-                    color: root.batchRunner && root.batchRunner.failedPaths.length ? Theme.warning : Theme.textSecondary
+                    color: root.batchRunner && root.batchRunner.failedPaths.length ? Theme.warningInk : Theme.textSecondary
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; elide: Text.ElideMiddle
                 }
                 Rectangle {
                     visible: root.batchRunner && root.batchRunner.running
-                    Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2
+                    Layout.fillWidth: true; Layout.preferredHeight: 4; radius: Theme.radiusXs
                     color: Theme.elevated
                     Rectangle {
                         width: parent.width * (root.batchRunner && root.batchRunner.total > 0
                             ? (root.batchRunner.completed + root.batchRunner.itemProgress) / root.batchRunner.total : 0)
-                        height: parent.height; radius: 2; color: Theme.signal
+                        height: parent.height; radius: Theme.radiusXs; color: Theme.signal
                     }
                 }
                 Flow {
-                    Layout.fillWidth: true; spacing: 4
+                    Layout.fillWidth: true; spacing: Theme.spaceXs
                     StudioBtn {
                         text: root.batchRunner && root.batchRunner.running ? qsTr("Working…") : qsTr("Copy selected")
                         primary: true
@@ -101,14 +101,14 @@ Flickable {
         Rectangle {
             visible: root.page === "upscale"
             Layout.fillWidth: true; implicitHeight: upCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            radius: Theme.radiusMd; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: upCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
                 spacing: 5
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: qsTr("Upscale selected image"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
+                    Text { text: qsTr("Upscale selected image"); color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 7
@@ -159,7 +159,7 @@ Flickable {
         Rectangle {
             visible: root.page === "folder"
             Layout.fillWidth: true; implicitHeight: chkCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            radius: Theme.radiusMd; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: chkCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
@@ -196,7 +196,7 @@ Flickable {
         Rectangle {
             visible: root.page === "compose"
             Layout.fillWidth: true; implicitHeight: panCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            radius: Theme.radiusMd; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: panCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
@@ -240,7 +240,7 @@ Flickable {
                     color: Theme.base
                     border.width: 1
                     border.color: Theme.hairline
-                    radius: 3
+                    radius: Theme.radiusSm
                     clip: true
                     Image {
                         anchors.fill: parent
@@ -295,7 +295,7 @@ Flickable {
         Rectangle {
             visible: root.page === "folder"
             Layout.fillWidth: true; implicitHeight: netCol.implicitHeight + 14
-            radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline
+            radius: Theme.radiusMd; color: Theme.surface; border.width: 1; border.color: Theme.hairline
             ColumnLayout {
                 id: netCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
@@ -304,11 +304,11 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 5
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 22; radius: 3; color: Theme.base
+                        Layout.fillWidth: true; Layout.preferredHeight: 22; radius: Theme.radiusSm; color: Theme.base
                         border.width: 1; border.color: urlIn.activeFocus ? Theme.signal : Theme.hairline
                         TextInput {
                             id: urlIn
-                            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                            anchors { fill: parent; leftMargin: Theme.spaceSm; rightMargin: Theme.spaceSm }
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeXs
                             clip: true; selectByMouse: true
@@ -327,5 +327,5 @@ Flickable {
     }
 
     WheelHandler { orientation: Qt.Vertical; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; target: null; onWheel: event => { const delta = event.pixelDelta.y || event.angleDelta.y / 120 * 54; root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, root.contentY - delta)); event.accepted = true } }
-    Rectangle { parent: root; z: 2; anchors { top: parent.top; right: parent.right; bottom: parent.bottom; rightMargin: 2; topMargin: 2; bottomMargin: 2 } width: 3; visible: root.contentHeight > root.height; color: Theme.elevated; radius: 2; Rectangle { readonly property real scrollRange: Math.max(1, root.contentHeight - root.height); width: parent.width; height: Math.min(parent.height, Math.max(24, parent.height * root.height / root.contentHeight)); y: (parent.height - height) * root.contentY / scrollRange; color: Theme.textSecondary; radius: 2 } }
+    Rectangle { parent: root; z: 2; anchors { top: parent.top; right: parent.right; bottom: parent.bottom; rightMargin: Theme.spaceXxs; topMargin: Theme.spaceXxs; bottomMargin: Theme.spaceXxs } width: 3; visible: root.contentHeight > root.height; color: Theme.elevated; radius: Theme.radiusXs; Rectangle { readonly property real scrollRange: Math.max(1, root.contentHeight - root.height); width: parent.width; height: Math.min(parent.height, Math.max(24, parent.height * root.height / root.contentHeight)); y: (parent.height - height) * root.contentY / scrollRange; color: Theme.textSecondary; radius: Theme.radiusXs } }
 }

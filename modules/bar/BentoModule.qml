@@ -48,7 +48,7 @@ Module {
         focused: root.activeFocus
 
         Row {
-            spacing: 6
+            spacing: Theme.spaceSm
             LineIcon {
                 name: "bento"
                 width: 13; height: 13

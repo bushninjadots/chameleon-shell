@@ -32,7 +32,7 @@ Module {
         focused: root.activeFocus
 
         Row {
-            spacing: 6
+            spacing: Theme.spaceSm
             LineIcon {
                 visible: !root.playing && Ui.editMode
                 name: "bars"

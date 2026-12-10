@@ -17,7 +17,7 @@ Row {
     property bool compact: false
     readonly property var parts: CM.clockParts(mode, now, uptime)
     readonly property string modeName: ["time", "uptime", "hex epoch"][mode]
-    spacing: 4
+    spacing: Theme.spaceXs
 
     function cycle() { clk.mode = (clk.mode + 1) % 3; clk.tick(); dec.play() }
     function tick() { clk.now = ChronoService.zoned(new Date()); if (clk.mode === 1) uptimeFile.reload() }
@@ -33,8 +33,8 @@ Row {
     Item {
         width: main.implicitWidth; height: main.implicitHeight
         anchors.verticalCenter: parent.verticalCenter
-        Text { x: -1; text: dec.shown; font: main.font; color: Theme.nominal; opacity: 0.45 }
-        Text { x: 1; text: dec.shown; font: main.font; color: Theme.signal; opacity: 0.45 }
+        Text { x: -1; text: dec.shown; font: main.font; color: Theme.nominalInk; opacity: 0.45 }
+        Text { x: 1; text: dec.shown; font: main.font; color: Theme.signalInk; opacity: 0.45 }
         Text {
             id: main
             text: dec.shown
@@ -50,13 +50,13 @@ Row {
         anchors.verticalCenterOffset: clk.pixelSize <= 14 ? 1 : 2
         text: clk.parts.s
         font.family: Theme.fontMono; font.pixelSize: Math.max(Theme.sizeXs, Math.round(clk.pixelSize * 0.72))
-        color: Theme.nominal
+        color: Theme.nominalInk
     }
     Text {
         visible: !clk.compact
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: clk.pixelSize <= 14 ? 1 : 3
-        leftPadding: 4
+        leftPadding: Theme.spaceXs
         text: clk.parts.d
         font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.1
         color: Theme.textSecondary

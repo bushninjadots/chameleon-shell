@@ -21,7 +21,7 @@ ColumnLayout {
         MprisService.title, MprisService.artist, MprisService.length
     ])
 
-    spacing: 6
+    spacing: Theme.spaceSm
 
     function playerName(item) {
         return item?.identity || item?.desktopEntry || qsTr("Media player")
@@ -74,7 +74,7 @@ ColumnLayout {
             Layout.fillWidth: true
             BentoLabel {
                 text: root.playbackLabel()
-                color: root.playing ? Theme.nominal : Theme.textSecondary
+                color: root.playing ? Theme.nominalInk : Theme.textSecondary
                 font.pixelSize: Theme.sizeSm
                 Layout.fillWidth: true
             }
@@ -101,7 +101,7 @@ ColumnLayout {
     RowLayout {
         visible: root.loaded && MprisService.length > 0
         Layout.fillWidth: true
-        spacing: 4
+        spacing: Theme.spaceXs
         BentoLabel {
             text: seek.formatTime(seek.displayPosition)
             font.pixelSize: Theme.sizeMd
@@ -160,8 +160,8 @@ ColumnLayout {
         visible: root.loaded
         Layout.fillWidth: true
         columns: root.width >= 300 ? 5 : 4
-        columnSpacing: 4
-        rowSpacing: 4
+        columnSpacing: Theme.spaceXs
+        rowSpacing: Theme.spaceXs
         BentoMediaButton {
             visible: MprisService.canSeek
             Layout.fillWidth: true

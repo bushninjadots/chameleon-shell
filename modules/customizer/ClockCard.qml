@@ -23,7 +23,7 @@ CustomizerCard {
         Layout.fillWidth: true; implicitHeight: 24
         color: Theme.base; border.width: 1; border.color: input.activeFocus ? Theme.signal : Theme.hairline
         TextInput {
-            id: input; anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; verticalAlignment: TextInput.AlignVCenter
+            id: input; anchors.fill: parent; anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm; verticalAlignment: TextInput.AlignVCenter
             color: Theme.text; selectionColor: Theme.signal; clip: true; font.family: Theme.font; font.pixelSize: Theme.sizeRead
             activeFocusOnTab: true
             Accessible.role: Accessible.EditableText
@@ -51,7 +51,7 @@ CustomizerCard {
 
     CustomizerLabel {
         visible: card.error !== "" || !ChronoService.tzValid
-        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeRead; color: Theme.warning
+        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Theme.sizeRead; color: Theme.warningInk
         text: card.error !== "" ? "[!] " + card.error.replace(/^ERR: /, "") : "[!] UNKNOWN ZONE " + card.tz + " · SHOWING LOCAL TIME"
     }
 }

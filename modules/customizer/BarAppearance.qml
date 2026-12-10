@@ -9,7 +9,7 @@ ColumnLayout {
     required property bool frameless
     readonly property bool joined: ShellState.barInFrame(barId)
     Layout.fillWidth: true
-    spacing: 4
+    spacing: Theme.spaceXs
 
     CustomizerLabel {
         visible: root.frameless || root.joined

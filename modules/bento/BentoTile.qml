@@ -38,7 +38,7 @@ Item {
         x: 7; y: 20
         width: body.width - 12
         text: tile.busy ? qsTr("WORKING") : tile.sub
-        color: tile.on ? Theme.nominal : Theme.text
+        color: tile.on ? Theme.nominalInk : Theme.text
     }
     PanelAction {
         id: body

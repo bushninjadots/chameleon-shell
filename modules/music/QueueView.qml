@@ -66,7 +66,7 @@ Item {
         Column {
             id: col
             width: fl.width
-            spacing: 4
+            spacing: Theme.spaceXs
 
             // now playing
             Item {
@@ -84,19 +84,19 @@ Item {
                     Image { id: npImg; anchors.fill: parent; source: qv.host.artUrl; sourceSize: Qt.size(128, 128); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 }
                 ColumnLayout {
-                    anchors { left: npArt.right; leftMargin: 14; right: meter.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    anchors { left: npArt.right; leftMargin: 14; right: meter.left; rightMargin: Theme.spaceLg; verticalCenter: parent.verticalCenter }
                     spacing: 3
-                    Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.title : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.signal; font { family: Theme.font; pixelSize: qv.host.tRow; weight: Font.DemiBold } }
+                    Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.title : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.signalInk; font { family: Theme.font; pixelSize: qv.host.tRow; weight: Font.DemiBold } }
                     Text { Layout.fillWidth: true; text: qv.cur ? qv.cur.artist : ""; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: qv.host.tMeta } }
                     Item {
-                        Layout.fillWidth: true; Layout.preferredHeight: 3; Layout.topMargin: 4
+                        Layout.fillWidth: true; Layout.preferredHeight: 3; Layout.topMargin: Theme.spaceXs
                         Rectangle { anchors.fill: parent; radius: 1.5; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
                         Rectangle { width: Math.round(parent.width * qv.host.progress); height: 3; radius: 1.5; color: Theme.prismPrimary }
                     }
                 }
                 Item {
                     id: meter
-                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: Theme.spaceMd; verticalCenter: parent.verticalCenter }
                     width: qv.host.player.playing ? 22 : durTxt.width
                     height: 20
                     Row {
@@ -123,14 +123,14 @@ Item {
                 visible: !!qv.mpd.status.random && qv.mpd.remaining > 0
                 width: col.width
                 wrapMode: Text.Wrap
-                bottomPadding: 6
+                bottomPadding: Theme.spaceSm
                 text: qsTr("Shuffle is on: MPD picks the next track at random, so this is queue order.")
                 color: Theme.textSecondary
                 font { family: Theme.font; pixelSize: qv.host.tMeta }
             }
             Text {
                 visible: qv.mpd.remaining === 0
-                topPadding: 8
+                topPadding: Theme.spaceMd
                 text: qsTr("Nothing queued — pick a playlist.")
                 color: Theme.textSecondary
                 font { family: Theme.font; pixelSize: qv.host.tRow }
@@ -187,7 +187,7 @@ Item {
             }
             Text {
                 visible: qv.mpd.remaining > qv.mpd.upNext.length
-                topPadding: 6
+                topPadding: Theme.spaceSm
                 text: qsTr("+ %1 more in the queue").arg(qv.mpd.remaining - qv.mpd.upNext.length)
                 color: Theme.textSecondary
                 font { family: Theme.font; pixelSize: qv.host.tMeta }

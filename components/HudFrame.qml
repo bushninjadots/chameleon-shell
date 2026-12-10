@@ -113,7 +113,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             visible: root.tabStyle === "pill"
-            radius: 6
+            radius: Theme.radiusLg
             color: root.accent
         }
         Text {
@@ -133,7 +133,7 @@ Item {
     }
     HazardBar {
         visible: root.isAlert && root.frameStyle !== "frameless"
-        anchors.right: parent.right; anchors.rightMargin: 8; y: 4
+        anchors.right: parent.right; anchors.rightMargin: Theme.spaceMd; y: 4
         width: 36; height: 6; variant: "warning"
     }
 

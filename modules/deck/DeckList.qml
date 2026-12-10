@@ -22,7 +22,7 @@ ListView {
     highlight: Item {
         z: 0
         Rectangle {
-            x: 30; width: parent.width - x; height: parent.height - 2; radius: 6
+            x: 30; width: parent.width - x; height: parent.height - 2; radius: Theme.radiusLg
             color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
             border.width: 1; border.color: Theme.signal
         }
@@ -108,7 +108,7 @@ ListView {
         width: list.width; height: 34
 
         Rectangle {
-            x: 30; width: parent.width - x; height: parent.height - 2; radius: 6
+            x: 30; width: parent.width - x; height: parent.height - 2; radius: Theme.radiusLg
             visible: hover.hovered && !row.on
             color: Theme.surface
         }
@@ -157,9 +157,9 @@ ListView {
         }
         Row {
             id: right
-            anchors.right: parent.right; anchors.rightMargin: 12
+            anchors.right: parent.right; anchors.rightMargin: Theme.spaceLg
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: Theme.spaceXs
             Mono {
                 visible: DeckService.isPinned(row.it.id)
                 anchors.verticalCenter: parent.verticalCenter
@@ -170,7 +170,7 @@ ListView {
                 Rectangle {
                     id: cap
                     required property string modelData
-                    width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: 4
+                    width: Math.max(22, capT.implicitWidth + 10); height: 22; radius: Theme.radiusMd
                     color: row.on ? Theme.signal : Theme.surface; border.width: 1; border.color: row.on ? Theme.signal : Theme.hairline
                     Mono { id: capT; anchors.centerIn: parent; text: cap.modelData; font.pixelSize: Theme.sizeXs; color: row.on ? Theme.base : Theme.text }
                 }

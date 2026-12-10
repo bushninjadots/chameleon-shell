@@ -38,7 +38,7 @@ ColumnLayout {
     }
 
     RowLayout {
-        spacing: 6
+        spacing: Theme.spaceSm
         Layout.fillWidth: true
         BentoLabel {
             text: Qt.formatDateTime(root.zonedNow, root.clockFmt)
@@ -67,7 +67,7 @@ ColumnLayout {
     Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
 
     RowLayout {
-        spacing: 4
+        spacing: Theme.spaceXs
         Layout.fillWidth: true
         BentoLabel {
             text: root.monthLabel
@@ -92,8 +92,8 @@ ColumnLayout {
 
     GridLayout {
         columns: 7
-        rowSpacing: 2
-        columnSpacing: 2
+        rowSpacing: Theme.spaceXxs
+        columnSpacing: Theme.spaceXxs
         Layout.fillWidth: true
 
         Repeater {
@@ -120,7 +120,7 @@ ColumnLayout {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 2
+                    radius: Theme.radiusXs
                     visible: dayBox.modelData.isToday
                     color: Theme.signal
                 }
@@ -134,15 +134,15 @@ ColumnLayout {
                 Rectangle {   // chosen for notes
                     anchors.fill: parent
                     visible: dayBox.chosen
-                    radius: 2
+                    radius: Theme.radiusXs
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.signal
                 }
                 Rectangle {   // has notes
                     visible: root.noteDays[dayBox.key] === true
-                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 2
-                    width: 4; height: 4; radius: 2
+                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Theme.spaceXxs
+                    width: 4; height: 4; radius: Theme.radiusXs
                     color: dayBox.modelData.isToday ? Theme.base : Theme.prismPrimary
                 }
                 PanelAction {

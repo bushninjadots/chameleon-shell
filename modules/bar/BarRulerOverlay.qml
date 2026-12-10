@@ -80,7 +80,7 @@ Item {
         anchors.left: parent.left; anchors.leftMargin: rulerBar.textInset
         anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2
         spacing: 10
-        Text { text: "HORIZON // 1PX"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.7 }
+        Text { text: "HORIZON // 1PX"; color: Theme.signalInk; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.letterSpacing: 0.7 }
         Text { text: (rulerBar.barWin.screen ? rulerBar.barWin.screen.name : "OUT") + " // " + Math.round(rulerBar.barWin.width) + "×" + Math.round(rulerBar.screenH); color: Theme.hudMuted; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeXs }
     }
 
@@ -89,7 +89,7 @@ Item {
         id: centerPill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2
+        anchors.bottomMargin: Theme.spaceXxs
         barId: "top"
         edge: "bottom"
         width: rulerCtr.implicitWidth + 20
@@ -101,9 +101,9 @@ Item {
         Row {
             id: rulerCtr
             anchors.centerIn: parent
-            spacing: 8
+            spacing: Theme.spaceMd
             Text { text: (ShellState.bar("top").shape || "islands").toUpperCase(); color: Theme.textSecondary; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            Text { text: "//"; color: Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { text: "//"; color: Theme.signalInk; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { text: "WS " + (rulerBar.mon && rulerBar.mon.activeWorkspace ? rulerBar.mon.activeWorkspace.id : 1); color: Theme.text; font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
         }
     }

@@ -16,7 +16,7 @@ CustomizerCard {
     readonly property bool prismReplacesCenter: card.prismCfg.enabled === true && ["cutout", "islands", "frameless"].indexOf(card.tab.ctx.bar().shape || "islands") >= 0
         RowLayout {
             visible: card.prismReplacesCenter
-            Layout.fillWidth: true; spacing: 6
+            Layout.fillWidth: true; spacing: Theme.spaceSm
             CustomizerLabel {
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: qsTr("The prism is on: CENTRE modules (C) are not shown. The prism's faces show instead.")
@@ -25,7 +25,7 @@ CustomizerCard {
             CustomizerChoice { text: qsTr("EDIT FACES"); Layout.fillWidth: false; implicitWidth: 72; onPicked: Ui.settingsTab = "bar/prism" }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.spaceXs
             CustomizerChoice { text: ":: LIVE DRAG"; active: Ui.editMode; onPicked: Ui.editMode = !Ui.editMode }
             CustomizerChoice { text: "+ EXPANDER"; onPicked: { const res = ShellState.addExpander(card.tab.ctx.barId, "right"); if (res) card.tab.expandedModKey = res.moduleKey } }
             CustomizerChoice { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(card.tab.ctx.barId, true) }
@@ -47,7 +47,7 @@ CustomizerCard {
                 readonly property bool expanded: card.tab.expandedModKey === mk
                 readonly property bool parked: card.prismReplacesCenter && modelData.section === "center"
                 opacity: parked ? 0.5 : 1
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
@@ -82,11 +82,11 @@ CustomizerCard {
                         ColumnLayout {
                             id: expCol
                             visible: ShellState.isExpanderKey(mrow.modelData.key)
-                            Layout.fillWidth: true; spacing: 4
+                            Layout.fillWidth: true; spacing: Theme.spaceXs
                             readonly property var expMods: Array.isArray(mrow.ov.modules) ? mrow.ov.modules : []
                             readonly property var expEvents: Array.isArray(mrow.ov.peekOnEvents) ? mrow.ov.peekOnEvents : []
                             RowLayout {
-                                Layout.fillWidth: true; spacing: 4
+                                Layout.fillWidth: true; spacing: Theme.spaceXs
                                 CustomizerLabel { text: "EXPANDER // " + expCol.expMods.length + " MODS"; color: Theme.text; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
                                 CustomizerChoice {
                                     text: Ui.previewExpanderKey === mrow.mk ? "● PREVIEWING" : "PREVIEW OPEN"
@@ -121,7 +121,7 @@ CustomizerCard {
                                 TextInput {
                                     id: customLabelInput
                                     property bool edited: false
-                                    anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8
+                                    anchors.fill: parent; anchors.leftMargin: Theme.spaceMd; anchors.rightMargin: Theme.spaceMd
                                     verticalAlignment: TextInput.AlignVCenter
                                     text: mrow.ov.customLabel || "AUX"
                                     color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
@@ -137,14 +137,14 @@ CustomizerCard {
                                 }
                             }
                             RowLayout {
-                                Layout.fillWidth: true; spacing: 4
+                                Layout.fillWidth: true; spacing: Theme.spaceXs
                                 CustomizerLabel { text: "POCKET"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                                 TacticalToggle { settingsRow: true; label: "Count"; checked: mrow.ov.showCount !== false; onToggled: on => ShellState.setModule(mrow.mk, "showCount", on) }
                                 CustomizerChoice { text: "INHERIT"; active: (mrow.ov.panelStyle || "inherit") === "inherit"; onPicked: ShellState.setModule(mrow.mk, "panelStyle", "inherit") }
                                 CustomizerChoice { text: "POCKET"; active: mrow.ov.panelStyle === "detached"; onPicked: ShellState.setModule(mrow.mk, "panelStyle", "detached") }
                             }
                             RowLayout {
-                                Layout.fillWidth: true; spacing: 8
+                                Layout.fillWidth: true; spacing: Theme.spaceMd
                                 CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
                                                    value: mrow.ov.openDelayMs !== undefined ? Number(mrow.ov.openDelayMs) : 80
                                                    onMoved: v => ShellState.setModule(mrow.mk, "openDelayMs", v) }
@@ -153,7 +153,7 @@ CustomizerCard {
                                                    onMoved: v => ShellState.setModule(mrow.mk, "closeDelayMs", v) }
                             }
                             RowLayout {
-                                Layout.fillWidth: true; spacing: 6
+                                Layout.fillWidth: true; spacing: Theme.spaceSm
                                 CustomizerSlider { Layout.fillWidth: true; label: "Max width"; from: 140; to: 520; step: 10; unit: "px"; displayScale: 1
                                                    value: Catalog.expanderWidth(mrow.expanderSpan, mrow.ov.direction, mrow.ov.maxWidth)
                                                    onMoved: v => ShellState.setModule(mrow.mk, "maxWidth", v) }
@@ -250,7 +250,7 @@ CustomizerCard {
                             onChose: v => ShellState.setModule(mrow.mk, "density", v || undefined)
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 8
+                            Layout.fillWidth: true; spacing: Theme.spaceMd
                             CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; from: 0; to: 14; step: 1; unit: "px"; displayScale: 1
                                                value: Math.min(14, mrow.styleValue("cornerRadius", 0))   // island modules render at most 14
                                                enabled: value < 99; opacity: enabled ? 1 : 0.4
@@ -260,7 +260,7 @@ CustomizerCard {
                                                onMoved: v => ShellState.setModule(mrow.mk, "chamferSize", v) }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 8
+                            Layout.fillWidth: true; spacing: Theme.spaceMd
                             CustomizerSlider { Layout.fillWidth: true; label: "Opacity"; from: 0; to: 1; step: 0.02
                                                value: mrow.styleValue("opacity", 0.92)
                                                onMoved: v => ShellState.setModule(mrow.mk, "opacity", v) }
@@ -269,7 +269,7 @@ CustomizerCard {
                                                onMoved: v => ShellState.setModule(mrow.mk, "padX", v) }
                         }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 8
+                            Layout.fillWidth: true; spacing: Theme.spaceMd
                             CustomizerSlider { Layout.fillWidth: true; label: "Chamfer angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1
                                                value: mrow.styleValue("chamferAngle", 45)
                                                onMoved: v => ShellState.setModule(mrow.mk, "chamferAngle", v) }
@@ -279,7 +279,7 @@ CustomizerCard {
                         }
                         CustomizerLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                         RowLayout {
-                            Layout.fillWidth: true; spacing: 4
+                            Layout.fillWidth: true; spacing: Theme.spaceXs
                             CustomizerChoice { text: "L"; active: mrow.modelData.section === "left"; onPicked: { card.tab.expandedModKey = card.tab.ctx.barId + ".left." + mrow.modelData.key; card.tab.moveModSection(mrow.modelData.key, mrow.modelData.section, "left") } }
                             CustomizerChoice { text: "C"; active: mrow.modelData.section === "center"; onPicked: { card.tab.expandedModKey = card.tab.ctx.barId + ".center." + mrow.modelData.key; card.tab.moveModSection(mrow.modelData.key, mrow.modelData.section, "center") } }
                             CustomizerChoice { text: "R"; active: mrow.modelData.section === "right"; onPicked: { card.tab.expandedModKey = card.tab.ctx.barId + ".right." + mrow.modelData.key; card.tab.moveModSection(mrow.modelData.key, mrow.modelData.section, "right") } }
@@ -293,7 +293,7 @@ CustomizerCard {
 
         Rectangle { visible: card.tab.unusedMods.length > 0; Layout.fillWidth: true; height: 1; color: Theme.hairline }
         Flow {
-            visible: card.tab.unusedMods.length > 0; Layout.fillWidth: true; spacing: 4
+            visible: card.tab.unusedMods.length > 0; Layout.fillWidth: true; spacing: Theme.spaceXs
             Repeater {
                 model: card.tab.unusedMods
                 CustomizerChoice {

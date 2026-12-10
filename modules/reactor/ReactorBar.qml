@@ -79,7 +79,7 @@ Item {
                 RowLayout {
                     id: metaRow
                     anchors.fill: parent
-                    spacing: 12
+                    spacing: Theme.spaceLg
                     // a new track: the cover settles in from a small dip and the title rises into place
                     property real k: 1
                     NumberAnimation { id: trackIn; target: metaRow; property: "k"; from: 0; to: 1; duration: Theme.animMs(420); easing.type: Easing.OutCubic }
@@ -92,7 +92,7 @@ Item {
                         implicitHeight: 72
                         scale: 0.9 + 0.1 * metaRow.k
                         opacity: 0.35 + 0.65 * metaRow.k
-                        radius: 2
+                        radius: Theme.radiusXs
                         color: Qt.rgba(bar.host.accent.r, bar.host.accent.g, bar.host.accent.b, 0.2)
                         Image {
                             anchors.fill: parent
@@ -105,7 +105,7 @@ Item {
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: Theme.spaceXxs
                         Mono {
                             Layout.fillWidth: true
                             color: bar.host.accent
@@ -163,7 +163,7 @@ Item {
         Seg {                                            // transport + seek
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     RowLayout {
                         Layout.fillWidth: true
                         Btn { glyph: "shuffle"; label: qsTr("Shuffle"); on: MprisService.shuffle; onActivated: MprisService.toggleShuffle() }
@@ -244,8 +244,8 @@ Item {
         LayoutMirroring.childrenInherit: false
         anchors.leftMargin: 66
         anchors.rightMargin: 44
-        anchors.topMargin: 12
-        anchors.bottomMargin: 12
+        anchors.topMargin: Theme.spaceLg
+        anchors.bottomMargin: Theme.spaceLg
         spacing: 18
 
         Repeater {

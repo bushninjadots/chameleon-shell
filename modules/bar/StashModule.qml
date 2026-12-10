@@ -22,7 +22,7 @@ Module {
         focused: root.activeFocus
 
         RowLayout {
-            spacing: 4
+            spacing: Theme.spaceXs
             Item {
                 implicitWidth: 14
                 implicitHeight: 14

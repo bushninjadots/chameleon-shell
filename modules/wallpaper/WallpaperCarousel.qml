@@ -246,7 +246,7 @@ Item {
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
-            bottomMargin: 2
+            bottomMargin: Theme.spaceXxs
         }
     }
 

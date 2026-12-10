@@ -68,7 +68,7 @@ Item {
         }
     }
     Text {
-        anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4
+        anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: Theme.spaceXs
         text: graph.seconds + " S"
         color: Theme.textSecondary
         font.family: Theme.fontMono

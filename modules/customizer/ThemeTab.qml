@@ -23,7 +23,7 @@ ColumnLayout {
         ShellState.set("theme", "source", src)
     }
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     CustomizerCard {
         title: "Colours"
@@ -48,7 +48,7 @@ ColumnLayout {
         }
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !Theme.matugenData
-            color: Theme.warning; font.pixelSize: Theme.sizeRead
+            color: Theme.warningInk; font.pixelSize: Theme.sizeRead
             text: "[!] no Matugen output at " + ShellState.theme.matugenPath + " — using static tokens"
         }
         CustomizerLabel { visible: ShellState.theme.source === "matugen"; text: "Wallpaper scheme"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -62,7 +62,7 @@ ColumnLayout {
             onChose: v => ShellState.set("theme", "matugenScheme", v)
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 6
+            Layout.fillWidth: true; spacing: Theme.spaceSm
             Repeater {
                 model: [ { n: "BASE", c: Theme.base }, { n: "SURF", c: Theme.surface }, { n: "ELEV", c: Theme.elevated },
                          { n: "SIG", c: Theme.signal }, { n: "NOM", c: Theme.nominal }, { n: "WARN", c: Theme.warning } ]

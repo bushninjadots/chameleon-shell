@@ -82,7 +82,7 @@ Item {
             anchors.centerIn: clkCol
             width: Math.max(84, clkCol.implicitWidth + 16)
             height: clkCol.implicitHeight + 8
-            radius: 4
+            radius: Theme.radiusMd
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
             border.width: 1; border.color: Theme.hairline
         }
@@ -90,7 +90,7 @@ Item {
             id: clkCol
             anchors.horizontalCenter: parent.horizontalCenter
             y: 0
-            spacing: 2
+            spacing: Theme.spaceXxs
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: spine.timeStr
@@ -158,7 +158,7 @@ Item {
 
                     Rectangle {
                         anchors.centerIn: spineNumLbl
-                        width: spineNumLbl.implicitWidth + 8; height: 15; radius: 3
+                        width: spineNumLbl.implicitWidth + 8; height: 15; radius: Theme.radiusSm
                         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                         border.width: node.isAct ? 1 : 0; border.color: Theme.signal
                     }
@@ -170,7 +170,7 @@ Item {
                         text: node.modelData.isNew ? "+" : CM.pad2(node.modelData.id)
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd
                         font.weight: node.isAct ? Font.Bold : Font.Normal
-                        color: node.isAct ? Theme.signal : (nodeMa.containsMouse || node.isSel ? Theme.text : Theme.textSecondary)
+                        color: node.isAct ? Theme.signalInk : (nodeMa.containsMouse || node.isSel ? Theme.text : Theme.textSecondary)
                     }
 
                     Rectangle {
@@ -216,7 +216,7 @@ Item {
             Column {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 12
+                anchors.bottomMargin: Theme.spaceLg
                 spacing: 3
                 Repeater {
                     model: 8
@@ -295,7 +295,7 @@ Item {
                     y: 5
                     text: hNode.modelData.isNew ? "+ NEW" : CM.pad2(hNode.modelData.id)
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold
-                    color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.text
+                    color: hNode.isAct || hNode.isOver ? Theme.signalInk : Theme.text
                 }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -309,7 +309,7 @@ Item {
                     y: 38
                     text: hNode.modelData.isNew ? qsTr("EMPTY") : qsTr("%1 WIN").arg(hNode.wins)
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
-                    color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.textSecondary
+                    color: hNode.isAct || hNode.isOver ? Theme.signalInk : Theme.textSecondary
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: spine.host.activateCard(hNode.modelData) }
             }
@@ -322,7 +322,7 @@ Item {
             Text {
                 anchors.centerIn: parent; text: qsTr("DONE")
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1.5
-                color: doneMa.containsMouse ? Theme.base : Theme.signal
+                color: doneMa.containsMouse ? Theme.base : Theme.signalInk
             }
             MouseArea { id: doneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: spine.host.toggleEdit() }
         }

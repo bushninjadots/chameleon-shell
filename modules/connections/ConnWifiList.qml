@@ -57,7 +57,7 @@ Item {
         visible: NetworkService.wifiOn && NetworkService.networks.length > 0
         anchors.fill: parent
         anchors.margins: 3
-        spacing: 2
+        spacing: Theme.spaceXxs
 
             Repeater {
                 model: netModel
@@ -82,7 +82,7 @@ Item {
                     Timer { id: resultClear; interval: netEntry.result === "fail" ? 2500 : 1200; onTriggered: netEntry.result = "" }
                     readonly property var status: MT.wifiStatus({ busy: isBusy, active: modelData.active, signal: modelData.signal, result: result })
                     width: wifiListCol.width
-                    spacing: 2
+                    spacing: Theme.spaceXxs
 
                     Rectangle {
                         width: parent.width
@@ -95,9 +95,9 @@ Item {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 6
-                            anchors.rightMargin: 6
-                            spacing: 6
+                            anchors.leftMargin: Theme.spaceSm
+                            anchors.rightMargin: Theme.spaceSm
+                            spacing: Theme.spaceSm
 
                             ConnSignalBars {
                                 strength: netEntry.modelData.signal
@@ -109,7 +109,7 @@ Item {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: netEntry.modelData.ssid
-                                color: netEntry.modelData.active ? Theme.nominal : Theme.text
+                                color: netEntry.modelData.active ? Theme.nominalInk : Theme.text
                                 font.pixelSize: Theme.sizeSm
                                 font.weight: netEntry.modelData.active ? Font.Bold : Font.Medium
                             }
@@ -164,9 +164,9 @@ Item {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 6
+                            anchors.leftMargin: Theme.spaceSm
                             anchors.rightMargin: 3
-                            spacing: 4
+                            spacing: Theme.spaceXs
 
                             TextInput {
                                 id: pwInput

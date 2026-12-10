@@ -36,7 +36,7 @@ ColumnLayout {
     Component.onDestruction: if (root.popouts && root.popouts.setBusy) root.popouts.setBusy("volume", false)
 
     RowLayout {
-        spacing: 8
+        spacing: Theme.spaceMd
         Layout.fillWidth: true
         ParametricSlider {
             id: masterSlider
@@ -60,10 +60,10 @@ ColumnLayout {
     RowLayout {
         readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
         visible: fault.length > 0
-        spacing: 6
+        spacing: Theme.spaceSm
         Layout.fillWidth: true
         HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
-        BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
+        BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warningInk }
     }
 
     BentoSinkList { Layout.fillWidth: true }

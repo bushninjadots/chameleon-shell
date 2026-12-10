@@ -51,7 +51,7 @@ RowLayout {
     Rectangle {
         implicitWidth: 44
         implicitHeight: 44
-        radius: 2
+        radius: Theme.radiusXs
         color: Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.2)
         Image {
             anchors.fill: parent
@@ -91,7 +91,7 @@ RowLayout {
             readonly property bool now: G.albumKey(cov.modelData.album) === G.albumKey(MprisService.album)
             implicitWidth: 40
             implicitHeight: 40
-            radius: 2
+            radius: Theme.radiusXs
             color: Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.2)
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -104,7 +104,7 @@ RowLayout {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
-            Rectangle { anchors.fill: parent; color: "transparent"; radius: 2; border.width: 2; border.color: Theme.signal; visible: cov.now || cov.activeFocus }
+            Rectangle { anchors.fill: parent; color: "transparent"; radius: Theme.radiusXs; border.width: 2; border.color: Theme.signal; visible: cov.now || cov.activeFocus }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: MpdService.replaceWith(cov.modelData.files, 0) }
         }
     }
@@ -142,14 +142,14 @@ RowLayout {
     }
     ColumnLayout {
         visible: ar.found && ar.info.tags.length > 0
-        spacing: 2
+        spacing: Theme.spaceXxs
         Small { text: qsTr("SOUNDS LIKE") }
         Small { text: ar.found ? ar.info.tags.slice(0, 2).join(" · ") : ""; color: ar.host.accent2; Layout.maximumWidth: 140 }
     }
     Rectangle {                                          // the artist page in the shelf
         implicitWidth: readCol.implicitWidth + 16
         implicitHeight: 40
-        radius: 3
+        radius: Theme.radiusSm
         color: readArea.containsMouse ? Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.14) : "transparent"
         border.width: 1
         border.color: activeFocus ? Theme.signal : readArea.containsMouse ? ar.host.accent : Qt.rgba(ar.host.accent.r, ar.host.accent.g, ar.host.accent.b, 0.45)

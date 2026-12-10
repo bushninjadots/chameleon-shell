@@ -77,7 +77,7 @@ Singleton {
             const result = Logic.resultForExit(code)
             const ok = result === "ok"
             root.status = ok ? qsTr("SENT") : result === "timeout" ? qsTr("NO ANSWER")
-                : result === "missing" ? qsTr("LOCALGO NOT INSTALLED") : qsTr("FAILED")
+                : result === "missing" ? qsTr("LOCALGO NOT INSTALLED") : qsTr("SEND FAILED")
             root.statusFault = !ok
             root.sending = false
             root._current = null

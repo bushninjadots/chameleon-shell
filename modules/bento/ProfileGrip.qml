@@ -29,7 +29,7 @@ Item {
         anchors.centerIn: parent
         width: grip.horizontal ? 4 : 26
         height: grip.horizontal ? 26 : 4
-        radius: 2
+        radius: Theme.radiusXs
         color: grip.activeFocus || area.pressed ? Theme.signal : area.containsMouse ? Theme.text : Theme.textSecondary
         border.width: 1
         border.color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.8)

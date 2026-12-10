@@ -120,7 +120,7 @@ Item {
 
     Connections {
         target: WallpaperService
-        function onStudioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult) { const pending = root.pendingApply; if (!pending || pending.requestId !== requestId) return; root.pendingApply = null; if (wallpaperOk) root._finishApplied(path, pending.title); else root.statusMsg = matugenResult === "superseded" ? qsTr("Wallpaper apply was replaced before it finished.") : qsTr("Could not apply %1.").arg(pending.title) }
+        function onStudioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult) { const pending = root.pendingApply; if (!pending || pending.requestId !== requestId) return; root.pendingApply = null; if (wallpaperOk) root._finishApplied(path, pending.title); else root.statusMsg = matugenResult === "superseded" ? qsTr("Wallpaper apply was replaced before it finished.") : qsTr("Could not set %1 as the wallpaper. Check that the awww daemon is running.").arg(pending.title) }
         function onFilesChanged() { if (!root.whActive) Qt.callLater(() => { if (!root.whActive) root.rebuildList() }) }
     }
     Connections {
@@ -200,12 +200,12 @@ Item {
     component PillChip: Rectangle {
         id: pc
         property string text: ""; property string labelName: ""; property bool active: false; signal clicked()
-        implicitWidth: pLbl.implicitWidth + 14; implicitHeight: 24; radius: 3; activeFocusOnTab: true
+        implicitWidth: pLbl.implicitWidth + 14; implicitHeight: 24; radius: Theme.radiusSm; activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: pc.labelName || pc.text; Accessible.onPressAction: pc.clicked()
         color: pc.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16) : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
         border.width: 1; border.color: pc.active ? Theme.signal : (pm.containsMouse ? Theme.signal : Theme.hairline)
         FocusRing { shown: pc.activeFocus; controlRadius: 3 }
-        Text { id: pLbl; anchors.centerIn: parent; text: pc.text; color: pc.active ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: pc.active ? Font.DemiBold : Font.Medium } }
+        Text { id: pLbl; anchors.centerIn: parent; text: pc.text; color: pc.active ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead; weight: pc.active ? Font.DemiBold : Font.Medium } }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(); pc.clicked() } }
         Keys.onSpacePressed: pc.clicked(); Keys.onReturnPressed: pc.clicked(); Keys.onEnterPressed: pc.clicked()
     }
@@ -234,8 +234,8 @@ Item {
             anchors.fill: parent; spacing: 10
 
             RowLayout {
-                Layout.fillWidth: true; Layout.preferredHeight: 28; spacing: 6
-                Rectangle { Layout.preferredWidth: 16; Layout.preferredHeight: 16; radius: 8; color: "transparent"; border.width: 2; border.color: Theme.signal; Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: Theme.signal } }
+                Layout.fillWidth: true; Layout.preferredHeight: 28; spacing: Theme.spaceSm
+                Rectangle { Layout.preferredWidth: 16; Layout.preferredHeight: 16; radius: Theme.radiusXl; color: "transparent"; border.width: 2; border.color: Theme.signal; Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: Theme.signal } }
                 Text { text: qsTr("INKPLATE"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg; weight: Font.DemiBold } }
                 PillChip { text: qsTr("All"); active: !root.whActive && !root.showStars; onClicked: { WallhavenService.active = false; root.showStars = false } }
                 PillChip { text: qsTr("★ %1").arg(root.stars.length); active: !root.whActive && root.showStars; onClicked: { WallhavenService.active = false; root.showStars = true } }
@@ -249,11 +249,11 @@ Item {
                 WallEffectBar { id: fxBar; inlineDrawer: false; Layout.alignment: Qt.AlignVCenter }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    Layout.preferredWidth: 148; Layout.preferredHeight: 24; radius: 3
+                    Layout.preferredWidth: 148; Layout.preferredHeight: 24; radius: Theme.radiusSm
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
                     border.width: 1; border.color: searchField.activeFocus ? Theme.signal : Theme.hairline
                     TextInput {
-                        id: searchField; anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; clip: true
+                        id: searchField; anchors { fill: parent; leftMargin: Theme.spaceMd; rightMargin: Theme.spaceMd } verticalAlignment: TextInput.AlignVCenter; clip: true
                         color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead }
                         onTextChanged: if (root.searchQuery !== text) root.searchQuery = text
                         Keys.onReturnPressed: root.forceActiveFocus(); Keys.onDownPressed: root.forceActiveFocus()
@@ -267,7 +267,7 @@ Item {
                 PillChip { text: "✕"; labelName: qsTr("Close wallpaper switcher"); onClicked: root.dismissRequested() }
             }
 
-            Flow { visible: fxBar.open && !root.expandedPreview; Layout.fillWidth: true; spacing: 4; Repeater { model: WT.ALL; PillChip { required property string modelData; text: WT.LABELS[modelData]; active: WallpaperService.transition === modelData; onClicked: fxBar.choose(modelData) } } }
+            Flow { visible: fxBar.open && !root.expandedPreview; Layout.fillWidth: true; spacing: Theme.spaceXs; Repeater { model: WT.ALL; PillChip { required property string modelData; text: WT.LABELS[modelData]; active: WallpaperService.transition === modelData; onClicked: fxBar.choose(modelData) } } }
             WallColorRow { visible: !root.whActive && WallpaperService.sortMode === "color" && !root.expandedPreview; onPicked: c => WallpaperService.colorChoice = c; onEscapePressed: root.forceActiveFocus() }
             WallhavenBar { id: whBar; visible: root.whActive && !root.expandedPreview; onReturnFocus: root.forceActiveFocus() }
 
@@ -278,7 +278,7 @@ Item {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 14; z: 1
 
                 Rectangle {
-                    id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: 6
+                    id: proofBox; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; radius: Theme.radiusLg
                     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.34)
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
                     InkplateCanvas { id: proofCanvas; anchors.fill: parent; sourceUrl: root.curPreviewUrl; sampleUrl: root.curSampleUrl; fitMode: root.fitMode; speedMode: root.speedMode; direction: root.browseDir; active: root.visible }
@@ -311,12 +311,12 @@ Item {
             }
 
             RowLayout {
-                Layout.fillWidth: true; spacing: 8; visible: !root.expandedPreview
+                Layout.fillWidth: true; spacing: Theme.spaceMd; visible: !root.expandedPreview
                 Text { text: qsTr("%1 PRINTS").arg(root.filteredList.length); color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } }
                 Item { Layout.fillWidth: true }
                 Repeater {
                     model: [{ k: "WHEEL / ← →", l: "BROWSE" }, { k: "↵", l: "APPLY" }, { k: "P", l: "LIVE" }, { k: "R", l: "RANDOM" }, { k: "F", l: "STAR" }, { k: "/", l: "SEARCH" }, { k: "ESC", l: "CLOSE" }]
-                    RowLayout { id: hk; required property var modelData; spacing: 4; Kbd { text: hk.modelData.k } Text { text: hk.modelData.l; color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } } }
+                    RowLayout { id: hk; required property var modelData; spacing: Theme.spaceXs; Kbd { text: hk.modelData.k } Text { text: hk.modelData.l; color: Theme.textSecondary; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } } }
                 }
             }
         }

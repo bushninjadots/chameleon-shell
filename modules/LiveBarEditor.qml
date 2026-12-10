@@ -129,10 +129,10 @@ Scope {
             }
             ColumnLayout {
                 id: dock
-                anchors.fill: parent; anchors.margins: 8; spacing: 6
+                anchors.fill: parent; anchors.margins: Theme.spaceMd; spacing: Theme.spaceSm
                 Flow {
                     visible: Ui.addOpen
-                    Layout.fillWidth: true; spacing: 4
+                    Layout.fillWidth: true; spacing: Theme.spaceXs
                     EditorChip {
                         text: "+ EXPANDER"
                         Layout.fillWidth: false; implicitWidth: 88
@@ -150,8 +150,8 @@ Scope {
                     EditorLabel { visible: root.unused.length === 0; text: "ALL STANDARD MODULES PLACED"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
-                    EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
+                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: Theme.spaceXs
+                    EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: Theme.spaceXxs }
                     Repeater {
                         model: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
                         EditorChip {
@@ -164,7 +164,7 @@ Scope {
                     }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
+                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: Theme.spaceXs
                     EditorLabel { text: "LAYOUT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
                     EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
@@ -175,7 +175,7 @@ Scope {
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                 RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 8
+                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: Theme.spaceMd
                     EditorLabel { text: "EDIT MODE"; color: Theme.text; font.pixelSize: Theme.sizeMd }
                     Item { Layout.fillWidth: true }
                     EditorChip {

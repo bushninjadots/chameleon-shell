@@ -43,7 +43,7 @@ Item {
         Flow {
             id: flow
             width: grid.width
-            spacing: 16
+            spacing: Theme.spaceXl
             Repeater {
                 model: pv.mpd.playlists
                 Item {
@@ -73,7 +73,7 @@ Item {
                             }
                         }
                         Column {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.spaceLg }
                             Text { width: parent.width; text: card.modelData.name.replace(/\.m3u8?$/i, ""); textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: pv.host.tRow; weight: Font.DemiBold } }
                             Text { text: qsTr("%1 tracks").arg(card.modelData.count); color: Theme.textSecondary; font { family: Theme.font; pixelSize: pv.host.tMeta; features: { "tnum": 1 } } }
                         }
@@ -108,7 +108,7 @@ Item {
         Column {
             id: dCol
             width: det.width
-            spacing: 6
+            spacing: Theme.spaceSm
             Text {
                 id: backTxt
                 text: qsTr("‹ All playlists")
@@ -123,7 +123,7 @@ Item {
             }
             RowLayout {
                 width: dCol.width
-                spacing: 16
+                spacing: Theme.spaceXl
                 Rectangle {
                     Layout.preferredWidth: 112; Layout.preferredHeight: 112
                     radius: 10; color: Theme.surface; clip: true
@@ -133,12 +133,12 @@ Item {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     Text { Layout.fillWidth: true; text: pv.openName.replace(/\.m3u8?$/i, ""); textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: pv.host.tSub; weight: Font.DemiBold } }
                     Text { text: pv.detail ? qsTr("%1 tracks").arg(pv.detail.total) : qsTr("Loading…"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: pv.host.tMeta } }
                     Rectangle {
                         id: pill
-                        Layout.topMargin: 4
+                        Layout.topMargin: Theme.spaceXs
                         Layout.preferredWidth: pillTxt.implicitWidth + 28; Layout.preferredHeight: 30; radius: 15
                         color: "transparent"
                         border.width: 1.5
@@ -172,7 +172,7 @@ Item {
             }
             Text {
                 visible: !!pv.detail && pv.detail.total > pv.detail.tracks.length
-                topPadding: 6
+                topPadding: Theme.spaceSm
                 text: qsTr("+ %1 more — Play all to queue them").arg(pv.detail ? pv.detail.total - pv.detail.tracks.length : 0)
                 color: Theme.textSecondary
                 font { family: Theme.font; pixelSize: pv.host.tMeta }

@@ -20,7 +20,7 @@ ColumnLayout {
     readonly property bool visOn: ["top", "bottom"].some(bid => ["left", "center", "right", "top", "bottom"].some(sec => (ShellState.bar(bid)[sec] || []).indexOf("visualizer") !== -1))
 
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     LooksGallery { ctx: root.ctx }
 
@@ -30,7 +30,7 @@ ColumnLayout {
         badge: root.procedural ? "PROCEDURAL · " + root.procedural.toUpperCase()
              : WallpaperService.current ? WallpaperService.current.split("/").pop().toUpperCase() : ""
         RowLayout {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.spaceXs
             CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (switch effects: FX, or E)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
             CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in STYLE › DESKTOP"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("look", "desktop") }
             CustomizerChoice { text: "EDIT BAR LAYOUT"; hint: "Drag modules between bar sections"; active: Ui.editMode; onPicked: Ui.editMode = !Ui.editMode }
@@ -41,7 +41,7 @@ ColumnLayout {
         title: "Quick switches"
         description: "The things you change most. Each writes the same setting as its full control; long press one to open it."
         GridLayout {
-            Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
+            Layout.fillWidth: true; columns: 2; rowSpacing: Theme.spaceXs; columnSpacing: Theme.spaceMd
             QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "look"; section: "glass"
                 checked: (ShellState.hud.pet || {}).enabled === true
                 onToggled: on => ShellState.set("hud", "pet.enabled", on) }

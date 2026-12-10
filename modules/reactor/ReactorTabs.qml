@@ -25,7 +25,7 @@ ColumnLayout {
         if (tabs.tab === i && tabs.kinds[i]) tabs.host.openShelf(tabs.host.shelfKind === tabs.kinds[i] ? "" : tabs.kinds[i])
         tabs.tab = i
     }
-    spacing: 6
+    spacing: Theme.spaceSm
 
     function load() {
         if (!tabs.host.barOpen || !tabs.mpd) return
@@ -52,7 +52,7 @@ ColumnLayout {
         property string kind: ""
         implicitWidth: Math.max(56, moreCol.implicitWidth + 16)
         implicitHeight: 40
-        radius: 3
+        radius: Theme.radiusSm
         color: moreArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : "transparent"
         border.width: 1
         border.color: more.activeFocus ? Theme.signal : moreArea.containsMouse ? tabs.host.accent : Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.45)
@@ -75,7 +75,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 12
+        spacing: Theme.spaceLg
         Repeater {
             model: tabs.names
             Text {
@@ -85,7 +85,7 @@ ColumnLayout {
                 readonly property bool on: tabs.tab === tb.index
                 // the active tab shows the arrow: click it again to open the whole list above the bar
                 text: tb.modelData + (tb.on ? " " + (tabs.host.shelfKind === tabs.kinds[tb.index] ? "✕" : tabs.arrow) : "")
-                color: tb.on ? Theme.signal : tbArea.containsMouse ? Theme.text : Theme.textSecondary
+                color: tb.on ? Theme.signalInk : tbArea.containsMouse ? Theme.text : Theme.textSecondary
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.sizeMd
                 font.letterSpacing: 0.6

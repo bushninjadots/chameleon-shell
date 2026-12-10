@@ -71,7 +71,7 @@ Item {
 
     ListView {
         id: reel
-        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: ruler.top; bottomMargin: 4 }
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: ruler.top; bottomMargin: Theme.spaceXs }
         orientation: ListView.Horizontal; spacing: 10; clip: true; cacheBuffer: 900; reuseItems: true
         leftMargin: Math.max(0, (reel.width - root.cardWidth) / 2); rightMargin: leftMargin
         highlightRangeMode: ListView.NoHighlightRange; interactive: false
@@ -107,15 +107,15 @@ Item {
                 onStatusChanged: if (status === Image.Error && !tile.thumbMissing && tile.directUrl) tile.thumbMissing = true
             }
             Rectangle {
-                visible: tile.isStar; anchors { top: parent.top; right: parent.right; margins: 6 }
-                width: 16; height: 16; radius: 8; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
+                visible: tile.isStar; anchors { top: parent.top; right: parent.right; margins: Theme.spaceSm }
+                width: 16; height: 16; radius: Theme.radiusXl; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
                 Text { anchors.centerIn: parent; text: "★"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: tile.sel ? 2 : 4 }
                 height: 20; visible: tile.sel || tm.containsMouse
                 gradient: Gradient { GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88) } }
-                Text { anchors { fill: parent; leftMargin: 6; rightMargin: 6 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: tile.modelData.title; color: tile.sel ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
+                Text { anchors { fill: parent; leftMargin: Theme.spaceSm; rightMargin: Theme.spaceSm } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: tile.modelData.title; color: tile.sel ? Theme.signalInk : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeRead } }
             }
             CornerBrackets {
                 visible: tile.sel; anchors.fill: parent

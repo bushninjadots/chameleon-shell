@@ -124,11 +124,11 @@ Item {
                         anchors.centerIn: parent
                         spacing: 1
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.modelData.k; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.6; color: Theme.textSecondary }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.modelData.v; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: sCell.modelData.hot ? Theme.warning : Theme.text }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.modelData.v; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: sCell.modelData.hot ? Theme.warningInk : Theme.text }
                     }
                     // pressure is a fault: warning colour only with the [!] tag and stripes
-                    Text { visible: sCell.modelData.hot; anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 6 } text: "[!]"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: Theme.warning }
-                    HazardBar { visible: sCell.modelData.hot; variant: "warning"; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; bottomMargin: 4 } height: 3 }
+                    Text { visible: sCell.modelData.hot; anchors { right: parent.right; rightMargin: Theme.spaceMd; top: parent.top; topMargin: Theme.spaceSm } text: "[!]"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: Theme.warningInk }
+                    HazardBar { visible: sCell.modelData.hot; variant: "warning"; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; bottomMargin: Theme.spaceXs } height: 3 }
                 }
             }
         }

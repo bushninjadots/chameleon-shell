@@ -118,7 +118,7 @@ ColumnLayout {
                 id: pinRow
                 required property string modelData
                 readonly property string label: AppCatalog.labelFor(pinRow.modelData)
-                spacing: 2
+                spacing: Theme.spaceXxs
                 CustomizerChoice {
                     text: "←"; hint: "Move " + pinRow.label + " left"
                     implicitWidth: 20; implicitHeight: 24
@@ -147,8 +147,8 @@ ColumnLayout {
         TextInput {
             id: pinInput
             anchors.fill: parent
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
+            anchors.leftMargin: Theme.spaceSm
+            anchors.rightMargin: Theme.spaceSm
             verticalAlignment: TextInput.AlignVCenter
             color: Theme.text
             selectionColor: Theme.signal

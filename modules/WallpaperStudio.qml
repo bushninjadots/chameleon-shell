@@ -62,7 +62,7 @@ FloatingWindow {
             RowLayout {
                 visible: !win.viewerFullscreen
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 Text { text: qsTr("Browse"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
                 Text {
                     Layout.fillWidth: true
@@ -99,7 +99,7 @@ FloatingWindow {
             RowLayout {
                 visible: !win.viewerFullscreen
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 Text {
                     text: qsTr("Images")
                     color: Theme.text
@@ -123,10 +123,10 @@ FloatingWindow {
                     color: Theme.surface
                     border.width: 1
                     border.color: searchInput.activeFocus ? Theme.signal : Theme.hairline
-                    radius: 3
+                    radius: Theme.radiusSm
                     TextInput {
                         id: searchInput
-                        anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                        anchors { fill: parent; leftMargin: Theme.spaceMd; rightMargin: Theme.spaceMd }
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text
                         font.family: Theme.font
@@ -176,7 +176,7 @@ FloatingWindow {
 
                 Rectangle {
                     visible: !win.viewerFullscreen
-                    Layout.fillWidth: true; Layout.fillHeight: true; radius: 4
+                    Layout.fillWidth: true; Layout.fillHeight: true; radius: Theme.radiusMd
                     color: dropArea.containsDrag ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
                          : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
                     border.width: dropArea.containsDrag ? 2 : 1
@@ -185,7 +185,7 @@ FloatingWindow {
                     GridView {
                         id: grid
                         enabled: !studioActions.reviewing
-                        anchors { fill: parent; margins: 6 }
+                        anchors { fill: parent; margins: Theme.spaceSm }
                         readonly property int columns: Math.max(1, Math.floor(width / WallpaperStudioService.thumbnailWidth))
                         cellWidth: Math.floor(width / columns)
                         cellHeight: Math.round(cellWidth * 0.70) + 24
@@ -276,9 +276,9 @@ FloatingWindow {
 
                     Rectangle {
                         visible: dropArea.containsDrag
-                        anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: 4
+                        anchors.centerIn: parent; width: dropHint.implicitWidth + 24; height: 32; radius: Theme.radiusMd
                         color: Theme.base; border.width: 1.5; border.color: Theme.signal
-                        Text { id: dropHint; anchors.centerIn: parent; text: qsTr("Drop to choose the input folder"); color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+                        Text { id: dropHint; anchors.centerIn: parent; text: qsTr("Drop to choose the input folder"); color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
                     }
                 }
 
@@ -305,25 +305,25 @@ FloatingWindow {
             // Progress & status footer
             Rectangle {
                 visible: !win.viewerFullscreen
-                Layout.fillWidth: true; Layout.preferredHeight: 26; radius: 3
+                Layout.fillWidth: true; Layout.preferredHeight: 26; radius: Theme.radiusSm
                 color: Theme.surface; border.width: 1; border.color: WallpaperStudioService.statusError ? Theme.warning : Theme.hairline
                 Rectangle {
                     visible: WallpaperStudioService.busy && WallpaperStudioService.progress > 0
-                    height: parent.height; radius: 3
+                    height: parent.height; radius: Theme.radiusSm
                     width: Math.round(parent.width * WallpaperStudioService.progress)
                     color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22)
                 }
                 Text {
-                    anchors { left: parent.left; leftMargin: 8; right: busyTag.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: Theme.spaceMd; right: busyTag.left; rightMargin: Theme.spaceMd; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideRight; text: WallpaperStudioService.statusLine
-                    color: WallpaperStudioService.statusError ? Theme.warning : Theme.textSecondary
+                    color: WallpaperStudioService.statusError ? Theme.warningInk : Theme.textSecondary
                     font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 }
                 Text {
                     id: busyTag
-                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: Theme.spaceMd; verticalCenter: parent.verticalCenter }
                     text: WallpaperStudioService.busy ? WallpaperStudioService.busyAction.toUpperCase() : WallpaperStudioService.scanning ? qsTr("Reading dimensions…") : ""
-                    color: WallpaperStudioService.busy ? Theme.signal : Theme.muted
+                    color: WallpaperStudioService.busy ? Theme.signalInk : Theme.muted
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
             }

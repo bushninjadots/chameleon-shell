@@ -215,7 +215,7 @@ PopupWindow {
                 Layout.row: pop.flip ? 0 : 4
                 Layout.fillWidth: true
                 Layout.preferredHeight: 24
-                spacing: 4
+                spacing: Theme.spaceXs
                 HerdrLabel {
                     visible: pop.tab === 0 && ((HerdrService.idleSpacesCount || 0) > 0 || HerdrService.showIdle)
                     text: HerdrService.showIdle ? qsTr("HIDE IDLE") : qsTr("SHOW %1 IDLE").arg(HerdrService.idleSpacesCount || 0)

@@ -39,11 +39,11 @@ Module {
         Grid {
             columns: root.vertical ? 1 : 4
             rowSpacing: 3
-            columnSpacing: 6
+            columnSpacing: Theme.spaceSm
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             Rectangle {
-                width: 6; height: 6; radius: 3
+                width: 6; height: 6; radius: Theme.radiusSm
                 color: root.accentName ? root.accentColor : Theme.nominal
                 visible: root.healthy
             }

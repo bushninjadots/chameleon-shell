@@ -40,7 +40,7 @@ Item {
             : ArtistService.loading === av.name ? qsTr("Looking up %1…").arg(av.name)
             : ArtistService.failed === av.name ? qsTr("[!] Couldn't reach MusicBrainz. Try again later.")
             : av.info && av.info.none ? qsTr("No MusicBrainz entry for %1.").arg(av.name) : ""
-        color: ArtistService.failed === av.name ? Theme.warning : Theme.textSecondary
+        color: ArtistService.failed === av.name ? Theme.warningInk : Theme.textSecondary
         font { family: Theme.font; pixelSize: av.host.tRow }
     }
 
@@ -71,7 +71,7 @@ Item {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     Text { Layout.fillWidth: true; text: av.found ? av.info.name : ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
                     Text {
                         Layout.fillWidth: true
@@ -81,7 +81,7 @@ Item {
                     }
                     Text { Layout.fillWidth: true; visible: text !== ""; text: av.found ? av.info.tags.join(", ") : ""; color: Theme.textSecondary; elide: Text.ElideRight; font { family: Theme.font; pixelSize: av.host.tMeta } }
                     Row {
-                        Layout.topMargin: 8
+                        Layout.topMargin: Theme.spaceMd
                         spacing: 22
                         Repeater {
                             model: [
@@ -119,7 +119,7 @@ Item {
             Flow {
                 id: grid
                 width: col.width
-                spacing: 16
+                spacing: Theme.spaceXl
                 Repeater {
                     model: av.found ? av.info.albums : []
                     AlbumDisc {

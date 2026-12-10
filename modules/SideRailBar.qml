@@ -265,7 +265,7 @@ PanelWindow {
                 Column {
                     id: colBay
                     anchors.centerIn: parent
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     Repeater {
                         model: railTabWrap.visible ? railTabWrap.keys : []
                         BarModuleSlot { required property string modelData; barWin: win; key: modelData; section: "notch" + railTabWrap.index; forceVertical: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }

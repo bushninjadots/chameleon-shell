@@ -213,7 +213,7 @@ Scope {
         Row {
             id: singleBox
             visible: !pod.lMode && pod.keys.length > 0
-            spacing: 6
+            spacing: Theme.spaceSm
             x: pod.arcMode ? Math.round((pod.width - width) * (pod.isRight ? 0.66 : 0.34))
                            : (pod.isRight ? Math.round((pod.width - width) / 2 + 2) : Math.round((pod.width - width) / 2 - 2))
             y: pod.arcMode ? Math.round((pod.height - height) * (pod.isBottom ? 0.66 : 0.34))
@@ -248,7 +248,7 @@ Scope {
             border.width: 1; border.color: selCorner ? Theme.signal : Theme.hairline
             Text {
                 anchors.centerIn: parent; text: "◈"
-                color: cornerStyleBtn.selCorner ? Theme.base : Theme.signal
+                color: cornerStyleBtn.selCorner ? Theme.base : Theme.signalInk
                 font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
             MouseArea {
@@ -276,7 +276,7 @@ Scope {
         Row {
             id: hRow
             visible: pod.lMode
-            spacing: 6
+            spacing: Theme.spaceSm
             x: pod.isRight ? 8 : (pod.armW + 6)
             y: pod.isBottom ? (pod.height - Math.round((pod.armH + height) / 2)) : Math.round((pod.armH - height) / 2)
             Repeater {
@@ -287,7 +287,7 @@ Scope {
         Column {
             id: vCol
             visible: pod.lMode
-            spacing: 6
+            spacing: Theme.spaceSm
             x: pod.isRight ? (pod.width - Math.round((pod.armW + width) / 2)) : Math.round((pod.armW - width) / 2)
             y: pod.isBottom ? 6 : (pod.armH + 6)
             Repeater {

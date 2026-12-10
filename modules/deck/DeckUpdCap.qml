@@ -21,7 +21,7 @@ Item {
         x: parent.width - 30; y: 8; implicitWidth: 18; implicitHeight: 10
         variant: "warning"; stripeWidth: 2; stripeGap: 3
     }
-    Mono { x: 12; y: 8; text: cap.failed ? "[!] UPD" : "UPD"; color: cap.failed ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+    Mono { x: 12; y: 8; text: cap.failed ? "[!] UPD" : "UPD"; color: cap.failed ? Theme.warningInk : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
     Mono {
         x: 12; y: 26
         text: cap.failed ? qsTr("check failed · %1").arg(UpdatesService.error)
@@ -35,9 +35,9 @@ Item {
     Mono {
         id: act
         visible: !cap.failed
-        anchors.right: parent.right; anchors.rightMargin: 12; y: 8
+        anchors.right: parent.right; anchors.rightMargin: Theme.spaceLg; y: 8
         text: UpdatesService.total > 0 ? qsTr("UPGRADE") : qsTr("RECHECK")
-        color: hit.containsMouse ? Theme.text : Theme.signal; font.pixelSize: Theme.sizeXs
+        color: hit.containsMouse ? Theme.text : Theme.signalInk; font.pixelSize: Theme.sizeXs
         MouseArea {
             id: hit
             anchors.fill: parent; anchors.margins: -4

@@ -190,7 +190,7 @@ Item {
         color: "transparent"
         border.width: 1
         border.color: Theme.signal
-        radius: 2
+        radius: Theme.radiusXs
     }
 
     WheelHandler {
@@ -252,7 +252,7 @@ Item {
         Accessible.onPressAction: Ui.prismEditOpen = !Ui.prismEditOpen
         Text {
             anchors.centerIn: parent; text: "◈"
-            color: Ui.prismEditOpen ? Theme.base : Theme.signal
+            color: Ui.prismEditOpen ? Theme.base : Theme.signalInk
             font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
         MouseArea {

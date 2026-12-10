@@ -8,7 +8,7 @@ Row {
     property bool playing: false
     property color color: Theme.nominal
     readonly property bool moving: root.playing && root.visible && !Theme.reducedMotion
-    spacing: 2
+    spacing: Theme.spaceXxs
     height: 12
     Accessible.ignored: true
 

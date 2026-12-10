@@ -14,7 +14,7 @@ Column {
 
     function inkOf(s) { return s === "needs" ? Theme.signal : s === "fault" ? Theme.warning : Theme.nominal }
 
-    spacing: 2
+    spacing: Theme.spaceXxs
     Accessible.role: Accessible.Chart
     Accessible.name: qsTr("Agent activity over the last hour")
 

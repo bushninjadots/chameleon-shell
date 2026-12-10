@@ -52,7 +52,7 @@ Singleton {
     Process {
         id: change
         onExited: code => {
-            if (code !== 0) power.error = qsTr("Could not switch power profile.")
+            if (code !== 0) power.error = qsTr("Could not switch power profile. Check that power-profiles-daemon is running.")
             Qt.callLater(power.refresh)
         }
     }

@@ -144,7 +144,7 @@ FocusScope {
             anchors.centerIn: parent; height: Math.min(parent.height, root.bar ? root.bar.barH : 36); visible: root.mode === "idle"
         }
         RowLayout {
-            z: 1; anchors.centerIn: parent; spacing: 8; visible: root.mode === "idle" && centerSec.shown === 0
+            z: 1; anchors.centerIn: parent; spacing: Theme.spaceMd; visible: root.mode === "idle" && centerSec.shown === 0
             Text { text: root.clockNow; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
             Rectangle { Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 1; rotation: 45; color: Theme.signal }
             Text { text: AL.toRoman(Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.features: Theme.fontFeatures }
@@ -155,7 +155,7 @@ FocusScope {
 
         // 2. MEDIA (compact / lyrics)
         RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "media"
+            anchors.fill: parent; anchors.leftMargin: Theme.spaceLg; anchors.rightMargin: Theme.spaceLg; spacing: Theme.spaceMd; visible: root.mode === "media"
             EqBars { Layout.preferredWidth: 14; Layout.preferredHeight: 12; playing: MprisService.playing || root.mode === "media"; color: Theme.signal }
             Text { Layout.fillWidth: true; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : ((MprisService.hasPlayer && MprisService.title ? MprisService.title : ActivityService.transientTitle) || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
             Text { text: (MprisService.hasPlayer && MprisService.length > 0) ? AL.fmtTime(MprisService.position) : ((MprisService.hasPlayer && MprisService.artist ? MprisService.artist : ActivityService.transientBody) || ""); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures; elide: Text.ElideRight; Layout.maximumWidth: 92 }
@@ -163,37 +163,37 @@ FocusScope {
 
         // 3. VOLUME
         RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "volume"
+            anchors.fill: parent; anchors.leftMargin: Theme.spaceLg; anchors.rightMargin: Theme.spaceLg; spacing: Theme.spaceMd; visible: root.mode === "volume"
             Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: ActivityService.transientMuted ? "volMute" : "vol"; color: ActivityService.transientMuted ? Theme.muted : Theme.signal } }
             Rectangle {
-                Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
-                Rectangle { width: Math.round(parent.width * AL.clamp(ActivityService.transientValue, 0, 1)); height: parent.height; radius: 2; color: ActivityService.transientMuted ? Theme.muted : Theme.signal }
+                Layout.fillWidth: true; Layout.preferredHeight: 4; radius: Theme.radiusXs; color: Theme.hairline
+                Rectangle { width: Math.round(parent.width * AL.clamp(ActivityService.transientValue, 0, 1)); height: parent.height; radius: Theme.radiusXs; color: ActivityService.transientMuted ? Theme.muted : Theme.signal }
             }
             Text { text: ActivityService.transientMuted ? "MUTE" : (Math.round(ActivityService.transientValue * 100) + "%"); color: ActivityService.transientMuted ? Theme.muted : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
         }
 
         // 4. CHARGING
         RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "charging"
+            anchors.fill: parent; anchors.leftMargin: Theme.spaceLg; anchors.rightMargin: Theme.spaceLg; spacing: Theme.spaceMd; visible: root.mode === "charging"
             Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "wave"; color: Theme.nominal } }
-            Text { Layout.fillWidth: true; text: qsTr("CHARGING"); color: Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { Layout.fillWidth: true; text: qsTr("CHARGING"); color: Theme.nominalInk; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { text: Math.round(ActivityService.transientValue) + "%"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
         }
 
         // 5. WORKSPACE
         RowLayout {
-            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "workspace"
+            anchors.fill: parent; anchors.leftMargin: Theme.spaceLg; anchors.rightMargin: Theme.spaceLg; spacing: Theme.spaceMd; visible: root.mode === "workspace"
             Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "panels"; color: Theme.signal } }
             Text { Layout.fillWidth: true; text: qsTr("WORKSPACE %1").arg(AL.toRoman(ActivityService.transientWs)); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.features: Theme.fontFeatures }
         }
 
         // 6. NOTIFY
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: 10; spacing: 2; visible: root.mode === "notify"
+            anchors.fill: parent; anchors.margins: 10; spacing: Theme.spaceXxs; visible: root.mode === "notify"
             RowLayout {
-                Layout.fillWidth: true; spacing: 6
+                Layout.fillWidth: true; spacing: Theme.spaceSm
                 Item { Layout.preferredWidth: 12; Layout.preferredHeight: 12; LineIcon { width: 12; height: 12; name: "bell"; color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal } }
-                Text { text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warningInk : Theme.signalInk; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                 Text { Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
             Text { Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight; visible: text !== "" }
@@ -203,9 +203,9 @@ FocusScope {
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 14; spacing: 10; visible: root.mode === "expanded"
             RowLayout {
-                Layout.fillWidth: true; spacing: 12
+                Layout.fillWidth: true; spacing: Theme.spaceLg
                 Rectangle {
-                    Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: 4; color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
+                    Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: Theme.radiusMd; color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
                     Image { id: artImg; anchors.fill: parent; anchors.margins: 1; sourceSize: Qt.size(96, 96); source: MprisService.hasPlayer ? MprisService.artUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: status === Image.Ready }
                     LineIcon { anchors.centerIn: parent; visible: artImg.status !== Image.Ready; width: 18; height: 18; name: "note"; color: Theme.textSecondary }
                 }
@@ -213,10 +213,10 @@ FocusScope {
                     Layout.fillWidth: true; spacing: 3
                     Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.title || qsTr("Unknown track")) : (ActivityService.transientTitle || root.clockNow); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No artist")) : (ActivityService.transientBody || qsTr("WORKSPACE %1").arg(AL.toRoman(Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1))); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.text;   /* content, not focus: signal stays for focus/selection */ font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 3; color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
+                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.radiusSm; color: closeHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Close expanded pill")
                     HoverHandler { id: closeHover; blocking: false }
                     TapHandler { onTapped: root.expanded = false }
@@ -224,16 +224,16 @@ FocusScope {
                 }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 Text { text: AL.fmtTime(MprisService.position); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
                 Rectangle {
-                    Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
-                    Rectangle { width: MprisService.length > 0 ? Math.round(parent.width * AL.clamp(MprisService.position / MprisService.length, 0, 1)) : 0; height: parent.height; radius: 2; color: Theme.signal }
+                    Layout.fillWidth: true; Layout.preferredHeight: 4; radius: Theme.radiusXs; color: Theme.hairline
+                    Rectangle { width: MprisService.length > 0 ? Math.round(parent.width * AL.clamp(MprisService.position / MprisService.length, 0, 1)) : 0; height: parent.height; radius: Theme.radiusXs; color: Theme.signal }
                 }
                 Text { text: AL.fmtTime(MprisService.length); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 EqBars { Layout.preferredWidth: 16; Layout.preferredHeight: 12; playing: MprisService.playing; color: Theme.signal }
                 Item { Layout.fillWidth: true }
                 Repeater {
@@ -241,7 +241,7 @@ FocusScope {
                     delegate: Rectangle {
                         id: ctlBtn
                         required property var modelData
-                        Layout.preferredWidth: 34; Layout.preferredHeight: 24; radius: 4
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 24; radius: Theme.radiusMd
                         color: ctlHover.hovered ? Theme.elevated : Theme.surface
                         border.width: 1; border.color: modelData.act === "play" ? Theme.signal : Theme.hairline
                         Accessible.role: Accessible.Button; Accessible.name: ctlBtn.modelData.act

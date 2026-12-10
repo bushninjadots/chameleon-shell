@@ -20,14 +20,14 @@ Item {
         anchors.right: closeBtn.visible ? closeBtn.left : parent.right
         anchors.rightMargin: closeBtn.visible ? 8 : 0
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: Theme.spaceXxs
         Text {
             visible: hdr.eyebrow.length > 0
             width: parent.width
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: (hdr.alert ? "[!] " : "") + hdr.eyebrow
-            color: hdr.alert ? Theme.warning : Theme.textSecondary
+            color: hdr.alert ? Theme.warningInk : Theme.textSecondary
             font.family: Theme.font; font.features: Theme.fontFeatures
             font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 0.8
         }

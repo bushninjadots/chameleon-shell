@@ -10,7 +10,7 @@ Item {
 
     Item {                                       // menu: SYS.CFG
         objectName: "relay-menu"
-        anchors.right: parent.right; anchors.rightMargin: 2
+        anchors.right: parent.right; anchors.rightMargin: Theme.spaceXxs
         id: menu
         readonly property bool hot: menuMouse.containsMouse || activeFocus
         width: 44; height: 30
@@ -22,7 +22,7 @@ Item {
         Keys.onSpacePressed: Ui.settingsOpen = !Ui.settingsOpen
         Column {
             x: 16; y: 6
-            spacing: 4
+            spacing: Theme.spaceXs
             Repeater {
                 model: [20, 13, 20]
                 Rectangle {

@@ -55,11 +55,11 @@ Item {
         height: 46
         Row {
             y: 14
-            spacing: 12
+            spacing: Theme.spaceLg
             Text {
                 id: num
                 text: OM.pad2(Math.max(0, stage.wsId))
-                color: Theme.signal
+                color: Theme.signalInk
                 font.family: Theme.fontDisplay
                 font.features: Theme.fontFeatures
                 font.pixelSize: Math.round(Theme.sizeXl * 1.25)     // sandbox 22 px heading; derived from sizeXl
@@ -85,7 +85,7 @@ Item {
             }
         }
         Item {
-            anchors { right: parent.right; top: parent.top; topMargin: 16 }
+            anchors { right: parent.right; top: parent.top; topMargin: Theme.spaceXl }
             width: live.implicitWidth + 14; height: live.implicitHeight + 4
             opacity: stage.host && stage.wsId === stage.host.activeId ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(140) } }

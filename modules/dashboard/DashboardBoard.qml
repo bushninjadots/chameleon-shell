@@ -81,10 +81,10 @@ Item {
             clip: true
 
             RowLayout {
-                anchors.fill: parent; anchors.margins: 16; spacing: 16
+                anchors.fill: parent; anchors.margins: Theme.spaceXl; spacing: Theme.spaceXl
                 ProfileCard { panel: root.panelBridge; wide: true; Layout.fillWidth: true }
                 ColumnLayout {
-                    spacing: 2
+                    spacing: Theme.spaceXxs
                     BentoLabel {
                         Layout.alignment: Qt.AlignRight
                         text: Qt.formatTime(heroClock.date, "HH:mm")
@@ -117,7 +117,7 @@ Item {
             Rectangle {
                 visible: root.dropHint.visible
                 x: root.dropHint.x; y: root.dropHint.y
-                width: root.dropHint.w; height: root.dropHint.h; radius: 2
+                width: root.dropHint.w; height: root.dropHint.h; radius: Theme.radiusXs
                 color: Theme.signal
                 z: 15
             }
@@ -151,7 +151,7 @@ Item {
             Rectangle {
                 id: addTray
                 visible: root.editing
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 8; anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.spaceMd; anchors.horizontalCenter: parent.horizontalCenter
                 width: trayRow.implicitWidth + 20; height: 34; radius: 17
                 z: 16
                 color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.94)
@@ -159,14 +159,14 @@ Item {
 
                 Row {
                     id: trayRow
-                    anchors.centerIn: parent; spacing: 6
+                    anchors.centerIn: parent; spacing: Theme.spaceSm
                     BentoLabel { visible: root.hiddenKeys.length > 0; text: qsTr("ADD:"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; anchors.verticalCenter: parent.verticalCenter }
                     Repeater {
                         model: root.hiddenKeys
                         Rectangle {
                             required property string modelData
                             readonly property var spec: root.specs[modelData]
-                            width: chipLbl.implicitWidth + 14; height: 24; radius: 12
+                            width: chipLbl.implicitWidth + 14; height: 24; radius: Theme.radiusXxl
                             color: chipAct.containsMouse ? Theme.surface : Theme.base
                             border.width: 1; border.color: chipAct.activeFocus ? Theme.signal : Theme.hairline
                             BentoLabel { id: chipLbl; anchors.centerIn: parent; text: "+ " + parent.spec.label; font.pixelSize: Theme.sizeSm; color: Theme.text }
@@ -174,7 +174,7 @@ Item {
                         }
                     }
                     Rectangle {
-                        width: 24; height: 24; radius: 12
+                        width: 24; height: 24; radius: Theme.radiusXxl
                         color: rstAct.containsMouse ? Theme.warning : Theme.base
                         border.width: 1; border.color: Theme.hairline
                         BentoLabel { anchors.centerIn: parent; text: "↺"; font.pixelSize: Theme.sizeMd; color: rstAct.containsMouse ? Theme.base : Theme.textSecondary }
@@ -188,8 +188,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: root.editing && root.hintShown ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.animMs(180) } }
-                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 84; anchors.bottomMargin: 8
-                width: hintTxt.implicitWidth + 16; height: 24; radius: 12
+                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 84; anchors.bottomMargin: Theme.spaceMd
+                width: hintTxt.implicitWidth + 16; height: 24; radius: Theme.radiusXxl
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
                 BentoLabel { id: hintTxt; anchors.centerIn: parent; text: qsTr("Drag widgets · × removes"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
             }

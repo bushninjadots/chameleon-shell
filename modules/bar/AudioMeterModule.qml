@@ -32,7 +32,7 @@ Module {
         Grid {
             columns: root.vertical ? 1 : 3
             rowSpacing: 3
-            columnSpacing: 6
+            columnSpacing: Theme.spaceSm
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             LineIcon {
@@ -52,7 +52,7 @@ Module {
             SegmentedMeter {
                 width: root.vertical ? 24 : 92
                 height: root.vertical ? 8 : 10
-                padding: 2
+                padding: Theme.spaceXxs
                 gap: 1
                 segments: root.vertical ? 8 : 16
                 variant: "nominal"

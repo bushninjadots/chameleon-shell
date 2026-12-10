@@ -11,7 +11,7 @@ T.ScrollBar {
 
     implicitWidth: thickness + 4
     implicitHeight: thickness + 4
-    padding: 2
+    padding: Theme.spaceXxs
     hoverEnabled: true
     policy: T.ScrollBar.AsNeeded
     minimumSize: orientation === Qt.Horizontal ? height / Math.max(1, width) : width / Math.max(1, height)

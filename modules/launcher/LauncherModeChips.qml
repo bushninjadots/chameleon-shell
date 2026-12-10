@@ -6,7 +6,7 @@ import qs.components
 Row {
     id: modes
     required property var host
-    spacing: 4
+    spacing: Theme.spaceXs
 
     Repeater {
         model: [ { m: "apps", t: "APPS" }, { m: "clip", t: "CLIP" } ]

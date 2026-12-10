@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property var dayNotes: TimeService.notesFor(root.selected)
     readonly property var monthNames: [qsTr("JAN"), qsTr("FEB"), qsTr("MAR"), qsTr("APR"), qsTr("MAY"), qsTr("JUN"), qsTr("JUL"), qsTr("AUG"), qsTr("SEP"), qsTr("OCT"), qsTr("NOV"), qsTr("DEC")]
     property string fault: ""
-    spacing: 6
+    spacing: Theme.spaceSm
 
     RowLayout {
         Layout.fillWidth: true
@@ -52,7 +52,7 @@ ColumnLayout {
                 readonly property string key: TimeService.dayKey(modelData.date)
                 readonly property bool isSel: key === root.selected
                 implicitHeight: 24
-                radius: 2
+                radius: Theme.radiusXs
                 color: cell.isSel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : act.containsMouse ? Theme.surface : "transparent"
                 border.width: cell.modelData.isToday || act.activeFocus ? 1 : 0
                 border.color: act.activeFocus ? Theme.signal : Theme.text      // today: a neutral frame, signal = focus / selection
@@ -62,13 +62,13 @@ ColumnLayout {
                     anchors.verticalCenterOffset: -2
                     text: cell.modelData.day
                     font.pixelSize: Theme.sizeSm
-                    color: cell.isSel ? Theme.signal : cell.modelData.inMonth ? Theme.text : Theme.muted
+                    color: cell.isSel ? Theme.signalInk : cell.modelData.inMonth ? Theme.text : Theme.muted
                 }
                 Rectangle {
                     visible: TimeService.noteDays[cell.key] === true
-                    width: 4; height: 4; radius: 2
+                    width: 4; height: 4; radius: Theme.radiusXs
                     color: cell.isSel ? Theme.signal : Theme.text
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.spaceXxs }
                 }
                 PanelAction {
                     id: act
@@ -98,12 +98,12 @@ ColumnLayout {
         RowLayout {
             id: noteRow
             required property var modelData
-            spacing: 6
+            spacing: Theme.spaceSm
             Layout.fillWidth: true
             BentoLabel {
                 visible: noteRow.modelData.remindAt > 0
                 text: Qt.formatTime(new Date(noteRow.modelData.remindAt), "HH:mm")
-                color: noteRow.modelData.fired ? Theme.textSecondary : Theme.nominal
+                color: noteRow.modelData.fired ? Theme.textSecondary : Theme.nominalInk
                 font.pixelSize: Theme.sizeSm
             }
             BentoLabel {
@@ -124,13 +124,13 @@ ColumnLayout {
         font.pixelSize: Theme.sizeXs
     }
     RowLayout {
-        spacing: 4
+        spacing: Theme.spaceXs
         Layout.fillWidth: true
         IslandField { id: noteField; placeholder: qsTr("Add a note"); maximumLength: 200; Layout.fillWidth: true; onAccepted: root.add() }
         IslandField { id: timeField; placeholder: qsTr("HH:MM"); maximumLength: 5; Layout.preferredWidth: 58; onAccepted: root.add() }
         IslandButton { text: "+"; label: qsTr("Add note"); onActivated: root.add() }
     }
-    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warning; font.pixelSize: Theme.sizeXs }
+    BentoLabel { visible: root.fault.length > 0; text: root.fault; color: Theme.warningInk; font.pixelSize: Theme.sizeXs }
 
     function shift(delta) {
         const d = new Date(root.year, root.month + delta, 1)

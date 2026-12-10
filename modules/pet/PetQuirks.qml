@@ -72,7 +72,7 @@ Item {
             required property var modelData
             required property int index
             x: modelData[0] - modelData[2] / 2; y: modelData[1] - modelData[2] / 2
-            width: modelData[2] * 0.75; height: modelData[2] * 0.6; radius: 4
+            width: modelData[2] * 0.75; height: modelData[2] * 0.6; radius: Theme.radiusMd
             rotation: modelData[3]
             color: q.oldSkin
             border.width: 1; border.color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.25)

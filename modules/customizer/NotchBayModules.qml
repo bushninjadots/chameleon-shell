@@ -25,12 +25,12 @@ ColumnLayout {
     }
 
     RowLayout {
-        Layout.fillWidth: true; spacing: 4
+        Layout.fillWidth: true; spacing: Theme.spaceXs
         CustomizerLabel { text: "MODULES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerLabel {
             Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; font.pixelSize: Theme.sizeRead
             text: bay.mods.length === 0 ? (Math.abs((Number(bay.notch?.pos) || 0) - 0.5) < 0.05 ? "EMPTY · CENTRE MODULES SEAT HERE" : "EMPTY") : bay.room < 14 ? "[!] " + bay.room + "PX ROOM · DEEPEN FOR TEXT" : bay.room + "PX ROOM"
-            color: bay.mods.length > 0 && bay.room < 14 ? Theme.warning : Theme.textSecondary
+            color: bay.mods.length > 0 && bay.room < 14 ? Theme.warningInk : Theme.textSecondary
         }
     }
     Flow {

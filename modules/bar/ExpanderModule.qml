@@ -231,11 +231,11 @@ Module {
             Grid {
                 id: chipRow
                 columns: exp.vertical ? 1 : 4
-                spacing: 4
+                spacing: Theme.spaceXs
                 horizontalItemAlignment: Grid.AlignHCenter
                 verticalItemAlignment: Grid.AlignVCenter
                 anchors.centerIn: parent
-                Rectangle { visible: exp.pinned; width: 4; height: 4; radius: 2; color: exp.accentColor }
+                Rectangle { visible: exp.pinned; width: 4; height: 4; radius: Theme.radiusXs; color: exp.accentColor }
                 LineIcon {
                     visible: exp.useChevron; name: "chevron"; width: 10; height: 10
                     color: exp.isOpen ? exp.accentColor : Theme.text
@@ -302,7 +302,7 @@ Module {
             Row {
                 id: shelfRow
                 anchors.centerIn: parent
-                spacing: 12
+                spacing: Theme.spaceLg
                 Repeater {
                     model: exp.isShelf ? exp.childModules : []
                     Item {

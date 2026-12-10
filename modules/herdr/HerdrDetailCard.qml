@@ -86,7 +86,7 @@ Item {
 
         ColumnLayout {   // 2. every agent
             Layout.fillWidth: true
-            Layout.topMargin: 4; Layout.bottomMargin: 4
+            Layout.topMargin: Theme.spaceXs; Layout.bottomMargin: Theme.spaceXs
             spacing: 0
             Repeater {
                 model: card.agents.slice(0, 5)
@@ -96,7 +96,7 @@ Item {
                     readonly property bool child: !!modelData.isChild
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
-                    Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } color: lineHover.hovered ? Theme.elevated : "transparent" }
+                    Rectangle { anchors { fill: parent; leftMargin: Theme.spaceXs; rightMargin: Theme.spaceXs } color: lineHover.hovered ? Theme.elevated : "transparent" }
                     HerdrMark {
                         id: dot
                         x: line.child ? 24 : 12
@@ -107,23 +107,23 @@ Item {
                     }
                     HerdrLabel {
                         id: app
-                        anchors { left: dot.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                        anchors { left: dot.right; leftMargin: Theme.spaceMd; verticalCenter: parent.verticalCenter }
                         text: line.modelData.appName || line.modelData.app || ""
                         size: line.child ? "xs" : "sm"
                         color: line.child ? Theme.textSecondary : Theme.text
                         elide: Text.ElideNone
                     }
                     HerdrLabel {
-                        anchors { left: app.right; leftMargin: 7; right: stateText.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        anchors { left: app.right; leftMargin: 7; right: stateText.left; rightMargin: Theme.spaceMd; verticalCenter: parent.verticalCenter }
                         text: line.modelData.title || ""
                         size: "xs"; strong: false; color: Theme.textSecondary
                     }
                     HerdrLabel {
                         id: stateText
-                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        anchors { right: parent.right; rightMargin: Theme.spaceLg; verticalCenter: parent.verticalCenter }
                         text: card.agentRight(line.modelData)
                         size: "xs"; elide: Text.ElideNone
-                        color: line.modelData.state === "needs" ? Theme.signal : line.modelData.state === "fault" ? Theme.warning : Theme.muted
+                        color: line.modelData.state === "needs" ? Theme.signalInk : line.modelData.state === "fault" ? Theme.warningInk : Theme.muted
                     }
                     HoverHandler {
                         id: lineHover
@@ -138,7 +138,7 @@ Item {
             }
             HerdrLabel {
                 visible: card.agents.length > 5
-                Layout.leftMargin: 12
+                Layout.leftMargin: Theme.spaceLg
                 Layout.preferredHeight: 20
                 text: qsTr("and %1 more").arg(card.agents.length - 5)
                 size: "xs"; strong: false; color: Theme.muted
@@ -204,7 +204,7 @@ Item {
         RowLayout {   // 4. action strip
             Layout.fillWidth: true
             Layout.leftMargin: 10; Layout.rightMargin: 10; Layout.bottomMargin: 10
-            spacing: 8
+            spacing: Theme.spaceMd
             Item {
                 Layout.preferredWidth: jumpLabel.implicitWidth + 18
                 Layout.preferredHeight: 18
@@ -218,7 +218,7 @@ Item {
                         PathSvg { path: Geom.panel(0.5, 0.5, jumpLabel.implicitWidth + 17, 17, 4) }
                     }
                 }
-                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
+                HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signalInk }
                 HoverHandler { id: jumpHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Jump to agent"); onActivated: card.jump(card.activeAgent) }
             }

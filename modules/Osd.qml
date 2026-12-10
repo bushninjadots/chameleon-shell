@@ -85,11 +85,11 @@ PanelWindow {
         Row {
             id: osdRow
             x: win.pad; anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: Theme.spaceMd
             Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? implicitWidth : 30; anchors.verticalCenter: parent.verticalCenter
                    color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { visible: win.message !== ""; text: win.message; anchors.verticalCenter: parent.verticalCenter
-                   color: win.messageOn ? Theme.nominal : Theme.textSecondary; font.family: Theme.font
+                   color: win.messageOn ? Theme.nominalInk : Theme.textSecondary; font.family: Theme.font
                    font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             SegmentedMeter {
                 visible: win.message === ""
@@ -100,7 +100,7 @@ PanelWindow {
             }
             Text { visible: win.message === ""; text: Math.round(win.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter
                    width: 40; horizontalAlignment: Text.AlignRight   // fixed width: the strip does not jump between 5% and 100%
-                   color: win.muted ? Theme.textSecondary : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
+                   color: win.muted ? Theme.textSecondary : Theme.signalInk; font.family: Theme.font; font.features: Theme.fontFeatures
                    font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
         }
     }

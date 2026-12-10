@@ -13,7 +13,7 @@ Flow {
         model: hints.hints
         Row {
             required property var modelData
-            spacing: 4
+            spacing: Theme.spaceXs
             Kbd { text: modelData.k; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

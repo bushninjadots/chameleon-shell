@@ -33,7 +33,7 @@ Item {
         Row {
             id: trackRow
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: Theme.spaceSm
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 5; height: 5; rotation: 45
@@ -112,14 +112,14 @@ Item {
             visible: root.host.critical
             variant: "warning"
             width: 26; height: 7
-            anchors.right: parent.left; anchors.rightMargin: 6
+            anchors.right: parent.left; anchors.rightMargin: Theme.spaceSm
             anchors.verticalCenter: parent.verticalCenter
         }
         HazardBar {
             visible: root.host.critical
             variant: "warning"
             width: 26; height: 7
-            anchors.left: parent.right; anchors.leftMargin: 6
+            anchors.left: parent.right; anchors.leftMargin: Theme.spaceSm
             anchors.verticalCenter: parent.verticalCenter
         }
     }

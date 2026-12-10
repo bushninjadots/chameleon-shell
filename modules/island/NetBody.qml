@@ -41,7 +41,7 @@ ColumnLayout {
     NetDemand { scan: root.active }
 
     RowLayout {
-        spacing: 6
+        spacing: Theme.spaceSm
         Layout.fillWidth: true
         TacticalToggle {
             settingsRow: true
@@ -66,7 +66,7 @@ ColumnLayout {
     BentoVpnList { Layout.fillWidth: true }
     BentoFault { message: NetworkService.vpnActionError; Layout.fillWidth: true }
 
-    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.topMargin: 2 }
+    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.topMargin: Theme.spaceXxs }
     TacticalToggle {
         settingsRow: true
         label: NetworkService.btRadioBusy ? qsTr("WORKING") : qsTr("BLUETOOTH")
@@ -79,7 +79,7 @@ ColumnLayout {
     RowLayout {
         visible: NetworkService.btAvailable
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.spaceSm
         ConnSectionHeader {
             Layout.fillWidth: true
             title: "DEVICES"
@@ -96,7 +96,7 @@ ColumnLayout {
     ConnLabel {
         visible: NetworkService.btBusyMac !== ""
         text: NetworkService.btBusyMac !== "" ? qsTr("WAITING — CONFIRM ON THE DEVICE") : ""
-        color: Theme.signal
+        color: Theme.signalInk
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
         Layout.fillWidth: true

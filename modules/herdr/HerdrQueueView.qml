@@ -82,13 +82,13 @@ Item {
             }
 
             RowLayout {
-                spacing: 8
-                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                spacing: Theme.spaceMd
+                anchors { fill: parent; leftMargin: Theme.spaceMd; rightMargin: Theme.spaceMd }
 
                 HerdrLabel {
                     text: HerdrService.fmtWait(row.modelData.waitS)
                     size: "xs"
-                    color: row.fault ? Theme.warning : Theme.muted
+                    color: row.fault ? Theme.warningInk : Theme.muted
                     Layout.preferredWidth: 34
                     Accessible.ignored: true
                 }
@@ -96,12 +96,12 @@ Item {
                     spacing: 1
                     Layout.fillWidth: true
                     RowLayout {
-                        spacing: 6
+                        spacing: Theme.spaceSm
                         Layout.fillWidth: true
                         HerdrLabel {
                             text: (row.fault ? "[!] " : "") + row.modelData.app
                             size: "sm"
-                            color: row.fault ? Theme.warning : Theme.signal
+                            color: row.fault ? Theme.warningInk : Theme.signalInk
                             Accessible.ignored: true
                         }
                         HerdrLabel {

@@ -47,7 +47,7 @@ Item {
         Column {
             id: col
             width: fl.width
-            spacing: 4
+            spacing: Theme.spaceXs
             RowLayout {
                 width: col.width
                 spacing: 20
@@ -74,18 +74,18 @@ Item {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     Text { Layout.fillWidth: true; text: av.albumName; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: av.host.tSub; weight: Font.DemiBold } }
                     Text { Layout.fillWidth: true; text: av.artistName; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textSecondary; font { family: Theme.font; pixelSize: av.host.tRow } }
                     Text {
-                        Layout.topMargin: 6
+                        Layout.topMargin: Theme.spaceSm
                         text: [qsTr("%1 tracks").arg(av.tracks.length), IM.fmtLong(av.total)].concat(av.tracks[0] && av.tracks[0].date ? [String(av.tracks[0].date).slice(0, 4)] : []).join("  ·  ")
                         color: Theme.textSecondary
                         font { family: Theme.fontMono; pixelSize: av.host.tMeta; features: { "tnum": 1 } }
                     }
                     Rectangle {
                         id: pill
-                        Layout.topMargin: 6
+                        Layout.topMargin: Theme.spaceSm
                         Layout.preferredWidth: pillTxt.implicitWidth + 28; Layout.preferredHeight: 30; radius: 15
                         color: "transparent"; border.width: 1.5; border.color: Theme.prismPrimary
                         activeFocusOnTab: true

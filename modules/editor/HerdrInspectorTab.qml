@@ -11,7 +11,7 @@ ColumnLayout {
     required property string mk
     required property var ov
 
-    spacing: 6
+    spacing: Theme.spaceSm
 
     component ChoiceRow: RowLayout {
         id: choice
@@ -20,7 +20,7 @@ ColumnLayout {
         required property var fallback
         required property var choices
         Layout.fillWidth: true
-        spacing: 4
+        spacing: Theme.spaceXs
         EditorLabel { text: choice.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 64 }
         Repeater {
             model: choice.choices

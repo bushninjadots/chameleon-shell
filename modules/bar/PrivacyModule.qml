@@ -36,7 +36,7 @@ Module {
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             Rectangle {
-                width: 6; height: 6; radius: 3
+                width: 6; height: 6; radius: Theme.radiusSm
                 color: root.live ? Theme.signal : Theme.muted
             }
             BarLabel {

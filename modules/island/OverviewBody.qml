@@ -13,7 +13,7 @@ import "../overview/OverviewMath.js" as OM
 // feed (held only while open), reserved work area, wallpaper, and the focus / move / close dispatchers.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.spaceMd
     property var popouts: null
     property bool active: true
     property bool keyboardOpened: false
@@ -148,7 +148,7 @@ ColumnLayout {
     // the way up to the full overview: this button, or Super+Tab again
     RowLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Theme.spaceMd
         KeyHints { Layout.fillWidth: true; hints: [{ k: "Super+Tab", t: qsTr("full view") }, { k: "Esc", t: qsTr("close") }] }
         Rectangle {
             id: fullBtn

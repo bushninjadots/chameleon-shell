@@ -17,7 +17,7 @@ Rectangle {
     readonly property var shown: root.compact ? SysInfoService.rows.filter(r => root.keys.indexOf(r.key) >= 0) : SysInfoService.rows
 
     implicitHeight: body.implicitHeight + 12
-    radius: 3
+    radius: Theme.radiusSm
     color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.62)
     border.width: 1
     border.color: Theme.hairline
@@ -44,7 +44,7 @@ Rectangle {
     RowLayout {
         id: body
         x: 7; y: 6; width: parent.width - 14
-        spacing: 12
+        spacing: Theme.spaceLg
 
         Text {
             visible: root.showLogo && SysInfoService.logo.length > 0
@@ -73,20 +73,20 @@ Rectangle {
                 BentoLabel {
                     text: SysInfoService.busy ? "…" : "↻"
                     font.pixelSize: Theme.sizeSm
-                    color: refreshAct.activeFocus ? Theme.signal : Theme.textSecondary
+                    color: refreshAct.activeFocus ? Theme.signalInk : Theme.textSecondary
                     Layout.preferredWidth: 14
                     horizontalAlignment: Text.AlignHCenter
                     PanelAction { id: refreshAct; anchors.fill: parent; anchors.margins: -3; label: qsTr("Refresh system info"); cursorShape: Qt.PointingHandCursor; onActivated: SysInfoService.refresh() }
                 }
             }
-            Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.bottomMargin: 2 }
+            Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true; Layout.bottomMargin: Theme.spaceXxs }
 
             Repeater {
                 model: root.shown
                 RowLayout {
                     id: row
                     required property var modelData
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     Layout.fillWidth: true
                     BentoLabel {
                         text: row.modelData.key
@@ -109,7 +109,7 @@ Rectangle {
                 text: SysInfoService.error === "missing" ? "[!] " + qsTr("Install fastfetch to see system info")
                     : SysInfoService.error === "failed" ? "[!] " + qsTr("fastfetch failed — press ↻ to retry")
                     : qsTr("Reading system info…")
-                color: SysInfoService.error ? Theme.warning : Theme.textSecondary
+                color: SysInfoService.error ? Theme.warningInk : Theme.textSecondary
                 font.pixelSize: Theme.sizeXs
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true

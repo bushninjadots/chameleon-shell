@@ -192,7 +192,7 @@ Module {
                     visible: !root.chevrons && !root.pillStyle && !pill.active && pill.occupied
                     width: 8; height: 1.5; radius: 1
                     color: Theme.textSecondary
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.spaceXxs }
                 }
                 MouseArea {
                     id: mouse

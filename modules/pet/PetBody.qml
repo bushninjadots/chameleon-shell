@@ -230,7 +230,7 @@ Item {
                 required property var modelData
                 readonly property real gaze: modelData.a === 0 ? body.eyeL : body.eyeR
                 x: modelData.x - 8; y: 25; width: 16; height: 16
-                Rectangle { anchors.fill: parent; radius: 8; opacity: 1 - body.cheshire; color: body.skin; border.width: 1; border.color: Qt.rgba(body.ink.r, body.ink.g, body.ink.b, 0.35) }
+                Rectangle { anchors.fill: parent; radius: Theme.radiusXl; opacity: 1 - body.cheshire; color: body.skin; border.width: 1; border.color: Qt.rgba(body.ink.r, body.ink.g, body.ink.b, 0.35) }
                 Rectangle {
                     visible: body.eyeMode !== "closed" && body.eyeMode !== "happy"
                     opacity: 1 - body.cheshire

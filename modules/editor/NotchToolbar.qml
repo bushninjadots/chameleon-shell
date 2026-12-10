@@ -96,18 +96,18 @@ PanelWindow {
         anchors.fill: parent
         panelOpacity: 0.97
         fillMode: "solid"
-        radius: 6
+        radius: Theme.radiusLg
         chamfer: 0
         focus: tb.visible
         Keys.onEscapePressed: Ui.selectedNotch = null
         ColumnLayout {
             id: row
-            anchors.fill: parent; anchors.margins: 8; spacing: 5
+            anchors.fill: parent; anchors.margins: Theme.spaceMd; spacing: 5
             RowLayout {
-                Layout.fillWidth: true; spacing: 6
+                Layout.fillWidth: true; spacing: Theme.spaceSm
                 EditorLabel {
                     text: tb.sel ? ("NOTCH #" + (tb.sel.index + 1) + " · " + tb.sel.barId.toUpperCase()) : "NOTCH"
-                    color: Theme.signal; font.pixelSize: Theme.sizeXs
+                    color: Theme.signalInk; font.pixelSize: Theme.sizeXs
                 }
                 EditorLabel {
                     text: tb.notch ? ("WIDTH " + Math.round(tb.notch.width || 0) + " · DEPTH " + Math.round(tb.notch.depth || 0) + " · SLOPE " + Math.round(tb.notch.slope ?? tb.notch.depth ?? 0)) : ""
@@ -117,7 +117,7 @@ PanelWindow {
                 EditorChip { text: "✕"; Layout.fillWidth: false; implicitWidth: 22; onPicked: Ui.selectedNotch = null }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 EditorChip { text: "ANGLED"; active: !tb.isConcave; onPicked: tb.patchNotch({ curve: "" }) }
                 EditorChip { text: "CURVED"; active: tb.isConcave; onPicked: tb.patchNotch({ curve: "concave" }) }
                 Repeater {
@@ -136,10 +136,10 @@ PanelWindow {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             RowLayout {
                 visible: tb.hiddenByTabs
-                Layout.fillWidth: true; spacing: 6
+                Layout.fillWidth: true; spacing: Theme.spaceSm
                 EditorLabel {
                     text: "[!] TABS FRAME HIDES NOTCH BAYS"
-                    color: Theme.warning; font.pixelSize: Theme.sizeXs
+                    color: Theme.warningInk; font.pixelSize: Theme.sizeXs
                     Layout.fillWidth: true
                 }
                 EditorChip {
@@ -148,7 +148,7 @@ PanelWindow {
                 }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 EditorLabel { text: "MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
                     model: [{ id: "static", label: "ALWAYS" }, { id: "fold-in", label: "FOLD-IN" }, { id: "extend", label: "EXTEND" }, { id: "fold-away", label: "FOLD-AWAY" }]
@@ -157,7 +157,7 @@ PanelWindow {
             }
             RowLayout {
                 visible: tb.curBehavior !== "static"
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 EditorLabel { text: "TRIGGER"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
                     model: [{ id: "hover", label: "HOVER" }, { id: "click", label: "CLICK" }, { id: "hover+click", label: "HOV+PIN" }, { id: "event", label: "EVENTS" }]
@@ -166,7 +166,7 @@ PanelWindow {
             }
             RowLayout {
                 visible: tb.curBehavior !== "static"
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 EditorLabel { text: "SHOW ON"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.preferredWidth: 50 }
                 Repeater {
                     model: [

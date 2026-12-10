@@ -13,7 +13,7 @@ import qs.services
 ColumnLayout {
     id: picker
     Layout.fillWidth: true
-    spacing: 6
+    spacing: Theme.spaceSm
 
     readonly property var setIds: ["neon", "relay"]
     property var sets: ({})                    // id → { name, description, tokens }

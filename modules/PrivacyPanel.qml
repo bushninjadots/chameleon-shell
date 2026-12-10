@@ -75,7 +75,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 try { root.st = JSON.parse(text); root.readError = "" }
-                catch (e) { root.readError = qsTr("Sensor backend returned invalid data") }
+                catch (e) { root.readError = qsTr("The privacy backend returned unreadable data. Check ~/.config/hypr/backends/privacy-backend.py.") }
             }
         }
     }
@@ -85,7 +85,7 @@ Scope {
         stderr: StdioCollector { onStreamFinished: runner._err = text.trim() }
         onExited: code => {
             root.busy = ""
-            if (code !== 0) root.readError = runner._err || qsTr("Sensor command failed")
+            if (code !== 0) root.readError = runner._err || qsTr("The sensor change failed. Try again, or check ~/.config/hypr/backends/privacy-backend.py.")
             runner._err = ""
             stater.running = true
         }
@@ -119,7 +119,7 @@ Scope {
 
             ColumnLayout {
                 width: frame.width - frame.padding * 2
-                spacing: 6
+                spacing: Theme.spaceSm
                 PanelHeader {
                     Layout.fillWidth: true
                     eyebrow: "SYS.PRIVACY"
@@ -147,12 +147,12 @@ Scope {
                 ColumnLayout {
                     id: col
                     width: parent.width
-                    spacing: 4
+                    spacing: Theme.spaceXs
 
                     Label {
                         visible: root.readError.length > 0 || root.st === null
                         text: root.readError ? "[!] " + root.readError : "READING SENSORS…"
-                        color: root.readError ? Theme.warning : Theme.muted
+                        color: root.readError ? Theme.warningInk : Theme.muted
                     }
 
                     Repeater {
@@ -178,7 +178,7 @@ Scope {
                             Column {
                                 x: 10; anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - stateTag.width - 30
-                                spacing: 2
+                                spacing: Theme.spaceXxs
                                 Label { text: row.modelData.label; color: row.selected ? Theme.text : Theme.textSecondary }
                                 Label {
                                     width: parent.width; elide: Text.ElideRight
@@ -188,7 +188,7 @@ Scope {
                             }
                             Rectangle {
                                 id: stateTag
-                                anchors.right: parent.right; anchors.rightMargin: 8
+                                anchors.right: parent.right; anchors.rightMargin: Theme.spaceMd
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: tagText.implicitWidth + 12; height: 16
                                 color: "transparent"

@@ -49,11 +49,11 @@ CustomizerCard {
             id: grp
             required property var modelData
             Layout.fillWidth: true
-            spacing: 4
+            spacing: Theme.spaceXs
             CustomizerLabel { text: grp.modelData.g; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             GridLayout {
                 Layout.fillWidth: true
-                columns: 3; rowSpacing: 4; columnSpacing: 4
+                columns: 3; rowSpacing: Theme.spaceXs; columnSpacing: Theme.spaceXs
                 Repeater {
                     model: grp.modelData.list
                     CustomizerChoice {

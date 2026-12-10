@@ -10,7 +10,7 @@ Rectangle {
 
     implicitWidth: Math.max(implicitHeight, lbl.implicitWidth + 8)
     implicitHeight: Math.round(Theme.sizeRead * 1.75)
-    radius: 2
+    radius: Theme.radiusXs
     Accessible.role: Accessible.StaticText
     Accessible.name: text
     color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)

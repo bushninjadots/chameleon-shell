@@ -204,7 +204,7 @@ Item {
         Row {
             id: row
             anchors.centerIn: parent
-            spacing: 8
+            spacing: Theme.spaceMd
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 4; height: 4

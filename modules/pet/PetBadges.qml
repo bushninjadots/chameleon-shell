@@ -33,7 +33,7 @@ Item {
         visible: badges.sweat
         x: 26; y: -20
         width: 6; height: 6
-        radius: 3
+        radius: Theme.radiusSm
         rotation: 45
         color: Theme.prismSecondary
         Accessible.ignored: true

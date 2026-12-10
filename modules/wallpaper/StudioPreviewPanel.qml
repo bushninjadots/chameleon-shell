@@ -40,7 +40,7 @@ ColumnLayout {
     function resetView() { viewerZoom = 1; viewerRotation = 0 }
     function rotateView() { viewerRotation = (viewerRotation + 90) % 360 }
 
-    spacing: 6
+    spacing: Theme.spaceSm
     Layout.fillWidth: true
     Layout.fillHeight: true
 
@@ -52,7 +52,7 @@ ColumnLayout {
         color: Theme.surface
         border.color: Theme.hairline
         border.width: 1
-        radius: 4
+        radius: Theme.radiusMd
         clip: true
 
         Rectangle {
@@ -62,7 +62,7 @@ ColumnLayout {
             color: Theme.base
             border.color: Theme.textSecondary
             border.width: 2
-            radius: 4
+            radius: Theme.radiusMd
             clip: true
 
             Image {
@@ -136,7 +136,7 @@ ColumnLayout {
                 Text {
                     anchors.centerIn: parent
                     text: qsTr("PREVIEW · NOT APPLIED")
-                    color: Theme.signal
+                    color: Theme.signalInk
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeXs
                     font.weight: Font.Bold

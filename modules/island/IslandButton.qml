@@ -16,7 +16,7 @@ Rectangle {
     function takeFocus() { act.forceActiveFocus(Qt.TabFocusReason) }
     implicitWidth: Math.max(28, lbl.implicitWidth + 14)
     implicitHeight: 24
-    radius: 2
+    radius: Theme.radiusXs
     color: act.containsMouse && root.enabled ? Theme.surface : Theme.base
     border.width: 1
     border.color: act.activeFocus || root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.hairline
@@ -25,7 +25,7 @@ Rectangle {
         id: lbl
         anchors.centerIn: parent
         font.pixelSize: Theme.sizeSm
-        color: !root.enabled ? Theme.muted : root.selected ? Theme.signal : root.on ? Theme.nominal : Theme.text
+        color: !root.enabled ? Theme.muted : root.selected ? Theme.signalInk : root.on ? Theme.nominalInk : Theme.text
     }
     PanelAction {
         id: act

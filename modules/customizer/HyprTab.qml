@@ -14,7 +14,7 @@ ColumnLayout {
     required property var chips          // WindowsTab's SectionChips: LAYOUT and EFFECTS are sections of WINDOWS
     readonly property string settingsTab: "windows"
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     readonly property var h: ShellState.hypr || ShellState.defaultHypr
     readonly property var sc: h.scrolling || ({})
@@ -75,7 +75,7 @@ ColumnLayout {
             }
             CustomizerLabel { text: "FOCUS FIT & EXPLICIT STEP WIDTHS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             RowLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 CustomizerChoice { text: "FIT: CENTER"; active: Number(tab.sc.focus_fit_method || 0) === 0; onPicked: Hypr.setHyprOption("scrolling.focus_fit_method", 0) }
                 CustomizerChoice { text: "FIT: EDGE"; active: Number(tab.sc.focus_fit_method || 0) === 1; onPicked: Hypr.setHyprOption("scrolling.focus_fit_method", 1) }
             }
@@ -89,7 +89,7 @@ ColumnLayout {
                 onChose: v => Hypr.setHyprOption("scrolling.explicit_column_widths", v)
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 6
+                Layout.fillWidth: true; spacing: Theme.spaceSm
                 TacticalToggle { settingsRow: true; label: "1-col full"; checked: tab.sc.fullscreen_on_one_column !== false; onToggled: on => Hypr.setHyprOption("scrolling.fullscreen_on_one_column", on) }
                 TacticalToggle { settingsRow: true; label: "Follow"; checked: tab.sc.follow_focus !== false; onToggled: on => Hypr.setHyprOption("scrolling.follow_focus", on) }
                 TacticalToggle { settingsRow: true; label: "Wrap"; checked: tab.sc.wrap_focus !== false; onToggled: on => Hypr.setHyprOption("scrolling.wrap_focus", on) }
@@ -104,7 +104,7 @@ ColumnLayout {
             open: false
 
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 TacticalToggle { settingsRow: true; label: "Preserve split"; checked: tab.dw.preserve_split !== false; onToggled: on => Hypr.setHyprOption("dwindle.preserve_split", on) }
                 CustomizerChoice { text: "ROTATE SPLIT"; hint: "Toggle the current Dwindle split between horizontal and vertical"; enabled: tab.liveLayout === "dwindle" && tab.dw.preserve_split !== false; Layout.fillWidth: false; implicitWidth: 96; onPicked: Hypr.layoutMsg("togglesplit") }
             }
@@ -133,8 +133,8 @@ ColumnLayout {
                     id: wsRow
                     required property int modelData
                     readonly property string cur: tab.wl[String(modelData)] || "default"
-                    Layout.fillWidth: true; spacing: 4
-                    CustomizerLabel { text: "WS " + String(wsRow.modelData).padStart(2, "0"); color: wsRow.cur === "default" ? Theme.muted : Theme.signal; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 44 }
+                    Layout.fillWidth: true; spacing: Theme.spaceXs
+                    CustomizerLabel { text: "WS " + String(wsRow.modelData).padStart(2, "0"); color: wsRow.cur === "default" ? Theme.muted : Theme.signalInk; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 44 }
                     CustomizerChoice { text: "DEFAULT"; active: wsRow.cur === "default"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "default") }
                     CustomizerChoice { text: "SCROLL"; active: wsRow.cur === "scrolling"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "scrolling") }
                     CustomizerChoice { text: "DWINDLE"; active: wsRow.cur === "dwindle"; implicitHeight: 24; onPicked: Hypr.setWorkspaceLayout(wsRow.modelData, "dwindle") }
@@ -152,7 +152,7 @@ ColumnLayout {
             badge: (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
 
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Inner gaps"; from: 0; to: 32; step: 1; unit: "px"; displayScale: 1
                                    value: Hypr.edgeValue(Hypr.decorationValue("gaps_in", 6), "top")
                                    onMoved: v => Hypr.setHyprOption("decoration.gaps_in", v) }
@@ -161,7 +161,7 @@ ColumnLayout {
                                    onMoved: v => Hypr.setHyprOption("decoration.gaps_out", v) }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Rounding"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                    value: Number(Hypr.decorationValue("rounding", 4))
                                    onMoved: v => Hypr.setHyprOption("decoration.rounding", v) }
@@ -170,7 +170,7 @@ ColumnLayout {
                                    onMoved: v => Hypr.setHyprOption("decoration.border_size", v) }
             }
             GridLayout {
-                Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
+                Layout.fillWidth: true; columns: 2; rowSpacing: Theme.spaceXs; columnSpacing: Theme.spaceMd
                 TacticalToggle { settingsRow: true; label: "Blur"; checked: tab.de.blur_enabled !== false; onToggled: on => Hypr.setHyprOption("decoration.blur_enabled", on) }
                 TacticalToggle { settingsRow: true; label: "Shadow"; checked: tab.de.shadow_enabled !== false; onToggled: on => Hypr.setHyprOption("decoration.shadow_enabled", on) }
                 TacticalToggle { settingsRow: true; label: "Dim inactive"; checked: Boolean(tab.de.dim_inactive); onToggled: on => Hypr.setHyprOption("decoration.dim_inactive", on) }
@@ -178,7 +178,7 @@ ColumnLayout {
             }
             RowLayout {
                 visible: Hypr.blurEnabled
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Blur size"; visible: Hypr.blurEnabled; from: 1; to: 18; step: 1; unit: "px"; displayScale: 1
                                    value: tab.de.blur_size !== undefined ? Number(tab.de.blur_size) : 6
                                    onMoved: v => Hypr.setHyprOption("decoration.blur_size", v) }
@@ -187,7 +187,7 @@ ColumnLayout {
                                    onMoved: v => Hypr.setHyprOption("decoration.blur_passes", v) }
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: Theme.spaceXs
                 CustomizerLabel { text: "VRR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 32 }
                 CustomizerChoice { text: "OFF"; active: Number(tab.h.vrr || 0) === 0; onPicked: Hypr.setHyprOption("vrr", 0) }
                 CustomizerChoice { text: "ALWAYS"; active: Number(tab.h.vrr || 0) === 1; onPicked: Hypr.setHyprOption("vrr", 1) }
@@ -197,7 +197,7 @@ ColumnLayout {
                 title: "Advanced effects"
                 open: false
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 8
+                    Layout.fillWidth: true; spacing: Theme.spaceMd
                     CustomizerSlider { Layout.fillWidth: true; label: "Active opacity"; from: 0.6; to: 1.0; step: 0.02
                                        value: tab.de.active_opacity !== undefined ? Number(tab.de.active_opacity) : 1.0
                                        onMoved: v => Hypr.setHyprOption("decoration.active_opacity", v) }
@@ -206,7 +206,7 @@ ColumnLayout {
                                        onMoved: v => Hypr.setHyprOption("decoration.inactive_opacity", v) }
                 }
                 RowLayout {
-                    Layout.fillWidth: true; spacing: 8
+                    Layout.fillWidth: true; spacing: Theme.spaceMd
                     CustomizerSlider { Layout.fillWidth: true; label: "Dim strength"; visible: tab.de.dim_inactive === true; from: 0; to: 0.5; step: 0.02
                                        value: tab.de.dim_strength !== undefined ? Number(tab.de.dim_strength) : 0.12
                                        onMoved: v => Hypr.setHyprOption("decoration.dim_strength", v) }

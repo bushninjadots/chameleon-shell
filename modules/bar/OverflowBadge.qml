@@ -138,12 +138,12 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 8
-            spacing: 6
+            anchors.margins: Theme.spaceMd
+            spacing: Theme.spaceSm
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: Theme.spaceSm
                 BarLabel {
                     text: "HIDDEN (" + badge.count + ")"
                     baseColor: Theme.textSecondary
@@ -153,7 +153,7 @@ Item {
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     id: closeBtn
-                    width: 24; height: 24; radius: 4
+                    width: 24; height: 24; radius: Theme.radiusMd
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: "Close hidden modules"
@@ -195,7 +195,7 @@ Item {
                 Column {
                     id: overflowCol
                     width: overflowFlick.width - (overflowFlick.interactive ? 6 : 0)
-                    spacing: 4
+                    spacing: Theme.spaceXs
                     Repeater {
                         model: badge.hiddenKeys || []
                         Item {
@@ -208,7 +208,7 @@ Item {
 
                             RowLayout {
                                 anchors.fill: parent
-                                spacing: 8
+                                spacing: Theme.spaceMd
                                 BarLabel {
                                     text: Catalog.label(ovRow.modelData)
                                     baseColor: Theme.muted

@@ -47,14 +47,15 @@ ColumnLayout {
                     agenda.events = Array.isArray(result.events) ? result.events : []
                     agenda.loadError = result.error || ""
                 } catch (error) {
-                    agenda.loadError = qsTr("Could not read the calendar.")
+                    agenda.loadError = qsTr("Could not read the calendar. The .ics file may be damaged; choose it again or pick another file.")
                 }
             }
         }
         onExited: code => {
             agenda.loading = false
             if (agenda.activeKey !== agenda.requestKey) Qt.callLater(agenda.reload)
-            else if (code !== 0) agenda.loadError = qsTr("Could not load calendar events.")
+            else if (code === 124) agenda.loadError = qsTr("The calendar took too long to load. Reopen the agenda to try again.")   // timeout 6
+            else if (code !== 0) agenda.loadError = qsTr("Could not load calendar events. Check that the .ics file still exists and Python's ICalGLib bindings are installed.")
         }
     }
 

@@ -39,7 +39,7 @@ ColumnLayout {
         : qsTr("ON BATTERY")
     readonly property color metaColor: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.textSecondary
 
-    spacing: 8
+    spacing: Theme.spaceMd
 
     function span(seconds) {
         const mins = Math.max(1, Math.round(seconds / 60))
@@ -54,22 +54,22 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: heroCol.implicitHeight + 16
-        radius: 4
+        radius: Theme.radiusMd
         color: Theme.surface
         border.width: 1
         border.color: root.low ? Theme.warning : Theme.hairline
 
         ColumnLayout {
             id: heroCol
-            spacing: 6
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+            spacing: Theme.spaceSm
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spaceMd }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: Theme.spaceMd
                 BentoLabel {
                     text: root.present ? (root.percent + "%") : "--"
-                    color: root.low ? Theme.warning : Theme.text
+                    color: root.low ? Theme.warningInk : Theme.text
                     font.family: Theme.fontMono
                     font.pixelSize: Theme.sizeXl
                 }
@@ -87,7 +87,7 @@ ColumnLayout {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 6
-                radius: 3
+                radius: Theme.radiusSm
                 color: Theme.base
                 border.width: 1
                 border.color: Theme.hairline
@@ -95,7 +95,7 @@ ColumnLayout {
                     x: 1; y: 1
                     width: Math.max(0, parent.width - 2)
                     height: parent.height - 2
-                    radius: 2
+                    radius: Theme.radiusXs
                     color: root.barTint
                     transform: Scale {
                         origin.x: 0
@@ -112,22 +112,22 @@ ColumnLayout {
         visible: root.present
         Layout.fillWidth: true
         columns: 2
-        columnSpacing: 6
-        rowSpacing: 6
+        columnSpacing: Theme.spaceSm
+        rowSpacing: Theme.spaceSm
 
         component MetricTile: Rectangle {
             id: metricTile
             property string label: ""
             property string value: "--"
             implicitHeight: 42
-            radius: 4
+            radius: Theme.radiusMd
             color: Theme.surface
             border.width: 1
             border.color: Theme.hairline
             Layout.fillWidth: true
             Column {
-                spacing: 2
-                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 8; rightMargin: 8 }
+                spacing: Theme.spaceXxs
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.spaceMd; rightMargin: Theme.spaceMd }
                 BentoLabel { text: metricTile.label; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                 BentoLabel { text: metricTile.value; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd }
             }
@@ -162,7 +162,7 @@ ColumnLayout {
     RowLayout {
         visible: BentoPowerService.profiles.length > 0
         Layout.fillWidth: true
-        spacing: 6
+        spacing: Theme.spaceSm
         Repeater {
             model: BentoPowerService.profiles
             Rectangle {
@@ -171,7 +171,7 @@ ColumnLayout {
                 readonly property bool selected: BentoPowerService.current === modelData
                 Layout.fillWidth: true
                 implicitHeight: 26
-                radius: 4
+                radius: Theme.radiusMd
                 color: selected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.14)
                      : (profAction.containsMouse || profBtn.activeFocus) ? Theme.elevated : Theme.surface
                 border.width: 1
@@ -180,7 +180,7 @@ ColumnLayout {
                 BentoLabel {
                     anchors.centerIn: parent
                     text: BentoPowerService.label(profBtn.modelData)
-                    color: profBtn.selected ? Theme.nominal : Theme.text
+                    color: profBtn.selected ? Theme.nominalInk : Theme.text
                     font.pixelSize: Theme.sizeSm
                 }
                 PanelAction {

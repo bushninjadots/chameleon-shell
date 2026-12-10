@@ -51,12 +51,12 @@ PanelWindow {
 
         ColumnLayout {
             width: frame.width - frame.padding * 2
-            spacing: 6
+            spacing: Theme.spaceSm
 
             // Search input + compact mode switch ([APPS] [CLIP])
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: Theme.spaceXs
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -67,11 +67,11 @@ PanelWindow {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 6
+                        anchors.leftMargin: Theme.spaceMd
+                        anchors.rightMargin: Theme.spaceMd
+                        spacing: Theme.spaceSm
 
-                        LauncherLabel { text: win.launcher.clipMode ? "#" : ">"; color: Theme.signal; font.pixelSize: Theme.sizeMd }
+                        LauncherLabel { text: win.launcher.clipMode ? "#" : ">"; color: Theme.signalInk; font.pixelSize: Theme.sizeMd }
 
                         TextInput {
                             id: searchInput
@@ -169,7 +169,7 @@ PanelWindow {
                     visible: win.launcher.results.length > 0
                     anchors.fill: parent
                     clip: true
-                    spacing: 2
+                    spacing: Theme.spaceXxs
                     boundsBehavior: Flickable.StopAtBounds
                     model: win.launcher.results
 
@@ -257,7 +257,7 @@ PanelWindow {
                             LauncherLabel {
                                 visible: rowItem.selected
                                 text: "ENTER"
-                                color: Theme.signal
+                                color: Theme.signalInk
                                 font.pixelSize: Theme.sizeXs
                             }
                         }
@@ -267,8 +267,8 @@ PanelWindow {
                             visible: win.launcher.clipMode
                             anchors.fill: parent
                             anchors.leftMargin: 7
-                            anchors.rightMargin: 6
-                            spacing: 6
+                            anchors.rightMargin: Theme.spaceSm
+                            spacing: Theme.spaceSm
 
                             Rectangle {
                                 visible: rowItem.modelData.isImage === true

@@ -17,7 +17,7 @@ Rectangle {
     property color inactiveColor: Theme.elevated
     property color backgroundColor: Theme.base
     property color borderColor: Theme.hairline
-    property int padding: 2
+    property int padding: Theme.spaceXxs
     property int gap: 1
     property real segmentRadius: 0
 

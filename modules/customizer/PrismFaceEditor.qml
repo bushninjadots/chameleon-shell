@@ -43,7 +43,7 @@ ColumnLayout {
             color: Theme.base; border.width: 1; border.color: nameIn.activeFocus ? Theme.signal : Theme.hairline
             TextInput {
                 id: nameIn
-                anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                anchors.fill: parent; anchors.leftMargin: Theme.spaceSm; anchors.rightMargin: Theme.spaceSm
                 verticalAlignment: TextInput.AlignVCenter
                 text: String((ed.face && ed.face.name) || "")
                 maximumLength: 10

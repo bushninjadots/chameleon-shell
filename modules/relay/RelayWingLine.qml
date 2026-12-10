@@ -87,8 +87,8 @@ Item {
     Rectangle {
         visible: run.running
         x: interp.x - 4; y: interp.y - 4
-        width: 8; height: 8; radius: 4
+        width: 8; height: 8; radius: Theme.radiusMd
         color: root.host.a(root.host.on2Ink, 0.25)
-        Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: root.host.on2Ink }
+        Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: Theme.radiusXs; color: root.host.on2Ink }
     }
 }

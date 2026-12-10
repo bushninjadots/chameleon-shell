@@ -90,10 +90,10 @@ Item {
             id: resetGlyph
             visible: root.showReset
             anchors.right: readout.left
-            anchors.rightMargin: 4
+            anchors.rightMargin: Theme.spaceXs
             anchors.verticalCenter: parent.verticalCenter
             text: "↺"
-            color: Theme.signal
+            color: Theme.signalInk
             font.family: Theme.font
             font.features: Theme.fontFeatures
             font.pixelSize: Theme.sizeXs
@@ -116,7 +116,7 @@ Item {
                 id: badge; anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right
                 anchors.rightMargin: root.settingsRow ? 0 : 4
                 text: root.displayValue
-                color: root.settingsRow ? Theme.textSecondary : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
+                color: root.settingsRow ? Theme.textSecondary : Theme.signalInk; font.family: Theme.font; font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
         }

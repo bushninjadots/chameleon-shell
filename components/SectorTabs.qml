@@ -102,7 +102,7 @@ Item {
             Row {   // window pips
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height + 2
-                spacing: 2
+                spacing: Theme.spaceXxs
                 Repeater {
                     model: Math.min(cell.wins, 4)
                     Rectangle { width: 4; height: 2; color: Theme.nominal }

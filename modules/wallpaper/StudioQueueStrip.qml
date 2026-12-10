@@ -4,7 +4,7 @@ import qs.services
 
 Flow {
     id: root
-    spacing: 4
+    spacing: Theme.spaceXs
 
     Repeater {
         model: WallpaperStudioService.panelQueue
@@ -12,12 +12,12 @@ Flow {
             id: entry
             required property string modelData
             required property int index
-            spacing: 2
+            spacing: Theme.spaceXxs
 
             Rectangle {
                 width: 44
                 height: 38
-                radius: 2
+                radius: Theme.radiusXs
                 color: Theme.base
                 border.width: 1
                 border.color: Theme.decor
@@ -50,7 +50,7 @@ Flow {
                 }
             }
             Row {
-                spacing: 2
+                spacing: Theme.spaceXxs
                 StudioBtn {
                     width: 24
                     height: 24

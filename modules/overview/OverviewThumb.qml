@@ -37,7 +37,7 @@ Item {
         id: col
         x: 6; y: 6
         width: th.width - 12
-        spacing: 6
+        spacing: Theme.spaceSm
         WorkspaceMini {
             width: col.width
             opacity: 0.92
@@ -52,11 +52,11 @@ Item {
         }
         Row {
             width: col.width
-            spacing: 6
+            spacing: Theme.spaceSm
             Text {
                 id: num
                 text: OM.pad2(th.wsId)
-                color: th.active ? Theme.signal : Theme.text
+                color: th.active ? Theme.signalInk : Theme.text
                 font.family: Theme.fontMono
                 font.features: Theme.fontFeatures
                 font.pixelSize: Theme.sizeMd
@@ -89,7 +89,7 @@ Item {
         width: 4; height: 4
         rotation: 45
         color: Theme.signal
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 6 }
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: Theme.spaceSm }
     }
     MouseArea {
         id: hit

@@ -15,7 +15,7 @@ ColumnLayout {
         { v: "text", t: qsTr("Text") }, { v: "muted", t: qsTr("Muted") }
     ]
     readonly property string borderStyle: ["hairline", "double-bevel", "accent", "glow", "none"].indexOf(cfg.border) >= 0 ? cfg.border : ""
-    spacing: 4
+    spacing: Theme.spaceXs
     Layout.fillWidth: true
 
     CustomizerLabel { text: qsTr("Frame fill"); color: Theme.text; font.pixelSize: Theme.sizeMd }

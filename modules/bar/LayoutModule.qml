@@ -47,7 +47,7 @@ Module {
 
         Grid {
             columns: mod.vertical ? 1 : 2
-            rowSpacing: 2
+            rowSpacing: Theme.spaceXxs
             columnSpacing: 5
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
@@ -59,7 +59,7 @@ Module {
                 color: mod.lay === "scrolling" ? mod.accentColor : Theme.textSecondary
             }
             Column {
-                spacing: 2
+                spacing: Theme.spaceXxs
                 BarLabel {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: mod.vertical ? mod.tag : mod.readout

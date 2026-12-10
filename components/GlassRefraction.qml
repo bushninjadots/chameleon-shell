@@ -12,7 +12,7 @@ Item {
     required property var screen
     property string sourceMode: "wallpaper"    // "wallpaper" | "screen"
     property point windowOrigin: Qt.point(0, 0)
-    property real radius: 8
+    property real radius: Theme.radiusXl
     property real chamfer: 0
     property real strength: 0.72
     property var follow: null

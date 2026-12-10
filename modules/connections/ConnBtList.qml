@@ -33,7 +33,7 @@ Item {
         visible: NetworkService.btOn && !root.hasAny
         anchors.centerIn: parent
         text: NetworkService.btScanning ? qsTr("SCANNING…") : qsTr("NO DEVICES — SCAN")
-        color: NetworkService.btScanning ? Theme.signal : Theme.muted
+        color: NetworkService.btScanning ? Theme.signalInk : Theme.muted
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
     }
@@ -45,7 +45,7 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 3
-        spacing: 2
+        spacing: Theme.spaceXxs
 
         ConnLabel {
             visible: NetworkService.btDevices.length > 0
@@ -71,23 +71,23 @@ Item {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 6
+                    anchors.leftMargin: Theme.spaceSm
                     anchors.rightMargin: 24
-                    spacing: 6
+                    spacing: Theme.spaceSm
                     Rectangle {
-                        Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 2
+                        Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: Theme.radiusXs
                         color: pairedRow.modelData.connected ? Theme.nominal : Theme.elevated
                     }
                     ConnLabel {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: pairedRow.modelData.name
-                        color: pairedRow.modelData.connected ? Theme.nominal : Theme.text
+                        color: pairedRow.modelData.connected ? Theme.nominalInk : Theme.text
                         font.weight: pairedRow.modelData.connected ? Font.Bold : Font.Medium
                     }
                     ConnLabel {
                         text: pairedRow.isBusy ? "WAIT…" : (pairedRow.modelData.connected ? "LINKED" : "CONNECT")
-                        color: pairedRow.isBusy ? Theme.signal
+                        color: pairedRow.isBusy ? Theme.signalInk
                              : (pairedRow.modelData.connected ? Theme.nominal : Theme.textSecondary)
                         font.pixelSize: Theme.sizeXs
                     }
@@ -109,13 +109,13 @@ Item {
                 }
 
                 Item {
-                    anchors.right: parent.right; anchors.rightMargin: 2
+                    anchors.right: parent.right; anchors.rightMargin: Theme.spaceXxs
                     anchors.verticalCenter: parent.verticalCenter
                     width: 20; height: 24
                     ConnLabel {
                         anchors.centerIn: parent
                         text: "×"
-                        color: forgetAction.containsMouse ? Theme.warning : Theme.muted
+                        color: forgetAction.containsMouse ? Theme.warningInk : Theme.muted
                         font.pixelSize: Theme.sizeMd
                         font.weight: Font.Bold
                     }
@@ -152,11 +152,11 @@ Item {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 6
-                    anchors.rightMargin: 6
-                    spacing: 6
+                    anchors.leftMargin: Theme.spaceSm
+                    anchors.rightMargin: Theme.spaceSm
+                    spacing: Theme.spaceSm
                     Rectangle {
-                        Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 2
+                        Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: Theme.radiusXs
                         color: Theme.elevated
                     }
                     ConnLabel {
@@ -167,7 +167,7 @@ Item {
                     }
                     ConnLabel {
                         text: nearbyRow.isBusy ? "WAIT…" : "PAIR"
-                        color: nearbyRow.isBusy ? Theme.signal : Theme.textSecondary
+                        color: nearbyRow.isBusy ? Theme.signalInk : Theme.textSecondary
                         font.pixelSize: Theme.sizeXs
                         font.weight: Font.Bold
                     }

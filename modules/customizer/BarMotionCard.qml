@@ -9,7 +9,7 @@ ColumnLayout {
     id: root
     required property var tab
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
     function selectBar(id) {
         if (tab.motionBarId === id) return
         Ui.previewBarReveal = false
@@ -32,7 +32,7 @@ ColumnLayout {
             return out
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.spaceXs
             CustomizerChoice { text: "TOP BAR"; active: root.tab.motionBarId === "top"; onPicked: root.selectBar("top") }
             CustomizerChoice { text: "BOT BAR"; active: root.tab.motionBarId === "bottom"; onPicked: root.selectBar("bottom") }
             CustomizerChoice { text: Ui.previewBarReveal ? "● PREVIEWING" : "PREVIEW"; active: Ui.previewBarReveal; enabled: (revCard.rev.mode || "all") !== "all"; onPicked: { Ui.previewRevealBarId = root.tab.motionBarId; Ui.previewBarReveal = !Ui.previewBarReveal } }
@@ -77,7 +77,7 @@ ColumnLayout {
             visible: (revCard.rev.mode || "all") !== "all"
             ColumnLayout {
                 visible: (revCard.rev.mode || "all") !== "all"
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
                                    value: revCard.rev.openDelayMs !== undefined ? Number(revCard.rev.openDelayMs) : 60
                                    onMoved: v => root.tab.setMotionBar("reveal", "openDelayMs", v) }
@@ -88,7 +88,7 @@ ColumnLayout {
         }
         RowLayout {
             visible: (revCard.rev.mode || "all") !== "all"
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.spaceXs
             TacticalToggle { settingsRow: true; label: "Mid-click pin"; checked: revCard.rev.clickPin !== false
                              onToggled: on => root.tab.setMotionBar("reveal", "clickPin", on) }
             Repeater {
@@ -123,7 +123,7 @@ ColumnLayout {
                     (ShellState.layout.moduleOverrides?.[root.tab.motionBarId + "." + section + "." + key] || {}).attach === "notch")))
 
         RowLayout {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.spaceXs
             CustomizerChoice { text: "TOP BAR"; active: root.tab.motionBarId === "top"; onPicked: root.selectBar("top") }
             CustomizerChoice { text: "BOT BAR"; active: root.tab.motionBarId === "bottom"; onPicked: root.selectBar("bottom") }
             CustomizerChoice { text: Ui.previewNotch ? "● PREVIEWING" : "PREVIEW"; active: Ui.previewNotch; enabled: nmCard.canMorph && (nmCard.nm.behavior || "static") !== "static"; onPicked: { Ui.previewNotchBarId = root.tab.motionBarId; Ui.previewNotch = !Ui.previewNotch } }
@@ -152,7 +152,7 @@ ColumnLayout {
             visible: (nmCard.nm.behavior || "static") !== "static"
             RowLayout {
                 visible: (nmCard.nm.behavior || "static") !== "static"
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Extended depth"; from: 8; to: 48; step: 2; unit: "px"; displayScale: 1
                                    value: nmCard.nm.extendDepth !== undefined ? Number(nmCard.nm.extendDepth) : 22
                                    onMoved: v => root.tab.setMotionBar("notchMotion", "extendDepth", v) }
@@ -162,7 +162,7 @@ ColumnLayout {
             }
             RowLayout {
                 visible: (nmCard.nm.behavior || "static") !== "static"
-                Layout.fillWidth: true; spacing: 8
+                Layout.fillWidth: true; spacing: Theme.spaceMd
                 CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 600; step: 20; unit: "ms"; displayScale: 1
                                    value: nmCard.nm.openDelayMs !== undefined ? Number(nmCard.nm.openDelayMs) : 60
                                    onMoved: v => root.tab.setMotionBar("notchMotion", "openDelayMs", v) }
@@ -219,7 +219,7 @@ ColumnLayout {
         function setTk(key, v) { root.tab.setMotionBar("notchMotion", "ticker." + key, v) }
 
         RowLayout {
-            Layout.fillWidth: true; spacing: 4
+            Layout.fillWidth: true; spacing: Theme.spaceXs
             CustomizerChoice { text: "TOP BAR"; active: root.tab.motionBarId === "top"; onPicked: root.selectBar("top") }
             CustomizerChoice { text: "BOT BAR"; active: root.tab.motionBarId === "bottom"; onPicked: root.selectBar("bottom") }
         }

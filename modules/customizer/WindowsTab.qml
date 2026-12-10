@@ -10,7 +10,7 @@ ColumnLayout {
     required property var ctx
     readonly property string settingsTab: "windows"
     Layout.fillWidth: true
-    spacing: 16
+    spacing: Theme.spaceXl
 
     SectionChips {
         id: chips

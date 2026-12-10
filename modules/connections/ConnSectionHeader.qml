@@ -10,7 +10,7 @@ RowLayout {
     property string title: ""
     property string meta: ""
     Layout.fillWidth: true
-    ConnLabel { text: sh.title; color: Theme.signal; font.pixelSize: Theme.sizeXs }
+    ConnLabel { text: sh.title; color: Theme.signalInk; font.pixelSize: Theme.sizeXs }
     Item { Layout.fillWidth: true }
     ConnLabel { visible: sh.meta.length > 0; text: sh.meta; color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium }
 }

@@ -82,14 +82,14 @@ PanelWindow {
                 required property var modelData
                 readonly property bool isHot: ov.hotTarget && ov.hotTarget.kind === "bar" && ov.hotTarget.barId === modelData.id
                 x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
-                radius: 6
+                radius: Theme.radiusLg
                 opacity: isHot ? 0.9 : 0.28
                 color: isHot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06) : "transparent"
                 border.width: 1
                 border.color: isHot ? Theme.signal : Theme.hairline
                 Text {
                     anchors.centerIn: parent
-                    text: modelData.label; color: isHot ? Theme.signal : Theme.muted
+                    text: modelData.label; color: isHot ? Theme.signalInk : Theme.muted
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; font.letterSpacing: 1
                 }
             }
@@ -130,7 +130,7 @@ PanelWindow {
                 Text {
                     anchors.centerIn: parent
                     text: modelData.toUpperCase()
-                    color: cornerZone.isHot ? Theme.signal : Theme.muted
+                    color: cornerZone.isHot ? Theme.signalInk : Theme.muted
                     font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
             }
@@ -143,7 +143,7 @@ PanelWindow {
             y: visible ? ov.hotTarget.previewRect.y : 0
             width: visible ? ov.hotTarget.previewRect.w : 0
             height: visible ? ov.hotTarget.previewRect.h : 0
-            radius: 6
+            radius: Theme.radiusLg
             color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.10)
             border.width: 1; border.color: Theme.signal
         }
@@ -152,7 +152,7 @@ PanelWindow {
             x: Ui.drag ? Math.max(8, Math.min(ov.width - width - 8, Ui.drag.x - width / 2)) : 0
             y: Ui.drag ? Math.max(8, Math.min(ov.height - height - 8, Ui.drag.y - height / 2)) : 0
             width: Math.max(ghostLbl.implicitWidth + 16, 84)
-            height: 22; radius: 4
+            height: 22; radius: Theme.radiusMd
             color: Theme.surface
             border.width: 1; border.color: ov.hotTarget ? Theme.signal : Theme.hairline
             Text {
@@ -196,7 +196,7 @@ PanelWindow {
         y: dst === "top" ? 32 : dst === "bottom" ? (ov.height - 32 - nd) : Math.round(ov.height * tp - nw / 2)
         width: (dst === "left" || dst === "right") ? nd : nw
         height: (dst === "left" || dst === "right") ? nw : nd
-        radius: 4; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+        radius: Theme.radiusMd; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
         border.width: 2; border.color: Theme.signal
     }
 
@@ -313,14 +313,14 @@ PanelWindow {
         readonly property var d: Ui.notchDrag
         x: ov.notchItems.length > 0 ? Math.max(12, Math.min(ov.width - width - 12, ov.width / 2 - width / 2)) : 12
         y: d && d.targetEdge === "bottom" ? ov.height - 96 : 64
-        width: hudLbl.implicitWidth + 16; height: 22; radius: 4
+        width: hudLbl.implicitWidth + 16; height: 22; radius: Theme.radiusMd
         color: Theme.base; border.width: 1; border.color: Theme.signal
         Text {
             id: hudLbl
             objectName: "notchHudLabel"
             anchors.centerIn: parent
             text: PDrag.formatNotchHud(notchHud.d)
-            color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            color: Theme.signalInk; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
         }
     }
 }

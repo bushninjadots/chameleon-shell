@@ -58,7 +58,7 @@ Item {
         width: parent.width - 10
         height: 4
         anchors.verticalCenter: parent.verticalCenter
-        radius: 2
+        radius: Theme.radiusXs
         color: Theme.elevated
         Rectangle {
             width: parent.width * seek.fraction
@@ -81,7 +81,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: seek.activeFocus
-        radius: 3
+        radius: Theme.radiusSm
         color: "transparent"
         border.width: 1
         border.color: Theme.signal

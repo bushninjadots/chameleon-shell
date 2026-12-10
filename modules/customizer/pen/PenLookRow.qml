@@ -52,7 +52,7 @@ Rectangle {
         spacing: 3
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: Theme.spaceMd
             Text {
                 text: row.name
                 color: Theme.text
@@ -63,7 +63,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
             Row {
-                spacing: 2
+                spacing: Theme.spaceXxs
                 visible: row.tokens !== null
                 Repeater {
                     model: row.tokens ? row.swatchKeys : []

@@ -45,13 +45,13 @@ Item {
         }
         Rectangle {
             visible: !bar.host.faultline
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spaceLg }
             height: 1; opacity: 0.55
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } }
         }
         Rectangle {
             visible: !bar.host.faultline
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.spaceLg }
             height: 1; opacity: 0.55
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } }
         }
@@ -82,12 +82,12 @@ Item {
     ColumnLayout {
         id: mainCol
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; topMargin: 10 }
-        spacing: 6
+        spacing: Theme.spaceSm
 
         // Inkform micro-header
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
-            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: bar.accentTint }
+            Layout.fillWidth: true; spacing: Theme.spaceMd
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: Theme.radiusMd; color: bar.accentTint }
             Text { text: bar.modeLabel; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold; letterSpacing: 1.4 } color: bar.accentTint }
             Item { Layout.fillWidth: true }
             Text {
@@ -102,7 +102,7 @@ Item {
         // Inkform Prompt Row: C-ring orb slot + editorial display TextInput + tabs + tools
         RowLayout {
             id: promptRow
-            Layout.fillWidth: true; Layout.preferredHeight: 42; spacing: 8
+            Layout.fillWidth: true; Layout.preferredHeight: 42; spacing: Theme.spaceMd
 
             Item { Layout.preferredWidth: 50; Layout.preferredHeight: 42 }
 
@@ -152,7 +152,7 @@ Item {
             // Clear button when query non-empty
             Rectangle {
                 visible: host.query.length > 0
-                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 3
+                Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.radiusSm
                 color: clrMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
                 border.width: bar.host.faultline ? 0 : 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
@@ -221,7 +221,7 @@ Item {
         ColumnLayout {
             id: resultsCol
             visible: bar.resultsOpen
-            Layout.fillWidth: true; spacing: 2
+            Layout.fillWidth: true; spacing: Theme.spaceXxs
 
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; opacity: 0.55 }
 
@@ -244,13 +244,13 @@ Item {
                     Item { visible: resRow.sel; x: parent.width - 5; y: 4; width: 5; height: parent.height - 8; Rectangle { width: 5; height: 1.5; color: bar.accentTint } Rectangle { x: parent.width - 1.5; width: 1.5; height: parent.height; color: bar.accentTint } Rectangle { y: parent.height - 1.5; width: 5; height: 1.5; color: bar.accentTint } }
 
                     RowLayout {
-                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 } spacing: 10
+                        anchors { fill: parent; leftMargin: Theme.spaceLg; rightMargin: 10 } spacing: 10
                         Text { text: String(resRow.index + 1).padStart(2, "0"); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.muted }
                         Item {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             Image { id: rImg; anchors.fill: parent; sourceSize: Qt.size(18, 18); asynchronous: true; fillMode: Image.PreserveAspectFit; source: resRow.iconUrl; visible: resRow.iconUrl.length > 0 && status === Image.Ready; smooth: true }
                             Rectangle {
-                                anchors.fill: parent; radius: 2; visible: !rImg.visible
+                                anchors.fill: parent; radius: Theme.radiusXs; visible: !rImg.visible
                                 color: Theme.elevated; border.width: 1; border.color: resRow.sel ? bar.accentTint : Theme.hairline
                                 Text { anchors.centerIn: parent; text: resRow.modelData.badge; font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
                             }
@@ -270,12 +270,12 @@ Item {
 
         // Inkform Keybind Footer
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; spacing: Theme.spaceMd
             Text { text: qsTr("%1 WINDOWS").arg(bar.host.clients ? bar.host.clients.length : 0); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1 } color: Theme.textSecondary }
             Item { Layout.fillWidth: true }
             Repeater {
                 model: [{ k: "/", l: "SEARCH" }, { k: "1-9", l: "JUMP" }, { k: "E", l: "EDIT" }, { k: "H", l: "HUD" }, { k: "F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
-                RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } Text { text: kh.modelData.l; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 0.6 } color: Theme.textSecondary } }
+                RowLayout { id: kh; required property var modelData; spacing: Theme.spaceXs; Kbd { text: kh.modelData.k } Text { text: kh.modelData.l; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 0.6 } color: Theme.textSecondary } }
             }
         }
     }

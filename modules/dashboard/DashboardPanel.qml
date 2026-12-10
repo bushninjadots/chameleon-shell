@@ -120,7 +120,7 @@ Rectangle {
             Column {
                 id: railCol
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 10; spacing: 6
+                y: 10; spacing: Theme.spaceSm
                 Repeater {
                     model: panel.tabs
                     Item {
@@ -254,11 +254,11 @@ Rectangle {
                 font.pixelSize: Theme.sizeSm; color: Theme.textSecondary
             }
             RowLayout {
-                Layout.fillWidth: true; spacing: 6
+                Layout.fillWidth: true; spacing: Theme.spaceSm
                 IslandField { placeholder: qsTr("https://…/theme.json"); onTextChanged: panel.themeUrlInput = text; Layout.fillWidth: true; onAccepted: panel.installThemeUrl(panel.themeUrlInput) }
                 IslandButton { text: qsTr("INSTALL PACK"); label: qsTr("Install JSON theme pack"); onActivated: panel.installThemeUrl(panel.themeUrlInput) }
             }
-            BentoLabel { visible: panel.themeInstallStatus.length > 0; text: panel.themeInstallStatus; font.pixelSize: Theme.sizeSm; color: panel.themeInstallStatus.indexOf("[!]") === 0 ? Theme.warning : Theme.nominal }
+            BentoLabel { visible: panel.themeInstallStatus.length > 0; text: panel.themeInstallStatus; font.pixelSize: Theme.sizeSm; color: panel.themeInstallStatus.indexOf("[!]") === 0 ? Theme.warningInk : Theme.nominalInk }
             Item { Layout.fillHeight: true }
         }
     }

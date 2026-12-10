@@ -28,7 +28,7 @@ Item {
     RowLayout {
         id: row
         anchors.fill: parent
-        spacing: 2
+        spacing: Theme.spaceXxs
         Repeater {
             id: rep
             model: strip.options
