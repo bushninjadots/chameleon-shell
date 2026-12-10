@@ -89,7 +89,10 @@ function _named(val, colors) {
     return colors && colors[key] !== undefined ? parseColor(colors[key], colors, 0) : parseColor(key, colors, 0)
 }
 
-function parseThemePack(jsonText) {
+// fallback: token name → colour string for roles the pack leaves out; the caller passes live Theme values so no
+// palette is duplicated here (missing roles stay undefined without one).
+function parseThemePack(jsonText, fallback) {
+    var fb = fallback && typeof fallback === "object" ? fallback : {}
     var j = null
     try { j = JSON.parse(String(jsonText || "")) } catch (e) { return { error: "invalid JSON" } }
     if (!j || typeof j !== "object" || !j.colors || typeof j.colors !== "object" || !j.map || typeof j.map !== "object")
@@ -115,18 +118,18 @@ function parseThemePack(jsonText) {
     }
     var metricsRaw = j.metrics && typeof j.metrics === "object" ? j.metrics : {}
     var tokens = {
-        chassisBase: roleMap.background || roleMap.surfaceLowest || "#111214",
-        chassisSurface: roleMap.surfaceContainer || roleMap.surface || "#1C1E22",
-        chassisElevated: roleMap.surfaceHighest || roleMap.surfaceHigh || "#25282E",
-        strokeHairline: roleMap.border || roleMap.outlineVariant || "#38E5E5E5",
-        textPrimary: roleMap.fg || "#F2F2F0",
-        textMuted: roleMap.fgDim || roleMap.outline || "#7A7E85",
-        accentSignal: roleMap.primary || "#FF4D29",
-        accentNominal: roleMap.ok || roleMap.tertiary || "#B8FF2C",
-        accentWarning: roleMap.warn || roleMap.danger || "#FFB800",
-        prismPrimary: spectrum[0] || roleMap.grad1 || roleMap.primary || "#FF4D29",
-        prismTertiary: spectrum[1] || roleMap.grad2 || roleMap.tertiary || "#B8FF2C",
-        prismSecondary: spectrum[2] || roleMap.grad3 || roleMap.secondary || "#7A7E85"
+        chassisBase: roleMap.background || roleMap.surfaceLowest || fb.chassisBase,
+        chassisSurface: roleMap.surfaceContainer || roleMap.surface || fb.chassisSurface,
+        chassisElevated: roleMap.surfaceHighest || roleMap.surfaceHigh || fb.chassisElevated,
+        strokeHairline: roleMap.border || roleMap.outlineVariant || fb.strokeHairline,
+        textPrimary: roleMap.fg || fb.textPrimary,
+        textMuted: roleMap.fgDim || roleMap.outline || fb.textMuted,
+        accentSignal: roleMap.primary || fb.accentSignal,
+        accentNominal: roleMap.ok || roleMap.tertiary || fb.accentNominal,
+        accentWarning: roleMap.warn || roleMap.danger || fb.accentWarning,
+        prismPrimary: spectrum[0] || roleMap.grad1 || roleMap.primary || fb.prismPrimary,
+        prismTertiary: spectrum[1] || roleMap.grad2 || roleMap.tertiary || fb.prismTertiary,
+        prismSecondary: spectrum[2] || roleMap.grad3 || roleMap.secondary || fb.prismSecondary
     }
     return {
         error: "",

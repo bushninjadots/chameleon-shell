@@ -76,6 +76,13 @@ ok("parseThemePack drops unsafe exec/bind hyprland keys and accepts whitelisted 
         && p.hyprland["decoration:rounding"] === "12" && !("exec-once" in p.hyprland) && !("bind" in p.hyprland)
 })())
 
+ok("parseThemePack fills missing roles from the caller's live tokens, never a built-in palette", (() => {
+    const pack = JSON.stringify({ colors: { fg: "#f2f2f0" }, map: { fg: "fg" } })
+    const bare = TP.parseThemePack(pack), fed = TP.parseThemePack(pack, { accentWarning: "#123456", textPrimary: "#000000" })
+    return bare.tokens.accentWarning === undefined && fed.tokens.accentWarning === "#123456"
+        && fed.tokens.textPrimary === "#f2f2f0"   // the pack's own role still wins
+})())
+
 ok("validateThemeUrl permits https .json and blocks http/traversal/bad names",
     TP.validateThemeUrl("https://example.com/themes/midnight.json").ok
     && !TP.validateThemeUrl("http://example.com/t.json").ok

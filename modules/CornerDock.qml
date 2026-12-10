@@ -192,7 +192,7 @@ Scope {
         LinearGradient {
             id: cSheen
             x1: 0; y1: 0; x2: 0; y2: Math.min(pod.height, 44)
-            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.14) }
+            GradientStop { position: 0; color: Theme.glassSheenPeak }
             GradientStop { position: 0.10; color: Theme.glassSheenTop }
             GradientStop { position: 0.52; color: Theme.glassSheenMid }
             GradientStop { position: 1; color: Theme.glassSheenEdge }

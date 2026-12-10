@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const lib = (rel, names) => { const o = {}; vm.runInNewContext(readFileSync(root + rel, "utf8").replace(/^\.pragma library\s*$/m, "").replace(/^\.import .*$/gm, "") + "\n;Object.assign(o, { " + names.join(", ") + " })", { o, Math, Object, Number, String, Array, JSON }); return o }
 const H = lib("services/state/StateHelpers.js", ["merge"])
-const G = lib("components/Geometry.js", ["keyline", "panelBorder", "bezelFinish"])
+const G = lib("components/BorderFinish.js", ["keyline", "panelBorder", "bezelFinish"])
 const W = lib("modules/WindowFocusRules.js", ["modes", "hidesFrames", "chipPlacement", "obstacleAbove", "framedClients", "needsPolling", "frameWorkspace", "effectivePad", "frameRadius", "settleMs", "frameHoles"])
 const gsrc = readFileSync(root + "services/state/GeometryState.qml", "utf8")
 const defaults = vm.runInNewContext("(" + gsrc.slice(gsrc.indexOf("defaults: (") + 10, gsrc.indexOf("\n    })", gsrc.indexOf("defaults: (")) + 7) + ")")

@@ -55,7 +55,12 @@ Rectangle {
 
     function go(i) { tab = ((i % tabs.length) + tabs.length) % tabs.length }
     function loadSamplePack(rawJson) {
-        const res = ThemePack.parseThemePack(rawJson)
+        const T = Theme, c = v => String(v)   // live tokens fill roles the pack leaves out
+        const res = ThemePack.parseThemePack(rawJson, {
+            chassisBase: c(T.base), chassisSurface: c(T.surface), chassisElevated: c(T.elevated), strokeHairline: c(T.hairline),
+            textPrimary: c(T.text), textMuted: c(T.muted), accentSignal: c(T.signal), accentNominal: c(T.nominal),
+            accentWarning: c(T.warning), prismPrimary: c(T.prismPrimary), prismTertiary: c(T.prismTertiary), prismSecondary: c(T.prismSecondary)
+        })
         if (!res.error) parsedTheme = res
         return res
     }

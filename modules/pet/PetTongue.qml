@@ -63,10 +63,10 @@ Item {
 
     SequentialAnimation {
         id: meal
-        NumberAnimation { target: tg; property: "t"; to: 1; duration: 950; easing.type: Easing.InQuad }
+        NumberAnimation { target: tg; property: "t"; to: 1; duration: Theme.animMs(950); easing.type: Easing.InQuad }
         ScriptAction { script: tg.pet.lick(Math.atan2(tg.landY - tg.mouthY, tg.landX - tg.mouthX)) }
         PauseAnimation { duration: 90 }
-        NumberAnimation { target: tg; property: "eat"; to: 1; duration: 150; easing.type: Easing.InCubic }
+        NumberAnimation { target: tg; property: "eat"; to: 1; duration: Theme.animMs(150); easing.type: Easing.InCubic }
         ScriptAction { script: { tg.pet.chew(); tg.burpIcon = tg.icon; burp.restart() } }
         PauseAnimation { duration: 420 }
         ScriptAction { script: tg.next() }
@@ -114,9 +114,9 @@ Item {
         }
         SequentialAnimation {
             id: burp
-            NumberAnimation { target: bubble; property: "opacity"; to: 1; duration: 120 }
-            NumberAnimation { target: bubble; property: "y"; from: tg.pet.phys.y - 56; to: tg.pet.phys.y - 66; duration: 1300; easing.type: Easing.OutCubic }
-            NumberAnimation { target: bubble; property: "opacity"; to: 0; duration: 300 }
+            NumberAnimation { target: bubble; property: "opacity"; to: 1; duration: Theme.animMs(120) }
+            NumberAnimation { target: bubble; property: "y"; from: tg.pet.phys.y - 56; to: tg.pet.phys.y - 66; duration: Theme.animMs(1300); easing.type: Easing.OutCubic }
+            NumberAnimation { target: bubble; property: "opacity"; to: 0; duration: Theme.animMs(300) }
         }
     }
 
@@ -144,10 +144,10 @@ Item {
         Accessible.ignored: true
         SequentialAnimation {
             id: sparkle
-            NumberAnimation { target: spark; property: "opacity"; to: 1; duration: 80 }
+            NumberAnimation { target: spark; property: "opacity"; to: 1; duration: Theme.animMs(80) }
             ParallelAnimation {
-                NumberAnimation { target: spark; property: "opacity"; to: 0; duration: 700 }
-                NumberAnimation { target: spark; property: "y"; to: spark.y - 12; duration: 700; easing.type: Easing.OutCubic }
+                NumberAnimation { target: spark; property: "opacity"; to: 0; duration: Theme.animMs(700) }
+                NumberAnimation { target: spark; property: "y"; to: spark.y - 12; duration: Theme.animMs(700); easing.type: Easing.OutCubic }
             }
         }
     }

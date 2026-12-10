@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import ".."
-import "../../../components/Geometry.js" as G
+import "../../../components/BorderFinish.js" as BF
 
 // CanvasSurface — preset-aware chassis for canvas plates, cards, HUD wings, and command bars.
 // Neon Noir uses 8px chamfered CutShape with signal/hairline stroke; Classic uses rounded hairlines;
@@ -19,7 +19,7 @@ Item {
 
     readonly property var globalGeo: ShellState.geometry.global || ({})
     readonly property bool faultline: ShellState.layout.skin === "faultline" || globalGeo.border === "none"
-    readonly property string borderMode: faultline ? "none" : G.panelBorder(globalGeo.border || "hairline")
+    readonly property string borderMode: faultline ? "none" : BF.panelBorder(globalGeo.border || "hairline")
     readonly property real chamfer: faultline ? 0 : Math.min(8, Math.max(0, Number(globalGeo.chamferSize ?? 0)))
     readonly property real radius: faultline || chamfer > 0 ? 0 : Math.min(8, Math.max(0, Number(globalGeo.cornerRadius ?? 8)))
     readonly property real strokeW: faultline || borderMode === "none" ? 0

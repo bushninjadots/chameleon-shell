@@ -28,10 +28,10 @@ Item {
     }
     SequentialAnimation {
         id: rocking
-        NumberAnimation { target: q; property: "sway"; to: 3; duration: 170; easing.type: Easing.InOutSine }
-        NumberAnimation { target: q; property: "sway"; to: -3; duration: 260; easing.type: Easing.InOutSine }
-        NumberAnimation { target: q; property: "sway"; to: 2.5; duration: 240; easing.type: Easing.InOutSine }
-        NumberAnimation { target: q; property: "sway"; to: 0; duration: 180; easing.type: Easing.InOutSine }
+        NumberAnimation { target: q; property: "sway"; to: 3; duration: Theme.animMs(170); easing.type: Easing.InOutSine }
+        NumberAnimation { target: q; property: "sway"; to: -3; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
+        NumberAnimation { target: q; property: "sway"; to: 2.5; duration: Theme.animMs(240); easing.type: Easing.InOutSine }
+        NumberAnimation { target: q; property: "sway"; to: 0; duration: Theme.animMs(180); easing.type: Easing.InOutSine }
         ScriptAction { script: { const f = q._then; q._then = null; if (f) f() } }
     }
 
@@ -40,8 +40,8 @@ Item {
     property real r: 0
     property real seenAt: -1e12                // when the pointer turned up
     readonly property bool awake: ["wander", "curious", "petted"].indexOf(q.pet.brain.state) >= 0
-    Behavior on l { enabled: q.moving; NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
-    Behavior on r { enabled: q.moving; NumberAnimation { duration: 520; easing.type: Easing.InOutCubic } }
+    Behavior on l { enabled: q.moving; NumberAnimation { duration: Theme.animMs(420); easing.type: Easing.InOutCubic } }
+    Behavior on r { enabled: q.moving; NumberAnimation { duration: Theme.animMs(520); easing.type: Easing.InOutCubic } }
     Timer {                                    // each eye picks its own next spot, at its own pace
         interval: 1800; repeat: true
         running: q.moving && q.awake
@@ -85,9 +85,9 @@ Item {
                 ScriptAction { script: { flake.drop = 0; flake.opacity = 1 } }
                 PauseAnimation { duration: 250 + flake.index * 140 + Math.random() * 200 }
                 ParallelAnimation {
-                    NumberAnimation { target: flake; property: "drop"; to: 26 + Math.random() * 18; duration: 700; easing.type: Easing.InQuad }
-                    NumberAnimation { target: flake; property: "rotation"; to: flake.modelData[3] + (Math.random() < 0.5 ? -1 : 1) * 160; duration: 700 }
-                    NumberAnimation { target: flake; property: "opacity"; to: 0; duration: 700; easing.type: Easing.InQuad }
+                    NumberAnimation { target: flake; property: "drop"; to: 26 + Math.random() * 18; duration: Theme.animMs(700); easing.type: Easing.InQuad }
+                    NumberAnimation { target: flake; property: "rotation"; to: flake.modelData[3] + (Math.random() < 0.5 ? -1 : 1) * 160; duration: Theme.animMs(700) }
+                    NumberAnimation { target: flake; property: "opacity"; to: 0; duration: Theme.animMs(700); easing.type: Easing.InQuad }
                 }
             }
         }

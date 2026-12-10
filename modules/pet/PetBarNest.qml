@@ -97,8 +97,8 @@ PanelWindow {
     SequentialAnimation {
         id: hopAnim
         property real height: 8
-        NumberAnimation { target: root; property: "hopY"; to: -hopAnim.height; duration: 140; easing.type: Easing.OutQuad }
-        NumberAnimation { target: root; property: "hopY"; to: 0; duration: 180; easing.type: Easing.InQuad }
+        NumberAnimation { target: root; property: "hopY"; to: -hopAnim.height; duration: Theme.animMs(140); easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "hopY"; to: 0; duration: Theme.animMs(180); easing.type: Easing.InQuad }
     }
 
     SequentialAnimation {

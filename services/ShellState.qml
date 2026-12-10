@@ -9,6 +9,7 @@ import "./state/StateValidator.js" as V
 import "../modules/bar/BarGeometry.js" as BarGeometry
 import "../modules/PenBar.js" as PenBar
 import "../components/Geometry.js" as Geometry
+import "../components/BorderFinish.js" as BorderFinish
 import "./settings/Touched.js" as Touched
 import "./state/StateDiff.js" as SD
 import "./state/PresetApply.js" as PA
@@ -69,7 +70,7 @@ Singleton {
     readonly property real bezelInnerChamfer: innerCorner("innerChamfer", "chamferSize", 0)
     readonly property real bezelInnerRadius: innerCorner("innerRadius", "cornerRadius", 6)
     readonly property var bezelFinish: resolveBezelFinish(bezelMerged)
-    function resolveBezelFinish(attached) { return Geometry.bezelFinish(bezelCfg, !attached ? {} : {
+    function resolveBezelFinish(attached) { return BorderFinish.bezelFinish(bezelCfg, !attached ? {} : {
         fill: barValue("top", "fill"), opacity: barValue("top", "opacity"),
         border: barValue("top", "border"), borderSize: barValue("top", "borderSize"), borderColor: barValue("top", "borderColor"),
         accent: barValue("top", "accent")

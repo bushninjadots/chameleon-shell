@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs.services
 import "Geometry.js" as G
+import "BorderFinish.js" as BF
 
 // ChassisShape — AdaptiveContainer's drawn surface, split so the container can cut an opening out of it (a popout's
 // mouth): part "fill" = body fill + glass sheen, part "line" = glow halos, keyline, border, double-bevel line + bridges.
@@ -31,12 +32,12 @@ Shape {
     // two-tone hairline: dark keyline 1px past each side of a thin light border, under it (G.keyline;
     // V-07 / WF-19): holds the edge on cream wallpapers, disappears on dark ones
     ShapePath {
-        readonly property var k: G.keyline(root.b.borderMode, root.b.borderSize, root.b.selected)
+        readonly property var k: BF.keyline(root.b.borderMode, root.b.borderSize, root.b.selected)
         fillColor: "transparent"
         strokeColor: root.lines && k.width > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, k.alpha) : "transparent"
         strokeWidth: Math.max(0.01, k.width)
         joinStyle: ShapePath.MiterJoin
-        PathSvg { path: root.lines && G.keyline(root.b.borderMode, root.b.borderSize, root.b.selected).width > 0 ? root.innerPath : "" }
+        PathSvg { path: root.lines && BF.keyline(root.b.borderMode, root.b.borderSize, root.b.selected).width > 0 ? root.innerPath : "" }
     }
     // body fill
     ShapePath {

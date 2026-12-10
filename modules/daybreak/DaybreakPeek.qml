@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.services
 import qs.modules.overview
-import "../../components/Geometry.js" as G
+import "../../components/BorderFinish.js" as BF
 
 // DaybreakPeek — hosts modules/overview/WorkspacePeek for the Daybreak / Faultline bars: a click-through popup hung
 // off the bar content on the screen side (below a top bar, above a bottom one, beside a vertical one), as long as
@@ -47,7 +47,7 @@ PopupWindow {
                                        ? pop.mon.lastIpcObject.reserved : [0, 0, 0, 0]
     readonly property var globalGeo: ShellState.geometry.global || ({})
     readonly property bool faultline: ShellState.layout.skin === "faultline" || globalGeo.border === "none"
-    readonly property string peekBorderMode: faultline ? "none" : G.panelBorder(globalGeo.border || "hairline")
+    readonly property string peekBorderMode: faultline ? "none" : BF.panelBorder(globalGeo.border || "hairline")
     readonly property real peekChamfer: faultline ? 0 : Math.min(8, Math.max(0, Number(globalGeo.chamferSize ?? 0)))
 
     WorkspacePeek {

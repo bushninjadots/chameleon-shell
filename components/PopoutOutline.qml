@@ -3,6 +3,7 @@ import QtQuick.Shapes
 import qs.services
 import "ContinuousCorner.js" as CC
 import "Geometry.js" as G
+import "BorderFinish.js" as BF
 
 // PopoutOutline — the one finish every surface grown out of a bar wears (stage popouts, Bento, Herdr drawer,
 // island popups): fill (solid or vertical gradient), the bar's outer + inner glow, the double-bevel 1px inner line,
@@ -78,7 +79,7 @@ Shape {
     }
     ShapePath {   // two-tone hairline keyline (G.keyline; holds popout edges on bright wallpapers)
         id: keylinePath
-        readonly property var k: root.lineOn ? G.keyline(root.line.mode || "", root.line.width, false) : ({ width: 0, alpha: 0 })
+        readonly property var k: root.lineOn ? BF.keyline(root.line.mode || "", root.line.width, false) : ({ width: 0, alpha: 0 })
         fillColor: "transparent"
         strokeColor: k.width > 0 ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, k.alpha) : "transparent"
         strokeWidth: Math.max(0.01, k.width)

@@ -98,7 +98,8 @@ ShellRoot {
 }
 
 // ---- relay: pure rules ----
-const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } }
+let relayFailed = 0   // own counter: an earlier smoke failure must not mark the pure relay rules red
+const ok = (cond, msg) => { if (!cond) { failed++; relayFailed++; console.log("FAIL " + msg) } }
 const load = (rel) => { const c = { Math, Number, isFinite, String }; vm.createContext(c); vm.runInContext(readFileSync(join(root, rel), "utf8").replace(/^\.pragma library\s*/, ""), c); return c }
 const PB = load("modules/PenBar.js"), RG = load("modules/relay/RelayGeom.js")
 const rr = (penBar) => PB.resolve({ penBar }, "relay")
@@ -116,7 +117,7 @@ const gf = RG.frame(1600, 94, true), pts = RG.wingPoints(gf)
 ok(pts[0].y === 94 - 12 && pts[4].y === 94 - 50 && RG.Y(gf, 41, 17) === 94 - 41 - 17, "bottom edge mirrors the wing")
 const vl = RG.vframe(1000, 94, false), vr = RG.vframe(1000, 94, true)
 ok(RG.vwingPoints(vl)[0].x === vl.cW && RG.vwingPoints(vr)[0].x === 94 - vr.cW && RG.vwingPoints(vl)[9].y === 1000, "vertical wing transposed / mirrored")
-console.log(failed ? "FAIL relay rules" : "PASS relay rules")
+console.log(relayFailed ? "FAIL relay rules" : "PASS relay rules")
 
 // ---- relay: offscreen smoke ----
 const rdir = mkdtempSync(join(tmpdir(), "pen-relay-smoke-"))

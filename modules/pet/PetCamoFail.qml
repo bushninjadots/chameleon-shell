@@ -25,7 +25,7 @@ QtObject {
 
     readonly property SequentialAnimation seq: SequentialAnimation {
         ScriptAction { script: f.pattern = "stripes" }
-        NumberAnimation { target: f; property: "mix"; to: 1; duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation { target: f; property: "mix"; to: 1; duration: Theme.animMs(260); easing.type: Easing.OutCubic }
         PauseAnimation { duration: 950 }
         ScriptAction { script: f.pattern = "plaid" }
         PauseAnimation { duration: 950 }
@@ -34,8 +34,8 @@ QtObject {
         ScriptAction { script: f.pattern = "zebra" }
         PauseAnimation { duration: 950 }
         ParallelAnimation {                  // finally: right, nearly invisible
-            NumberAnimation { target: f; property: "mix"; to: 0; duration: 400 }
-            NumberAnimation { target: f; property: "camo"; to: 1; duration: 700; easing.type: Easing.OutCubic }
+            NumberAnimation { target: f; property: "mix"; to: 0; duration: Theme.animMs(400) }
+            NumberAnimation { target: f; property: "camo"; to: 1; duration: Theme.animMs(700); easing.type: Easing.OutCubic }
         }
         PauseAnimation { duration: 1300 }
         ScriptAction { script: { f.camo = 0; f.pattern = ""; f.sheepish = true } }   // sneeze: popped back

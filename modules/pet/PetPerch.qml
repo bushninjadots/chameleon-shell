@@ -112,11 +112,11 @@ PanelWindow {
     SequentialAnimation {
         id: dizzy
         ParallelAnimation {
-            NumberAnimation { target: root; property: "look"; from: 0; to: Math.PI * 8; duration: 1600; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "look"; from: 0; to: Math.PI * 8; duration: Theme.animMs(1600); easing.type: Easing.OutCubic }
             SequentialAnimation {
                 loops: 3
-                NumberAnimation { target: root; property: "swing"; to: 14; duration: 260; easing.type: Easing.InOutSine }
-                NumberAnimation { target: root; property: "swing"; to: -14; duration: 260; easing.type: Easing.InOutSine }
+                NumberAnimation { target: root; property: "swing"; to: 14; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
+                NumberAnimation { target: root; property: "swing"; to: -14; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
             }
         }
         PauseAnimation { duration: 300 }

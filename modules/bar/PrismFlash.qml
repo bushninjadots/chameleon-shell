@@ -48,14 +48,14 @@ Item {
 
     SequentialAnimation {
         id: flipIn
-        NumberAnimation { target: flash; property: "outA"; to: 90; duration: 150; easing.type: Easing.InQuad }
-        NumberAnimation { target: flash; property: "inA"; from: -90; to: 0; duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+        NumberAnimation { target: flash; property: "outA"; to: 90; duration: Theme.animMs(150); easing.type: Easing.InQuad }
+        NumberAnimation { target: flash; property: "inA"; from: -90; to: 0; duration: Theme.animMs(220); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
         ScriptAction { script: flash.holdUnlessPinned() }
     }
     SequentialAnimation {
         id: flipBack
-        NumberAnimation { target: flash; property: "inA"; to: 90; duration: 150; easing.type: Easing.InQuad }
-        NumberAnimation { target: flash; property: "outA"; from: -90; to: 0; duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation { target: flash; property: "inA"; to: 90; duration: Theme.animMs(150); easing.type: Easing.InQuad }
+        NumberAnimation { target: flash; property: "outA"; from: -90; to: 0; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
         ScriptAction { script: flash.key = "" }
     }
     Timer { id: hold; interval: 3500; onTriggered: flash.hide() }
