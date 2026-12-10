@@ -1,0 +1,90 @@
+# Chameleon checks: every tools/*-check.mjs, including the offscreen Quickshell runs, on GitHub's machines.
+# A check only fails the run when it passes on the base (main, or the pull request's base) and fails here; checks
+# that need a real Hyprland/DBus desktop fail on both and are listed as known. Results: the run's summary page.
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      # pinned: Quickshell 0.3.2, Qt 6.12 shader tools, matugen 4.2 (bump the revision to update them)
+      NIXPKGS: github:NixOS/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Quickshell, qsb, matugen and qmlformat
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qt6-declarative-dev-tools
+          nix build --no-link --print-out-paths "$NIXPKGS#quickshell" "$NIXPKGS#qt6.qtshadertools" "$NIXPKGS#matugen" > "$RUNNER_TEMP/nix-paths"
+          while read -r p; do
+            echo "$p/bin" >> "$GITHUB_PATH"
+            if [ -x "$p/bin/qsb" ]; then sudo ln -sf "$p/bin/qsb" /usr/lib/qt6/bin/qsb; fi
+          done < "$RUNNER_TEMP/nix-paths"
+          # no-op stand-ins: the shell calls these at start; missing binaries only add warnings to the logs
+          mkdir -p "$RUNNER_TEMP/stubs"
+          for b in hyprctl nmcli bluetoothctl wpctl brightnessctl powerprofilesctl cava; do
+            printf '#!/bin/sh\nexit 0\n' > "$RUNNER_TEMP/stubs/$b"
+            chmod +x "$RUNNER_TEMP/stubs/$b"
+          done
+          echo "$RUNNER_TEMP/stubs" >> "$GITHUB_PATH"
+
+      - name: Pick the comparison base
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"
+          elif [ "$REF_NAME" = main ]; then base="$(git rev-parse HEAD^)"
+          else base="$(git merge-base HEAD origin/main)"; fi
+          echo "Comparing against $base"
+          git worktree add "$RUNNER_TEMP/base" "$base"
+
+      - name: Run checks on this commit
+        run: tools/ci-checks.sh run . "$RUNNER_TEMP/head.tsv"
+
+      - name: Run the same checks on the base
+        run: tools/ci-checks.sh run "$RUNNER_TEMP/base" "$RUNNER_TEMP/base.tsv" $(cut -f1 "$RUNNER_TEMP/head.tsv")
+
+      - name: Compare
+        run: |
+          tools/ci-checks.sh compare "$RUNNER_TEMP/head.tsv" "$RUNNER_TEMP/base.tsv" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-logs
+          path: |
+            ${{ runner.temp }}/head.tsv
+            ${{ runner.temp }}/head.tsv.logs
+            ${{ runner.temp }}/base.tsv
+            ${{ runner.temp }}/base.tsv.logs
+          if-no-files-found: ignore
