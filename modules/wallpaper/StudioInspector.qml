@@ -213,18 +213,7 @@ Flickable {
                     enabledBtn: Boolean(WallpaperStudioService.selectedEntry) && (inQueue || WallpaperStudioService.panelQueue.length < 6)
                     onClicked: WallpaperStudioService.toggleQueue(WallpaperStudioService.selectedPath)
                 }
-                Row {
-                    spacing: 4; Layout.preferredHeight: 32; visible: WallpaperStudioService.panelQueue.length > 0
-                    Repeater {
-                        model: WallpaperStudioService.panelQueue
-                        Rectangle {
-                            required property string modelData
-                            width: 32; height: 32; radius: 2; color: Theme.base; border.width: 1; border.color: Theme.decor; clip: true
-                            Image { anchors.fill: parent; source: WallpaperStudioService.imageUrl(modelData); sourceSize.width: 72; sourceSize.height: 72; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: WallpaperStudioService.toggleQueue(modelData) }
-                        }
-                    }
-                }
+                StudioQueueStrip { Layout.fillWidth: true; visible: WallpaperStudioService.panelQueue.length > 0 }
                 Text {
                     visible: WallpaperStudioService.panelQueue.length < 2
                     text: qsTr("Queue 2–6 images with + or Add selected image to build.")

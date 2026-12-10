@@ -48,11 +48,11 @@ Item {
         width: 100
         height: 6
         x: rail.activeLabel ? rail.activeLabel.x - 4 : 0
-        Behavior on x { NumberAnimation { duration: Theme.animMs(400); easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(400); easing.type: Easing.OutCubic } }
         transform: Scale {
             id: stretch
             xScale: rail.activeLabel ? (rail.activeLabel.width + 8) / 100 : 1
-            Behavior on xScale { NumberAnimation { duration: Theme.animMs(400); easing.type: Easing.OutCubic } }
+            Behavior on xScale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(400); easing.type: Easing.OutCubic } }
         }
         Shape {
             anchors.fill: parent

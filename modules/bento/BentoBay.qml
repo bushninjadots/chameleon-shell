@@ -190,8 +190,10 @@ Item {
                                     id: slotFocus
                                     anchors.fill: parent
                                     activeFocusOnTab: root.panel.editLayout
-                                    Accessible.role: Accessible.Pane
-                                    Accessible.name: qsTr("Layout card %1, Alt+Arrows to move, Delete to hide").arg(slot.meta.title)
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: slot.meta.title
+                                    Accessible.description: qsTr("Layout card. Alt+Arrows to move, Delete to hide.")
+                                    Accessible.onPressAction: slotFocus.forceActiveFocus()
                                     Keys.onPressed: e => {
                                         if (!root.panel.editLayout) return
                                         if (e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) {

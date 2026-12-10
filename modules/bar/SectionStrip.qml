@@ -56,11 +56,13 @@ Item {
     readonly property real revealSlideDy: (!pinned && strip.barWin.revealMode !== "all" && strip.barWin.revealOrigin === "slide-y")
         ? (strip.barWin.isBottom ? 24 : -24) * (1.0 - strip.barWin.revealFrac) : 0
 
-    visible: !strip.barWin.isRuler && !strip.barWin.single && !strip.barWin.isPillOnly && (pinned || strip.barWin.revealFrac > 0.01)
+    visible: focusK < 0.99 && !strip.barWin.isRuler && !strip.barWin.single && !strip.barWin.isPillOnly && (pinned || strip.barWin.revealFrac > 0.01)
              && (strip.prismOn || (strip.barWin.cfg[name] || []).length > 0 || (!strip.barWin.isBottom && Ui.editMode))
              && !(name !== "center" && strip.barWin.prismCenter === true && (strip.barWin.cfg.prism.layout || "") === "solo")
-    opacity: pinned ? 1.0 : strip.barWin.revealFrac
-    transform: Translate { x: strip.revealSlideDx; y: strip.revealSlideDy }
+    // Focus: the sides slide toward the centre and fade out (barWin.focusFrac); the centre island stays
+    readonly property real focusK: name === "center" ? 0 : (strip.barWin.focusFrac || 0)
+    opacity: (pinned ? 1.0 : strip.barWin.revealFrac) * (1 - focusK)
+    transform: Translate { x: strip.revealSlideDx + (strip.name === "left" ? 1 : -1) * 60 * strip.focusK; y: strip.revealSlideDy }
     y: strip.barWin.isBottom ? (strip.barWin.height - height) : 0
     height: Math.max(strip.barWin.floatRimY + strip.barWin.barH + strip.barWin.rawInset
                      + ((strip.barWin.centerFlush && name === "center" && strip.barWin.nmBehavior !== "static") ? strip.barWin.nmExtDepth : 0),
@@ -79,6 +81,14 @@ Item {
         onTapped: strip.barWin.revealPinned = !strip.barWin.revealPinned
     }
 
+    readonly property Item focusTag: focusTagLoader.item     // DynamicBar adds it to the input mask while Focus is on
+    Loader {   // Focus: "FOCUS 12 MIN" just left of the centre island while the sides are folded away; click ends Focus
+        id: focusTagLoader
+        active: strip.name === "center" && strip.barWin.focusOn !== undefined && strip.barWin.barId === "top"
+        x: -(item ? item.implicitWidth : 0) - 12
+        y: Math.round(strip.barWin.rawInset + strip.barWin.floatRimY + (strip.barWin.barH - (item ? item.implicitHeight : 0)) / 2)
+        sourceComponent: Component { FocusTag { barWin: strip.barWin } }
+    }
     Loader {
         id: prismLoader
         active: strip.prismOn
@@ -168,6 +178,8 @@ Item {
                 prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
                 surfaceEffect: win.dotListening && cl.visible && strip.visible ? islandDots : null
+                surfaceUnder: win.dayRibbonOn && !cl.chassisless ? islandRibbon : null
+                Component { id: islandRibbon; DayRibbon { bar: cl.win; chassis: cl } }
                 Component {
                     id: islandDots
                     BarDotVisualizer {

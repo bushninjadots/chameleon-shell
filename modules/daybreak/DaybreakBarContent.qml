@@ -75,13 +75,13 @@ Item {
     readonly property bool online: NetworkService.connected
     readonly property string sysLabel: BatteryWatch.present ? Math.round(BatteryWatch.pct * 100) + "%"
                                      : NetworkService.ssid !== "" ? NetworkService.ssid : (root.online ? "Online" : "Offline")
-    readonly property string sysName: "Control centre" + (BatteryWatch.present ? ", battery " + Math.round(BatteryWatch.pct * 100) + " percent" : "")
+    readonly property string sysName: "Settings" + (BatteryWatch.present ? ", battery " + Math.round(BatteryWatch.pct * 100) + " percent" : "")
                                       + ", Wi-Fi " + (root.online ? (NetworkService.ssid || "on") : "off")
     readonly property int unread: DaybreakState.unread
     readonly property string bellName: root.unread > 0 ? "Notifications, " + root.unread + " unread" : "Notifications"
     readonly property bool reactorOn: ((ShellState.layout || {}).reactor || {}).enabled === true
-    readonly property bool hubActive: Ui.controlHubOpen && Ui.controlHubView === ""
-    readonly property bool musicActive: !root.reactorOn && Ui.controlHubOpen && Ui.controlHubView === "music"
+    readonly property bool hubActive: Ui.settingsOpen     // the system chip opens SYS.CFG
+    readonly property bool musicActive: !root.reactorOn && Ui.musicOpen
 
     // ── actions (sandbox: every bar action closes the rail first) ──
     function toggleLauncher() {
@@ -91,12 +91,12 @@ Item {
     }
     function toggleOverview() { DaybreakState.closeInbox(); root.peekWs = -1; Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
     function toggleWallpaper() { DaybreakState.closeInbox(); Ui.wallpaperOpen = !Ui.wallpaperOpen }
-    function toggleHub() { DaybreakState.closeInbox(); Ui.openHub("") }
-    // the Corner Reactor's dial when it is on; otherwise the Hub's music panel
+    function toggleHub() { DaybreakState.closeInbox(); Ui.settingsOpen = !Ui.settingsOpen }
+    // the Corner Reactor's dial when it is on; otherwise the Inkform Music player
     function toggleMusic() {
         DaybreakState.closeInbox()
         if (root.reactorOn) ReactorState.toggle(root.screen ? root.screen.name : "")
-        else Ui.openHub("music")
+        else Ui.musicOpen = !Ui.musicOpen
     }
     function toggleInbox() { DaybreakState.toggleInbox() }
     function focusWs(id) { DaybreakState.closeInbox(); root.peekWs = -1; Hypr.focusWorkspace(id) }

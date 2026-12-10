@@ -39,7 +39,7 @@ Item {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             rotation: d.hot ? 40 : 0
-            Behavior on rotation { NumberAnimation { duration: Theme.animMs(1200); easing.type: Easing.OutCubic } }
+            Behavior on rotation { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(1200); easing.type: Easing.OutCubic } }
         }
         Rectangle { anchors.centerIn: parent; width: parent.width * 0.16; height: width; radius: width / 2; color: Theme.base }
     }

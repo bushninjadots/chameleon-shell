@@ -11,10 +11,13 @@ ColumnLayout {
     property string previewPath: ""
     property bool showOutput: false
     property bool hasOutput: false
+    property bool fullscreen: false
     property var batchRunner
     property string fitMode: "Fit"
     property string outputTarget: "All outputs"
     property bool reviewing: false
+    property real viewerZoom: 1
+    property int viewerRotation: 0
     readonly property bool settingsOpen: actions.page !== ""
     readonly property bool inputFocused: actions.inputFocused
     readonly property var outputNames: ["All outputs"].concat(Quickshell.screens.map(s => s.name))
@@ -27,7 +30,15 @@ ColumnLayout {
     readonly property bool previewReady: previewImage.status === Image.Ready
     signal selectedImageRequested()
     signal lastOutputRequested()
+    signal previousRequested()
+    signal nextRequested()
+    signal fullscreenRequested()
     onVisibleChanged: if (!visible) reviewing = false
+    onPreviewPathChanged: { viewerZoom = 1; viewerRotation = 0 }
+
+    function zoomBy(factor) { viewerZoom = Math.max(0.25, Math.min(5, viewerZoom * factor)) }
+    function resetView() { viewerZoom = 1; viewerRotation = 0 }
+    function rotateView() { viewerRotation = (viewerRotation + 90) % 360 }
 
     spacing: 6
     Layout.fillWidth: true
@@ -35,9 +46,9 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        Layout.fillHeight: !root.settingsOpen
-        Layout.preferredHeight: root.settingsOpen ? 112 : 0
-        Layout.minimumHeight: root.settingsOpen ? 96 : 150
+        Layout.fillHeight: root.fullscreen || !root.settingsOpen
+        Layout.preferredHeight: root.fullscreen ? 0 : root.settingsOpen ? 112 : 0
+        Layout.minimumHeight: root.fullscreen ? 1 : root.settingsOpen ? 96 : 150
         color: Theme.surface
         border.color: Theme.hairline
         border.width: 1
@@ -45,8 +56,8 @@ ColumnLayout {
         clip: true
 
         Rectangle {
-            width: Math.min(parent.width - 18, (parent.height - 18) * root.targetWidth / root.targetHeight)
-            height: Math.min(parent.height - 18, (parent.width - 18) * root.targetHeight / root.targetWidth)
+            width: root.fullscreen ? parent.width : Math.min(parent.width - 18, (parent.height - 18) * root.targetWidth / root.targetHeight)
+            height: root.fullscreen ? parent.height : Math.min(parent.height - 18, (parent.width - 18) * root.targetHeight / root.targetWidth)
             anchors.centerIn: parent
             color: Theme.base
             border.color: Theme.textSecondary
@@ -74,9 +85,16 @@ ColumnLayout {
                 anchors.margins: root.fitMode === "Backdrop" ? 5 : 0
                 source: root.previewPath ? WallpaperStudioService.imageUrl(root.previewPath)
                     + (root.showOutput && WallpaperStudioService.lastOutput ? "?r=" + WallpaperStudioService.outputRev : "") : ""
-                sourceSize.width: 1000
-                sourceSize.height: 1000
+                sourceSize.width: Math.min(4096, Math.max(1000, Math.round(root.targetWidth * root.viewerZoom)))
+                sourceSize.height: Math.min(4096, Math.max(1000, Math.round(root.targetHeight * root.viewerZoom)))
                 fillMode: root.fitMode === "Fill" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                rotation: root.viewerRotation
+                transform: Scale {
+                    origin.x: previewImage.width / 2
+                    origin.y: previewImage.height / 2
+                    xScale: root.viewerZoom
+                    yScale: root.viewerZoom
+                }
                 asynchronous: true
                 cache: false
                 Accessible.name: root.previewPath.split("/").pop()
@@ -91,7 +109,7 @@ ColumnLayout {
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: 18
+                height: root.fullscreen ? 24 : 18
                 color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
                 Text {
                     anchors.centerIn: parent
@@ -129,7 +147,7 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        visible: !root.settingsOpen && Boolean(WallpaperStudioService.selectedEntry)
+        visible: !root.fullscreen && !root.settingsOpen && Boolean(WallpaperStudioService.selectedEntry)
         text: WallpaperStudioService.selectedEntry
             ? qsTr("Source: %1 × %2").arg(WallpaperStudioService.selectedEntry.w).arg(WallpaperStudioService.selectedEntry.h) : ""
         color: Theme.textSecondary
@@ -145,11 +163,11 @@ ColumnLayout {
         font.family: Theme.font
         font.pixelSize: Theme.sizeMd
         font.weight: Font.Bold
-        visible: Boolean(text)
+        visible: !root.fullscreen && Boolean(text)
     }
 
     RowLayout {
-        visible: !root.settingsOpen
+        visible: !root.fullscreen && !root.settingsOpen
         Layout.fillWidth: true
         spacing: 3
         StudioBtn {
@@ -173,7 +191,7 @@ ColumnLayout {
         }
     }
     Text {
-        visible: !root.settingsOpen
+        visible: !root.fullscreen && !root.settingsOpen
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: root.fitMode === "Fit" ? qsTr("Fit shows the whole image; empty space may remain.")
@@ -184,8 +202,29 @@ ColumnLayout {
         font.pixelSize: Theme.sizeXs
     }
 
+    Flow {
+        visible: !root.fullscreen && !root.settingsOpen
+        Layout.fillWidth: true
+        spacing: 3
+        StudioBtn { text: qsTr("‹ Prev"); Accessible.name: qsTr("Previous image"); onClicked: root.previousRequested() }
+        StudioBtn { text: qsTr("Next ›"); Accessible.name: qsTr("Next image"); onClicked: root.nextRequested() }
+        StudioBtn { text: "−"; Accessible.name: qsTr("Zoom out"); enabledBtn: root.viewerZoom > 0.25; onClicked: root.zoomBy(1 / 1.25) }
+        StudioBtn { text: Math.round(root.viewerZoom * 100) + "%"; Accessible.name: qsTr("Reset zoom and rotation"); onClicked: root.resetView() }
+        StudioBtn { text: "+"; Accessible.name: qsTr("Zoom in"); enabledBtn: root.viewerZoom < 5; onClicked: root.zoomBy(1.25) }
+        StudioBtn { text: qsTr("Rotate"); Accessible.name: qsTr("Rotate image 90 degrees"); onClicked: root.rotateView() }
+        StudioBtn { text: qsTr("Fullscreen"); Accessible.name: qsTr("Toggle fullscreen image view"); onClicked: root.fullscreenRequested() }
+    }
+    Text {
+        visible: !root.fullscreen && !root.settingsOpen
+        Layout.fillWidth: true
+        text: qsTr("← / → browse · + / − zoom · R rotate · F fullscreen · 0 reset")
+        color: Theme.textSecondary
+        font.family: Theme.font
+        font.pixelSize: Theme.sizeXs
+    }
+
     RowLayout {
-        visible: !root.settingsOpen
+        visible: !root.fullscreen && !root.settingsOpen
         Layout.fillWidth: true
         StudioBtn {
             visible: root.hasOutput
@@ -233,8 +272,17 @@ ColumnLayout {
             }
         }
     }
+    StudioBtn {
+        visible: !root.fullscreen && !root.settingsOpen && WallpaperStudioService.applyRecord
+            && !WallpaperStudioService.busy
+            && (!WallpaperStudioService.applyRecord.wallpaperOk || WallpaperStudioService.applyRecord.matugenResult === "failed")
+        text: qsTr("Retry wallpaper and palette")
+        enabledBtn: !WallpaperStudioService.busy
+        onClicked: WallpaperStudioService.retryApply()
+    }
 
     RowLayout {
+        visible: !root.fullscreen
         Layout.fillWidth: true
         StudioBtn { Layout.fillWidth: true; text: qsTr("Upscale"); active: actions.page === "upscale"; onClicked: actions.togglePage("upscale") }
         StudioBtn { Layout.fillWidth: true; text: qsTr("Batch"); active: actions.page === "batch"; onClicked: actions.togglePage("batch") }
@@ -244,7 +292,7 @@ ColumnLayout {
     StudioInspector {
         id: actions
         batchRunner: root.batchRunner
-        visible: Boolean(page)
+        visible: !root.fullscreen && Boolean(page)
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 112

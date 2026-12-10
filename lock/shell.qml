@@ -159,7 +159,7 @@ ShellRoot {
                text: (face.screenRef ? face.screenRef.name : "") + " // " + face.width + "×" + face.height }
         // the panel
         Item {
-            id: panel; width: 340; height: 196; anchors.centerIn: parent
+            id: panel; width: 340; height: panelCol.implicitHeight + 28; anchors.centerIn: parent   // grows with its content
             opacity: root.phase === "ok" ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 0 : 120 } }
             readonly property color edge: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cSignal
@@ -183,6 +183,7 @@ ShellRoot {
             Ticks { x: -3; y: panel.height - 11; dx: 1; dy: -1; c: panel.edge }
             Ticks { x: panel.width - 11; y: panel.height - 11; dx: -1; dy: -1; c: panel.edge }
             Column {
+                id: panelCol
                 x: 16; y: 14; width: panel.width - 32
                 spacing: 6
                 Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: root.sizeXs }
@@ -238,7 +239,7 @@ ShellRoot {
                 }
                 // primary action: the only task on this screen
                 Rectangle {
-                    width: parent.width; height: 44
+                    width: parent.width; height: 32
                     radius: 2
                     color: root.phase === "bad" ? root.cWarn : root.cSignal
                     Text {

@@ -82,19 +82,21 @@ ShellRoot {
     }
     function checkMusic() {
         ShellState.set("layout", "reactor.enabled", false)
-        Ui.controlHubOpen = false
+        Ui.musicOpen = false
         fault.toggleMusic()
-        if (!Ui.controlHubOpen || Ui.controlHubView !== "music") return "music with reactor off should open the hub's music panel, got " + Ui.controlHubOpen + "/" + Ui.controlHubView
-        if (!fault.musicActive) return "music button not lit while the hub shows music"
+        if (!Ui.musicOpen) return "music with reactor off should open Inkform Music"
+        if (!fault.musicActive) return "music button not lit while Music is open"
         fault.toggleMusic()
-        if (Ui.controlHubOpen) return "music again should close the hub"
+        if (Ui.musicOpen) return "music again should close Music"
+        Ui.settingsOpen = false
         fault.toggleHub()
-        if (!Ui.controlHubOpen || Ui.controlHubView !== "" || !fault.hubActive) return "system button should open the hub overview"
+        if (!Ui.settingsOpen || !fault.hubActive) return "system button should open SYS.CFG"
         fault.toggleHub()
+        if (Ui.settingsOpen) return "system button again should close SYS.CFG"
         ShellState.set("layout", "reactor.enabled", true)
         if (!fault.reactorOn) return "reactorOn did not follow layout.reactor.enabled"
         fault.toggleMusic()
-        if (!ReactorState.pinned || Ui.controlHubOpen) return "music with reactor on should pin the dial, not open the hub"
+        if (!ReactorState.pinned || Ui.musicOpen) return "music with reactor on should pin the dial, not open Music"
         ReactorState.unpin()
         ShellState.set("layout", "reactor.enabled", false)
         return ""

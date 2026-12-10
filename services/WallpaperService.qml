@@ -5,16 +5,10 @@ import Quickshell.Io
 import "wallpaper/WallTransition.js" as WT
 import "wallpaper/WallOutputs.js" as WO
 import "wallpaper"
-// WallpaperService — lists wallpapers, extracts a 5-colour swatch for the selected one, and applies.
-//   dir:      ~/Pictures/Wallpapers (recursive; jpg/jpeg/png/webp) — tools/wall-probe.sh scan
-//   apply():  tools/apply-wallpaper.sh: awww img (layout.wallTransition; shader ones via modules/WallpaperTransition.qml), remembered in ~/.local/state/chameleon/wallpaper,
-//             + preset-aware `matugen image --source-color-index 0 -m dark -t <scheme>` when installed.
-//   swatch:   ImageMagick, 5 dominant colours of the selected file (debounced; one process at a time)
-//   sortMode: "name" | "newest" | "color" (persisted in ~/.local/state/chameleon/wallpaper-sort)
-//   colour:   tools/wall-index.sh fills ~/.cache/chameleon/wallpapers.tsv in the background (incremental, 4
-//             parallel decodes); COLOR = hue order for coloured images, then greys dark → light, unindexed last
+// WallpaperService — scans wallpapers, applies transitions, extracts swatches, and indexes colours.
 Singleton {
     id: root
+    signal studioApplyFinished(string path, string scheme, string output, string requestId, bool wallpaperOk, string matugenResult)
     readonly property string home: Quickshell.env("HOME")
     readonly property string dir: home + "/Pictures/Wallpapers"
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -33,7 +27,7 @@ Singleton {
     property var hsl: ({})
     property string _lastTsv: ""
     property bool scanning: false; property bool scanPending: false; property bool refreshPending: false
-    property bool indexing: false
+    property bool indexing: false; property bool indexPending: false
     property int indexDone: 0
     property int indexTotal: 0
     function colorKey(c, sample) {
@@ -79,6 +73,7 @@ Singleton {
             if (!output) root._shownWallpaper = path
             root.measureLuminance(path)
         }
+        onFinished: (path, scheme, output, requestId, wallpaperOk, matugenResult) => root.studioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult)
     }
     property var swatch: []
     property string swatchFor: ""
@@ -141,16 +136,11 @@ Singleton {
         thumbs.running = true
     }
     Process { id: thumbs; onExited: { root.thumbsRev++; if (root.thumbPending) { root.thumbPending = false; Qt.callLater(() => root.makeThumbs()) } } }
-    function index() {
-        if (indexer.running) return
-        indexing = true
-        indexer.command = [root.toolDir + "/wall-index.sh", root.dir]
-        indexer.running = true
-    }
+    function index() { if (indexer.running) { root.indexPending = true; return } root.indexPending = false; indexing = true; indexer.command = [root.toolDir + "/wall-index.sh", root.dir]; indexer.running = true }
     Process {
         id: indexer
         stdout: SplitParser { onRead: line => { const m = line.match(/^(\d+)\/(\d+)$/); if (m) { root.indexDone = Number(m[1]); root.indexTotal = Number(m[2]) } } }
-        onExited: { root.indexing = false; colorCache.reload() }
+        onExited: { root.indexing = false; colorCache.reload(); if (root.indexPending) Qt.callLater(() => root.index()) }
     }
     Timer { interval: 4000; repeat: true; running: root.indexing; onTriggered: colorCache.reload() }
     FileView {

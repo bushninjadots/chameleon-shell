@@ -98,21 +98,11 @@ Singleton {
         deckTab = tab || "TOOLS"; deckQuery = query || ""; deckOpen = true
     }
     property bool notificationsOpen: false
+    property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
     property bool launcherOpen: false
     property bool workspaceOverviewOpen: false
     property real notificationsGrabClosedAt: 0      // NotifHistory focus-grab close time: the bell's second click closes, not reopens
     property bool musicOpen: false               // Inkform Music full-screen player (modules/MusicSurface)
-    property bool controlHubOpen: false          // full-screen Control Hub (modules/hub), from the daybreak/faultline bars and `chameleon hub`
-    property string controlHubView: ""          // "" | wifi | bt | audio | music | system: the Hub opens with that panel in front
-    // the themed bars' way into settings surfaces (Bento lives on the classic top bar, which they replace).
-    // Same view again while open closes the Hub; another view switches panels.
-    function openHub(view) {
-        const v = view || ""
-        if (controlHubOpen && controlHubView === v) { controlHubOpen = false; return }
-        controlHubView = v; controlHubOpen = true
-    }
-    property bool windowSwitcherOpen: false
-    property bool updatesPanelOpen: false
     property string launcherMode: "apps"        // apps | clip
     property bool launcherLensPending: false    // reopen the launcher with Lens results when the read finishes
     property bool powerOpen: false
@@ -160,17 +150,14 @@ Singleton {
     // One keyboard-owning overlay at a time: opening one closes the others, so a menu can't linger half-hidden under
     // another or keep the keyboard (audit V-2). SYS.CFG, music and the wallpaper studio stay out of this set: they are
     // work surfaces the overlays are opened from.
-    readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "windowSwitcherOpen", "setupsOpen", "updatesPanelOpen",
-        "privacyOpen", "notificationsOpen", "controlHubOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen"]
+    readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "setupsOpen",
+        "privacyOpen", "notificationsOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen"]
     function _only(name) { for (const k of ui.exclusiveOverlays) if (k !== name && ui[k]) ui[k] = false }
     onPowerOpenChanged: if (powerOpen) _only("powerOpen")
     onLauncherOpenChanged: if (launcherOpen) _only("launcherOpen")
-    onWindowSwitcherOpenChanged: if (windowSwitcherOpen) _only("windowSwitcherOpen")
     onSetupsOpenChanged: if (setupsOpen) _only("setupsOpen")
-    onUpdatesPanelOpenChanged: if (updatesPanelOpen) _only("updatesPanelOpen")
     onPrivacyOpenChanged: if (privacyOpen) _only("privacyOpen")
     onNotificationsOpenChanged: if (notificationsOpen) _only("notificationsOpen")
-    onControlHubOpenChanged: if (controlHubOpen) _only("controlHubOpen")
     onDeckOpenChanged: if (deckOpen) _only("deckOpen")
     onWorkspaceOverviewOpenChanged: if (workspaceOverviewOpen) _only("workspaceOverviewOpen")
     onWallpaperOpenChanged: if (wallpaperOpen) _only("wallpaperOpen")

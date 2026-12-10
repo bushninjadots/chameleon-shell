@@ -10,12 +10,15 @@ import qs.components
 // brightness keys call `chameleon osd brightness` (brightnessctl has no change signal) which re-reads and shows.
 // Stays quiet about volume while the Volume island popup is open: that popup already shows the level.
 // Compact strip at the bottom centre: label · segmented meter · value. Muted = muted colours, never amber.
+// Focus (Do Not Disturb, Super+D / the DND tile / the FOCUS tag) shows a text strip instead: "FOCUS ON" / "FOCUS OFF".
 PanelWindow {
     id: win
     property string kind: "VOL"
     property real value: 0
     property bool muted: false
     property bool armed: false               // ignore the values PipeWire reports at startup
+    property string message: ""              // a text strip (no meter) while non-empty
+    property bool messageOn: false
     readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0 || ActivityService.ownsVolume
     visible: hideTimer.running
     screen: {
@@ -32,8 +35,17 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-osd"
     WlrLayershell.layer: WlrLayer.Overlay
 
-    function show(kind, value, muted) { win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.restart() }
+    function show(kind, value, muted) { win.message = ""; win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.interval = 1300; hideTimer.restart() }
+    function say(kind, on, text) { win.kind = kind; win.messageOn = on; win.message = text; win.muted = false; hideTimer.interval = 2200; hideTimer.restart() }
     Timer { id: hideTimer; interval: 1300 }
+    Connections {
+        target: NotificationService
+        function onDndChanged() {
+            if (!win.armed) return
+            if (NotificationService.dnd) win.say("FOCUS", true, qsTr("ON · notifications quiet"))
+            else win.say("FOCUS", false, qsTr("OFF · notifications back"))
+        }
+    }
     Timer { interval: 1500; running: true; onTriggered: win.armed = true }
     Connections {
         target: AudioService
@@ -55,15 +67,19 @@ PanelWindow {
             id: osdRow
             x: win.pad; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            Text { text: win.muted ? "MUTE" : win.kind; width: 30; anchors.verticalCenter: parent.verticalCenter
+            Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? implicitWidth : 30; anchors.verticalCenter: parent.verticalCenter
                    color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { visible: win.message !== ""; text: win.message; anchors.verticalCenter: parent.verticalCenter
+                   color: win.messageOn ? Theme.nominal : Theme.textSecondary; font.family: Theme.font
+                   font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             SegmentedMeter {
+                visible: win.message === ""
                 width: 150; height: 8; anchors.verticalCenter: parent.verticalCenter
                 segments: 20; value: Math.min(1, win.value)
                 variant: win.value > 1 ? "warning" : "signal"
                 opacity: win.muted ? 0.35 : 1
             }
-            Text { text: Math.round(win.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter
+            Text { visible: win.message === ""; text: Math.round(win.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter
                    color: win.muted ? Theme.muted : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
                    font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
         }

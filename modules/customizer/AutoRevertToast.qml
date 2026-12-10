@@ -30,6 +30,8 @@ PanelWindow {
         anchors.fill: parent
         focus: win.visible
         Keys.onEscapePressed: win.revert()
+        Keys.onReturnPressed: win.keep()
+        Keys.onEnterPressed: win.keep()
         color: Theme.base
         border.width: 1
         border.color: Theme.signal
@@ -40,8 +42,8 @@ PanelWindow {
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-            CustomizerChoice { width: 104; height: 22; text: "KEEP CHANGES"; active: true; onPicked: win.keep() }
-            CustomizerChoice { width: 60; height: 22; text: "REVERT"; onPicked: win.revert() }
+            CustomizerChoice { width: 104; height: 24; text: "KEEP CHANGES"; active: true; onPicked: win.keep() }
+            CustomizerChoice { width: 60; height: 24; text: "REVERT"; onPicked: win.revert() }
         }
     }
 }

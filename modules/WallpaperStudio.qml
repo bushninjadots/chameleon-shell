@@ -1,24 +1,29 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 import qs.modules.wallpaper
 
 // WallpaperStudio — visual studio for folder triage, drag-and-drop panels, Real-ESRGAN 4x, gallery-dl, and matugen.
-Window {
+FloatingWindow {
     id: win
     property bool showOutput: false
     readonly property string previewPath: showOutput && WallpaperStudioService.lastOutput
         ? WallpaperStudioService.lastOutput : WallpaperStudioService.selectedPath
 
     title: qsTr("Wallpaper Studio")
-    width: 1040
-    height: 680
-    minimumWidth: 680
-    minimumHeight: 480
+    implicitWidth: 1040
+    implicitHeight: 680
+    minimumSize: Qt.size(680, 480)   // FloatingWindow has minimumSize, not minimumWidth/Height
+    property bool viewerFullscreen: false
+    fullscreen: viewerFullscreen
     visible: Ui.wallStudioOpen
     color: Theme.base
+
+    function toggleViewerFullscreen() { viewerController.toggleFullscreen() }
+    function closeStudio() { Ui.wallStudioOpen = false }
 
     Connections {
         target: WallpaperStudioService
@@ -27,7 +32,18 @@ Window {
     }
 
     Component.onCompleted: if (!WallpaperStudioService.scanning) WallpaperStudioService.scan()
-    onClosing: Qt.callLater(() => { Ui.wallStudioOpen = false })
+    onVisibleChanged: if (!visible) {
+        Ui.wallStudioOpen = false
+        viewerFullscreen = false
+    }
+
+    StudioViewerController {
+        id: viewerController
+        host: win
+        panel: panel
+        grid: grid
+        actions: studioActions
+    }
 
     AdaptiveContainer {
         id: panel
@@ -36,16 +52,15 @@ Window {
         barId: "top"
         edge: "none"
         focus: true
-        Keys.onEscapePressed: {
-            if (studioActions.inputFocused) panel.forceActiveFocus()
-            else Ui.wallStudioOpen = false
-        }
+        Keys.onEscapePressed: viewerController.handleEscape()
+        Keys.onPressed: event => viewerController.handleKey(event)
 
         ColumnLayout {
-            anchors { fill: parent; margins: 12 }
+            anchors { fill: parent; margins: win.viewerFullscreen ? 0 : 12 }
             spacing: 7
 
             RowLayout {
+                visible: !win.viewerFullscreen
                 Layout.fillWidth: true
                 spacing: 6
                 Text { text: qsTr("Browse"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
@@ -72,6 +87,7 @@ Window {
             }
 
             Text {
+                visible: !win.viewerFullscreen
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("Showing images from this folder. Subfolders are skipped.")
@@ -81,6 +97,7 @@ Window {
             }
 
             RowLayout {
+                visible: !win.viewerFullscreen
                 Layout.fillWidth: true
                 spacing: 6
                 Text {
@@ -100,6 +117,7 @@ Window {
                 }
                 Item { Layout.fillWidth: true }
                 Rectangle {
+                    visible: !win.viewerFullscreen
                     Layout.preferredWidth: 210
                     Layout.preferredHeight: 28
                     color: Theme.surface
@@ -157,6 +175,7 @@ Window {
                 StudioBatchRunner { id: batchRunner }
 
                 Rectangle {
+                    visible: !win.viewerFullscreen
                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 4
                     color: dropArea.containsDrag ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
                          : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
@@ -186,9 +205,17 @@ Window {
 
                         function selectAt(row) {
                             if (row < 0 || row >= count) return
+                            currentIndex = row
                             win.showOutput = false
                             WallpaperStudioService.selectedPath = model[row].path
                             positionViewAtIndex(row, GridView.Contain)
+                        }
+
+                        function selectRelative(delta) {
+                            if (count < 1) return
+                            const selected = model.findIndex(image => image.path === WallpaperStudioService.selectedPath)
+                            const current = selected < 0 ? 0 : selected
+                            selectAt((current + delta + count) % count)
                         }
 
                         Keys.onPressed: event => {
@@ -203,6 +230,12 @@ Window {
                             case Qt.Key_End: next = count - 1; break
                             case Qt.Key_PageUp: next -= columns * Math.max(1, Math.floor(height / cellHeight)); break
                             case Qt.Key_PageDown: next += columns * Math.max(1, Math.floor(height / cellHeight)); break
+                            case Qt.Key_Plus:
+                            case Qt.Key_Equal: studioActions.zoomBy(1.25); break
+                            case Qt.Key_Minus: studioActions.zoomBy(1 / 1.25); break
+                            case Qt.Key_R: studioActions.rotateView(); break
+                            case Qt.Key_F: viewerController.toggleFullscreen(); break
+                            case Qt.Key_0: studioActions.resetView(); break
                             case Qt.Key_Return:
                             case Qt.Key_Enter:
                             case Qt.Key_Space: next = Math.max(0, next); break
@@ -254,18 +287,24 @@ Window {
                     previewPath: win.previewPath
                     showOutput: win.showOutput
                     hasOutput: Boolean(WallpaperStudioService.lastOutput)
+                    fullscreen: win.viewerFullscreen
                     batchRunner: batchRunner
-                    Layout.preferredWidth: Math.max(240, Math.min(330, win.width * 0.32))
-                    Layout.minimumWidth: 240
-                    Layout.maximumWidth: Math.max(240, Math.min(330, win.width * 0.32))
+                    Layout.preferredWidth: win.viewerFullscreen ? 0 : Math.max(240, Math.min(330, win.width * 0.32))
+                    Layout.minimumWidth: win.viewerFullscreen ? 0 : 240
+                    Layout.maximumWidth: win.viewerFullscreen ? 0 : Math.max(240, Math.min(330, win.width * 0.32))
+                    Layout.fillWidth: win.viewerFullscreen
                     Layout.fillHeight: true
                     onSelectedImageRequested: win.showOutput = false
                     onLastOutputRequested: win.showOutput = true
+                    onPreviousRequested: grid.selectRelative(-1)
+                    onNextRequested: grid.selectRelative(1)
+                    onFullscreenRequested: viewerController.toggleFullscreen()
                 }
             }
 
             // Progress & status footer
             Rectangle {
+                visible: !win.viewerFullscreen
                 Layout.fillWidth: true; Layout.preferredHeight: 26; radius: 3
                 color: Theme.surface; border.width: 1; border.color: WallpaperStudioService.statusError ? Theme.warning : Theme.hairline
                 Rectangle {

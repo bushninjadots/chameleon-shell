@@ -14,6 +14,7 @@ QtObject {
     property var queue: []
     signal externalSelected(string path)
     signal applied(string path, string scheme, string output)
+    signal finished(string path, string scheme, string output, string requestId, bool wallpaperOk, string matugenResult)
 
     onSkwdSelectedChanged: skwdUnavailable = false
     onSkwdActiveChanged: if (skwdActive) watcher.reload()
@@ -40,9 +41,24 @@ QtObject {
         const args = [toolDir + "/apply-wallpaper.sh", path, scheme, matugen ? "1" : "0",
                       type || "none", pos || "center", duration, options.fit === "Fit" ? "fit" : "crop",
                       output, source || "native"]
-        if (worker.job?.args.join("\u0000") === args.join("\u0000") && !queue.length) return
-        queue = queue.filter(job => job.output !== output).concat([{ path: path, scheme: scheme, output: output, args: args }])
+        const requestId = String(options.requestId || "")
+        if (!requestId && worker.job?.args.join("\u0000") === args.join("\u0000") && !queue.length) return
+        queue.filter(job => job.output === output).forEach(job =>
+            root.finished(job.path, job.scheme, job.output, job.requestId, false, "superseded"))
+        queue = queue.filter(job => job.output !== output).concat([{ path: path, scheme: scheme, output: output, args: args, requestId: requestId, matugen: matugen }])
         pump()
+    }
+
+    function completeJob(code, failedToStart) {
+        const job = worker.job
+        if (!job) return
+        const ok = !failedToStart && code === 0
+        if (ok) root.applied(job.path, job.scheme, job.output)
+        else console.warn("Wallpaper application failed: " + job.path)
+        root.finished(job.path, job.scheme, job.output, job.requestId, ok,
+            failedToStart ? "not-run" : worker.matugenResult)
+        worker.job = null
+        Qt.callLater(root.pump)
     }
 
     function pump() {
@@ -56,11 +72,23 @@ QtObject {
     property Process driver: Process {
         id: worker
         property var job: null
-        onExited: code => {
-            if (job && code === 0) root.applied(job.path, job.scheme, job.output)
-            else if (job) console.warn("Wallpaper application failed: " + job.path)
-            job = null
-            Qt.callLater(root.pump)
+        property string matugenResult: "not-requested"
+        stdout: SplitParser {
+            onRead: line => {
+                const prefix = "CHAMELEON_MATUGEN="
+                if (line.startsWith(prefix)) worker.matugenResult = line.slice(prefix.length).trim()
+            }
         }
+        onStarted: { settleTimer.stop(); matugenResult = job && job.matugen ? "pending" : "not-requested" }
+        onRunningChanged: if (!running && job) settleTimer.restart()
+        onExited: code => {
+            settleTimer.stop()
+            root.completeJob(code, false)
+        }
+    }
+    property Timer settleTimer: Timer {
+        id: settleTimer
+        interval: 1500
+        onTriggered: if (!worker.running && worker.job) root.completeJob(-1, true)
     }
 }

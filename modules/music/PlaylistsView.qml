@@ -85,8 +85,8 @@ Item {
                         filled: true
                         label: qsTr("Play %1").arg(card.modelData.name)
                         opacity: card.hot ? 1 : 0
-                        transform: Translate { y: card.hot ? 0 : 6; Behavior on y { NumberAnimation { duration: Theme.animMs(250); easing.type: Easing.OutCubic } } }
-                        Behavior on opacity { NumberAnimation { duration: Theme.animMs(250) } }
+                        transform: Translate { y: card.hot ? 0 : 6; Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(250); easing.type: Easing.OutCubic } } }
+                        Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(250) } }
                         Rectangle { anchors.fill: parent; z: -1; radius: width / 2; color: Theme.base }
                         onClicked: pv.playAll(card.modelData.name)
                     }

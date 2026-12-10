@@ -212,6 +212,28 @@ def keys():
     return out
 
 
+def setups():
+    """Workspace setups from ~/.config/hypr/setups.json (the Setups panel, Super+U): one deck row each, launched with
+    hypr/scripts/setup.py <id>. Read every scan (not cached): the file is small and edited by hand."""
+    path = os.path.join(HOME, ".config", "hypr", "setups.json")
+    script = os.path.join(HOME, ".config", "hypr", "scripts", "setup.py")
+    if not os.access(script, os.X_OK):
+        return []
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for s in data.get("setups", []) if isinstance(data, dict) else []:
+        sid = str(s.get("id", "")) if isinstance(s, dict) else ""
+        if not re.fullmatch(r"[a-z0-9_-]{1,32}", sid):
+            continue
+        out.append(item("setup." + sid, "cmd", "COMMANDS", "SETUPS // WORKSPACES", "Setup: " + str(s.get("name") or sid),
+                        str(s.get("desc", "")), "~/.config/hypr/scripts/setup.py " + sid, source="setups"))
+    return out
+
+
 def slow():
     sig = signature()
     try:
@@ -235,4 +257,4 @@ def slow():
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "chameleon"), exist_ok=True)
-    json.dump(keys() + slow(), sys.stdout, separators=(",", ":"))
+    json.dump(keys() + setups() + slow(), sys.stdout, separators=(",", ":"))

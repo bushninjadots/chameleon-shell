@@ -22,9 +22,10 @@ Singleton {
     readonly property var nextReminder: T.nextReminder(notes, now)
     property bool _loaded: false
     property bool _dirReady: false
+    property bool _pending: false            // changed before time.json loaded: merged and saved once it has
 
     function _id(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36) }
-    function _commit() { now = Date.now(); if (_loaded) saveTimer.restart() }
+    function _commit() { now = Date.now(); if (_loaded) saveTimer.restart(); else _pending = true }
 
     // ── calendar notes ──
     function notesFor(day) { return T.notesFor(notes, day) }
@@ -115,14 +116,16 @@ Singleton {
             if (root._loaded) return
             let j = null
             try { j = JSON.parse(text()) } catch (e) {}
-            const s = T.normalizeState(j)
+            // anything changed before the file loaded (a note, a timer, the stopwatch) is kept, not overwritten
+            const s = root._pending ? T.mergeState(T.normalizeState(j), root.snapshot) : T.normalizeState(j)
             root.notes = s.notes
             root.timers = s.timers
             root.stopwatch = s.stopwatch
             root._dirReady = true
             root._loaded = true
             root._fireDue()   // anything that came due while the shell was off
+            if (root._pending) { root._pending = false; saveTimer.restart() }
         }
-        onLoadFailed: root._loaded = true
+        onLoadFailed: { root._loaded = true; if (root._pending) { root._pending = false; saveTimer.restart() } }
     }
 }

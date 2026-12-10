@@ -6,8 +6,8 @@ import "PrismMath.js" as PM
 
 // PrismStrip — the centre section as a prism island (chameleon-66b, opt-in: bars.<id>.prism.enabled).
 // Each face is a row of ordinary bar modules (PrismFace). It rolls on scroll (modules that use the wheel keep it),
-// on a vertical drag (a fling coasts over detents), back to the home face after homeDelay s, and to the face holding
-// whatever just happened (music, workspace, volume, notifications, power, network, updates: PrismReact).
+// on a vertical drag (a fling coasts over detents) and back to the home face after homeDelay s. For
+// whatever just happened it flips its front over to show that module for a moment (PrismReact, PrismFlash).
 // Popouts are the bar's own BarPopoutStage: modules register as
 // usual and Module.hostInfo() finds this island's chassis. Physics: PrismMath.js; frames run only while moving.
 Item {
@@ -25,7 +25,10 @@ Item {
     readonly property int home: PM.mod(Math.round(Number(own.home) || 0), Math.max(1, n))
     readonly property real homeDelay: pcfg.homeDelay !== undefined ? Math.max(0, Number(pcfg.homeDelay)) : 6
     readonly property real tiltMax: pcfg.tilt !== undefined ? Number(pcfg.tilt) : 6
-    readonly property bool react: pcfg.react !== false
+    // Focus quiets the island too: no event pop-ins, and it goes back to its home face
+    readonly property bool react: pcfg.react !== false && barWin.focusOn !== true
+    readonly property bool focusOn: barWin.focusOn === true
+    onFocusOnChanged: if (focusOn && !wing && n > 1 && front !== home) rollTo(home)
     readonly property real pad: Math.max(10, Number(barWin.pad) || 0)
     property real faceH: barWin.barH         // the cutout pill sits a little inside the bar (DynamicBar passes barH - 4)
     readonly property int front: PM.front(targetAngle, n)
@@ -88,8 +91,7 @@ Item {
         for (let w = 0; w < want.length && idx < 0; w++)
             for (let i = 0; i < n && idx < 0; i++) { const ks = faces[i].keys || []; for (let j = 0; j < ks.length; j++) if (ks[j] === want[w]) { idx = i; break } }
         if (idx < 0) return
-        if (idx !== front) rollTo(idx)
-        homeTimer.restart()
+        flash.show(want)                   // one tile on the front face turns over to show that module, then back (PrismFlash); no roll
     }
     // the wheel: 120 (one notch, or a touchpad's worth) per face. BarWheel hands the bar's wheel here too, because
     // the window-level handler sees the event before this island's own WheelHandler does
@@ -151,6 +153,8 @@ Item {
         prismBevel: chassis.prismRim
         prismGlint: prism.barWin.glintValue
         prismWindowOrigin: prism.barWin.windowOrigin
+        surfaceUnder: prism.barWin.dayRibbonOn && prism.barWin.shape !== "frameless" ? prismRibbon : null
+        Component { id: prismRibbon; DayRibbon { bar: prism.barWin; chassis: chassis } }
 
         Item {
             id: view
@@ -172,8 +176,10 @@ Item {
                     tilt: prism.tilt
                     // the target face and its neighbours keep modules loaded, so a roll never lands on an empty face
                     near: Math.abs(PM.rel(index, prism.targetAngle, prism.n)) <= PM.step(prism.n) + 0.5 || Math.cos(rel * Math.PI / 180) > 0.02
+                    flash: index === prism.front ? flash : null   // only the front face turns a tile over
                 }
             }
+            PrismFlash { id: flash; anchors.fill: parent; prism: prism }
         }
     }
 
@@ -214,6 +220,12 @@ Item {
             prism.vel = 0
             prism.kick()
         }
+    }
+    // double-click toggles Focus (Do Not Disturb; the bar folds into this island while it is on)
+    TapHandler {
+        acceptedButtons: Qt.LeftButton
+        enabled: !Ui.editMode && !prism.wing
+        onDoubleTapped: NotificationService.setDnd(!NotificationService.dnd)
     }
     HoverHandler {
         id: hover

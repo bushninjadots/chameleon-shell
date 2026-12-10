@@ -46,7 +46,6 @@ Singleton {
         Ui.launcherOpen = false
         Ui.workspaceOverviewOpen = false
         Ui.wallpaperOpen = false
-        Ui.controlHubOpen = false
         Ui.notificationsOpen = true
     }
     function closeInbox() {

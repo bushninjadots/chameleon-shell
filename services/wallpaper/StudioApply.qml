@@ -28,6 +28,7 @@ Scope {
             const line = !wallpaperOk ? qsTr("Wallpaper apply failed; palette was not confirmed.")
                 : matugenResult === "ok" ? qsTr("Wallpaper applied; Matugen palette updated.")
                 : matugenResult === "failed" ? qsTr("Wallpaper applied; Matugen palette update failed.")
+                : matugenResult === "superseded" ? qsTr("Wallpaper request was replaced before it applied.")
                 : matugenResult === "unavailable" ? qsTr("Wallpaper applied; Matugen is unavailable.")
                 : qsTr("Wallpaper applied; palette update was not requested.")
             root.statusReported(line, !wallpaperOk || matugenResult === "failed", wallpaperOk ? 1 : 0)

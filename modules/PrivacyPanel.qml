@@ -9,12 +9,12 @@ import qs.services
 import qs.components
 
 // PrivacyPanel — Super+O: mic, camera, DNS shield, clipboard guard and share mode, plus who is using the
-// mic / camera / screen right now. All logic stays in ~/.config/waybar/scripts/privacy-backend.py
+// mic / camera / screen right now. All logic stays in ~/.config/hypr/backends/privacy-backend.py
 // (`state` → JSON; `mic`, `cam on|off`, `dns on|off`, `set KEY true|false`); this is only the face.
 // Keyboard: ↑↓ / JK / Tab to select, Enter/Space toggles, Esc closes. Refreshes every 3 s while open.
 Scope {
     id: root
-    readonly property string backend: Quickshell.env("HOME") + "/.config/waybar/scripts/privacy-backend.py"
+    readonly property string backend: Quickshell.env("HOME") + "/.config/hypr/backends/privacy-backend.py"
     readonly property string panicScript: Quickshell.env("HOME") + "/.config/hypr/scripts/panic.sh"
     readonly property var screenNow: {
         const m = Hyprland.focusedMonitor

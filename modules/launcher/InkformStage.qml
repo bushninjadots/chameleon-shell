@@ -44,7 +44,7 @@ Item {
     // Translucent blurred backdrop (Hyprland chameleon-launcher blur sees through low alpha cleanly)
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.14, Math.min(0.42, Theme.glassFloor * 0.52)) : 0.72)   // no blur: dense (V-14)
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.24, Theme.hudScrimAlpha) : 0.84)   // adaptive: hud scrim on bright wallpapers
         TapHandler { onTapped: stage.dismissRequested() }
     }
 
@@ -73,8 +73,8 @@ Item {
 
             Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
-            Text { x: -4; y: -8; text: "+"; color: Theme.muted; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
-            Text { x: -4; y: parent.height - 9; text: "+"; color: Theme.muted; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+            Text { x: -4; y: -8; text: "+"; color: Theme.hudMuted; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
+            Text { x: -4; y: parent.height - 9; text: "+"; color: Theme.hudMuted; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
 
             InkformCanvas {
                 id: inkCanvas
@@ -148,7 +148,7 @@ Item {
                             else if (stage.launcher.clipMode && e.key === Qt.Key_Delete && ((e.modifiers & Qt.ShiftModifier) || (searchInput.selectedText.length === 0 && searchInput.cursorPosition === searchInput.text.length))) { stage.launcher.deleteClipAt(stage.launcher.currentIndex); e.accepted = true }
                         }
 
-                        Text { visible: searchInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: stage.launcher.clipMode ? qsTr("Filter") : qsTr("Search"); color: Theme.muted; font: searchInput.font }
+                        Text { visible: searchInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: stage.launcher.clipMode ? qsTr("Filter") : qsTr("Search"); color: Theme.hudMuted; font: searchInput.font }
                     }
 
                     Rectangle {
@@ -164,7 +164,7 @@ Item {
             RowLayout {
                 anchors { left: parent.left; bottom: parent.bottom; margins: 12 }
                 spacing: 5
-                LauncherLabel { text: qsTr("TOOLS"); color: Theme.muted; font.pixelSize: Theme.sizeRead }
+                LauncherLabel { text: qsTr("TOOLS"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                 Repeater {
                     model: [{ m: "apps", t: "APPS" }, { m: "files", t: "FILES" }, { m: "calc", t: "CALC" }, { m: "units", t: "UNITS" }, { m: "trans", t: "TRANS" }, { m: "emoji", t: "EMOJI" }, { m: "clip", t: "CLIP" }]
                     Rectangle {
@@ -179,7 +179,7 @@ Item {
                         Accessible.onPressAction: stage.launcher.setToolMode ? stage.launcher.setToolMode(modeBtn.modelData.m) : stage.launcher.switchMode(modeBtn.modelData.m)
                         // 20 px chip, 28 px hit area
                         MouseArea { id: mbMa; anchors { fill: parent; topMargin: -4; bottomMargin: -4 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: stage.launcher.setToolMode ? stage.launcher.setToolMode(modeBtn.modelData.m) : stage.launcher.switchMode(modeBtn.modelData.m) }
-                        LauncherLabel { id: mbLbl; anchors.centerIn: parent; text: modeBtn.modelData.t; color: modeBtn.on ? Theme.base : Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                        LauncherLabel { id: mbLbl; anchors.centerIn: parent; text: modeBtn.modelData.t; color: modeBtn.on ? Theme.base : Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                     }
                 }
                 Rectangle {
@@ -188,7 +188,7 @@ Item {
                     color: clrMa.containsMouse ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.hairline
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search")
                     MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { stage.launcher.query = ""; searchInput.forceActiveFocus() } }
-                    LauncherLabel { anchors.centerIn: parent; text: "×"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    LauncherLabel { anchors.centerIn: parent; text: "×"; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                 }
             }
 
@@ -211,7 +211,7 @@ Item {
                     Layout.fillWidth: true
                     LauncherLabel { text: stage.sectionTitle; color: Theme.text; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium }
                     Item { Layout.fillWidth: true }
-                    LauncherLabel { text: String(stage.res.length).padStart(2, "0") + " " + qsTr("FOUND"); color: Theme.muted; font.pixelSize: Theme.sizeRead }
+                    LauncherLabel { text: String(stage.res.length).padStart(2, "0") + " " + qsTr("FOUND"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                 }
 
                 LauncherLensPreview { Layout.fillWidth: true; visible: !stage.launcher.clipMode && CaptureService.rows.length > 0 && CaptureService.lensFile.length > 0 }
@@ -221,7 +221,7 @@ Item {
                     Layout.fillWidth: true; clip: true
                     Layout.preferredHeight: stage.res.length > 0 ? Math.min(276, stage.res.length * 46) : 52
 
-                    LauncherLabel { visible: stage.res.length === 0; anchors.centerIn: parent; text: stage.launcher.clipMode ? qsTr("CLIPBOARD HISTORY EMPTY") : qsTr("NO MATCHES · ALT+↵ SEARCH WEB"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    LauncherLabel { visible: stage.res.length === 0; anchors.centerIn: parent; text: stage.launcher.clipMode ? qsTr("CLIPBOARD HISTORY EMPTY") : qsTr("NO MATCHES · ALT+↵ SEARCH WEB"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
 
                     Rectangle {
                         visible: stage.activeRowInView
@@ -262,7 +262,7 @@ Item {
 
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                                LauncherLabel { text: String(rowItem.index + 1).padStart(2, "0"); color: rowItem.selected ? stage.accentTint : Theme.muted; font.pixelSize: Theme.sizeRead }
+                                LauncherLabel { text: String(rowItem.index + 1).padStart(2, "0"); color: rowItem.selected ? stage.accentTint : Theme.hudMuted; font.pixelSize: Theme.sizeRead }
                                 Item {
                                     Layout.preferredWidth: rowItem.showBadge && (rowItem.modelData.command || rowItem.modelData.smart) ? Math.max(28, badgeLbl.implicitWidth + 10) : 20
                                     Layout.preferredHeight: 20
@@ -273,21 +273,21 @@ Item {
                                         border.color: rowItem.modelData.kind === "WARN" ? Theme.hairline : ((rowItem.modelData.command || rowItem.modelData.web) ? stage.accentTint : Theme.hairline)
                                         LauncherLabel {
                                             id: badgeLbl; anchors.centerIn: parent; text: rowItem.badgeText; font.pixelSize: Theme.sizeRead
-                                            color: rowItem.modelData.kind === "WARN" ? Theme.textSecondary : ((rowItem.modelData.command || rowItem.modelData.web) ? stage.accentTint : Theme.textSecondary)
+                                            color: rowItem.modelData.kind === "WARN" ? Theme.hudMuted : ((rowItem.modelData.command || rowItem.modelData.web) ? stage.accentTint : Theme.hudMuted)
                                         }
                                     }
                                 }
                                 Text {
                                     Layout.fillWidth: true; textFormat: Text.PlainText
                                     text: stage.launcher.clipMode ? (rowItem.modelData.text || "") : (rowItem.modelData.name || "")
-                                    color: rowItem.modelData.kind === "WARN" ? Theme.textSecondary : (rowItem.selected ? Theme.text : Theme.textSecondary)
+                                    color: rowItem.modelData.kind === "WARN" ? Theme.hudMuted : (rowItem.selected ? Theme.text : Theme.hudMuted)
                                     font { family: Theme.font; pixelSize: Theme.sizeLg; weight: rowItem.selected ? Font.DemiBold : Font.Normal }
                                     elide: Text.ElideRight
                                 }
                                 LauncherLabel {
                                     visible: String(rowItem.modelData.sub || (stage.launcher.clipMode ? "#" + (rowItem.modelData.id || "") : "")).length > 0
                                     text: String(rowItem.modelData.sub || (stage.launcher.clipMode ? "#" + (rowItem.modelData.id || "") : ""))
-                                    color: rowItem.selected ? Theme.textSecondary : Theme.muted; font.pixelSize: Theme.sizeRead
+                                    color: rowItem.selected ? Theme.hudMuted : Theme.hudMuted; font.pixelSize: Theme.sizeRead
                                     Layout.maximumWidth: 112; elide: Text.ElideRight
                                 }
                                 Item {
@@ -307,14 +307,14 @@ Item {
             id: keyBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 32; spacing: 14
-            LauncherLabel { text: stage.launcher.query.trim().length > 0 ? qsTr("LIVE MATCH · %1").arg(stage.activeItem ? (stage.activeItem.name || stage.activeItem.text || "") : qsTr("NONE")) : qsTr("READY"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            LauncherLabel { text: stage.launcher.query.trim().length > 0 ? qsTr("LIVE MATCH · %1").arg(stage.activeItem ? (stage.activeItem.name || stage.activeItem.text || "") : qsTr("NONE")) : qsTr("READY"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             RowLayout {
                 spacing: 8
                 Repeater {
                     model: stage.launcher.clipMode ? [{ k: "↑↓", l: "NAV" }, { k: "↵", l: "COPY" }, { k: "DEL", l: "REMOVE" }, { k: "CTRL+TAB", l: "APPS" }, { k: "ESC", l: "CLOSE" }]
                                                    : [{ k: "~/", l: "FILES" }, { k: "TAB", l: "DIR" }, { k: "TR", l: "TRANS" }, { k: "=", l: "CALC" }, { k: "#", l: "UNITS" }, { k: ":", l: "EMOJI" }, { k: "ALT+↵", l: "ZEN" }]
-                    RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } LauncherLabel { text: kh.modelData.l; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead } }
+                    RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } LauncherLabel { text: kh.modelData.l; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead } }
                 }
             }
         }

@@ -42,6 +42,16 @@ ColumnLayout {
             // Cham, the desk pet (bottom-right, behind windows); no auto-revert: it is a decoration
             TacticalToggle { settingsRow: true; label: "Desk pet"; checked: (ShellState.hud.pet || {}).enabled === true; onToggled: on => ShellState.set("hud", "pet.enabled", on) }
         }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            // Bar Lab picks (2026-12-10): all off by default except the focus fold
+            TacticalToggle { settingsRow: true; label: "Liquid gauges"; checked: root.tab.ctx.g("liquidGauges") === true; onToggled: on => root.tab.ctx.setG("liquidGauges", on) }
+            TacticalToggle { settingsRow: true; label: "Day ribbon"; checked: root.tab.ctx.g("dayRibbon") === true; onToggled: on => root.tab.ctx.setG("dayRibbon", on) }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            TacticalToggle { settingsRow: true; label: "Focus folds the bar"; checked: root.tab.ctx.g("focusFold") !== false; onToggled: on => root.tab.ctx.setG("focusFold", on) }
+        }
         CustomizerLabel { text: "LABEL DENSITY"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker { options: [ { v: "icon", t: "ICON" }, { v: "compact", t: "COMPACT" }, { v: "full", t: "FULL" } ]
                            current: root.tab.ctx.g("density"); onChose: v => root.tab.ctx.setG("density", v) }

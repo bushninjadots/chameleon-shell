@@ -60,15 +60,11 @@ Item {
     Item {
         id: clock
         objectName: "relay-clock"
-        readonly property bool hot: clockMouse.containsMouse || activeFocus
+        readonly property bool hot: false
         x: emblem.x + emblem.width + 22
         width: Math.max(clockRow.implicitWidth, date.implicitWidth); height: clockRow.height + 5 + date.height
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Time %1. Opens the Control Hub calendar").arg(root.clockText)
-        Accessible.onPressAction: Ui.openHub("")
-        Keys.onReturnPressed: Ui.openHub("")
-        Keys.onSpacePressed: Ui.openHub("")
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTr("Time %1").arg(root.clockText)
 
         Row {
             id: clockRow
@@ -100,13 +96,6 @@ Item {
             id: date
             y: clockRow.height + 5
             text: "LOCAL // " + Qt.formatDate(root.host.now, "ddd dd MMM")
-        }
-        MouseArea {
-            id: clockMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Ui.openHub("")
         }
     }
 

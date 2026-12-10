@@ -18,7 +18,7 @@ Item {
     property var filteredList: []; property int curIdx: 0; property string selectedPath: WallpaperService.current || ""; property int browseDir: 0
     property real applyPulse: 0; property var stars: []; property var outputs: ({})
     property string outputTarget: "All outputs"; property string fitMode: "Fill"; property string speedMode: "Normal"; property string statusMsg: ""
-    property string _origWallpaper: WallpaperService.current || ""; property bool _previewDirty: false; property var _previewOutputs: []; property bool _openedOnce: false; property bool _rebuilding: false
+    property string _origWallpaper: WallpaperService.current || ""; property bool _previewDirty: false; property var _previewOutputs: []; property bool _openedOnce: false; property bool _rebuilding: false; property var pendingApply: null
     property real _time: 0; property real _idleAcc: 0; property real _clock: 0; property real _lastInput: -9; property real _mx: -999; property real _my: -999; property real _mouseStrength: 0; property real openT: 0
 
     signal dismissRequested()
@@ -33,15 +33,10 @@ Item {
 
     function _initOpen() {
         if (!visible) { _openedOnce = false; openT = 0; root._revertPreview(); return }
-        openT = 1
-        if (_openedOnce) return
-        _openedOnce = true
-        root._origWallpaper = WallpaperService.current || ""
-        root._previewDirty = false; root._previewOutputs = []
-        if (WallpaperService.current) root.selectedPath = WallpaperService.current
-        if (!whActive) WallpaperService.scan(true)
-        rebuildList()
-        Qt.callLater(() => root.forceActiveFocus())
+        openT = 1; if (_openedOnce) return; _openedOnce = true
+        root._origWallpaper = WallpaperService.current || ""; root._previewDirty = false; root._previewOutputs = []
+        if (WallpaperService.current) root.selectedPath = WallpaperService.current; if (!whActive) WallpaperService.scan(true)
+        rebuildList(); Qt.callLater(() => root.forceActiveFocus())
     }
     onVisibleChanged: _initOpen()
     Component.onDestruction: { if (prefsSave.running) { prefsSave.stop(); root._writePrefs() } root._revertPreview() }
@@ -116,16 +111,17 @@ Item {
     }
     function applyCurrent() {
         if (!curItem) return
-        const item = curItem, opts = { output: root.outputTarget, fit: root.fitMode, dir: root.browseDir }
+        const item = curItem, requestId = "inkplate-" + Date.now() + "-" + Math.random().toString(36).slice(2)
+        const opts = { output: root.outputTarget, fit: root.fitMode, dir: root.browseDir }
         if (item.isRemote) { if (!item.entry.localPath) root.statusMsg = qsTr("Downloading %1…").arg(item.title); WallhavenService.applyItem(item.entry, opts); return }
-        WallpaperService.apply(item.path, opts); _finishApplied(item.path, item.title)
+        root.pendingApply = { requestId: requestId, title: item.title }; root.statusMsg = qsTr("Applying %1…").arg(item.title)
+        WallpaperService.apply(item.path, Object.assign({}, opts, { requestId: requestId }))
     }
 
     Connections {
         target: WallpaperService
-        function onFilesChanged() {
-            if (!root.whActive) Qt.callLater(() => { if (!root.whActive) root.rebuildList() })
-        }
+        function onStudioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult) { const pending = root.pendingApply; if (!pending || pending.requestId !== requestId) return; root.pendingApply = null; if (wallpaperOk) root._finishApplied(path, pending.title); else root.statusMsg = matugenResult === "superseded" ? qsTr("Wallpaper apply was replaced before it finished.") : qsTr("Could not apply %1.").arg(pending.title) }
+        function onFilesChanged() { if (!root.whActive) Qt.callLater(() => { if (!root.whActive) root.rebuildList() }) }
     }
     Connections {
         target: WallhavenService

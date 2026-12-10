@@ -68,6 +68,17 @@ PanelWindow {
     // Wave 2: droplet bevel rides with the rim; one glint per bar, fired only by discrete events
     GlintPulse { id: barGlint; active: win.visible && win.prismRimOn }
     readonly property real glintValue: barGlint.value
+    // Focus (Do Not Disturb, the hub's Focus tile, or a double-click on the prism) folds the top bar's sides into the centre
+    readonly property bool focusOn: NotificationService.dnd && barId === "top" && !isBottom && ShellState.barValue(barId, "focusFold") !== false
+    property real focusFrac: focusOn ? 1 : 0
+    Behavior on focusFrac { NumberAnimation { duration: Theme.animMs(360); easing.type: Easing.InOutCubic } }
+    // day ribbon (geometry "dayRibbon"): the fraction of today gone, ticked once a minute while it shows
+    readonly property bool dayRibbonOn: ShellState.barValue(barId, "dayRibbon") === true && !isRuler && shape !== "frameless" && visible
+    property real dayFrac: 0
+    Timer { running: win.dayRibbonOn; repeat: true; triggeredOnStart: true; interval: 60000
+            onTriggered: {   // midnight to midnight, so 23 h / 25 h daylight-saving days still line up with the hour ticks
+                const d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+                win.dayFrac = (d - a) / Math.max(1, b - a) } }
     readonly property bool anyPanelOpen: bentoView !== ""
     onAnyPanelOpenChanged: if (anyPanelOpen) barGlint.trigger()          // panel open
     onPrismRimOnChanged: if (prismRimOn) barGlint.trigger()              // glass phase lock
@@ -365,10 +376,11 @@ PanelWindow {
         Region { item: !win.isRuler && win.revealMode !== "all" && win.revealTrigger === "edge" ? edgeHotspot : null }
         Region { item: !win.isRuler && win.single ? singleBox : null }
         Region { item: !win.isRuler && win.pillMode && dynPill.visible ? dynPill : null }
-        Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
+        Region { item: !win.isRuler && !win.single && !win.isPillOnly && win.focusFrac < 0.95 && (win.isSectionPinned("left") || win.revealFrac > 0.05) ? leftBox : null }
         Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("center") || win.revealFrac > 0.05) ? centerBox : null }
-        Region { item: !win.isRuler && !win.single && !win.isPillOnly && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
+        Region { item: !win.isRuler && !win.single && !win.isPillOnly && win.focusFrac < 0.95 && (win.isSectionPinned("right") || win.revealFrac > 0.05) ? rightBox : null }
         Region { item: !win.isRuler && barPopouts.reveal > 0 ? barPopouts.hitbox : null }
+        Region { item: win.focusFrac > 0.5 ? centerBox.focusTag : null }
     }
     // edit mode: the whole bar takes drops, except over the corner pods (they sit under it; their own clicks open the corner toolbar)
     property Region editMask: Region {
@@ -499,6 +511,8 @@ PanelWindow {
         width: Math.max(120, Math.min(baseEndX, win.width - win.cornerClearR) - x)
         notches: win.notchList
         surfaceEffect: win.dotListening && visible ? singleDots : null
+        surfaceUnder: win.dayRibbonOn && visible ? singleRibbon : null
+        Component { id: singleRibbon; DayRibbon { bar: win; chassis: singleBox } }
         Component {
             id: singleDots
             BarDotVisualizer { bar: win; chassis: singleBox; onBezel: win.bezelMerged }

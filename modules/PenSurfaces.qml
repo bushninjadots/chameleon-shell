@@ -7,7 +7,6 @@ import qs.modules.reactor
 import qs.modules.wallpaper
 import qs.modules.overview
 import qs.modules.daybreak
-import qs.modules.hub
 import "wallpaper/ProceduralCatalog.js" as Catalog
 
 // PenSurfaces — every surface ported from the pen.dev shell sandbox, hosted once from shell.qml. Each one exists only
@@ -62,6 +61,5 @@ Scope {
     }
     FaultlineBorders {}         // the Faultline look is borderless shell-wide; borders come back when it is off
     WorkspaceOverview {}        // Super+W / `workspaces` (the index switcher was removed with the pen trim)
-    ControlHub {}               // full-screen Control Hub, shown only while Ui.controlHubOpen (modules/hub)
     MusicSurface {}             // Inkform Music, shown only while Ui.musicOpen (`music` IPC)
 }

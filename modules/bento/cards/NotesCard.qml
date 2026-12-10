@@ -5,16 +5,66 @@ import qs.services
 import qs.components
 import qs.modules.bento
 
-// NotesCard — built-in persistent scratchpad (add, inline edit, pin, check-off, delete).
+// NotesCard — notes in two stores, chosen by the ‹ date › row (Ui.noteDay; a day clicked in the Calendar card sets it):
+// no date = the persistent scratchpad (ControlCenterService, notes.json: add, inline edit, pin, check-off, delete);
+// a date = that day's calendar notes (TimeService, time.json; "14:30 text" also sets a reminder). Both survive restarts.
 ColumnLayout {
     id: root
     required property var panel
 
     spacing: 5
 
+    readonly property string day: Ui.noteDay
+    readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM").toUpperCase() : ""
+    readonly property var dated: { TimeService.notes; return root.day ? TimeService.notesFor(root.day) : [] }
+    property string status: ""
+    onDayChanged: root.status = ""
+
+    function dayDate(key) { const p = String(key).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]) }
+    function shiftDay(delta) {
+        const base = root.day ? root.dayDate(root.day) : ChronoService.zoned(new Date())
+        Ui.noteDay = TimeService.dayKey(new Date(base.getFullYear(), base.getMonth(), base.getDate() + delta))
+    }
     function submitNew() {
-        if (ControlCenterService.addNote(newInput.text)) newInput.clear()
+        const raw = newInput.text.trim()
+        if (raw && !root.day) { if (ControlCenterService.addNote(raw)) newInput.clear() }
+        else if (raw) {
+            const m = raw.match(/^(\d{1,2}[:.]\d{2})\s+(.+)$/)
+            const ok = m ? TimeService.addNote(root.day, m[2], m[1].replace(".", ":")) : TimeService.addNote(root.day, raw, "")
+            if (ok) { newInput.clear(); root.status = m ? qsTr("SAVED · REMINDER %1").arg(m[1]) : qsTr("SAVED FOR %1").arg(root.dayLabel) }
+            else root.status = "[!] " + qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")
+        }
         newInput.forceActiveFocus()
+    }
+
+    RowLayout {   // ‹ date ›
+        spacing: 4
+        Layout.fillWidth: true
+        BentoLabel {
+            text: "‹"
+            font.pixelSize: Theme.sizeMd
+            color: prevDay.containsMouse ? Theme.text : Theme.textSecondary
+            PanelAction { id: prevDay; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Previous day"); cursorShape: Qt.PointingHandCursor; onActivated: root.shiftDay(-1) }
+        }
+        BentoLabel {
+            text: root.day ? root.dayLabel : qsTr("NO DATE · SCRATCHPAD")
+            font.pixelSize: Theme.sizeXs
+            color: root.day ? Theme.signal : Theme.textSecondary
+            horizontalAlignment: Text.AlignHCenter
+            Layout.fillWidth: true
+            PanelAction {
+                anchors.fill: parent
+                label: root.day ? qsTr("Notes for %1. Activate for undated notes").arg(root.dayLabel) : qsTr("Undated notes. Activate to write for today")
+                cursorShape: Qt.PointingHandCursor
+                onActivated: Ui.noteDay = root.day ? "" : TimeService.dayKey(ChronoService.zoned(new Date()))
+            }
+        }
+        BentoLabel {
+            text: "›"
+            font.pixelSize: Theme.sizeMd
+            color: nextDay.containsMouse ? Theme.text : Theme.textSecondary
+            PanelAction { id: nextDay; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Next day"); cursorShape: Qt.PointingHandCursor; onActivated: root.shiftDay(1) }
+        }
     }
 
     RowLayout {
@@ -39,7 +89,7 @@ ColumnLayout {
                 activeFocusOnTab: true
                 anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
                 Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("New note")
+                Accessible.name: root.day ? qsTr("New note for %1").arg(root.dayLabel) : qsTr("New note")
                 onActiveFocusChanged: {
                     if (activeFocus === heldFocus) return
                     heldFocus = activeFocus
@@ -53,7 +103,7 @@ ColumnLayout {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: !newInput.text && !newInput.activeFocus
-                    text: qsTr("Add a note")
+                    text: root.day ? qsTr("Note for %1 (14:30 first = reminder)").arg(root.dayLabel) : qsTr("Add a note")
                     font.pixelSize: Theme.sizeMd
                     color: Theme.textSecondary
                 }
@@ -75,7 +125,14 @@ ColumnLayout {
         }
     }
 
-    BentoFault { message: ControlCenterService.noteSaveError }
+    BentoFault { message: root.day ? (root.status.indexOf("[!]") === 0 ? root.status.slice(4) : "") : ControlCenterService.noteSaveError }
+    BentoLabel {
+        visible: root.day !== "" && root.status !== "" && root.status.indexOf("[!]") !== 0
+        text: root.status
+        font.pixelSize: Theme.sizeXs
+        color: Theme.textSecondary
+        Layout.fillWidth: true
+    }
 
     Flickable {
         id: listFlick
@@ -91,15 +148,52 @@ ColumnLayout {
             spacing: 4
 
             BentoLabel {
-                visible: ControlCenterService.notes.length === 0
-                text: "NO NOTES YET — TYPE ABOVE"
+                visible: root.day ? root.dated.length === 0 : ControlCenterService.notes.length === 0
+                text: root.day ? qsTr("NO NOTES FOR THIS DAY — TYPE ABOVE") : qsTr("NO NOTES YET — TYPE ABOVE")
                 font.pixelSize: Theme.sizeXs
                 color: Theme.muted
                 Layout.fillWidth: true
             }
 
-            Repeater {
-                model: ControlCenterService.notes
+            Repeater {   // the chosen day's notes (TimeService)
+                model: root.day ? root.dated : []
+                Rectangle {
+                    id: dayRow
+                    required property var modelData
+                    implicitHeight: 24
+                    radius: 3
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.hairline
+                    Layout.fillWidth: true
+                    RowLayout {
+                        spacing: 5
+                        anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                        BentoLabel {
+                            visible: dayRow.modelData.remindAt > 0
+                            text: dayRow.modelData.remindAt > 0 ? Qt.formatTime(new Date(dayRow.modelData.remindAt), ChronoService.timeFormat(false)) : ""
+                            font.pixelSize: Theme.sizeXs
+                            color: dayRow.modelData.fired ? Theme.muted : Theme.textSecondary
+                        }
+                        BentoLabel {
+                            text: dayRow.modelData.text
+                            font { pixelSize: Theme.sizeSm; weight: Font.Normal }
+                            color: Theme.text
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        BentoLabel {
+                            text: "×"
+                            font.pixelSize: Theme.sizeSm
+                            color: dayDel.containsMouse ? Theme.warning : Theme.muted
+                            PanelAction { id: dayDel; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note: %1").arg(dayRow.modelData.text); cursorShape: Qt.PointingHandCursor; onActivated: TimeService.removeNote(dayRow.modelData.id) }
+                        }
+                    }
+                }
+            }
+
+            Repeater {   // undated scratchpad
+                model: root.day ? [] : ControlCenterService.notes
                 Rectangle {
                     id: noteRow
                     required property var modelData

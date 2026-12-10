@@ -21,6 +21,7 @@ Module {
     readonly property int secsLeft: !present ? 0 : root.charging ? Number(BatteryWatch.device.timeToFull) || 0
                                                                  : Number(BatteryWatch.device.timeToEmpty) || 0
     readonly property bool open: popupHost.open
+    readonly property bool liquid: !root.vertical && ShellState.barValue(root.barId, "liquidGauges") === true
     function span(s) {
         const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60)
         return h > 0 ? qsTr("%1 h %2 min").arg(h).arg(m) : qsTr("%1 min").arg(m)
@@ -96,6 +97,15 @@ Module {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
+    }
+    LiquidFill {   // geometry "liquidGauges": the charge as liquid in the chip (warning tint when low, nominal while charging)
+        anchors.fill: well
+        shown: root.liquid && root.present
+        level: root.pct
+        tint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.text
+        radius: well.radius
+        watch: root
+        HoverHandler { onHoveredChanged: if (hovered) parent.kick(0.35) }
     }
     MouseArea {
         id: mouse

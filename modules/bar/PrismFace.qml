@@ -14,6 +14,14 @@ Item {
     property real rel: 0
     property real apo: 0
     property real tilt: 0
+    property var flash: null                 // PrismFlash, on the front face only: its module pops in beside the others
+    readonly property var keyList: face.live && face.spec && face.spec.keys && face.spec.keys.length > 0 ? face.spec.keys : []   // QVariantList: no Array.isArray
+    readonly property int swapAt: {
+        if (!flash || flash.key === "" || keyList.length === 0) return -1
+        for (let i = 0; i < keyList.length; i++) if (keyList[i] === flash.key) return i   // held here: that module nods
+        return -1
+    }
+    readonly property bool adding: flash !== null && flash.key !== "" && swapAt < 0      // not here: it flips in at the end
     // modules load while the face is near the front and unload after 30 s away (3 s at startup, once every face
     // has been measured); the last width is kept so the prism and its neighbours keep their size meanwhile
     property bool near: true
@@ -68,14 +76,41 @@ Item {
             height: parent.height
             spacing: 10
             Repeater {
-                model: face.live && face.spec && face.spec.keys && face.spec.keys.length > 0 ? face.spec.keys : []   // QVariantList: no Array.isArray
-                BarModuleSlot {
+                model: face.keyList
+                Item {
+                    id: cell
                     required property string modelData
-                    barWin: face.barWin
-                    key: modelData
-                    section: face.section
-                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                    required property int index
+                    readonly property bool swapping: face.swapAt === index
+                    readonly property bool cardUp: swapping && face.flash.inA < 89.5
+                    width: cardUp && card.item ? card.item.width : slot.width
+                    height: row.height
+                    BarModuleSlot {
+                        id: slot
+                        barWin: face.barWin
+                        key: cell.modelData
+                        section: face.section
+                        anchors.verticalCenter: parent.verticalCenter
+                        opacity: cell.swapping && face.flash.outA >= 89.5 ? 0 : 1
+                        transform: Rotation { origin.x: slot.width / 2; origin.y: slot.height / 2; axis { x: 1; y: 0; z: 0 } angle: cell.swapping ? face.flash.outA : 0; distanceToPlane: face.flash ? face.flash.eye : 120 }
+                    }
+                    Loader {   // the event's module, turning in where the slot's own module turned away
+                        id: card
+                        active: cell.swapping
+                        anchors.verticalCenter: parent.verticalCenter
+                        opacity: cell.cardUp ? 1 : 0
+                        transform: Rotation { origin.x: card.width / 2; origin.y: card.height / 2; axis { x: 1; y: 0; z: 0 } angle: face.flash ? face.flash.inA : 90; distanceToPlane: face.flash ? face.flash.eye : 120 }
+                        sourceComponent: BarModuleSlot { barWin: face.barWin; key: face.flash ? face.flash.key : ""; section: face.section }
+                    }
                 }
+            }
+            Loader {   // the event's module, added for a moment beside everything else on the face (nothing is replaced)
+                id: extra
+                active: face.adding
+                visible: face.adding && face.flash.inA < 89.5
+                anchors.verticalCenter: parent.verticalCenter
+                transform: Rotation { origin.x: extra.width / 2; origin.y: extra.height / 2; axis { x: 1; y: 0; z: 0 } angle: face.flash ? face.flash.inA : 90; distanceToPlane: face.flash ? face.flash.eye : 120 }
+                sourceComponent: BarModuleSlot { barWin: face.barWin; key: face.flash ? face.flash.key : ""; section: face.section }
             }
         }
     }

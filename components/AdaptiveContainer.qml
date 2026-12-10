@@ -82,6 +82,7 @@ Item {
     property var refractScreen: null
     property real refractStrength: 0.72
     property Component surfaceEffect
+    property Component surfaceUnder           // a quiet layer under surfaceEffect (the bar's day ribbon)
     readonly property bool lineBorder: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "brackets"].indexOf(borderMode) !== -1
     readonly property color lineColor: selected ? Theme.signal
         : borderColorName ? Theme.namedColor(borderColorName, resolvedAccent)
@@ -185,6 +186,7 @@ Item {
         GradientStop { position: 1; color: Theme.glassSheenEdge }
     }
 
+    Loader { anchors.fill: parent; sourceComponent: root.surfaceUnder }
     Loader { sourceComponent: root.surfaceEffect }
 
     Item {

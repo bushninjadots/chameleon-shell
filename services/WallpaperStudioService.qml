@@ -94,7 +94,7 @@ Singleton {
     }
 
     function openWith(folderPath, pickedPath) {
-        const path = pickedPath || ""
+        const path = SJ.decodeUrlPath(pickedPath, home)
         const slash = path.lastIndexOf("/")
         setFolder(slash >= 0 ? path.slice(0, slash) || "/" : folderPath || folder, path)
         Ui.wallStudioOpen = true
@@ -198,9 +198,7 @@ Singleton {
         if (busy) return
         busy = true; busyAction = "index"; progress = 0.2; statusError = false; jobProc._pendingOutput = ""
         statusLine = "Indexing colours & building thumbnails for Wallpapers/…"
-        jobProc.command = ["python3", "-c",
-            "import subprocess, sys; [subprocess.run([sys.argv[i], sys.argv[3]], check=False) for i in (1, 2)]; print('Wallpaper index & thumbs updated')",
-            toolDir + "/wall-index.sh", toolDir + "/wall-thumbs.sh", wallDir]
+        jobProc.command = [toolDir + "/wall-refresh.sh", wallDir]
         jobProc.running = true
     }
     function _finishJob(code, failedToStart) {

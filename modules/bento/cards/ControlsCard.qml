@@ -15,7 +15,7 @@ ColumnLayout {
     readonly property alias quickControlCard: root
     readonly property var labels: ({
         wifi: qsTr("WI-FI"), bt: qsTr("BT"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
-        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE")
+        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE"), privacy: qsTr("PRIVACY")
     })
     readonly property string barId: root.panel.bar.barId
     readonly property bool glassOn: ShellState.barValue(root.barId, "prismRim") === true
@@ -37,6 +37,7 @@ ColumnLayout {
         case "vpn": return NetworkService.vpns.some(profile => profile.active)
         case "night": return NightLightService.enabled
         case "caffeine": return CaffeineService.enabled
+        case "privacy": return PrivacyWatch.active
         default: return false
         }
     }
@@ -66,6 +67,7 @@ ColumnLayout {
         if (key === "night" && NightLightService.error) return "[!] " + qsTr("NO HYPRSUNSET")
         if (key === "night" && NightLightService.enabled) return NightLightService.temperature + "K"
         if (key === "caffeine" && CaffeineService.enabled) return qsTr("NO SLEEP")
+        if (key === "privacy") return PrivacyWatch.active ? PrivacyWatch.tags.join(" ") + " " + qsTr("IN USE") : qsTr("CLEAR")
         if (key === "wifi" && NetworkService.wifiOn && NetworkService.ssid) return qsTr("LINKED")
         if (key === "bt" && NetworkService.btOn) return qsTr("%1 CONN").arg(NetworkService.btDevices.filter(device => device.connected).length)
         return state(key) ? qsTr("ON") : qsTr("OFF")
@@ -86,6 +88,7 @@ ColumnLayout {
         case "mic": AudioService.toggleMicMute(); break
         case "night": NightLightService.setEnabled(!NightLightService.enabled); break
         case "caffeine": CaffeineService.setEnabled(!CaffeineService.enabled); break
+        case "privacy": Ui.privacyOpen = true; return   // the controls live in the Privacy panel
         default: panel.openSubView(detail(key), opener); return
         }
         panel.changed()

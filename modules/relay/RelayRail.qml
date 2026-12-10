@@ -102,14 +102,10 @@ Item {
             id: clock
             width: parent.width
             spacing: 2
-            activeFocusOnTab: true
             objectName: "relay-clock"
-            readonly property bool hot: clockHover.hovered || activeFocus
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Time %1. Opens the Control Hub calendar").arg(Qt.formatTime(root.host.now, root.twelve ? "hh:mm AP" : "HH:mm"))
-            Accessible.onPressAction: Ui.openHub("")
-            Keys.onReturnPressed: Ui.openHub("")
-            Keys.onSpacePressed: Ui.openHub("")
+            readonly property bool hot: false
+            Accessible.role: Accessible.StaticText
+            Accessible.name: qsTr("Time %1").arg(Qt.formatTime(root.host.now, root.twelve ? "hh:mm AP" : "HH:mm"))
             // dot-matrix clock (components/DotMatrixText): hours over minutes
             DotMatrixText { text: root.twelve ? Qt.formatTime(root.host.now, "hh AP").replace(/\s*[AaPp][Mm]$/, "") : Qt.formatTime(root.host.now, "HH"); dot: 3; gap: 1.2; onColor: clock.hot ? root.host.onInk : Theme.text }
             DotMatrixText { text: Qt.formatTime(root.host.now, "mm"); dot: 3; gap: 1.2; onColor: clock.hot ? root.host.onInk : Theme.text }
@@ -125,8 +121,6 @@ Item {
                 }
             }
             RelayMicro { width: parent.width; text: Qt.formatDate(root.host.now, "ddd dd MMM") }
-            HoverHandler { id: clockHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: Ui.openHub("") }
         }
         Rectangle {                                    // state badge: focus lock (signal) / low power (warning + stripes)
             visible: root.host.critical || root.host.focusLock
@@ -161,7 +155,7 @@ Item {
         Flow {
             width: parent.width
             spacing: 4
-            RelayLink { objectName: "relay-music"; host: root.host; text: "MUSIC ›"; accessibleName: qsTr("Open the music panel"); onClicked: Ui.openHub("music") }
+            RelayLink { objectName: "relay-music"; host: root.host; text: "MUSIC ›"; accessibleName: qsTr("Open the music panel"); onClicked: Ui.musicOpen = !Ui.musicOpen }
             RelayLink { host: root.host; text: "CFG"; accessibleName: qsTr("Settings"); onClicked: Ui.settingsOpen = !Ui.settingsOpen }
         }
     }

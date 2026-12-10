@@ -156,7 +156,7 @@ ShellRoot {
                     if (JSON.stringify(got) !== JSON.stringify(want)) { root.fail(b.edge + " " + t + " strip " + JSON.stringify(got) + " want " + JSON.stringify(want)); return }
                     if (b.cardHit !== undefined || b.showCard !== undefined) { root.fail(b.edge + ": holo card API still present"); return }
                     const ck = b.part("relay-clock")
-                    if (!ck || !ck.activeFocusOnTab || !/calendar/i.test(ck.Accessible.name)) { root.fail(b.edge + " " + t + ": clock missing or not reachable"); return }
+                    if (!ck || !/^Time /.test(ck.Accessible.name)) { root.fail(b.edge + " " + t + ": clock missing or unnamed"); return }   // a plain readout since the Control Hub was removed
                     let dm = 0
                     const walk = it => { for (const c of it.children) { if (c.toString().indexOf("DotMatrixText") === 0) dm++; walk(c) } }
                     walk(ck)
@@ -169,20 +169,11 @@ ShellRoot {
                 }
                 // click routing (both console forms)
                 for (const b of [top94, left]) {
-                    for (const [k, view] of [["relay-music", "music"]]) {
-                        Ui.controlHubOpen = false
-                        b.part(k).clicked()
-                        if (!Ui.controlHubOpen || Ui.controlHubView !== view) { root.fail(b.edge + " " + k + " -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "', want '" + view + "'"); return }
-                    }
+                    Ui.musicOpen = false
+                    b.part("relay-music").clicked()
+                    if (!Ui.musicOpen) { root.fail(b.edge + " relay-music did not open Music"); return }
+                    Ui.musicOpen = false
                 }
-                // clock → Hub home (calendar); MSG → notification center (both console forms)
-                for (const b of [top94, left]) {
-                    Ui.controlHubOpen = false
-                    b.part("relay-clock").Accessible.pressAction()
-                    if (!Ui.controlHubOpen || Ui.controlHubView !== "") { root.fail(b.edge + " clock -> " + Ui.controlHubOpen + " '" + Ui.controlHubView + "'"); return }
-                    Ui.controlHubOpen = false
-                }
-                Ui.controlHubOpen = false
                 Ui.settingsOpen = false
                 top94.part("relay-menu").Accessible.pressAction()
                 if (!Ui.settingsOpen) { root.fail("relay menu did not open settings"); return }

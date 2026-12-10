@@ -14,6 +14,9 @@ QtObject {
             opacity: 0.92,
             density: "compact",        // icon | compact | full
             prismRim: false,           // Wave 1 prismatic chrome rim on bars (design/master-spec.md §2.2)
+            liquidGauges: false,       // battery + volume chips hold liquid that sloshes when they move (Bar Lab)
+            dayRibbon: false,          // the top bar's surface is today's 24 h timeline: past lit, now marker, hour ticks
+            focusFold: true,           // Focus (Do Not Disturb) folds the top bar's sides into the centre island
             visStyle: "strands",       // audio visualiser: waves bars mirror strands led spikes dots scope
             visColour: "gradient"      // gradient | accent | mono
         },

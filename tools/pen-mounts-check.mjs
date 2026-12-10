@@ -26,7 +26,7 @@ ok(!shell.includes("DaybreakInbox"), "PenSurfaces still hosts the removed Daybre
 // single-window surfaces (no Variants): hosted and gated
 ok(/^\s*WorkspaceOverview \{\}/m.test(shell), "PenSurfaces does not host WorkspaceOverview")
 for (const gone of ["CrtOverlay", "RelayDesk {", "DeskWidgets", "WorkspaceIndex"]) ok(!shell.includes(gone), "PenSurfaces still hosts removed " + gone)
-ok(/\bControlHub \{\}/.test(shell) && /function hub\(\)/.test(shellQml), "ControlHub not hosted or hub IPC missing")
+ok(!/\bControlHub\b/.test(shell) && !/function hub\(\)/.test(shellQml), "the removed Control Hub is still hosted or has IPC")
 for (const [type, gate, file] of hosts) {
     ok(new RegExp("\\b" + type + " \\{\\}").test(shell), "shell.qml does not host " + type)
     ok(gate.test(shell), "shell.qml has no gate for " + type)

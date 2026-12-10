@@ -6,7 +6,7 @@
 
 var ALL_CARDS = ["profile", "calendar", "media", "notes", "controls", "telemetry"]
 var DEFAULT_BAYS = [["profile", "calendar"], ["media", "notes"], ["controls", "telemetry"]]
-var QUICK_CONTROLS = ["wifi", "bt", "dnd", "glass", "night", "caffeine", "mic", "power", "vpn"]
+var QUICK_CONTROLS = ["wifi", "bt", "dnd", "glass", "night", "caffeine", "mic", "power", "vpn", "privacy"]
 var QUICK_SLOTS = 6
 
 function defaultQuickControls() { return QUICK_CONTROLS.slice(0, QUICK_SLOTS) }

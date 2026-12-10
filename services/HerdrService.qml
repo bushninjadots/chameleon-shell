@@ -308,7 +308,7 @@ Singleton {
     Process { id: jumpProc; onExited: Qt.callLater(root.advanceJump) }
     Timer { id: readTimeout; interval: 6000; onTriggered: readProc.running = false }
     Timer { interval: root.tickMs; running: root.active; repeat: true; onTriggered: { root.poll(); root.recompute(); root.record() } }
-    Timer { id: offlinePoll; interval: 15000 }
+    Timer { id: offlinePoll; interval: 15000; repeat: true; onTriggered: if (root.active && !root.demo && !offlineProc.running) offlineProc.running = true }
     Timer { id: bannerTimer; interval: 5000; onTriggered: root.dismissAnnouncement() }
     function loadHistory(data) {
         if (historyReady || demo) return

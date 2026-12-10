@@ -9,7 +9,7 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const T = {}
 vm.runInNewContext(readFileSync(root + "services/time/TimeLogic.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(T, { dayKey, normalizeState, notesFor, noteDays, parseClock, reminderAt, addNote, removeNote, nextReminder, dueReminders, markFired, addTimer, timerLeft, toggleTimer, removeTimer, dueTimers, nearestTimer, swRunning, swElapsed, swToggle, swLap, swReset, fmt, fmtLeft, pillText, ticking })",
+    + "\n;Object.assign(T, { dayKey, normalizeState, notesFor, noteDays, parseClock, reminderAt, addNote, removeNote, mergeNotes, mergeState, nextReminder, dueReminders, markFired, addTimer, timerLeft, toggleTimer, removeTimer, dueTimers, nearestTimer, swRunning, swElapsed, swToggle, swLap, swReset, fmt, fmtLeft, pillText, ticking })",
     { T, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const j = v => JSON.parse(JSON.stringify(v))
 let passed = 0
@@ -105,6 +105,25 @@ check("format-and-pill", () => {
     assert.equal(T.ticking(sw), true)
     const both = { notes: [], timers: [{ id: "x", label: "", durationMs: 9e5, endsAt: 1000 + 125000, pausedLeft: null }], stopwatch: sw.stopwatch }
     assert.equal(T.pillText(both, 1000), "T 02:05")
+})
+
+check("mergeNotes-keeps-early-notes", () => {
+    const file = [{ id: "a", day: "2026-12-01", text: "from file", remindAt: 0, fired: false }]
+    const local = [{ id: "b", day: "2026-12-24", text: "typed before load", remindAt: 0, fired: false }, { id: "a", day: "2026-12-01", text: "dup", remindAt: 0, fired: false }]
+    const m = T.mergeNotes(file, local)
+    assert.deepEqual(m.map(n => n.id), ["b", "a"])
+    assert.equal(m[1].text, "from file")
+    assert.deepEqual(j(T.mergeNotes(file, [])), j(file))
+})
+
+check("mergeState-keeps-early-timers-and-stopwatch", () => {
+    const file = { notes: [], timers: [{ id: "f", label: "", durationMs: 60000, endsAt: 5, pausedLeft: null }], stopwatch: { startedAt: 0, baseMs: 900, laps: [] } }
+    const early = { notes: [], timers: [{ id: "e", label: "tea", durationMs: 180000, endsAt: 9, pausedLeft: null }], stopwatch: { startedAt: 1234, baseMs: 0, laps: [] } }
+    const m = T.mergeState(file, early)
+    assert.deepEqual(m.timers.map(t => t.id), ["e", "f"])
+    assert.equal(m.stopwatch.startedAt, 1234)
+    const idle = T.mergeState(file, { notes: [], timers: [], stopwatch: T.swReset() })
+    assert.equal(idle.stopwatch.baseMs, 900)
 })
 
 console.log(passed + " checks passed")

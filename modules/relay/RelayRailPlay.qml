@@ -39,7 +39,7 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: mouse => mouse.button === Qt.RightButton ? Ui.openHub("music") : MprisService.togglePlay()
+            onClicked: mouse => mouse.button === Qt.RightButton ? Ui.musicOpen = !Ui.musicOpen : MprisService.togglePlay()
         }
     }
 }

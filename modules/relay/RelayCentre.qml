@@ -53,7 +53,7 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: mouse => mouse.button === Qt.RightButton ? Ui.openHub("music") : MprisService.togglePlay()
+            onClicked: mouse => mouse.button === Qt.RightButton ? Ui.musicOpen = !Ui.musicOpen : MprisService.togglePlay()
         }
     }
     RelayLink {
@@ -64,7 +64,7 @@ Item {
         opacity: track.opacity
         text: "MUSIC ›"
         accessibleName: qsTr("Open the music panel")
-        onClicked: Ui.openHub("music")
+        onClicked: Ui.musicOpen = !Ui.musicOpen
     }
 
     // ── state badge ──

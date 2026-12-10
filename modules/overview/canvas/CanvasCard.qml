@@ -125,7 +125,7 @@ Item {
         opacity: card.frontFacing * (card.host.inkActive && card.host.overviewInkMode === "full" && !card.host.searchActive && !card.host.editMode && !card.host.hudOpen ? 0.22 : 1.0)
         text: "+"
         font.family: Theme.font; font.pixelSize: Theme.sizeXl * 2; font.weight: Font.Light
-        color: card.isHovered || card.isSelected ? Theme.signal : Theme.muted
+        color: card.isHovered || card.isSelected ? Theme.signal : Theme.textSecondary
     }
 
     // an existing workspace with no windows says so instead of showing a blank panel

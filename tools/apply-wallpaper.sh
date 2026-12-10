@@ -118,6 +118,14 @@ else
   rm -f "$meta"
 fi
 
-if [[ "$RUN_MATUGEN" == "1" ]] && command -v matugen >/dev/null 2>&1; then
-  matugen image "$IMG" --source-color-index 0 -m dark -t "$SCHEME" >/dev/null 2>&1 || true
+if [[ "$RUN_MATUGEN" == "1" ]]; then
+  if ! command -v matugen >/dev/null 2>&1; then
+    echo "CHAMELEON_MATUGEN=unavailable"
+  elif matugen image "$IMG" --source-color-index 0 -m dark -t "$SCHEME" >/dev/null 2>&1; then
+    echo "CHAMELEON_MATUGEN=ok"
+  else
+    echo "CHAMELEON_MATUGEN=failed"
+  fi
+else
+  echo "CHAMELEON_MATUGEN=not-requested"
 fi

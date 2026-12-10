@@ -51,6 +51,8 @@ Row {
             MouseArea {
                 id: hit
                 anchors.fill: parent
+                anchors.topMargin: -2
+                anchors.bottomMargin: -2
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button; Accessible.name: btn.modelData.name + (btn.modelData.missing ? " — " + qsTr("tool missing") : "")

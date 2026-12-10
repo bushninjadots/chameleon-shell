@@ -73,6 +73,9 @@ PanelWindow {
         width: 44 * root.size; height: 44 * root.size
         cursorShape: Qt.PointingHandCursor
         onClicked: root.cheer()
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Cham, the desk pet, in the bar. Press to cheer him")
+        Accessible.onPressAction: root.cheer()
     }
 
     NumberAnimation on gait {

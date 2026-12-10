@@ -74,6 +74,31 @@ function addNote(notes, id, day, text, remindAt) {
 
 function removeNote(notes, id) { return (notes || []).filter(function (n) { return n.id !== id }) }
 
+// everything changed before time.json finished loading survives the load: notes and timers merged by id, and a
+// stopwatch the user already started (or lapped) wins over the saved one
+function mergeState(fileState, local) {
+    var f = fileState || {}, l = local || {}
+    var lsw = l.stopwatch || {}
+    var touched = (lsw.startedAt || 0) > 0 || (lsw.baseMs || 0) > 0 || (lsw.laps || []).length > 0
+    var haveT = {}
+    ;(f.timers || []).forEach(function (t) { haveT[t.id] = true })
+    return {
+        notes: mergeNotes(f.notes, l.notes),
+        timers: (l.timers || []).filter(function (t) { return t && !haveT[t.id] }).concat(f.timers || []).slice(0, MAX_TIMERS),
+        // a stopwatch started early wins, but keeps the saved laps if it has none of its own yet
+        stopwatch: touched ? { startedAt: lsw.startedAt || 0, baseMs: lsw.baseMs || 0,
+                               laps: (lsw.laps || []).length ? lsw.laps : ((f.stopwatch || {}).laps || []) } : f.stopwatch
+    }
+}
+
+// notes added before time.json finished loading are kept: the file's notes plus any local note the file lacks
+function mergeNotes(fileNotes, localNotes) {
+    var have = {}
+    ;(fileNotes || []).forEach(function (n) { have[n.id] = true })
+    var extra = (localNotes || []).filter(function (n) { return n && !have[n.id] })
+    return extra.concat(fileNotes || []).slice(0, MAX_NOTES)
+}
+
 // the next reminder still to fire -> { id, at } | null
 function nextReminder(notes, now) {
     var best = null

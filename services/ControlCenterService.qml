@@ -41,6 +41,7 @@ Singleton {
     property bool _dirReady: false
     property bool _layoutDirty: false
     property bool _notesDirty: false
+    property bool _notesLoaded: false        // notes.json read (or missing): only then may a write replace it
 
     readonly property string effectiveAvatarUrl: toFileUrl(avatarPath) || (faceExists ? toFileUrl(home + "/.face") : "")
     readonly property string effectiveBannerUrl: toFileUrl(bannerPath)
@@ -212,7 +213,7 @@ Singleton {
                 "calendarPath": root.calendarPath
             }, null, 2) + "\n")
         }
-        if (_notesDirty) {
+        if (_notesDirty && _notesLoaded) {   // before the load, writing would wipe the notes already on disk
             _notesDirty = false
             notesFile.setText(JSON.stringify({ version: 1, notes: root.notes }, null, 2) + "\n")
         }
@@ -285,14 +286,22 @@ Singleton {
         printErrors: false
         atomicWrites: true
         onLoaded: {
-            if (root._notesDirty) return
+            if (root._notesLoaded) return          // our own write echoing back
             try {
                 const j = JSON.parse(text())
                 if (Array.isArray(j.notes)) {
-                    root.notes = LayoutMath.sortNotes(j.notes.filter(n => n && typeof n.id === "string" && typeof n.text === "string"))
+                    const fromFile = j.notes.filter(n => n && typeof n.id === "string" && typeof n.text === "string")
+                    // notes added before the file loaded are kept beside it (they are still dirty and get written next)
+                    const ids = {}
+                    fromFile.forEach(n => ids[n.id] = true)
+                    const early = root._notesDirty ? root.notes.filter(n => !ids[n.id]) : []
+                    root.notes = LayoutMath.sortNotes(early.concat(fromFile)).slice(0, 50)
                 }
             } catch (e) {}
+            root._notesLoaded = true
+            if (root._notesDirty) flushTimer.restart()
         }
+        onLoadFailed: { root._notesLoaded = true; if (root._notesDirty) flushTimer.restart() }
         onSaved: root.noteSaveError = ""
         onSaveFailed: {
             root._notesDirty = true

@@ -6,7 +6,8 @@ import qs.components
 import qs.modules.bento
 import "../ControlCenterLayout.js" as LayoutMath
 
-// CalendarCard — live tabular clock + Monday-first interactive month calendar.
+// CalendarCard — live tabular clock + Monday-first interactive month calendar. Clicking a day points the Notes card at
+// it (Ui.noteDay: notes typed there save to that day); a dot marks days that hold notes. AGENDA › opens the chosen day.
 ColumnLayout {
     id: root
     required property var panel
@@ -19,6 +20,7 @@ ColumnLayout {
     readonly property date zonedNow: ChronoService.zoned(root.now)
     readonly property string todayKey: Qt.formatDate(root.zonedNow, "yyyy-MM-dd")
     readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, new Date(root.todayKey + "T12:00:00"))
+    readonly property var noteDays: TimeService.noteDays
     readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
 
     spacing: 5
@@ -57,7 +59,7 @@ ColumnLayout {
                 id: agendaAction
                 anchors.fill: parent
                 label: qsTr("Open calendar agenda")
-                onActivated: root.panel.openAgenda(root.zonedNow, agendaAction)
+                onActivated: root.panel.openAgenda(Ui.noteDay ? new Date(Ui.noteDay + "T12:00:00") : root.zonedNow, agendaAction)
             }
         }
     }
@@ -111,6 +113,8 @@ ColumnLayout {
             Item {
                 id: dayBox
                 required property var modelData
+                readonly property string key: TimeService.dayKey(dayBox.modelData.date)
+                readonly property bool chosen: dayBox.key === Ui.noteDay
                 implicitHeight: 18
                 Layout.fillWidth: true
 
@@ -125,16 +129,29 @@ ColumnLayout {
                     text: String(dayBox.modelData.day)
                     color: dayBox.modelData.isToday ? Theme.base
                         : dayBox.modelData.inMonth ? Theme.text : Theme.muted
-                    font { pixelSize: Theme.sizeXs; weight: dayBox.modelData.isToday ? Font.Bold : Font.Medium }
+                    font { pixelSize: Theme.sizeXs; weight: dayBox.modelData.isToday || dayBox.chosen ? Font.Bold : Font.Medium; underline: dayBox.chosen }
                 }
-                Loader {
-                    active: ControlCenterService.calendarPath.length > 0
+                Rectangle {   // chosen for notes
                     anchors.fill: parent
-                    sourceComponent: PanelAction {
-                        id: dateAction
-                        label: qsTr("Agenda for %1").arg(Qt.formatDate(dayBox.modelData.date, "ddd dd MMM yyyy"))
-                        onActivated: root.panel.openAgenda(dayBox.modelData.date, dateAction)
-                    }
+                    visible: dayBox.chosen
+                    radius: 2
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.signal
+                }
+                Rectangle {   // has notes
+                    visible: root.noteDays[dayBox.key] === true
+                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 2
+                    width: 4; height: 4; radius: 2
+                    color: dayBox.modelData.isToday ? Theme.base : Theme.prismPrimary
+                }
+                PanelAction {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    label: qsTr("Write notes for %1").arg(Qt.formatDate(dayBox.modelData.date, "ddd dd MMM yyyy"))
+                        + (root.noteDays[dayBox.key] === true ? qsTr(", has notes") : "")
+                    onActivated: Ui.noteDay = dayBox.chosen ? "" : dayBox.key
                 }
             }
         }

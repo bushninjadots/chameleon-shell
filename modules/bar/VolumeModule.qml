@@ -9,6 +9,7 @@ Module {
     id: root
     readonly property bool hasOutput: Boolean(AudioService.sink && AudioService.sink.audio)
     readonly property bool open: popupHost.open
+    readonly property bool liquid: !root.vertical && ShellState.barValue(root.barId, "liquidGauges") === true
     implicitWidth: well.implicitWidth
     implicitHeight: well.implicitHeight
     activeFocusOnTab: root.bar !== null && !Ui.editMode
@@ -49,6 +50,15 @@ Module {
                 strong: true
             }
         }
+    }
+    LiquidFill {   // geometry "liquidGauges": the volume as liquid in the chip
+        anchors.fill: well
+        shown: root.liquid && root.hasOutput && !AudioService.muted
+        level: AudioService.volume
+        tint: Theme.text
+        radius: well.radius
+        watch: root
+        HoverHandler { onHoveredChanged: if (hovered) parent.kick(0.35) }
     }
     MouseArea {
         id: mouse

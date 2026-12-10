@@ -207,6 +207,8 @@ PanelWindow {
                                         label: qsTr("Run notification action")
                                         id: actMouse
                                         anchors.fill: parent
+                                        anchors.topMargin: -3
+                                        anchors.bottomMargin: -3
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onActivated: NotificationService.invokeAction(toastCard.modelData.id, actBtn.modelData.id)

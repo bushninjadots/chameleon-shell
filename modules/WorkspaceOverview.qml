@@ -41,7 +41,7 @@ Scope {
         if (!/^0x[0-9a-f]+$/i.test(addr)) return
         Ui.workspaceOverviewOpen = false
         const sel = "address:" + addr
-        // same dispatch as WindowSwitcher.activate(); move into Hypr.focusWindow() once that exists
+        // focus the window's workspace then the window; move into Hypr.focusWindow() once that exists
         Hyprland.dispatch(Hypr.lua ? "hl.dsp.focus({ window = " + JSON.stringify(sel) + " })" : "focuswindow " + sel)
     }
     Timer { id: refreshTimer; interval: 160; onTriggered: Hypr.refreshWindows() }

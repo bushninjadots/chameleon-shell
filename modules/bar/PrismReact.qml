@@ -3,10 +3,10 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.services
 
-// PrismReact — what rolls the prism on its own (bars.<id>.prism.react): a new track or play, a workspace switch,
+// PrismReact — what the prism answers on its own (bars.<id>.prism.react): a new track or play, a workspace switch,
 // volume, a new notification, plugging in or unplugging, low battery, the network dropping or joining, new updates.
-// Each rolls to the first face holding one of the listed modules; the prism goes home after homeDelay seconds.
-// Faces without any of those modules are left alone.
+// Each flips the prism's front over to show the first listed module one of its faces holds (PrismFlash), then back;
+// the prism itself stays on its face. Events whose modules are on no face are ignored.
 Item {
     id: react
     required property var prism

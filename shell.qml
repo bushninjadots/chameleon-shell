@@ -14,7 +14,6 @@ import qs.modules.stash
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
-import "modules/hub/HubRoute.js" as HubRoute
 ShellRoot {
     id: shell
     // IPC write path: validation errors come back as "ERR: …"; nothing here may throw into the log
@@ -69,13 +68,11 @@ ShellRoot {
     PerimeterHost {}
     WallpaperSwitcher {}
     WallpaperCarouselSwitcher {}
-    LazyLoader { active: Ui.wallStudioOpen; WallpaperStudio {} }
+    LazyLoader { active: Ui.wallStudioOpen; source: Qt.resolvedUrl("modules/WallpaperStudio.qml") }   // by URL: a broken panel can't stop the shell (audit CL-1)
     CommandDeck {}
     Launcher {}
     PowerMenu {}
     PrivacyPanel {}
-    LazyLoader { active: Ui.windowSwitcherOpen; WindowSwitcher {} }
-    LazyLoader { active: Ui.updatesPanelOpen; UpdatesPanel {} }
     SetupsPanel {}
     CaptureToast { id: captureToast }
     LensOverlay {}
@@ -89,8 +86,8 @@ ShellRoot {
     Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
-    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; DeskPet {} }
-    LazyLoader { active: StashService.opened; StashDrawer {} }
+    LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; source: Qt.resolvedUrl("modules/DeskPet.qml") }
+    LazyLoader { active: StashService.opened; source: Qt.resolvedUrl("modules/stash/StashDrawer.qml") }
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
@@ -100,6 +97,7 @@ ShellRoot {
         function presetKeep(name: string): string { return customizer.applyLook(name, false) }
         function wallpaper(): void { Ui.wallpaperOpen = !Ui.wallpaperOpen }
         function wallStudio(): void { Ui.wallStudioOpen = !Ui.wallStudioOpen }
+        function wallStudioFile(path: string): void { WallpaperStudioService.openWith("", path) }
         // Command Deck: Super+H → keys, Super+Shift+T → deck tools; `deck KEYS|TOOLS|COMMANDS`
         function keys(): void { Ui.openDeck("KEYS", "") }
         // chameleon-4ss: walk the top bar with the keyboard (Tab / Shift+Tab, Space / Enter, Escape leaves)
@@ -112,9 +110,7 @@ ShellRoot {
         function lens(): void { LensService.openLens() }
         function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
         function reactor(): void { pen.toggleReactor() }   // Alt+M: pin the Corner Reactor dial on the focused screen
-        function switcher(): void { Ui.windowSwitcherOpen = !Ui.windowSwitcherOpen }
         function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }
-        function updatesPanel(): void { Ui.updatesPanelOpen = !Ui.updatesPanelOpen }
         function launcher(): void {
             if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false
             else { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
@@ -165,15 +161,14 @@ ShellRoot {
             else if (t && !(b.popouts.open && b.popouts.current === "overview")) b.popouts.toggle("overview", t.item, t.host, true)
             else { if (t) b.popouts.close(); Ui.workspaceOverviewOpen = true } }
         function overviewFull(): void { Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
-        function hub(): void { Ui.controlHubOpen = !Ui.controlHubOpen }   // full-screen Control Hub (modules/hub)
         function music(): void { Ui.musicOpen = !Ui.musicOpen }           // Inkform Music (modules/MusicSurface)
         function dnd(state: string): string { const p = V.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }
         function privacy(): void { Ui.privacyOpen = !Ui.privacyOpen }
         function setups(): void { Ui.setupsOpen = !Ui.setupsOpen }
         // the old drawer calls, kept for existing binds: NET → Bento Wi-Fi view, VOL → Bento audio view (a themed bar: the Control Hub panel)
-        function connections(): void { const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) Ui.openHub("wifi"); else b.toggleBento("wifi") }
-        function mixer(): void { const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) Ui.openHub("audio"); else b.toggleBento("audio") }
+        function connections(): void { const b = shell.bentoBar(); if (b) b.toggleBento("wifi") }
+        function mixer(): void { const b = shell.bentoBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
         function pet(): string { Ui.petPreview = false; const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
@@ -187,11 +182,16 @@ ShellRoot {
         function petCamo(): string { Ui.petCamoAsked(); return "OK" }
         function petPreview(): string { Ui.petPreview = !Ui.petPreview; return Ui.petPreview ? "ON PREVIEW" : "OFF PREVIEW" }
         // keyboard / IPC: grow out of the Bento module wherever it sits (its island), like a click on it
-        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.focusedBar(); if (HubRoute.useHub(ShellState.layout, b)) { Ui.openHub(HubRoute.hubView(view)); return "OK" } if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
+        function bento(view: string): string { if (!BentoLogic.isView(view)) return "ERR: unknown view '" + view + "' (expected \"\" or " + BentoLogic.views.join("|") + ")"; const b = shell.bentoBar(); if (!b) return "ERR: Bento lives on the classic top bar, which is not active"; if (!b.bentoView && b.syncBentoHost) b.syncBentoHost(); b.toggleBento(view); return "OK" }
     }
     // Register once at the shell root; OverviewModule is instantiated once per screen/bar.
     OverviewIpc { host: shell }
     function _ov(b) { return b && b.popouts ? b.popouts.triggers.find(e => e.name === "overview") : null }
+    // Bento lives only on an active classic top bar (a themed bar replaces it)
+    function bentoBar() {
+        const b = shell.focusedBar()
+        return ((ShellState.layout || {}).barStyle || "classic") === "classic" && b && b.activeBar !== false ? b : null
+    }
     function focusedBar() {
         const m = Hyprland.focusedMonitor
         return bars.instances.find(i => m && i.screen && i.screen.name === m.name) || bars.instances[0]

@@ -295,6 +295,8 @@ PanelWindow {
                                                             label: qsTr("Run notification action")
                                                             id: hActMouse
                                                             anchors.fill: parent
+                                                            anchors.topMargin: -4
+                                                            anchors.bottomMargin: -4
                                                             hoverEnabled: true
                                                             cursorShape: Qt.PointingHandCursor
                                                             onActivated: NotificationService.invokeAction(histCard.modelData.id, hAct.modelData.id)
