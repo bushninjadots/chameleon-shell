@@ -48,6 +48,8 @@ ColumnLayout {
         }
         CustomizerLabel {
             visible: ShellState.theme.source === "matugen" && !Theme.matugenData
+            // fill + wrap: the path has no spaces, and an unwrapped line widened the whole Colours card past the panel
+            Layout.fillWidth: true; wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             color: Theme.warningInk; font.pixelSize: Theme.sizeRead
             text: "[!] no Matugen output at " + ShellState.theme.matugenPath + " — using static tokens"
         }
