@@ -83,7 +83,6 @@ ShellRoot {
         Variants { model: Quickshell.screens; WallpaperTransition {} }
     }
     CaffeineInhibitor {}        // caffeine: idle inhibitor surface while CaffeineService is on
-    Timer { id: osdBri; interval: 120; onTriggered: osdWin.show("LUM", BrightnessService.brightness, false) }
     NotificationsDrawer {}
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
     LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; source: Qt.resolvedUrl("modules/DeskPet.qml") }
@@ -124,7 +123,7 @@ ShellRoot {
         function capture(mode: string): void { captureToast.capture(mode) }
         // brightness keys: `chameleon osd brightness` after brightnessctl (volume shows on its own)
         function osd(kind: string): void {
-            if (kind === "brightness") { BrightnessService.refresh(); osdBri.restart() }
+            if (kind === "brightness") osdWin.showLum()   // brightness.sh gamma level (Osd watches its state file)
             else osdWin.show("VOL", AudioService.volume, AudioService.muted)
         }
         // apply + persist one Hyprland option, e.g. `hypr general:gaps_in 4`
