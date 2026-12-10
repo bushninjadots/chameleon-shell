@@ -9,7 +9,7 @@
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, relative } from "node:path"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
@@ -129,8 +129,9 @@ function walkQml(dir) {
         if (ent.isDirectory()) walkQml(p)
         else if (ent.name.endsWith(".qml")) {
             const s = readFileSync(p, "utf8")
-            if (/onClicked\s*:|onTapped\s*:/.test(s) && !/Accessible\./.test(s)) {
-                interactiveFiles.push(p.slice(root.length + 1))
+            // raw hit areas only: components such as StudioBtn / PanelAction set Accessible.* themselves
+            if (/onClicked\s*:|onTapped\s*:/.test(s) && /\b(MouseArea|TapHandler)\s*\{/.test(s) && !/Accessible\./.test(s)) {
+                interactiveFiles.push(relative(root, p))
             }
         }
     }

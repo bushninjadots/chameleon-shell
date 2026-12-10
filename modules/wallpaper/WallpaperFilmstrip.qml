@@ -126,11 +126,17 @@ Item {
             }
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
+                function act() {
                     filmstripWheel.finish()
                     if (card.selected) root.applied(card.index)
                     else root.select(card.index)
                 }
+                Accessible.role: Accessible.Button
+                Accessible.name: card.modelData === "horizon" ? qsTr("Horizon wallpaper")
+                    : String(card.remote ? (card.modelData.title || card.modelData.thumb || "") : card.modelData).split("/").pop()
+                Accessible.description: card.selected ? qsTr("Selected. Activate to apply") : qsTr("Activate to select")
+                Accessible.onPressAction: act()
+                onClicked: act()
             }
             Rectangle { visible: card.applied; x: 10; y: card.height - 6; width: 18; height: 2; color: Theme.nominal }
         }

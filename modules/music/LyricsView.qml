@@ -102,6 +102,9 @@ Item {
                             anchors.fill: parent
                             enabled: lv.synced && lv.host.player.canSeek
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Seek to lyric: %1").arg(line.modelData.text || "")
+                            Accessible.onPressAction: if (enabled) lv.host.seekTo(line.modelData.t)
                             onClicked: lv.host.seekTo(line.modelData.t)
                         }
                     }

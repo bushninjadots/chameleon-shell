@@ -10,6 +10,9 @@ RowLayout {
     id: root
     required property var modelData
     spacing: 4
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.modelData.name
+    Accessible.description: qsTr("Drag to drop it somewhere; right-click for more")
 
     Item {
         id: handle

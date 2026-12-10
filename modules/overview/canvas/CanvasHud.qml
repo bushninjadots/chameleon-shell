@@ -135,11 +135,17 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        function act() {
                             if (tRow.modelData.id === "dnd") NotificationService.setDnd(!NotificationService.dnd)
                             else if (tRow.modelData.id === "mic") AudioService.toggleMicMute()
                             else hud.host.toggleEdit()
                         }
+                        Accessible.role: Accessible.CheckBox
+                        Accessible.name: tRow.modelData.label
+                        Accessible.checked: Boolean(tRow.modelData.on)
+                        Accessible.onPressAction: act()
+                        Accessible.onToggleAction: act()
+                        onClicked: act()
                     }
                 }
             }
@@ -173,6 +179,9 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            Accessible.role: Accessible.Button
+                            Accessible.name: capBtn.modelData.label
+                            Accessible.onPressAction: hud.host.runCapture(capBtn.modelData.id)
                             onClicked: hud.host.runCapture(capBtn.modelData.id)
                         }
                     }
@@ -294,11 +303,15 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            function act() {
                                 if (mb.modelData.id === "prev") MprisService.previous()
                                 else if (mb.modelData.id === "toggle") MprisService.togglePlay()
                                 else MprisService.next()
                             }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: mb.modelData.id === "prev" ? qsTr("Previous track") : mb.modelData.id === "toggle" ? qsTr("Play or pause") : qsTr("Next track")
+                            Accessible.onPressAction: act()
+                            onClicked: act()
                         }
                     }
                 }

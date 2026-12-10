@@ -96,7 +96,7 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
-    // BAR = SURFACE · APPEARANCE · MODULES · CLOCK, one section at a time; a themed style only has SURFACE and CLOCK
+    // BAR = SURFACE · APPEARANCE · MODULES · PRISM · CLOCK, one section at a time; a themed style only has SURFACE and CLOCK
     SectionChips {
         id: chips
         ctx: barTab.ctx
