@@ -27,7 +27,9 @@ tools/smoke.sh [--lock]   # full IPC smoke test — STOPS/RESTARTS the live cham
 ```
 - Run the shell by hand: `qs -p ~/.config/quickshell/chameleon`. Logs: `journalctl --user -u chameleon.service -n 40 --no-pager`.
 - Full `qmllint` reports `qs.*` imports as unresolved (`.qmlls.ini` exists only while the shell runs) — treat that as noise.
-- No package manifest, no CI. Work in small verifiable waves, never broad multi-subsystem rewrites.
+- No package manifest. CI: `.github/workflows/checks.yml` runs every check (offscreen Quickshell included) on each push and
+  fails only on a regression against `main` (`tools/ci-checks.sh run|compare`); results on the run's summary page.
+  Work in small verifiable waves, never broad multi-subsystem rewrites.
 - Hyprland config lives outside the repo: `~/.config/hypr/hyprland.lua` (Lua `hl.*` API; binds call `qs ipc … call chameleon <fn>`).
   `services/Hypr.qml` writes `~/.config/hypr/chameleon-runtime.lua`; `hl.animation` takes a table (`{ leaf = …, speed = … }`).
 - Other agents run QA copies of the shell from `/tmp/…` (`pgrep -af quickshell`). A second set of bars or stale behaviour in a
