@@ -86,7 +86,7 @@ PanelWindow {
             id: osdRow
             x: win.pad; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? implicitWidth : 30; anchors.verticalCenter: parent.verticalCenter
+            Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? undefined : 30; anchors.verticalCenter: parent.verticalCenter
                    color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { visible: win.message !== ""; text: win.message; anchors.verticalCenter: parent.verticalCenter
                    color: win.messageOn ? Theme.nominal : Theme.textSecondary; font.family: Theme.font
