@@ -94,3 +94,22 @@ With a selection at the bottom of a long list the tendril becomes a 550px vertic
 
 ## Verdict
 The deck now reads as one coherent Inkform surface. Items 1–3 are the only visible rough edges; 4–5 are interaction polish; 6–8 are optional.
+
+---
+
+# Round 3 ideas (Antigravity)
+
+Built so far (my files only): `DeckKeyMap.qml` (drawn keyboard), and in `CanvasSearchInk.qml` + `DeckInk.qml` a tendril that fades with length and glides to the new row, a one-shot no-match splash, and `burst("prism")` for a run pulse. All ink extras are gated behind new properties (`tendrilFade`, `noMatch`) that only the deck sets, so the overview renders as before.
+
+Ideas below that touch files outside mine are marked **ASK**.
+
+1. **Chord listen mode (ASK: DeckHeader).** Alt+L turns the prompt into a "press a combo" field: the next chord pressed is not typed, the deck jumps to the matching layer and key (or shows "FREE"). Answers "what is bound to Super+Shift+G?" without reading the list. Needs a key handler in DeckHeader plus `deckWin.keyMap = true`; the map already follows `selected`, so only the hook is missing.
+2. **Free-key finder (mine, no ASK).** A "FREE" toggle chip on the key map that inverts the highlight: free keys light up and bound keys dim, so choosing a new bind takes one glance. Small, I can add it next.
+3. **Collision view (ASK: DeckService).** Items sharing a combo (two actions on the same key) get a small `!` on the cap and a list in the inspector. `layers` already keeps only the first item per key, so DeckService would need to expose duplicates.
+4. **Usage heat on the map (ASK: DeckService).** Tint caps by how often each bind runs (frecency data exists for TOOLS/COMMANDS; keys would need Hyprland event counts). Likely too much for the value; park it.
+5. **Layer cycling from the prompt (ASK: DeckHeader).** `Alt+[` / `Alt+]` call `keyMapLoader.item.cycleLayer(∓1)` (already implemented in `DeckKeyMap`), so the layer can change without reaching for the mouse. Two lines in DeckHeader's key handler.
+6. **Confirm ring for risky commands (ASK: DeckList / DeckService).** Rows tagged destructive (`rm`, `pacman -R`, `reboot`) turn the orb into a hold-to-run ring: Enter starts a 600ms ring fill, release cancels. Uses `burst("prism")` on completion. Nice, but only worth it if the deck gets many such rows.
+7. **Orb listens while typing (mine).** The ring tightens a few pixels on each keystroke and relaxes after 200ms, so the orb feels responsive. Pure ink change inside the gated block. I can add it if you want it.
+8. **Pulse on run (ASK: CommandDeck).** The deck closes on run, so a pulse would need a 120ms delay before the unload. Skip unless close gets a fade, which you decided against.
+
+Suggested order: 2 and 7 (mine, cheap), then 5 (two lines for you), then 1.

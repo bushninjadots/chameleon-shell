@@ -20,6 +20,13 @@ Singleton {
     property string helpText: ""
     property bool helpLoading: false
     property var pendingHelp: null       // the row asked for while a help lookup was still running
+    // Shift+Enter: one background run at a time, its output streamed into the inspector (deck-run.sh watch)
+    property string runId: ""
+    property string runName: ""
+    property int runCode: -2             // -2 none yet, -1 running, else the exit code
+    property bool runStopped: false
+    property var runLines: []
+    property bool keepOpen: false        // the last run() wants the deck to stay open (a watched background run)
 
     readonly property var tabs: Rank.TABS
     function nowSec() { return Math.floor(Date.now() / 1000) }
@@ -65,16 +72,78 @@ Singleton {
 
     // ENTER / SHIFT+ENTER. Returns "" when started, or a reason the deck shows instead (placeholders left, key row).
     function run(item, values, background) {
+        keepOpen = false
         if (!item) return "nothing selected"
-        if (item.kind === "key") return "keys run from the keyboard; Alt+Y copies the combo"
+        if (item.kind === "key") {
+            // Enter runs the bind by its description (tools/deck-bind.sh → chameleon_run_bind in hyprland.lua)
+            if (!item.runnable || !item.desc) return qsTr("This bind only runs from its keys (it can't be undone).")
+            Quickshell.execDetached([toolDir + "/deck-bind.sh", item.desc])
+            saveUsage(Rank.bump(usage, item.id, nowSec()))
+            return ""
+        }
         const call = Rank.invocation(item.run, values)
         if (call.missing.length) return qsTr("Fill in the required fields first (Right Arrow).")
         if (call.args.some(value => value.indexOf("\0") !== -1)) return qsTr("Command fields cannot contain a NUL character.")
         if (!item.installed) return item.name + " is not installed"
         const mode = Rank.runMode(item, background)
+        if (mode === "bg") {
+            if (watchProc.running) return qsTr("Another background run is still going: stop it first.")
+            runId = item.id; runName = item.name; runCode = -1; runStopped = false; runLines = []
+            watchProc.command = [toolDir + "/deck-run.sh", "watch", call.command].concat(call.args)
+            watchProc.running = true
+            keepOpen = true
+            saveUsage(Rank.bump(usage, item.id, nowSec()))
+            return ""
+        }
         Quickshell.execDetached([toolDir + "/deck-run.sh", mode, call.command].concat(call.args))
         saveUsage(Rank.bump(usage, item.id, nowSec()))
         return ""
+    }
+
+    function stopRun() { if (watchProc.running) { runStopped = true; watchProc.running = false } }
+    Process {
+        id: watchProc
+        stdout: SplitParser {
+            onRead: line => { const l = root.runLines.concat([line]); root.runLines = l.length > 14 ? l.slice(l.length - 14) : l }
+        }
+        onExited: code => {
+            root.runCode = root.runStopped ? 130 : code
+            // the deck was closed meanwhile: say how it ended, the way bg runs always did
+            if (!Ui.deckOpen) {
+                const last = root.runLines.length ? root.runLines[root.runLines.length - 1].slice(0, 120) : ""
+                Quickshell.execDetached(root.runCode === 0
+                    ? ["notify-send", "-a", "chameleon", qsTr("Command Deck finished"), last || root.runName]
+                    : ["notify-send", "-a", "chameleon", "-u", "critical", qsTr("[!] Command Deck failed (%1)").arg(root.runCode), last || root.runName])
+            }
+        }
+    }
+
+    // <field> suggestions while filling (tools/deck-suggest.py): debounced 120ms, the latest request wins
+    property var suggestions: []
+    property string suggestField: ""
+    property var _suggestNext: null
+    function suggest(field, prefix) {
+        suggestField = field
+        _suggestNext = [toolDir + "/deck-suggest.py", field, prefix || "", Quickshell.shellDir]
+        suggestDelay.restart()
+    }
+    function clearSuggestions() { suggestDelay.stop(); _suggestNext = null; suggestions = []; suggestField = "" }
+    Timer {
+        id: suggestDelay
+        interval: 120
+        onTriggered: {
+            if (!root._suggestNext) return
+            if (suggestProc.running) { restart(); return }
+            suggestProc.command = ["python3", "-I"].concat(root._suggestNext)
+            root._suggestNext = null
+            suggestProc.running = true
+        }
+    }
+    Process {
+        id: suggestProc
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.suggestions = JSON.parse(text) } catch (e) { root.suggestions = [] } }
+        }
     }
 
     function copy(item, values) {

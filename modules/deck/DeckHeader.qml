@@ -109,6 +109,7 @@ Column {
                 else if (e.key === Qt.Key_Backtab && !text) w.cycleTab(-1)
                 else if (alt && e.key === Qt.Key_Y) DeckService.copy(w.current, w.values)
                 else if (alt && e.key === Qt.Key_P) w.pinCurrent()
+                else if (alt && e.key === Qt.Key_K) { Ui.deckTab = "KEYS"; Ui.deckQuery = ""; w.keyMap = !w.keyMap }
                 else if ((alt && e.key === Qt.Key_Slash) || (e.text === "?" && !text)) DeckService.loadHelp(w.current)
                 else if (alt && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) Ui.deckTab = DeckService.tabs[e.key - Qt.Key_1]
                 else return

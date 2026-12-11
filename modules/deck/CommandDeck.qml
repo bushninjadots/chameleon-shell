@@ -36,7 +36,19 @@ Scope {
             readonly property int sel: Math.max(0, rows.findIndex(row => row.item.id === selectedId))
             property var values: ({})             // placeholder name to typed value, for the selected row
             property string message: ""           // why ENTER did nothing (placeholders left, not installed…)
-            property int fillIndex: -1             // active placeholder chip in the inspector, -1 = typing filters
+            property bool keyMap: false            // KEYS as a drawn keyboard (Alt+K); DeckKeyMap.qml, loaded by URL
+            property int fillIndex: -1
+            property int suggestIndex: -1          // highlighted suggestion for the active field, -1 = none
+            property Item fillInput: null          // the active field's TextInput (DeckInspector sets it)
+            onFillIndexChanged: { suggestIndex = -1; if (fillIndex < 0) DeckService.clearSuggestions() }
+            function acceptSuggestion(s) {
+                const ph = (current && current.placeholders || [])[fillIndex]
+                if (!ph) return
+                const v = Object.assign({}, values); v[ph] = s; values = v
+                if (fillInput) { fillInput.text = s; fillInput.cursorPosition = s.length }
+                suggestIndex = -1
+                DeckService.suggest(ph, s)      // a folder: offer what is inside it next
+            }             // active placeholder chip in the inspector, -1 = typing filters
             readonly property var rows: DeckService.rank(query, Ui.deckTab)
             readonly property var anchorsList: DeckService.anchors(rows)
             readonly property var current: rows.length ? rows[Math.min(sel, rows.length - 1)].item : null
@@ -75,7 +87,7 @@ Scope {
             }
             function runCurrent(background) {
                 message = DeckService.run(current, values, background)
-                if (!message) Ui.deckOpen = false
+                if (!message && !DeckService.keepOpen) Ui.deckOpen = false   // a watched background run keeps the deck open
             }
             function close() { Ui.deckOpen = false }
             function startFill() { if (current && (current.placeholders || []).length) fillIndex = 0 }
@@ -121,10 +133,10 @@ Scope {
                 }
 
                 MouseArea { anchors.fill: parent }       // clicks on the stage never reach the scrim
-                Rectangle {                              // glass body: Theme's glass floor keeps text readable
+                Rectangle {                              // glass body: the blurred desktop shows through; glassFloor keeps text readable
                     anchors.fill: parent
                     radius: 12
-                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.9, Theme.glassFloor))
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.78, Theme.glassFloor))   // Hyprland blurs behind it (layer rule blur-deck)
                     border.width: 1
                     border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
                 }
@@ -146,11 +158,21 @@ Scope {
 
                 DeckList {
                     id: deckList
+                    visible: keyMapLoader.status !== Loader.Ready
                     opacity: Theme.reducedMotion ? 1 : 0
                     deckWin: win
                     x: stage.pad; y: deckHeader.y + deckHeader.height + 8
                     width: stage.stacked ? stage.width - 2 * stage.pad : Math.floor((stage.width - 2 * stage.pad) * 0.56)
                     height: stage.stacked ? Math.max(0, (hints.y - y) * 0.5 - 4) : Math.max(0, hints.y - y - 8)
+                }
+                // KEYS keyboard map (Alt+K): DeckKeyMap.qml covers the list area. Loaded by URL with its deckWin, so a
+                // missing or broken file leaves the list in place instead of breaking the deck.
+                Loader {
+                    id: keyMapLoader
+                    x: deckList.x; y: deckList.y; width: deckList.width; height: deckList.height
+                    readonly property bool want: win.keyMap && Ui.deckTab === "KEYS" && win.query === ""
+                    onWantChanged: want ? setSource(Qt.resolvedUrl("DeckKeyMap.qml"), { deckWin: win }) : setSource("")
+                    z: 2
                 }
                 Column {
                     visible: win.rows.length === 0
@@ -206,7 +228,7 @@ Scope {
                         const it = win.current
                         const nav = win.query ? qsTr("↑↓ move · PgUp/PgDn groups · Alt+1..3 tabs") : qsTr("↑↓ move · PgUp/PgDn groups · Tab or Alt+1..3 tabs")
                         if (!it) return nav + qsTr(" · Esc close")
-                        if (it.kind === "key") return nav + qsTr(" · Alt+Y copy combo · Alt+P pin · Esc close")
+                        if (it.kind === "key") return nav + (it.runnable ? qsTr(" · Enter run") : "") + qsTr(" · Alt+K keyboard map · Alt+Y copy combo · Alt+P pin · Esc close")
                         const fill = (it.placeholders || []).length ? qsTr(" · → fill fields") : ""
                         const bg = it.kind !== "ipc" && !it.tui ? qsTr(" · Shift+Enter background") : ""
                         return nav + qsTr(" · Enter run") + bg + fill + qsTr(" · Alt+Y copy · Alt+P pin · ? help · Esc close")

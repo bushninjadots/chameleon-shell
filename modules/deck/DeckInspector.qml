@@ -87,7 +87,7 @@ Item {
                 text: !leaf.it ? "" : !leaf.it.installed ? qsTr("Unavailable")
                     : leaf.it.kind === "ipc" ? qsTr("Runs in Chameleon")
                     : leaf.it.tui ? qsTr("Opens a terminal interface")
-                    : qsTr("Runs in a terminal · Shift+Enter runs in background")
+                    : qsTr("Runs in the dropdown terminal · Shift+Enter runs here in the background")
             }
             Mono {
                 visible: leaf.phs.some(key => !(leaf.deckWin.values[key] || "").trim())
@@ -120,51 +120,7 @@ Item {
                 }
             }
 
-            // keys: the other binds of the same group, so the panel teaches the family; click one to select it
-            Column {
-                visible: leaf.isKey && leaf.siblings.length > 0
-                width: parent.width; spacing: 2; topPadding: 14
-                Mono {
-                    text: qsTr("ALSO IN %1").arg(leaf.it ? String(leaf.it.group).replace(/^KEYS \/\/ /, "") : "")
-                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.2
-                    bottomPadding: 4
-                }
-                Repeater {
-                    model: leaf.siblings
-                    Item {
-                        id: sib
-                        required property var modelData
-                        width: parent.width; height: 26
-                        Rectangle { anchors.fill: parent; radius: 5; visible: sibHover.hovered; color: Theme.elevated }
-                        Mono {
-                            x: 6; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - sibKeys.implicitWidth - 24; elide: Text.ElideRight
-                            text: sib.modelData.name; color: Theme.textSecondary; font.weight: Font.Medium
-                        }
-                        Mono {
-                            id: sibKeys
-                            anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                            text: String(sib.modelData.keys[0] || "").split("+").join(" + ")
-                            color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
-                        }
-                        HoverHandler { id: sibHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: {
-                                const i = leaf.deckWin.rows.findIndex(r => r.item.id === sib.modelData.id)
-                                if (i >= 0) leaf.deckWin.select(i)
-                            }
-                        }
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Select %1").arg(sib.modelData.name)
-                    }
-                }
-                Mono {
-                    visible: leaf.family.length > leaf.siblings.length
-                    text: qsTr("+%1 more in the list").arg(leaf.family.length - leaf.siblings.length)
-                    color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
-                    leftPadding: 6; topPadding: 4
-                }
-            }
+            DeckFamily { leaf: leaf; width: parent.width }
 
             // the command; placeholders are chips, the active one takes typing
             Flow {
@@ -207,6 +163,8 @@ Item {
                             focus: part.active
                             onVisibleChanged: if (visible) {
                                 forceActiveFocus()
+                                leaf.deckWin.fillInput = this
+                                DeckService.suggest(part.ph, text)
                                 Qt.callLater(function() {
                                     if (!part.active) return
                                     const y = part.mapToItem(col, 0, 0).y
@@ -216,12 +174,20 @@ Item {
                             }
                             text: leaf.deckWin.values[part.ph] || ""
                             color: Theme.nominal; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                            onTextEdited: { const v = Object.assign({}, leaf.deckWin.values); v[part.ph] = text; leaf.deckWin.values = v }
+                            onTextEdited: {
+                                const v = Object.assign({}, leaf.deckWin.values); v[part.ph] = text; leaf.deckWin.values = v
+                                leaf.deckWin.suggestIndex = -1
+                                DeckService.suggest(part.ph, text)
+                            }
                             Accessible.role: Accessible.EditableText
                             Accessible.name: qsTr("Value for %1").arg(part.ph)
                             Keys.onPressed: e => {
                                 const w = leaf.deckWin
-                                if (e.key === Qt.Key_Tab) w.fillIndex = (w.fillIndex + 1) % leaf.phs.length
+                                const sugg = DeckService.suggestions
+                                if (e.key === Qt.Key_Down && sugg.length) w.suggestIndex = Math.min(sugg.length - 1, w.suggestIndex + 1)
+                                else if (e.key === Qt.Key_Up && sugg.length) w.suggestIndex = Math.max(-1, w.suggestIndex - 1)
+                                else if (e.key === Qt.Key_Tab && w.suggestIndex >= 0 && w.suggestIndex < sugg.length) w.acceptSuggestion(sugg[w.suggestIndex])
+                                else if (e.key === Qt.Key_Tab) w.fillIndex = (w.fillIndex + 1) % leaf.phs.length
                                 else if (e.key === Qt.Key_Backtab) w.fillIndex = (w.fillIndex - 1 + leaf.phs.length) % leaf.phs.length
                                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.ShiftModifier)
                                 else if (e.key === Qt.Key_Escape) w.endFill()
@@ -229,6 +195,31 @@ Item {
                                 e.accepted = true
                             }
                         }
+                    }
+                }
+            }
+            DeckSuggest { deckWin: leaf.deckWin; width: parent.width }
+
+            // the background run of this row (Shift+Enter): live output, then how it ended
+            Column {
+                visible: leaf.it !== null && DeckService.runId === leaf.it.id
+                width: parent.width; spacing: 4; topPadding: 4
+                Mono {
+                    readonly property int code: DeckService.runCode
+                    text: code === -1 ? qsTr("RUNNING IN BACKGROUND…") : code === 0 ? qsTr("✓ DONE · exit 0")
+                        : DeckService.runStopped ? qsTr("STOPPED") : qsTr("[!] FAILED · exit %1").arg(code)
+                    color: code === 0 ? Theme.nominal : code > 0 && !DeckService.runStopped ? Theme.warning : Theme.textSecondary
+                    font.pixelSize: Theme.sizeXs; font.letterSpacing: 1
+                }
+                Rectangle {
+                    width: parent.width; height: outT.implicitHeight + 12; radius: 4
+                    color: Theme.base; border.width: 1; border.color: Theme.hairline
+                    Text {
+                        id: outT
+                        x: 6; y: 6; width: parent.width - 12
+                        text: DeckService.runLines.length ? DeckService.runLines.join("\n") : qsTr("(no output yet)")
+                        textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere
+                        color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
                     }
                 }
             }
@@ -286,63 +277,9 @@ Item {
         }
     }
     Rectangle { visible: leaf.it !== null; x: 18; y: actions.y - 6; width: actions.width; height: 1; color: Theme.hairline }
-    Flow {
+    DeckActions {
         id: actions
+        leaf: leaf
         x: 18; y: parent.height - height - 10; width: Math.max(0, parent.width - 36)
-        spacing: 4
-
-        Repeater {
-            model: {
-                const item = leaf.it
-                if (!item) return []
-                const rows = []
-                if (!leaf.isKey && item.installed) {
-                    rows.push({ label: qsTr("Run"), shortcut: qsTr("⏎"), primary: true, fn: () => leaf.deckWin.runCurrent(false) })
-                    if (item.kind !== "ipc" && !item.tui)
-                        rows.push({ label: qsTr("BG"), name: qsTr("Run in background"), shortcut: qsTr("⇧⏎"), fn: () => leaf.deckWin.runCurrent(true) })
-                }
-                if (leaf.phs.length)
-                    rows.push({ label: qsTr("Fill"), name: qsTr("Fill fields"), shortcut: qsTr("→"), fn: () => { leaf.deckWin.endFill(); leaf.deckWin.startFill() } })
-                rows.push({ label: qsTr("Copy"), shortcut: qsTr("⌥Y"), fn: () => DeckService.copy(item, leaf.deckWin.values) })
-                rows.push({ label: DeckService.isPinned(item.id) ? qsTr("Unpin") : qsTr("Pin"), shortcut: qsTr("⌥P"), fn: () => leaf.deckWin.pinCurrent() })
-                if (!leaf.isKey && item.kind !== "ipc")
-                    rows.push({ label: qsTr("Help"), shortcut: qsTr("⌥/"), fn: () => DeckService.loadHelp(item) })
-                return rows
-            }
-            delegate: Rectangle {
-                id: chip
-                required property var modelData
-                width: Math.min(actions.width, caption.implicitWidth + 18)
-                height: 28
-                readonly property bool primary: chip.modelData.primary === true
-                radius: 5
-                color: chip.primary ? Theme.signal : action.containsMouse ? Theme.elevated : Theme.surface
-                border.width: 1
-                border.color: chip.primary || action.activeFocus ? Theme.signal : Theme.hairline
-
-                Mono {
-                    id: caption
-                    anchors.centerIn: parent
-                    width: Math.max(0, parent.width - 12)
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: chip.modelData.label + "  " + chip.modelData.shortcut
-                    font.pixelSize: Theme.sizeXs
-                    color: chip.primary ? Theme.base : Theme.text
-                }
-                PanelAction {
-                    id: action
-                    anchors.fill: parent
-                    label: chip.modelData.name || chip.modelData.label
-                    hoverEnabled: true
-                    onActivated: {
-                        const invoke = chip.modelData.fn
-                        leaf.deckWin.endFill()
-                        invoke()
-                    }
-                    Keys.onEscapePressed: leaf.deckWin.endFill()
-                }
-            }
-        }
     }
 }

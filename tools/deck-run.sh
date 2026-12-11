@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # Chameleon · tools/deck-run.sh MODE COMMAND [ARG…] — run a Command Deck row exactly as if typed in fish.
-#   term  → kitty --hold (one-shot command, output stays until you close the window)
+#   term  → the dropdown terminal (Super+`), as a new tab held at a prompt; starts the dropdown if it is not running
 #   tui   → kitty (interactive program: btop, yazi, lazygit…)
 #   quiet → detached, no window, no notification (shell IPC rows)
 #   bg    → detached; a notification reports the exit code and the last output line when it finishes
+#   watch → foreground, output on stdout: the deck streams it into its inspector (Shift+Enter) and reads the exit code
 set -uo pipefail
 MODE="${1:-term}"; CMD="${2:-}"
 [[ -z "$CMD" ]] && exit 2
 shift 2
 case "$MODE" in
   # terminals start in their own scope (app-run.sh), not inside chameleon.service (chameleon-e9o)
-  term) exec setsid -f "$(dirname "$0")/app-run.sh" kitty --hold --title "Chameleon Command Deck" fish -c "$CMD" -- "$@" >/dev/null 2>&1 ;;
+  # the dropdown's own launcher places it under the bar strip; plain quick-access-terminal if it is missing
+  term) DROP="$HOME/.config/hypr/backends/dropdown.sh"
+        if [[ -x "$DROP" ]]; then exec setsid -f "$(dirname "$0")/app-run.sh" "$DROP" run fish -c "$CMD" -- "$@" >/dev/null 2>&1
+        else exec setsid -f "$(dirname "$0")/app-run.sh" kitten quick-access-terminal --if-running=new-tab --hold fish -c "$CMD" -- "$@" >/dev/null 2>&1; fi ;;
   tui)  exec setsid -f "$(dirname "$0")/app-run.sh" kitty --title "Chameleon Command Deck" fish -c "$CMD" -- "$@" >/dev/null 2>&1 ;;
   quiet) setsid -f fish -c "$CMD" -- "$@" </dev/null >/dev/null 2>&1 ;;
   bg)
@@ -23,5 +27,6 @@ case "$MODE" in
       rm -f "$LOG"
     ) </dev/null >/dev/null 2>&1 &
     disown ;;
-  *) echo "usage: deck-run.sh term|tui|quiet|bg COMMAND" >&2; exit 2 ;;
+  watch) exec fish -c "$CMD" -- "$@" </dev/null 2>&1 ;;
+  *) echo "usage: deck-run.sh term|tui|quiet|bg|watch COMMAND" >&2; exit 2 ;;
 esac
