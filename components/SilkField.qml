@@ -60,9 +60,10 @@ ShaderEffect {
     readonly property real hasBgTex: root.wallpaperTint && wallTex.ready ? 1.0 : 0.0
     readonly property var bgTex: wallTex
     readonly property color baseColor: root.colors ? root.colors.base : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))
-    property color bodyColor: root._tame(root.colors ? root.colors.body : root._ranked.length >= 3 ? root._ranked[2] : Theme.prismSecondary)
-    property color crestColor: root._tame(root.colors ? root.colors.crest : root._ranked.length ? root._ranked[0] : Theme.prismPrimary)
-    property color glowColor: root._tame(root.colors ? root.colors.glow : Theme.prismTertiary)
+    // the shader's colours glide to a new palette through OKLab (OkTween), not an RGB ColorAnimation
+    readonly property color _bodyTo: root._tame(root.colors ? root.colors.body : root._ranked.length >= 3 ? root._ranked[2] : Theme.prismSecondary)
+    readonly property color _crestTo: root._tame(root.colors ? root.colors.crest : root._ranked.length ? root._ranked[0] : Theme.prismPrimary)
+    readonly property color _glowTo: root._tame(root.colors ? root.colors.glow : Theme.prismTertiary)
     function _tame(c) {
         if (root.avoidHue < 0 && root.chroma === 1) return c
         // near the avoided hue the colour fades toward grey instead of rotating: a rotation lands on another
@@ -85,9 +86,12 @@ ShaderEffect {
     fragmentShader: Qt.resolvedUrl(root.look === "sea" ? "shaders/silk-sea.frag.qsb" : root.look === "threads" ? "shaders/silk-threads.frag.qsb" : "shaders/particle-wave.frag.qsb")
     Accessible.ignored: true
 
-    Behavior on bodyColor { ColorAnimation { duration: Theme.animMs(420); easing.type: Easing.OutCubic } }
-    Behavior on crestColor { ColorAnimation { duration: Theme.animMs(420); easing.type: Easing.OutCubic } }
-    Behavior on glowColor { ColorAnimation { duration: Theme.animMs(420); easing.type: Easing.OutCubic } }
+    property OkTween _bodyTw: OkTween { to: root._bodyTo }
+    property OkTween _crestTw: OkTween { to: root._crestTo }
+    property OkTween _glowTw: OkTween { to: root._glowTo }
+    readonly property color bodyColor: _bodyTw.value
+    readonly property color crestColor: _crestTw.value
+    readonly property color glowColor: _glowTw.value
 
     onTimeChanged: {
         const m = root.mousePos, l = root._lastMouse

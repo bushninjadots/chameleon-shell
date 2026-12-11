@@ -84,10 +84,9 @@ ShellRoot {
         }
 
         GlassRefraction {
-            id: screenRefr
+            id: hiddenRefr
             target: box
             screen: win.mockScreen
-            sourceMode: "screen"
             visible: false
         }
     }
@@ -106,8 +105,8 @@ ShellRoot {
         span.from = 20; span.to = 50
         if (span._forward) fail("expected LiquidSpan _forward === false when moving left")
 
-        // Check screenRefr live mode toggles cleanly when invisible (zero ScreencopyView crash)
-        if (!screenRefr.live || screenRefr.wanted) fail("expected inactive screenRefr wanted === false")
+        // a hidden refraction surface asks for no wallpaper (wallpaper mode only since the screen-capture branch went)
+        if (hiddenRefr.wanted || hiddenRefr.wallPath !== "") fail("expected hidden GlassRefraction to want nothing")
 
         // Verify Light.users releases completely when glass toggles off
         win.glassOn = false

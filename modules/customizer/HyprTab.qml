@@ -223,7 +223,11 @@ ColumnLayout {
             open: false
             CustomizerSlider { Layout.fillWidth: true; label: "Corner power"; enabled: tab.ctx.rounding > 0; from: 1.5; to: 6.0; step: 0.5; unit: ""; displayScale: 1; value: tab.ctx.roundingPower
                                onMoved: v => Hypr.setHyprOption("decoration.rounding_power", v) }
-            CustomizerSlider { Layout.fillWidth: true; label: "Border angle"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole); from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
+            // the gradient turns with the focused window so its lit end faces the screen centre (services/hypr/BorderLight)
+            TacticalToggle { settingsRow: true; label: "Border follows the light"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole)
+                             checked: ((ShellState.geometry || {}).hyprBorder || {}).followLight === true
+                             onToggled: on => ShellState.set("geometry", "hyprBorder", Object.assign({}, (ShellState.geometry || {}).hyprBorder || {}, { followLight: on })) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Border angle"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole) && ((ShellState.geometry || {}).hyprBorder || {}).followLight !== true; from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
                                onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
             CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
