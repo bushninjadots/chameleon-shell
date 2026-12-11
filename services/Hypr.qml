@@ -119,7 +119,7 @@ Singleton {
         blurEnabled = !!on
         setHyprOption("decoration.blur_enabled", blurEnabled)
     }
-    readonly property string focusedLayout: (cfg.workspaceLayouts || {})[String(Hyprland.focusedWorkspace?.id ?? "")] || currentLayout
+    readonly property string focusedLayout: ((cfg && cfg.workspaceLayouts) || {})[String(Hyprland.focusedWorkspace?.id ?? "")] || currentLayout || ""
     readonly property alias layoutApplying: layoutRequest.applying
     readonly property alias layoutFeedback: layoutRequest.feedback
     LayoutRequest {

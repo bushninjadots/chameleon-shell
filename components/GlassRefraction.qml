@@ -83,7 +83,7 @@ Item {
         readonly property vector2d screenSize: Qt.vector2d(root.screenSize.width, root.screenSize.height)
         readonly property real radius: Math.max(0, root.radius)
         readonly property real chamfer: Math.max(0, root.chamfer)
-        readonly property real rim: Math.min(16, Math.min(width, height) * 0.4)
+        readonly property real rim: Math.min(9, Math.min(width, height) * 0.4)   // master-spec §2.3: a 6–10 px edge band
         readonly property real strength: root.effStrength
         readonly property real rimOnly: root.live ? 1 : 0
     }

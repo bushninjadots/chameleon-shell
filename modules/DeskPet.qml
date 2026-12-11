@@ -208,10 +208,11 @@ PanelWindow {
         }
     }
 
-    // ── frame loop (awake states only) ──
+    // ── frame loop (awake states only) ── stepped at <= 60 Hz: the panel runs 120 Hz, and each step re-runs every phys binding
+    property real _frameAcc: 0
     FrameAnimation {
         running: root.framesRunning
-        onTriggered: root.frame(Math.min(0.05, frameTime))
+        onTriggered: { root._frameAcc += frameTime; if (root._frameAcc < 0.0155) return; root.frame(Math.min(0.05, root._frameAcc)); root._frameAcc = 0 }
     }
     function frame(dt) {
         const b = root.brain, p = root.pointer, airborne = !root.phys.grounded

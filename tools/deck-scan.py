@@ -182,12 +182,16 @@ def ipc():
 MODS = [(64, "SUPER"), (4, "CTRL"), (8, "ALT"), (1, "SHIFT")]
 # plain Linux labels only (no symbol glyphs): SUPER+SHIFT+T, ENTER, LEFT, WHEELDOWN
 KEYMAP = {"RETURN": "ENTER", "mouse:272": "LMB", "mouse:273": "RMB", "mouse_down": "WHEELDOWN", "mouse_up": "WHEELUP",
-          "left": "LEFT", "right": "RIGHT", "up": "UP", "down": "DOWN", "space": "SPACE", "Print": "PRINT",
+          "left": "LEFT", "right": "RIGHT", "up": "UP", "down": "DOWN", "space": "SPACE", "Print": "PRINT", "grave": "`",
           # media keys as short cap labels (no "+": combos are split on it)
           "XF86AudioRaiseVolume": "VOL UP", "XF86AudioLowerVolume": "VOL DOWN", "XF86AudioMute": "MUTE",
           "XF86AudioMicMute": "MIC MUTE", "XF86MonBrightnessUp": "BRIGHT UP", "XF86MonBrightnessDown": "BRIGHT DOWN",
           "XF86AudioPlay": "PLAY", "XF86AudioPause": "PAUSE", "XF86AudioNext": "NEXT", "XF86AudioPrev": "PREV",
           "XF86AudioStop": "STOP"}
+
+
+# Enter on these rows refuses: they can't be taken back (log out, panic) or are rescue binds for a frozen session
+RISKY = re.compile(r"no confirmation|panic|not responding|rescue", re.I)
 
 
 def keys():
@@ -213,7 +217,8 @@ def keys():
         cat, _, text = d.partition(":")
         cat, text = (cat.strip(), text.strip()) if text else ("Other", d)
         out.append(item("key." + re.sub(r"[^a-z0-9]+", "-", d.lower()).strip("-"), "key", "KEYS", "KEYS // " + cat.upper(),
-                        text, rows[d][0], "", keys=rows[d], source="hyprctl"))
+                        text, rows[d][0], "", keys=rows[d], source="hyprctl", desc=d,
+                        runnable=not RISKY.search(d)))
     return out
 
 

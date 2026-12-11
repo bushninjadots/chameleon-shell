@@ -6,7 +6,7 @@ import "net/NetParse.js" as NP
 import "net/NetActions.js" as NA
 import "net"
 
-// NetworkService — live network, Wi-Fi scan/connect, Bluetooth, VPNs, /proc/net/dev rates.
+// NetworkService — live network, Wi-Fi scan/connect, Bluetooth, VPNs, airplane mode (rfkill), /proc/net/dev rates.
 // Demand-gated (CH-A08): link/SSID follow `nmcli monitor`; rates run while rateUsers > 0 and the
 // 15s status/Bluetooth probes while scanUsers > 0 (held via components/NetDemand).
 Singleton {
@@ -45,11 +45,15 @@ Singleton {
     property string btRadioError: ""
     property string vpnActionError: ""
     property string btDeviceError: ""
+    property bool airplane: false              // every radio soft-blocked (rfkill); airplaneHard: a hardware switch is off
+    property bool airplaneHard: false
+    property string airplaneError: ""
+    readonly property bool airplaneBusy: air.busy
     property var _savedWifi: ({})
     property string _activeWifiUuid: ""; property string _activeWifiDevice: ""
     property int rateUsers: 0                  // consumers showing rxRate / txRate
     property int scanUsers: 0                  // consumers needing fresh Bluetooth / periodic link state
-    Component.onCompleted: { _pollNetwork(); _pollBt() }   // one status read at startup; events + demand after that
+    Component.onCompleted: { _pollNetwork(); _pollBt(); air.poll() }   // one status read at startup; events + demand after that
 
     function setWifi(on) {
         if (root.wifiRadioBusy) return
@@ -57,7 +61,8 @@ Singleton {
         wifiToggleProc.command = NA.wifiRadio(on); wifiToggleProc.running = true
     }
     function setBt(on) { bt.setBt(on) }
-    function refreshStatus() { root.lastError = ""; _pollNetwork(); _pollBt() }   // panel open: one status read, drop a stale error
+    function setAirplane(on) { air.set(on) }
+    function refreshStatus() { root.lastError = ""; _pollNetwork(); _pollBt(); air.poll() }   // panel open: one status read, drop a stale error
     function refresh() {
         _pollNetwork()
         _pollBt()
@@ -333,4 +338,5 @@ Singleton {
     // ── Bluetooth: processes live in net/NetBluetooth.qml; state stays here ──────────────────────────
     function _pollBt() { bt.poll() }
     NetBluetooth { id: bt; svc: root }
+    NetAirplane { id: air; svc: root }
 }

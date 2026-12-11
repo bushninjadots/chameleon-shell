@@ -15,6 +15,7 @@ Item {
     property real baseLevel: 0.28
     property real echo: 0.35
     property real pressGlint: 0
+    property real glint: 0          // an outside one-shot sweep (GlintPulse.value): panel open, section switch
     property color colorA: Theme.prismPrimary
     property color colorB: Theme.prismTertiary
     property color colorC: Theme.prismSecondary
@@ -46,7 +47,7 @@ Item {
         target: root
         property: "pressGlint"
         from: 0; to: 1
-        duration: Theme.animMs(320)
+        duration: Theme.animMs(260)   // master-spec §2.4: 220–300 ms
         easing.type: Easing.OutCubic
         onFinished: root.pressGlint = 0
     }
@@ -86,7 +87,7 @@ Item {
             readonly property real intensity: Math.max(0, Math.min(1, root.intensity))
             readonly property real baseLevel: Math.max(0, Math.min(1, root.baseLevel))
             readonly property real echo: Math.max(0, Math.min(1, root.echo))
-            readonly property real pressGlint: root.pressGlint
+            readonly property real pressGlint: Math.max(root.pressGlint, root.glint)
             fragmentShader: Qt.resolvedUrl("shaders/prism-rim.frag.qsb")
         }
 

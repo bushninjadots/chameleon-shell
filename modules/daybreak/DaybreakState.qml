@@ -4,42 +4,19 @@ import Quickshell
 import qs.services
 
 // DaybreakState — what the Faultline bar and its event rail share across screens (pen sandbox daybreak.js).
-// NotificationService keeps no read flag, so the inbox's read/unread split lives here as a set of notification ids,
-// pruned to the live history whenever it is rewritten. The bell toggles Ui.notificationsOpen; a click that closed the
+// The inbox's read/unread split is NotificationService's read flag (chameleon-x3j); these pass through. The bell toggles Ui.notificationsOpen; a click that closed the
 // rail through the focus grab must not reopen it on the same press, hence closedAt.
 Singleton {
     id: root
 
-    property var readIds: ({})
     property real closedAt: 0
     readonly property var entries: NotificationService.activeNotifications
-    readonly property int unread: {
-        const ids = root.readIds
-        let n = 0
-        for (const e of root.entries) if (ids[String(e.id)] !== true) n++
-        return n
-    }
+    readonly property int unread: NotificationService.newCount
 
-    function isRead(id) { return root.readIds[String(id)] === true }
-    function prunedIds() {
-        const m = ({})
-        for (const e of root.entries) if (root.readIds[String(e.id)] === true) m[String(e.id)] = true
-        return m
-    }
-    function markRead(id) {
-        const m = root.prunedIds()
-        m[String(id)] = true
-        root.readIds = m
-    }
-    function markAllRead() {
-        const m = ({})
-        for (const e of root.entries) m[String(e.id)] = true
-        root.readIds = m
-    }
-    function clearAll() {
-        NotificationService.dismissAll()
-        root.readIds = ({})
-    }
+    function isRead(id) { return NotificationService.isRead(id) }
+    function markRead(id) { NotificationService.markRead(id) }
+    function markAllRead() { NotificationService.markAllRead() }
+    function clearAll() { NotificationService.dismissAll() }
 
     function openInbox() {
         // sandbox show(true): the rail replaces the other transient surfaces

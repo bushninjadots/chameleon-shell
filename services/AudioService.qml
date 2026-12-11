@@ -135,7 +135,7 @@ Singleton {
                 list.push(Pipewire.defaultAudioSink)
             }
             if (root.source && !list.includes(root.source)) list.push(root.source)
-            return list
+            return list.filter(n => !!n)   // an entry not resolved yet would make the whole list unassignable
         }
     }
 

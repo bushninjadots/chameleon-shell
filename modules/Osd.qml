@@ -8,8 +8,8 @@ import qs.services
 import qs.components
 
 // Osd — volume / brightness popup (replaces halo's osd). Volume shows on any PipeWire change by itself.
-// Brightness is software gamma (~/.config/hypr/backends/brightness.sh: the panel ignores every backlight control), which
-// saves the level in $XDG_STATE_HOME/brightness; that file is watched, so each step shows, held key included.
+// Brightness goes through ~/.config/hypr/backends/brightness.sh (the real backlight where the machine's hosts/*.lua names one,
+// else software gamma for panels that ignore every backlight control), which saves the level in $XDG_STATE_HOME/brightness; that file is watched, so each step shows, held key included.
 // Stays quiet about volume while the Volume island popup is open: that popup already shows the level.
 // Compact strip at the bottom centre: label · segmented meter · value. Muted = muted colours, never amber.
 // Focus (Do Not Disturb, Super+D / the DND tile / the FOCUS tag) shows a text strip instead: "FOCUS ON" / "FOCUS OFF".
@@ -86,7 +86,7 @@ PanelWindow {
             id: osdRow
             x: win.pad; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? implicitWidth : 30; anchors.verticalCenter: parent.verticalCenter
+            Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? undefined : 30; anchors.verticalCenter: parent.verticalCenter
                    color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
             Text { visible: win.message !== ""; text: win.message; anchors.verticalCenter: parent.verticalCenter
                    color: win.messageOn ? Theme.nominal : Theme.textSecondary; font.family: Theme.font

@@ -56,20 +56,27 @@ Item {
         Hypr.windowUsers += root.awake ? 1 : -1
     }
     Component.onDestruction: if (root.holdingWindows) Hypr.windowUsers -= 1
-    onWallpaperUrlChanged: if (root.wallpaperUrl) canvas.loadImage(root.wallpaperUrl)
+
+    // the wallpaper decoded straight to sample size (Canvas.loadImage would decode it at full resolution, ~30 MB for 4K)
+    Image {
+        id: wallImg
+        visible: false
+        asynchronous: true
+        cache: false
+        source: root.wallpaperUrl
+        sourceSize: Qt.size(192, 108)
+        onStatusChanged: if (wallImg.status === Image.Ready) canvas.requestPaint()
+    }
 
     Canvas {
         id: canvas
         width: 96; height: 54
         renderStrategy: Canvas.Immediate
-        Component.onCompleted: if (root.wallpaperUrl) canvas.loadImage(root.wallpaperUrl)
-        onImageLoaded: canvas.requestPaint()
         onPaint: {
             if (root.sampleX < 0) return
-            const url = root.wallpaperUrl
-            if (!url || !canvas.isImageLoaded(url)) { root.apply(null); return }
+            if (!root.wallpaperUrl || wallImg.status !== Image.Ready) { root.apply(null); return }
             const ctx = canvas.getContext("2d")
-            ctx.drawImage(url, 0, 0, 96, 54)
+            ctx.drawImage(wallImg, 0, 0, 96, 54)
             const w = Math.max(1, root.pet.width), px = Math.max(0, Math.min(95, Math.floor((root.pet.margins.left + root.sampleX) / (root.scr ? root.scr.width : w) * 96)))
             const row = Math.max(0, Math.min(53, Math.floor((root.floorTop + root.pet.floorH - 20) / (root.scr ? root.scr.height : 1080) * 54)))
             const d = ctx.getImageData(px, row, 1, 1).data

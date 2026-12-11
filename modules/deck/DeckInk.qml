@@ -35,6 +35,8 @@ Item {
         wordY: ink.header.y + ink.header.promptY + (ink.header.promptH - 42) / 2
         wordH: 42
         wordFontSize: ink.header.promptSize
+        tendrilFade: true
+        noMatch: ink.deckWin.rows.length === 0 && ink.deckWin.query !== ""
         rowStartX: ink.list.x + 30
         selectedRowY: ink.list.selY < 0 ? -1 : ink.list.y + ink.list.selY
     }

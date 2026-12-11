@@ -102,13 +102,14 @@ Column {
                 else if (e.key === Qt.Key_PageUp) w.jumpGroup(-1)
                 else if (e.key === Qt.Key_Home && !text) w.select(0)
                 else if (e.key === Qt.Key_End && !text) w.select(w.rows.length - 1)
-                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.ShiftModifier)
+                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.AltModifier ? "split" : (e.modifiers & Qt.ShiftModifier) !== 0)
                 // empty prompt: Tab cycles tabs. With a query (or RIGHT at the end of it), Tab steps into <placeholders>
                 else if (e.key === Qt.Key_Tab && !text) w.cycleTab(1)
                 else if ((e.key === Qt.Key_Tab || (e.key === Qt.Key_Right && cursorPosition === text.length)) && w.current && (w.current.placeholders || []).length) w.startFill()
                 else if (e.key === Qt.Key_Backtab && !text) w.cycleTab(-1)
                 else if (alt && e.key === Qt.Key_Y) DeckService.copy(w.current, w.values)
                 else if (alt && e.key === Qt.Key_P) w.pinCurrent()
+                else if (alt && e.key === Qt.Key_K) { Ui.deckTab = "KEYS"; Ui.deckQuery = ""; w.keyMap = !w.keyMap }
                 else if ((alt && e.key === Qt.Key_Slash) || (e.text === "?" && !text)) DeckService.loadHelp(w.current)
                 else if (alt && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) Ui.deckTab = DeckService.tabs[e.key - Qt.Key_1]
                 else return

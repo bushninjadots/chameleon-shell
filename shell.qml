@@ -77,8 +77,9 @@ ShellRoot {
     CaptureToast { id: captureToast }
     LensOverlay {}
     Osd { id: osdWin }
-    // shader wallpaper switches (PIXELS / DISSOLVE / GLITCH): one layer per screen, only while one plays
-    LazyLoader {
+    DropInk { id: dropInkFx }   // Inkform on the dropdown terminal (dropdown.sh)
+    WindowInk {}                // and on app windows (theme.windowInk)
+    LazyLoader {   // shader wallpaper switches (PIXELS / DISSOLVE / GLITCH): one layer per screen, only while one plays
         active: WallpaperService.shaderJob !== null
         Variants { model: Quickshell.screens; WallpaperTransition {} }
     }
@@ -122,6 +123,7 @@ ShellRoot {
         // screenshots: capture region | window | screen
         function capture(mode: string): void { captureToast.capture(mode) }
         // brightness keys: `chameleon osd brightness` after brightnessctl (volume shows on its own)
+        function dropInk(mode: string, geo: string): void { dropInkFx.play(mode, geo) }   // dropdown terminal ink: open|close, "x,y,w,h"
         function osd(kind: string): void {
             if (kind === "brightness") osdWin.showLum()   // brightness.sh gamma level (Osd watches its state file)
             else osdWin.show("VOL", AudioService.volume, AudioService.muted)

@@ -43,6 +43,9 @@ function mergePresetTheme(defaults, preset, current) {
     theme.matugenScheme = current.matugenScheme ?? "auto"
     // Accessibility, colour fine-tuning and motion are desktop preferences, not preset looks.
     theme.reducedMotion = current.reducedMotion ?? defaults.reducedMotion
+    theme.windowInk = current.windowInk ?? defaults.windowInk
+    theme.windowInkOriginal = current.windowInkOriginal ?? defaults.windowInkOriginal
+    theme.fetchAnim = current.fetchAnim ?? defaults.fetchAnim
     theme.hsl = clone(current.hsl ?? defaults.hsl)
     theme.hudContrast = current.hudContrast ?? defaults.hudContrast
     theme.motion = current.motion ?? defaults.motion

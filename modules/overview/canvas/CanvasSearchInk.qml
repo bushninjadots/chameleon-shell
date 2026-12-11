@@ -23,6 +23,16 @@ Item {
     property real wordFontSize: Math.round(Theme.sizeXl * 1.35)
     property real selectedRowY: -1
     property real rowStartX: 28
+    // opt-in extras (the deck sets them; the overview leaves them off and looks exactly as before)
+    property bool tendrilFade: false      // the tendril dims with its length
+    property bool noMatch: false          // a search that matches nothing: one small ink splash when it turns true
+    property var _splash: []
+    // deck only: the tendril's tip glides to a newly selected row instead of snapping (same 120ms as the list's plate)
+    property real _tipY: selectedRowY
+    Behavior on _tipY {
+        enabled: root.tendrilFade && !Theme.reducedMotion && root._tipY > 0 && root.selectedRowY > 0
+        NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+    }
 
     property real _time: 0
     property string _prevQuery: ""
@@ -41,6 +51,7 @@ Item {
     property var _forming: []
     property var _cursorRef: ({ i: 0 })
 
+    readonly property real _tendrilAlpha: tendrilFade ? Math.max(0.3, Math.min(1, 1 - (_tipY - orbCy - 140) / 520)) : 1
     readonly property bool liveMotion: visible && host.inkActive && !Theme.reducedMotion
     readonly property bool hasIcon: _iconMask && _iconMask.length > 0
     readonly property string _fallbackCss: _rgba(Theme.prismPrimary, 1)
@@ -124,9 +135,18 @@ Item {
         }
     }
 
+    // burst("dim") = a no-match splash of plain ink; burst("prism") = a brighter pulse (e.g. on run). No-op under reduced motion.
+    function burst(kind) {
+        if (!root.liveMotion) return
+        const n = kind === "prism" ? 56 : 34, dots = []
+        for (let i = 0; i < n; i++) dots.push({ a: (i / n) * Math.PI * 2 + (i % 3) * 0.11, v: 0.55 + ((i * 37) % 10) / 10 })
+        _splash.push({ born: Date.now(), prism: kind === "prism", dots: dots })
+        fieldCanvas.requestPaint()
+    }
+    onNoMatchChanged: if (noMatch) burst("dim")
     onQueryChanged: { _spawnDiff(_prevQuery, query); _prevQuery = query; fieldCanvas.requestPaint() }
     onActiveMatchChanged: { _resolveMatchIcon(); _remorph() }
-    onVisibleChanged: if (visible) { _resolveMatchIcon(); _remorph() } else { _forming = []; _mouseStrength = 0 }
+    onVisibleChanged: if (visible) { _resolveMatchIcon(); _remorph() } else { _forming = []; _splash = []; _mouseStrength = 0 }
 
     HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
 
@@ -185,11 +205,14 @@ Item {
                 grad.addColorStop(0, root._rgba(Theme.prismPrimary, 0.22)); grad.addColorStop(1, root._rgba(Theme.prismPrimary, 0))
                 c.fillStyle = grad; c.beginPath(); c.arc(root.orbCx, root.orbCy, root.orbR * 1.35, 0, Math.PI * 2); c.fill()
             }
+            const tipY = root.tendrilFade ? root._tipY : root.selectedRowY
             if (root.selectedRowY > 0) {
-                const cv = { sx: root.orbCx, sy: root.orbCy + root.orbR * 0.78, c1x: root.orbCx - 8, c1y: root.selectedRowY - 10, c2x: root.rowStartX - 18, c2y: root.selectedRowY, ex: root.rowStartX, ey: root.selectedRowY }
+                const cv = { sx: root.orbCx, sy: root.orbCy + root.orbR * 0.78, c1x: root.orbCx - 8, c1y: tipY - 10, c2x: root.rowStartX - 18, c2y: tipY, ex: root.rowStartX, ey: tipY }
                 c.beginPath(); c.moveTo(cv.sx, cv.sy); c.bezierCurveTo(cv.c1x, cv.c1y, cv.c2x, cv.c2y, cv.ex, cv.ey)
+                c.globalAlpha = root._tendrilAlpha
                 c.lineWidth = 1.1; c.strokeStyle = root._iconAccent; c.stroke()
                 const pt = IE.bezierPoint(cv, (t * 0.52) % 1); c.fillStyle = root._iconAccent; c.fillRect(pt[0] - 1.4, pt[1] - 1.4, 2.8, 2.8)
+                c.globalAlpha = 1
             }
             const elapsed = Math.max(0, now - root._glyphStart)
             for (let i = 0; i < root._particles.length; i++) {
@@ -213,6 +236,17 @@ Item {
                 IE.stepRepulsion(p, root._mx, root._my, root._mvx, root._mvy, rep, 76, 14)
                 c.fillStyle = p.icon && p.color ? p.color : (p.o > 0.82 ? root._rgba(Theme.prismPrimary, 0.35 + 0.35 * p.o) : root._rgba(Theme.text, 0.22 + 0.36 * p.o))
                 const ps = p.icon ? 1.55 : (0.75 + p.s * 0.90); c.fillRect(p.x + p.rx, p.y + p.ry, ps, ps)
+            }
+            root._splash = root._splash.filter(sp => now - sp.born < 700)
+            for (let si = 0; si < root._splash.length; si++) {
+                const sp = root._splash[si], u = (now - sp.born) / 700, e = 1 - Math.pow(1 - u, 3)
+                c.fillStyle = root._rgba(sp.prism ? Theme.prismPrimary : Theme.text, (1 - u) * 0.9)
+                c.strokeStyle = root._rgba(sp.prism ? Theme.prismPrimary : Theme.text, (1 - u) * 0.4); c.lineWidth = 1
+                c.beginPath(); c.arc(root.orbCx, root.orbCy, root.orbR * (0.9 + 1.5 * e), 0, Math.PI * 2); c.stroke()
+                for (let di = 0; di < sp.dots.length; di++) {
+                    const d = sp.dots[di], r = root.orbR * 0.85 + d.v * e * root.orbR * 1.7
+                    c.fillRect(root.orbCx + Math.cos(d.a) * r, root.orbCy + Math.sin(d.a) * r, 2.2, 2.2)
+                }
             }
             root._forming = root._forming.filter(f => now - f.born < IE.STROKE_TIME)
             for (let fi = 0; fi < root._forming.length; fi++) {
