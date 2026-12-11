@@ -232,8 +232,8 @@ PopupWindow {
 
     GlintPulse { id: panelGlint; active: pop.visible && pop.bar.prismRimOn }
     // the islands' spring (components/Spring.js): open and close are the same motion as BarPopoutStage's
-    SpringTravel { id: travel; target: pop; property: "openT"; velocityProperty: "openV"; onFinished: if (pop.closing && pop.openT <= 0) pop.bar.bentoView = "" }
-    NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
+    SpringTravel { id: travel; target: pop; property: "openT"; velocityProperty: "openV"; onFinished: { if (pop.closing && pop.openT <= 0) pop.bar.bentoView = ""; else if (!pop.closing && pop.openT >= 1) panelGlint.trigger() } }
+    NumberAnimation { id: slideAnim; target: pop; property: "slideT"; from: 0; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic; onFinished: panelGlint.trigger() }
     BentoViews { id: viewsObj; panel: pop }
 
     HoverHandler {
@@ -335,7 +335,7 @@ PopupWindow {
                     opacity: pop.revealAlpha
                     path: pop.outline ? pop.outline.stroke : ""
                     rimWidth: Math.max(1.25, pop.line.width)
-                    windowOrigin: pop.prismOrigin
+                    windowOrigin: pop.prismOrigin; glint: pop.glintValue
                     transform: [
                         Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
                         Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
