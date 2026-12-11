@@ -188,7 +188,7 @@ ShellRoot {
                 spacing: 6
                 Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: root.sizeXs }
                 Text {
-                    text: Qt.formatTime(clock.date, auth.clockFormat)
+                    text: Qt.formatDateTime(clock.date, auth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
                     color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeDisplay; font.weight: Font.Bold
                 }
                 Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase(); color: root.cTextSecondary }
