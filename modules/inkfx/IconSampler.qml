@@ -10,6 +10,7 @@ Canvas {
     id: root
     visible: false; width: 32; height: 32; renderTarget: Canvas.Image
     property var cache: ({})
+    property var boxes: ({})              // cls → [centre x, centre y, span] of the icon's opaque pixels, in its 32 px image
     property var _pending: ({})           // icon url → [classes waiting for it]
 
     function urlFor(cls) {
@@ -26,8 +27,8 @@ Canvas {
         else if (root.isImageError(url)) root.settle(url, [])
         else root.loadImage(url)
     }
-    function settle(url, pts) {
-        for (const cls of (root._pending[url] || [])) root.cache[cls] = pts
+    function settle(url, pts, box) {
+        for (const cls of (root._pending[url] || [])) { root.cache[cls] = pts; if (box) root.boxes[cls] = box }
         delete root._pending[url]
     }
     function capture(url) {
@@ -42,7 +43,7 @@ Canvas {
             x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
         }
         const span = Math.max(1, x1 - x0, y1 - y0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2
-        root.settle(url, raw.length < 6 ? [] : raw.map(p => [0.5 + (p[0] - mx) / span, 0.5 + (p[1] - my) / span, p[2], p[3], p[4]]))
+        root.settle(url, raw.length < 6 ? [] : raw.map(p => [0.5 + (p[0] - mx) / span, 0.5 + (p[1] - my) / span, p[2], p[3], p[4]]), [mx, my, span])
     }
     onImageLoaded: {
         for (const url in root._pending) {

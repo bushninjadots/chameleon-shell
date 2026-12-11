@@ -17,12 +17,18 @@ function rimPoint(r, cx, d, dir) {
     return [cx + dir * (hw - (d - hw - r.height - 2)), r.y + r.height + 1]
 }
 
-// rect {x,y,width,height}; o: { orbR, orbInset, maxGrains, dust, dustArea {x,y,width,height} }
+// rect {x,y,width,height}; o: { orbR, orbInset, maxGrains, dust, dustArea {x,y,width,height}, lite }
+// lite: no grain / dust lists, only their counts and spacing (WindowInk draws them on the GPU, shaders/ink-grains.vert)
 function make(rect, open, dur, o) {
     o = o || {}
     var cx = rect.x + rect.width / 2, cy = rect.y + (o.orbInset || 30)
     var half = rect.width / 2 + 1 + rect.height + 2 + rect.width / 2 + 1
     var step = Math.max(3.2, half * 2 / (o.maxGrains || 1800)), n = Math.floor(half / step)
+    if (o.lite) {
+        var ar = o.dustArea || rect
+        return { rect: rect, area: Qt.rect(ar.x, ar.y, ar.width, ar.height), cx: cx, cy: cy, open: open, dur: Math.max(1, dur),
+                 k: Math.max(1, dur) / 1000, orbR: o.orbR || 22, nHalf: n, step: step, nDust: o.dust || 140, born: o.born || 0 }
+    }
     var seeds = IE.createParticles(900, 0x44524F50), grains = []
     for (var i = 0; i < n; i++) for (var s = 0; s < 2; s++) {
         var dir = s ? 1 : -1, pt = rimPoint(rect, cx, i * step, dir), p = seeds[grains.length % seeds.length], order = i / n
@@ -55,6 +61,14 @@ function attachIcon(e, pts, original, primary, secondary, text) {
                                   : (l < 0.5 ? mix(secondary, primary, l * 2) : mix(primary, text, (l - 0.5) * 2)) })
     }
     e.icon = dots
+    return e
+}
+
+// the GPU path: only where the icon floats (the same rule as attachIcon); the shader reads the icon texture itself
+function placeIcon(e) {
+    var S = Math.round(e.orbR * 1.8)
+    e.cy = e.rect.y >= S + 60 ? e.rect.y - S / 2 - 6 : e.rect.y + S / 2 + 6
+    e.hasIcon = true
     return e
 }
 

@@ -11,6 +11,7 @@ import "inkfx/InkFx.js" as FX
 // WindowInk — Inkform on app windows: when a window opens, the search's ink orb blooms in its top and ink grains
 // assemble its outline; when it closes, the outline flies back into the orb. The short version of the dropdown's
 // effect (modules/inkfx, shared with DropInk): ~450ms in, ~350ms out, on top of Hyprland's own window animation.
+// Drawn on the GPU (inkfx/InkGrains, shaders/ink-grains.vert): the CPU only advances a clock per frame.
 // The orb takes the app's icon as its shape, small, just above the window or tucked inside its top (inkfx/IconSampler, cached
 // per class; the plain orb until an icon is
 // sampled or when the app has none), in theme colours or, with theme.windowInkOriginal, the icon's own.
@@ -50,7 +51,7 @@ Scope {
         const r = Qt.rect(c.at[0] - m.x, c.at[1] - m.y, c.size[0], c.size[1])
         const pad = 180
         const e = FX.make(r, open, Theme.animMs(open ? root.openMs : root.closeMs), {
-            orbR: Math.max(14, Math.min(22, r.width / 24)), orbInset: Math.min(30, r.height / 4), maxGrains: 640, dust: 140,
+            orbR: Math.max(14, Math.min(22, r.width / 24)), orbInset: Math.min(30, r.height / 4), maxGrains: 640, dust: 140, lite: true,
             dustArea: Qt.rect(r.x - pad, r.y - pad, r.width + 2 * pad, r.height + 2 * pad), born: Date.now() })
         e.cls = c.class
         root.play(e, c.monitor)
@@ -115,16 +116,6 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             property var effects: []
-            // the canvas covers only the live effects (their dust areas), not the screen: a full-screen canvas
-            // re-rasterised and re-uploaded ~8 MB per frame, which was most of the effect's cost
-            property rect box: Qt.rect(0, 0, 0, 0)
-            onEffectsChanged: {
-                let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
-                for (const e of win.effects) { const a = e.area; x0 = Math.min(x0, a.x); y0 = Math.min(y0, a.y); x1 = Math.max(x1, a.x + a.width); y1 = Math.max(y1, a.y + a.height) }
-                x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0))
-                x1 = Math.min(win.width, Math.ceil(x1)); y1 = Math.min(win.height, Math.ceil(y1))
-                win.box = win.effects.length && x1 > x0 && y1 > y0 ? Qt.rect(x0, y0, x1 - x0, y1 - y0) : Qt.rect(0, 0, 0, 0)
-            }
             property real now: 0
             property real time: 0
 
@@ -134,20 +125,16 @@ Scope {
                 function onPlay(e, mon) {
                     if (!win.mon || win.mon.id !== mon) return
                     const pts = sampler.cache[e.cls]
-                    if (pts && pts.length) FX.attachIcon(e, pts, root.originalColors, Theme.prismPrimary, Theme.prismSecondary, Theme.text)
+                    if (pts && pts.length) { FX.placeIcon(e); e.iconUrl = sampler.urlFor(e.cls); e.iconBounds = sampler.boxes[e.cls] || null }
                     win.effects = win.effects.concat([e]); win.now = Date.now()
                 }
             }
-            property real paintAcc: 0
-            FrameAnimation {                       // <= 60 JS paints/s whatever the panel refresh (as InkformCanvas)
+            FrameAnimation {                       // every frame: the GPU draws, the CPU only moves the clock
                 running: win.effects.length > 0
                 onTriggered: {
-                    win.paintAcc += frameTime
-                    if (win.paintAcc < 1 / 62) return
-                    win.now = Date.now(); win.time += Math.min(0.05, win.paintAcc); win.paintAcc = 0
+                    win.now = Date.now(); win.time += Math.min(0.05, frameTime)
                     const live = win.effects.filter(e => win.now - e.born < e.dur)
                     if (live.length !== win.effects.length) win.effects = live
-                    ink.requestPaint()
                 }
             }
 
@@ -158,22 +145,21 @@ Scope {
                 InkOrb {
                     required property var modelData
                     cx: modelData.cx; cy: modelData.cy; orbR: modelData.orbR
-                    orbScale: modelData.icon ? 0 : FX.orbScale(modelData, win.now - modelData.born)
+                    orbScale: modelData.hasIcon ? 0 : FX.orbScale(modelData, win.now - modelData.born)
                     time: win.time
                     wallTex: wallTex
                 }
             }
-            Canvas {
-                id: ink
-                x: win.box.x; y: win.box.y; width: Math.max(1, win.box.width); height: Math.max(1, win.box.height)
-                visible: win.effects.length > 0
-                renderTarget: Canvas.FramebufferObject
-                onPaint: {
-                    const c = getContext("2d"); if (!c) return
-                    c.clearRect(0, 0, width, height)
-                    c.save(); c.translate(-x, -y)
-                    for (const e of win.effects) FX.paint(c, e, win.now - e.born, win.time, Theme.prismPrimary, Theme.text)
-                    c.restore()
+            Repeater {
+                model: win.effects
+                InkGrains {
+                    required property var modelData
+                    anchors.fill: parent
+                    fx: modelData
+                    now: win.now; livingTime: win.time
+                    iconUrl: modelData.iconUrl || ""
+                    iconBounds: modelData.iconBounds || null
+                    originalColors: root.originalColors
                 }
             }
         }
