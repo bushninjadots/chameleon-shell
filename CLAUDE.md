@@ -25,6 +25,9 @@ node tools/deck-check.mjs                     # services/deck/DeckRank.js (Comma
 bash -n tools/x.sh ; python3 -m py_compile tools/x.py
 tools/smoke.sh [--lock]   # full IPC smoke test — STOPS/RESTARTS the live chameleon.service; ask first
 ```
+- **No screen (cloud session, phone):** `eval "$(tools/preview-setup.sh)"` once (sway, grim, Quickshell 0.3.2 via Nix), then
+  `tools/preview.sh start | ipc <target> <fn> … | shot out.png ["x,y wxh"] | restart | stop` runs the working tree in a
+  headless sway and screenshots it (software renderer: no ShaderEffects). With that PATH the offscreen checks run too.
 - Run the shell by hand: `qs -p ~/.config/quickshell/chameleon`. Logs: `journalctl --user -u chameleon.service -n 40 --no-pager`.
 - Full `qmllint` reports `qs.*` imports as unresolved (`.qmlls.ini` exists only while the shell runs) — treat that as noise.
 - No package manifest. CI: `.github/workflows/checks.yml` runs every check (offscreen Quickshell included) on each push and
