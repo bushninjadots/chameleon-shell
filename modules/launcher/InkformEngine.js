@@ -76,7 +76,7 @@ function drift(p, W, H, t) {
 }
 
 function pullFromBackground(p, W, H, cx, cy, R, t) {
-    const maxR = Math.max(R * 1.6, Math.hypot(W || 1100, H || 520) * 0.56)
+    const w = W || 1100, h = H || 520, maxR = Math.max(R * 1.6, Math.sqrt(w * w + h * h) * 0.56)
     const startR = R * 1.35 + p.s * (maxR - R * 1.35)
     const endR = R * (0.94 + p.lane * 0.08)
     const prog = (((p.o + t * (0.042 + p.s * 0.042)) % 1) + 1) % 1
@@ -101,7 +101,25 @@ function sampleBgGridColor(grid, gw, gh, x, y, W, H, fallbackRgb, inkRgb) {
     return "rgb(" + Math.round(r * (1 - lift) + ink[0] * lift) + "," + Math.round(g * (1 - lift) + ink[1] * lift) + "," + Math.round(b * (1 - lift) + ink[2] * lift) + ")"
 }
 
+// One colour string per wallpaper-grid cell, built once per wallpaper/theme instead of once per particle per frame.
+function bgGridColors(grid, gw, gh, inkRgb) {
+    if (!grid || !grid.length || gw < 1 || gh < 1) return null
+    const out = []
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) out.push(sampleBgGridColor(grid, gw, gh, gx + 0.5, gy + 0.5, gw, gh, "", inkRgb))
+    return out
+}
+
+function bgCellColor(cols, gw, gh, x, y, W, H, fallback) {
+    if (!cols) return fallback
+    const gx = clamp(Math.floor((x / Math.max(1, W)) * gw), 0, gw - 1)
+    const gy = clamp(Math.floor((y / Math.max(1, H)) * gh), 0, gh - 1)
+    return cols[gy * gw + gx] || fallback
+}
+
+// Per particle per paint: return early when the particle is at rest and the pointer is away (most of them, most frames),
+// and box-test before the hypot.
 function stepRepulsion(p, mx, my, mvx, mvy, active, radius, pushStrength) {
+    if (!active && p.rx === 0 && p.ry === 0 && p.vx === 0 && p.vy === 0) return
     const rad = radius || 110
     const push = pushStrength || 18
     if (active && isFinite(p.x) && isFinite(p.y)) {
@@ -109,7 +127,7 @@ function stepRepulsion(p, mx, my, mvx, mvy, active, radius, pushStrength) {
         const py = p.y + p.ry
         const dx = px - mx
         const dy = py - my
-        const dist = Math.hypot(dx, dy)
+        const dist = (dx > -rad && dx < rad && dy > -rad && dy < rad) ? Math.sqrt(dx * dx + dy * dy) : rad
         if (dist < rad) {
             const u = 1 - dist / rad
             const falloff = u * u

@@ -15,6 +15,7 @@ Item {
 
     property real _time: 0
     property real _rippleStart: 0
+    property real _paintAcc: 0
     readonly property bool liveMotion: visible && !!Window.window && Window.window.visible && !Theme.reducedMotion
     readonly property var _grains: {
         const out = []
@@ -87,7 +88,13 @@ Item {
 
     FrameAnimation {
         running: root.liveMotion
-        onTriggered: { root._time += Math.min(0.05, frameTime); shimmer.requestPaint() }
+        onTriggered: {   // JS-drawn shimmer: at most ~60 paints/s whatever the panel refresh
+            const dt = Math.min(0.05, frameTime)
+            root._time += dt; root._paintAcc += dt
+            if (root._paintAcc < 1 / 62) return
+            root._paintAcc = Math.max(0, Math.min(root._paintAcc - 1 / 60, 1 / 60))
+            shimmer.requestPaint()
+        }
     }
 
     Canvas {
@@ -99,13 +106,14 @@ Item {
             const c = getContext("2d"); if (!c || width < 10 || height < 10) return
             c.clearRect(0, 0, width, height)
             const t = root._time, now = Date.now(), ox = 8, oy = 8
+            const accent = root._rgba(root.accentColor, 1), second = root._rgba(Theme.prismSecondary, 1), ink = root._rgba(Theme.text, 1)
             for (let i = 0; i < root._grains.length; i++) {
                 const g = root._grains[i], u = (g.u + t * (0.008 + g.s * 0.006)) % 1
                 const pt = root._perimPt(u, 2 + Math.sin(t * 1.4 + i) * 1.8)
                 let gx = ox + pt[0], gy = oy + pt[1]
                 if (root.activeRowVisible && pt[0] < 16) gy += (oy + root.activeRowY - gy) * 0.14
                 c.globalAlpha = 0.22 + 0.34 * g.s
-                c.fillStyle = i % 3 === 0 ? root._rgba(root.accentColor, 1) : (i % 5 === 0 ? root._rgba(Theme.prismSecondary, 1) : root._rgba(Theme.text, 1))
+                c.fillStyle = i % 3 === 0 ? accent : (i % 5 === 0 ? second : ink)
                 const sz = 0.9 + g.s * 0.9; c.fillRect(gx, gy, sz, sz)
             }
             if (root._rippleStart > 0) {

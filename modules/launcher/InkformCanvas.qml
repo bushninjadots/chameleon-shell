@@ -4,6 +4,7 @@ import Quickshell
 import qs.services
 import qs.components
 import "./InkformEngine.js" as IE
+import "./InkformField.js" as IF
 
 // InkformCanvas — GPU Matugen-tinted Arrival C-ring shader + FBO dynamic particles
 // (actual full-color PNG/SVG app icons, typed-letter stroke bursts, Backspace dispersion,
@@ -51,6 +52,14 @@ Item {
     property var _airborne: _particles.filter(p => p.airborne)
     property var _forming: []
     property var _cursorRef: ({ i: 0 })
+    property real _paintAcc: 0
+    readonly property bool lowPower: BatteryWatch.discharging
+    // alpha ramps (index = alpha × 100) and per-cell wallpaper colours: built when the theme/wallpaper changes, not per dot per frame
+    readonly property var _textRamp: _ramp(Theme.text)
+    readonly property var _primaryRamp: _ramp(Theme.prismPrimary)
+    readonly property var _secondaryRamp: _ramp(Theme.prismSecondary)
+    readonly property var _tertiaryRamp: _ramp(Theme.prismTertiary)
+    readonly property var _bgCols: IE.bgGridColors(root._bgGrid, 32, 18, root._inkRgb)
 
     // a hidden PanelWindow keeps its items visible: gate on the window too, or the field runs all session
     readonly property bool shown: root.visible && !!Window.window && Window.window.visible
@@ -58,6 +67,7 @@ Item {
     readonly property var _inkRgb: [Math.round(Theme.text.r * 255), Math.round(Theme.text.g * 255), Math.round(Theme.text.b * 255)]
     readonly property string _fallbackRgb: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
 
+    function _ramp(c) { const pre = _rgba(c, ""), out = []; for (let i = 0; i <= 100; i++) out.push(pre.slice(0, -1) + (i / 100) + ")"); return out }
     function _rgba(c, a) { return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + a + ")" }
     function _symbolKey(item) { return "sym:" + IE.symbolForItem(item, root.clipMode) }
     function _iconKey(item) {
@@ -175,7 +185,13 @@ Item {
     FrameAnimation {
         running: root.liveMotion
         onTriggered: {
-            root._time += Math.min(0.05, frameTime)
+            const dt = Math.min(0.05, frameTime)
+            root._time += dt   // the ring shader reads _time every frame
+            // the field is drawn by JS on the GUI thread: at most ~60 paints/s whatever the panel refresh (120/240 Hz would
+            // double/quadruple its cost), which is also the rate the pointer springs below were tuned at
+            root._paintAcc += dt
+            if (root._paintAcc < 1 / 62) return
+            root._paintAcc = Math.max(0, Math.min(root._paintAcc - 1 / 60, 1 / 60))
             if (ptrHover.hovered) {
                 const px = ptrHover.point.position.x, py = ptrHover.point.position.y
                 root._mvx = root._mx > -500 ? (px - root._mx) * 0.65 : 0; root._mvy = root._my > -500 ? (py - root._my) * 0.65 : 0
@@ -232,93 +248,17 @@ Item {
         onPaint: {
             const c = getContext("2d")
             if (!c || width < 4 || height < 4) return
-            c.clearRect(0, 0, width, height)
-            const now = Date.now(), t = root.liveMotion ? root._time : 0
-            const repulseActive = ptrHover.hovered && root.liveMotion
-            const arcFade = root.formed ? 0.45 : 1.0
-            for (let k = 0; k < 64; k++) {
-                const seed = root._particles[k], l = seed.lane, a0 = 0.24 + ((seed.a + t * (0.003 + seed.s * 0.004)) % 1.0) * 4.95, len = 0.24 + seed.o * 1.25
-                c.beginPath()
-                for (let j = 0; j <= 16; j++) {
-                    const a = Math.min(6.10, a0 + len * j / 16)
-                    const rr = root.ringR * (IE.contour(a, l, t) + l * (0.09 + 0.05 * Math.sin(a * 3 + 1)) + 0.008 * Math.sin(19 * a + k))
-                    let xx = root.ringCx + Math.cos(a) * rr, yy = root.ringCy + Math.sin(a) * rr * 0.94
-                    if (root._mouseStrength > 0.01) {
-                        const dx = xx - root._mx, dy = yy - root._my, d = Math.hypot(dx, dy)
-                        if (d < 118 && d > 0.5) { const w = Math.pow(1 - d / 118, 2) * 30 * root._mouseStrength; xx += dx / d * w; yy += dy / d * w }
-                    }
-                    if (j === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy)
-                }
-                c.lineWidth = 0.4 + seed.s * 0.85
-                c.strokeStyle = k % 5 === 0 ? root._rgba(Theme.prismPrimary, (0.14 + seed.o * 0.20) * arcFade)
-                              : k % 7 === 0 ? root._rgba(Theme.prismTertiary, (0.12 + seed.o * 0.16) * arcFade)
-                              : root._rgba(Theme.text, (0.08 + seed.o * 0.18) * arcFade)
-                c.stroke()
-            }
-            const ys = root.rowYs || []
-            const focusY = root.liveMotion && root._focusY > 0 ? root._focusY : (ys[root.selectedRowIndex] || root.ringCy)
-            const hasIcon = root._iconMask && root._iconMask.length > 0
-            const sx = (root.formed || hasIcon) ? (root.iconX + root.iconSize * 0.44) : (root.ringCx + root.ringR * 0.84)
-            const sy = (root.formed || hasIcon) ? root.iconY : (root.ringCy + root.ringR * 0.12)
-            const curves = IE.streamCurves(sx, sy, ys, root.rowStartX, root.selectedRowIndex, focusY, root.ringR, t)
-            for (let i = 0; i < curves.length; i++) {
-                const cv = curves[i]; c.beginPath(); c.moveTo(cv.sx, cv.sy); c.bezierCurveTo(cv.c1x, cv.c1y, cv.c2x, cv.c2y, cv.ex, cv.ey)
-                c.lineWidth = cv.primary ? 1.0 : 0.48; c.strokeStyle = cv.active ? (cv.primary ? root._iconAccent : root._rgba(Theme.prismSecondary, 0.28)) : root._rgba(Theme.textSecondary, 0.22); c.stroke()
-                if (cv.active && root.liveMotion) {
-                    const pt = IE.bezierPoint(cv, (t * (0.38 + (i % 4) * 0.07) + i * 0.19) % 1)
-                    c.fillStyle = cv.primary ? root._iconAccent : root._rgba(Theme.prismSecondary, 0.58)
-                    c.fillRect(pt[0] - 1, pt[1] - 1, cv.primary ? 2.4 : 1.7, cv.primary ? 2.4 : 1.7)
-                }
-            }
-            const elapsed = Math.max(0, now - root._glyphStart)
-            for (let i = 0; i < root._particles.length; i++) {
-                const p = root._particles[i]
-                if (p.airborne) {
-                    if (!root.liveMotion || now < p.borrowedUntil) continue
-                    const dp = IE.pullFromBackground(p, width, height, root.ringCx, root.ringCy, root.ringR, t); p.x = dp[0]; p.y = dp[1]
-                    IE.stepRepulsion(p, root._mx, root._my, root._mvx, root._mvy, repulseActive, 118, 20)
-                    const col = IE.sampleBgGridColor(root._bgGrid, 32, 18, p.x, p.y, width, height, p.o > 0.72 ? root._fallbackRgb : root._rgba(Theme.text, 0.34), root._inkRgb)
-                    c.globalAlpha = dp[4] * (0.42 + 0.42 * p.o); c.fillStyle = col; c.strokeStyle = col
-                    const px = p.x + p.rx, py = p.y + p.ry, dx = px - (dp[2] + p.rx), dy = py - (dp[3] + p.ry)
-                    if (Math.hypot(dx, dy) > 0.6 && Math.hypot(dx, dy) <= 14) { c.lineWidth = 0.95; c.beginPath(); c.moveTo(dp[2] + p.rx, dp[3] + p.ry); c.lineTo(px, py); c.stroke() }
-                    const sz = 0.95 + p.s * 1.10; c.fillRect(px, py, sz, sz); c.globalAlpha = 1; continue
-                }
-                if (!root.formed && !p.icon && p.o < 0.42) continue
-                const dur = (root.formed && !p.icon) ? IE.LETTER_MS : IE.GLYPH_MS
-                const u = Theme.reducedMotion ? 1 : Math.min(1, elapsed / dur), ease = 1 - Math.pow(1 - u, 3)
-                let tx, ty
-                if (p.icon || root.formed) { tx = p.dx; ty = p.dy }
-                else { const rh = IE.ringHome(p, root.ringCx, root.ringCy, root.ringR, t); tx = rh[0]; ty = rh[1] }
-                if (p.icon && root.liveMotion) { tx += Math.cos(t * (0.42 + p.s * 0.32) + p.a * 6.283) * 0.38; ty += Math.sin(t * (0.38 + p.o * 0.30) + p.s * 6.283) * 0.38 }
-                if (root.formed && !p.icon && p.o > 0.965 && root.liveMotion) {
-                    const ph = t * (0.65 + p.s) + p.a * Math.PI * 2, sp = 3 + 14 * p.s
-                    tx += Math.cos(ph) * sp; ty += Math.sin(ph) * sp * 0.65 - sp * 0.45
-                }
-                const dist = Math.min(root.ringR, Math.hypot(tx - p.ox, ty - p.oy))
-                const bend = Math.sin(Math.PI * u) * (p.a - 0.5) * dist * 0.24
-                p.x = p.ox + (tx - p.ox) * ease + bend; p.y = p.oy + (ty - p.oy) * ease - bend * 0.6
-                IE.stepRepulsion(p, root._mx, root._my, root._mvx, root._mvy, repulseActive, 118, 20)
-                if (root.formed && !p.icon && p.o <= 0.93 && u >= 0.95) continue
-                c.fillStyle = p.icon && p.color ? p.color
-                            : (root.formed && !p.icon) ? root._rgba(Theme.text, 0.22 + 0.34 * p.o)
-                            : (p.o > 0.84 ? root._rgba(Theme.prismPrimary, 0.35 + 0.35 * p.o) : root._rgba(Theme.text, 0.18 + 0.38 * p.o))
-                const ps = p.icon ? 1.85 : (root.formed ? 1.1 : (0.75 + p.s * 1.1))
-                c.fillRect(p.x + p.rx, p.y + p.ry, ps, ps)
-            }
-            root._forming = root._forming.filter(f => now - f.born < IE.STROKE_TIME)
-            for (let fi = 0; fi < root._forming.length; fi++) {
-                const f = root._forming[fi]
-                for (let di = 0; di < f.dots.length; di++) {
-                    const d = f.dots[di], u = Math.min(1, (now - f.born - d.delay) / d.duration)
-                    if (u < 0) continue
-                    const v = u * u * (3 - 2 * u), dx = d.x - d.ox, dy = d.y - d.oy, ln = Math.hypot(dx, dy) || 1
-                    const curl = Math.sin(Math.PI * u) * d.bend
-                    c.fillStyle = (!f.revert && u < 0.65 && root._bgGrid)
-                        ? IE.sampleBgGridColor(root._bgGrid, 32, 18, d.ox, d.oy, width, height, root._fallbackRgb, root._inkRgb)
-                        : root._rgba(Theme.text, f.revert ? (0.75 * (1 - u)) : (0.28 + 0.70 * v))
-                    c.fillRect(d.ox + dx * v - dy / ln * curl, d.oy + dy * v + dx / ln * curl, 1.4, 1.4)
-                }
-            }
+            const live = root.liveMotion
+            const keep = IF.paint(c, {
+                now: Date.now(), live: live, t: live ? root._time : 0, W: width, H: height, repulseActive: ptrHover.hovered && live,
+                mx: root._mx, my: root._my, mvx: root._mvx, mvy: root._mvy, mStr: root._mouseStrength, cx: root.ringCx, cy: root.ringCy, R: root.ringR,
+                parts: root._particles, formed: root.formed, reduced: Theme.reducedMotion, dropDust: root.lowPower,
+                textR: root._textRamp, primR: root._primaryRamp, tertR: root._tertiaryRamp, secR: root._secondaryRamp,
+                bgCols: root._bgCols, fallback: root._fallbackRgb, accent: root._iconAccent, idleCurve: root._rgba(Theme.textSecondary, 0.22),
+                rowYs: root.rowYs, selectedRowIndex: root.selectedRowIndex, focusY: live ? root._focusY : 0, rowStartX: root.rowStartX,
+                iconMask: root._iconMask, iconX: root.iconX, iconY: root.iconY, iconSize: root.iconSize, glyphStart: root._glyphStart, forming: root._forming
+            })
+            if (keep.length !== root._forming.length) root._forming = keep
         }
     }
 }
