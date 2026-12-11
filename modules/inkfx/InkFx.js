@@ -34,7 +34,7 @@ function make(rect, open, dur, o) {
         var q = dseeds[j]
         dust.push({ x: area.x + q.a * area.width, y: area.y + q.s * area.height, delay: q.o * 260, flight: 360 + q.s * 220, bend: (q.o - 0.5) * 160, p: q })
     }
-    return { rect: rect, cx: cx, cy: cy, open: open, dur: Math.max(1, dur), k: Math.max(1, dur) / 1000, orbR: o.orbR || 22,
+    return { rect: rect, area: Qt.rect(Math.min(area.x, rect.x), Math.min(area.y, rect.y), Math.max(area.width, rect.width), Math.max(area.height, rect.height)), cx: cx, cy: cy, open: open, dur: Math.max(1, dur), k: Math.max(1, dur) / 1000, orbR: o.orbR || 22,
              grains: grains, dust: dust, born: o.born || 0 }
 }
 
@@ -72,13 +72,23 @@ function orbScale(e, ms) {
                   : (u < 0.1 ? u / 0.1 : u > 0.7 ? Math.max(0, 1 - (u - 0.7) / 0.3) : 1)
 }
 
+// alpha ramps (21 steps) per colour, cached on the effect: no colour string is built per grain per frame
+function ramp(e, slot, c) {
+    var key = slot + c.r + "," + c.g + "," + c.b, r = e["_r" + slot]
+    if (r && r.key === key) return r
+    r = []; r.key = key
+    for (var i = 0; i <= 20; i++) r.push(rgba(c, i / 20))
+    e["_r" + slot] = r
+    return r
+}
 function rgba(c, a) { return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + Math.max(0, Math.min(1, a)) + ")" }
 
 // paint one effect at ms into it; primary / text: Qt colors; time: the orbs' living time
 function paint(c, e, ms, time, primary, text) {
     var u = ms / e.dur, t = ms / e.k, os = orbScale(e, ms), R = e.orbR * Math.max(0.2, os)
     if (u >= 1) return
-    var icon = e.icon && e.icon.length ? e.icon : null
+    var icon = e.icon && e.icon.length ? e.icon : null, rp = ramp(e, "p", primary), rt = ramp(e, "t", text)
+    function ra(r, a) { return r[Math.max(0, Math.min(20, Math.round(a * 20)))] }
     function home(p, i) { return icon ? iconPoint(e, i, os, time) : IE.ringHome(p, e.cx, e.cy, R, time) }
     function fly(ox, oy, tx, ty, v, bend) {
         var dx = tx - ox, dy = ty - oy, ln = Math.hypot(dx, dy) || 1, curl = Math.sin(Math.PI * v) * bend
@@ -91,7 +101,7 @@ function paint(c, e, ms, time, primary, text) {
         if (!e.open) v = 1 - v
         var hm = home(d.p, j * 13), pt = fly(d.x, d.y, hm[0], hm[1], v * v, d.bend)
         var a = Math.min(v * 4, (1 - v) * 3 + 0.2)
-        c.fillStyle = d.p.o > 0.65 ? rgba(primary, 0.55 * a) : rgba(text, 0.42 * a)
+        c.fillStyle = d.p.o > 0.65 ? ra(rp, 0.55 * a) : ra(rt, 0.42 * a)
         var sz = 0.9 + d.p.s * 1.1; c.fillRect(pt[0], pt[1], sz, sz)
     }
     // 1b. the icon itself, its dots gathering in as the orb would bloom and scattering as it folds
@@ -99,7 +109,7 @@ function paint(c, e, ms, time, primary, text) {
         c.globalAlpha = Math.min(1, os * 1.2)
         for (var m = 0; m < icon.length; m++) {
             var ip = iconPoint(e, m, os, time)
-            c.fillStyle = icon[m].col; c.fillRect(ip[0] - 0.8, ip[1] - 0.8, 1.6, 1.6)
+            c.fillStyle = icon[m].col; c.fillRect(ip[0] - 1, ip[1] - 1, 2, 2)
         }
         c.globalAlpha = 1
     }
@@ -113,7 +123,7 @@ function paint(c, e, ms, time, primary, text) {
         var ee = w * w * (3 - 2 * w), h = home(g.p, i), q = fly(h[0], h[1], g.x, g.y, ee, g.bend)
         var landed = w >= 1, al = (landed ? 0.95 : 0.3 + 0.65 * ee) * (1 - settle)
         if (icon && !landed) { c.globalAlpha = al; c.fillStyle = icon[i % icon.length].col }   // grains carry the icon's colour out
-        else c.fillStyle = landed || g.p.o > 0.7 ? rgba(primary, al) : rgba(text, al)
+        else c.fillStyle = landed || g.p.o > 0.7 ? ra(rp, al) : ra(rt, al)
         var gs = landed ? 1.3 : g.size; c.fillRect(q[0] - gs / 2, q[1] - gs / 2, gs, gs)
         c.globalAlpha = 1
     }

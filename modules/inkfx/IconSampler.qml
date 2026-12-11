@@ -3,7 +3,7 @@ import Quickshell
 import qs.services
 
 // IconSampler — an app's icon as ink dots for the Inkform window effect (WindowInk): the icon drawn at 32×32 on a
-// hidden canvas, each opaque pixel kept as [nx, ny, r, g, b] (nx, ny in 0..1, the icon's bounding box filling 0..1).
+// hidden canvas, every other opaque pixel kept as [nx, ny, r, g, b] (nx, ny in 0..1, the icon's bounding box filling 0..1).
 // One sample per window class, cached for the session. cache[cls]: undefined = never asked, null = loading,
 // [] = no usable icon (the effect keeps the orb), else the dots.
 Canvas {
@@ -35,14 +35,14 @@ Canvas {
         s.clearRect(0, 0, 32, 32); s.drawImage(url, 0, 0, 32, 32)
         const b = s.getImageData(0, 0, 32, 32).data, raw = []
         let x0 = 32, x1 = 0, y0 = 32, y1 = 0
-        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        for (let y = 0; y < 32; y += 2) for (let x = 0; x < 32; x += 2) {   // every other pixel: <= 256 dots
             const i = (y * 32 + x) * 4
             if (b[i + 3] <= 100) continue
             raw.push([x, y, b[i], b[i + 1], b[i + 2]])
             x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
         }
         const span = Math.max(1, x1 - x0, y1 - y0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2
-        root.settle(url, raw.length < 12 ? [] : raw.map(p => [0.5 + (p[0] - mx) / span, 0.5 + (p[1] - my) / span, p[2], p[3], p[4]]))
+        root.settle(url, raw.length < 6 ? [] : raw.map(p => [0.5 + (p[0] - mx) / span, 0.5 + (p[1] - my) / span, p[2], p[3], p[4]]))
     }
     onImageLoaded: {
         for (const url in root._pending) {

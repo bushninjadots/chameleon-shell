@@ -50,7 +50,7 @@ Scope {
         const r = Qt.rect(c.at[0] - m.x, c.at[1] - m.y, c.size[0], c.size[1])
         const pad = 180
         const e = FX.make(r, open, Theme.animMs(open ? root.openMs : root.closeMs), {
-            orbR: Math.max(14, Math.min(22, r.width / 24)), orbInset: Math.min(30, r.height / 4), maxGrains: 1100, dust: 160,
+            orbR: Math.max(14, Math.min(22, r.width / 24)), orbInset: Math.min(30, r.height / 4), maxGrains: 640, dust: 140,
             dustArea: Qt.rect(r.x - pad, r.y - pad, r.width + 2 * pad, r.height + 2 * pad), born: Date.now() })
         e.cls = c.class
         root.play(e, c.monitor)
@@ -115,6 +115,16 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             property var effects: []
+            // the canvas covers only the live effects (their dust areas), not the screen: a full-screen canvas
+            // re-rasterised and re-uploaded ~8 MB per frame, which was most of the effect's cost
+            property rect box: Qt.rect(0, 0, 0, 0)
+            onEffectsChanged: {
+                let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
+                for (const e of win.effects) { const a = e.area; x0 = Math.min(x0, a.x); y0 = Math.min(y0, a.y); x1 = Math.max(x1, a.x + a.width); y1 = Math.max(y1, a.y + a.height) }
+                x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0))
+                x1 = Math.min(win.width, Math.ceil(x1)); y1 = Math.min(win.height, Math.ceil(y1))
+                win.box = win.effects.length && x1 > x0 && y1 > y0 ? Qt.rect(x0, y0, x1 - x0, y1 - y0) : Qt.rect(0, 0, 0, 0)
+            }
             property real now: 0
             property real time: 0
 
@@ -155,12 +165,15 @@ Scope {
             }
             Canvas {
                 id: ink
-                anchors.fill: parent
+                x: win.box.x; y: win.box.y; width: Math.max(1, win.box.width); height: Math.max(1, win.box.height)
+                visible: win.effects.length > 0
                 renderTarget: Canvas.FramebufferObject
                 onPaint: {
                     const c = getContext("2d"); if (!c) return
                     c.clearRect(0, 0, width, height)
+                    c.save(); c.translate(-x, -y)
                     for (const e of win.effects) FX.paint(c, e, win.now - e.born, win.time, Theme.prismPrimary, Theme.text)
+                    c.restore()
                 }
             }
         }
