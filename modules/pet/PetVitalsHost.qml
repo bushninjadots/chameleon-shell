@@ -7,7 +7,7 @@ import "PetVitals.js" as PV
 // battery makes him sleepy and slow, a busy CPU makes him pant and sweat, music makes him bop, a herdr agent that
 // needs you wakes him with a bubble, a still pointer near him gets a tongue flick (a fly), and petting builds an
 // affection that persists in hud.pet.memory (a fond Cham wakes more often and wiggles when you come close).
-// Holds SystemStats (2 s /proc read) and HerdrService (3 s poll, only with hud.pet.messenger) while he exists.
+// Holds SystemStats (2 s /proc read) and HerdrService (as a count-only watcher: 15 s poll + live events, only with hud.pet.messenger) while he exists.
 // Options: hud.pet.vitals / music / messenger (default on).
 Item {
     id: host
@@ -66,14 +66,14 @@ Item {
     function hold() {
         const s = host.on && host.pet.visible, h = s && host.messenger
         if (s !== host._stats) { host._stats = s; SystemStats.users += s ? 1 : -1 }
-        if (h !== host._herdr) { host._herdr = h; HerdrService.users += h ? 1 : -1 }
+        if (h !== host._herdr) { host._herdr = h; HerdrService.watchers += h ? 1 : -1 }
     }
     onOnChanged: host.hold()
     onMessengerChanged: host.hold()
     Connections { target: host.pet; function onVisibleChanged() { host.hold() } }
     Component.onDestruction: {
         if (host._stats) SystemStats.users -= 1
-        if (host._herdr) HerdrService.users -= 1
+        if (host._herdr) HerdrService.watchers -= 1
     }
     Timer { running: true; interval: 0; onTriggered: host.hold() }
 

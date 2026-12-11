@@ -133,20 +133,22 @@ Item {
         root._mprisHeld = on
         MprisService.users = Math.max(0, MprisService.users + (on ? 1 : -1))
     }
-    // while the bar is out: the lyric line, the spectrum and MPD's queue / library
+    // while the bar is out: the lyric line and MPD's queue / library; the spectrum (cava) only while something plays
     property bool _barHeld: false
     function holdBar(on) {
         if (on === root._barHeld) return
         root._barHeld = on
         const d = on ? 1 : -1
         LyricsService.users = Math.max(0, LyricsService.users + d)
-        AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + d)
         MpdService.users = Math.max(0, MpdService.users + d)
     }
     onBarOpenChanged: root.holdBar(root.barOpen)
+    property bool _specHeld: false
+    readonly property bool specWant: root.barOpen && MprisService.playing
+    onSpecWantChanged: { if (root.specWant === root._specHeld) return; root._specHeld = root.specWant; AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers + (root.specWant ? 1 : -1)) }
     onActiveChanged: root.holdMpris(root.active)
     Component.onCompleted: { root.holdMpris(root.active); root.resync() }
-    Component.onDestruction: { root.holdMpris(false); root.holdBar(false) }
+    Component.onDestruction: { root.holdMpris(false); root.holdBar(false); if (root._specHeld) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1) }
 
     property real pos: 0
     property real _basePos: 0

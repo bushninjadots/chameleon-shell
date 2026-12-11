@@ -10,9 +10,10 @@ import "herdr/HerdrDemo.js" as HD
 Singleton {
     id: root
 
-    property int users: 0
-    readonly property bool active: users > 0
-    readonly property int tickMs: 3000
+    property int users: 0                // views (bar module, notch, drawer): 3 s poll + trace rebuild
+    property int watchers: 0             // count-only holders (the pet's "waiting" badge): 15 s poll, no trace; the event stream stays live
+    readonly property bool active: users > 0 || watchers > 0
+    readonly property int tickMs: users > 0 ? 3000 : 15000
     readonly property string execPath: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("HOME") + "/.cargo/bin:" + (Quickshell.env("PATH") || "/usr/local/bin:/usr/bin")
     function cmd(bin, args) { return ["/usr/bin/env", "PATH=" + execPath, bin].concat(args || []) }
 
@@ -172,7 +173,7 @@ Singleton {
         miniTraceLanes = HH.miniLanes(history, now, machineFilter)
         historyRevision++
     }
-
+    onUsersChanged: if (users > 0 && historyReady) updateTrace(Date.now())   // a view opened: catch its trace up
     function record() {
         if (!active || !historyReady) return
         const now = Date.now()
@@ -182,9 +183,8 @@ Singleton {
         const focusChanged = HH.recordYou(history, space, workspace ? workspace.spaceName : "", now)
         const changed = HH.recordAgents(history, available ? agents : {}, now)
         if ((changed || focusChanged) && !saveTimer.running) saveTimer.start()
-        updateTrace(now)
+        if (users > 0) updateTrace(now)   // only views draw the trace; watchers just count
     }
-
     function poll() {
         if (!active || demo) return
         lsProc.running = true
