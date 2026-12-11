@@ -70,7 +70,7 @@ Singleton {
     }
     function togglePin(id) { if (id) saveUsage(Rank.togglePin(usage, id)) }
 
-    // ENTER / SHIFT+ENTER. Returns "" when started, or a reason the deck shows instead (placeholders left, key row).
+    // ENTER / SHIFT+ENTER (background) / ALT+ENTER (background === "split": a split pane in the dropdown). Returns "" when started, or a reason the deck shows instead (placeholders left, key row).
     function run(item, values, background) {
         keepOpen = false
         if (!item) return "nothing selected"
@@ -85,7 +85,8 @@ Singleton {
         if (call.missing.length) return qsTr("Fill in the required fields first (Right Arrow).")
         if (call.args.some(value => value.indexOf("\0") !== -1)) return qsTr("Command fields cannot contain a NUL character.")
         if (!item.installed) return item.name + " is not installed"
-        const mode = Rank.runMode(item, background)
+        let mode = Rank.runMode(item, background === true)
+        if (background === "split" && mode === "term") mode = "split"
         if (mode === "bg") {
             if (watchProc.running) return qsTr("Another background run is still going: stop it first.")
             runId = item.id; runName = item.name; runCode = -1; runStopped = false; runLines = []

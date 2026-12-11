@@ -85,6 +85,7 @@ Scope {
                 Ui.deckTab = t[(i + d + t.length) % t.length]
                 selectedId = ""
             }
+            // background: true = Shift+Enter (watched background run), "split" = Alt+Enter (a split pane in the dropdown)
             function runCurrent(background) {
                 message = DeckService.run(current, values, background)
                 if (!message && !DeckService.keepOpen) Ui.deckOpen = false   // a watched background run keeps the deck open
@@ -230,7 +231,7 @@ Scope {
                         if (!it) return nav + qsTr(" · Esc close")
                         if (it.kind === "key") return nav + (it.runnable ? qsTr(" · Enter run") : "") + qsTr(" · Alt+K keyboard map · Alt+Y copy combo · Alt+P pin · Esc close")
                         const fill = (it.placeholders || []).length ? qsTr(" · → fill fields") : ""
-                        const bg = it.kind !== "ipc" && !it.tui ? qsTr(" · Shift+Enter background") : ""
+                        const bg = it.kind !== "ipc" && !it.tui ? qsTr(" · Shift+Enter background · Alt+Enter split") : ""
                         return nav + qsTr(" · Enter run") + bg + fill + qsTr(" · Alt+Y copy · Alt+P pin · ? help · Esc close")
                     }
                     color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium

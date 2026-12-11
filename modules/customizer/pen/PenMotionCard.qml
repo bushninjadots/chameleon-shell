@@ -77,6 +77,15 @@ CustomizerCard {
         // off: the app icon the ink forms is drawn in Matugen colours; on: in the icon's original colours
         onToggled: on => ShellState.set("theme", "windowInkOriginal", on)
     }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
+        label: "Animated Cham in fastfetch"
+        enabled: !Theme.reducedMotion
+        checked: (ShellState.theme || {}).fetchAnim !== false
+        // integrations/dropdown/cham-fetch.py: off shows only the still Cheshire frame in new terminals
+        onToggled: on => ShellState.set("theme", "fetchAnim", on)
+    }
     SpringGraph { id: graph; Layout.fillWidth: true }
     CustomizerLabel {
         Layout.fillWidth: true

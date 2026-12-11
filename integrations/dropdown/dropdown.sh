@@ -2,7 +2,8 @@
 # dropdown.sh toggle | tall | run CMD... — the kitty dropdown terminal, a kitty panel hung straight under the bar strip.
 #   toggle → show / hide it (starts it the first time)
 #   tall   → switch between the normal 22 lines and a tall 40, and show it
-#   run    → run CMD in a new tab of the dropdown (Command Deck: tools/deck-run.sh), showing it
+#   run    → run CMD in a new tab of the dropdown (Command Deck: tools/deck-run.sh), showing it;
+#            run --split CMD: in a new split pane beside the current one instead (the deck's Alt+Enter)
 #   popout → the focused pane into a normal kitty window: same folder, its screen and scrollback replayed (colours
 #            kept), at a fresh prompt; the pane closes in the dropdown. A program still running in it does not move:
 #            kitty cannot hand a live terminal from the panel's process to another window. (Ctrl+Shift+O in the dropdown)
@@ -66,6 +67,15 @@ case "${1:-toggle}" in
     ( sleep 0.3; g="$(geo)"; [[ -n "$g" ]] && echo "$g" >"$GEO_FILE" ) >/dev/null 2>&1 & ;;
   run)
     shift
+    if [[ "${1:-}" == --split ]]; then
+      shift
+      if running; then
+        # the command, then a prompt without the fastfetch greeting (kitty's --hold shell would greet again)
+        kitten @ --to "$SOCK" launch --location=vsplit --cwd=current bash -c '"$@"; CHAM_NOFETCH=1 exec fish' _ "$@" >/dev/null 2>&1
+        kitten @ --to "$SOCK" resize-os-window --action=show >/dev/null 2>&1
+        exit 0
+      fi
+    fi
     ink open "$(cat "$GEO_FILE" 2>/dev/null)"
     panel --lines=$NORMAL "${OVR[@]}" --if-running=new-tab --hold "$@" ;;
   popout)

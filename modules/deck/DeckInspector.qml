@@ -189,7 +189,7 @@ Item {
                                 else if (e.key === Qt.Key_Tab && w.suggestIndex >= 0 && w.suggestIndex < sugg.length) w.acceptSuggestion(sugg[w.suggestIndex])
                                 else if (e.key === Qt.Key_Tab) w.fillIndex = (w.fillIndex + 1) % leaf.phs.length
                                 else if (e.key === Qt.Key_Backtab) w.fillIndex = (w.fillIndex - 1 + leaf.phs.length) % leaf.phs.length
-                                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.ShiftModifier)
+                                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.AltModifier ? "split" : (e.modifiers & Qt.ShiftModifier) !== 0)
                                 else if (e.key === Qt.Key_Escape) w.endFill()
                                 else return
                                 e.accepted = true

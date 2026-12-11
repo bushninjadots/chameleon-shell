@@ -2,7 +2,8 @@
 # cham-fetch.py — fastfetch for the dropdown terminal with Cham, the desk pet, as an animated ASCII logo: he looks
 # about with his independent turret eyes, grins, and fades into the Cheshire chameleon (floating googly eyes + grin),
 # one eye left wonky. fastfetch prints first with the last frame as its logo; the animation then plays in the logo's
-# place (~1.8 s). Not a terminal, a small one, or reduced motion on in Chameleon: just the still last frame.
+# place (~1.8 s). Not a terminal, a small one, reduced motion on in Chameleon or its fetchAnim switch off: just the
+# still last frame.
 # Colours are terminal palette slots, so they follow the Matugen kitty theme. Run as python3 -I. (2026-12-11)
 import json, os, random, shutil, subprocess, sys, tempfile, time
 
@@ -66,10 +67,11 @@ def frames():
         fs.append(frame(gl, gr, 3, set()))
     return fs
 
-def reduced():
+def reduced():   # Chameleon's reduced motion, or its "Animated Cham in fastfetch" switch off (theme.fetchAnim)
     try:
         p = os.path.expanduser("~/.config/quickshell/chameleon/state/theme.json")
-        with open(p) as f: return bool(json.load(f).get("reducedMotion"))
+        with open(p) as f: t = json.load(f)
+        return bool(t.get("reducedMotion")) or t.get("fetchAnim") is False
     except Exception: return False
 
 def main():

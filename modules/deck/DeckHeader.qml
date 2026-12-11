@@ -102,7 +102,7 @@ Column {
                 else if (e.key === Qt.Key_PageUp) w.jumpGroup(-1)
                 else if (e.key === Qt.Key_Home && !text) w.select(0)
                 else if (e.key === Qt.Key_End && !text) w.select(w.rows.length - 1)
-                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.ShiftModifier)
+                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) w.runCurrent(e.modifiers & Qt.AltModifier ? "split" : (e.modifiers & Qt.ShiftModifier) !== 0)
                 // empty prompt: Tab cycles tabs. With a query (or RIGHT at the end of it), Tab steps into <placeholders>
                 else if (e.key === Qt.Key_Tab && !text) w.cycleTab(1)
                 else if ((e.key === Qt.Key_Tab || (e.key === Qt.Key_Right && cursorPosition === text.length)) && w.current && (w.current.placeholders || []).length) w.startFill()

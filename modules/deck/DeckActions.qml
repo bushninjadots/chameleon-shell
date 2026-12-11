@@ -21,6 +21,7 @@ Flow {
                 rows.push({ label: qsTr("Run"), shortcut: qsTr("⏎"), primary: true, fn: () => actions.leaf.deckWin.runCurrent(false) })
                 if (item.kind !== "ipc" && !item.tui)
                     rows.push({ label: qsTr("BG"), name: qsTr("Run in background"), shortcut: qsTr("⇧⏎"), fn: () => actions.leaf.deckWin.runCurrent(true) })
+                    rows.push({ label: qsTr("SPLIT"), name: qsTr("Run in a split pane of the dropdown"), shortcut: qsTr("Alt+⏎"), fn: () => actions.leaf.deckWin.runCurrent("split") })
             }
             if (actions.leaf.phs.length)
                 rows.push({ label: qsTr("Fill"), name: qsTr("Fill fields"), shortcut: qsTr("→"), fn: () => { actions.leaf.deckWin.endFill(); actions.leaf.deckWin.startFill() } })
