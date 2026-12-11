@@ -5,7 +5,8 @@ import Quickshell.Services.Notifications
 
 // NotificationService — native freedesktop.org NotificationServer singleton (Quickshell.Services.Notifications).
 // Maintains up to 50 notifications with urgency, actions, DND (persisted in ShellState.layout.dnd),
-// floating toast state, and click-to-dismiss / action invocation.
+// floating toast state, a read flag (markRead / markAllRead; an updated notification is unread again),
+// and click-to-dismiss / action invocation.
 Singleton {
     id: root
 
@@ -13,7 +14,7 @@ Singleton {
     readonly property bool dnd: (ShellState.layout || {}).dnd === true
 
     // Array of plain snapshots (newest first):
-    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, dismissed, toastActive }
+    // { id, appName, summary, body, urgency ("low"|"normal"|"critical"), timestamp, actions: [{id, label}], image, appIcon, dismissed, toastActive, read }
     property var notifications: []
     property var _liveMap: ({})
 
@@ -26,7 +27,18 @@ Singleton {
         return out
     }
 
-    readonly property int unreadCount: activeNotifications.length
+    readonly property int unreadCount: activeNotifications.length          // every notification still in the history
+    readonly property int newCount: activeNotifications.filter(e => !e.read).length   // of those, not yet seen
+
+    function isRead(id) { const e = root.notifications.find(n => n.id === id); return !!(e && e.read) }
+    function markRead(id) {
+        if (!root.notifications.some(e => e.id === id && !e.read)) return
+        root.notifications = root.notifications.map(e => e.id === id ? Object.assign({}, e, { read: true }) : e)
+    }
+    function markAllRead() {
+        if (!root.notifications.some(e => !e.read)) return
+        root.notifications = root.notifications.map(e => e.read ? e : Object.assign({}, e, { read: true }))
+    }
 
     readonly property var activeToasts: {
         if (root.dnd) return []
@@ -161,7 +173,8 @@ Singleton {
                 hasInlineReply: Boolean(n.hasInlineReply),
                 inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
                 dismissed: false,
-                toastActive: !root.dnd
+                toastActive: !root.dnd,
+                read: false
             }
 
             const map = Object.assign({}, root._liveMap)
