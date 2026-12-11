@@ -59,6 +59,24 @@ CustomizerCard {
         // Hyprland gets your WINDOWS animation setting back when Reduced motion turns off (services/Hypr.qml calmWindows)
         onToggled: on => ShellState.set("hypr", "animations.followReducedMotion", on)
     }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
+        label: "Ink on window open / close"
+        enabled: !Theme.reducedMotion
+        checked: (ShellState.theme || {}).windowInk !== false
+        // modules/WindowInk.qml: the Inkform orb assembles a window's outline as it opens and gathers it in as it closes
+        onToggled: on => ShellState.set("theme", "windowInk", on)
+    }
+    TacticalToggle {
+        settingsRow: true
+        Layout.fillWidth: true
+        label: "Window ink: icon's own colours"
+        enabled: !Theme.reducedMotion && (ShellState.theme || {}).windowInk !== false
+        checked: (ShellState.theme || {}).windowInkOriginal === true
+        // off: the app icon the ink forms is drawn in Matugen colours; on: in the icon's original colours
+        onToggled: on => ShellState.set("theme", "windowInkOriginal", on)
+    }
     SpringGraph { id: graph; Layout.fillWidth: true }
     CustomizerLabel {
         Layout.fillWidth: true

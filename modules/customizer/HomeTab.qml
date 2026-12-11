@@ -74,6 +74,9 @@ ColumnLayout {
             QuickSwitch { ctx: root.ctx; label: "Reduced motion"; tab: "look"; section: "motion"
                 checked: Theme.reducedMotion
                 onToggled: on => ShellState.set("theme", "reducedMotion", on) }
+            QuickSwitch { ctx: root.ctx; label: "Window ink"; tab: "look"; section: "motion"
+                checked: (ShellState.theme || {}).windowInk !== false
+                onToggled: on => ShellState.set("theme", "windowInk", on) }
             QuickSwitch { ctx: root.ctx; label: "Inkform launcher"; tab: "look"; section: "desktop"
                 checked: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
                 onToggled: on => ShellState.set("layout", "launcherStyle", on ? "inkform" : "classic") }

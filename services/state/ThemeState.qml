@@ -10,6 +10,8 @@ QtObject {
         hudContrast: "auto",           // auto | scrim | dark | light
         motion: "m3",                  // m3 | snappy | fluid | bouncy | smooth | fade | pop | zoom
         reducedMotion: false,
+        windowInk: true,               // Inkform on app windows opening / closing (modules/WindowInk.qml)
+        windowInkOriginal: false,      // its app-icon dots in the icon's own colours instead of the theme's
         hsl: { hue: 0, saturation: 0, contrast: 0 },
         fonts: { ui: "JetBrains Mono", display: "JetBrains Mono", mono: "JetBrains Mono" },   // theme presets (Neon Noir, Overcast Relay) may swap families
         tokens: {
