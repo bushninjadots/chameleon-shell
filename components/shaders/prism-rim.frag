@@ -4,7 +4,7 @@
 //   - OKLab 3-stop Matugen blend (colorA -> colorB -> colorC)
 //   - Aspect-normalized rim tangent/normal so wide bars distribute highlights smoothly
 //   - Far-side specular echo (~180 deg opposite hot spot)
-//   - Optional one-shot pressGlint angular lap (0 or 1 = rest)
+//   - Optional one-shot pressGlint: one diagonal sweep, top-left to bottom-right (master-spec §2.4; 0 or 1 = rest)
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -77,10 +77,9 @@ void main() {
 
     float glintHit = 0.0;
     if (pressGlint > 0.0 && pressGlint < 1.0) {
-        float ang = atan(q.x, -q.y);
-        float lap = -PI * 0.25 + pressGlint * 2.0 * PI;
-        float delta = abs(mod(ang - lap + PI, 2.0 * PI) - PI);
-        glintHit = exp(-pow(delta / 0.38, 2.0)) * 0.85;
+        float s = (p.x + p.y) / (size.x + size.y);         // 0 at the top-left corner, 1 at the bottom-right
+        float band = mix(-0.15, 1.15, pressGlint);
+        glintHit = exp(-pow((s - band) / 0.07, 2.0)) * 0.85;
     }
 
     float spec = clamp(pow(facing, 6.0) + oppFacing * 0.35 + glintHit, 0.0, 1.0);

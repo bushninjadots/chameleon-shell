@@ -40,7 +40,7 @@ void main() {
     float bw = clamp(rim, 1.0, max(1.0, m * 0.85));
 
     float d = sdShape(p, half_, r, c);
-    if (d > 0.5 || (rimOnly > 0.5 && d < -bw)) { fragColor = vec4(0.0); return; }
+    if (d > 0.5 || d < -bw) { fragColor = vec4(0.0); return; }   // edge band only: the interior is never lensed (master-spec §2.3)
 
     vec2 ex = vec2(0.75, 0.0), ey = vec2(0.0, 0.75);
     vec2 g = vec2(sdShape(p + ex, half_, r, c) - sdShape(p - ex, half_, r, c),

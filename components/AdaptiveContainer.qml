@@ -78,7 +78,6 @@ Item {
     property bool prismBevel: false
     property real prismGlint: 0
     property bool glassRefract: false
-    property string refractSource: "wallpaper"
     property var refractScreen: null
     property real refractStrength: 0.72
     property Component surfaceEffect
@@ -105,9 +104,10 @@ Item {
 
     Loader {
         x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
-        active: root.glassRefract && root.bodyWidth > 0 && root.bodyHeight > 0 && root.refractScreen !== null
+        // theme.glassOptics "bevel": the specular bevel alone, no backdrop sampling (Settings → Glass & blur)
+        active: root.glassRefract && (ShellState.theme || {}).glassOptics !== "bevel" && root.bodyWidth > 0 && root.bodyHeight > 0 && root.refractScreen !== null
         sourceComponent: GlassRefraction {
-            target: root; screen: root.refractScreen; sourceMode: root.refractSource
+            target: root; screen: root.refractScreen
             windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.refractStrength
             follow: Qt.point(root.x + (root.parent ? root.parent.x : 0), root.y + (root.parent ? root.parent.y : 0))
         }

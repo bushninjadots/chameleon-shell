@@ -16,6 +16,11 @@ Item {
     property real echo: 0.35
     property real pressGlint: 0
     property real glint: 0          // an outside one-shot sweep (GlintPulse.value): panel open, section switch
+    // 1 while the surface is moving (opening, a section sliding): the rim softens (a little wider, dimmer), the
+    // spec's "fluid state"; it eases back over 180 ms once the surface settles
+    property real phase: 0
+    property real _soft: Theme.reducedMotion ? 0 : phase
+    Behavior on _soft { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
     property color colorA: Theme.prismPrimary
     property color colorB: Theme.prismTertiary
     property color colorC: Theme.prismSecondary
@@ -84,7 +89,7 @@ Item {
             readonly property color colorA: Qt.rgba(root.colorA.r, root.colorA.g, root.colorA.b, 1)
             readonly property color colorB: Qt.rgba(root.colorB.r, root.colorB.g, root.colorB.b, 1)
             readonly property color colorC: Qt.rgba(root.colorC.r, root.colorC.g, root.colorC.b, 1)
-            readonly property real intensity: Math.max(0, Math.min(1, root.intensity))
+            readonly property real intensity: Math.max(0, Math.min(1, root.intensity * (1 - 0.3 * root._soft)))
             readonly property real baseLevel: Math.max(0, Math.min(1, root.baseLevel))
             readonly property real echo: Math.max(0, Math.min(1, root.echo))
             readonly property real pressGlint: Math.max(root.pressGlint, root.glint)
@@ -94,7 +99,7 @@ Item {
         ShapePath {
             fillColor: "transparent"
             strokeColor: Qt.rgba(1, 1, 1, 1)
-            strokeWidth: root.rimWidth
+            strokeWidth: root.rimWidth * (1 + 0.6 * root._soft)
             joinStyle: ShapePath.MiterJoin
             PathSvg { path: root.path }
         }

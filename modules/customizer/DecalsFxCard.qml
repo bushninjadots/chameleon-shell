@@ -44,6 +44,12 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
+            // off = theme.glassOptics "bevel": no wallpaper lensing, only the specular bevel (lighter on the GPU)
+            TacticalToggle { settingsRow: true; label: "Glass refraction"; enabled: root.tab.ctx.g("prismRim") === true
+                             checked: (ShellState.theme || {}).glassOptics !== "bevel"; onToggled: on => ShellState.set("theme", "glassOptics", on ? "refract" : "bevel") }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
             // Bar Lab picks (2026-12-10): all off by default except the focus fold
             TacticalToggle { settingsRow: true; label: "Liquid gauges"; checked: root.tab.ctx.g("liquidGauges") === true; onToggled: on => root.tab.ctx.setG("liquidGauges", on) }
             TacticalToggle { settingsRow: true; label: "Day ribbon"; checked: root.tab.ctx.g("dayRibbon") === true; onToggled: on => root.tab.ctx.setG("dayRibbon", on) }

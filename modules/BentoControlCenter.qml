@@ -335,7 +335,7 @@ PopupWindow {
                     opacity: pop.revealAlpha
                     path: pop.outline ? pop.outline.stroke : ""
                     rimWidth: Math.max(1.25, pop.line.width)
-                    windowOrigin: pop.prismOrigin; glint: pop.glintValue
+                    windowOrigin: pop.prismOrigin; glint: pop.glintValue; phase: pop.openT < 1 || pop.slideT < 1 ? 1 : 0
                     transform: [
                         Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
                         Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }

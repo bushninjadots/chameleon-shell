@@ -397,6 +397,7 @@ Singleton {
     readonly property bool windowsWanted: windowUsers > 0
     onWindowsWantedChanged: if (windowsWanted) refreshWindows()
     function refreshWindows() { winQuery.request() }
+    BorderLight { hypr: root }   // the active border's gradient follows the desktop light (hyprBorder.followLight)
     WindowQuery { id: winQuery; wanted: root.windowsWanted; command: [root.toolDir + "/hypr-query.sh", "windows"]; onSnapshotReady: root.windowsUpdated() }
     Timer { id: winDebounce; interval: 40; onTriggered: root.refreshWindows() }
     Connections {
