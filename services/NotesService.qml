@@ -25,6 +25,7 @@ Singleton {
     }
     property bool _loaded: false
     property bool _blocked: false            // notes.json exists but could not be read or parsed: never overwrite it
+    property bool _full: false               // the last mutation was refused by the cap (saveError = NOTES FULL)
     property bool _dirty: false              // edits not yet written (made before the load, or a write that failed)
     property bool _dirReady: false
 
@@ -33,12 +34,14 @@ Singleton {
 
     function _id() { return "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000) }
 
-    // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL)
+    // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL).
+    // After an unreadable notes.json loaded, mutations are refused (false): nothing may look saved that never will be.
     function _commit(next) {
+        if (_loaded && _blocked) return false
         const capped = N.withCap(N.sortItems(next), cap)
-        if (!capped.ok) { saveError = qsTr("NOTES FULL"); return false }
+        if (!capped.ok) { _full = true; saveError = qsTr("NOTES FULL"); return false }
         items = capped.items
-        if (saveError === qsTr("NOTES FULL")) saveError = ""
+        if (_full) { _full = false; saveError = "" }
         _dirty = true
         if (_loaded) saveTimer.restart()
         return true
@@ -167,7 +170,7 @@ Singleton {
             }
             root._finishLoad()
         }
-        onSaved: if (root.saveError !== qsTr("NOTES FULL")) root.saveError = ""
+        onSaved: if (!root._full) root.saveError = ""
         onSaveFailed: {
             root._dirty = true
             root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY")

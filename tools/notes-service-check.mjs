@@ -120,9 +120,18 @@ await check("corrupt-file-is-never-overwritten", {
     start: `
         if (NotesService.items.length !== 0) root.fail("items from a corrupt file")
         if (NotesService.saveError === "") root.fail("no saveError for a corrupt file")
-        NotesService.add("scratch", "typed after a bad load", "", 0)
-        if (NotesService.items.length !== 1) root.fail("edit not kept in memory")`,
+        if (NotesService.add("scratch", "typed after a bad load", "", 0) !== "") root.fail("add reported success on a corrupt file")
+        const r = NotesService.capture("[] typed after a bad load", "line")
+        if (r.ok || r.message !== "[!] " + NotesService.saveError) root.fail("capture on a corrupt file: " + JSON.stringify(r))
+        if (NotesService.items.length !== 0) root.fail("refused edits still listed")`,
     verify: `if (NotesService.saveError === "") root.fail("saveError cleared")`
+}, res => assert.equal(res.notes, "{ not json"))
+
+await check("corrupt-file-keeps-early-edit-in-memory-only", {
+    notesJson: "{ not json",
+    early: `NotesService.add("scratch", "typed before a bad load", "", 0);`,
+    start: `if (NotesService.items.length !== 1) root.fail("early edit dropped: " + NotesService.items.length)`,
+    verify: ""
 }, res => assert.equal(res.notes, "{ not json"))
 
 await check("missing-file-early-edit-is-written", {
