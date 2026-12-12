@@ -17,7 +17,7 @@ const read = f => readFileSync(join(root, f), "utf8")
 // static wiring
 const shell = read("shell.qml")
 assert.ok(shell.trimEnd().split("\n").length <= 200, "shell.qml exceeds 200 lines")
-assert.match(shell, /function notes\(\): void \{ Ui\.notesMarginOpen = !Ui\.notesMarginOpen \}/, "IPC notes() toggles the Margin")
+assert.match(shell, /function notes\(\): void \{ if \(Ui\.notesOpen\) Ui\.notesOpen = false; else Ui\.notesMarginOpen = !Ui\.notesMarginOpen \}/, "IPC notes() closes the full view, else toggles the Margin")
 assert.match(read("modules/notes/NotesHost.qml"), /LazyLoader \{ active: Ui\.notesMarginOpen; source: Qt\.resolvedUrl\("NotesMarginWindow\.qml"\) \}/, "NotesHost loads the Margin by URL")
 const win = read("modules/notes/NotesMarginWindow.qml")
 assert.match(win, /WlrLayershell\.namespace: "chameleon-notes-margin"/)
