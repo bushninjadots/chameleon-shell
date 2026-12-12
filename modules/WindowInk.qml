@@ -51,7 +51,7 @@ Scope {
         const r = Qt.rect(c.at[0] - m.x, c.at[1] - m.y, c.size[0], c.size[1])
         const pad = 180
         const e = FX.make(r, open, Theme.animMs(open ? root.openMs : root.closeMs), {
-            orbR: Math.max(14, Math.min(22, r.width / 24)), orbInset: Math.min(30, r.height / 4), maxGrains: 640, dust: 140, lite: true,
+            orbR: Math.max(14, Math.min(22, r.width / 24)), orbInset: Math.min(30, r.height / 4), maxGrains: 640, dust: 140,
             dustArea: Qt.rect(r.x - pad, r.y - pad, r.width + 2 * pad, r.height + 2 * pad), born: Date.now() })
         e.cls = c.class
         root.play(e, c.monitor)

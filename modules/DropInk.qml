@@ -19,7 +19,7 @@ import "inkfx/InkFx.js" as FX
 // The rim: a 1px border like Hyprland's window border (matugen primary, ~93%), shown while the dropdown is mapped.
 // Hyprland's openlayer / closelayer events say when (that also covers kitty hiding itself on focus loss); the
 // sheet's place comes from the file dropdown.sh writes after each open and resize.
-// Nothing exists between effects (Loader), and nothing plays under reduced motion.
+// Drawn on the GPU (inkfx/InkGrains). Nothing exists between effects (Loader), and nothing plays under reduced motion.
 Scope {
     id: fx
     property string mode: "open"
@@ -83,24 +83,25 @@ Scope {
 
             readonly property bool open: fx.mode === "open"
             readonly property real dur: Theme.animMs(open ? fx.openMs : fx.closeMs)
-            property real ms: 0                              // time into the effect
+            property real now: 0                             // Date.now(), moved every frame while playing
+            readonly property real ms: effect ? Math.max(0, now - effect.born) : 0   // time into the effect
             property real time: 0                            // the orb's living time, as in the search
-            property var effect: null                        // InkFx.make(...)
+            property var effect: null                        // InkFx.make(...), drawn by InkGrains
 
             function start() {
-                effect = FX.make(fx.sheet, open, dur, { dustArea: Qt.rect(0, 0, width, height) })
-                ms = 0; clock.restart()
+                now = Date.now()
+                effect = FX.make(fx.sheet, open, dur, { dustArea: Qt.rect(0, 0, width, height), maxGrains: 1200, dust: 360, born: now })
             }
             Component.onCompleted: if (fx.playing) start()
             Connections { target: fx; function onReplay() { win.start() } }
 
-            NumberAnimation {
-                id: clock
-                target: win; property: "ms"; from: 0; to: win.dur
-                duration: win.dur
-                onFinished: { fx.playing = false; ink.requestPaint() }
+            FrameAnimation {                                 // every frame: the GPU draws, the CPU only moves the clock
+                running: fx.playing && win.effect !== null
+                onTriggered: {
+                    win.now = Date.now(); win.time += Math.min(0.05, frameTime)
+                    if (win.ms >= win.dur) fx.playing = false
+                }
             }
-            onMsChanged: { time += 0.016; ink.requestPaint() }
 
             WallpaperTex { id: wallTex }
             InkOrb {
@@ -129,15 +130,11 @@ Scope {
                 }
             }
 
-            Canvas {
-                id: ink
+            InkGrains {                                      // dust, rim grains and splash in one GPU draw
                 anchors.fill: parent
-                renderTarget: Canvas.FramebufferObject
-                onPaint: {
-                    const c = getContext("2d"); if (!c) return
-                    c.clearRect(0, 0, width, height)
-                    if (fx.playing && win.effect) FX.paint(c, win.effect, win.ms, win.time, Theme.prismPrimary, Theme.text)
-                }
+                visible: fx.playing && win.effect !== null
+                fx: win.effect || FX.make(fx.sheet, true, 1)
+                now: win.now; livingTime: win.time
             }
         }
     }

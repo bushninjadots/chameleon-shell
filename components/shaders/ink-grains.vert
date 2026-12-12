@@ -1,8 +1,9 @@
 #version 440
-// ink-grains.vert — WindowInk's grains on the GPU (the Canvas port of modules/inkfx/InkFx.js paint()).
+// ink-grains.vert — the Inkform grains on the GPU (the Canvas port of modules/inkfx/InkFx.js paint()).
 // GridMesh (cols x 1): quad q owns vertex columns 2q and 2q+1; the cell between two quads is a connector the
 // fragment shader discards. Every position is a closed-form function of the quad index and ms, so the CPU only
-// updates ms/time per frame. Quads: [0, nDust) dust, then 256 icon dots (16x16), 640 rim grain slots, 128 splash.
+// updates ms/time per frame. Quads: 360 dust slots, 256 icon dots (16x16), 1200 rim grain slots, 128 splash
+// (unused slots fold to nothing). Shared by WindowInk and DropInk.
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;     // rgb + alpha (straight)
@@ -36,9 +37,9 @@ layout(std140, binding = 0) uniform buf {
 out gl_PerVertex { vec4 gl_Position; };
 
 const float PI = 3.14159265;
-const float DUST_MAX = 140.0;
+const float DUST_MAX = 360.0;
 const float ICON_N = 256.0;
-const float GRAIN_MAX = 640.0;
+const float GRAIN_MAX = 1200.0;
 const float SPLASH_N = 128.0;
 
 float h(float n, float s) { return fract(sin(n * 12.9898 + s * 78.233) * 43758.5453); }
