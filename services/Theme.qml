@@ -91,20 +91,24 @@ Singleton {
         glideAnim.restart()
     }
     readonly property var _out: _g >= 1 ? _to : _to.map((c, i) => q(OK.mix(_from[i], c, _g)))
+    // the shown colours are written, not bound: bound to _out they warn "undefined to QColor" while the engine tears down
+    readonly property var _shownNames: ["base", "surface", "elevated", "hairline", "text", "muted", "signal", "nominal", "warning",
+                                        "prismPrimary", "prismTertiary", "prismSecondary"]
+    on_OutChanged: { const o = _out; if (o && o.length === _shownNames.length) _shownNames.forEach((n, i) => root[n] = o[i]) }
     NumberAnimation { id: glideAnim; target: root; property: "_g"; from: 0; to: 1; duration: root.animMs(520); easing.type: Easing.InOutCubic }
-    readonly property color base: _out[0]
-    readonly property color surface: _out[1]
-    readonly property color elevated: _out[2]
-    readonly property color hairline: _out[3]
-    readonly property color text: _out[4]
+    property color base: _base
+    property color surface: _surface
+    property color elevated: _elevated
+    property color hairline: _hairline
+    property color text: _text
     readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
-    readonly property color muted: _out[5]
-    readonly property color signal: _out[6]
-    readonly property color nominal: _out[7]
-    readonly property color warning: _out[8]
-    readonly property color prismPrimary: _out[9]
-    readonly property color prismTertiary: _out[10]
-    readonly property color prismSecondary: _out[11]
+    property color muted: _muted
+    property color signal: _signal
+    property color nominal: _nominal
+    property color warning: _warning
+    property color prismPrimary: _prismPrimary
+    property color prismTertiary: _prismTertiary
+    property color prismSecondary: _prismSecondary
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
     readonly property color glassSheenPeak: Qt.rgba(1, 1, 1, 0.15)
     readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.09)
