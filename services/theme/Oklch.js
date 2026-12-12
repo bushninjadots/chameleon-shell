@@ -5,8 +5,11 @@
 //   shift()    the colour fine-tuning sliders in OKLCH: hue turns and chroma scales accents, contrast spreads lightness
 //   ladder()   base / surface / elevated at even perceptual steps, faintly tinted toward the wallpaper's hue
 //   accents()  signal set apart from the decorative prism (more vivid, lighter); prism hues kept >= MIN_GAP apart
+//   semantics() nominal / warning kept in their meaning's hue band but away from the signal (hue and lightness)
 
 var MIN_GAP = 35          // degrees between prism hues
+var SEM_GAP = 40          // degrees between the signal and a semantic colour
+var BANDS = { nominal: [118, 178], warning: [62, 95] }   // OKLCH hue ranges that still read "healthy" (chartreuse → mint) / "fault" (amber)
 var LADDER = [0.165, 0.215, 0.265]
 var LADDER_C = 0.012
 
@@ -96,6 +99,21 @@ function accents(t) {
         var nearP = hueDist(te.h, pri.h) < MIN_GAP, nearS = t._secH !== undefined && hueDist(te.h, t._secH) < MIN_GAP
         if (nearP || nearS) { te.h = (pri.h - dir * 2 * MIN_GAP + 360) % 360; te.c = Math.max(te.c * 0.7, 0.07) }
         out.tertiary = fromOklch(te)
+    }
+    return out
+}
+
+// t = { signal, nominal, warning }. A semantic colour closer than SEM_GAP to the signal's hue moves to the far end of
+// its band; nominal also keeps >= 0.12 lightness from the signal so the two differ without colour vision.
+function semantics(t) {
+    var sig = toOklch(t.signal), out = { nominal: t.nominal, warning: t.warning }
+    var keys = ["nominal", "warning"]
+    for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], o = toOklch(t[k]), band = BANDS[k]
+        if (sig.c < 0.04 || hueDist(o.h, sig.h) >= SEM_GAP) continue      // a grey signal or already apart
+        o.h = hueDist(band[0], sig.h) > hueDist(band[1], sig.h) ? band[0] : band[1]
+        if (k === "nominal" && Math.abs(o.l - sig.l) < 0.12) o.l = sig.l + 0.12 <= 0.95 ? sig.l + 0.12 : sig.l - 0.12
+        out[k] = fromOklch(o)
     }
     return out
 }
