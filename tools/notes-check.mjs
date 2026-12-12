@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, marginRows, weekDays, marginHeader, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, matchScore, marginRows, weekDays, marginHeader, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -237,6 +237,14 @@ check("search-ranking", () => {
     // prefix > word-start > inside a word; case-insensitive; body counts
     assert.deepEqual(ids(N.searchItems([it("p", { text: "xcallx" }), it("q", { text: "a call" }), it("r", { text: "Call mum" })], "CALL")), ["r", "q", "p"])
     assert.deepEqual(ids(N.searchItems([it("a", { text: "zz", body: "x\ncall me" }), it("b", { text: "zz", body: "recall" })], "call")), ["a", "b"])
+})
+
+check("search-accents-multiword", () => {
+    // accents fold on both sides; a multi-word query scores word-start at any word boundary
+    assert.deepEqual(ids(N.searchItems([it("c", { text: "café run" }), it("x", { text: "cake" })], "cafe")), ["c"])
+    assert.deepEqual(ids(N.searchItems([it("e", { text: "cafe" })], "CAFÉ")), ["e"])
+    assert.equal(N.matchScore(it("m", { text: "a call mum" }), "call m"), 2)
+    assert.deepEqual(ids(N.searchItems([it("in", { text: "recall mum" }), it("ws", { text: "a call mum" })], "call m")), ["ws", "in"])
 })
 
 check("search-ties-pinned-done", () => {

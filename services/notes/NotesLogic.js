@@ -252,21 +252,26 @@ function ribbonDays(today, offset) {
 
 // ── margin (the slim right-edge view) ──
 
-// 3 = text/body starts with the query, 2 = a word in it does, 1 = it appears inside a word, 0 = no match
+// lower case with accents folded (NFD, combining marks stripped): "Café" -> "cafe"
+function fold(s) { return str(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
+
+// q folded. 3 = text/body starts with the query, 2 = it matches at a word boundary (after whitespace; the query may
+// hold spaces), 1 = it appears inside a word, 0 = no match
 function matchScore(n, q) {
     var best = 0
-    ;[str(n.text), str(n.body)].forEach(function (s) {
-        var h = s.toLowerCase(), i = h.indexOf(q)
+    ;[n.text, n.body].forEach(function (s) {
+        var h = fold(s), i = h.indexOf(q)
         if (i < 0) return
-        var word = h.split(/\s+/).some(function (w) { return w.indexOf(q) === 0 })
+        var word = false
+        for (var p = i; p >= 0 && !word; p = h.indexOf(q, p + 1)) word = /\s/.test(h.charAt(p - 1))
         best = Math.max(best, i === 0 ? 3 : word ? 2 : 1)
     })
     return best
 }
 
-// case-insensitive search over text + body: done items last, then best match, pinned, newest edit. Blank query -> []
+// case- and accent-insensitive search over text + body: done items last, then best match, pinned, newest edit. Blank query -> []
 function searchItems(items, query) {
-    var q = str(query).trim().toLowerCase()
+    var q = fold(query).trim()
     if (q === "" || !Array.isArray(items)) return []
     var hits = []
     items.forEach(function (n) { var s = matchScore(n, q); if (s > 0) hits.push({ n: n, s: s }) })
