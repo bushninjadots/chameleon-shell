@@ -97,6 +97,8 @@ vm.runInNewContext(
 ok("StateValidator accepts launcherStyle=classic", !SV.checkValue("layout", "launcherStyle", "classic"))
 ok("StateValidator accepts launcherStyle=inkform", !SV.checkValue("layout", "launcherStyle", "inkform"))
 ok("StateValidator rejects unknown launcherStyle", Boolean(SV.checkValue("layout", "launcherStyle", "bogus")))
+for (const v of ["off", "on", "music"]) ok("StateValidator accepts launcherSilk=" + v, !SV.checkValue("layout", "launcherSilk", v))
+ok("StateValidator rejects unknown launcherSilk", Boolean(SV.checkValue("layout", "launcherSilk", "loud")))
 
 for (const rel of ["modules/launcher/InkformCanvas.qml", "modules/launcher/InkformStage.qml", "modules/launcher/InkformResultsFx.qml", "modules/launcher/InkformLauncherWindow.qml"]) {
     const src = readFileSync(join(root, rel), "utf8")

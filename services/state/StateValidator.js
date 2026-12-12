@@ -30,6 +30,7 @@ var enums = {
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],
     barStyle: ["classic", "cyber", "relay", "daybreak", "faultline"],   // cyber, daybreak: retired, read only to migrate (PenSurfaces)
     launcherStyle: ["classic", "inkform"],
+    launcherSilk: ["off", "on", "music"],
     wallpaperPicker: ["skwd", "chameleon"],
     wallpaperStyle: ["classic", "inkplate"],
     overviewInk: ["off", "subtle", "full"],

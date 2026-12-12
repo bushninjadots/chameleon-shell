@@ -38,8 +38,7 @@ Item {
     Component.onCompleted: openT = shown ? 1 : 0
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
 
-    Accessible.role: Accessible.Dialog
-    Accessible.name: qsTr("Inkform application launcher")
+    Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
 
     // Translucent blurred backdrop (Hyprland chameleon-launcher blur sees through low alpha cleanly)
     Rectangle {
@@ -47,6 +46,7 @@ Item {
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.24, Theme.hudScrimAlpha) : 0.84)   // adaptive: hud scrim on bright wallpapers
         TapHandler { onTapped: stage.dismissRequested() }
     }
+    InkformSilk { anchors.fill: parent; shown: stage.shown; openT: stage.openT; query: stage.launcher.query }
 
     Item {
         id: card

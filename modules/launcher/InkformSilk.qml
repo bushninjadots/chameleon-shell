@@ -1,0 +1,56 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.components
+
+// InkformSilk — a faint SilkField under the Inkform launcher (layout.launcherSilk: "off" | "on" | "music").
+// Each keystroke sends a wave (typing → right, deleting → left), the pointer stirs it anywhere on the stage, and
+// "music" lets the audio spectrum swell it (cava runs only while the launcher is open: AudioService.spectrumUsers).
+// Calm by design: low chroma, the signal's hue avoided so focus colours stay the brightest thing on screen.
+SilkField {
+    id: root
+    required property bool shown
+    property string query: ""
+    property real openT: 1
+    readonly property string mode: (ShellState.layout || {}).launcherSilk || "on"
+    readonly property bool live: root.shown && root.mode !== "off" && !Theme.reducedMotion
+    readonly property bool listening: root.live && root.mode === "music"
+
+    visible: root.live && width > 0 && height > 0
+    opacity: 0.55 * root.openT
+    look: "ribbons"
+    chroma: 0.7
+    avoidHue: Theme.signal.hslHue
+    mousePos: Qt.vector2d(hover.point.position.x, hover.point.position.y)
+
+    property int _lastLen: 0
+    onQueryChanged: {
+        const n = root.query.length
+        if (root.live && n !== root._lastLen) root.kick(n > root._lastLen ? 1 : -1)
+        root._lastLen = n
+    }
+
+    HoverHandler { id: hover; enabled: root.live; blocking: false }
+
+    property bool _registered: false
+    onListeningChanged: {
+        if (root.listening === root._registered) return
+        root._registered = root.listening
+        AudioService.spectrumUsers += root.listening ? 1 : -1
+    }
+    Component.onDestruction: if (root._registered) AudioService.spectrumUsers -= 1
+
+    function _band(s, a, b) { let t = 0; for (let i = a; i < b; i++) t += Number(s[i]) || 0; return t / Math.max(1, b - a) }
+    FrameAnimation {
+        running: root.visible
+        onTriggered: {
+            const k = Math.min(3, frameTime * 60)
+            root.time += frameTime
+            root.mouseStrength += ((hover.hovered ? 1 : 0) - root.mouseStrength) * (1 - Math.pow(0.9, k))
+            const s = root.listening ? AudioService.spectrum || [] : []
+            const f = 1 - Math.pow(0.8, k), a = root.audio
+            root.audio = Qt.vector4d(a.x + (root._band(s, 0, 5) - a.x) * f, a.y + (root._band(s, 5, 16) - a.y) * f,
+                                     a.z + (root._band(s, 16, 32) - a.z) * f, 0)
+        }
+    }
+}
