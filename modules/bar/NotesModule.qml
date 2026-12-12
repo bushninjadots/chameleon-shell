@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import qs.services
 
 // NotesModule — pen glyph + the count of open to-dos (hidden at 0). Click: quick capture drops from here;
-// right / middle click: the Inkform Notes stage. Edit mode: inert (the editor owns clicks).
+// right click: the Notes Margin; middle click: the full Inkform Notes view. Edit mode: inert (the editor owns clicks).
 Module {
     id: root
     implicitWidth: well.implicitWidth
@@ -52,6 +52,7 @@ Module {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => {
             if (mouse.button === Qt.LeftButton) root.capture()
+            else if (mouse.button === Qt.RightButton) Ui.toggleNotesMargin()
             else Ui.notesOpen = true
         }
     }
