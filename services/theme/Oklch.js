@@ -5,6 +5,7 @@
 //   shift()    the colour fine-tuning sliders in OKLCH: hue turns and chroma scales accents, contrast spreads lightness
 //   ladder()   base / surface / elevated at even perceptual steps, faintly tinted toward the wallpaper's hue
 //   accents()  signal set apart from the decorative prism (more vivid, lighter); prism hues kept >= MIN_GAP apart
+//   mix()      a → b at t through OKLab (the theme glide): no grey or brown dip between two saturated colours
 //   semantics() nominal / warning kept in their meaning's hue band but away from the signal (hue and lightness)
 
 var MIN_GAP = 35          // degrees between prism hues
@@ -116,4 +117,12 @@ function semantics(t) {
         out[k] = fromOklch(o)
     }
     return out
+}
+
+function mix(a, b, t) {
+    var p = toOklch(a), r = toOklch(b), pr = p.h * Math.PI / 180, rr = r.h * Math.PI / 180
+    var A = p.c * Math.cos(pr) + (r.c * Math.cos(rr) - p.c * Math.cos(pr)) * t
+    var B = p.c * Math.sin(pr) + (r.c * Math.sin(rr) - p.c * Math.sin(pr)) * t
+    var h = Math.atan2(B, A) * 180 / Math.PI
+    return fromOklch({ l: p.l + (r.l - p.l) * t, c: Math.sqrt(A * A + B * B), h: h < 0 ? h + 360 : h, a: p.a + (r.a - p.a) * t })
 }
