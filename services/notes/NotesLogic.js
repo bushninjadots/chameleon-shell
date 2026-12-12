@@ -17,16 +17,20 @@ function str(v) { return typeof v === "string" ? v : "" }
 
 // ── store ──
 
-// any file content -> clean items; old items without `kind` are scratch lines, `done` is kept
+// any file content -> clean items; old items without `kind` are scratch lines, `done` is kept. An item without a
+// usable id (missing, empty, or a duplicate) gets a fresh one instead of being dropped: never wipe a line.
 function normalize(raw) {
     if (!Array.isArray(raw)) return []
-    var out = []
-    raw.forEach(function (n) {
-        if (!n || typeof n !== "object" || typeof n.id !== "string" || n.id === "") return
+    var out = [], seen = {}
+    raw.forEach(function (n, i) {
+        if (!n || typeof n !== "object") return
         var text = str(n.text), body = str(n.body)
         if (text.trim() === "" && body.trim() === "") return
+        var id = typeof n.id === "string" && n.id !== "" && !seen[n.id] ? n.id : ""
+        for (var k = 0; id === ""; k++) { var c = "n_" + num(n.createdAt) + "_r" + i + (k ? "_" + k : ""); if (!seen[c]) id = c }
+        seen[id] = true
         out.push({
-            id: n.id, text: text,
+            id: id, text: text,
             kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : "scratch",
             done: n.done === true, pinned: n.pinned === true, body: body,
             day: DAY_RE.test(str(n.day)) ? n.day : "",
@@ -45,18 +49,61 @@ function sortItems(items) {
     })
 }
 
-// over the cap: the oldest done scratch lines go first; a to-do or note is never dropped (ok:false, input unchanged)
-function withCap(items, cap) {
+// over the cap: drop the oldest done scratch lines, as many as the excess (or as there are); a to-do or note is never
+// dropped, so the result can still be over the cap
+function pruneToCap(items, cap) {
     var list = items || []
     var excess = list.length - cap
-    if (excess <= 0) return { items: list, ok: true }
+    if (excess <= 0) return list
     var cand = list.filter(function (n) { return n.kind === "scratch" && n.done })
-    if (cand.length < excess) return { items: list, ok: false }
+    if (!cand.length) return list
     cand.sort(function (a, b) { return (a.updatedAt || 0) - (b.updatedAt || 0) || (a.createdAt || 0) - (b.createdAt || 0) })
     var drop = {}
     cand.slice(0, excess).forEach(function (n) { drop[n.id] = true })
-    return { items: list.filter(function (n) { return !drop[n.id] }), ok: true }
+    return list.filter(function (n) { return !drop[n.id] })
 }
+
+// over the cap: the oldest done scratch lines go first; a to-do or note is never dropped (ok:false, input unchanged)
+function withCap(items, cap) {
+    var list = items || []
+    if (list.length <= cap) return { items: list, ok: true }
+    var pruned = pruneToCap(list, cap)
+    return pruned.length > cap ? { items: list, ok: false } : { items: pruned, ok: true }
+}
+
+// a mutation's capped list: withCap, except that a change that does not grow the list (a remove, a tick, an edit)
+// is never refused over the cap; it prunes what it can. -> { items, ok } (ok:false = refused: NOTES FULL)
+function commitList(prev, next, cap) {
+    var capped = withCap(next, cap)
+    if (capped.ok || (next || []).length > (prev || []).length) return capped
+    return { items: pruneToCap(next, cap), ok: true }
+}
+
+// update()'s merge of a patch (text, body, kind, day, remindAt, done, pinned) into an item -> the clean item, or null
+// (both text and body empty, or nothing changed). Only a text or body edit moves updatedAt (the sort key): ticking,
+// pinning or re-kinding an item keeps its place in the list.
+function applyPatch(old, patch, now) {
+    if (!old || !patch) return null
+    var merged = Object.assign({}, old, patch, { id: old.id, updatedAt: old.updatedAt })
+    if (typeof patch.text === "string") merged.text = patch.text.trim()
+    if (patch.remindAt !== undefined && patch.remindAt !== old.remindAt) merged.fired = false
+    var clean = normalize([merged])[0]
+    if (!clean) return null
+    var changed = Object.keys(patch).filter(function (k) { return k !== "updatedAt" && k !== "id" && clean[k] !== old[k] })
+    if (!changed.length) return null
+    if (changed.indexOf("text") >= 0 || changed.indexOf("body") >= 0) clean.updatedAt = now
+    return clean
+}
+
+// a reload from disk: `fired` reminders we already sent stay fired (an outside writer's older copy can't re-arm them)
+function keepFired(fresh, mine) {
+    var fired = {}
+    ;(mine || []).forEach(function (n) { if (n.fired) fired[n.id] = n.remindAt })
+    return (fresh || []).map(function (n) { return fired[n.id] === n.remindAt && !n.fired ? Object.assign({}, n, { fired: true }) : n })
+}
+
+// time.json's day notes are capped (TimeLogic.MAX_NOTES); a new one past it would push the oldest out
+function dayNotesFull(count) { return Number(count) >= TL.MAX_NOTES }
 
 function openTodoCount(items) {
     return (items || []).filter(function (n) { return n.kind === "todo" && !n.done }).length

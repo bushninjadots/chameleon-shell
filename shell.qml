@@ -52,6 +52,8 @@ ShellRoot {
     }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
+    // quit or reload: unsaved notes are written before the windows (and their editors) go
+    Component.onDestruction: NotesService.flushNow()
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
         Hypr.lua

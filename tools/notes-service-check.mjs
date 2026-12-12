@@ -2,7 +2,7 @@
 // notes-service-check — services/NotesService.qml in an isolated offscreen Quickshell (fake HOME, CHAMELEON_STATE_DIR
 // in a temp dir; mock notify-send): old files load unchanged, a corrupt file is never overwritten, edits made before the
 // load are merged, the 500 cap never drops a to-do, reminders fire once, plain dated lines go to TimeService.
-// Run: node tools/notes-service-check.mjs
+// Run: node tools/notes-service-check.mjs   (ONLY=<name part> runs one case; DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -15,6 +15,7 @@ const qsBin = ["quickshell", "qs"].find(cmd => spawnSync(cmd, ["--version"], { s
 if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 
 // start: QML run once NotesService has loaded; then wait ms and run verify (QML; call root.fail(msg) on a problem)
+// ext.setText(s) writes notes.json from outside NotesService (another writer)
 function runShell(name, { notesJson, start, verify, wait = 700, early = "" }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
@@ -28,12 +29,16 @@ function runShell(name, { notesJson, start, verify, wait = 700, early = "" }) {
         chmodSync(join(binDir, "notify-send"), 0o755)
         writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
 import Quickshell
+import Quickshell.Io
 import "services"
 
 ShellRoot {
     id: root
     property bool started: false
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+    Component.onDestruction: NotesService.flushNow()   // as shell.qml does
+    Timer { id: mid; interval: 800; property var fn: null; onTriggered: if (fn) fn() }
+    FileView { id: ext; path: Quickshell.env("CHAMELEON_STATE_DIR") + "/notes.json"; blockLoading: true; preload: false; printErrors: false }
     Component.onCompleted: { ${early} poll.start() }
     Timer {
         id: poll
@@ -63,7 +68,7 @@ ShellRoot {
         const timer = setTimeout(() => proc.kill("SIGKILL"), 10000)
         proc.on("close", code => {
             clearTimeout(timer)
-            const lines = out.split(/\r?\n/)
+            const lines = out.split(/\r?\n/); if (process.env.DBG) console.log(out)
             const bad = lines.filter(l => /\b(ERROR|WARN|FATAL)\b|TypeError|ReferenceError|SyntaxError|CHECK_FAIL/.test(l))
             const read = f => existsSync(join(stateDir, f)) ? readFileSync(join(stateDir, f), "utf8") : null
             const res = { notes: read("notes.json"), time: existsSync(join(homeDir, ".local/state/chameleon/time.json")) ? readFileSync(join(homeDir, ".local/state/chameleon/time.json"), "utf8") : null,
@@ -77,6 +82,7 @@ ShellRoot {
 
 let passed = 0
 async function check(name, opts, after) {
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) return
     const res = await runShell(name, opts)
     if (after) after(res)
     passed++
@@ -216,6 +222,112 @@ await check("capture-routes-plain-dated-lines-to-time", {
 }, res => {
     assert.equal(JSON.parse(res.time).notes[0].text, "dentist")
     assert.equal(JSON.parse(res.notes).notes.length, 3)
+})
+
+const ABC = JSON.stringify({ version: 1, notes: [
+    { id: "A", text: "alpha", kind: "todo", updatedAt: 30 }, { id: "B", text: "bravo", kind: "todo", updatedAt: 20 },
+    { id: "C", text: "charlie", kind: "todo", updatedAt: 10 }] })
+await check("tick-keeps-order", {
+    notesJson: ABC,
+    start: `
+        if (!NotesService.toggleDone("A") || !NotesService.togglePin("C") || !NotesService.togglePin("C") || !NotesService.setKind("B", "scratch")) root.fail("toggle refused")
+        const order = NotesService.items.map(n => n.id).join("")
+        if (order !== "ABC") root.fail("order after ticks: " + order)`,
+    verify: ""
+}, res => {
+    const j = JSON.parse(res.notes)
+    assert.deepEqual(j.notes.map(n => n.id), ["A", "B", "C"])
+    assert.equal(j.notes[0].done, true)
+    assert.equal(j.notes[0].updatedAt, 30)
+})
+
+await check("over-cap-remove-and-tick-succeed", {
+    notesJson: JSON.stringify({ version: 1, notes: many(501, "todo", false) }),
+    start: `
+        if (NotesService.items.length !== 501) root.fail("loaded " + NotesService.items.length + ", a to-do was dropped")
+        if (!NotesService.toggleDone("c_5")) root.fail("tick over the cap refused")
+        if (!NotesService.remove("c_0")) root.fail("remove over the cap refused")
+        if (NotesService.saveError !== "") root.fail("saveError=" + NotesService.saveError)
+        if (NotesService.add("scratch", "one more", "", 0) !== "") root.fail("add at the cap allowed")`,
+    verify: ""
+}, res => assert.equal(JSON.parse(res.notes).notes.length, 500))
+
+await check("merge-after-load-prunes-done-scratch-only", {
+    notesJson: JSON.stringify({ version: 1, notes: many(499, "todo", false).concat([{ id: "s_1", text: "done line", kind: "scratch", done: true, updatedAt: 1 }]) }),
+    early: `NotesService.add("todo", "early one", "", 0); NotesService.add("todo", "early two", "", 0);`,
+    start: `
+        if (NotesService.items.length !== 501) root.fail("items=" + NotesService.items.length)
+        if (NotesService.items.some(n => n.id === "s_1")) root.fail("done scratch line not pruned")`,
+    verify: ""
+}, res => {
+    const j = JSON.parse(res.notes)
+    assert.equal(j.notes.length, 501)
+    assert.ok(j.notes.some(n => n.text === "early one") && j.notes.some(n => n.text === "early two"))
+})
+
+await check("id-less-items-get-ids-and-are-written", {
+    notesJson: JSON.stringify({ version: 1, notes: [{ text: "no id at all" }, { id: "k", text: "kept" }, { id: "k", text: "same id" }] }),
+    start: `if (NotesService.items.length !== 3) root.fail("items=" + NotesService.items.length)`,
+    verify: ""
+}, res => {
+    const j = JSON.parse(res.notes)
+    assert.equal(j.notes.length, 3)
+    assert.equal(new Set(j.notes.map(n => n.id)).size, 3)
+    assert.ok(j.notes.every(n => typeof n.id === "string" && n.id !== ""))
+})
+
+await check("teardown-flushes-pending-edit", {
+    notesJson: OLD,
+    start: `
+        NotesService.update("n_2", { text: "edited right before quit" })
+        NotesService.add("todo", "added right before quit", "", 0)
+        console.log("CHECK_PASS"); Qt.quit(); return`,
+    wait: 5000,
+    verify: `root.fail("did not quit")`
+}, res => {
+    const j = JSON.parse(res.notes)
+    assert.ok(j.notes.some(n => n.text === "edited right before quit"), res.notes)
+    assert.ok(j.notes.some(n => n.text === "added right before quit"))
+})
+
+await check("external-change-reloads-when-clean", {
+    notesJson: OLD,
+    start: `
+        const id = NotesService.add("todo", "ring", "", Date.now() + 150)
+        // an outside writer with an older copy (ring not fired yet) plus a line of its own
+        mid.fn = () => ext.setText(JSON.stringify({ version: 1, notes: NotesService.items.map(n => n.id === id ? Object.assign({}, n, { fired: false }) : n)
+            .concat([{ id: "o", text: "from outside" }]) }))
+        mid.start()`,
+    wait: 2600,
+    verify: `
+        if (!NotesService.items.some(n => n.text === "from outside")) root.fail("outside edit not loaded: " + JSON.stringify(NotesService.items.map(n => n.text)))
+        const r = NotesService.items.find(n => n.text === "ring")
+        if (!r || !r.fired) root.fail("fired reminder re-armed")`
+}, res => {
+    assert.equal(res.notify.trim().split("\n").filter(Boolean).length, 1, "reminder sent once: " + res.notify)
+    assert.ok(JSON.parse(res.notes).notes.some(n => n.text === "from outside"))
+})
+
+await check("external-change-while-dirty-keeps-ours", {
+    notesJson: OLD,
+    start: `
+        NotesService.add("todo", "ours", "", 0)
+        ext.setText(JSON.stringify({ version: 1, notes: [{ id: "x", text: "theirs" }] }))`,
+    wait: 1500,
+    verify: `if (!NotesService.items.some(n => n.text === "ours")) root.fail("our pending edit lost")`
+}, res => {
+    const j = JSON.parse(res.notes)
+    assert.ok(j.notes.some(n => n.text === "ours"), "our save won: " + res.notes)
+})
+
+await check("day-notes-full-is-named", {
+    notesJson: OLD,
+    start: `
+        for (let i = 0; i < 200; i++) TimeService.addNote(TimeService.dayKey(new Date()), "n" + i, "")
+        const r = NotesService.capture("one more @tomorrow", "line")
+        if (r.ok || r.message !== "[!] DAY NOTES FULL") root.fail("capture: " + JSON.stringify(r))
+        if (TimeService.notes.length !== 200) root.fail("time notes=" + TimeService.notes.length)`,
+    verify: ""
 })
 
 console.log("notes-service-check: " + passed + " passed")

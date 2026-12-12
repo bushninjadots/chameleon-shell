@@ -11,10 +11,10 @@ const strip = src => src.replace(/^\.(pragma|import)\b.*$/gm, "")
 // NotesLogic imports TimeLogic as TL: load that first and inject it, the way QML would resolve the import
 const TL = {}
 vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8"))
-    + "\n;Object.assign(TL, { parseClock })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
+    + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -45,6 +45,16 @@ check("normalize-garbage", () => {
     assert.equal(r[0].kind, "scratch")
 })
 
+check("normalize-repairs-ids-never-drops", () => {
+    const r = j(N.normalize([{ text: "no id", createdAt: 7 }, { id: "", text: "empty id" }, { id: "a", text: "first a" }, { id: "a", text: "second a" }, { id: 5, text: "number id" }]))
+    assert.equal(r.length, 5, "every line with text is kept")
+    assert.deepEqual(r.map(x => x.text), ["no id", "empty id", "first a", "second a", "number id"])
+    assert.equal(r[2].id, "a")
+    assert.equal(new Set(r.map(x => x.id)).size, 5, "ids are unique")
+    assert.ok(r.every(x => typeof x.id === "string" && x.id !== ""))
+    assert.deepEqual(r.map(x => x.id), j(N.normalize([{ text: "no id", createdAt: 7 }, { id: "", text: "empty id" }, { id: "a", text: "first a" }, { id: "a", text: "second a" }, { id: 5, text: "number id" }])).map(x => x.id), "repair is stable")
+})
+
 const mk = (i, kind, done) => ({ id: "i" + i, text: "t" + i, kind, done: !!done, updatedAt: i })
 
 check("cap-prunes-done-scratch-first", () => {
@@ -66,6 +76,46 @@ check("cap-refuses", () => {
     assert.equal(r.ok, false)
     assert.equal(r.items, items)
     assert.equal(N.withCap(items.slice(0, 500), 500).ok, true)
+})
+
+check("commit-over-cap-never-blocks-shrinking", () => {
+    const over = []
+    for (let i = 0; i < 501; i++) over.push(mk(i, i % 2 ? "todo" : "note"))
+    const removed = N.commitList(over, over.slice(1), 500)
+    assert.equal(removed.ok, true, "a remove over the cap is allowed")
+    assert.equal(removed.items.length, 500)
+    const ticked = over.map((x, i) => i === 3 ? { ...x, done: true } : x)
+    assert.equal(N.commitList(over, ticked, 500).ok, true, "a tick over the cap is allowed")
+    assert.equal(N.commitList(over, over.concat([mk(999, "scratch")]), 500).ok, false, "growing over the cap is refused")
+    // pruneToCap: done scratch only, as many as there are
+    const mixed = over.concat([mk(1000, "scratch", true)])
+    assert.equal(N.pruneToCap(mixed, 500).length, 501)
+    assert.ok(!N.pruneToCap(mixed, 500).some(x => x.id === "i1000"))
+    assert.equal(N.pruneToCap(over, 500).length, 501, "never drops a to-do or note")
+})
+
+check("patch-tick-keeps-order", () => {
+    const l = N.sortItems([{ ...mk(1, "todo"), updatedAt: 30 }, { ...mk(2, "todo"), updatedAt: 20 }, { ...mk(3, "todo"), updatedAt: 10 }])
+    assert.deepEqual(ids(l), ["i1", "i2", "i3"])
+    const tick = N.applyPatch(l[1], { done: true }, 999)
+    assert.equal(tick.done, true)
+    assert.equal(tick.updatedAt, 20, "a tick does not move the item")
+    assert.deepEqual(ids(N.sortItems(l.map(x => x.id === "i2" ? tick : x))), ["i1", "i2", "i3"])
+    assert.equal(N.applyPatch(l[2], { kind: "note" }, 999).updatedAt, 10, "a kind change keeps its place")
+    assert.equal(N.applyPatch(l[2], { text: "edited" }, 999).updatedAt, 999, "a text edit moves it up")
+    assert.equal(N.applyPatch(l[2], { text: l[2].text }, 999), null, "unchanged")
+    assert.equal(N.applyPatch(l[2], { text: "  " }, 999), null, "emptied")
+    assert.equal(N.applyPatch(null, { done: true }, 999), null)
+})
+
+check("keep-fired-and-day-notes-full", () => {
+    const mine = [{ id: "a", remindAt: 5, fired: true }, { id: "b", remindAt: 6, fired: true }]
+    const fresh = j(N.keepFired([{ id: "a", remindAt: 5, fired: false }, { id: "b", remindAt: 9, fired: false }, { id: "c", remindAt: 5 }], mine))
+    assert.equal(fresh[0].fired, true, "already sent: stays fired")
+    assert.equal(fresh[1].fired, false, "a new time re-arms")
+    assert.ok(!fresh[2].fired)
+    assert.equal(N.dayNotesFull(199), false)
+    assert.equal(N.dayNotesFull(200), true)
 })
 
 check("open-todo-count", () => {

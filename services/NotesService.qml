@@ -28,6 +28,8 @@ Singleton {
     property bool _full: false               // the last mutation was refused by the cap (saveError = NOTES FULL)
     property bool _dirty: false              // edits not yet written (made before the load, or a write that failed)
     property bool _dirReady: false
+    property bool _closing: false            // flushNow() ran: the shell is going, every write is synchronous
+    property string _lastWritten: ""         // the text of our last write: its change echo is not an outside edit
 
     function ofKind(kind) { return N.ofKind(items, kind) }
     function onDay(day) { return N.onDay(items, day) }
@@ -36,14 +38,16 @@ Singleton {
 
     // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL).
     // After an unreadable notes.json loaded, mutations are refused (false): nothing may look saved that never will be.
+    // A change that does not grow the list (remove, tick, edit) is never refused, even over the cap.
     function _commit(next) {
         if (_loaded && _blocked) return false
-        const capped = N.withCap(N.sortItems(next), cap)
+        const capped = N.commitList(items, N.sortItems(next), cap)
         if (!capped.ok) { _full = true; saveError = qsTr("NOTES FULL"); return false }
         items = capped.items
         if (_full) { _full = false; saveError = "" }
         _dirty = true
-        if (_loaded) saveTimer.restart()
+        if (_closing) _save()
+        else if (_loaded) saveTimer.restart()
         return true
     }
 
@@ -53,7 +57,10 @@ Singleton {
         if (!p.ok) return { ok: false, message: p.hint }
         const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "")) : ""
         if (p.kind === "scratch" && p.day) {
-            if (!TimeService.addNote(p.day, p.text, p.clock)) return { ok: false, message: "[!] " + qsTr("NOT SAVED: CHECK THE TIME (HH:MM)") }
+            // time.json is capped: a new day note there would push the oldest out, so refuse instead
+            if (N.dayNotesFull(TimeService.notes.length)) return { ok: false, message: "[!] " + qsTr("DAY NOTES FULL") }
+            if (!TimeService.addNote(p.day, p.text, p.clock))
+                return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
             return { ok: true, message: when }
         }
         if (add(p.kind, p.text, p.day, p.remindAt) === "") return { ok: false, message: "[!] " + saveError }
@@ -68,15 +75,11 @@ Singleton {
         return _commit(items.concat([item])) ? item.id : ""
     }
 
-    // patch: any of text, body, kind, day, remindAt, done, pinned; an edit that empties both text and body is ignored
+    // patch: any of text, body, kind, day, remindAt, done, pinned; an edit that empties both text and body is ignored.
+    // Only a text/body edit moves the item up (updatedAt): a tick, pin or kind change keeps the list order.
     function update(id, patch) {
-        const old = items.find(n => n.id === id)
-        if (!old || !patch) return false
-        const merged = Object.assign({}, old, patch, { id: id, updatedAt: Date.now() })
-        if (typeof patch.text === "string") merged.text = patch.text.trim()
-        if (patch.remindAt !== undefined && patch.remindAt !== old.remindAt) merged.fired = false
-        const clean = N.normalize([merged])[0]
-        if (!clean || Object.keys(patch).every(k => k === "updatedAt" || clean[k] === old[k])) return false   // empty or unchanged
+        const clean = N.applyPatch(items.find(n => n.id === id), patch, Date.now())
+        if (!clean) return false   // gone, empty or unchanged
         return _commit(items.map(n => n.id === id ? clean : n))
     }
 
@@ -116,7 +119,47 @@ Singleton {
         if (_blocked) { saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
         if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
         _dirty = false
-        notesFile.setText(JSON.stringify({ version: 1, notes: items }, null, 2) + "\n")
+        _lastWritten = JSON.stringify({ version: 1, notes: items }, null, 2) + "\n"
+        notesFile.setText(_lastWritten)
+    }
+
+    // teardown (quit, reload): shell.qml's root calls this from its Component.onDestruction (a Singleton's own never
+    // runs). Pending edits are written now, synchronously, and so is every later commit (an editor's park() while the
+    // windows are destroyed). A SIGKILL/SIGTERM skips this: at most the last 200 ms of edits are lost then.
+    function flushNow() {
+        _closing = true
+        notesFile.blockWrites = true
+        saveTimer.stop()
+        _save()
+    }
+
+    // notes.json -> items | null (not valid: never overwrite it)
+    function _parse(raw) {
+        try {
+            const j = raw.trim() === "" ? {} : JSON.parse(raw)
+            if (j && typeof j === "object" && !Array.isArray(j) && (j.notes === undefined || Array.isArray(j.notes))) {
+                const list = N.normalize(j.notes)
+                const rawIds = {}
+                ;(j.notes || []).forEach(n => { if (n && typeof n.id === "string") rawIds[n.id] = (rawIds[n.id] || 0) + 1 })
+                // an id normalize() had to make (missing or duplicate): write it back so it stays the same
+                return { list: list, repaired: list.some(n => rawIds[n.id] !== 1) }
+            }
+        } catch (e) {}
+        return null
+    }
+
+    // notes.json changed on disk after the load (another shell, an editor, a sync): take it unless we have edits not
+    // yet written; then ours win (the next save overwrites it). Reminders we already fired stay fired.
+    function _external() {
+        const raw = notesFile.text()
+        if (raw === _lastWritten) return                      // our own write echoing back
+        if (_dirty) { console.log("NotesService: notes.json changed on disk while edits are pending; keeping ours"); saveTimer.restart(); return }
+        const p = _parse(raw)
+        if (!p) { _blocked = true; saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
+        if (_blocked) { _blocked = false; saveError = "" }
+        _lastWritten = raw
+        items = N.sortItems(N.keepFired(p.list, items))
+        _fireDue()
     }
 
     function _finishLoad() {
@@ -140,25 +183,28 @@ Singleton {
         preload: true
         printErrors: false
         atomicWrites: true
+        watchChanges: true
+        onFileChanged: if (root._loaded) reload()
         onLoaded: {
-            if (root._loaded) return          // our own write echoing back
+            if (root._loaded) { root._external(); return }
             root._dirReady = true
             const raw = text()
-            let list = null
-            try {
-                const j = raw.trim() === "" ? {} : JSON.parse(raw)
-                if (j && typeof j === "object" && !Array.isArray(j) && (j.notes === undefined || Array.isArray(j.notes))) list = N.normalize(j.notes)
-            } catch (e) {}
-            if (list === null) {
+            const p = root._parse(raw)
+            if (p === null) {
                 root._blocked = true
                 root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING")
                 root._finishLoad()
                 return
             }
-            // items added before the file loaded are kept beside it (still dirty, written next); never pruned here
+            // items added before the file loaded are kept beside it (still dirty, written next); over the cap only done
+            // scratch lines are pruned, never a to-do or note. An id the file lacked is repaired and written back.
             const ids = {}
-            list.forEach(n => ids[n.id] = true)
-            root.items = N.sortItems(list.concat(root.items.filter(n => !ids[n.id])))
+            p.list.forEach(n => ids[n.id] = true)
+            const early = root.items.filter(n => !ids[n.id])
+            const merged = N.sortItems(p.list.concat(early))
+            root.items = N.pruneToCap(merged, root.cap)
+            root._lastWritten = raw
+            if (p.repaired || early.length || root.items.length !== merged.length) root._dirty = true
             root._finishLoad()
             root._fireDue()   // anything that came due while the shell was off
         }
