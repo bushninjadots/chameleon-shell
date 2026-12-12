@@ -64,6 +64,9 @@ FocusScope {
         selectedId = next ? next.id : ""
     }
     function reset() { const r = rowsFor(tab); selectedId = r.length ? r[0].id : ""; list.positionViewAtBeginning() }
+    // a new model (a tick, a pin, a save) resets the ListView to the top: put the selected row back in view
+    function keepSelection() { if (curIdx >= 0) list.positionViewAtIndex(curIdx, ListView.Contain) }
+    onRowsChanged: Qt.callLater(keepSelection)
     onTabChanged: reset()
     onDayChanged: if (tab === "days") reset()
 

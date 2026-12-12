@@ -113,7 +113,8 @@ Singleton {
     property bool notesOpen: false
     property bool noteCaptureOpen: false
     property var noteCaptureAnchor: null     // the NotesModule the capture drops from; null = top-right of the focused screen
-    property string noteDraft: ""            // Shift+Enter in quick capture hands its text to the stage
+    property string noteDraft: ""            // the stage field's unsaved text (closed without Enter), or Shift+Enter from quick capture
+    property string noteCaptureDraft: ""     // quick capture's unsaved text when it closed without Enter; the next open restores it
     property real noteCaptureGrabClosedAt: 0  // NotesCapture focus-grab close time: the module's second click closes, not reopens
     property var noteModules: []             // live NotesModules, so `chameleon noteCapture` finds the focused screen's
     function registerNoteModule(item, on) {

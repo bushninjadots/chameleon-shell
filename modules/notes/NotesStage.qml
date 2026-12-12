@@ -12,6 +12,7 @@ import "../../services/notes/NotesLogic.js" as N
 // The field speaks NotesLogic's capture grammar: Enter = a line (Tab first, or "[] ", = a to-do), Shift+Enter = a note
 // (opened in the editor), "@fri 14:30" dates it; the hint under it shows what Enter will do.
 // A refused save keeps the text and shows the "[!]" fault in amber. Focus: the field on open; Down / Ctrl+J into the list.
+// Unsaved text survives a close (Ui.noteDraft); Esc in a typed field clears it as one undoable edit (Ctrl+Z brings it back).
 Item {
     id: stage
     property alias captureField: field
@@ -20,6 +21,7 @@ Item {
     property string message: ""               // NotesService.capture's last answer
     property bool fault: false
     property string openId: ""                // the item open in the editor ("" = the list shows)
+    property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
     property string todayKey: TimeService.dayKey(new Date())   // refreshed at midnight while shown (Days tab, ribbon)
     readonly property string mode: todo ? "todo" : "line"
     readonly property var parsed: N.parseCapture(field.text, mode, Date.now())
@@ -31,6 +33,7 @@ Item {
     signal dismissRequested()
 
     function focusField() { field.forceActiveFocus() }
+    function clearField() { field.selectAll(); field.remove(0, field.length) }   // not text = "": that wipes the undo history
     function openEditor(id) { openId = id; Qt.callLater(editor.focusBody) }
     function editorClosed(msg) {   // the editor saved (or was told to discard); its last word goes to the status line
         if (msg !== "") { message = msg; fault = msg.indexOf("[!]") === 0 }
@@ -83,9 +86,10 @@ Item {
     Component.onCompleted: {
         refreshToday()
         openT = 1
-        if (Ui.noteDraft !== "") { field.text = Ui.noteDraft; Ui.noteDraft = "" }   // Shift+Enter from quick capture
+        if (Ui.noteDraft !== "") { field.text = Ui.noteDraft; Ui.noteDraft = "" }   // last close's text, or Shift+Enter from capture
         Qt.callLater(stage.openUp)   // after every child's onCompleted (the editor loads itself there)
     }
+    Component.onDestruction: if (typed.trim() !== "") Ui.noteDraft = typed   // closed without Enter: the next open restores it
 
     Accessible.role: Accessible.Dialog
     Accessible.name: qsTr("Inkform notes")
@@ -181,6 +185,7 @@ Item {
                         Accessible.name: qsTr("Capture a note")
                         Accessible.description: stage.status
                         onTextChanged: {
+                            stage.typed = text
                             if (text.trim() === "") stage.todo = false
                             if (stage.message !== "") { stage.message = ""; stage.fault = false }
                         }
@@ -190,7 +195,7 @@ Item {
                             if (enter) stage.submit(!!(e.modifiers & Qt.ShiftModifier))
                             else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { if (text.trim() !== "") stage.todo = !stage.todo }
                             else if (e.key === Qt.Key_Down || ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J)) notesList.enter()
-                            else if (e.key === Qt.Key_Escape) { if (text !== "") text = ""; else stage.dismissRequested() }
+                            else if (e.key === Qt.Key_Escape) { if (text !== "") stage.clearField(); else stage.dismissRequested() }
                             else return
                             e.accepted = true
                         }

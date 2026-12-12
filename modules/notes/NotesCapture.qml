@@ -13,6 +13,8 @@ import "../../services/notes/NotesLogic.js" as N
 // NotesCapture — the quick-capture field that drops from the bar's notes module (Ui.noteCaptureAnchor; null = top-right
 // of the focused screen). Enter saves a line (Tab first: a to-do), shows NotesService's answer for 900 ms and closes;
 // a refused save keeps the text and shows the "[!]" fault. Shift+Enter hands the text to the stage. Esc closes.
+// Closed any other way with text still in the field (Esc, a click outside, another panel): the text waits in
+// Ui.noteCaptureDraft and comes back on the next open.
 PanelWindow {
     id: root
     property int keyFocus: WlrKeyboardFocus.Exclusive   // QA copies pass WlrKeyboardFocus.None
@@ -20,6 +22,8 @@ PanelWindow {
     property string message: ""                        // NotesService.capture's answer
     property bool fault: false
     property bool saved: false
+    property string typed: ""                          // field.text, kept on the root: children may be gone at destruction
+    property bool handedOff: false                     // Shift+Enter gave the text to the stage
     property alias text: field.text
     readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "line", Date.now())
     readonly property var trigger: Ui.noteCaptureAnchor
@@ -52,7 +56,8 @@ PanelWindow {
     }
     function toStage() {
         if (saved) return
-        Ui.noteDraft = field.text
+        handedOff = true
+        Ui.noteDraft = Ui.noteDraft.trim() !== "" ? Ui.noteDraft + " " + field.text : field.text   // never over a stage draft
         Ui.noteCaptureOpen = false
         Ui.notesOpen = true
     }
@@ -87,7 +92,11 @@ PanelWindow {
         onTriggered: root.close()
     }
 
-    Component.onCompleted: Qt.callLater(() => field.forceActiveFocus())
+    Component.onCompleted: {
+        if (Ui.noteCaptureDraft !== "") { field.text = Ui.noteCaptureDraft; Ui.noteCaptureDraft = ""; field.cursorPosition = field.length }
+        Qt.callLater(() => field.forceActiveFocus())
+    }
+    Component.onDestruction: if (!saved && !handedOff && typed.trim() !== "") Ui.noteCaptureDraft = typed
 
     ColumnLayout {
         id: content
@@ -107,7 +116,7 @@ PanelWindow {
             Text {   // the to-do box: lit while Tab has armed it
                 visible: root.todo || root.parsed.kind === "todo"
                 text: "[ ]"
-                color: Theme.signal
+                color: Theme.text
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeLg
             }
@@ -126,6 +135,7 @@ PanelWindow {
                 Accessible.role: Accessible.EditableText
                 Accessible.name: qsTr("Quick note")
                 onTextChanged: {
+                    root.typed = text
                     if (text.trim() === "") root.todo = false
                     if (root.fault) { root.fault = false; root.message = "" }
                 }
