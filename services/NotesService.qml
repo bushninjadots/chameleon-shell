@@ -1,0 +1,225 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "notes/NotesLogic.js" as N
+
+// NotesService — the notes store (~/.local/state/chameleon/notes.json; CHAMELEON_STATE_DIR overrides the folder for QA
+// copies): scratch lines, to-dos and notes, capped at 500 (NotesLogic.withCap: never drops a to-do or note). Plain dated
+// lines from capture() go to TimeService (time.json). Data safety: nothing is written before notes.json has loaded, and
+// a file that is unreadable or not valid JSON is never overwritten (saveError says so; edits stay in memory). Reminders:
+// one one-shot Timer aimed at the next due item, notifying like TimeService._notify.
+Singleton {
+    id: root
+
+    readonly property int cap: 500
+    readonly property string stateDir: Quickshell.env("CHAMELEON_STATE_DIR") || ((Quickshell.env("HOME") || "") + "/.local/state/chameleon")
+    property var items: []
+    readonly property int openTodos: N.openTodoCount(items)
+    property string saveError: ""
+    // { "yyyy-MM-dd": true } for every day with a dated item here or a TimeService note (same shape as TimeService.noteDays)
+    readonly property var days: {
+        const out = Object.assign({}, TimeService.noteDays)
+        N.itemDays(items).forEach(d => out[d] = true)
+        return out
+    }
+    property bool _loaded: false
+    property bool _blocked: false            // notes.json exists but could not be read or parsed: never overwrite it
+    property bool _full: false               // the last mutation was refused by the cap (saveError = NOTES FULL)
+    property bool _dirty: false              // edits not yet written (made before the load, or a write that failed)
+    property bool _dirReady: false
+    property bool _closing: false            // flushNow() ran: the shell is going, every write is synchronous
+    property string _lastWritten: ""         // the text of our last write: its change echo is not an outside edit
+
+    function ofKind(kind) { return N.ofKind(items, kind) }
+    function onDay(day) { return N.onDay(items, day) }
+
+    function _id() { return "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000) }
+
+    // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL).
+    // After an unreadable notes.json loaded, mutations are refused (false): nothing may look saved that never will be.
+    // A change that does not grow the list (remove, tick, edit) is never refused, even over the cap.
+    function _commit(next) {
+        if (_loaded && _blocked) return false
+        const capped = N.commitList(items, N.sortItems(next), cap)
+        if (!capped.ok) { _full = true; saveError = qsTr("NOTES FULL"); return false }
+        items = capped.items
+        if (_full) { _full = false; saveError = "" }
+        _dirty = true
+        if (_closing) _save()
+        else if (_loaded) saveTimer.restart()
+        return true
+    }
+
+    // "text @fri 14:30" etc. (NotesLogic.parseCapture) -> { ok, message }; mode "line" | "todo" | "note"
+    function capture(text, mode) {
+        const p = N.parseCapture(text, mode, Date.now())
+        if (!p.ok) return { ok: false, message: p.hint }
+        const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "")) : ""
+        if (p.kind === "scratch" && p.day) {
+            // time.json is capped: a new day note there would push the oldest out, so refuse instead
+            if (N.dayNotesFull(TimeService.notes.length)) return { ok: false, message: "[!] " + qsTr("DAY NOTES FULL") }
+            if (!TimeService.addNote(p.day, p.text, p.clock))
+                return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
+            return { ok: true, message: when }
+        }
+        if (add(p.kind, p.text, p.day, p.remindAt) === "") return { ok: false, message: "[!] " + saveError }
+        return { ok: true, message: when || qsTr("SAVED · %1").arg(p.kind.toUpperCase()) }
+    }
+
+    // -> the new id, or "" (empty text or the store is full)
+    function add(kind, text, day, remindAt) {
+        const now = Date.now()
+        const item = N.normalize([{ id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, createdAt: now, updatedAt: now }])[0]
+        if (!item) return ""
+        return _commit(items.concat([item])) ? item.id : ""
+    }
+
+    // patch: any of text, body, kind, day, remindAt, done, pinned; an edit that empties both text and body is ignored.
+    // Only a text/body edit moves the item up (updatedAt): a tick, pin or kind change keeps the list order.
+    function update(id, patch) {
+        const clean = N.applyPatch(items.find(n => n.id === id), patch, Date.now())
+        if (!clean) return false   // gone, empty or unchanged
+        return _commit(items.map(n => n.id === id ? clean : n))
+    }
+
+    function toggleDone(id) { const n = items.find(x => x.id === id); return n ? update(id, { done: !n.done }) : false }
+    function togglePin(id) { const n = items.find(x => x.id === id); return n ? update(id, { pinned: !n.pinned }) : false }
+    function setKind(id, kind) { return update(id, { kind: kind }) }
+    function remove(id) { return items.some(n => n.id === id) ? _commit(items.filter(n => n.id !== id)) : false }
+
+    // ── reminders ──
+    function _fireDue() {
+        if (!_loaded) return
+        const due = N.dueReminders(items, Date.now())
+        if (!due.length) return
+        due.forEach(n => Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Chameleon", qsTr("Reminder"), n.text]))
+        items = N.markFired(items, due.map(n => n.id))   // no new item: the cap cannot refuse this
+        _dirty = true
+        saveTimer.restart()
+    }
+
+    function _aim() {
+        const t = Date.now()
+        const next = N.dueReminders(items, t).length ? { at: t } : N.nextReminder(items, t)
+        if (!_loaded || !next) { reminderShot.stop(); return }
+        reminderShot.interval = Math.max(200, Math.min(86400000, next.at - t))   // far dates re-check daily
+        reminderShot.restart()
+    }
+
+    onItemsChanged: _aim()
+
+    Timer { id: reminderShot; repeat: false; onTriggered: { root._fireDue(); root._aim() } }
+
+    // ── persistence ──
+    Timer { id: saveTimer; interval: 200; onTriggered: root._save() }
+
+    function _save() {
+        if (!_loaded || !_dirty) return
+        if (_blocked) { saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
+        if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
+        _dirty = false
+        _lastWritten = JSON.stringify({ version: 1, notes: items }, null, 2) + "\n"
+        notesFile.setText(_lastWritten)
+    }
+
+    // teardown (quit, reload): shell.qml's root calls this from its Component.onDestruction (a Singleton's own never
+    // runs). Pending edits are written now, synchronously, and so is every later commit (an editor's park() while the
+    // windows are destroyed). A SIGKILL/SIGTERM skips this: at most the last 200 ms of edits are lost then.
+    function flushNow() {
+        _closing = true
+        notesFile.blockWrites = true
+        saveTimer.stop()
+        _save()
+    }
+
+    // notes.json -> items | null (not valid: never overwrite it)
+    function _parse(raw) {
+        try {
+            const j = raw.trim() === "" ? {} : JSON.parse(raw)
+            if (j && typeof j === "object" && !Array.isArray(j) && (j.notes === undefined || Array.isArray(j.notes))) {
+                const list = N.normalize(j.notes)
+                const rawIds = {}
+                ;(j.notes || []).forEach(n => { if (n && typeof n.id === "string") rawIds[n.id] = (rawIds[n.id] || 0) + 1 })
+                // an id normalize() had to make (missing or duplicate): write it back so it stays the same
+                return { list: list, repaired: list.some(n => rawIds[n.id] !== 1) }
+            }
+        } catch (e) {}
+        return null
+    }
+
+    // notes.json changed on disk after the load (another shell, an editor, a sync): take it unless we have edits not
+    // yet written; then ours win (the next save overwrites it). Reminders we already fired stay fired.
+    function _external() {
+        const raw = notesFile.text()
+        if (raw === _lastWritten) return                      // our own write echoing back
+        if (_dirty) { console.log("NotesService: notes.json changed on disk while edits are pending; keeping ours"); saveTimer.restart(); return }
+        const p = _parse(raw)
+        if (!p) { _blocked = true; saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
+        if (_blocked) { _blocked = false; saveError = "" }
+        _lastWritten = raw
+        items = N.sortItems(N.keepFired(p.list, items))
+        _fireDue()
+    }
+
+    function _finishLoad() {
+        _loaded = true
+        _aim()
+        if (_dirty) saveTimer.restart()
+    }
+
+    Process {
+        id: mkdirProc
+        command: ["mkdir", "-p", root.stateDir]
+        onExited: code => {
+            if (code === 0) { root._dirReady = true; root._save() }
+            else root.saveError = qsTr("NOTES FOLDER COULD NOT BE CREATED")
+        }
+    }
+
+    FileView {
+        id: notesFile
+        path: root.stateDir + "/notes.json"
+        preload: true
+        printErrors: false
+        atomicWrites: true
+        watchChanges: true
+        onFileChanged: if (root._loaded) reload()
+        onLoaded: {
+            if (root._loaded) { root._external(); return }
+            root._dirReady = true
+            const raw = text()
+            const p = root._parse(raw)
+            if (p === null) {
+                root._blocked = true
+                root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING")
+                root._finishLoad()
+                return
+            }
+            // items added before the file loaded are kept beside it (still dirty, written next); over the cap only done
+            // scratch lines are pruned, never a to-do or note. An id the file lacked is repaired and written back.
+            const ids = {}
+            p.list.forEach(n => ids[n.id] = true)
+            const early = root.items.filter(n => !ids[n.id])
+            const merged = N.sortItems(p.list.concat(early))
+            root.items = N.pruneToCap(merged, root.cap)
+            root._lastWritten = raw
+            if (p.repaired || early.length || root.items.length !== merged.length) root._dirty = true
+            root._finishLoad()
+            root._fireDue()   // anything that came due while the shell was off
+        }
+        onLoadFailed: error => {
+            // a missing file is an empty store; anything else (permissions, not a file) must not be overwritten
+            if (error !== FileViewError.FileNotFound) {
+                root._blocked = true
+                root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING")
+            }
+            root._finishLoad()
+        }
+        onSaved: if (!root._full) root.saveError = ""
+        onSaveFailed: {
+            root._dirty = true
+            root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY")
+        }
+    }
+}

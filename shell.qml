@@ -11,6 +11,7 @@ import qs.modules.overview
 import qs.modules.deck
 import qs.modules.lens
 import qs.modules.stash
+import qs.modules.notes
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
@@ -51,6 +52,8 @@ ShellRoot {
     }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
+    // quit or reload: unsaved notes are written before the windows (and their editors) go
+    Component.onDestruction: NotesService.flushNow()
     // install the blur layer rule at startup (touching the Hypr singleton)
     Component.onCompleted: {
         Hypr.lua
@@ -88,6 +91,7 @@ ShellRoot {
     // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
     LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; source: Qt.resolvedUrl("modules/DeskPet.qml") }
     LazyLoader { active: StashService.opened; source: Qt.resolvedUrl("modules/stash/StashDrawer.qml") }
+    NotesHost {}                // Inkform Notes: quick capture (and the stage) loaded by URL
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets
@@ -111,14 +115,8 @@ ShellRoot {
         function songid(): void { Ui.launcherMode = "apps"; Ui.launcherOpen = true; CaptureService.songId() }
         function reactor(): void { pen.toggleReactor() }   // Alt+M: pin the Corner Reactor dial on the focused screen
         function updates(): string { return "repo=" + UpdatesService.repo + " aur=" + UpdatesService.aur + " ok=" + (UpdatesService.ok ? 1 : 0) }
-        function launcher(): void {
-            if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false
-            else { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
-        }
-        function clipboard(): void {
-            if (Ui.launcherOpen && Ui.launcherMode === "clip") Ui.launcherOpen = false
-            else { Ui.launcherMode = "clip"; Ui.launcherOpen = true }
-        }
+        function launcher(): void { if (Ui.launcherOpen && Ui.launcherMode === "apps") Ui.launcherOpen = false; else { Ui.launcherMode = "apps"; Ui.launcherOpen = true } }
+        function clipboard(): void { if (Ui.launcherOpen && Ui.launcherMode === "clip") Ui.launcherOpen = false; else { Ui.launcherMode = "clip"; Ui.launcherOpen = true } }
         function power(): void { Ui.powerOpen = !Ui.powerOpen }
         // screenshots: capture region | window | screen
         function capture(mode: string): void { captureToast.capture(mode) }
@@ -172,6 +170,8 @@ ShellRoot {
         function mixer(): void { const b = shell.bentoBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
+        function notes(): void { Ui.notesOpen = !Ui.notesOpen }   // Inkform Notes stage (Super+N)
+        function noteCapture(): void { Ui.toggleNoteCapture(null, Hyprland.focusedMonitor?.name || "") }   // quick capture (Super+Shift+N)
         function pet(): string { Ui.petPreview = false; const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         // transient preview for tools/smoke.sh: shows the pet without writing hud.pet.enabled
         // Cham climbs to the prism now instead of waiting for his random turn (tries for 15 s while he is busy)

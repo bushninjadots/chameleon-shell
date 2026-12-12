@@ -6,8 +6,9 @@ import qs.components
 import qs.modules.bento
 
 // NotesCard — notes in two stores, chosen by the ‹ date › row (Ui.noteDay; a day clicked in the Calendar card sets it):
-// no date = the persistent scratchpad (ControlCenterService, notes.json: add, inline edit, pin, check-off, delete);
-// a date = that day's calendar notes (TimeService, time.json; "14:30 text" also sets a reminder). Both survive restarts.
+// no date = scratch lines and to-dos (NotesService, notes.json: capture grammar "[] todo", "@fri 14:30"; inline edit,
+// pin, check-off, delete); a date = that day's calendar notes (TimeService, time.json; "14:30 text" also sets a
+// reminder) plus notes.json items dated that day. Both survive restarts.
 ColumnLayout {
     id: root
     required property var panel
@@ -16,7 +17,8 @@ ColumnLayout {
 
     readonly property string day: Ui.noteDay
     readonly property string dayLabel: root.day ? root.dayDate(root.day).toLocaleDateString(ChronoService.locale, "ddd d MMM").toUpperCase() : ""
-    readonly property var dated: { TimeService.notes; return root.day ? TimeService.notesFor(root.day) : [] }
+    readonly property var dated: { TimeService.notes; NotesService.items; return root.day ? TimeService.notesFor(root.day).concat(NotesService.onDay(root.day)) : [] }
+    readonly property var lines: NotesService.items.filter(n => n.kind === "scratch" || n.kind === "todo")
     property string status: ""
     onDayChanged: root.status = ""
 
@@ -27,7 +29,11 @@ ColumnLayout {
     }
     function submitNew() {
         const raw = newInput.text.trim()
-        if (raw && !root.day) { if (ControlCenterService.addNote(raw)) newInput.clear() }
+        if (raw && !root.day) {
+            const r = NotesService.capture(raw, "line")
+            root.status = r.message
+            if (r.ok) newInput.clear()
+        }
         else if (raw) {
             const m = raw.match(/^(\d{1,2}[:.]\d{2})\s+(.+)$/)
             const ok = m ? TimeService.addNote(root.day, m[2], m[1].replace(".", ":")) : TimeService.addNote(root.day, raw, "")
@@ -125,9 +131,9 @@ ColumnLayout {
         }
     }
 
-    BentoFault { message: root.day ? (root.status.indexOf("[!]") === 0 ? root.status.slice(4) : "") : ControlCenterService.noteSaveError }
+    BentoFault { message: root.status.indexOf("[!]") === 0 ? root.status.slice(4) : NotesService.saveError }
     BentoLabel {
-        visible: root.day !== "" && root.status !== "" && root.status.indexOf("[!]") !== 0
+        visible: root.status !== "" && root.status.indexOf("[!]") !== 0
         text: root.status
         font.pixelSize: Theme.sizeXs
         color: Theme.textSecondary
@@ -148,7 +154,7 @@ ColumnLayout {
             spacing: 4
 
             BentoLabel {
-                visible: root.day ? root.dated.length === 0 : ControlCenterService.notes.length === 0
+                visible: root.day ? root.dated.length === 0 : root.lines.length === 0
                 text: root.day ? qsTr("NO NOTES FOR THIS DAY — TYPE ABOVE") : qsTr("NO NOTES YET — TYPE ABOVE")
                 font.pixelSize: Theme.sizeXs
                 color: Theme.muted
@@ -177,8 +183,8 @@ ColumnLayout {
                         }
                         BentoLabel {
                             text: dayRow.modelData.text
-                            font { pixelSize: Theme.sizeSm; weight: Font.Normal }
-                            color: Theme.text
+                            font { pixelSize: Theme.sizeSm; weight: Font.Normal; strikeout: dayRow.modelData.done === true }
+                            color: dayRow.modelData.done === true ? Theme.muted : Theme.text
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -186,14 +192,14 @@ ColumnLayout {
                             text: "×"
                             font.pixelSize: Theme.sizeSm
                             color: dayDel.containsMouse ? Theme.warning : Theme.muted
-                            PanelAction { id: dayDel; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note: %1").arg(dayRow.modelData.text); cursorShape: Qt.PointingHandCursor; onActivated: TimeService.removeNote(dayRow.modelData.id) }
+                            PanelAction { id: dayDel; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note: %1").arg(dayRow.modelData.text); cursorShape: Qt.PointingHandCursor; onActivated: dayRow.modelData.kind ? NotesService.remove(dayRow.modelData.id) : TimeService.removeNote(dayRow.modelData.id) }
                         }
                     }
                 }
             }
 
             Repeater {   // undated scratchpad
-                model: root.day ? [] : ControlCenterService.notes
+                model: root.day ? [] : root.lines
                 Rectangle {
                     id: noteRow
                     required property var modelData
@@ -213,14 +219,14 @@ ColumnLayout {
                             text: noteRow.modelData.pinned ? "★" : "·"
                             font.pixelSize: Theme.sizeSm
                             color: noteRow.modelData.pinned ? Theme.signal : Theme.muted
-                            PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Pin note"); cursorShape: Qt.PointingHandCursor; onActivated: ControlCenterService.toggleNotePin(noteRow.modelData.id) }
+                            PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Pin note"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.togglePin(noteRow.modelData.id) }
                         }
 
                         BentoLabel {
                             text: noteRow.modelData.done ? "✓" : "○"
                             font.pixelSize: Theme.sizeXs
                             color: noteRow.modelData.done ? Theme.nominal : Theme.textSecondary
-                            PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Toggle note done"); cursorShape: Qt.PointingHandCursor; onActivated: ControlCenterService.toggleNoteDone(noteRow.modelData.id) }
+                            PanelAction { anchors.fill: parent; anchors.margins: -3; label: qsTr("Toggle note done"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.toggleDone(noteRow.modelData.id) }
                         }
 
                         Item {
@@ -260,14 +266,14 @@ ColumnLayout {
                                     if (!activeFocus && noteRow.editing) {
                                         const draft = text
                                         noteRow.editing = false
-                                        ControlCenterService.updateNote(noteRow.modelData.id, draft)
+                                        NotesService.update(noteRow.modelData.id, { text: draft })
                                     }
                                 }
                                 Keys.onEscapePressed: { noteRow.editing = false; focus = false }
                                 onAccepted: {
                                     const draft = text
                                     noteRow.editing = false
-                                    ControlCenterService.updateNote(noteRow.modelData.id, draft)
+                                    NotesService.update(noteRow.modelData.id, { text: draft })
                                     newInput.forceActiveFocus()
                                 }
                                 Component.onDestruction: if (heldFocus && root.panel && root.panel.registerTextFocus) root.panel.registerTextFocus(false)
@@ -278,7 +284,7 @@ ColumnLayout {
                             text: "×"
                             font.pixelSize: Theme.sizeSm
                             color: delHit.containsMouse ? Theme.warning : Theme.muted
-                            PanelAction { id: delHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note"); cursorShape: Qt.PointingHandCursor; onActivated: ControlCenterService.deleteNote(noteRow.modelData.id) }
+                            PanelAction { id: delHit; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; label: qsTr("Delete note"); cursorShape: Qt.PointingHandCursor; onActivated: NotesService.remove(noteRow.modelData.id) }
                         }
                     }
                 }

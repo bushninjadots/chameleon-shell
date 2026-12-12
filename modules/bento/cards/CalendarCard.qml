@@ -20,7 +20,7 @@ ColumnLayout {
     readonly property date zonedNow: ChronoService.zoned(root.now)
     readonly property string todayKey: Qt.formatDate(root.zonedNow, "yyyy-MM-dd")
     readonly property var cells: LayoutMath.monthGrid(root.viewYear, root.viewMonth, new Date(root.todayKey + "T12:00:00"))
-    readonly property var noteDays: TimeService.noteDays
+    readonly property var noteDays: NotesService.days   // TimeService.noteDays + notes.json items with a day
     readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
 
     spacing: 5

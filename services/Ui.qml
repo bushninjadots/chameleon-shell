@@ -98,6 +98,7 @@ Singleton {
         deckTab = tab || "TOOLS"; deckQuery = query || ""; deckOpen = true
     }
     property bool notificationsOpen: false
+    property var noteEditorDraft: null   // NotesEditor: { id, title, body } of a save the store refused at close; the notes stage reopens it
     property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
     property bool launcherOpen: false
     property bool workspaceOverviewOpen: false
@@ -108,6 +109,28 @@ Singleton {
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false
+    // Inkform Notes: the stage (Task 4) and the quick capture that drops from the bar's notes module
+    property bool notesOpen: false
+    property bool noteCaptureOpen: false
+    property var noteCaptureAnchor: null     // the NotesModule the capture drops from; null = top-right of the focused screen
+    property string noteDraft: ""            // the stage field's unsaved text (closed without Enter), or Shift+Enter from quick capture
+    property string noteCaptureDraft: ""     // quick capture's unsaved text when it closed without Enter; the next open restores it
+    property real noteCaptureGrabClosedAt: 0  // NotesCapture focus-grab close time: the module's second click closes, not reopens
+    property var noteModules: []             // live NotesModules, so `chameleon noteCapture` finds the focused screen's
+    function registerNoteModule(item, on) {
+        noteModules = noteModules.filter(x => x && x !== item).concat(on ? [item] : [])
+        if (!on && noteCaptureAnchor === item) { noteCaptureOpen = false; noteCaptureAnchor = null }
+    }
+    // module: the clicked NotesModule; null = the one on screenName (IPC), else the top-right fallback. Same anchor = close.
+    function toggleNoteCapture(module, screenName) {
+        // a click on the module while the capture is open first clears its focus grab (closing it): that click must not reopen it
+        if (module && !noteCaptureOpen && noteCaptureAnchor === module && Date.now() - noteCaptureGrabClosedAt < 400) return
+        const target = module || noteModules.find(m => m && m.effectiveVisible && m.bar && m.bar.screen
+                                                       && m.bar.screen.name === screenName) || null
+        const closing = noteCaptureOpen && noteCaptureAnchor === target
+        noteCaptureAnchor = target
+        noteCaptureOpen = !closing
+    }
 
     // Live preview flags (transient, never persisted)
     property bool previewBarReveal: false
@@ -151,7 +174,7 @@ Singleton {
     // another or keep the keyboard (audit V-2). SYS.CFG, music and the wallpaper studio stay out of this set: they are
     // work surfaces the overlays are opened from.
     readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "setupsOpen",
-        "privacyOpen", "notificationsOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen"]
+        "privacyOpen", "notificationsOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen", "notesOpen", "noteCaptureOpen"]
     function _only(name) { for (const k of ui.exclusiveOverlays) if (k !== name && ui[k]) ui[k] = false }
     onPowerOpenChanged: if (powerOpen) _only("powerOpen")
     onLauncherOpenChanged: if (launcherOpen) _only("launcherOpen")
@@ -161,5 +184,7 @@ Singleton {
     onDeckOpenChanged: if (deckOpen) _only("deckOpen")
     onWorkspaceOverviewOpenChanged: if (workspaceOverviewOpen) _only("workspaceOverviewOpen")
     onWallpaperOpenChanged: if (wallpaperOpen) _only("wallpaperOpen")
+    onNotesOpenChanged: if (notesOpen) _only("notesOpen")
+    onNoteCaptureOpenChanged: if (noteCaptureOpen) _only("noteCaptureOpen")
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }

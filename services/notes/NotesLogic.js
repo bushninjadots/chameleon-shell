@@ -1,0 +1,264 @@
+.pragma library
+.import "../time/TimeLogic.js" as TL
+
+// NotesLogic — pure helpers for the notes store (services/NotesService.qml): item kinds, the 500 cap, sorting and
+// filtering, the capture grammar ("[] call @fri 14:30"), date words and reminders. No Date.now(): callers pass `now` (ms).
+// Checked by tools/notes-check.mjs.
+
+var KINDS = ["scratch", "todo", "note"]
+var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+var DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+function pad(n) { return (n < 10 ? "0" : "") + n }
+function dayKeyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) }
+function num(v) { var n = Number(v); return isFinite(n) ? n : 0 }
+function str(v) { return typeof v === "string" ? v : "" }
+
+// ── store ──
+
+// any file content -> clean items; old items without `kind` are scratch lines, `done` is kept. An item without a
+// usable id (missing, empty, or a duplicate) gets a fresh one instead of being dropped: never wipe a line.
+function normalize(raw) {
+    if (!Array.isArray(raw)) return []
+    var out = [], seen = {}
+    raw.forEach(function (n, i) {
+        if (!n || typeof n !== "object") return
+        var text = str(n.text), body = str(n.body)
+        if (text.trim() === "" && body.trim() === "") return
+        var id = typeof n.id === "string" && n.id !== "" && !seen[n.id] ? n.id : ""
+        for (var k = 0; id === ""; k++) { var c = "n_" + num(n.createdAt) + "_r" + i + (k ? "_" + k : ""); if (!seen[c]) id = c }
+        seen[id] = true
+        out.push({
+            id: id, text: text,
+            kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : "scratch",
+            done: n.done === true, pinned: n.pinned === true, body: body,
+            day: DAY_RE.test(str(n.day)) ? n.day : "",
+            remindAt: Math.max(0, num(n.remindAt)), fired: n.fired === true,
+            createdAt: num(n.createdAt), updatedAt: num(n.updatedAt)
+        })
+    })
+    return out
+}
+
+// pinned first, then newest edit first
+function sortItems(items) {
+    return (Array.isArray(items) ? items : []).slice().sort(function (a, b) {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
+        return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
+    })
+}
+
+// over the cap: drop the oldest done scratch lines, as many as the excess (or as there are); a to-do or note is never
+// dropped, so the result can still be over the cap
+function pruneToCap(items, cap) {
+    var list = items || []
+    var excess = list.length - cap
+    if (excess <= 0) return list
+    var cand = list.filter(function (n) { return n.kind === "scratch" && n.done })
+    if (!cand.length) return list
+    cand.sort(function (a, b) { return (a.updatedAt || 0) - (b.updatedAt || 0) || (a.createdAt || 0) - (b.createdAt || 0) })
+    var drop = {}
+    cand.slice(0, excess).forEach(function (n) { drop[n.id] = true })
+    return list.filter(function (n) { return !drop[n.id] })
+}
+
+// over the cap: the oldest done scratch lines go first; a to-do or note is never dropped (ok:false, input unchanged)
+function withCap(items, cap) {
+    var list = items || []
+    if (list.length <= cap) return { items: list, ok: true }
+    var pruned = pruneToCap(list, cap)
+    return pruned.length > cap ? { items: list, ok: false } : { items: pruned, ok: true }
+}
+
+// a mutation's capped list: withCap, except that a change that does not grow the list (a remove, a tick, an edit)
+// is never refused over the cap; it prunes what it can. -> { items, ok } (ok:false = refused: NOTES FULL)
+function commitList(prev, next, cap) {
+    var capped = withCap(next, cap)
+    if (capped.ok || (next || []).length > (prev || []).length) return capped
+    return { items: pruneToCap(next, cap), ok: true }
+}
+
+// update()'s merge of a patch (text, body, kind, day, remindAt, done, pinned) into an item -> the clean item, or null
+// (both text and body empty, or nothing changed). Only a text or body edit moves updatedAt (the sort key): ticking,
+// pinning or re-kinding an item keeps its place in the list.
+function applyPatch(old, patch, now) {
+    if (!old || !patch) return null
+    var merged = Object.assign({}, old, patch, { id: old.id, updatedAt: old.updatedAt })
+    if (typeof patch.text === "string") merged.text = patch.text.trim()
+    if (patch.remindAt !== undefined && patch.remindAt !== old.remindAt) merged.fired = false
+    var clean = normalize([merged])[0]
+    if (!clean) return null
+    var changed = Object.keys(patch).filter(function (k) { return k !== "updatedAt" && k !== "id" && clean[k] !== old[k] })
+    if (!changed.length) return null
+    if (changed.indexOf("text") >= 0 || changed.indexOf("body") >= 0) clean.updatedAt = now
+    return clean
+}
+
+// a reload from disk: `fired` reminders we already sent stay fired (an outside writer's older copy can't re-arm them)
+function keepFired(fresh, mine) {
+    var fired = {}
+    ;(mine || []).forEach(function (n) { if (n.fired) fired[n.id] = n.remindAt })
+    return (fresh || []).map(function (n) { return fired[n.id] === n.remindAt && !n.fired ? Object.assign({}, n, { fired: true }) : n })
+}
+
+// time.json's day notes are capped (TimeLogic.MAX_NOTES); a new one past it would push the oldest out
+function dayNotesFull(count) { return Number(count) >= TL.MAX_NOTES }
+
+function openTodoCount(items) {
+    return (items || []).filter(function (n) { return n.kind === "todo" && !n.done }).length
+}
+
+function ofKind(items, kind) { return (items || []).filter(function (n) { return n.kind === kind }) }
+function onDay(items, day) { return (items || []).filter(function (n) { return n.day !== "" && n.day === day }) }
+
+function itemDays(items) {
+    var seen = {}, out = []
+    ;(items || []).forEach(function (n) { if (n.day && !seen[n.day]) { seen[n.day] = true; out.push(n.day) } })
+    return out.sort()
+}
+
+// ── date words ──
+
+function dayStart(now) { var d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+
+// first day-of-month `dom` on or after `from` (a Date at midnight); months too short for it are skipped
+function nextDom(from, dom) {
+    for (var i = 0; i < 14; i++) {
+        var c = new Date(from.getFullYear(), from.getMonth() + i, dom)
+        if (c.getDate() === dom && c >= from) return c
+    }
+    return null
+}
+
+function validIso(token) {
+    if (!DAY_RE.test(token)) return false
+    var p = token.split("-").map(Number)
+    var d = new Date(p[0], p[1] - 1, p[2])
+    return d.getFullYear() === p[0] && d.getMonth() === p[1] - 1 && d.getDate() === p[2]
+}
+
+function atClock(dayText, c) {
+    var p = dayText.split("-").map(Number)
+    return new Date(p[0], p[1] - 1, p[2], c.h, c.m, 0, 0).getTime()
+}
+
+// token -> { day, rolls }; rolls = a weekday or day-of-month word whose past time moves to the next occurrence
+// (`skipToday` starts the search tomorrow)
+function lookup(token, now, skipToday) {
+    var t = String(token || "").toLowerCase()
+    var today = dayStart(now)
+    var from = skipToday ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1) : today
+    if (t === "today") return { day: dayKeyOf(today), rolls: false }
+    if (t === "tomorrow") return { day: dayKeyOf(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)), rolls: false }
+    if (validIso(t)) return { day: t, rolls: false }
+    if (/^\d{1,2}$/.test(t)) {
+        var dom = Number(t)
+        if (dom < 1 || dom > 31) return { day: "", rolls: true }
+        var c = nextDom(from, dom)
+        return { day: c ? dayKeyOf(c) : "", rolls: true }
+    }
+    if (t.length >= 3) {
+        for (var wd = 0; wd < 7; wd++) {
+            if (WEEKDAYS[wd].indexOf(t) !== 0) continue
+            var delta = (wd - from.getDay() + 7) % 7
+            return { day: dayKeyOf(new Date(from.getFullYear(), from.getMonth(), from.getDate() + delta)), rolls: true }
+        }
+    }
+    return { day: "", rolls: false }
+}
+
+// "fri" | "13" | "today" | "2026-12-20" -> "yyyy-MM-dd" (the next such day, today included) or ""
+function resolveDay(token, now) { return lookup(token, now, false).day }
+
+function dayLabel(day) {
+    var p = day.split("-").map(Number)
+    var d = new Date(p[0], p[1] - 1, p[2])
+    return WEEKDAYS[d.getDay()].slice(0, 3).toUpperCase() + " " + d.getDate() + " " + MONTHS[d.getMonth()]
+}
+
+// ── capture grammar ──
+
+function fail(error) { return { ok: false, kind: "scratch", text: "", day: "", clock: "", remindAt: 0, hint: error === "EMPTY" ? "" : "[!] " + error, error: error } }
+
+// "[] call dentist @fri 14:30" -> what Enter will store. mode: "line" | "todo" | "note"; `[] ` forces a to-do;
+// `@word` (+ optional HH:MM) dates it; an @word that is no date stays plain text
+function parseCapture(text, mode, now) {
+    var s = String(text || "")
+    var kind = mode === "todo" ? "todo" : mode === "note" ? "note" : "scratch"
+    var pre = s.match(/^\s*\[\]\s?/)
+    if (pre) { kind = "todo"; s = s.slice(pre[0].length) }
+    var day = "", clock = "", remindAt = 0, rolls = false
+    var tok = s.match(/(^|\s)@([A-Za-z0-9-]+)(?=\s|$)/)
+    if (tok) {
+        var info = lookup(tok[2], now, false)
+        if (info.day !== "") {
+            var start = tok.index, end = tok.index + tok[0].length
+            var c = null
+            var tail = s.slice(end).match(/^\s+(\d{1,2}[:.h]?\d{2})(?=\s|$)/)
+            if (tail) { c = TL.parseClock(tail[1]); if (c) end += tail[0].length }
+            if (c && info.rolls && atClock(info.day, c) <= now) info = lookup(tok[2], now, true)
+            day = info.day
+            rolls = info.rolls
+            if (c) { clock = pad(c.h) + ":" + pad(c.m); remindAt = atClock(day, c) }
+            s = (s.slice(0, start) + " " + s.slice(end)).replace(/\s+/g, " ")
+        }
+    }
+    s = s.trim()
+    if (s === "") return fail("EMPTY")
+    if (remindAt > 0 && remindAt <= now) return fail("TIME HAS PASSED")
+    var hint = kind.toUpperCase()
+    if (day) hint += " \xb7 " + dayLabel(day) + (clock ? " " + clock : "")
+    return { ok: true, kind: kind, text: s, day: day, clock: clock, remindAt: remindAt, hint: hint, error: "" }
+}
+
+// ── reminders (items with remindAt; done items stay quiet) ──
+
+function pending(n) { return !n.fired && !n.done && n.remindAt > 0 }
+
+function dueReminders(items, now) {
+    return (items || []).filter(function (n) { return pending(n) && n.remindAt <= now })
+}
+
+function markFired(items, ids) {
+    return (items || []).map(function (n) { return ids.indexOf(n.id) >= 0 ? Object.assign({}, n, { fired: true }) : n })
+}
+
+// the next reminder still to fire -> { id, at } | null
+function nextReminder(items, now) {
+    var best = null
+    ;(items || []).forEach(function (n) {
+        if (pending(n) && n.remindAt > now && (!best || n.remindAt < best.at)) best = { id: n.id, at: n.remindAt }
+    })
+    return best
+}
+
+// ── stage: editor and day ribbon ──
+
+// the editor's title + body -> the update() patch, or null when both are empty (never written over an item).
+// An empty title takes the body's first non-empty line.
+function editorPatch(title, body) {
+    var b = str(body), t = str(title).trim()
+    if (t === "") t = (b.split("\n").filter(function (l) { return l.trim() !== "" })[0] || "").trim()
+    return t === "" ? null : { text: t, body: b }
+}
+
+// the ribbon's 14 day keys: from today - 3, moved by offset days (the arrows step 7)
+function ribbonDays(today, offset) {
+    var p = today.split("-").map(Number), out = []
+    for (var i = 0; i < 14; i++) out.push(dayKeyOf(new Date(p[0], p[1] - 1, p[2] - 3 + offset + i)))
+    return out
+}
+
+// ms from now to the next local midnight
+function msToMidnight(now) {
+    var d = new Date(now)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now
+}
+
+// leaving the editor: flush state "ok" | "empty" (both fields empty: nothing written) | "refused" (the store said no).
+// allowDiscard = Esc; armed = Esc already pressed in this fault. -> "close" | "stay" | "discard"
+function leaveAction(state, allowDiscard, armed) {
+    if (state !== "refused") return "close"
+    return allowDiscard && armed ? "discard" : "stay"
+}
