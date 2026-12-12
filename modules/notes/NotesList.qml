@@ -9,15 +9,16 @@ import "../../services/notes/NotesLogic.js" as N
 // NotesList — the stage's right column: tabs SCRATCH / NOTES / TO-DO / DAYS (with counts) over a ListView of
 // NotesService items. Keys act only while the list has focus (spec "Stage focus"): Up/Down (Ctrl+K/J) move, Up on the
 // first row or Esc hands focus back (backToField), Space ticks a to-do or scratch line, P pins, Delete removes,
-// Enter opens a notes.json item (openItem: the editor arrives in Task 5). The Days tab lists Ui.noteDay (or today)
-// from both stores: a placeholder until Task 5's day ribbon. selectedId is the selection; rows follow it through sorts.
+// Enter opens a notes.json item in NotesEditor (openItem). The Days tab lists Ui.noteDay (or today, which the stage
+// refreshes at midnight) from both stores; NotesDayRibbon picks the day. selectedId is the selection; rows follow it.
 FocusScope {
     id: root
     property string tab: "scratch"           // "scratch" | "note" | "todo" | "days"
     property string selectedId: ""
     readonly property int rowH: 40
     readonly property var tabs: [{ k: "scratch", t: qsTr("SCRATCH") }, { k: "note", t: qsTr("NOTES") }, { k: "todo", t: qsTr("TO-DO") }, { k: "days", t: qsTr("DAYS") }]
-    readonly property string day: Ui.noteDay || TimeService.dayKey(new Date())
+    required property string today           // "yyyy-MM-dd" (NotesStage.todayKey)
+    readonly property string day: Ui.noteDay || today
     readonly property var rows: rowsFor(tab)
     readonly property int curIdx: rows.findIndex(r => r.id === selectedId)
     readonly property bool listFocused: list.activeFocus
@@ -47,7 +48,7 @@ FocusScope {
         selectedId = r[i].id
         list.positionViewAtIndex(i, ListView.Contain)
     }
-    function enter() { if (curIdx < 0) select(0); list.forceActiveFocus() }
+    function enter() { if (!rows.length) return; if (curIdx < 0) select(0); list.forceActiveFocus() }
     function cycleTab(d) {
         const i = tabs.findIndex(x => x.k === tab)
         tab = tabs[(i + d + tabs.length) % tabs.length].k
@@ -62,7 +63,9 @@ FocusScope {
         else if (!NotesService.remove(n.id)) return
         selectedId = next ? next.id : ""
     }
-    onTabChanged: { const r = rowsFor(tab); selectedId = r.length ? r[0].id : ""; list.positionViewAtBeginning() }
+    function reset() { const r = rowsFor(tab); selectedId = r.length ? r[0].id : ""; list.positionViewAtBeginning() }
+    onTabChanged: reset()
+    onDayChanged: if (tab === "days") reset()
 
     ColumnLayout {
         anchors.fill: parent

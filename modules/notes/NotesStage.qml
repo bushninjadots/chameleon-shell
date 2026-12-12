@@ -7,18 +7,22 @@ import qs.modules.launcher
 import "../../services/notes/NotesLogic.js" as N
 
 // NotesStage — the Inkform Notes stage (InkformStage's sibling): blurred translucent backdrop, faint InkformSilk, the
-// launcher's ink ring forming the typed line on the left, NotesList on the right, a ribbon slot along the bottom (Task 5).
+// launcher's ink ring forming the typed line on the left, NotesList on the right (NotesEditor in its place while an
+// item is open: openId), NotesDayRibbon along the bottom (it picks Ui.noteDay and shows the Days tab).
 // The field speaks NotesLogic's capture grammar: Enter = a line (Tab first, or "[] ", = a to-do), Shift+Enter = a note
-// (opened for editing: openId, Task 5's editor), "@fri 14:30" dates it; the hint under it shows what Enter will do.
+// (opened in the editor), "@fri 14:30" dates it; the hint under it shows what Enter will do.
 // A refused save keeps the text and shows the "[!]" fault in amber. Focus: the field on open; Down / Ctrl+J into the list.
 Item {
     id: stage
     property alias field: field
     property alias list: notesList
+    property alias editor: editor
+    property alias ribbon: ribbonSlot
     property bool todo: false                 // Tab armed: Enter stores a to-do
     property string message: ""               // NotesService.capture's last answer
     property bool fault: false
-    property string openId: ""                // the item opened for editing (Task 5's NotesEditor reads it)
+    property string openId: ""                // the item open in the editor ("" = the list shows)
+    property string todayKey: TimeService.dayKey(new Date())   // refreshed at midnight while shown (Days tab, ribbon)
     readonly property string mode: todo ? "todo" : "line"
     readonly property var parsed: N.parseCapture(field.text, mode, Date.now())
     // a fault first, then a "[!]" in the typing, then a store fault (a refused toggle / remove), then the saved answer
@@ -29,8 +33,17 @@ Item {
     signal dismissRequested()
 
     function focusField() { field.forceActiveFocus() }
+    function openEditor(id) { openId = id; Qt.callLater(editor.focusBody) }
+    function editorClosed() {   // the editor flushed already; a refused flush shows its "[!]" here
+        if (editor.fault !== "") { message = editor.fault; fault = true }
+        openId = ""
+        if (notesList.rows.length) notesList.enter()
+        else focusField()
+    }
+    function refreshToday() { todayKey = TimeService.dayKey(new Date()); midnight.interval = N.msToMidnight(Date.now()) + 500 }
     function tabKey(e) {   // Ctrl+Tab / Ctrl+Shift+Tab switch tabs wherever focus is
         if (!(e.modifiers & Qt.ControlModifier) || (e.key !== Qt.Key_Tab && e.key !== Qt.Key_Backtab)) return false
+        if (openId !== "") editor.close()
         notesList.cycleTab(e.key === Qt.Key_Backtab || (e.modifiers & Qt.ShiftModifier) ? -1 : 1)
         e.accepted = true
         return true
@@ -51,7 +64,7 @@ Item {
         silk.kick(1)
         if (asNote) {
             const made = NotesService.items.find(n => !before[n.id])
-            if (made) { notesList.tab = "note"; notesList.selectedId = made.id; openId = made.id }
+            if (made) { notesList.tab = "note"; notesList.selectedId = made.id; openEditor(made.id) }
         }
     }
 
@@ -59,7 +72,10 @@ Item {
     readonly property bool shown: visible && !!Window.window && Window.window.visible
     property real openT: 0
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    onShownChanged: { if (shown) refreshToday(); else editor.flush() }   // the stage hides: nothing typed is lost
+    Timer { id: midnight; interval: 60000; repeat: true; running: stage.shown; onTriggered: stage.refreshToday() }   // a clock, not motion
     Component.onCompleted: {
+        refreshToday()
         openT = 1
         if (Ui.noteDraft !== "") { field.text = Ui.noteDraft; Ui.noteDraft = "" }   // Shift+Enter from quick capture
         Qt.callLater(stage.focusField)
@@ -120,7 +136,7 @@ Item {
                 iconX: fieldRow.x + glyphSpace.x + glyphSpace.width / 2
                 iconY: fieldRow.y + glyphSpace.y + glyphSpace.height / 2
                 iconSize: glyphSpace.height
-                rowYs: notesList.visRowYs.map(y => y + notesList.y)
+                rowYs: stage.openId !== "" ? [] : notesList.visRowYs.map(y => y + notesList.y)
                 rowStartX: notesList.x - 12
                 selectedRowIndex: notesList.visSelIdx
             }
@@ -207,28 +223,46 @@ Item {
 
             NotesList {
                 id: notesList
+                visible: stage.openId === ""
+                today: stage.todayKey
                 x: Math.round(stageBox.width * 0.56)
                 width: Math.round(stageBox.width * 0.41)
                 height: Math.min(stageBox.height - 24, 24 + 8 + 8 * notesList.rowH)
                 anchors.verticalCenter: parent.verticalCenter
                 onBackToField: stage.focusField()
-                onOpenItem: itemId => stage.openId = itemId
+                onOpenItem: itemId => stage.openEditor(itemId)
+            }
+
+            NotesEditor {
+                id: editor
+                visible: stage.openId !== ""
+                itemId: stage.openId
+                x: notesList.x
+                width: notesList.width
+                height: stageBox.height - 24
+                anchors.verticalCenter: parent.verticalCenter
+                keyFilter: e => stage.tabKey(e)
+                onCloseRequested: stage.editorClosed()
             }
         }
 
-        Item {   // Task 5: the day ribbon goes here (and takes a height)
+        NotesDayRibbon {
             id: ribbonSlot
-            anchors { left: parent.left; right: parent.right; bottom: keyBar.top }
-            height: 0
+            anchors { left: parent.left; right: parent.right; bottom: keyBar.top; bottomMargin: 4 }
+            height: 40
+            today: stage.todayKey
+            onPicked: { if (stage.openId !== "") editor.close(); notesList.tab = "days" }
         }
 
         KeyHints {
             id: keyBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 32
-            hints: notesList.listFocused
+            hints: stage.openId !== ""
+                ? [{ k: "Tab", t: qsTr("body") }, { k: "⇧Tab", t: qsTr("title") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("save · back") }]
+                : notesList.listFocused
                 ? [{ k: "↑↓", t: qsTr("move") }, { k: "Space", t: qsTr("done") }, { k: "P", t: qsTr("pin") }, { k: "Del", t: qsTr("remove") }, { k: "⏎", t: qsTr("open") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("back") }]
-                : [{ k: "⏎", t: qsTr("save") }, { k: "Tab", t: qsTr("to-do") }, { k: "⇧⏎", t: qsTr("note") }, { k: "↓", t: qsTr("list") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("close") }]
+                : [{ k: "⏎", t: qsTr("save") }, { k: "Tab", t: qsTr("to-do") }, { k: "⇧⏎", t: qsTr("note") }, { k: "↓", t: qsTr("list") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: field.text !== "" ? qsTr("clear") : qsTr("close") }]
         }
     }
 }

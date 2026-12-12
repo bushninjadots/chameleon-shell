@@ -185,3 +185,26 @@ function nextReminder(items, now) {
     })
     return best
 }
+
+// ── stage: editor and day ribbon ──
+
+// the editor's title + body -> the update() patch, or null when both are empty (never written over an item).
+// An empty title takes the body's first non-empty line.
+function editorPatch(title, body) {
+    var b = str(body), t = str(title).trim()
+    if (t === "") t = (b.split("\n").filter(function (l) { return l.trim() !== "" })[0] || "").trim()
+    return t === "" ? null : { text: t, body: b }
+}
+
+// the ribbon's 14 day keys: from today - 3, moved by offset days (the arrows step 7)
+function ribbonDays(today, offset) {
+    var p = today.split("-").map(Number), out = []
+    for (var i = 0; i < 14; i++) out.push(dayKeyOf(new Date(p[0], p[1] - 1, p[2] - 3 + offset + i)))
+    return out
+}
+
+// ms from now to the next local midnight
+function msToMidnight(now) {
+    var d = new Date(now)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now
+}

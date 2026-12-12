@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -147,6 +147,28 @@ check("reminders", () => {
     assert.deepEqual(j(N.dueReminders(m, FRI)), [])
     assert.deepEqual(j(N.nextReminder(m, FRI)), { id: "c", at: FRI + 1000 })
     assert.equal(N.nextReminder([], FRI), null)
+})
+
+check("editor-patch", () => {
+    assert.deepEqual(j(N.editorPatch("  Trip plan ", "pack\nbook")), { text: "Trip plan", body: "pack\nbook" })
+    // an empty title takes the body's first non-empty line
+    assert.deepEqual(j(N.editorPatch("   ", "\n  first line  \nsecond")), { text: "first line", body: "\n  first line  \nsecond" })
+    assert.equal(N.editorPatch("", "  \n "), null, "nothing to keep: never written over an item")
+    assert.equal(N.editorPatch(null, undefined), null)
+})
+
+check("ribbon-days", () => {
+    const r = j(N.ribbonDays("2026-12-12", 0))
+    assert.equal(r.length, 14)
+    assert.equal(r[0], "2026-12-09"); assert.equal(r[3], "2026-12-12"); assert.equal(r[13], "2026-12-22")
+    const n = j(N.ribbonDays("2026-12-30", 7))
+    assert.equal(n[0], "2027-01-03"); assert.equal(n[13], "2027-01-16")
+    assert.equal(j(N.ribbonDays("2026-03-02", -7))[0], "2026-02-20")
+})
+
+check("ms-to-midnight", () => {
+    assert.equal(N.msToMidnight(new Date(2026, 11, 12, 23, 59, 0).getTime()), 60000)
+    assert.equal(N.msToMidnight(new Date(2026, 11, 12, 0, 0, 0).getTime()), 86400000)
 })
 
 console.log("notes-check: " + passed + " passed")
