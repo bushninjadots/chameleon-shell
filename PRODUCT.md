@@ -30,7 +30,8 @@ One parametric geometry engine renders every look from the same modules: the sam
 3. **Live Parametric Styling (`RuntimeCustomizer` + `LiveBarEditor`):** Drag/reorder bar modules, override per-module geometry/fill/border, tune Hyprland gaps/blur/rounding, and preview safely with a 10-second automatic rollback guard.
 4. **Fail-Safe Session Lock & Capture (`lock/shell.qml` + `CaptureToast`):** Lock Wayland sessions with an isolated, zero-dependency lockscreen (`hyprlock` watchdog fallback) and annotate/copy screenshots via `grim` + `slurp` + `satty`.
 5. **Launch & Search (`Launcher`):** the full-screen Inkform launcher is the default (living-ink ring, icons that form from particles, GPU-drawn); the compact Classic list (460 px) is the alternative in STYLE (`layout.launcherStyle`). Apps, clipboard, commands, Lens and web actions work in both.
-6. **Agent Supervision (`HerdrModule` + `HerdrDrawer`):** See at a glance how many agents are working and which one is waiting on you and for how long; open the drawer to read its latest output and jump straight to its pane in Herdr.
+6. **Notes (`NotesModule` + `NotesCapture` + `NotesStage`):** jot a line from the bar's NOTES module without leaving the window (Tab makes it a to-do, `@fri 14:30` dates it); open the full-screen Inkform Notes stage for scratch lines, notes, to-dos and a day ribbon. One store (`notes.json`) also feeds the Bento notes and calendar cards.
+7. **Agent Supervision (`HerdrModule` + `HerdrDrawer`):** See at a glance how many agents are working and which one is waiting on you and for how long; open the drawer to read its latest output and jump straight to its pane in Herdr.
 
 ## Non-Negotiable Product Constraints
 - **Zero Idle Burn:** Background services (`SystemStats`, `AudioService`, `BrightnessService`, `HerdrService`) poll only while `users > 0` or `spectrumActive`.

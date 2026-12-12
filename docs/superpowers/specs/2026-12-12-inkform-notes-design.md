@@ -1,6 +1,6 @@
 # Inkform Notes: design
 
-2026-12-12 · status: for approval (builder check done)
+2026-12-12 · status: built (feat/inkform-notes; Super+N / Super+Shift+N binds pending the user)
 
 ## Intent
 The user wants one place for a scratchpad, notes, to-dos and dated things ("scratchpad, notes and todo vibe, calendar dates

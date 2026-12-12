@@ -14,7 +14,7 @@ import "../../services/notes/NotesLogic.js" as N
 // A refused save keeps the text and shows the "[!]" fault in amber. Focus: the field on open; Down / Ctrl+J into the list.
 Item {
     id: stage
-    property alias field: field
+    property alias captureField: field
     property alias list: notesList
     property bool todo: false                 // Tab armed: Enter stores a to-do
     property string message: ""               // NotesService.capture's last answer
@@ -99,7 +99,6 @@ Item {
     InkformSilk { id: silk; anchors.fill: parent; shown: stage.shown; openT: stage.openT; query: field.text }
 
     Item {
-        id: card
         width: Math.min(1160, Math.max(680, parent.width - 72))
         height: Math.min(548, Math.max(428, parent.height - 92))
         anchors.centerIn: parent

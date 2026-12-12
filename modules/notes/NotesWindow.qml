@@ -12,7 +12,7 @@ PanelWindow {
     id: win
     property int keyFocus: WlrKeyboardFocus.Exclusive   // QA copies pass WlrKeyboardFocus.None
     property alias stage: stage
-    property double openedAt: Date.now()
+    readonly property double openedAt: Date.now()
 
     visible: Ui.notesOpen
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
