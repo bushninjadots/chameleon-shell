@@ -11,7 +11,9 @@ import "../../services/notes/NotesLogic.js" as N
 // the Margin is open stays in the today view, struck, until it closes. Keys act only while the list has focus
 // (NotesMargin.enter → enter()): Up/Down (Ctrl+K/J) move, Up on the first row or Esc → backToField, Space ticks, P pins,
 // Delete removes, Enter opens the item in the full view (openItem). Selection is by id. visRowYs / visSelIdx give the
-// visible rows' centres (this item's coordinates) and the selection among them, for the ink's tendril (Task 4).
+// visible rows' centres (this item's coordinates) and the selection among them, for the ink's tendril.
+// An item that becomes done while the list is shown gets its strike drawn in (scale on X from the left, Theme.animMs);
+// done items already done at open, and every strike under reduced motion, are static.
 FocusScope {
     id: root
     required property string today          // "yyyy-MM-dd" (NotesMargin.todayKey, refreshed at midnight)
@@ -33,6 +35,10 @@ FocusScope {
     }
     readonly property var visRowYs: visRows.map(r => r.top - list.contentY + rowH / 2)
     readonly property int visSelIdx: Math.max(0, visRows.findIndex(r => r.id === selectedId))
+    readonly property bool shown: visible && !!Window.window && Window.window.visible
+    property var strikeIds: ({})              // ids whose strike is being drawn in (strikeT); rows rebuild, so it lives here
+    property real strikeT: 1
+    property var _wasDone: ({})
 
     signal openItem(string id)
     signal backToField()
@@ -98,6 +104,20 @@ FocusScope {
         else return false
         return true
     }
+    // ids done now that were open at the last change: their strikes draw in (none hidden, none under reduced motion)
+    function noteDone(all) {
+        const was = _wasDone, now = {}, fresh = {}
+        let any = false
+        all.forEach(n => { now[n.id] = !!n.done; if (n.done && was[n.id] === false) { fresh[n.id] = true; any = true } })
+        _wasDone = now
+        if (!any || !shown || Theme.reducedMotion) return
+        strikeIds = fresh
+        strikeAnim.restart()
+    }
+    Connections { target: NotesService; function onItemsChanged() { root.noteDone(NotesService.items) } }
+    Component.onCompleted: noteDone(NotesService.items)
+    NumberAnimation { id: strikeAnim; target: root; property: "strikeT"; from: 0; to: 1; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
+
     // a new model (a tick, a pin, a save) resets the ListView to the top: put the selected row back in view
     function keepSelection() { if (curIdx >= 0) list.positionViewAtIndex(items[curIdx].at, ListView.Contain) }
     onRowsChanged: Qt.callLater(keepSelection)
@@ -184,7 +204,7 @@ FocusScope {
                         color: row.selected && !row.done ? Theme.text : Theme.hudMuted
                         font { family: Theme.font; pixelSize: Theme.sizeLg; weight: row.selected ? Font.DemiBold : Font.Normal }
                         elide: Text.ElideRight
-                        Rectangle {   // the ink strike across a done item (Task 4 draws it in)
+                        Rectangle {   // the ink strike across a done item, drawn in from the left when it just became done
                             id: strike
                             visible: row.done
                             anchors.verticalCenter: parent.verticalCenter
@@ -194,6 +214,7 @@ FocusScope {
                             radius: 0.75
                             color: Theme.text
                             opacity: 0.7
+                            transform: Scale { xScale: root.strikeIds[row.modelData.id] ? root.strikeT : 1 }   // origin: the left end
                         }
                     }
                     LauncherLabel { visible: !!row.modelData.pinned; text: qsTr("PIN"); color: Theme.hudMuted; font.pixelSize: Theme.sizeXs }

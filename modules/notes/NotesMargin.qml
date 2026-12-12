@@ -8,7 +8,8 @@ import "../../services/notes/NotesLogic.js" as N
 
 // NotesMargin — the Notes Margin's column (NotesMarginWindow hosts it): the date and "MONTH · N OPEN", MarginWeek (a
 // picked day shows that day), MarginList (today's to-dos + scratch, a picked day, or search results while the field has
-// text) and the field at the bottom, with room around it for the ink ring (Task 4: rowYs / selectedRowIndex).
+// text) and the field at the bottom inside the launcher's ink ring (InkformCanvas: the typed word forms in it, its tendril
+// reaches the selected row, or the best match while searching), a faint InkformSilk behind (a save kicks it).
 // Keys (spec "Keys"): Enter in the field ALWAYS saves (NotesService.capture; Tab first = a to-do, "@fri 14:30" dates it),
 // never opens a match. Down / Ctrl+J into the list, where Enter opens the item in the full view (Ui.noteOpenId).
 // Ctrl+E or Shift+Enter expands to the full view with the typed text as its draft (Ui.noteDraft). Esc: a typed field
@@ -19,6 +20,9 @@ FocusScope {
     property alias field: field
     property alias list: marginList
     property alias week: week
+    property alias fieldBlock: fieldBlock
+    property alias ink: ink
+    property alias silk: silkField
     property string todayKey: TimeService.dayKey(new Date())   // refreshed at midnight while shown
     property string pickedDay: ""             // a day clicked in the week ("" = today's view)
     property bool todo: false                 // Tab armed: Enter stores a to-do
@@ -31,7 +35,7 @@ FocusScope {
     readonly property var header: N.marginHeader(todayKey)   // English tables like the rows' day labels, not the locale
     readonly property string headerDay: header.day
     readonly property string headerSub: qsTr("%1 · %2 OPEN").arg(header.month).arg(String(NotesService.openTodos).padStart(2, "0"))
-    // for the ink (Task 4): the visible rows' centres in this item's coordinates, and the selected (or best) one
+    // for the ink: the visible rows' centres in this item's coordinates, and the selected (or best: row 0) one
     readonly property var rowYs: marginList.visRowYs.map(y => y + content.y + marginList.y)
     readonly property int selectedRowIndex: marginList.visSelIdx
     readonly property string status: fault ? message
@@ -52,6 +56,7 @@ FocusScope {
         clearField()
         todo = false
         message = r.message
+        silkField.kick(1)
     }
     function expand() {   // the full view, carrying the typed text as its draft (never over a draft already waiting)
         const t = field.text
@@ -92,6 +97,31 @@ FocusScope {
         border.width: 1
         border.color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, Theme.hairline.a * 0.7)
         MouseArea { anchors.fill: parent }   // clicks on the column stay in it
+    }
+    // both gate themselves on shown && !Theme.reducedMotion (the silk hides, the ink's ring stays still)
+    InkformSilk { id: silkField; anchors.fill: parent; shown: margin.shown; query: field.text; opacity: 0.3 }
+    InkformCanvas {   // the launcher's ink in the column: the ring around the field, the tendril up to the rows' right ends
+        id: ink
+        readonly property real blockY: content.y + fieldBlock.y
+        anchors.fill: parent
+        query: field.text
+        scrollOffset: Math.max(0, field.contentWidth - field.width)
+        editCursor: field.cursorPosition
+        activeItem: null
+        ringCx: Math.max(ink.ringR + 8, content.x + fieldRow.x + ink.ringR * 0.75)   // the word starts inside the ring
+        ringCy: ink.blockY + fieldRow.y + fieldRow.height / 2
+        ringR: Math.min(fieldBlock.height * 0.44, ink.width * 0.3)
+        wordX: content.x + fieldRow.x + field.x
+        wordY: ink.blockY + fieldRow.y
+        wordH: fieldRow.height
+        wordFontFamily: Theme.fontDisplay
+        wordFontSize: field.font.pixelSize
+        iconSize: 40
+        iconX: content.x + fieldRow.x + fieldRow.width - ink.iconSize / 2   // the word's tendrils leave from the field's end
+        iconY: ink.ringCy
+        rowYs: margin.rowYs
+        rowStartX: ink.width - 10   // the rows' right ends, in the column's padding
+        selectedRowIndex: margin.selectedRowIndex
     }
 
     ColumnLayout {
@@ -136,7 +166,7 @@ FocusScope {
             onOpenItem: itemId => margin.openItem(itemId)
         }
 
-        Item {   // the field, with room above and below for the ink ring (Task 4)
+        Item {   // the field, with room above and below for the ink ring
             id: fieldBlock
             Layout.fillWidth: true
             Layout.preferredHeight: 150

@@ -5,7 +5,9 @@
 // row), search, Enter on a list row opens the full view on that item, Space ticks and the row stays struck, a picked day,
 // Esc (clear undoable, picked day back to today, then close), Ctrl+E (from the list too) hands the text to the full
 // view, and typed text parked across a close (not after opening a row). Keys go in as real key events (QtTest's
-// TestEvent) so focus routing is checked: field focused on open, Down focuses the list, Tab stays in the field. Also: the visible row Ys the ink will aim at.
+// TestEvent) so focus routing is checked: field focused on open, Down focuses the list, Tab stays in the field. The ink
+// (Task 4): InkformCanvas over the column (ring around the field, word = the field's text, tendril to the margin's rows,
+// best match while searching), a faint InkformSilk kicked on save, the done strike drawn in (none under reduced motion).
 // Run: node tools/notes-margin-content-check.mjs   (DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -113,11 +115,27 @@ ShellRoot {
                 if (m.week.keys.length !== 7 || m.week.keys[0] !== "${today}") return root.fail("week: " + m.week.keys)
                 if (!m.list.visRowYs.length || m.list.visRowYs.some(y => !isFinite(y))) return root.fail("visRowYs " + m.list.visRowYs)
                 if (m.rowYs.length !== m.list.visRowYs.length || m.rowYs[0] <= m.list.visRowYs[0]) return root.fail("rowYs not in column coords: " + m.rowYs)
+                // the ink: the launcher's InkformCanvas over the column, its ring around the field below the rows, the
+                // tendril aimed at the margin's rows; a faint InkformSilk behind
+                const ink = m.ink
+                if (!ink || ink.activeItem !== null) return root.fail("no InkformCanvas (or an active item) in the margin")
+                if (ink.width !== m.width || ink.height !== m.height) return root.fail("ink not sized to the column: " + ink.width + "x" + ink.height)
+                if (!(ink.ringR > 30) || ink.ringCx - ink.ringR < 0 || ink.ringCx + ink.ringR > m.width) return root.fail("ring outside the column: " + ink.ringCx + " r" + ink.ringR)
+                const fb = m.fieldBlock.mapToItem(m, 0, 0)
+                if (ink.ringCy < fb.y || ink.ringCy > fb.y + m.fieldBlock.height) return root.fail("ring not around the field: cy " + ink.ringCy + " block " + fb.y)
+                if (ink.ringCy - ink.ringR < m.rowYs[m.rowYs.length - 1] - m.list.rowH) return root.fail("ring over the rows: " + (ink.ringCy - ink.ringR))
+                const fp = m.field.mapToItem(m, 0, 0)
+                if (Math.abs(ink.wordX - fp.x) > 1 || Math.abs(ink.wordY + ink.wordH / 2 - (fp.y + m.field.height / 2)) > 2) return root.fail("word not at the field: " + ink.wordX + "," + ink.wordY + " vs " + fp.x + "," + fp.y)
+                if (ink.wordFontSize !== m.field.font.pixelSize) return root.fail("word font " + ink.wordFontSize)
+                if (JSON.stringify(ink.rowYs) !== JSON.stringify(m.rowYs) || ink.selectedRowIndex !== m.selectedRowIndex) return root.fail("tendril rows not the margin's")
+                if (!(ink.rowStartX > m.width * 0.8 && ink.rowStartX < m.width)) return root.fail("tendril end x " + ink.rowStartX)
+                if (!m.silk || !(m.silk.opacity > 0 && m.silk.opacity <= 0.35) || m.silk.shown !== m.shown) return root.fail("silk: " + (m.silk && m.silk.opacity))
                 // Enter in the field always saves, even text that is an existing row's
                 m.field.text = "buy milk"
                 root.key(Qt.Key_Return)
                 if (Ui.notesOpen || Ui.noteOpenId !== "") return root.fail("Enter in the field opened something")
                 if (NotesService.items.length !== 12) return root.fail("Enter did not save: " + NotesService.items.length)
+                if (Theme.settled && (!m.silk.settling || m.silk.kickDir !== 1)) return root.fail("a save did not kick the silk forward (the clear kicks it back)")
                 if (m.field.text !== "") return root.fail("field not cleared after save")
                 // Tab arms a to-do and is consumed by the field (focus stays)
                 m.field.text = "water plants"
@@ -128,6 +146,7 @@ ShellRoot {
                 // search: matches over text and body, done last
                 m.field.text = "ink"
                 if (m.list.mode !== "search") return root.fail("search mode " + m.list.mode)
+                if (m.ink.query !== "ink" || m.ink.selectedRowIndex !== 0 || !m.ink.rowYs.length) return root.fail("ink does not form the query / aim at the best match")
                 const found = root.ids().split(",")
                 if (found.indexOf("n_note") < 0 || found.indexOf("t_today") < 0 || found.indexOf("s_5") < 0) return root.fail("search rows: " + root.ids())
                 if (found[found.length - 1] !== "t_done") return root.fail("done not last: " + root.ids())
@@ -152,6 +171,9 @@ ShellRoot {
                 if (!NotesService.items.find(n => n.id === "t_over").done) return root.fail("Space did not tick")
                 const row = m.list.items.find(n => n.id === "t_over")
                 if (!row || !row.struck) return root.fail("ticked row left the today view or is not struck")
+                // the strike is drawn in (scale on X), only for the item that just became done
+                if (!m.list.strikeIds.t_over || Object.keys(m.list.strikeIds).length !== 1) return root.fail("strike ids " + JSON.stringify(m.list.strikeIds))
+                if (Theme.settled && !(m.list.strikeT < 1)) return root.fail("strike not animating: " + m.list.strikeT)
                 root.key(Qt.Key_P)
                 if (!NotesService.items.find(n => n.id === "t_over").pinned) return root.fail("P did not pin")
                 // Delete removes and keeps a selection
@@ -200,15 +222,29 @@ ShellRoot {
                 root.open(3)
                 break
             }
-            case 3:
+            case 3:   // typed, then closed a turn later (the ink's queued resample runs first, as with real keys)
                 root.m.field.text = "half a thought"
+                root.wait = root.ticks + 2
+                root.phase = 5
+                break
+            case 5:
                 loader.active = false
                 if (Ui.noteMarginDraft !== "half a thought") return root.fail("typed text not parked: " + Ui.noteMarginDraft)
                 root.open(4)
                 break
             case 4:
+                if (root.m.list.strikeT !== 1) return root.fail("strike did not finish: " + root.m.list.strikeT)
                 if (root.m.field.text !== "half a thought" || Ui.noteMarginDraft !== "") return root.fail("draft not restored: " + root.m.field.text)
                 if (!root.m.field.activeFocus) return root.fail("the field has no focus after a reopen")
+                // reduced motion: a tick strikes statically (no strike animation)
+                ShellState.set("theme", "reducedMotion", true)
+                if (!Theme.reducedMotion) return root.fail("reducedMotion not set")
+                root.m.clearField()
+                root.m.list.selectedId = "t_und"
+                root.m.list.tick(root.m.list.current())
+                if (!NotesService.items.find(n => n.id === "t_und").done) return root.fail("tick under reduced motion")
+                if (root.m.list.strikeT !== 1 || root.m.list.strikeIds.t_und) return root.fail("strike animated under reduced motion: " + root.m.list.strikeT)
+                ShellState.set("theme", "reducedMotion", false)
                 console.log("CHECK_PASS")
                 Qt.quit()
             }
@@ -224,7 +260,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesMargin.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen (real key events): focus routing, today/search/day rows, Enter saves in the field and opens on a row, Space/P/Delete, Esc, Ctrl+E from field and list, draft parking")
+    console.log("PASS offscreen (real key events): focus routing, today/search/day rows, Enter saves in the field and opens on a row, Space/P/Delete, Esc, Ctrl+E from field and list, draft parking, ink/silk wiring, strike draw-in (static under reduced motion)")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }
