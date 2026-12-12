@@ -1,0 +1,234 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+import qs.modules.launcher
+import "../../services/notes/NotesLogic.js" as N
+
+// NotesStage — the Inkform Notes stage (InkformStage's sibling): blurred translucent backdrop, faint InkformSilk, the
+// launcher's ink ring forming the typed line on the left, NotesList on the right, a ribbon slot along the bottom (Task 5).
+// The field speaks NotesLogic's capture grammar: Enter = a line (Tab first, or "[] ", = a to-do), Shift+Enter = a note
+// (opened for editing: openId, Task 5's editor), "@fri 14:30" dates it; the hint under it shows what Enter will do.
+// A refused save keeps the text and shows the "[!]" fault in amber. Focus: the field on open; Down / Ctrl+J into the list.
+Item {
+    id: stage
+    property alias field: field
+    property alias list: notesList
+    property bool todo: false                 // Tab armed: Enter stores a to-do
+    property string message: ""               // NotesService.capture's last answer
+    property bool fault: false
+    property string openId: ""                // the item opened for editing (Task 5's NotesEditor reads it)
+    readonly property string mode: todo ? "todo" : "line"
+    readonly property var parsed: N.parseCapture(field.text, mode, Date.now())
+    // a fault first, then a "[!]" in the typing, then a store fault (a refused toggle / remove), then the saved answer
+    readonly property string status: fault ? message
+        : parsed.hint.indexOf("[!]") === 0 ? parsed.hint
+        : NotesService.saveError ? "[!] " + NotesService.saveError
+        : message || parsed.hint || qsTr("⏎ SAVES · TAB TO-DO · ⇧⏎ NOTE · @FRI 14:30 DATES IT")
+    signal dismissRequested()
+
+    function focusField() { field.forceActiveFocus() }
+    function tabKey(e) {   // Ctrl+Tab / Ctrl+Shift+Tab switch tabs wherever focus is
+        if (!(e.modifiers & Qt.ControlModifier) || (e.key !== Qt.Key_Tab && e.key !== Qt.Key_Backtab)) return false
+        notesList.cycleTab(e.key === Qt.Key_Backtab || (e.modifiers & Qt.ShiftModifier) ? -1 : 1)
+        e.accepted = true
+        return true
+    }
+    function submit(asNote) {
+        const text = field.text
+        if (text.trim() === "") return
+        const m = asNote ? "note" : mode
+        const p = N.parseCapture(text, m, Date.now())
+        const before = {}
+        NotesService.items.forEach(n => before[n.id] = true)
+        const r = NotesService.capture(text, m)
+        if (!r.ok) { message = r.message; fault = true; return }   // keep the text: fix it or retry
+        field.text = ""
+        todo = false
+        message = r.message
+        notesList.flashCount(p.kind === "scratch" && p.day ? "days" : p.kind)
+        silk.kick(1)
+        if (asNote) {
+            const made = NotesService.items.find(n => !before[n.id])
+            if (made) { notesList.tab = "note"; notesList.selectedId = made.id; openId = made.id }
+        }
+    }
+
+    // the window is only created while Ui.notesOpen; openT eases the card in
+    readonly property bool shown: visible && !!Window.window && Window.window.visible
+    property real openT: 0
+    Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+    Component.onCompleted: {
+        openT = 1
+        if (Ui.noteDraft !== "") { field.text = Ui.noteDraft; Ui.noteDraft = "" }   // Shift+Enter from quick capture
+        Qt.callLater(stage.focusField)
+    }
+
+    Accessible.role: Accessible.Dialog
+    Accessible.name: qsTr("Inkform notes")
+    Keys.onPressed: e => stage.tabKey(e)   // keys the field and the list leave unhandled bubble up here
+
+    Rectangle {
+        anchors.fill: parent
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.24, Theme.hudScrimAlpha) : 0.84)
+        TapHandler { onTapped: stage.dismissRequested() }
+    }
+    InkformSilk { id: silk; anchors.fill: parent; shown: stage.shown; openT: stage.openT; query: field.text }
+
+    Item {
+        id: card
+        width: Math.min(1160, Math.max(680, parent.width - 72))
+        height: Math.min(548, Math.max(428, parent.height - 92))
+        anchors.centerIn: parent
+        opacity: stage.openT
+        scale: Theme.reducedMotion ? 1.0 : (0.975 + 0.025 * stage.openT)
+        MouseArea { anchors.fill: parent; z: -1 }
+
+        RowLayout {
+            id: topHdr
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: 36
+            spacing: 10
+            Rectangle { Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9; color: Theme.prismPrimary }
+            LauncherLabel { text: qsTr("INKFORM NOTES"); color: Theme.text; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold }
+            Item { Layout.fillWidth: true }
+            LauncherLabel { text: qsTr("%1 OPEN").arg(String(NotesService.openTodos).padStart(2, "0")); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
+        }
+
+        Item {
+            id: stageBox
+            anchors { left: parent.left; right: parent.right; top: topHdr.bottom; bottom: ribbonSlot.top; topMargin: 6; bottomMargin: 6 }
+
+            Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; opacity: 0.55; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }
+
+            InkformCanvas {
+                anchors.fill: parent
+                query: field.text
+                scrollOffset: Math.max(0, fieldMeasure.advanceWidth - field.width + 6)
+                editCursor: field.cursorPosition
+                activeItem: null
+                ringCx: stageBox.width * 0.285
+                ringCy: stageBox.height * 0.50
+                ringR: Math.min(stageBox.width * 0.17, stageBox.height * 0.34)
+                wordX: fieldRow.x + fieldBox.x
+                wordY: fieldRow.y
+                wordH: fieldRow.height
+                wordFontFamily: Theme.fontDisplay
+                wordFontSize: Theme.sizeXl * 2
+                iconX: fieldRow.x + glyphSpace.x + glyphSpace.width / 2
+                iconY: fieldRow.y + glyphSpace.y + glyphSpace.height / 2
+                iconSize: glyphSpace.height
+                rowYs: notesList.visRowYs.map(y => y + notesList.y)
+                rowStartX: notesList.x - 12
+                selectedRowIndex: notesList.visSelIdx
+            }
+
+            Item {   // the capture line inside the ring (same geometry as the launcher's query row)
+                id: fieldRow
+                x: Math.round(stageBox.width * 0.04)
+                y: Math.round((stageBox.height - height) * 0.50)
+                width: Math.round(stageBox.width * 0.48)
+                height: 74
+
+                Item {
+                    id: fieldBox
+                    readonly property real textW: Math.max(12, Math.min(fieldRow.width - 96, fieldMeasure.advanceWidth + 6))
+                    width: Math.min(fieldRow.width - 96, Math.max(88, textW))
+                    x: Math.round(Math.max(0, (fieldRow.width - (width + 88)) * 0.5))
+                    height: fieldRow.height
+
+                    TextMetrics {
+                        id: fieldMeasure
+                        font: field.font
+                        text: field.text.length > 0 ? field.text : qsTr("Jot")
+                    }
+
+                    TextInput {
+                        id: field
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        color: Theme.text
+                        selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30)
+                        selectedTextColor: Theme.text
+                        cursorVisible: false
+                        clip: true
+                        activeFocusOnTab: false
+                        font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl * 2; weight: Font.Medium; letterSpacing: -0.8 }
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: qsTr("Capture a note")
+                        Accessible.description: stage.status
+                        onTextChanged: {
+                            if (text.trim() === "") stage.todo = false
+                            if (stage.message !== "") { stage.message = ""; stage.fault = false }
+                        }
+                        Keys.onPressed: e => {
+                            if (stage.tabKey(e)) return
+                            const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter
+                            if (enter) stage.submit(!!(e.modifiers & Qt.ShiftModifier))
+                            else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { if (text.trim() !== "") stage.todo = !stage.todo }
+                            else if (e.key === Qt.Key_Down || ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J)) notesList.enter()
+                            else if (e.key === Qt.Key_Escape) { if (text !== "") text = ""; else stage.dismissRequested() }
+                            else return
+                            e.accepted = true
+                        }
+
+                        Text { visible: field.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Jot"); color: Theme.hudMuted; font: field.font }
+                    }
+
+                    Rectangle {
+                        width: 2
+                        height: Math.round(Theme.sizeXl * 2.1)
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Math.min(parent.width - 2, Math.max(0, field.cursorRectangle.x))
+                        color: Theme.signal
+                        visible: field.activeFocus && field.selectedText.length === 0
+                    }
+                }
+
+                Item { id: glyphSpace; x: fieldBox.x + fieldBox.width + 14; width: 74; height: 74; anchors.verticalCenter: parent.verticalCenter }
+            }
+
+            Row {   // live: what Enter will do (or why it can't), then the saved answer
+                x: fieldRow.x + fieldBox.x
+                y: fieldRow.y + fieldRow.height + 6
+                width: fieldRow.width - fieldBox.x
+                spacing: 8
+                LauncherLabel { visible: stage.parsed.kind === "todo" && stage.message === ""; text: "[ ]"; color: Theme.text; font.pixelSize: Theme.sizeRead }
+                LauncherLabel {
+                    width: parent.width - 40
+                    text: stage.status
+                    color: text.indexOf("[!]") === 0 ? Theme.warning : stage.message !== "" ? Theme.text : Theme.hudMuted
+                    font.pixelSize: Theme.sizeRead
+                    elide: Text.ElideRight
+                }
+            }
+
+            NotesList {
+                id: notesList
+                x: Math.round(stageBox.width * 0.56)
+                width: Math.round(stageBox.width * 0.41)
+                height: Math.min(stageBox.height - 24, 24 + 8 + 8 * notesList.rowH)
+                anchors.verticalCenter: parent.verticalCenter
+                onBackToField: stage.focusField()
+                onOpenItem: itemId => stage.openId = itemId
+            }
+        }
+
+        Item {   // Task 5: the day ribbon goes here (and takes a height)
+            id: ribbonSlot
+            anchors { left: parent.left; right: parent.right; bottom: keyBar.top }
+            height: 0
+        }
+
+        KeyHints {
+            id: keyBar
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 32
+            hints: notesList.listFocused
+                ? [{ k: "↑↓", t: qsTr("move") }, { k: "Space", t: qsTr("done") }, { k: "P", t: qsTr("pin") }, { k: "Del", t: qsTr("remove") }, { k: "⏎", t: qsTr("open") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("back") }]
+                : [{ k: "⏎", t: qsTr("save") }, { k: "Tab", t: qsTr("to-do") }, { k: "⇧⏎", t: qsTr("note") }, { k: "↓", t: qsTr("list") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("close") }]
+        }
+    }
+}
