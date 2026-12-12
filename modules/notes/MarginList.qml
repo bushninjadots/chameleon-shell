@@ -29,6 +29,7 @@ FocusScope {
     readonly property var items: rows.filter(r => !r.head)
     readonly property int curIdx: items.findIndex(r => r.id === selectedId)
     readonly property bool listFocused: list.activeFocus
+    readonly property bool canOpen: curIdx >= 0 && !items[curIdx].time   // a notes.json row (time.json lines don't open)
     readonly property var visRows: {
         const top = list.contentY, h = list.height
         return items.filter(r => r.top + rowH > top && r.top < top + h)
@@ -42,6 +43,7 @@ FocusScope {
 
     signal openItem(string id)
     signal backToField()
+    signal typeToField(string text)          // a printable key the list does not use: NotesMargin inserts it at the field's cursor
 
     function build(m, all, today, day, query, ticked) {
         const out = []
@@ -101,6 +103,7 @@ FocusScope {
         else if (e.key === Qt.Key_P && !ctrl) { if (n && !n.time) NotesService.togglePin(n.id) }
         else if (e.key === Qt.Key_Delete) removeCurrent()
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (n && !n.time) openItem(n.id) }
+        else if (e.text !== "" && e.text.charCodeAt(0) >= 32 && e.text.charCodeAt(0) !== 127 && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier))) { backToField(); typeToField(e.text) }
         else return false
         return true
     }

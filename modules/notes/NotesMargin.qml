@@ -162,6 +162,7 @@ FocusScope {
             day: margin.pickedDay
             query: field.text
             onBackToField: margin.focusField()
+            onTypeToField: text => field.insert(field.cursorPosition, text)
             onListFocusedChanged: if (listFocused) margin.inList = true   // a click on a row lands in the list too
             onOpenItem: itemId => margin.openItem(itemId)
         }
@@ -214,7 +215,7 @@ FocusScope {
         KeyHints {
             Layout.fillWidth: true
             hints: margin.inList
-                ? [{ k: "Space", t: qsTr("done") }, { k: "P", t: qsTr("pin") }, { k: "Del", t: qsTr("remove") }, { k: "⏎", t: qsTr("open") }, { k: "Esc", t: qsTr("back") }]
+                ? [{ k: "Space", t: qsTr("done") }, { k: "P", t: qsTr("pin") }, { k: "Del", t: qsTr("remove") }].concat(marginList.canOpen ? [{ k: "⏎", t: qsTr("open") }] : [], [{ k: "Esc", t: qsTr("back") }])
                 : [{ k: "⏎", t: qsTr("save") }, { k: "Tab", t: qsTr("to-do") }, { k: "↓", t: qsTr("list") }, { k: "Ctrl+E", t: qsTr("full") },
                    { k: "Esc", t: field.text !== "" ? qsTr("clear") : margin.pickedDay !== "" ? qsTr("today") : qsTr("close") }]
         }

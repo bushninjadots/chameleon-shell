@@ -3,7 +3,7 @@
 // (fake HOME, CHAMELEON_STATE_DIR in a temp dir with a fixture notes.json) drives a NotesMargin through its key
 // handlers: today view (TO-DO then SCRATCH, marginRows order), Enter in the field always saves (even text that matches a
 // row), search, Enter on a list row opens the full view on that item, Space ticks and the row stays struck, a picked day,
-// Esc (clear undoable, picked day back to today, then close), Ctrl+E (from the list too) hands the text to the full
+// Esc (clear undoable, picked day back to today, then close), a printable key in the list typed into the field, Ctrl+E (from the list too) hands the text to the full
 // view, and typed text parked across a close (not after opening a row). Keys go in as real key events (QtTest's
 // TestEvent) so focus routing is checked: field focused on open, Down focuses the list, Tab stays in the field. The ink
 // (Task 4): InkformCanvas over the column (ring around the field, word = the field's text, tendril to the margin's rows,
@@ -158,6 +158,12 @@ ShellRoot {
                 if (m.list.selectedId !== found[1]) return root.fail("Down in the list did not move")
                 root.key(Qt.Key_Up); root.key(Qt.Key_Up)
                 if (!m.field.activeFocus || m.inList) return root.fail("Up on the first row did not return to the field")
+                // a printable key the list does not use goes back to the field, typed at its cursor
+                root.key(Qt.Key_Down)
+                if (!m.list.listFocused || !m.list.canOpen) return root.fail("Down did not focus the list (type-through), canOpen=" + m.list.canOpen)
+                root.key(Qt.Key_X)
+                if (m.field.text !== "inkx" || !m.field.activeFocus || m.inList) return root.fail("typing in the list: " + m.field.text + " fieldFocus=" + m.field.activeFocus)
+                root.key(Qt.Key_Backspace)
                 // Esc with text clears, undoably (Ctrl+Z)
                 root.key(Qt.Key_Escape)
                 if (m.field.text !== "") return root.fail("Esc did not clear")
