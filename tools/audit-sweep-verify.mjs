@@ -320,8 +320,7 @@ ShellRoot {
             ControlCenterService.resetLayout()
 
             // Note typing guard
-            ControlCenterService.addNote("Audit sweep note")
-            if (ControlCenterService.notes.length !== 1) { root.fail("note add failed"); return }
+            if (NotesService.add("scratch", "Audit sweep note", "", 0) === "") { root.fail("note add failed"); return }
             stubPanel.registerTextFocus(true)
             if (stubPanel.handleKey("1") !== "" || stubPanel.handleKey("w") !== "") { root.fail("key leaked while typing"); return }
             stubPanel.registerTextFocus(false)

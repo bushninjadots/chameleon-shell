@@ -221,10 +221,3 @@ function monthGrid(year, monthIndex, todayDate) {
     return cells
 }
 
-function sortNotes(notes) {
-    if (!Array.isArray(notes)) return []
-    return notes.slice().sort(function (a, b) {
-        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
-        return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0)
-    })
-}

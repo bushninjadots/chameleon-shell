@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // control-center-check — unit tests for modules/bento/ControlCenterLayout.js + isolated offscreen
-// Quickshell checks for services/ControlCenterService.qml (notes, layout persistence, mock picker).
+// Quickshell checks for services/ControlCenterService.qml (layout persistence, mock picker; notes: tools/notes-service-check.mjs).
 // Run: node tools/control-center-check.mjs
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -18,7 +18,7 @@ const layoutSrc = readFileSync(layoutJsPath, "utf8")
 const L = {}
 vm.runInNewContext(
     layoutSrc.replace(/^\.pragma library\s*$/m, "") +
-    "\n;Object.assign(L, { ALL_CARDS, DEFAULT_BAYS, CARD_META, normalizeLayout, moveCard, moveCardByDelta, hideCard, showCard, findCardBay, clampSlabWidth, monthGrid, sortNotes, normalizeProfile, profileMetrics, visibleCards, realIndex, clampProfile, spanAfterDrag })",
+    "\n;Object.assign(L, { ALL_CARDS, DEFAULT_BAYS, CARD_META, normalizeLayout, moveCard, moveCardByDelta, hideCard, showCard, findCardBay, clampSlabWidth, monthGrid, normalizeProfile, profileMetrics, visibleCards, realIndex, clampProfile, spanAfterDrag })",
     { L, Array, Date, Math, Number, Object, String }
 )
 
@@ -136,16 +136,6 @@ check("monthGrid-dec-2026-and-leap-feb-2024", () => {
     assert.equal(feb[32].inMonth, false)
 })
 
-check("sortNotes-pinned-first-then-updated", () => {
-    const sorted = L.sortNotes([
-        { id: "1", text: "a", pinned: false, done: false, updatedAt: 10 },
-        { id: "2", text: "b", pinned: true, done: false, updatedAt: 5 },
-        { id: "3", text: "c", pinned: false, done: false, updatedAt: 20 },
-        { id: "4", text: "d", pinned: true, done: false, updatedAt: 15 }
-    ])
-    assert.deepEqual(sorted.map(n => n.id), ["4", "2", "3", "1"])
-})
-
 const qsBin = ["quickshell", "qs"].find(cmd => spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0)
 if (!qsBin) {
     console.error("[!] quickshell/qs not found")
@@ -187,12 +177,6 @@ ShellRoot {
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     Component.onCompleted: {
         ControlCenterService.moveCard("notes", 0, 0)
-        ControlCenterService.addNote("First note")
-        ControlCenterService.addNote("Pinned note")
-        const lastId = ControlCenterService.notes[0].id
-        ControlCenterService.toggleNotePin(lastId)
-        ControlCenterService.updateNote(lastId, "Edited pinned note")
-        ControlCenterService.updateNote(lastId, "   ")
         ControlCenterService.setQuickControl(0, "mic")
         ControlCenterService.setQuickControl(1, "dnd")
         ControlCenterService.setCalendarPath("/tmp/example.ics")
@@ -212,9 +196,6 @@ ShellRoot {
             }
             if (ControlCenterService.bays[0][0] !== "notes") {
                 root.fail("bays[0][0]=" + ControlCenterService.bays[0][0]); return
-            }
-            if (ControlCenterService.notes.length !== 2 || !ControlCenterService.notes[0].pinned) {
-                root.fail("notes state wrong"); return
             }
             console.log("CHECK_PASS service-roundtrip")
             Qt.quit()
@@ -245,12 +226,9 @@ ShellRoot {
                     return
                 }
                 const ccJson = JSON.parse(readFileSync(join(homeDir, ".local/state/chameleon/control-center.json"), "utf8"))
-                const notesJson = JSON.parse(readFileSync(join(homeDir, ".local/state/chameleon/notes.json"), "utf8"))
                 assert.equal(ccJson.bays[0][0], "notes")
                 assert.equal(ccJson.bannerPath, imgFile)
                 assert.equal(ccJson.syncBannerWithWallpaper, false)
-                assert.equal(notesJson.notes.length, 2)
-                assert.equal(notesJson.notes[0].text, "Edited pinned note")
                 assert.deepEqual(ccJson.quickControls, ["mic", "dnd", "bt", "glass", "night", "caffeine"])
                 assert.equal(ccJson.calendarPath, "/tmp/example.ics")
                 resolve()

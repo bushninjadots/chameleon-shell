@@ -4,15 +4,14 @@ import Quickshell
 import Quickshell.Io
 import "../modules/bento/ControlCenterLayout.js" as LayoutMath
 
-// ControlCenterService — owns 3-bay card layout, profile/banner preferences, scratchpad notes,
-// and image-picker Process state (~/.local/state/chameleon/control-center.json & notes.json).
+// ControlCenterService — owns 3-bay card layout, profile/banner preferences and image-picker Process state
+// (~/.local/state/chameleon/control-center.json). Notes live in NotesService (notes.json).
 Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string stateDir: home + "/.local/state/chameleon"
     readonly property string configPath: stateDir + "/control-center.json"
-    readonly property string notesPath: stateDir + "/notes.json"
     readonly property string userName: Quickshell.env("USER") || "user"
     // HOSTNAME is rarely exported to a systemd user service: fall back to /etc/hostname (hostFile)
     readonly property string hostName: Quickshell.env("HOSTNAME") || _fileHost
@@ -28,8 +27,6 @@ Singleton {
     property var profile: LayoutMath.normalizeProfile(null)          // { avatar: s|m|l, banner: s|m|l, span: card|wide }
     readonly property var profileMetrics: LayoutMath.profileMetrics(profile)
     readonly property bool wideProfile: profileMetrics.wide && hidden.indexOf("profile") < 0
-    property var notes: []
-    property string noteSaveError: ""
     property string layoutSaveError: ""      // Control Center layout/profile write failed; the edit stays pending and retries on the next change
     property var quickControls: LayoutMath.defaultQuickControls()
     property string calendarPath: ""
@@ -40,8 +37,6 @@ Singleton {
     property string _pickKind: ""
     property bool _dirReady: false
     property bool _layoutDirty: false
-    property bool _notesDirty: false
-    property bool _notesLoaded: false        // notes.json read (or missing): only then may a write replace it
 
     readonly property string effectiveAvatarUrl: toFileUrl(avatarPath) || (faceExists ? toFileUrl(home + "/.face") : "")
     readonly property string effectiveBannerUrl: toFileUrl(bannerPath)
@@ -154,41 +149,6 @@ Singleton {
         pickerProc.running = true
     }
 
-    function _commitNotes(nextList) {
-        notes = LayoutMath.sortNotes(nextList).slice(0, 50)
-        _notesDirty = true
-        flushTimer.restart()
-    }
-
-    function addNote(text) {
-        const clean = String(text || "").trim()
-        if (!clean) return false
-        const id = "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000)
-        const next = notes.slice()
-        next.unshift({ id: id, text: clean, pinned: false, done: false, updatedAt: Date.now() })
-        _commitNotes(next)
-        return true
-    }
-
-    function updateNote(id, text) {
-        const clean = String(text || "").trim()
-        const note = notes.find(item => item.id === id)
-        if (!clean || !note || note.text === clean) return
-        _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { text: clean, updatedAt: Date.now() }) : n))
-    }
-
-    function toggleNotePin(id) {
-        _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { pinned: !n.pinned, updatedAt: Date.now() }) : n))
-    }
-
-    function toggleNoteDone(id) {
-        _commitNotes(notes.map(n => n.id === id ? Object.assign({}, n, { done: !n.done, updatedAt: Date.now() }) : n))
-    }
-
-    function deleteNote(id) {
-        _commitNotes(notes.filter(n => n.id !== id))
-    }
-
     function _writePending() {
         if (!_dirReady) {
             if (!mkdirProc.running) {
@@ -213,10 +173,6 @@ Singleton {
                 "calendarPath": root.calendarPath
             }, null, 2) + "\n")
         }
-        if (_notesDirty && _notesLoaded) {   // before the load, writing would wipe the notes already on disk
-            _notesDirty = false
-            notesFile.setText(JSON.stringify({ version: 1, notes: root.notes }, null, 2) + "\n")
-        }
     }
 
     Timer {
@@ -231,7 +187,7 @@ Singleton {
             if (code === 0) {
                 root._dirReady = true
                 root._writePending()
-            } else if (root._notesDirty) root.noteSaveError = qsTr("Could not create the notes folder.")
+            }
         }
     }
 
@@ -276,36 +232,6 @@ Singleton {
                 root.quickControls = LayoutMath.normalizeQuickControls(j.quickControls)
                 if (typeof j.calendarPath === "string") root.calendarPath = j.calendarPath
             } catch (e) {}
-        }
-    }
-
-    FileView {
-        id: notesFile
-        path: root.notesPath
-        preload: true
-        printErrors: false
-        atomicWrites: true
-        onLoaded: {
-            if (root._notesLoaded) return          // our own write echoing back
-            try {
-                const j = JSON.parse(text())
-                if (Array.isArray(j.notes)) {
-                    const fromFile = j.notes.filter(n => n && typeof n.id === "string" && typeof n.text === "string")
-                    // notes added before the file loaded are kept beside it (they are still dirty and get written next)
-                    const ids = {}
-                    fromFile.forEach(n => ids[n.id] = true)
-                    const early = root._notesDirty ? root.notes.filter(n => !ids[n.id]) : []
-                    root.notes = LayoutMath.sortNotes(early.concat(fromFile)).slice(0, 50)
-                }
-            } catch (e) {}
-            root._notesLoaded = true
-            if (root._notesDirty) flushTimer.restart()
-        }
-        onLoadFailed: { root._notesLoaded = true; if (root._notesDirty) flushTimer.restart() }
-        onSaved: root.noteSaveError = ""
-        onSaveFailed: {
-            root._notesDirty = true
-            root.noteSaveError = qsTr("Notes could not be saved. Edit or add a note to retry.")
         }
     }
 

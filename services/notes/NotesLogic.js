@@ -37,7 +37,7 @@ function normalize(raw) {
     return out
 }
 
-// pinned first, then newest edit first (same order as ControlCenterLayout.sortNotes)
+// pinned first, then newest edit first
 function sortItems(items) {
     return (Array.isArray(items) ? items : []).slice().sort(function (a, b) {
         if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
