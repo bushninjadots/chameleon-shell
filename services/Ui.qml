@@ -98,6 +98,7 @@ Singleton {
         deckTab = tab || "TOOLS"; deckQuery = query || ""; deckOpen = true
     }
     property bool notificationsOpen: false
+    property var noteEditorDraft: null   // NotesEditor: { id, title, body } of a save the store refused at close; the notes stage reopens it
     property string noteDay: ""          // Bento notes: "yyyy-MM-dd" writes to that day (TimeService), "" = scratchpad; Calendar card day clicks set it
     property bool launcherOpen: false
     property bool workspaceOverviewOpen: false

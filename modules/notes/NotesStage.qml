@@ -16,8 +16,6 @@ Item {
     id: stage
     property alias field: field
     property alias list: notesList
-    property alias editor: editor
-    property alias ribbon: ribbonSlot
     property bool todo: false                 // Tab armed: Enter stores a to-do
     property string message: ""               // NotesService.capture's last answer
     property bool fault: false
@@ -34,18 +32,26 @@ Item {
 
     function focusField() { field.forceActiveFocus() }
     function openEditor(id) { openId = id; Qt.callLater(editor.focusBody) }
-    function editorClosed() {   // the editor flushed already; a refused flush shows its "[!]" here
-        if (editor.fault !== "") { message = editor.fault; fault = true }
+    function editorClosed(msg) {   // the editor saved (or was told to discard); its last word goes to the status line
+        if (msg !== "") { message = msg; fault = msg.indexOf("[!]") === 0 }
         openId = ""
         if (notesList.rows.length) notesList.enter()
         else focusField()
     }
+    function openUp() { restoreDraft(); if (openId !== "") editor.focusBody(); else focusField() }
+    function restoreDraft() {   // an editor save the store refused before the last close: back in the editor (or the field)
+        const d = Ui.noteEditorDraft
+        if (!d) return
+        if (NotesService.items.some(n => n.id === d.id)) { openId = d.id; editor.restoreDraft(d); return }
+        Ui.noteEditorDraft = null
+        if (field.text === "") field.text = [d.title, d.body].filter(s => s.trim() !== "").join(" ").replace(/\s*\n\s*/g, " ")
+    }
     function refreshToday() { todayKey = TimeService.dayKey(new Date()); midnight.interval = N.msToMidnight(Date.now()) + 500 }
     function tabKey(e) {   // Ctrl+Tab / Ctrl+Shift+Tab switch tabs wherever focus is
         if (!(e.modifiers & Qt.ControlModifier) || (e.key !== Qt.Key_Tab && e.key !== Qt.Key_Backtab)) return false
-        if (openId !== "") editor.close()
-        notesList.cycleTab(e.key === Qt.Key_Backtab || (e.modifiers & Qt.ShiftModifier) ? -1 : 1)
         e.accepted = true
+        if (openId !== "" && !editor.leave(false)) return true   // a refused save keeps the editor open, "[!]" shown
+        notesList.cycleTab(e.key === Qt.Key_Backtab || (e.modifiers & Qt.ShiftModifier) ? -1 : 1)
         return true
     }
     function submit(asNote) {
@@ -72,13 +78,13 @@ Item {
     readonly property bool shown: visible && !!Window.window && Window.window.visible
     property real openT: 0
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
-    onShownChanged: { if (shown) refreshToday(); else editor.flush() }   // the stage hides: nothing typed is lost
+    onShownChanged: { if (shown) refreshToday(); else editor.park() }   // the stage hides: nothing typed is lost
     Timer { id: midnight; interval: 60000; repeat: true; running: stage.shown; onTriggered: stage.refreshToday() }   // a clock, not motion
     Component.onCompleted: {
         refreshToday()
         openT = 1
         if (Ui.noteDraft !== "") { field.text = Ui.noteDraft; Ui.noteDraft = "" }   // Shift+Enter from quick capture
-        Qt.callLater(stage.focusField)
+        Qt.callLater(stage.openUp)   // after every child's onCompleted (the editor loads itself there)
     }
 
     Accessible.role: Accessible.Dialog
@@ -242,7 +248,7 @@ Item {
                 height: stageBox.height - 24
                 anchors.verticalCenter: parent.verticalCenter
                 keyFilter: e => stage.tabKey(e)
-                onCloseRequested: stage.editorClosed()
+                onCloseRequested: msg => stage.editorClosed(msg)
             }
         }
 
@@ -251,7 +257,7 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: keyBar.top; bottomMargin: 4 }
             height: 40
             today: stage.todayKey
-            onPicked: { if (stage.openId !== "") editor.close(); notesList.tab = "days" }
+            onPicked: { if (stage.openId === "" || editor.leave(false)) notesList.tab = "days" }
         }
 
         KeyHints {
@@ -259,7 +265,7 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 32
             hints: stage.openId !== ""
-                ? [{ k: "Tab", t: qsTr("body") }, { k: "⇧Tab", t: qsTr("title") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("save · back") }]
+                ? [{ k: "Tab", t: qsTr("body") }, { k: "⇧Tab", t: qsTr("title") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: editor.discardArmed ? qsTr("again: discard") : qsTr("save · back") }]
                 : notesList.listFocused
                 ? [{ k: "↑↓", t: qsTr("move") }, { k: "Space", t: qsTr("done") }, { k: "P", t: qsTr("pin") }, { k: "Del", t: qsTr("remove") }, { k: "⏎", t: qsTr("open") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: qsTr("back") }]
                 : [{ k: "⏎", t: qsTr("save") }, { k: "Tab", t: qsTr("to-do") }, { k: "⇧⏎", t: qsTr("note") }, { k: "↓", t: qsTr("list") }, { k: "Ctrl+Tab", t: qsTr("tab") }, { k: "Esc", t: field.text !== "" ? qsTr("clear") : qsTr("close") }]

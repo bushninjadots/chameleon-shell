@@ -208,3 +208,10 @@ function msToMidnight(now) {
     var d = new Date(now)
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - now
 }
+
+// leaving the editor: flush state "ok" | "empty" (both fields empty: nothing written) | "refused" (the store said no).
+// allowDiscard = Esc; armed = Esc already pressed in this fault. -> "close" | "stay" | "discard"
+function leaveAction(state, allowDiscard, armed) {
+    if (state !== "refused") return "close"
+    return allowDiscard && armed ? "discard" : "stay"
+}

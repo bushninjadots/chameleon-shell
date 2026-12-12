@@ -8,35 +8,58 @@ import "../../services/notes/NotesLogic.js" as N
 // NotesEditor — the stage's editor pane (it takes NotesList's place while a note is open): a title line over a wrapped,
 // scrolling body. Autosaves 600 ms after typing stops (NotesService.update(id, { text, body })) and flushes on close,
 // when the stage hides and on destruction. An empty title saves the body's first line as the title; title and body
-// both empty is never written over the item (the old text stays, "[!]" says so). Esc closes (closeRequested).
+// both empty is never written over the item (the old text stays). A save the store refuses keeps the editor open: Esc
+// shows the "[!]", Esc again discards; a hide or destruction parks the text in Ui.noteEditorDraft for the next open.
 FocusScope {
     id: root
     property string itemId: ""
     property var keyFilter: null              // (KeyEvent) -> bool: the stage's Ctrl+Tab, checked first
-    property string fault: ""                 // "[!] …": the last flush was refused (the old text is kept)
-    property string _editing: ""              // the id whose text the fields hold (flush writes there, not to itemId)
+    property string fault: ""                 // "[!] …": the store refused the last save (the fields keep the text)
+    property bool empty: false                // title and body both empty: nothing is written (the item keeps its text)
+    property bool discardArmed: false         // Esc pressed on a refused save: Esc again discards the edit
+    property string _editing: ""              // the id whose text the fields hold (saves go there, not to itemId)
     property bool _dirty: false
     property bool _loading: false
     readonly property var item: NotesService.items.find(n => n.id === root._editing) ?? null
-    signal closeRequested()
+    signal closeRequested(string message)     // message: what the stage's status line should say ("" = nothing)
 
     function focusBody() { body.forceActiveFocus(); body.cursorPosition = body.length }
 
-    // -> true when nothing is pending (written, unchanged or the item is gone); false = refused, fault says why
-    function flush() {
+    // -> "ok" (written, unchanged or the item is gone) | "empty" (nothing to keep) | "refused" (the store said no)
+    function _write() {
         saveTimer.stop()
-        if (!_dirty || _editing === "") return true
+        if (!_dirty || _editing === "") return "ok"
         const old = NotesService.items.find(n => n.id === _editing)
-        if (!old) { _dirty = false; return true }
+        if (!old) { _dirty = false; return "ok" }
         const p = N.editorPatch(title.text, body.text)
-        if (!p) { fault = "[!] " + qsTr("EMPTY · OLD TEXT KEPT"); return false }
-        if (p.text !== old.text || p.body !== old.body) {
-            if (!NotesService.update(_editing, p)) { fault = "[!] " + (NotesService.saveError || qsTr("NOT SAVED")); return false }
+        empty = !p
+        if (!p) return "empty"
+        if ((p.text !== old.text || p.body !== old.body) && !NotesService.update(_editing, p)) {
+            fault = "[!] " + (NotesService.saveError || qsTr("NOT SAVED"))
+            return "refused"
         }
         _dirty = false
         fault = ""
+        discardArmed = false
+        _clearDraft()
+        return "ok"
+    }
+    function flush() { return _write() === "ok" }
+    // the stage hides or the editor goes: a refused save is parked in Ui.noteEditorDraft (the next open restores it)
+    function park() {
+        if (_write() === "refused") Ui.noteEditorDraft = { id: _editing, title: title.text, body: body.text }
+    }
+    function _clearDraft() { if (Ui.noteEditorDraft && Ui.noteEditorDraft.id === _editing) Ui.noteEditorDraft = null }
+    // -> true when the editor closed. A refused save stays open; with allowDiscard (Esc) a second press discards it
+    function leave(allowDiscard) {
+        const state = _write()
+        const act = N.leaveAction(state, allowDiscard, discardArmed)
+        if (act === "stay") { if (allowDiscard) discardArmed = true; return false }
+        if (act === "discard") { _dirty = false; _clearDraft() }
+        closeRequested(state === "empty" ? "[!] " + qsTr("EMPTY · OLD TEXT KEPT") : act === "discard" ? qsTr("EDIT DISCARDED") : "")
         return true
     }
+    function restoreDraft(d) { title.text = d.title; body.text = d.body }   // after itemId = d.id loaded: dirty, autosave retries
     function load() {
         const n = NotesService.items.find(x => x.id === itemId)
         _loading = true
@@ -46,20 +69,22 @@ FocusScope {
         _loading = false
         _dirty = false
         fault = ""
+        empty = false
+        discardArmed = false
         flick.contentY = 0
     }
     function edited() {
         if (_loading) return
         _dirty = true
-        if (fault !== "") fault = ""
+        fault = ""
+        discardArmed = false
         saveTimer.restart()
     }
-    function close() { flush(); closeRequested() }
 
-    onItemIdChanged: { flush(); load() }
+    onItemIdChanged: { park(); load() }
     Component.onCompleted: load()
-    Component.onDestruction: flush()
-    onItemChanged: if (_editing !== "" && !item) closeRequested()   // removed elsewhere
+    Component.onDestruction: park()
+    onItemChanged: if (_editing !== "" && !item) closeRequested("")   // removed elsewhere
 
     Timer { id: saveTimer; interval: 600; onTriggered: root.flush() }   // a typing pause, not motion: no animMs
 
@@ -78,7 +103,7 @@ FocusScope {
             LauncherLabel { visible: !!root.item && root.item.day !== ""; text: root.item && root.item.day ? N.dayLabel(root.item.day) : ""; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             LauncherLabel {
-                text: root.fault !== "" ? root.fault : root._dirty ? qsTr("EDITING") : qsTr("SAVED")
+                text: root.fault !== "" ? root.fault : root.empty ? qsTr("EMPTY · NOT SAVED") : root._dirty ? qsTr("EDITING") : qsTr("SAVED")
                 color: root.fault !== "" ? Theme.warning : Theme.hudMuted
                 font.pixelSize: Theme.sizeRead
             }
@@ -99,7 +124,7 @@ FocusScope {
             Keys.onPressed: e => {
                 if (root.keyFilter && root.keyFilter(e)) return
                 const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter
-                if (e.key === Qt.Key_Escape) root.close()
+                if (e.key === Qt.Key_Escape) root.leave(true)
                 else if ((enter || e.key === Qt.Key_Down || e.key === Qt.Key_Tab) && !(e.modifiers & Qt.ControlModifier)) root.focusBody()
                 else return
                 e.accepted = true
@@ -139,7 +164,7 @@ FocusScope {
                 onCursorRectangleChanged: flick.follow(cursorRectangle)
                 Keys.onPressed: e => {
                     if (root.keyFilter && root.keyFilter(e)) return
-                    if (e.key === Qt.Key_Escape) root.close()
+                    if (e.key === Qt.Key_Escape) root.leave(true)
                     else if (e.key === Qt.Key_Backtab) title.forceActiveFocus()
                     else return
                     e.accepted = true

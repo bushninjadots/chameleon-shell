@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -169,6 +169,16 @@ check("ribbon-days", () => {
 check("ms-to-midnight", () => {
     assert.equal(N.msToMidnight(new Date(2026, 11, 12, 23, 59, 0).getTime()), 60000)
     assert.equal(N.msToMidnight(new Date(2026, 11, 12, 0, 0, 0).getTime()), 86400000)
+})
+
+check("leave-action", () => {
+    // a written (or unchanged) flush closes; "both empty" closes with the old text kept
+    assert.equal(N.leaveAction("ok", true, false), "close")
+    assert.equal(N.leaveAction("empty", false, false), "close")
+    // a store refusal never closes on its own: Esc arms, a second Esc discards; Ctrl+Tab / a ribbon pick only stay
+    assert.equal(N.leaveAction("refused", true, false), "stay")
+    assert.equal(N.leaveAction("refused", true, true), "discard")
+    assert.equal(N.leaveAction("refused", false, true), "stay")
 })
 
 console.log("notes-check: " + passed + " passed")
