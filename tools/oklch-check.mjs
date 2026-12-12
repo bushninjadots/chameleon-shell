@@ -55,5 +55,10 @@ ok(W.h >= 61 && W.h <= 96 && K.hueDist(W.h, K.toOklch(as).h) > K.hueDist(K.toOkl
 const sem3 = K.semantics({ signal: hex("#FF4D29"), nominal: hex("#B8FF2C"), warning: hex("#FFB800") })
 ok(near(sem3.nominal, hex("#B8FF2C")) && near(sem3.warning, hex("#FFB800")), "vermilion signal leaves semantics alone")
 
+const ma = hex("#FF4D29"), mb = hex("#3355FF")
+ok(near(K.mix(ma, mb, 0), ma) && near(K.mix(ma, mb, 1), mb), "mix endpoints")
+const mid = K.toOklch(K.mix(ma, mb, 0.5)), la = K.toOklch(ma).l, lb = K.toOklch(mb).l
+ok(Math.abs(mid.l - (la + lb) / 2) < 0.01, "mix midpoint at the mean lightness")
+
 if (fails) { console.error(fails + " failed"); process.exit(1) }
 console.log("oklch-check: all passed")

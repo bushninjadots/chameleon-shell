@@ -49,32 +49,62 @@ Singleton {
         tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }) : null
 
     // surfaces
-    readonly property color base: rung(0, "chassisBase")
-    readonly property color surface: rung(1, "chassisSurface")
-    readonly property color elevated: rung(2, "chassisElevated")
-    readonly property color hairline: tok("strokeHairline")
+    readonly property color _base: rung(0, "chassisBase")
+    readonly property color _surface: rung(1, "chassisSurface")
+    readonly property color _elevated: rung(2, "chassisElevated")
+    readonly property color _hairline: tok("strokeHairline")
     // text — chameleon-4ss (3): a contrast floor keeps every text role >= 4.5:1 on base, surface AND elevated, whatever
     // Matugen or a preset writes (nudged toward white / black, hue kept; warning and accents are exempt)
-    readonly property var chassis: [base, surface, elevated]
+    readonly property var chassis: [_base, _surface, _elevated]   // the targets: floors never read a mid-glide colour
     function contrastFloor(c) { const f = Contrast.floorColor(c, chassis, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
-    readonly property color text: contrastFloor(tok("textPrimary"))
-    readonly property real secondaryAlpha: Contrast.floorAlpha(text, 0.65, chassis, 4.5)
-    readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
-    readonly property color muted: contrastFloor(tok("textMuted"))
+    readonly property color _text: contrastFloor(tok("textPrimary"))
+    readonly property real secondaryAlpha: Contrast.floorAlpha(_text, 0.65, chassis, 4.5)
+    readonly property color _muted: contrastFloor(tok("textMuted"))
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
-    readonly property color signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 3.0)) : tok("accentSignal", true)   // >= 3:1 on every chassis
+    readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 3.0)) : tok("accentSignal", true)   // >= 3:1 on every chassis
     // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
     readonly property color decor: textSecondary
     // oklch: nominal / warning stay in their meaning's hue band (chartreuse→mint / amber) but step away from the signal
-    readonly property var _sem: okPalette ? OK.semantics({ signal: signal, nominal: tok("accentNominal", true), warning: tok("accentWarning") }) : null
-    readonly property color nominal: _sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true)
-    readonly property color warning: _sem && _sem.warning ? q(_sem.warning) : tok("accentWarning")   // never hue-shifted by the sliders: warnings stay amber
+    readonly property var _sem: okPalette ? OK.semantics({ signal: _signal, nominal: tok("accentNominal", true), warning: tok("accentWarning") }) : null
+    readonly property color _nominal: _sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true)
+    readonly property color _warning: _sem && _sem.warning ? q(_sem.warning) : tok("accentWarning")   // never hue-shifted by the sliders: warnings stay amber
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
     // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
-    readonly property color prismPrimary: !pick("prismPrimary") ? signal : _acc && _acc.primary ? q(_acc.primary) : tok("prismPrimary", true)
-    readonly property color prismTertiary: !pick("prismTertiary") ? nominal : _acc && _acc.tertiary ? q(_acc.tertiary) : tok("prismTertiary", true)
-    readonly property color prismSecondary: !pick("prismSecondary") ? muted : _acc && _acc.secondary ? q(_acc.secondary) : tok("prismSecondary", true)   // (the Matugen file can land between bindings)
+    readonly property color _prismPrimary: !pick("prismPrimary") ? _signal : _acc && _acc.primary ? q(_acc.primary) : tok("prismPrimary", true)
+    readonly property color _prismTertiary: !pick("prismTertiary") ? _nominal : _acc && _acc.tertiary ? q(_acc.tertiary) : tok("prismTertiary", true)
+    readonly property color _prismSecondary: !pick("prismSecondary") ? _muted : _acc && _acc.secondary ? q(_acc.secondary) : tok("prismSecondary", true)   // (the Matugen file can land between bindings)
+    // Glide: the tokens the shell draws follow the targets above through OKLab over ~0.5 s (wallpaper, preset, slider
+    // changes); one tween for all of them. Reduced motion and the load-time jump (animMs 0) snap.
+    readonly property var _target: [_base, _surface, _elevated, _hairline, _text, _muted, _signal, _nominal, _warning,
+                                    _prismPrimary, _prismTertiary, _prismSecondary]
+    property var _to: _target   // a binding until the first glide replaces it; _out never reads _target (binding loop)
+    property var _from: []
+    property real _g: 1
+    on_TargetChanged: {
+        const nt = _target, was = _to || []
+        if (was.length === nt.length && nt.every((c, i) => Qt.colorEqual(c, was[i]))) return
+        if (animMs(520) <= 0 || was.length !== nt.length) { glideAnim.stop(); _to = nt; _g = 1; return }
+        const g = _g, fr = _from
+        _from = g >= 1 ? was : was.map((c, i) => q(OK.mix(fr[i], c, g)))   // where the glide is now
+        _to = nt
+        glideAnim.restart()
+    }
+    readonly property var _out: _g >= 1 ? _to : _to.map((c, i) => q(OK.mix(_from[i], c, _g)))
+    NumberAnimation { id: glideAnim; target: root; property: "_g"; from: 0; to: 1; duration: root.animMs(520); easing.type: Easing.InOutCubic }
+    readonly property color base: _out[0]
+    readonly property color surface: _out[1]
+    readonly property color elevated: _out[2]
+    readonly property color hairline: _out[3]
+    readonly property color text: _out[4]
+    readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
+    readonly property color muted: _out[5]
+    readonly property color signal: _out[6]
+    readonly property color nominal: _out[7]
+    readonly property color warning: _out[8]
+    readonly property color prismPrimary: _out[9]
+    readonly property color prismTertiary: _out[10]
+    readonly property color prismSecondary: _out[11]
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
     readonly property color glassSheenPeak: Qt.rgba(1, 1, 1, 0.15)
     readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.09)
