@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, marginRows, weekDays, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, marginRows, weekDays, marginHeader, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -271,6 +271,11 @@ check("margin-rows", () => {
 check("week-days", () => {
     assert.deepEqual(j(N.weekDays("2026-12-29")), ["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"])
     assert.equal(j(N.weekDays("2026-02-25"))[6], "2026-03-03")
+})
+
+check("margin-header", () => {
+    assert.deepEqual(j(N.marginHeader("2026-12-12")), { day: "SAT 12", month: "DECEMBER", spoken: "Saturday 12 December" })
+    assert.deepEqual(j(N.marginHeader("2027-01-04")), { day: "MON 4", month: "JANUARY", spoken: "Monday 4 January" })
 })
 
 console.log("notes-check: " + passed + " passed")

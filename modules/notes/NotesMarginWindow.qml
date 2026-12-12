@@ -16,8 +16,12 @@ PanelWindow {
     property alias margin: margin
     readonly property double openedAt: Date.now()
     readonly property real inset: ShellState.bezelWidth + 8
-    // a right-edge bar reserves its strip; the Margin ignores exclusive zones, so it steps past that strip itself
-    readonly property real rightInset: Math.max(inset, ShellState.barExclusiveExtent("right", screen?.name ?? "") + 8)
+    // a right side rail reserves its strip (SideRailBar's exclusiveZone: enabled, has modules or notches, zone on, not
+    // fused into the frame); the Margin ignores exclusive zones, so it steps past that strip itself
+    readonly property var rail: ShellState.bar("right")
+    readonly property bool railReserves: rail.enabled !== false && rail.exclusiveZone !== false && ShellState.frameModeOf("right") !== "fused"
+        && ((rail.top || []).length + (rail.center || []).length + (rail.bottom || []).length > 0 || (rail.shape === "notch" && (rail.notches || []).length > 0))
+    readonly property real rightInset: Math.max(inset, railReserves ? ShellState.barExclusiveExtent("right", screen?.name ?? "") + 8 : 0)
 
     visible: Ui.notesMarginOpen
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]

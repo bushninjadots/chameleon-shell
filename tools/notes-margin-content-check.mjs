@@ -3,8 +3,9 @@
 // (fake HOME, CHAMELEON_STATE_DIR in a temp dir with a fixture notes.json) drives a NotesMargin through its key
 // handlers: today view (TO-DO then SCRATCH, marginRows order), Enter in the field always saves (even text that matches a
 // row), search, Enter on a list row opens the full view on that item, Space ticks and the row stays struck, a picked day,
-// Esc (clear undoable, picked day back to today, then close), Ctrl+E hands the text to the full view, and typed text
-// parked across a close. Also: the visible row Ys the ink will aim at.
+// Esc (clear undoable, picked day back to today, then close), Ctrl+E (from the list too) hands the text to the full
+// view, and typed text parked across a close (not after opening a row). Keys go in as real key events (QtTest's
+// TestEvent) so focus routing is checked: field focused on open, Down focuses the list, Tab stays in the field. Also: the visible row Ys the ink will aim at.
 // Run: node tools/notes-margin-content-check.mjs   (DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -30,6 +31,8 @@ const key = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.get
 const now = new Date()
 const day = off => key(new Date(now.getFullYear(), now.getMonth(), now.getDate() + off))
 const today = day(0), yesterday = day(-1), later = day(3)
+const month = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"][now.getMonth()]
+const headerDay = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][now.getDay()] + " " + now.getDate()
 
 const qsBin = ["quickshell", "qs"].find(cmd => spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0)
 if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
@@ -53,6 +56,7 @@ try {
         it("s_5", "scratch", "ink blot", { updatedAt: 14 }),
         it("n_note", "note", "Trip plan", { body: "pack ink pens", updatedAt: 15 })] }) + "\n")
     writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import QtTest
 import Quickshell
 import qs.services
 import qs.modules.notes
@@ -62,49 +66,64 @@ ShellRoot {
     settings.watchFiles: false
     property int phase: 0
     property int ticks: 0
+    property int wait: 0
     property int dismissed: 0
+    property bool busy: false   // TestEvent's keyClick spins the event loop: this Timer must not re-enter itself
     readonly property var m: loader.item
-    function fail(msg) { console.log("CHECK_FAIL " + msg); Qt.quit() }
-    function ev(k, mods) { return { key: k, modifiers: mods || Qt.NoModifier, accepted: false } }
+    function fail(msg) { console.log("CHECK_FAIL " + msg); ticker.running = false; Qt.quit() }
+    // real key events through the window: focus routing is part of what is checked
+    function key(k, mods) { keys.keyClick(k, mods || Qt.NoModifier, -1) }
     function ids() { return m.list.items.map(n => n.id).join(",") }
+    function open(next) { loader.active = true; root.wait = root.ticks + 4; root.phase = next }
+    TestEvent { id: keys }
     FloatingWindow {
         implicitWidth: 420; implicitHeight: 1000; visible: true
         Loader { id: loader; anchors.fill: parent; active: false; sourceComponent: NotesMargin { onDismissRequested: root.dismissed++ } }
     }
     Timer {
+        id: ticker
         interval: 50; repeat: true; running: true
         onTriggered: {
-            if (++root.ticks > 160) return root.fail("timed out in phase " + root.phase)
+            if (root.busy) return
+            if (++root.ticks > 200) return root.fail("timed out in phase " + root.phase)
+            if (root.ticks < root.wait) return
+            root.busy = true
+            try { root.step() } finally { root.busy = false }
+        }
+    }
+    function step() {
             switch (root.phase) {
             case 0:
                 if (!NotesService._loaded) return
                 Ui.noteMarginDraft = ""
                 loader.active = true
+                root.wait = root.ticks + 4
                 root.phase = 1
                 break
             case 1: {
-                if (root.ticks < 8) return
                 const m = root.m
+                if (!m.field.activeFocus) return root.fail("the field has no focus on open")
                 // today view: due to-dos by day, undated, future; then the 4 newest open scratch lines; sections
                 if (root.ids() !== "t_over,t_today,t_und,t_fut,s_5,s_4,s_3,s_2") return root.fail("today rows: " + root.ids())
                 if (m.list.mode !== "today") return root.fail("mode " + m.list.mode)
                 const heads = m.list.rows.filter(r => r.head).map(r => r.head).join("|")
                 if (heads !== "TO-DO|SCRATCH") return root.fail("sections: " + heads)
-                if (m.headerSub.indexOf("04 OPEN") < 0) return root.fail("header: " + m.headerSub)
+                if (m.headerSub.indexOf("04 OPEN") < 0 || m.headerSub.indexOf("${month}") !== 0) return root.fail("header: " + m.headerSub)
+                if (m.headerDay !== "${headerDay}") return root.fail("header day: " + m.headerDay)
                 if (m.week.keys.length !== 7 || m.week.keys[0] !== "${today}") return root.fail("week: " + m.week.keys)
                 if (!m.list.visRowYs.length || m.list.visRowYs.some(y => !isFinite(y))) return root.fail("visRowYs " + m.list.visRowYs)
                 if (m.rowYs.length !== m.list.visRowYs.length || m.rowYs[0] <= m.list.visRowYs[0]) return root.fail("rowYs not in column coords: " + m.rowYs)
                 // Enter in the field always saves, even text that is an existing row's
                 m.field.text = "buy milk"
-                if (!m.fieldKey(root.ev(Qt.Key_Return))) return root.fail("Enter not handled")
+                root.key(Qt.Key_Return)
                 if (Ui.notesOpen || Ui.noteOpenId !== "") return root.fail("Enter in the field opened something")
                 if (NotesService.items.length !== 12) return root.fail("Enter did not save: " + NotesService.items.length)
                 if (m.field.text !== "") return root.fail("field not cleared after save")
-                // Tab arms a to-do
+                // Tab arms a to-do and is consumed by the field (focus stays)
                 m.field.text = "water plants"
-                m.fieldKey(root.ev(Qt.Key_Tab))
-                if (!m.todo) return root.fail("Tab did not arm a to-do")
-                m.fieldKey(root.ev(Qt.Key_Return))
+                root.key(Qt.Key_Tab)
+                if (!m.todo || !m.field.activeFocus) return root.fail("Tab: todo=" + m.todo + " fieldFocus=" + m.field.activeFocus)
+                root.key(Qt.Key_Return)
                 if (!NotesService.items.some(n => n.kind === "todo" && n.text === "water plants")) return root.fail("Tab+Enter did not store a to-do")
                 // search: matches over text and body, done last
                 m.field.text = "ink"
@@ -112,72 +131,87 @@ ShellRoot {
                 const found = root.ids().split(",")
                 if (found.indexOf("n_note") < 0 || found.indexOf("t_today") < 0 || found.indexOf("s_5") < 0) return root.fail("search rows: " + root.ids())
                 if (found[found.length - 1] !== "t_done") return root.fail("done not last: " + root.ids())
-                // Down into the list; Enter on a row opens the full view on it
-                m.fieldKey(root.ev(Qt.Key_Down))
-                if (!m.inList) return root.fail("Down did not enter the list")
+                // Down moves focus into the list; Up on the first row gives it back to the field
+                root.key(Qt.Key_Down)
+                if (!m.list.listFocused || !m.inList) return root.fail("Down did not focus the list")
                 if (m.list.selectedId !== found[0]) return root.fail("Down did not select the first row: " + m.list.selectedId)
-                m.list.listKey(root.ev(Qt.Key_Down))
+                root.key(Qt.Key_Down)
                 if (m.list.selectedId !== found[1]) return root.fail("Down in the list did not move")
-                m.list.listKey(root.ev(Qt.Key_Return))
-                if (Ui.noteOpenId !== found[1] || !Ui.notesOpen) return root.fail("Enter on a row did not open it: " + Ui.noteOpenId)
-                Ui.noteOpenId = ""; Ui.notesOpen = false
-                // Up on the first row goes back to the field
-                m.list.listKey(root.ev(Qt.Key_Up)); m.list.listKey(root.ev(Qt.Key_Up))
-                if (m.inList) return root.fail("Up on the first row did not return to the field")
-                // Esc with text clears, undoably
-                m.fieldKey(root.ev(Qt.Key_Escape))
+                root.key(Qt.Key_Up); root.key(Qt.Key_Up)
+                if (!m.field.activeFocus || m.inList) return root.fail("Up on the first row did not return to the field")
+                // Esc with text clears, undoably (Ctrl+Z)
+                root.key(Qt.Key_Escape)
                 if (m.field.text !== "") return root.fail("Esc did not clear")
-                m.field.undo()
+                root.key(Qt.Key_Z, Qt.ControlModifier)
                 if (m.field.text !== "ink") return root.fail("clear not undoable: " + m.field.text)
-                m.clearField()
-                // Space ticks a to-do in the today view: it stays, struck
-                m.list.enter()
-                if (m.list.selectedId !== "t_over") return root.fail("enter selected " + m.list.selectedId)
-                m.list.listKey(root.ev(Qt.Key_Space))
+                root.key(Qt.Key_Escape)
+                // Space ticks a to-do in the today view: it stays, struck; P pins
+                root.key(Qt.Key_Down)
+                if (m.list.selectedId !== "t_over") return root.fail("Down selected " + m.list.selectedId)
+                root.key(Qt.Key_Space)
                 if (!NotesService.items.find(n => n.id === "t_over").done) return root.fail("Space did not tick")
                 const row = m.list.items.find(n => n.id === "t_over")
                 if (!row || !row.struck) return root.fail("ticked row left the today view or is not struck")
-                m.list.listKey(root.ev(Qt.Key_P))
+                root.key(Qt.Key_P)
                 if (!NotesService.items.find(n => n.id === "t_over").pinned) return root.fail("P did not pin")
-                // a picked day: that day's items; Esc in an empty field goes back to today, then closes
+                // Delete removes and keeps a selection
+                const first = m.list.selectedId
+                root.key(Qt.Key_Delete)
+                if (NotesService.items.some(n => n.id === first) || m.list.selectedId === "" || m.list.selectedId === first) return root.fail("Delete: " + m.list.selectedId)
+                // Esc in the list goes back to the field; a picked day: Esc goes back to today, then closes
+                root.key(Qt.Key_Escape)
+                if (!m.field.activeFocus) return root.fail("Esc in the list did not return to the field")
                 m.pickDay("${later}")
                 if (m.list.mode !== "day" || root.ids() !== "t_fut") return root.fail("day rows: " + root.ids())
                 if (m.week.selected !== "${later}") return root.fail("week selection " + m.week.selected)
                 m.pickDay("${later}")
                 if (m.pickedDay !== "") return root.fail("second click did not go back to today")
                 m.pickDay("${later}")
-                m.fieldKey(root.ev(Qt.Key_Escape))
+                root.key(Qt.Key_Escape)
                 if (m.pickedDay !== "" || root.dismissed !== 0) return root.fail("Esc did not go back to today first")
-                m.fieldKey(root.ev(Qt.Key_Escape))
+                root.key(Qt.Key_Escape)
                 if (root.dismissed !== 1) return root.fail("Esc on an empty field did not close")
-                // Delete removes and keeps a selection
-                m.list.enter()
-                const first = m.list.selectedId
-                m.list.listKey(root.ev(Qt.Key_Delete))
-                if (NotesService.items.some(n => n.id === first) || m.list.selectedId === "" || m.list.selectedId === first) return root.fail("Delete: " + m.list.selectedId)
-                // Ctrl+E hands the text to the full view (nothing parked for the Margin)
+                // Enter on a list row opens the full view on it; the search query is not parked for the Margin
+                m.field.text = "ink"
+                root.key(Qt.Key_Down); root.key(Qt.Key_Down)
+                const pick = m.list.selectedId
+                root.key(Qt.Key_Return)
+                if (Ui.noteOpenId !== pick || !Ui.notesOpen) return root.fail("Enter on a row did not open it: " + Ui.noteOpenId)
+                Ui.noteOpenId = ""; Ui.notesOpen = false
+                loader.active = false
+                if (Ui.noteMarginDraft !== "") return root.fail("the query was parked after opening a row: " + Ui.noteMarginDraft)
+                root.open(2)
+                break
+            }
+            case 2: {
+                const m = root.m
+                if (m.field.text !== "") return root.fail("a parked query came back: " + m.field.text)
+                // Ctrl+E while the list has focus reaches the Margin's own handler: the text goes to the full view
                 Ui.noteDraft = ""
-                m.field.text = "draft words"
-                m.fieldKey(root.ev(Qt.Key_E, Qt.ControlModifier))
-                if (Ui.noteDraft !== "draft words" || !Ui.notesOpen) return root.fail("Ctrl+E: " + Ui.noteDraft)
+                m.field.text = "ink"
+                root.key(Qt.Key_Down)
+                if (!m.list.listFocused) return root.fail("list not focused before Ctrl+E")
+                root.key(Qt.Key_E, Qt.ControlModifier)
+                if (Ui.noteDraft !== "ink" || !Ui.notesOpen) return root.fail("Ctrl+E from the list: " + Ui.noteDraft)
                 Ui.notesOpen = false
+                Ui.noteDraft = ""
                 loader.active = false
                 if (Ui.noteMarginDraft !== "") return root.fail("handed-off text was also parked")
-                Ui.noteDraft = ""
-                loader.active = true
+                root.open(3)
+                break
+            }
+            case 3:
                 root.m.field.text = "half a thought"
                 loader.active = false
                 if (Ui.noteMarginDraft !== "half a thought") return root.fail("typed text not parked: " + Ui.noteMarginDraft)
-                loader.active = true
-                root.phase = 2
+                root.open(4)
                 break
-            }
-            case 2:
+            case 4:
                 if (root.m.field.text !== "half a thought" || Ui.noteMarginDraft !== "") return root.fail("draft not restored: " + root.m.field.text)
+                if (!root.m.field.activeFocus) return root.fail("the field has no focus after a reopen")
                 console.log("CHECK_PASS")
                 Qt.quit()
             }
-        }
     }
 }
 `)
@@ -190,7 +224,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesMargin.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: today/search/day rows, Enter saves in the field and opens on a row, Space/P/Delete, Esc, Ctrl+E, draft parking")
+    console.log("PASS offscreen (real key events): focus routing, today/search/day rows, Enter saves in the field and opens on a row, Space/P/Delete, Esc, Ctrl+E from field and list, draft parking")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

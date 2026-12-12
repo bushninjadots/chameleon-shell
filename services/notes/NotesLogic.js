@@ -294,6 +294,17 @@ function marginRows(items, today) {
     return { todos: due.concat(undated, future), scratch: scratch }
 }
 
+// the Margin's header for a "yyyy-MM-dd" day, in the same English tables as dayLabel (never the system locale):
+// { day: "SAT 12", month: "DECEMBER", spoken: "Saturday 12 December" }
+var MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+function marginHeader(day) {
+    var p = String(day).split("-").map(Number)
+    var d = new Date(p[0], p[1] - 1, p[2])
+    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1) }
+    return { day: WEEKDAYS[d.getDay()].slice(0, 3).toUpperCase() + " " + d.getDate(), month: MONTH_NAMES[d.getMonth()].toUpperCase(),
+             spoken: cap(WEEKDAYS[d.getDay()]) + " " + d.getDate() + " " + cap(MONTH_NAMES[d.getMonth()]) }
+}
+
 // 7 day keys, today first
 function weekDays(today) {
     var p = today.split("-").map(Number), out = []

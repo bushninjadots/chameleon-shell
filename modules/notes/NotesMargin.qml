@@ -25,11 +25,12 @@ FocusScope {
     property string message: ""               // NotesService.capture's last answer
     property bool fault: false
     property bool inList: false               // keyboard in the list (Down) vs the field
-    property bool handedOff: false            // Ctrl+E gave the text to the full view: nothing to park
+    property bool handedOff: false            // Ctrl+E gave the text to the full view, or a row opened there: nothing to park
     property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
     readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "line", Date.now())
-    readonly property date todayDate: new Date(todayKey + "T12:00:00")
-    readonly property string headerSub: qsTr("%1 · %2 OPEN").arg(Qt.formatDate(todayDate, "MMMM").toUpperCase()).arg(String(NotesService.openTodos).padStart(2, "0"))
+    readonly property var header: N.marginHeader(todayKey)   // English tables like the rows' day labels, not the locale
+    readonly property string headerDay: header.day
+    readonly property string headerSub: qsTr("%1 · %2 OPEN").arg(header.month).arg(String(NotesService.openTodos).padStart(2, "0"))
     // for the ink (Task 4): the visible rows' centres in this item's coordinates, and the selected (or best) one
     readonly property var rowYs: marginList.visRowYs.map(y => y + content.y + marginList.y)
     readonly property int selectedRowIndex: marginList.visSelIdx
@@ -57,7 +58,7 @@ FocusScope {
         if (t.trim() !== "") { Ui.noteDraft = Ui.noteDraft.trim() !== "" ? Ui.noteDraft + " " + t : t; handedOff = true }
         Ui.notesOpen = true
     }
-    function openItem(id) { Ui.noteOpenId = id; Ui.notesOpen = true }
+    function openItem(id) { handedOff = true; Ui.noteOpenId = id; Ui.notesOpen = true }   // the query was a search: not parked
     function expandKey(e) {
         return (e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_E
     }
@@ -102,12 +103,12 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 2
             Text {
-                text: Qt.formatDate(margin.todayDate, "ddd d").toUpperCase()
+                text: margin.headerDay
                 textFormat: Text.PlainText
                 color: Theme.text
                 font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl * 2; weight: Font.Medium; letterSpacing: -0.6 }
                 Accessible.role: Accessible.Heading
-                Accessible.name: Qt.formatDate(margin.todayDate, "dddd d MMMM")
+                Accessible.name: margin.header.spoken
             }
             LauncherLabel { text: margin.headerSub; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
         }
