@@ -8,7 +8,7 @@ import Quickshell.Io
 Scope {
     id: air
     required property var svc
-    readonly property bool busy: proc.running
+    readonly property bool busy: proc.running === true   // undefined while a reload tears the Process down
     function poll() { if (!proc.running) { proc.command = [svc.toolDir + "/rfkill.sh", "status"]; proc.running = true } }
     function set(on) {
         if (proc.running) return

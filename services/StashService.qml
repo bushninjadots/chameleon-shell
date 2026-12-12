@@ -13,7 +13,7 @@ Singleton {
     property bool feedMode: false
     property bool _encoding: false
     property var _enc: null
-    readonly property bool busy: worker.running || _encoding
+    readonly property bool busy: worker.running === true || _encoding   // running is undefined while a reload tears the Process down
     property bool _feeding: false
     property string _payload: ""
     property string _signature: ""
