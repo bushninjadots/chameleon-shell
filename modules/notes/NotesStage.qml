@@ -13,6 +13,7 @@ import "../../services/notes/NotesLogic.js" as N
 // (opened in the editor), "@fri 14:30" dates it; the hint under it shows what Enter will do.
 // A refused save keeps the text and shows the "[!]" fault in amber. Focus: the field on open; Down / Ctrl+J into the list.
 // Unsaved text survives a close (Ui.noteDraft); Esc in a typed field clears it as one undoable edit (Ctrl+Z brings it back).
+// Ui.noteOpenId (set by the Margin) opens that item in the editor on open, then is cleared; a refused editor save wins.
 Item {
     id: stage
     property alias captureField: field
@@ -41,7 +42,14 @@ Item {
         if (notesList.rows.length) notesList.enter()
         else focusField()
     }
-    function openUp() { restoreDraft(); if (openId !== "") editor.focusBody(); else focusField() }
+    function openUp() {
+        const want = Ui.noteOpenId
+        Ui.noteOpenId = ""
+        restoreDraft()
+        const n = openId === "" && want !== "" ? NotesService.items.find(x => x.id === want) : null
+        if (n) { notesList.tab = n.kind; notesList.selectedId = n.id; openId = n.id }
+        if (openId !== "") editor.focusBody(); else focusField()
+    }
     function restoreDraft() {   // an editor save the store refused before the last close: back in the editor (or the field)
         const d = Ui.noteEditorDraft
         if (!d) return
