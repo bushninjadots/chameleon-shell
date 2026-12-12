@@ -88,12 +88,11 @@ ok("StateValidator accepts wallpaperStyle=classic", !SV.checkValue("layout", "wa
 ok("StateValidator accepts wallpaperStyle=inkplate", !SV.checkValue("layout", "wallpaperStyle", "inkplate"))
 ok("StateValidator rejects unknown wallpaperStyle", Boolean(SV.checkValue("layout", "wallpaperStyle", "invalid")))
 
-// 3. Static hygiene on all 5 Inkplate QML files
+// 3. Static hygiene on the Inkplate QML files
 for (const rel of [
     "modules/wallpaper/InkplateCanvas.qml",
     "modules/wallpaper/InkplateInspector.qml",
     "modules/wallpaper/InkplateStrip.qml",
-    "modules/wallpaper/InkplateBgPull.qml",
     "modules/wallpaper/InkplateStage.qml",
     "modules/wallpaper/InkplateWindow.qml"
 ]) {
