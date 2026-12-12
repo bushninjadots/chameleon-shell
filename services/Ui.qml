@@ -113,6 +113,7 @@ Singleton {
     property bool noteCaptureOpen: false
     property var noteCaptureAnchor: null     // the NotesModule the capture drops from; null = top-right of the focused screen
     property string noteDraft: ""            // Shift+Enter in quick capture hands its text to the stage
+    property real noteCaptureGrabClosedAt: 0  // NotesCapture focus-grab close time: the module's second click closes, not reopens
     property var noteModules: []             // live NotesModules, so `chameleon noteCapture` finds the focused screen's
     function registerNoteModule(item, on) {
         noteModules = noteModules.filter(x => x && x !== item).concat(on ? [item] : [])
@@ -120,6 +121,8 @@ Singleton {
     }
     // module: the clicked NotesModule; null = the one on screenName (IPC), else the top-right fallback. Same anchor = close.
     function toggleNoteCapture(module, screenName) {
+        // a click on the module while the capture is open first clears its focus grab (closing it): that click must not reopen it
+        if (module && !noteCaptureOpen && noteCaptureAnchor === module && Date.now() - noteCaptureGrabClosedAt < 400) return
         const target = module || noteModules.find(m => m && m.effectiveVisible && m.bar && m.bar.screen
                                                        && m.bar.screen.name === screenName) || null
         const closing = noteCaptureOpen && noteCaptureAnchor === target

@@ -10,7 +10,7 @@ Module {
     implicitHeight: well.implicitHeight
     activeFocusOnTab: !Ui.editMode
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Notes, %1 open to-dos").arg(NotesService.openTodos)
+    Accessible.name: NotesService.openTodos === 1 ? qsTr("Notes, 1 open to-do") : qsTr("Notes, %1 open to-dos").arg(NotesService.openTodos)
     Accessible.onPressAction: root.capture()
     Keys.onSpacePressed: root.capture()
     Keys.onReturnPressed: root.capture()

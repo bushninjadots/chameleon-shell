@@ -78,7 +78,7 @@ PanelWindow {
     HyprlandFocusGrab {
         windows: [root]
         active: root.keyFocus !== WlrKeyboardFocus.None
-        onCleared: root.close()
+        onCleared: { Ui.noteCaptureGrabClosedAt = Date.now(); root.close() }   // the module's own click lands here first
     }
 
     Timer {   // a reading hold for the confirmation, not motion: stays 900 ms under reduced motion too
@@ -150,6 +150,7 @@ PanelWindow {
         BentoLabel {   // live: what Enter will do (or why it can't), then the saved answer
             Layout.fillWidth: true
             text: root.saved || root.fault ? root.message
+                : root.parsed.hint.indexOf("[!]") === 0 ? root.parsed.hint   // the latest typing wins over an old saveError
                 : NotesService.saveError ? "[!] " + NotesService.saveError
                 : root.parsed.hint || qsTr("ENTER SAVES · @FRI 14:30 DATES IT")
             color: text.indexOf("[!]") === 0 ? Theme.warning : root.saved ? Theme.text : Theme.textSecondary
