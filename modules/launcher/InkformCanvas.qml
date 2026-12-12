@@ -5,10 +5,12 @@ import qs.services
 import qs.components
 import "./InkformEngine.js" as IE
 import "./InkformField.js" as IF
+import "./InkformGpu.js" as IG
 
-// InkformCanvas — GPU Matugen-tinted Arrival C-ring shader + FBO dynamic particles
-// (actual full-color PNG/SVG app icons, typed-letter stroke bursts, Backspace dispersion,
-// cubic-bezier tendrils, and soft mouse-pointer spring repulsion).
+// InkformCanvas — the Inkform launcher's field: the Matugen-tinted Arrival C-ring shader under InkformGpuField, which
+// draws the arcs, tendrils, dust and morphing grains (full-colour app icons, typed words) on the GPU at the panel's
+// refresh with a pointer push and a slower wake; only the typed-letter bursts (and Backspace dispersion) are a Canvas,
+// painted while one is in flight. This item owns the state: sampling words / icons / wallpaper, morph targets, the pointer.
 Item {
     id: root
     property string query: ""
@@ -36,11 +38,15 @@ Item {
     property real _glyphStart: 0
     property real _focusY: 0
     property string _prevQuery: ""
+    property real _now: 0                   // Date.now() at the last frame
     property real _mx: -999
     property real _my: -999
-    property real _mvx: 0
+    property real _mvx: 0                   // pointer velocity, px per 1/60 s
     property real _mvy: 0
     property real _mouseStrength: 0
+    property real _wx: -999                 // the wake: a slower follower of the pointer
+    property real _wy: -999
+    property real _wakeStrength: 0
     property var _wordPoints: []
     property var _iconMask: []
     property string _iconAccent: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
@@ -48,17 +54,13 @@ Item {
     property string _pendingBgUrl: ""
     property var _bgGrid: null
     property var _iconCache: ({})
-    property var _particles: IE.createParticles(1450, 0x494E4B)
+    property var _particles: IG.quantize(IE.createParticles(1450, 0x494E4B))
     property var _airborne: _particles.filter(p => p.airborne)
     property var _forming: []
     property var _cursorRef: ({ i: 0 })
-    property real _paintAcc: 0
     readonly property bool lowPower: BatteryWatch.discharging
     // alpha ramps (index = alpha × 100) and per-cell wallpaper colours: built when the theme/wallpaper changes, not per dot per frame
     readonly property var _textRamp: _ramp(Theme.text)
-    readonly property var _primaryRamp: _ramp(Theme.prismPrimary)
-    readonly property var _secondaryRamp: _ramp(Theme.prismSecondary)
-    readonly property var _tertiaryRamp: _ramp(Theme.prismTertiary)
     readonly property var _bgCols: IE.bgGridColors(root._bgGrid, 32, 18, root._inkRgb)
 
     // a hidden PanelWindow keeps its items visible: gate on the window too, or the field runs all session
@@ -129,11 +131,18 @@ Item {
         if (url === _pendingUrl && res.pts.length > 0) { _iconMask = res.pts; _iconAccent = res.accent; _remorph() }
     }
 
+    // the next morph starts where every grain is drawn now (the shader's formula, InkformGpu.posAt)
     function _remorph() {
-        _glyphStart = Date.now()
+        const now = Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart }
+        for (const p of root._particles) {
+            if (p.airborne) continue
+            const at = IG.posAt(p, st, now, root._time, root.ringCx, root.ringCy, root.ringR)
+            if (at) { p.x = at[0]; p.y = at[1] }
+        }
+        _glyphStart = now
         const center = { x: root.iconX, y: root.iconY, size: root.iconSize }
         root.formed = IE.computeMorphTargets(root._particles, root._wordPoints, root._iconMask, center, root.ringCx, root.ringCy, root.ringR, root._time)
-        fieldCanvas.requestPaint()
+        gpu.commit(root._particles, root.formed, root._iconMask.length > 0, now)
     }
 
     function syncAll() {
@@ -175,33 +184,34 @@ Item {
     onClipModeChanged: Qt.callLater(syncAll)
     onWidthChanged: Qt.callLater(syncAll)
     onHeightChanged: Qt.callLater(syncAll)
-    onRowYsChanged: fieldCanvas.requestPaint()
-    onSelectedRowIndexChanged: fieldCanvas.requestPaint()
-    onShownChanged: if (shown) { _resolveActiveMask(); _syncBgSampler(); _remorph() } else { _forming = []; _mouseStrength = 0 }
+    onShownChanged: if (shown) { _resolveActiveMask(); _syncBgSampler(); _remorph() } else { _forming = []; _mouseStrength = 0; _wakeStrength = 0 }
     Connections { target: WallpaperService; function onCurrentChanged() { root._syncBgSampler() } }
 
     HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
 
+    // every frame: the field is uniforms on the GPU; the pointer, its wake and the focus row move here, scaled by dt
     FrameAnimation {
         running: root.liveMotion
         onTriggered: {
-            const dt = Math.min(0.05, frameTime)
-            root._time += dt   // the ring shader reads _time every frame
-            // the field is drawn by JS on the GUI thread: at most ~60 paints/s whatever the panel refresh (120/240 Hz would
-            // double/quadruple its cost), which is also the rate the pointer springs below were tuned at
-            root._paintAcc += dt
-            if (root._paintAcc < 1 / 62) return
-            root._paintAcc = Math.max(0, Math.min(root._paintAcc - 1 / 60, 1 / 60))
+            const dt = Math.min(0.05, frameTime), k = dt * 60
+            root._time += dt
+            root._now = Date.now()
             if (ptrHover.hovered) {
                 const px = ptrHover.point.position.x, py = ptrHover.point.position.y
-                root._mvx = root._mx > -500 ? (px - root._mx) * 0.65 : 0; root._mvy = root._my > -500 ? (py - root._my) * 0.65 : 0
-                root._mx = px; root._my = py; root._mouseStrength = Math.min(1, root._mouseStrength + 0.16)
+                const vx = root._mx > -500 ? (px - root._mx) * 0.65 / Math.max(0.25, k) : 0, vy = root._my > -500 ? (py - root._my) * 0.65 / Math.max(0.25, k) : 0
+                const sm = 1 - Math.pow(0.45, k)
+                root._mvx += (vx - root._mvx) * sm; root._mvy += (vy - root._mvy) * sm
+                root._mx = px; root._my = py; root._mouseStrength = Math.min(1, root._mouseStrength + 0.16 * k)
             } else {
-                root._mvx *= 0.7; root._mvy *= 0.7; root._mouseStrength = Math.max(0, root._mouseStrength - 0.08)
+                const dk = Math.pow(0.7, k)
+                root._mvx *= dk; root._mvy *= dk; root._mouseStrength = Math.max(0, root._mouseStrength - 0.08 * k)
             }
+            if (root._wx < -500) { root._wx = root._mx; root._wy = root._my }
+            else { const wk = 1 - Math.pow(0.9, k); root._wx += (root._mx - root._wx) * wk; root._wy += (root._my - root._wy) * wk }
+            root._wakeStrength += (root._mouseStrength - root._wakeStrength) * (1 - Math.pow(0.95, k))
             const targetY = (root.rowYs && root.rowYs.length > root.selectedRowIndex) ? root.rowYs[root.selectedRowIndex] : root.ringCy
-            root._focusY = root._focusY <= 0 ? targetY : root._focusY + (targetY - root._focusY) * 0.24
-            fieldCanvas.requestPaint()
+            root._focusY = root._focusY <= 0 ? targetY : root._focusY + (targetY - root._focusY) * (1 - Math.pow(0.76, k))
+            if (root._forming.length || burstCanvas.dirty) burstCanvas.requestPaint()
         }
     }
 
@@ -240,24 +250,28 @@ Item {
         }
     }
 
+    InkformGpuField {
+        id: gpu
+        anchors.fill: parent
+        host: root
+        wallTex: wallTex
+        visible: root.visible && width > 0 && height > 0
+    }
+
+    // the typed-letter bursts: painted only while one is in flight, then cleared once
     Canvas {
-        id: fieldCanvas
+        id: burstCanvas
+        property bool dirty: false
         anchors.fill: parent
         renderTarget: Canvas.FramebufferObject
         renderStrategy: Canvas.Cooperative
         onPaint: {
             const c = getContext("2d")
             if (!c || width < 4 || height < 4) return
-            const live = root.liveMotion
-            const keep = IF.paint(c, {
-                now: Date.now(), live: live, t: live ? root._time : 0, W: width, H: height, repulseActive: ptrHover.hovered && live,
-                mx: root._mx, my: root._my, mvx: root._mvx, mvy: root._mvy, mStr: root._mouseStrength, cx: root.ringCx, cy: root.ringCy, R: root.ringR,
-                parts: root._particles, formed: root.formed, reduced: Theme.reducedMotion, dropDust: root.lowPower,
-                textR: root._textRamp, primR: root._primaryRamp, tertR: root._tertiaryRamp, secR: root._secondaryRamp,
-                bgCols: root._bgCols, fallback: root._fallbackRgb, accent: root._iconAccent, idleCurve: root._rgba(Theme.textSecondary, 0.22),
-                rowYs: root.rowYs, selectedRowIndex: root.selectedRowIndex, focusY: live ? root._focusY : 0, rowStartX: root.rowStartX,
-                iconMask: root._iconMask, iconX: root.iconX, iconY: root.iconY, iconSize: root.iconSize, glyphStart: root._glyphStart, forming: root._forming
-            })
+            c.clearRect(0, 0, width, height)
+            dirty = root._forming.length > 0
+            if (!dirty) return
+            const keep = IF.paintBursts(c, { now: Date.now(), W: width, H: height, textR: root._textRamp, bgCols: root._bgCols, fallback: root._fallbackRgb, forming: root._forming })
             if (keep.length !== root._forming.length) root._forming = keep
         }
     }
