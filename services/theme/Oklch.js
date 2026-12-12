@@ -1,0 +1,101 @@
+.pragma library
+
+// Oklch — perceptual colour for the token layer (services/Theme.qml, theme.palette "oklch"). Colours are plain
+// { r, g, b, a } in 0..1 (Qt colours work as input). Checked by tools/oklch-check.mjs.
+//   shift()    the colour fine-tuning sliders in OKLCH: hue turns and chroma scales accents, contrast spreads lightness
+//   ladder()   base / surface / elevated at even perceptual steps, faintly tinted toward the wallpaper's hue
+//   accents()  signal set apart from the decorative prism (more vivid, lighter); prism hues kept >= MIN_GAP apart
+
+var MIN_GAP = 35          // degrees between prism hues
+var LADDER = [0.165, 0.215, 0.265]
+var LADDER_C = 0.012
+
+function _lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
+function _gam(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055 }
+
+function toOklch(c) {
+    var r = _lin(c.r), g = _lin(c.g), b = _lin(c.b)
+    var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    var L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    var A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    var B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    var h = Math.atan2(B, A) * 180 / Math.PI
+    return { l: L, c: Math.sqrt(A * A + B * B), h: h < 0 ? h + 360 : h, a: c.a === undefined ? 1 : c.a }
+}
+
+function _raw(o) {
+    var hr = o.h * Math.PI / 180, A = o.c * Math.cos(hr), B = o.c * Math.sin(hr)
+    var l = Math.pow(o.l + 0.3963377774 * A + 0.2158037573 * B, 3)
+    var m = Math.pow(o.l - 0.1055613458 * A - 0.0638541728 * B, 3)
+    var s = Math.pow(o.l - 0.0894841775 * A - 1.2914855480 * B, 3)
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]
+}
+function _inGamut(v) { return v[0] >= -1e-4 && v[0] <= 1.0001 && v[1] >= -1e-4 && v[1] <= 1.0001 && v[2] >= -1e-4 && v[2] <= 1.0001 }
+function _clamp01(x) { return Math.max(0, Math.min(1, x)) }
+
+// back to sRGB; out-of-gamut colours lose chroma (hue and lightness kept) until they fit
+function fromOklch(o) {
+    var p = { l: _clamp01(o.l), c: Math.max(0, o.c), h: o.h }
+    var v = _raw(p)
+    if (!_inGamut(v)) {
+        var lo = 0, hi = p.c
+        for (var i = 0; i < 24; i++) { var mid = (lo + hi) / 2; if (_inGamut(_raw({ l: p.l, c: mid, h: p.h }))) lo = mid; else hi = mid }
+        v = _raw({ l: p.l, c: lo, h: p.h })
+    }
+    return { r: _clamp01(_gam(_clamp01(v[0]))), g: _clamp01(_gam(_clamp01(v[1]))), b: _clamp01(_gam(_clamp01(v[2]))), a: o.a === undefined ? 1 : o.a }
+}
+
+function hueDist(a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d }
+function _signedGap(from, to) { var d = ((to - from) % 360 + 540) % 360 - 180; return d }   // -180..180
+
+// hsl: { hue (deg), saturation (-1..1), contrast (-1..1) }; accent: hue + chroma apply (surfaces / text: contrast only)
+function shift(c, hsl, accent) {
+    var h = (hsl && hsl.hue) || 0, s = (hsl && hsl.saturation) || 0, k = (hsl && hsl.contrast) || 0
+    if (!h && !s && !k) return { r: c.r, g: c.g, b: c.b, a: c.a === undefined ? 1 : c.a }
+    var o = toOklch(c)
+    if (accent) { o.h = ((o.h + h) % 360 + 360) % 360; o.c = o.c * Math.max(0, 1 + s) }
+    o.l = _clamp01(0.55 + (o.l - 0.55) * (1 + k))
+    return fromOklch(o)
+}
+
+// the chassis ladder from the base token's hue: even perceptual steps whatever the wallpaper's hue
+function ladder(base) {
+    var h = toOklch(base).h, out = []
+    for (var i = 0; i < LADDER.length; i++) out.push(fromOklch({ l: LADDER[i], c: LADDER_C, h: h, a: 1 }))
+    return out
+}
+
+// t = { signal, primary, secondary?, tertiary? } (any may be null). Returns the same keys.
+// When signal and primary are one colour (Matugen writes both from primary) the signal becomes the vivid version
+// (mid lightness, high chroma) and the prism a softer one at its own lightness, so focus reads apart from decoration. Prism hues closer than MIN_GAP turn away.
+function accents(t) {
+    var out = { signal: t.signal, primary: t.primary, secondary: t.secondary, tertiary: t.tertiary }
+    var sig = toOklch(t.signal), pri = toOklch(t.primary || t.signal)
+    var same = !!t.primary && Math.abs(sig.l - pri.l) < 0.02 && Math.abs(sig.c - pri.c) < 0.02 && hueDist(sig.h, pri.h) < 4
+    if (same) {
+        // light pastels sit on the gamut edge (no room for chroma): the signal moves to mid lightness to get vivid
+        out.signal = fromOklch({ l: Math.max(0.66, Math.min(0.74, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })
+        pri = { l: pri.l, c: pri.c * 0.8, h: pri.h, a: 1 }
+        out.primary = fromOklch(pri)
+    }
+    var dir = 1
+    if (t.secondary) {
+        var se = toOklch(t.secondary)
+        dir = _signedGap(pri.h, se.h) < 0 ? -1 : 1
+        // a turned hue is a new colour in the palette: quieter (0.7 chroma) so it accompanies instead of competing
+        if (hueDist(se.h, pri.h) < MIN_GAP) { se.h = (pri.h + dir * MIN_GAP + 360) % 360; se.c = Math.max(se.c * 0.7, 0.06) }
+        out.secondary = fromOklch(se)
+        t._secH = se.h
+    }
+    if (t.tertiary) {
+        var te = toOklch(t.tertiary)
+        var nearP = hueDist(te.h, pri.h) < MIN_GAP, nearS = t._secH !== undefined && hueDist(te.h, t._secH) < MIN_GAP
+        if (nearP || nearS) { te.h = (pri.h - dir * 2 * MIN_GAP + 360) % 360; te.c = Math.max(te.c * 0.7, 0.07) }
+        out.tertiary = fromOklch(te)
+    }
+    return out
+}

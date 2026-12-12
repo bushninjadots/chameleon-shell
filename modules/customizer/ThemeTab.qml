@@ -61,11 +61,18 @@ ColumnLayout {
             current: ShellState.theme.matugenScheme || "auto"
             onChose: v => ShellState.set("theme", "matugenScheme", v)
         }
+        // theme.palette: "oklch" builds the palette perceptually (services/theme/Oklch.js); off = the classic HSL pipeline
+        TacticalToggle { settingsRow: true
+            label: "Perceptual palette"
+            checked: (ShellState.theme || {}).palette !== "classic"
+            onToggled: on => ShellState.set("theme", "palette", on ? "oklch" : "classic")
+        }
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             Repeater {
                 model: [ { n: "BASE", c: Theme.base }, { n: "SURF", c: Theme.surface }, { n: "ELEV", c: Theme.elevated },
-                         { n: "SIG", c: Theme.signal }, { n: "NOM", c: Theme.nominal }, { n: "WARN", c: Theme.warning } ]
+                         { n: "SIG", c: Theme.signal }, { n: "NOM", c: Theme.nominal }, { n: "WARN", c: Theme.warning },
+                         { n: "PRI", c: Theme.prismPrimary }, { n: "SEC", c: Theme.prismSecondary }, { n: "TER", c: Theme.prismTertiary } ]
                 ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 3

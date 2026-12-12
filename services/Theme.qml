@@ -3,10 +3,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "theme/Contrast.js" as Contrast
+import "theme/Oklch.js" as OK
 
 // Theme — color tokens + type scale. Everything visual reads colors from here, never hardcoded hex.
 // Source: ShellState.theme.tokens, or the Matugen output when theme.source == "matugen" (file present).
-// HSL overrides (hue shift in degrees, saturation/contrast in -1..1) apply on top.
+// Colour shifts (hue in degrees, saturation/contrast in -1..1) apply on top. theme.palette "oklch" (default) does them
+// in OKLCH and rebuilds the Matugen chassis as even perceptual steps, sets the signal apart from the prism and keeps
+// the prism hues apart, a turned hue a little quieter (theme/Oklch.js); "classic" is the HSL pipeline as it was.
 Singleton {
     id: root
 
@@ -29,12 +32,26 @@ Singleton {
         lig = Math.max(0, Math.min(1, 0.5 + (lig - 0.5) * (1 + k)))
         return Qt.hsla(hue, sat, lig, c.a)
     }
-    function tok(name, accent) { return shift(Qt.color(pick(name) || "#FF00FF"), accent === true) }
+    readonly property bool okPalette: (ShellState.theme || {}).palette !== "classic"
+    readonly property bool fromMatugen: ShellState.theme.source === "matugen" && !!mat
+    function q(o) { return Qt.rgba(o.r, o.g, o.b, o.a === undefined ? 1 : o.a) }   // Oklch.js { r, g, b, a } → color
+    function tok(name, accent) {
+        const c = Qt.color(pick(name) || "#FF00FF")
+        return okPalette ? q(OK.shift(c, hsl, accent === true)) : shift(c, accent === true)
+    }
+    // OKLCH: the Matugen chassis as even perceptual steps tinted toward the wallpaper; accents set apart (see header)
+    readonly property var _ladder: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214")) : null
+    function rung(i, name) { return _ladder ? q(OK.shift(_ladder[i], hsl, false)) : tok(name) }
+    readonly property var _acc: okPalette ? OK.accents({
+        signal: tok("accentSignal", true),
+        primary: pick("prismPrimary") ? tok("prismPrimary", true) : null,
+        secondary: pick("prismSecondary") ? tok("prismSecondary", true) : null,
+        tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }) : null
 
     // surfaces
-    readonly property color base: tok("chassisBase")
-    readonly property color surface: tok("chassisSurface")
-    readonly property color elevated: tok("chassisElevated")
+    readonly property color base: rung(0, "chassisBase")
+    readonly property color surface: rung(1, "chassisSurface")
+    readonly property color elevated: rung(2, "chassisElevated")
     readonly property color hairline: tok("strokeHairline")
     // text — chameleon-4ss (3): a contrast floor keeps every text role >= 4.5:1 on base, surface AND elevated, whatever
     // Matugen or a preset writes (nudged toward white / black, hue kept; warning and accents are exempt)
@@ -45,7 +62,7 @@ Singleton {
     readonly property color textSecondary: Qt.rgba(text.r, text.g, text.b, secondaryAlpha)
     readonly property color muted: contrastFloor(tok("textMuted"))
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
-    readonly property color signal: tok("accentSignal", true)
+    readonly property color signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 3.0)) : tok("accentSignal", true)   // >= 3:1 on every chassis
     // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
     readonly property color decor: textSecondary
@@ -53,9 +70,9 @@ Singleton {
     readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
     // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
-    readonly property color prismPrimary: pick("prismPrimary") ? tok("prismPrimary", true) : signal
-    readonly property color prismTertiary: pick("prismTertiary") ? tok("prismTertiary", true) : nominal
-    readonly property color prismSecondary: pick("prismSecondary") ? tok("prismSecondary", true) : muted
+    readonly property color prismPrimary: !pick("prismPrimary") ? signal : _acc && _acc.primary ? q(_acc.primary) : tok("prismPrimary", true)
+    readonly property color prismTertiary: !pick("prismTertiary") ? nominal : _acc && _acc.tertiary ? q(_acc.tertiary) : tok("prismTertiary", true)
+    readonly property color prismSecondary: !pick("prismSecondary") ? muted : _acc && _acc.secondary ? q(_acc.secondary) : tok("prismSecondary", true)   // (the Matugen file can land between bindings)
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
     readonly property color glassSheenPeak: Qt.rgba(1, 1, 1, 0.15)
     readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.09)
