@@ -52,7 +52,6 @@ ColumnLayout {
             }
             CustomizerPicker {
                 visible: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
-                label: qsTr("Silk backdrop")
                 settingFile: "layout"
                 settingPath: "launcherSilk"
                 options: [ { v: "off", t: "OFF" }, { v: "on", t: "SILK" }, { v: "music", t: "SILK + MUSIC" } ]
