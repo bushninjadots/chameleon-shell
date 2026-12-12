@@ -50,6 +50,15 @@ ColumnLayout {
                 current: (ShellState.layout || {}).launcherStyle || "inkform"
                 onChose: v => ShellState.set("layout", "launcherStyle", v)
             }
+            CustomizerPicker {
+                visible: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
+                label: qsTr("Silk backdrop")
+                settingFile: "layout"
+                settingPath: "launcherSilk"
+                options: [ { v: "off", t: "OFF" }, { v: "on", t: "SILK" }, { v: "music", t: "SILK + MUSIC" } ]
+                current: (ShellState.layout || {}).launcherSilk || "on"
+                onChose: v => ShellState.set("layout", "launcherSilk", v)
+            }
         }
         CustomizerCard {
             title: "Wallpaper switcher"
