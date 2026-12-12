@@ -41,5 +41,19 @@ ok(near(sh, hex("#FF4D29")), "zero shift is identity")
 const sh2 = K.toOklch(K.shift(hex("#FF4D29"), { hue: 120, saturation: 0, contrast: 0 }, true))
 ok(K.hueDist(sh2.h, (K.toOklch(hex("#FF4D29")).h + 120) % 360) < 3, "hue shift turns in OKLCH")
 
+// a green palette: the signal sits on chartreuse; nominal moves to mint and keeps a lightness gap
+const gs = hex("#4DCA00"), sem = K.semantics({ signal: gs, nominal: hex("#B8FF2C"), warning: hex("#FFB800") })
+const N = K.toOklch(sem.nominal), G = K.toOklch(gs)
+ok(K.hueDist(N.h, G.h) >= 30 && N.h >= 117 && N.h <= 179, "nominal leaves the signal, stays in its band (h " + N.h.toFixed(0) + ")")
+ok(Math.abs(N.l - G.l) >= 0.11, "nominal keeps a lightness gap from the signal")
+ok(near(sem.warning, hex("#FFB800")), "warning untouched when already apart")
+// an amber palette: warning moves to the other end of its band
+const as = hex("#E8A33A"), sem2 = K.semantics({ signal: as, nominal: hex("#B8FF2C"), warning: hex("#FFB800") })
+const W = K.toOklch(sem2.warning)
+ok(W.h >= 61 && W.h <= 96 && K.hueDist(W.h, K.toOklch(as).h) > K.hueDist(K.toOklch(hex("#FFB800")).h, K.toOklch(as).h), "warning moves away within amber")
+// the default vermilion: nothing moves
+const sem3 = K.semantics({ signal: hex("#FF4D29"), nominal: hex("#B8FF2C"), warning: hex("#FFB800") })
+ok(near(sem3.nominal, hex("#B8FF2C")) && near(sem3.warning, hex("#FFB800")), "vermilion signal leaves semantics alone")
+
 if (fails) { console.error(fails + " failed"); process.exit(1) }
 console.log("oklch-check: all passed")

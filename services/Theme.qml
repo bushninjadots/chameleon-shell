@@ -66,8 +66,10 @@ Singleton {
     // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
     readonly property color decor: textSecondary
-    readonly property color nominal: tok("accentNominal", true)
-    readonly property color warning: tok("accentWarning")   // never hue-shifted: warnings stay amber (semantic rule)
+    // oklch: nominal / warning stay in their meaning's hue band (chartreuse→mint / amber) but step away from the signal
+    readonly property var _sem: okPalette ? OK.semantics({ signal: signal, nominal: tok("accentNominal", true), warning: tok("accentWarning") }) : null
+    readonly property color nominal: _sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true)
+    readonly property color warning: _sem && _sem.warning ? q(_sem.warning) : tok("accentWarning")   // never hue-shifted by the sliders: warnings stay amber
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
     // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
     readonly property color prismPrimary: !pick("prismPrimary") ? signal : _acc && _acc.primary ? q(_acc.primary) : tok("prismPrimary", true)
