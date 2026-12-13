@@ -1,6 +1,6 @@
 # Notes Side — design
 
-Status: approved ("follow yes go", 2026-12-13). Replaces the Notes Margin (user: "looks horrible") and the Ink Sheet (user: "very difficult to see, i hate it" — both the look and the idea).
+Status: built 2026-12-13 (modules/notes/NotesSideWindow.qml, NotesSideFrame.qml, NotesSide.qml, SideTodoList.qml; NotesLogic sidePlacement/todoRows; NotesService padText/notes-pad.txt). Approved ("follow yes go", 2026-12-13). Replaces the Notes Margin (user: "looks horrible") and the Ink Sheet (user: "very difficult to see, i hate it" — both the look and the idea).
 
 ## Intent
 Press Super+T on whatever window is focused: ink crawls down that window's side and a slim notes panel grows out of that edge,

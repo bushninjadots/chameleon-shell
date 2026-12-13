@@ -10,7 +10,7 @@ import "../../services/notes/NotesLogic.js" as N
 // The window tracked is the one focused when the panel opened (Hypr's window feed, held only while this exists); it
 // follows that window's moves and resizes, and stays where it was if the window closes. targetRectOverride is the test
 // hook: {x,y,w,h} in this item's coordinates, or null (no window); undefined = follow Hyprland.
-// The panel: opaque, hairline border, header "NOTES · SUN 13 DEC"; `content` is filled by the notes content (Task 3).
+// The panel: opaque, hairline border, header "NOTES · SUN 13 DEC"; children go into `content` (NotesSide).
 FocusScope {
     id: frame
     required property var screenRect              // {x, y, w, h, top}: the free area, in this item's coordinates
@@ -21,6 +21,7 @@ FocusScope {
     property int monitorId: -1                    // the screen's Hyprland monitor id; -1 = any
     property alias panel: sheet                   // the panel's rect (the window's input mask)
     property alias content: content
+    default property alias contentData: content.data   // the notes content (NotesSide) goes into the panel
     property string trackedAddr: ""
     property var liveRect: null
     property bool hyprReady: false                // a snapshot came, or 400 ms passed without one

@@ -1,6 +1,6 @@
 # Notes Margin — design
 
-Status: approved ("ok go", 2026-12-12); built 2026-12-12 (modules/notes/NotesMargin*.qml, MarginList, MarginWeek; NotesLogic searchItems/marginRows/weekDays)
+Status: superseded by Notes Side (docs/superpowers/specs/2026-12-13-notes-side-design.md); the Margin was removed 2026-12-13. Was: approved ("ok go", 2026-12-12); built 2026-12-12 (modules/notes/NotesMargin*.qml, MarginList, MarginWeek; NotesLogic searchItems/marginRows/weekDays)
 
 ## Intent
 The full-screen Inkform Notes view is too heavy for the everyday "what's on today / jot this" moment, and quick

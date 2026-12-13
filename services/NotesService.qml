@@ -26,6 +26,7 @@ Singleton {
     }
     // the Notes Side scratchpad: one plain-text area in its own file (notes-pad.txt), independent of notes.json
     property string padText: ""
+    property string padError: ""             // "SCRATCH NOT SAVING": the pad file is unreadable or a write failed (the panel shows [!])
     property bool _padLoaded: false
     property bool _padDirty: false           // text not yet written (typed before the load, or a write that failed)
     property bool _padBlocked: false         // notes-pad.txt exists but could not be read: never overwrite it
@@ -202,11 +203,13 @@ Singleton {
         command: ["mkdir", "-p", root.stateDir]
         onExited: code => {
             if (code === 0) { root._dirReady = true; root._save(); root._savePad() }
-            else root.saveError = qsTr("NOTES FOLDER COULD NOT BE CREATED")
+            else { root.saveError = qsTr("NOTES FOLDER COULD NOT BE CREATED"); root.padError = qsTr("SCRATCH NOT SAVING") }
         }
     }
 
     Timer { id: padTimer; interval: 600; onTriggered: root._savePad() }
+    // the folder is made at start (first run): a teardown write is synchronous and has no time to wait for a mkdir
+    Component.onCompleted: mkdirProc.running = true
 
     FileView {
         id: padFile
@@ -232,11 +235,12 @@ Singleton {
         }
         onLoadFailed: error => {
             // a missing file is an empty pad; anything else (permissions, not a file) must not be overwritten
-            if (error !== FileViewError.FileNotFound) root._padBlocked = true
+            if (error !== FileViewError.FileNotFound) { root._padBlocked = true; root.padError = qsTr("SCRATCH NOT SAVING") }
             root._padLoaded = true
             if (root._padDirty) padTimer.restart()
         }
-        onSaveFailed: root._padDirty = true
+        onSaved: if (!root._padBlocked) root.padError = ""
+        onSaveFailed: { root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }
     }
 
     FileView {

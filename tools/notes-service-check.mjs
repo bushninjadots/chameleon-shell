@@ -4,7 +4,7 @@
 // load are merged, the 500 cap never drops a to-do, reminders fire once, plain dated lines go to TimeService.
 // Run: node tools/notes-service-check.mjs   (ONLY=<name part> runs one case; DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawn, spawnSync } from "node:child_process"
@@ -16,7 +16,8 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 
 // start: QML run once NotesService has loaded; then wait ms and run verify (QML; call root.fail(msg) on a problem)
 // ext.setText(s) writes notes.json from outside NotesService (another writer)
-function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "" }) {
+// prep(stateDir): runs before the shell starts (make files unreadable, folders read-only)
+function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, allow }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
         const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run")
@@ -24,6 +25,7 @@ function runShell(name, { notesJson, padText, start, verify, wait = 700, early =
         for (const d of [join(homeDir, ".config"), join(homeDir, ".cache"), binDir, runDir, shellDir]) mkdirSync(d, { recursive: true })
         if (notesJson !== undefined) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, "notes.json"), notesJson) }
         if (padText !== undefined) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, "notes-pad.txt"), padText) }
+        if (prep) prep(stateDir)
         mkdirSync(join(shellDir, "services"))
         for (const f of ["NotesService.qml", "TimeService.qml", "notes", "time"]) symlinkSync(join(root, "services", f), join(shellDir, "services", f))
         writeFileSync(join(binDir, "notify-send"), "#!/usr/bin/env bash\nprintf '%s|' \"$@\" >> " + JSON.stringify(notifyLog) + "\necho >> " + JSON.stringify(notifyLog) + "\n")
@@ -71,10 +73,11 @@ ShellRoot {
         proc.on("close", code => {
             clearTimeout(timer)
             const lines = out.split(/\r?\n/); if (process.env.DBG) console.log(out)
-            const bad = lines.filter(l => /\b(ERROR|WARN|FATAL)\b|TypeError|ReferenceError|SyntaxError|CHECK_FAIL/.test(l))
-            const read = f => existsSync(join(stateDir, f)) ? readFileSync(join(stateDir, f), "utf8") : null
+            const bad = lines.filter(l => /\b(ERROR|WARN|FATAL)\b|TypeError|ReferenceError|SyntaxError|CHECK_FAIL/.test(l) && !(allow && allow.test(l)))
+            const read = f => existsSync(join(stateDir, f)) && statSync(join(stateDir, f)).isFile() ? readFileSync(join(stateDir, f), "utf8") : null
             const res = { notes: read("notes.json"), pad: read("notes-pad.txt"), time: existsSync(join(homeDir, ".local/state/chameleon/time.json")) ? readFileSync(join(homeDir, ".local/state/chameleon/time.json"), "utf8") : null,
                 notify: existsSync(notifyLog) ? readFileSync(notifyLog, "utf8") : "" }
+            if (existsSync(stateDir)) chmodSync(stateDir, 0o700)   // a read-only case: let rmSync in
             rmSync(dir, { recursive: true, force: true })
             if (code !== 0 || bad.length || !lines.some(l => l.includes("CHECK_PASS"))) reject(new Error(name + ": code=" + code + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000))))
             else resolve(res)
@@ -391,5 +394,35 @@ await check("pad-external-change-reloads-when-clean", {
     wait: 1600,
     verify: `if (NotesService.padText !== "from outside") root.fail("padText=" + NotesService.padText)`
 }, res => assert.equal(res.pad, "from outside"))
+
+// first run: the state folder does not exist yet. The service makes it at start, so a teardown write (synchronous,
+// no time for a mkdir) still lands.
+await check("pad-first-run-teardown-creates-dir", {
+    start: `mid.fn = () => { NotesService.setPad("first run text"); console.log("CHECK_PASS"); Qt.quit() }; mid.interval = 400; mid.start()`,
+    wait: 5000,
+    verify: `root.fail("did not quit")`
+}, res => assert.equal(res.pad, "first run text"))
+
+await check("pad-unreadable-sets-padError", {
+    prep: d => { mkdirSync(join(d, "notes-pad.txt"), { recursive: true }) },   // a folder where the file should be
+    start: `
+        if (NotesService.padError !== "SCRATCH NOT SAVING") root.fail("padError=" + JSON.stringify(NotesService.padError))
+        NotesService.setPad("typed")
+        NotesService.flushPad()`,
+    wait: 300,
+    verify: `if (NotesService.padText !== "typed" || NotesService.padError === "") root.fail("pad state " + NotesService.padError)`
+})
+
+await check("pad-save-failed-sets-padError", {
+    notesJson: OLD, padText: "old",
+    allow: /Write of .*notes-pad\.txt failed/,   // the expected failure, logged by FileView
+    prep: d => chmodSync(d, 0o555),   // the folder is read-only: the atomic write fails
+    start: `
+        if (NotesService.padError !== "") root.fail("padError before a write: " + NotesService.padError)
+        NotesService.setPad("cannot land")
+        NotesService.flushPad()`,
+    wait: 400,
+    verify: `if (NotesService.padError !== "SCRATCH NOT SAVING") root.fail("padError after a failed save=" + JSON.stringify(NotesService.padError))`
+}, res => assert.equal(res.pad, "old"))
 
 console.log("notes-service-check: " + passed + " passed")
