@@ -106,6 +106,7 @@ for (const rel of ["modules/launcher/InkformCanvas.qml", "modules/launcher/Inkfo
     ok(`${rel} <= 325 lines`, lines <= 325, lines)
     ok(`${rel} has zero hardcoded hex colors`, !/#[0-9A-Fa-f]{3,8}\b/.test(src))
     ok(`${rel} has zero literal font.pixelSize`, !/font\.pixelSize\s*:\s*\d/.test(src))
+    if (rel === "modules/launcher/InkformStage.qml") ok("InkformStage.qml has zero Theme.hudMuted", !/\bTheme\.hudMuted\b/.test(src))
 }
 
 // 3. Offscreen InkformStage smoke + optional PNG renders
@@ -126,6 +127,7 @@ try {
     const sFiles = shotDir ? join(shotDir, "inkform-files.png") : ""
     const sTrans = shotDir ? join(shotDir, "inkform-trans.png") : ""
     const sCalc = shotDir ? join(shotDir, "inkform-calc.png") : ""
+    const sEmpty = shotDir ? join(shotDir, "inkform-empty.png") : ""
 
     writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
 import Quickshell
@@ -246,9 +248,43 @@ ShellRoot {
             onTriggered: {
                 if (view.res[0].kind !== "CALC" || view.res[0].name !== "20") { root.fail("expected CALC 20"); return }
                 stageWin.snap("${sCalc}", () => {
-                    console.log("CHECK_OK inkform-launcher")
-                    Qt.quit()
+                    mockLauncher.query = "zzqxnomatches"
+                    tEmpty.start()
                 })
+            }
+        }
+        function relLum(c) {
+            const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+            return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+        }
+        function contrastOverBase(fg, bg) {
+            const a = fg.a
+            const comp = Qt.rgba(fg.r * a + bg.r * (1 - a), fg.g * a + bg.g * (1 - a), fg.b * a + bg.b * (1 - a), 1)
+            const l1 = relLum(comp), l2 = relLum(bg)
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+        }
+
+        Timer {
+            id: tEmpty; interval: 300
+            onTriggered: {
+                if (!view.emptyMatches || view.res.length !== 1 || !view.res[0].web) { root.fail("no-match state must keep the web fallback"); return }
+                stageWin.snap("${sEmpty}", () => {
+                    ShellState.set("theme", "hudContrast", "dark")
+                    tDarkHud.start()
+                })
+            }
+        }
+        Timer {
+            id: tDarkHud; interval: 160
+            onTriggered: {
+                if (!Theme.darkInk || Theme.hudScrimAlpha !== 0) { root.fail("expected hudContrast=dark active"); return }
+                if (view.backdropAlpha < 0.54) { root.fail("backdropAlpha fell below 0.54: " + view.backdropAlpha); return }
+                if (Qt.colorEqual(view.fgSub, Theme.base) || Qt.colorEqual(view.fgDim, Theme.base)) { root.fail("foreground resolved to Theme.base"); return }
+                const cSub = stageWin.contrastOverBase(view.fgSub, Theme.base)
+                const cDim = stageWin.contrastOverBase(view.fgDim, Theme.base)
+                if (cSub < 4.5 || cDim < 4.5) { root.fail("low contrast under dark HUD sub=" + cSub.toFixed(2) + " dim=" + cDim.toFixed(2)); return }
+                console.log("CHECK_OK inkform-launcher")
+                Qt.quit()
             }
         }
     }

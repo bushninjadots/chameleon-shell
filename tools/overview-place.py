@@ -2,10 +2,9 @@
 """overview-place.py ADDRESS WORKSPACE MODE — move a window to a workspace with the layout the overview drop chose.
 
 MODE: split (side by side with its neighbour), stack (top / bottom) or float (floating, centred).
-Hyprland Lua API (hyprctl eval). Dwindle picks a split direction from the space it divides, so after the move
-the new pair is read back and, when it went the wrong way, togglesplit is run on the moved window
-(focus it, toggle, give focus back, all in one eval so nothing visibly jumps).
-Prints one JSON line {"ok": bool, "toggled": bool}; errors on stderr. Exit 0 ok, 2 bad arguments, 4 hyprctl failed.
+Hyprland Lua API (hyprctl eval). Verify the destination and tiling orientation from the
+compositor's window geometry. A move can succeed even when Hyprland declines the requested split.
+Print one JSON line on success; report incomplete placement on stderr with a nonzero exit.
 """
 import json
 import re
@@ -15,7 +14,7 @@ import time
 
 
 def hypr_json(*args):
-    out = subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=5)
+    out = subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=5, check=True)
     return json.loads(out.stdout or "null")
 
 
@@ -29,11 +28,42 @@ def orientation(a, b, tol=40):
     """'row' when a and b sit side by side, 'col' when stacked, None when they are not a dwindle pair."""
     ax, ay = a["at"]; aw, ah = a["size"]
     bx, by = b["at"]; bw, bh = b["size"]
-    if abs(ay - by) <= tol and abs(ah - bh) <= tol:
+    horizontal_gap = max(ax, bx) - min(ax + aw, bx + bw)
+    vertical_gap = max(ay, by) - min(ay + ah, by + bh)
+    if -2 <= horizontal_gap <= tol and abs(ay - by) <= tol and abs(ah - bh) <= tol:
         return "row"
-    if abs(ax - bx) <= tol and abs(aw - bw) <= tol:
+    if -2 <= vertical_gap <= tol and abs(ax - bx) <= tol and abs(aw - bw) <= tol:
         return "col"
     return None
+
+
+def workspace_id(client):
+    return client.get("workspace", {}).get("id")
+
+
+def tiled_neighbors(clients, addr, ws):
+    return [c for c in clients if c.get("address") != addr and workspace_id(c) == ws
+            and not c.get("floating") and c.get("mapped", True) and not c.get("hidden")]
+
+
+def placement(addr, ws, want):
+    """Wait for dispatch and geometry updates. Return (window, matching layout, opposite layout)."""
+    last = (None, False, False)
+    for _ in range(8):
+        time.sleep(0.06)
+        clients = hypr_json("clients") or []
+        window = next((c for c in clients if c.get("address") == addr), None)
+        if not window or workspace_id(window) != ws:
+            continue
+        if want == "float":
+            last = (window, bool(window.get("floating")), False)
+        elif not window.get("floating"):
+            mates = tiled_neighbors(clients, addr, ws)
+            pairs = [orientation(window, c) for c in mates]
+            last = (window, not mates or want in pairs, any(pair and pair != want for pair in pairs))
+        if last[1]:
+            return last
+    return last
 
 
 def main(argv):
@@ -43,46 +73,47 @@ def main(argv):
         return 2
     addr, ws, mode = argv[1], int(argv[2]), argv[3]
     sel = json.dumps("address:" + addr)
-    active = hypr_json("activewindow") or {}
-    back = active.get("address") or ""
-    clients = hypr_json("clients") or []
-    me = next((c for c in clients if c.get("address") == addr), None)
-    if me is None:
-        print("window %s is gone" % addr, file=sys.stderr)
-        return 4
     toggled = False
     try:
-        if me.get("workspace", {}).get("id") != ws:
+        active = hypr_json("activewindow") or {}
+        back = active.get("address") or ""
+        back_ws = (hypr_json("activeworkspace") or {}).get("id")
+        clients = hypr_json("clients") or []
+        me = next((c for c in clients if c.get("address") == addr), None)
+        if me is None:
+            raise RuntimeError("The window is gone.")
+        if workspace_id(me) != ws:
             lua("hl.dispatch(hl.dsp.window.move({ workspace = %d, window = %s, follow = false }))" % (ws, sel))
         if mode == "float":
             if not me.get("floating"):
                 lua("hl.dispatch(hl.dsp.window.float({ action = \"enable\", window = %s }))" % sel)
-                mon = next((m for m in (hypr_json("monitors") or []) if m.get("id") == me.get("monitor")), None)
-                if mon:                     # a fresh float: 60 % x 65 % of the screen, centred
+            moved, matched, _ = placement(addr, ws, "float")
+            if matched and not me.get("floating"):
+                mon = next((m for m in (hypr_json("monitors") or []) if m.get("id") == moved.get("monitor")), None)
+                if mon:
                     scale = float(mon.get("scale") or 1) or 1
                     w, h = int(mon["width"] / scale * 0.6), int(mon["height"] / scale * 0.65)
                     lua("hl.dispatch(hl.dsp.window.resize({ x = %d, y = %d, window = %s })) "
                         "hl.dispatch(hl.dsp.window.center({ window = %s }))" % (w, h, sel, sel))
-            print(json.dumps({"ok": True, "toggled": False}))
-            return 0
-        if me.get("floating"):          # split / stack put a floating window back in the tiling
-            lua("hl.dispatch(hl.dsp.window.float({ action = \"disable\", window = %s }))" % sel)
-        want = "row" if mode == "split" else "col"
-        for _ in range(8):              # the layout settles a few frames after the move
-            time.sleep(0.05)
-            clients = hypr_json("clients") or []
-            me = next((c for c in clients if c.get("address") == addr), None)
-            if me and me.get("workspace", {}).get("id") == ws:
-                break
-        mates = [c for c in clients if c.get("address") != addr and c.get("workspace", {}).get("id") == ws
-                 and not c.get("floating") and c.get("mapped", True) and not c.get("hidden")]
-        pair = [o for o in (orientation(me, c) for c in mates) if o] if me else []
-        if pair and want not in pair:
-            steps = ["hl.dispatch(hl.dsp.focus({ window = %s }))" % sel, "hl.dispatch(hl.dsp.layout(\"togglesplit\"))"]
-            if back and back != addr:
-                steps.append("hl.dispatch(hl.dsp.focus({ window = %s }))" % json.dumps("address:" + back))
-            lua(" ".join(steps))
-            toggled = True
+        else:
+            if me.get("floating"):
+                lua("hl.dispatch(hl.dsp.window.float({ action = \"disable\", window = %s }))" % sel)
+            want = "row" if mode == "split" else "col"
+            moved, matched, opposite = placement(addr, ws, want)
+            if moved and not matched and opposite:
+                try:
+                    lua("hl.dispatch(hl.dsp.focus({ window = %s })) hl.dispatch(hl.dsp.layout(\"togglesplit\"))" % sel)
+                    toggled = True
+                    moved, matched, _ = placement(addr, ws, want)
+                finally:
+                    if back and back != addr:
+                        lua("hl.dispatch(hl.dsp.focus({ window = %s }))" % json.dumps("address:" + back))
+                    elif isinstance(back_ws, int) and back_ws > 0 and back_ws != ws:
+                        lua("hl.dispatch(hl.dsp.focus({ workspace = %d }))" % back_ws)
+        if not moved:
+            raise RuntimeError("The move to workspace %d could not be verified." % ws)
+        if not matched:
+            raise RuntimeError("Moved to workspace %d. Hyprland did not confirm the requested %s." % (ws, mode))
     except (RuntimeError, subprocess.SubprocessError, ValueError) as e:
         print("[!] could not place the window: %s" % e, file=sys.stderr)
         return 4

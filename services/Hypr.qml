@@ -381,10 +381,15 @@ Singleton {
             Quickshell.execDetached(["hyprctl", "dispatch", "movetoworkspacesilent", ws + "," + sel])
         }
     }
+    WindowPlacement {
+        id: windowPlacement
+        script: root.toolDir + "/overview-place.py"
+        onFinished: error => { root.refreshWindows(); if (error) Quickshell.execDetached(["notify-send", "--app-name=Chameleon", qsTr("Window placement"), error]) }
+    }
     function moveWindowWithLayout(address, wsId, mode) {
         if (!/^0x[0-9a-f]+$/i.test(String(address || "")) || !(Number(wsId) > 0)) return
         // overview drop: move + apply SPLIT (side by side) / STACK (top-bottom) / FLOAT (centred) in one helper
-        if (lua) Quickshell.execDetached(["python3", "-I", root.toolDir + "/overview-place.py", String(address), String(Number(wsId)), ["split", "stack", "float"].indexOf(mode) >= 0 ? mode : "split"])
+        if (lua) windowPlacement.submit(String(address), String(Number(wsId)), ["split", "stack", "float"].includes(mode) ? mode : "split")
         else moveWindowToWorkspace(address, wsId, false)
     }
     function closeWindow(address) {

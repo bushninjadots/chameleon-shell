@@ -8,6 +8,7 @@ import qs.components
 import qs.modules.launcher
 import "./launcher/WebRow.js" as WebRow
 import "./launcher/LauncherCommands.js" as Commands
+import "./launcher/CommandPalette.js" as Palette
 
 // Launcher — compact keyboard-first DesktopEntries launcher + cliphist clipboard history (<= 460px wide).
 // Opens via Ui.launcherOpen with mode Ui.launcherMode ("apps" | "clip").
@@ -40,6 +41,7 @@ Scope {
 
     // ── data sources (usage, emoji, clipboard, files, translate) live in launcher/LauncherSources.qml ──
     LauncherSources { id: src; launcher: root }
+    LauncherProviders { id: providers; launcher: root }
     function bumpUsage(appId) { src.bumpUsage(appId) }
     function frecency(appId) { return src.frecency(appId) }
     function refreshClip() { src.refreshClip() }
@@ -58,34 +60,16 @@ Scope {
         Qt.callLater(() => { if (win && win.searchField) win.searchField.forceActiveFocus() })
     }
 
-    // ── Fuzzy matching (exact > prefix > word-boundary > subsequence) ───────────────────────────────
-    function fuzzyScore(q, text) {
-        if (!text) return -1
-        const s = String(text).toLowerCase()
-        if (s === q) return 1000
-        if (s.indexOf(q) === 0) return 800 - Math.min(80, s.length - q.length)
-        const idx = s.indexOf(q)
-        if (idx > 0) return (/[\s\-_.]/.test(s[idx - 1]) ? 650 : 450) - Math.min(80, idx)
-        let qi = 0
-        let score = 0
-        let last = -2
-        for (let i = 0; i < s.length && qi < q.length; i++) {
-            if (s[i] === q[qi]) {
-                if (i === last + 1) score += 18
-                else if (i === 0 || /[\s\-_.]/.test(s[i - 1])) score += 14
-                else score += 4
-                last = i
-                qi++
-            }
-        }
-        return qi === q.length ? (180 + score - Math.min(60, s.length)) : -1
-    }
+    // ── Fuzzy matching (delegated to CommandPalette.js to keep Launcher.qml compact) ───────────────────
+    function fuzzyScore(q, text) { return Palette.fuzzyScore(q, text) }
 
     readonly property var allEntries: DesktopEntries.applications ? DesktopEntries.applications.values : []
 
     readonly property var results: {
         const q = root.query.trim().toLowerCase()
         if (!root.clipMode) {
+            const palRows = providers.rows(root.query)
+            if (palRows !== null) return palRows
             if (root.fileQuery) {
                 if (root.fileRows.length > 0) return root.fileRows
                 return [{ smart: true, command: true, file: true, kind: root.fileBusy ? "INFO" : "WARN", name: root.fileBusy ? qsTr("Scanning files…") : qsTr("No files matched"), sub: root.fileQuery.path || root.fileQuery.term || "", value: "" }]
@@ -143,14 +127,28 @@ Scope {
         }
         scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.name.localeCompare(b.name)))
         const autoCalcRows = !root.clipMode ? Commands.rows(root.query, root.emojis).filter(r => r.autoCalc) : []
-        const ranked = autoCalcRows.concat(smartRows).concat(scored.slice(0, 40))
+        const ranked = autoCalcRows.concat(smartRows).concat(scored.slice(0, 40)).concat(providers.ambientRows(q))
         // [W] Little Zen row: first when the query looks like a URL (Enter opens it), else after the apps
         const web = WebRow.row(root.query)
         if (!web) return ranked
         return web.promoted ? [web].concat(ranked) : ranked.concat([web])
     }
 
-    onQueryChanged: currentIndex = 0
+    property var resumeSearch: null
+    property string pendingResult: ""
+    function resultKey(item) {
+        return !item ? "" : item.id ? "id:" + item.id : item.path ? "path:" + item.path : item.url ? "url:" + item.url : JSON.stringify([item.kind, item.name])
+    }
+    function restoreSelection() {
+        if (!pendingResult) return
+        const index = results.findIndex(item => resultKey(item) === pendingResult)
+        if (index < 0) return
+        pendingResult = ""
+        currentIndex = index
+        if (win?.resultList) win.resultList.positionViewAtIndex(index, ListView.Contain)
+    }
+    onResultsChanged: if (Ui.launcherOpen) restoreSelection()
+    onQueryChanged: { pendingResult = ""; currentIndex = 0 }
 
     function switchMode(m) {
         Ui.launcherMode = m
@@ -201,13 +199,23 @@ Scope {
     Connections {
         target: Ui
         function onLauncherOpenChanged() {
-            if (!Ui.launcherOpen) { CaptureService.clearRows(); root._syncFiles(); root._syncTrans() }
+            if (!Ui.launcherOpen) {
+                if (root.launcherStyle === "inkform" && !root.clipMode && root.query.trim() && !Ui.launcherLensPending)
+                    root.resumeSearch = { query: root.query, key: root.resultKey(root.results[root.currentIndex]), at: Date.now() }
+                else root.resumeSearch = null
+                CaptureService.clearRows(); root._syncFiles(); root._syncTrans()
+            }
             if (Ui.launcherOpen) {
                 root.openedAt = Date.now()
-                root.query = ""
+                const saved = root.resumeSearch
+                root.resumeSearch = null
+                const resume = root.launcherStyle === "inkform" && !root.clipMode && saved && Date.now() - saved.at <= 30000
+                root.query = resume ? saved.query : ""
                 root.currentIndex = 0
-                if (Ui.launcherMode === "clip") root.refreshClip()
-                if (win && win.searchField) win.searchField.forceActiveFocus()
+                root.pendingResult = resume ? saved.key : ""
+                root.restoreSelection()
+                if (root.clipMode) root.refreshClip()
+                if (win?.searchField) { win.searchField.forceActiveFocus(); win.searchField.cursorPosition = root.query.length }
             }
         }
         function onLauncherModeChanged() {
@@ -221,6 +229,7 @@ Scope {
     }
 
     function moveSelection(delta) {
+        pendingResult = ""
         const len = root.results.length
         if (len <= 0) { root.currentIndex = 0; return }
         root.currentIndex = (root.currentIndex + delta + len) % len
@@ -238,7 +247,7 @@ Scope {
     Connections {
         target: CaptureService
         // the still exists: open the launcher now so the image and the rows fill in together
-        function onLensCaptured(path) { Ui.launcherMode = "apps"; Ui.launcherOpen = true }
+        function onLensCaptured(path) { root.resumeSearch = null; Ui.launcherMode = "apps"; Ui.launcherOpen = true }
         // the read is done (the launcher is already open from onLensCaptured; a dismissed one stays dismissed)
         function onReadingChanged() {
             if (CaptureService.reading) return
@@ -260,6 +269,7 @@ Scope {
         if (r) openWeb(r.url)
     }
     function useSmart(item) {
+        if (item.palette) { providers.execute(item); return }
         if (item.file) {
             if (!item.path) return
             if (item.fileKind === "dir") {
@@ -286,6 +296,7 @@ Scope {
     property double openedAt: 0   // Enter in the first moment after opening is typing that ran ahead of the window (V-4)
     function launchIndex(idx) {
         if (Date.now() - root.openedAt < 350) return
+        pendingResult = ""
         const item = root.results[idx]
         if (!item) return
         if (item.smart) { useSmart(item); return }
@@ -295,8 +306,9 @@ Scope {
             return
         }
         if (!item.entry) return
-        root.bumpUsage(item.id)
+        if (win?.beginImprint) win.beginImprint()
         Ui.launcherOpen = false
+        root.bumpUsage(item.id)
         // chameleon-e9o: apps start in their own scope (tools/app-run.sh), not inside chameleon.service; terminal
         // entries and entries without a parsed command keep DesktopEntry.execute()
         const cmd = item.entry.command || []

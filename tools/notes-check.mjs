@@ -693,4 +693,39 @@ check("repeat-stale-toast-and-second-press", () => {
     assert.deepEqual(Object.keys(old), ["r"], "old entries are pruned")
 })
 
+check("invalid-iso-dates-and-capture-word-tokens", () => {
+    const norm = j(N.normalize([
+        { id: "bad1", text: "bad feb", day: "2026-02-31" },
+        { id: "bad2", text: "bad mon", day: "2026-13-40" },
+        { id: "good", text: "valid", day: "2026-12-20" }
+    ]))
+    assert.equal(norm[0].day, "")
+    assert.equal(norm[1].day, "")
+    assert.equal(norm[2].day, "2026-12-20")
+
+    // skips non-date @word before @fri 14:30
+    let r = N.parseCapture("mail @alice @fri 14:30", "line", FRI)
+    assert.equal(r.ok, true)
+    assert.equal(r.day, "2026-12-11")
+    assert.equal(r.clock, "14:30")
+    assert.equal(r.text, "mail @alice")
+
+    // bare 4-digit year after @day is not treated as HH:MM
+    r = N.parseCapture("renew @fri 2026", "line", FRI)
+    assert.equal(r.ok, true)
+    assert.equal(r.day, "2026-12-11")
+    assert.equal(r.clock, "")
+    assert.equal(r.remindAt, 0)
+    assert.equal(r.text, "renew 2026")
+})
+
+check("notes-stage-no-hud-muted", () => {
+    for (const rel of ["modules/notes/NotesStage.qml", "modules/notes/NotesList.qml", "modules/notes/NotesDayRibbon.qml", "modules/notes/NotesEditor.qml"]) {
+        const src = readFileSync(root + rel, "utf8")
+        assert.ok(!/\bTheme\.hudMuted\b/.test(src), rel + " must not use Theme.hudMuted (blacks out under hudContrast: dark)")
+    }
+    const stageSrc = readFileSync(root + "modules/notes/NotesStage.qml", "utf8")
+    assert.ok(/Math\.max\(0\.54,\s*Theme\.hudScrimAlpha/.test(stageSrc), "NotesStage backdrop must keep >= 0.54 dark floor under blur")
+})
+
 console.log("notes-check: " + passed + " passed")

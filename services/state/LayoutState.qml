@@ -128,11 +128,13 @@ QtObject {
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
+        contextProfile: "off",
         activityPill: {
+            enabled: false,
             magneticLean: true,
             lyrics: false,
             holdMs: 3000,
-            events: ["music", "notifications", "volume", "charging", "workspace"]
+            events: ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer"]
         },
         switcherStyle: "overview",      // workspace switcher (Super+W): overview (miniatures) | index (typographic list, sandbox wsindex.js)
         profile: { name: "" },          // Control Hub display name (the banner image is ControlCenterService.bannerPath, shared with Bento)

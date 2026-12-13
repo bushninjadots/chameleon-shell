@@ -38,7 +38,13 @@ Singleton {
         _commit()
         return true
     }
-    function removeNote(id) { notes = T.removeNote(notes, id); _commit() }
+    function removeNote(id) {
+        const next = T.removeNote(notes, id)
+        if (next.length === notes.length) return false
+        notes = next
+        _commit()
+        return true
+    }
 
     // ── timers ──
     function addTimer(minutes, label) { timers = T.addTimer(timers, _id("t"), Math.round(Number(minutes) * 60000), Date.now(), label); _commit() }

@@ -6,17 +6,14 @@ import Quickshell.Hyprland
 import "herdr/HerdrParse.js" as HP
 import "herdr/HerdrHistory.js" as HH
 import "herdr/HerdrDemo.js" as HD
-
 Singleton {
     id: root
-
     property int users: 0                // views (bar module, notch, drawer): 3 s poll + trace rebuild
     property int watchers: 0             // count-only holders (the pet's "waiting" badge): 15 s poll, no trace; the event stream stays live
     readonly property bool active: users > 0 || watchers > 0
     readonly property int tickMs: users > 0 ? 3000 : 15000
     readonly property string execPath: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("HOME") + "/.cargo/bin:" + (Quickshell.env("PATH") || "/usr/local/bin:/usr/bin")
     function cmd(bin, args) { return ["/usr/bin/env", "PATH=" + execPath, bin].concat(args || []) }
-
     property bool available: false
     property string errorMessage: ""
     property var offlineMachines: []
@@ -44,8 +41,8 @@ Singleton {
     property bool tailLoading: false
     property string tailAddress: ""
     property var tailParagraphs: []
-    property var ipcOwner: null
-
+    property var ipcViews: []
+    readonly property var ipcOwner: ipcViews.find(view => view && view.visible) || ipcViews[0] || null
     property var snapshot: ({})
     property var agents: ({})
     property var lay: null
@@ -83,9 +80,7 @@ Singleton {
                 saveHistory()
             }
             available = false
-            snapshotDeadline.stop()
-            retryTimer.stop()
-            resnap.stop()
+            snapshotDeadline.stop(); retryTimer.stop(); resnap.stop(); resnapLimit.stop()
             lsProc.running = false
             statusProc.running = false
             offlinePoll.stop()
@@ -102,8 +97,8 @@ Singleton {
     }
     signal toggleRequested(var owner)
     signal openTabRequested(var owner, int tabIndex)
-    function claimIpc(item) { if (ipcOwner === null) ipcOwner = item }
-    function releaseIpc(item) { if (ipcOwner === item) ipcOwner = null }
+    function claimIpc(item) { ipcViews = ipcViews.concat([item]) }
+    function releaseIpc(item) { ipcViews = ipcViews.filter(view => view !== item) }
     IpcHandler {
         target: "herdr"
         function toggle(): void { root.toggleRequested(root.ipcOwner) }
@@ -155,7 +150,6 @@ Singleton {
         unseenFinishedCount = m.unseenFinishedCount
         idleSpacesCount = m.idleSpacesCount
     }
-
     function applySnapshot(next) {
         if (!next) return
         const hadBefore = available
@@ -164,6 +158,7 @@ Singleton {
         available = true
         errorMessage = ""
         snapshotDeadline.stop()
+        resnap.stop(); resnapLimit.stop()
         recompute()
         const note = hadBefore ? HP.announcementFor(HP.transitions(before, agents)) : null
         if (note) { announcement = Object.assign({ id: ++announcementId }, note); bannerTimer.restart() }
@@ -191,7 +186,6 @@ Singleton {
         if (herdrFocused) statusProc.running = true
         if (!offlinePoll.running) { offlineProc.running = true; offlinePoll.start() }
     }
-
     property int readGeneration: 0
     property var readPending: null
     property var readJob: null
@@ -239,28 +233,32 @@ Singleton {
         }
         Qt.callLater(startRead)
     }
-
-    property var jumpCommands: []
-    function jumpToAgent(rawSpaceId, address) {
-        if (demo) return
-        const local = id => String(id || "").split("/").pop()
-        jumpCommands = []
-        if (rawSpaceId) jumpCommands.push(root.cmd("herdr-app", ["do", "space.select", "--id", local(rawSpaceId)]))
-        if (address) jumpCommands.push(root.cmd("herdr-app", ["do", "pane.focus", "--terminal", local(address)]))
-        if (!jumpProc.running) advanceJump()
+    property var jumpJob: null
+    property string jumpError: ""
+    signal jumpSucceeded()
+    function jumpToAgent(address, acknowledgeOnSuccess) {
+        if (demo || !address || jumpJob || jumpProc.running) return
+        const agent = agents[address]
+        jumpJob = { address, acknowledgeOnSuccess, since: agent ? agent.sinceMs : -1, state: agent ? agent.state : "" }
+        jumpError = ""
+        jumpProc.command = cmd("herdr-app", ["do", "agent.focus", "--terminal", address])
+        jumpProc.running = true
+        jumpLimit.restart()
     }
-    function advanceJump() {
-        if (jumpCommands.length) {
-            jumpProc.command = jumpCommands.shift()
-            jumpProc.running = true
-            return
-        }
+    function finishJump(code) {
+        const job = jumpJob
+        jumpJob = null
+        jumpLimit.stop()
+        if (!job) return
+        if (code !== 0) { jumpError = qsTr("[!] Could not focus agent"); return }
         const w = (Hypr.clients || []).find(c => c.class === "herdr-app")
-        if (!w) return
-        if (Hypr.lua) Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify("address:" + w.address) + " })")
-        else Hyprland.dispatch("focuswindow address:" + w.address)
+        if (w && Hypr.lua) Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify("address:" + w.address) + " })")
+        else if (w) Hyprland.dispatch("focuswindow address:" + w.address)
+        const agent = agents[job.address]
+        if (job.acknowledgeOnSuccess && agent && available && agent.sinceMs === job.since && agent.state === job.state) acknowledge(job.address)
+        if (!job.acknowledgeOnSuccess) jumpSucceeded()
     }
-    function restartStream(delay) { snapshotDeadline.stop(); resnap.stop(); streamOn = false; retryTimer.interval = delay; retryTimer.restart() }
+    function restartStream(delay) { snapshotDeadline.stop(); resnap.stop(); resnapLimit.stop(); streamOn = false; retryTimer.interval = delay; retryTimer.restart() }
     function streamFailed() {
         if (demo) return
         available = false
@@ -270,25 +268,26 @@ Singleton {
     }
     Process {
         id: eventsProc
-        command: root.cmd("hc", ["events", "--json"])
+        command: root.cmd(Quickshell.shellDir + "/tools/pdeath-exec.sh", ["hc", "events", "--json"])
         running: root.active && root.streamOn && !root.demo
         stdout: SplitParser {
             onRead: line => {
                 if (!root.active || !root.streamOn) return
                 const data = HP.snapshot(line)
                 if (data) root.applySnapshot(data)
-                else if (HP.isStateEvent(line)) resnap.restart()
+                else if (HP.isStateEvent(line)) { resnap.restart(); if (!resnapLimit.running) resnapLimit.start() }
             }
         }
-        onExited: if (root.active && root.streamOn) root.streamFailed()
+        onExited: if (root.active && root.streamOn && !root.demo) root.streamFailed()
     }
-    Timer { id: resnap; interval: 350; onTriggered: if (root.active) root.restartStream(100) }
+    Timer { id: resnap; interval: 350; onTriggered: if (root.active && !root.demo) root.restartStream(100) }
+    Timer { id: resnapLimit; interval: 1200; onTriggered: if (root.active && !root.demo) root.restartStream(100) }
     Timer { id: retryTimer; onTriggered: if (root.active) { root.streamOn = true; snapshotDeadline.restart() } }
     Timer { id: snapshotDeadline; interval: 18000; onTriggered: if (root.active) root.streamFailed() }
     Process {
         id: lsProc
         command: root.cmd("herdr-app", ["ls"])
-        stdout: StdioCollector { onStreamFinished: if (root.active && !root.demo) { const l = HP.layout(text); if (l) { root.lay = l; root.recompute(); root.record() } } }
+        stdout: StdioCollector { onStreamFinished: if (root.active && !root.demo) { const l = HP.layout(text); if (l && JSON.stringify(l) !== JSON.stringify(root.lay)) { root.lay = l; root.recompute(); root.record() } } }
     }
     Process {
         id: statusProc
@@ -305,7 +304,8 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.readText = text }
         onExited: code => Qt.callLater(() => root.finishRead(code))
     }
-    Process { id: jumpProc; onExited: Qt.callLater(root.advanceJump) }
+    Process { id: jumpProc; onExited: (code, status) => root.finishJump(status === 0 ? code : -1) }
+    Timer { id: jumpLimit; interval: 6000; onTriggered: { root.finishJump(-1); jumpProc.running = false } }
     Timer { id: readTimeout; interval: 6000; onTriggered: readProc.running = false }
     Timer { interval: root.tickMs; running: root.active; repeat: true; onTriggered: { root.poll(); root.recompute(); root.record() } }
     Timer { id: offlinePoll; interval: 15000; repeat: true; onTriggered: if (root.active && !root.demo && !offlineProc.running) offlineProc.running = true }

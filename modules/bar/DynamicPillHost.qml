@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "../../services/ActivityLogic.js" as AL
@@ -17,17 +18,23 @@ FocusScope {
     readonly property alias centerSection: centerSec
     readonly property alias chassis: pillBox
     readonly property bool popoutOpen: Boolean(bar && ((bar.popouts && bar.popouts.open) || (bar.bentoView || "") !== ""))
+    readonly property bool onFocusedScreen: !bar || !bar.screen || !Hyprland.focusedMonitor || bar.screen.name === Hyprland.focusedMonitor.name
     readonly property string rawMode: AL.resolveState({
         expanded: root.expanded,
         events: ActivityService.events,
         transientKind: ActivityService.transientKind,
         transientUrgency: ActivityService.transientUrgency,
-        isFocused: true,
-        hovered: pillHover.hovered,
+        isFocused: root.onFocusedScreen,
+        hovered: pillHover.hovered || ContextProfile.expandMedia,
+        expandMedia: ContextProfile.expandMedia,
         lyricsEnabled: ActivityService.lyricsEnabled,
         hasLyric: Boolean(LyricsService.current),
         hasPlayer: MprisService.hasPlayer,
-        playing: MprisService.playing
+        playing: MprisService.playing,
+        recording: ActivityService.recording,
+        herdrWaiting: ActivityService.herdrWaiting,
+        activeTransfer: Boolean(ActivityService.transferState),
+        activeTimerText: ActivityService.activeTimerText
     })
     readonly property string mode: popoutOpen ? "idle" : rawMode
     readonly property var sz: AL.pillSize(mode, bar ? bar.barH : 36, Boolean(LyricsService.current), ActivityService.lyricsEnabled)
@@ -48,8 +55,8 @@ FocusScope {
     height: targetH
     x: Math.round((((bar ? bar.width : 0) - width) / 2) + leanX)
     y: (bar && bar.isBottom)
-        ? Math.round(bar.height - height - (bar.attach === "flush" ? 0 : bar.inset) - (bar.isCutout ? 3 : 4) + leanY)
-        : Math.round(((bar && bar.attach === "flush") ? 0 : (bar ? bar.inset : 10)) + ((bar && bar.isCutout) ? 3 : 4) + leanY)
+        ? Math.round(bar.height - height - (bar.attach === "flush" ? 0 : bar.inset) - (bar.isCutout ? Math.round((bar.barH - Math.min(height, bar.barH)) / 2) : 4) + leanY)
+        : Math.round(((bar && bar.attach === "flush") ? 0 : (bar ? bar.inset : 10)) + ((bar && bar.isCutout) ? Math.round((bar.barH - Math.min(height, bar.barH)) / 2) : 4) + leanY)
 
     Behavior on width { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
     Behavior on height { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
@@ -60,7 +67,7 @@ FocusScope {
     Accessible.name: qsTr("Dynamic activity pill")
 
     UsersDemand { service: ActivityService; active: root.active }
-    UsersDemand { service: MprisService; active: root.active && ActivityService.hasEvent("music") }
+    UsersDemand { service: MprisService; active: root.active && ActivityService.hasEvent("music") && (root.mode === "media" || root.expanded) }
     UsersDemand { service: LyricsService; active: root.active && ActivityService.lyricsEnabled && MprisService.hasPlayer && MprisService.playing }
 
     onPopoutOpenChanged: if (popoutOpen && expanded) expanded = false
@@ -125,8 +132,16 @@ FocusScope {
         barId: root.bar ? root.bar.barId : "top"
         edge: root.bar ? root.bar.edge : "top"
         chassisProfile: "island"
-        radius: Number(inh("cornerRadius", 8)) >= 99 ? 999 : 0
-        chamfer: inh("chamferSize", 0) > 0 ? inh("chamferSize", 10) : (Number(inh("cornerRadius", 8)) >= 99 ? 0 : 10)
+        readonly property real barCh: Number(inh("chamferSize", 0)) || 0
+        readonly property real barCr: Number(inh("cornerRadius", 8)) || 0
+        readonly property bool trapezoidPill: barCh > 0 && Boolean(root.bar && root.bar.isCutout) && !root.expanded
+        corners: trapezoidPill
+            ? (root.bar.isBottom
+                ? ({ tl: { chamfer: Math.min(barCh, 10), radius: 0 }, tr: { chamfer: Math.min(barCh, 10), radius: 0 }, br: { chamfer: 0, radius: 0 }, bl: { chamfer: 0, radius: 0 } })
+                : ({ tl: { chamfer: 0, radius: 0 }, tr: { chamfer: 0, radius: 0 }, br: { chamfer: Math.min(barCh, 10), radius: 0 }, bl: { chamfer: Math.min(barCh, 10), radius: 0 } }))
+            : null
+        radius: barCh > 0 ? 0 : barCr
+        chamfer: barCh > 0 ? Math.min(barCh, 10) : 0
         fillMode: inh("fill", "solid")
         borderMode: (root.expanded || (root.mode === "notify" && ActivityService.transientUrgency === "critical")) ? "accent" : inh("border", "hairline")
         accentName: (root.mode === "notify" && ActivityService.transientUrgency === "critical") ? "warning" : inh("accent", "")
@@ -151,7 +166,7 @@ FocusScope {
         }
 
         // Compact activity click overlay (active only on transient overlays)
-        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: root.toggleExpanded() } }
+        Item { anchors.fill: parent; z: 3; visible: root.mode !== "idle" && root.mode !== "expanded"; TapHandler { onTapped: { if (root.mode === "herdr") ActivityService.activateCurrent(); else root.toggleExpanded() } } }
 
         // 2. MEDIA (compact / lyrics)
         RowLayout {
@@ -197,6 +212,53 @@ FocusScope {
                 Text { Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
             }
             Text { Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight; visible: text !== "" }
+        }
+
+        // 6b. HERDR AGENT
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "herdr"
+            Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.signal }
+            Text { text: qsTr("HERDR"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("%1 waiting").arg(ActivityService.herdrWaiting); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
+        }
+
+        // 6c. RECORDING
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 10; spacing: 8; visible: root.mode === "recording"
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
+            Text { text: qsTr("REC"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { Layout.fillWidth: true; text: AL.fmtTime(ActivityService.recordingSec); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
+            Rectangle {
+                z: 4; Layout.preferredWidth: 42; Layout.preferredHeight: 20; radius: 3
+                color: recStopHover.hovered ? Theme.elevated : Theme.surface; border.width: 1; border.color: Theme.signal
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Stop recording")
+                HoverHandler { id: recStopHover; blocking: false }
+                TapHandler { onTapped: CaptureService.recordToggle("screen") }
+                Text { anchors.centerIn: parent; text: qsTr("STOP"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+            }
+        }
+
+        // 6d. TIMER
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "timer"
+            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: "clock"; color: Theme.signal } }
+            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("TIMER"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            Text { text: ActivityService.activeTimerText || "0:00"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
+        }
+
+        // 6e. TRANSFER
+        RowLayout {
+            id: txRow
+            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "transfer"
+            readonly property var tx: ActivityService.transferState
+            readonly property real pct: tx ? AL.clamp(tx.progress, 0, 1) : AL.clamp(ActivityService.transientValue, 0, 1)
+            Text { text: "TX"; color: ActivityService.transientValue < 0 ? Theme.warning : Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+            Text { Layout.fillWidth: true; text: txRow.tx ? txRow.tx.title : (ActivityService.transientTitle || qsTr("Transfer")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            Rectangle {
+                visible: Boolean(txRow.tx)
+                Layout.preferredWidth: 58; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
+                Rectangle { width: Math.round(parent.width * txRow.pct); height: parent.height; radius: 2; color: Theme.nominal }
+            }
         }
 
         // 7. EXPANDED card

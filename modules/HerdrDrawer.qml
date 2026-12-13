@@ -31,7 +31,7 @@ PopupWindow {
     // primary panel
     readonly property real dw: tab === 1 ? 610 : tab === 2 ? 420 : layoutName === "split" ? 590 : layoutName === "compact" ? 380 : 340
     readonly property real viewNat: tab === 1 ? traceView.naturalHeight : tab === 2 ? queueView.naturalHeight : wsView.naturalHeight
-    readonly property real dd: Math.round(Math.min(tab === 0 && layoutName === "compact" ? 210 : 460, Math.max(layoutName === "compact" ? 150 : 190, viewNat + 66)))
+    readonly property real dd: Math.round(Math.min(tab === 0 && layoutName === "compact" ? 210 : 460, Math.max(layoutName === "compact" ? 150 : 190, viewNat + 42 + header.implicitHeight)))
     readonly property var st: Geom.style(kind, host.radius || 8, host.chamfer, host.bezelChamfer)
     readonly property real edgeMin: (kind === "ruler" || kind === "bezel" || host.x1 <= 0) ? 0 : host.inset
     readonly property real dx1: {   // centred on the module, kept on screen, snapped flush to a near host edge
@@ -90,6 +90,10 @@ PopupWindow {
     onTabChanged: traceSpace = ""
     Component.onCompleted: tab = module.requestedTab >= 0 ? module.requestedTab : layoutName === "trace" ? 1 : HerdrService.lastTab
     Connections { target: pop.module; function onTabRequested(index) { pop.tab = index } }
+    Connections {
+        target: HerdrService
+        function onJumpSucceeded() { if (pop.module.isOpen) { HerdrService.markSeen(); pop.close() } }
+    }
     HyprlandFocusGrab {
         windows: [pop, pop.bar]
         active: pop.module.pinned
@@ -151,45 +155,18 @@ PopupWindow {
             y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 8 : pop.topPad + pop.gapY + 6)
             height: pop.dd - 14
 
-            Item {
+            HerdrHeader {
+                id: header
                 Layout.row: pop.flip ? 4 : 0
                 Layout.fillWidth: true
-                Layout.preferredHeight: 24
-                HerdrHeader {
-                    anchors.fill: parent
-                    tab: pop.tab === 2 ? -1 : pop.tab
-                    zoom: pop.zoom
-                    pinned: pop.module.pinned
-                    onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index); if (index !== 2) HerdrService.markSeen() }
-                    onZoomPicked: name => HerdrService.setTraceZoom(name)
-                    onPinToggled: pop.module.pinned = !pop.module.pinned
-                    onCloseRequested: pop.close()
-                }
-                TextMetrics { id: workspacesMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.6; text: qsTr("WORKSPACES") }
-                TextMetrics { id: traceMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.6; text: qsTr("TRACE") }
-                TextMetrics { id: queueMetrics; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.letterSpacing: 0.6; text: qsTr("QUEUE") }
-                HerdrLabel {
-                    x: workspacesMetrics.width + traceMetrics.width + 24
-                    width: queueMetrics.width
-                    height: 24
-                    text: qsTr("QUEUE")
-                    size: "xs"
-                    color: pop.tab === 2 || queueHover.hovered ? Theme.text : Theme.textSecondary
-                    Rectangle {
-                        anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
-                        height: 2
-                        color: Theme.signal
-                        visible: pop.tab === 2
-                    }
-                    HoverHandler { id: queueHover; cursorShape: Qt.PointingHandCursor }
-                    PanelAction {
-                        anchors.fill: parent
-                        label: qsTr("Queue")
-                        Accessible.role: Accessible.PageTab
-                        Accessible.checked: pop.tab === 2
-                        onActivated: { pop.tab = 2; HerdrService.setLastTab(2) }
-                    }
-                }
+                Layout.preferredHeight: implicitHeight
+                tab: pop.tab
+                zoom: pop.zoom
+                pinned: pop.module.pinned
+                onTabPicked: index => { pop.tab = index; HerdrService.setLastTab(index); if (index !== 2) HerdrService.markSeen() }
+                onZoomPicked: name => HerdrService.setTraceZoom(name)
+                onPinToggled: pop.module.pinned = !pop.module.pinned
+                onCloseRequested: pop.close()
             }
             Rectangle { Layout.row: 1; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
             StackLayout {
@@ -200,13 +177,11 @@ PopupWindow {
                 HerdrWorkspacesView {
                     id: wsView
                     layoutMode: pop.layoutName === "split" ? "split" : pop.layoutName === "compact" ? "compact" : "flyout"
-                    onJumped: { HerdrService.markSeen(); pop.close() }
                 }
                 HerdrTraceView {
                     id: traceView
                     zoom: pop.zoom
                     onLaneHovered: spaceID => pop.traceSpace = spaceID
-                    onJumped: { HerdrService.markSeen(); pop.close() }
                 }
                 HerdrQueueView { id: queueView }
             }
@@ -224,9 +199,21 @@ PopupWindow {
                     HoverHandler { id: idleHover; cursorShape: Qt.PointingHandCursor }
                     PanelAction { anchors.fill: parent; label: parent.text; onActivated: HerdrService.toggleShowIdle() }
                 }
+                HerdrLabel {
+                    visible: pop.tab === 2
+                    text: qsTr("Enter to jump · X to acknowledge")
+                    size: "sm"
+                    color: Theme.textSecondary
+                }
                 Item { Layout.fillWidth: true }
+                HerdrLabel {
+                    visible: HerdrService.jumpError !== ""
+                    text: HerdrService.jumpError
+                    size: "xs"
+                    color: Theme.warning
+                }
                 Repeater {
-                    model: ["flyout", "split", "compact"]
+                    model: pop.tab === 2 ? [] : ["flyout", "split", "compact"]
                     delegate: Rectangle {
                         id: chip
                         required property string modelData
@@ -276,7 +263,6 @@ PopupWindow {
                 clip: true
                 visible: pop.showSide
                 workspace: pop.sideWorkspace
-                onJumped: { HerdrService.markSeen(); pop.close() }
             }
         }
 

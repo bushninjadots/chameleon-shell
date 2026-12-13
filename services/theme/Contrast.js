@@ -46,3 +46,11 @@ function floorAlpha(fg, minAlpha, bgs, target) {
     }
     return 1
 }
+
+function zoneScrimAlpha(mode, luma) {
+    if (mode === "scrim") return 0.70
+    if (mode === "auto") return Math.max(0, Math.min(0.68, (Number(luma) - 0.28) * 1.45))
+    return 0.0
+}
+
+function zoneGlassFloor(mode, luma) { return Math.min(0.85, zoneScrimAlpha(mode, luma) * 1.06) }

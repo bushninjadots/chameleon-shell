@@ -23,8 +23,13 @@ Rectangle {
 
     property string settingFile: ""
     property string settingPath: ""
-    readonly property bool showReset: settingsRow && settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
-    function resetNow() { if (settingPath) ShellState.resetValue(settingFile, settingPath) }
+    // a switch that writes several keys as one unit supplies resetAction: the ↺ then restores the whole unit
+    // instead of whichever single path the last write touched; resetOffered lets it hide the ↺ at its default
+    property var resetAction: null
+    property bool resetOffered: true
+    readonly property bool showReset: settingsRow && resetOffered
+                                       && (resetAction !== null || (settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)))
+    function resetNow() { if (root.resetAction) root.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     function emitToggled(next) {
         Touched.begin(root)
         root.toggled(next)

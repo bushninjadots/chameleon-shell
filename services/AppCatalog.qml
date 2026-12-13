@@ -43,10 +43,32 @@ Singleton {
         return e && e.name ? e.name : (fallback || "")
     }
     function iconForEntry(e) {
-        if (!e || !e.icon) return ""
-        const ic = String(e.icon)
-        if (ic.charAt(0) === "/") return "file://" + ic
-        return Quickshell.iconPath(ic, true)
+        if (!e) return ""
+        const ic = e.icon ? String(e.icon) : ""
+        if (ic) {
+            if (ic.charAt(0) === "/") return "file://" + ic
+            const p = Quickshell.iconPath(ic, true)
+            if (p) return p
+        }
+        const sc = e.startupClass ? String(e.startupClass).toLowerCase() : ""
+        if (sc) {
+            for (const id in root.entries) {
+                const sib = root.entries[id]
+                if (!sib || sib === e || !sib.icon) continue
+                if (String(sib.startupClass || "").toLowerCase() !== sc) continue
+                const sic = String(sib.icon)
+                const sp = sic.charAt(0) === "/" ? "file://" + sic : Quickshell.iconPath(sic, true)
+                if (sp) return sp
+            }
+        }
+        const cats = e.categories || []
+        if (ic === "system-file-manager" || (Array.isArray(cats) && cats.indexOf("FileManager") >= 0)) {
+            for (const cand of ["folder", "inode-directory", "folder-symbolic"]) {
+                const fp = Quickshell.iconPath(cand, true)
+                if (fp) return fp
+            }
+        }
+        return ""
     }
     function iconFor(id) { return root.iconForEntry(root.entryFor(id)) }
     // AppImages become desktop entries (tools/appimage-sync.py writes chameleon-appimage-*.desktop), so the launcher

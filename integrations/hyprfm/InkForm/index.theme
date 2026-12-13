@@ -1,0 +1,20 @@
+[Icon Theme]
+Name=InkForm
+Comment=Ink-Form line icons for HyprFM (Chameleon)
+Inherits=Adwaita
+Directories=scalable/places,scalable/mimetypes,scalable/apps
+
+[scalable/places]
+Size=64
+Type=Scalable
+Context=Places
+
+[scalable/mimetypes]
+Size=64
+Type=Scalable
+Context=MimeTypes
+
+[scalable/apps]
+Size=64
+Type=Scalable
+Context=Applications

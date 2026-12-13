@@ -2,7 +2,7 @@
 
 // ActivityLogic — pure state arbitration, Roman formatting, and SVG octagon fallback math.
 
-var ALL_EVENTS = ["music", "notifications", "volume", "charging", "workspace"]
+var ALL_EVENTS = ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer", "transfer"]
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
@@ -35,24 +35,34 @@ function resolveState(input) {
     if (tk === "notify" && inp.transientUrgency === "critical" && has("notifications")) return "notify"
     if (tk && (inp.isFocused !== false || inp.hovered)) {
         if (tk === "notify" && has("notifications")) return "notify"
+        if (tk === "herdr" && has("herdr")) return "herdr"
+        if (tk === "timer" && has("timer")) return "timer"
         if (tk === "volume" && has("volume")) return "volume"
         if (tk === "charging" && has("charging")) return "charging"
         if (tk === "workspace" && has("workspace")) return "workspace"
+        if (tk === "transfer" && has("transfer")) return "transfer"
         if (tk === "music" && has("music")) return "media"
     }
-    if ((inp.hovered || (inp.lyricsEnabled && inp.hasLyric)) && inp.hasPlayer && inp.playing && has("music")) {
+    if (inp.recording && has("recording") && (inp.isFocused !== false || inp.hovered)) return "recording"
+    if (inp.activeTransfer && has("transfer") && (inp.isFocused !== false || inp.hovered)) return "transfer"
+    if ((inp.hovered || inp.expandMedia || (inp.lyricsEnabled && inp.hasLyric)) && inp.hasPlayer && inp.playing && has("music")) {
         return "media"
     }
+    if (inp.activeTimerText && has("timer") && (inp.isFocused !== false || inp.hovered)) return "timer"
     return "idle"
 }
 
 function pillSize(mode, barH, hasLyric, lyricsEnabled) {
-    const bh = Math.max(26, Math.round((Number(barH) || 36) - 6))
+    const bh = Math.max(24, Math.round((Number(barH) || 36) - 8))
     if (mode === "expanded") return { w: 410, h: 152 }
     if (mode === "notify") return { w: 390, h: 66 }
     if (mode === "media") return { w: (lyricsEnabled && hasLyric) ? 400 : 340, h: bh }
+    if (mode === "herdr") return { w: 360, h: bh }
+    if (mode === "transfer") return { w: 300, h: bh }
     if (mode === "volume") return { w: 280, h: bh }
     if (mode === "charging") return { w: 250, h: bh }
+    if (mode === "timer") return { w: 248, h: bh }
+    if (mode === "recording") return { w: 236, h: bh }
     if (mode === "workspace") return { w: 214, h: bh }
     return { w: 168, h: bh }
 }

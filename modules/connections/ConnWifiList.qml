@@ -36,6 +36,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        radius: 7
         color: Theme.base
         border.width: 1
         border.color: Theme.hairline
@@ -87,6 +88,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: 24
+                        radius: 5
                         color: netEntry.modelData.active
                              ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
                              : (netMouse.containsMouse ? Theme.surface : "transparent")

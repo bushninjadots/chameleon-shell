@@ -58,6 +58,8 @@ Item {
     property var _airborne: _particles.filter(p => p.airborne)
     property var _forming: []
     property var _cursorRef: ({ i: 0 })
+    property bool _alive: true
+    Component.onDestruction: _alive = false
     readonly property bool lowPower: BatteryWatch.discharging
     // alpha ramps (index = alpha × 100) and per-cell wallpaper colours: built when the theme/wallpaper changes, not per dot per frame
     readonly property var _textRamp: _ramp(Theme.text)
@@ -133,6 +135,7 @@ Item {
 
     // the next morph starts where every grain is drawn now (the shader's formula, InkformGpu.posAt)
     function _remorph() {
+        if (!root._alive || !gpu) return
         const now = Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart }
         for (const p of root._particles) {
             if (p.airborne) continue
@@ -146,7 +149,7 @@ Item {
     }
 
     function syncAll() {
-        if (!sampler.available || root.width < 10) return
+        if (!root._alive || !sampler || !sampler.available || root.width < 10) return
         const prev = root._prevQuery, next = root.query
         root._wordPoints = next.length > 0 ? _sampleTextPoints(next, root.scrollOffset) : []
         if (next !== prev) {
@@ -242,7 +245,7 @@ Item {
     Canvas {
         id: sampler
         visible: false; width: 480; height: 96; renderTarget: Canvas.Image
-        onAvailableChanged: if (available) Qt.callLater(() => { root._syncBgSampler(); root.syncAll() })
+        onAvailableChanged: if (available) Qt.callLater(() => { if (!root._alive) return; root._syncBgSampler(); root.syncAll() })
         onImageLoaded: {
             if (root._pendingUrl && isImageLoaded(root._pendingUrl)) root._captureLoadedUrl(root._pendingUrl)
             if (root._pendingBgUrl && isImageLoaded(root._pendingBgUrl)) root._captureBgUrl(root._pendingBgUrl)

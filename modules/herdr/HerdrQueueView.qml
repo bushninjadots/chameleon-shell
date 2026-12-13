@@ -13,8 +13,7 @@ Item {
     function activateCurrent() {
         const row = HerdrService.queue[queueList.currentIndex]
         if (!row) return
-        HerdrService.jumpToAgent(row.rawSpaceId, row.address)
-        HerdrService.acknowledge(row.address)
+        HerdrService.jumpToAgent(row.address, true)
     }
     function acknowledgeCurrent() {
         const row = HerdrService.queue[queueList.currentIndex]

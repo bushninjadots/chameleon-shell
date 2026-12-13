@@ -19,8 +19,30 @@ SilkField {
     visible: root.live && width > 0 && height > 0
     opacity: 0.55 * root.openT
     look: "ribbons"
-    chroma: 0.7
-    avoidHue: Theme.signal.hslHue
+    chroma: 0.85
+    // The ribbon is the wallpaper's own Matugen palette, read straight from the Matugen output: a look that locks the
+    // shell's colours (source: static) no longer tints it with that look's palette. avoidHue is off because the old
+    // guard faded any hue near the signal to 15% saturation, greying the whole ribbon on single-hue wallpapers.
+    readonly property var wall: Theme.matugenData || ({})
+    function wallColor(key, fallbackKey) {
+        const m = root.wall
+        let v = m[key] || (m.colors && m.colors[key])
+        if (!v && fallbackKey) v = m[fallbackKey] || (m.colors && m.colors[fallbackKey])
+        return v ? Qt.color(String(v)) : null
+    }
+    readonly property color wallBase: {
+        const m = root.wall
+        const raw = m.chassisBase || (m.colors && m.colors.chassisBase)
+        const c = raw ? Qt.color(String(raw)) : Theme.base
+        return Qt.rgba(c.r, c.g, c.b, 0.30)          // the wallpaper's chassis at ~30%, not an opaque slab
+    }
+    colors: root.wallColor("prismPrimary") ? ({
+        crest: root.wallColor("prismPrimary"),
+        body: root.wallColor("prismSecondary", "prismPrimary"),
+        glow: root.wallColor("prismTertiary", "prismPrimary"),
+        base: root.wallBase
+    }) : null
+    avoidHue: -1
     mousePos: Qt.vector2d(hover.point.position.x, hover.point.position.y)
 
     property int _lastLen: 0

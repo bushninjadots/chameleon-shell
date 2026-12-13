@@ -15,9 +15,16 @@ Item {
     readonly property alias playerPage: playerPage
     readonly property alias overviewPage: overviewPage
     readonly property alias batteryPage: batteryPage
+    readonly property alias activityPage: activityPage
 
     function pageFor(name) {
-        return ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage })[name] || null
+        return ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage })[name] || null
+    }
+
+    Loader {
+        active: (ShellState.layout.activityPill || {}).enabled === true
+        source: active ? Qt.resolvedUrl("ActivityStageBridge.qml") : ""
+        onLoaded: if (item) item.host = pages.host
     }
 
     BarPopoutPage { id: timePage; name: "time"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: timeComp }
@@ -26,6 +33,7 @@ Item {
     BarPopoutPage { id: playerPage; name: "player"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: playerComp }
     BarPopoutPage { id: overviewPage; name: "overview"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: overviewComp }
     BarPopoutPage { id: batteryPage; name: "battery"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: batteryComp }
+    BarPopoutPage { id: activityPage; name: "activity"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: activityComp }
 
     Component { id: timeComp; TimeBody { popouts: pages.host; active: timePage.here; cockpit: pages.host.cockpit } }
     Component { id: volumeComp; VolumeBody { popouts: pages.host; active: volumePage.here; cockpit: pages.host.cockpit } }
@@ -36,4 +44,5 @@ Item {
     }
     Component { id: overviewComp; OverviewBody { popouts: pages.host; active: overviewPage.here; cockpit: pages.host.cockpit; module: pages.host.currentItem; keyboardOpened: pages.host.keyboardOpened } }
     Component { id: batteryComp; BatteryBody { popouts: pages.host; active: batteryPage.here; cockpit: pages.host.cockpit } }
+    Component { id: activityComp; ActivityPillBody { popouts: pages.host; active: activityPage.here; cockpit: pages.host.cockpit } }
 }

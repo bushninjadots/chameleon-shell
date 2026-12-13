@@ -12,6 +12,7 @@ import qs.modules.deck
 import qs.modules.lens
 import qs.modules.stash
 import qs.modules.notes
+import qs.modules.widgets
 import "services/state/StateValidator.js" as V
 import "modules/WindowFocusRules.js" as WFR
 import "modules/bento/BentoLogic.js" as BentoLogic
@@ -21,35 +22,11 @@ ShellRoot {
     function write(file, path, value) { return ShellState.setFromIpc(file, path, value) }
     // auto-reload on file save only when developing (CHAMELEON_DEV=1); otherwise edits need a restart
     settings.watchFiles: Quickshell.env("CHAMELEON_DEV") === "1"
-    Variants {
-        id: bars
-        model: Quickshell.screens
-        DynamicBar {
-            required property var modelData
-            screen: modelData
-            barId: "top"
-            edge: "top"
-        }
-    }
-    Variants {
-        model: Quickshell.screens
-        DynamicBar {
-            required property var modelData
-            screen: modelData
-            barId: "bottom"
-            edge: "bottom"
-        }
-    }
-    // chameleon-4ss (2): the window-frame overlay and the screen bezel exist only while their settings ask for them
+    Variants { id: bars; model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "top"; edge: "top" } }
+    Variants { model: Quickshell.screens; DynamicBar { required property var modelData; screen: modelData; barId: "bottom"; edge: "bottom" } }
     readonly property var frameModes: WFR.modes(ShellState.geometry)
-    LazyLoader {
-        active: shell.frameModes.active !== "none" || shell.frameModes.showUnfocused
-        Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } }
-    }
-    LazyLoader {
-        active: ShellState.bezelWidth > 0
-        Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } }
-    }
+    LazyLoader { active: (shell.frameModes.active !== "none" || shell.frameModes.showUnfocused) && !ContextProfile.suspendOverlays; Variants { model: Quickshell.screens; WindowFocusOverlay { required property var modelData; screen: modelData } } }
+    LazyLoader { active: ShellState.bezelWidth > 0; Variants { model: Quickshell.screens; ScreenBezelLayer { required property var modelData; screen: modelData } } }
     PenSurfaces { id: pen }     // pen.dev sandbox surfaces (themed bars, reactor, desk HUD, procedural wallpaper, …)
     RuntimeCustomizer { id: customizer }
     // quit or reload: unsaved notes are written before the windows (and their editors) go
@@ -82,15 +59,13 @@ ShellRoot {
     Osd { id: osdWin }
     DropInk { id: dropInkFx }   // Inkform on the dropdown terminal (dropdown.sh)
     WindowInk {}                // and on app windows (theme.windowInk)
-    LazyLoader {   // shader wallpaper switches (PIXELS / DISSOLVE / GLITCH): one layer per screen, only while one plays
-        active: WallpaperService.shaderJob !== null
-        Variants { model: Quickshell.screens; WallpaperTransition {} }
-    }
+    LazyLoader { active: WallpaperService.shaderJob !== null; Variants { model: Quickshell.screens; WallpaperTransition {} } }
     CaffeineInhibitor {}        // caffeine: idle inhibitor surface while CaffeineService is on
     NotificationsDrawer {}
-    // desk pet: created only while hud.pet.enabled (off by default; SYS.CFG toggle or `chameleon pet`)
+    LazyLoader { active: Ui.timelineOpen; source: Qt.resolvedUrl("modules/TimelineDrawer.qml") }
     LazyLoader { active: (ShellState.hud.pet || {}).enabled === true || Ui.petPreview || StashService.feedMode; source: Qt.resolvedUrl("modules/DeskPet.qml") }
     LazyLoader { active: StashService.opened; source: Qt.resolvedUrl("modules/stash/StashDrawer.qml") }
+    LazyLoader { active: WidgetLayoutService.editMode || WidgetLayoutService.hasAny; Variants { model: Quickshell.screens; DesktopWidgetsLayer { required property var modelData; screen: modelData } } }
     NotesHost {}                // Inkform Notes: quick capture (and the stage) loaded by URL
     IpcHandler {
         target: "chameleon"

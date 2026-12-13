@@ -9,7 +9,9 @@ import qs.components
 PanelWindow {
     required property var drawer
     id: toastWin
-    visible: !NotificationService.dnd && !Ui.notificationsOpen && !ActivityService.ownsNotifications && NotificationService.activeToasts.length > 0
+    visible: !NotificationService.dnd && !Ui.notificationsOpen && !ActivityService.ownsNotifications
+             && !ContextProfile.hideAllToasts && NotificationService.activeToasts.length > 0
+             && (!ContextProfile.quiet || NotificationService.activeToasts.some(t => t.urgency === "critical"))
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
     margins { top: toastWin.drawer.topClearance; right: 14 }

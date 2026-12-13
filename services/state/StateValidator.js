@@ -18,11 +18,13 @@ var ranges = {
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
+    contextProfile: ["off", "auto", "gaming", "focus", "battery", "coding", "music", "presentation"],
     wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "ink", "glitch"],   // = WallTransition.ALL
     borderColorMode: ["shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
     border: ["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"],
     shape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
+    barShape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
     workspaceStyle: ["pills", "chevrons", "sectors"],
@@ -57,10 +59,10 @@ function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
-    if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
+    if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "activityPill.events") {
-        var allowed = ["music", "notifications", "volume", "charging", "workspace"]
+        var allowed = ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer", "transfer"]
         for (var j = 0; j < value.length; j++) {
             if (typeof value[j] !== "string" || allowed.indexOf(value[j]) < 0)
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
@@ -104,10 +106,11 @@ function layoutContainerError(file, where, value) {
             (parts.length === 4 && parts[0] === "bars" && parts[2] === "notchMotion" && ["modules", "peekOnEvents"].indexOf(parts[3]) >= 0) ||
             (parts.length === 4 && parts[0] === "bars" && parts[2] === "reveal" && parts[3] === "peekOnEvents")) {
         expected = "list"
-    } else if (where === "corners" || where === "profile" ||
+    } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill") {
         expected = "object"
-    } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events") {
+    } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
+            (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {
         expected = "list"
     }
     if (!expected) return ""

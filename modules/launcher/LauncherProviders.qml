@@ -1,0 +1,124 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+import "./CommandPalette.js" as CP
+import "../customizer/SettingsIndex.js" as SettingsIndex
+
+// LauncherProviders — aggregates Command Palette providers (actions, settings, notes, windows, agents, timeline)
+// for Launcher.qml without growing Launcher.qml past its 350-line ceiling.
+Scope {
+    id: root
+    required property var launcher
+
+    readonly property var prefix: launcher.clipMode ? null : CP.parsePrefix(launcher.query)
+    property bool _winHeld: false
+    readonly property bool wantWindows: Ui.launcherOpen && root.prefix !== null && root.prefix.mode === "windows"
+    onWantWindowsChanged: {
+        if (wantWindows === _winHeld) return
+        _winHeld = wantWindows
+        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (wantWindows ? 1 : -1))
+    }
+    Component.onDestruction: if (_winHeld) Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1)
+
+    function rows(rawQuery) {
+        if (launcher.clipMode) return null
+        const p = CP.parsePrefix(rawQuery)
+        if (!p) return null
+        if (p.mode === "actions") {
+            const merged = CP.rankActions(p.term).concat(CP.rankSettings(p.term, SettingsIndex.entries))
+            merged.sort((a, b) => b.score - a.score)
+            return merged.length ? merged.slice(0, 20)
+                : [{ smart: true, kind: "INFO", name: qsTr("No matching commands or settings"), sub: p.term, value: "" }]
+        }
+        if (p.mode === "noteAdd") {
+            return [{
+                smart: true, palette: "noteAdd", kind: "NOTE",
+                name: p.term ? qsTr("Save note: %1").arg(p.term) : qsTr("Type note or [] to-do…"),
+                sub: qsTr("ENTER SAVES TO INKFORM NOTES"), value: p.term
+            }]
+        }
+        if (p.mode === "notes") {
+            const list = CP.rankNotes(p.term, NotesService.items).slice(0, 20)
+            return list.length ? list : [{ smart: true, kind: "INFO", name: qsTr("No notes matched"), sub: p.term, value: "" }]
+        }
+        if (p.mode === "windows") {
+            const list = CP.rankWindows(p.term, Hypr.clients || []).slice(0, 20)
+            return list.length ? list : [{ smart: true, kind: "INFO", name: qsTr("No open windows matched"), sub: p.term, value: "" }]
+        }
+        if (p.mode === "agents") {
+            const list = CP.rankAgents(p.term, HerdrService.agents || {}).slice(0, 20)
+            return list.length ? list : [{ smart: true, kind: "INFO", name: qsTr("No active Herdr agents"), sub: p.term, value: "" }]
+        }
+        if (p.mode === "timeline") {
+            return [{
+                smart: true, palette: "timeline", kind: "TIME",
+                name: p.term ? qsTr("Search timeline: %1").arg(p.term) : qsTr("Open Unified Timeline"),
+                sub: qsTr("NOTIFICATIONS · CLIPBOARD · SCREENSHOTS · NOTES · HERDR"), value: p.term
+            }]
+        }
+        return null
+    }
+
+    function ambientRows(q) {
+        if (!q || q.length < 2) return []
+        const acts = CP.rankActions(q).filter(r => r.score >= 550)
+        const notes = CP.rankNotes(q, NotesService.items).filter(r => r.score >= 550)
+        return acts.concat(notes).slice(0, 3)
+    }
+
+    function execute(item) {
+        if (!item || !item.palette) return
+        if (item.palette === "noteAdd") {
+            if (!item.value) return
+            const r = NotesService.capture(item.value, "line")
+            if (r && r.ok) Ui.launcherOpen = false
+            return
+        }
+        Ui.launcherOpen = false
+        if (item.palette === "setting" && item.payload) {
+            Ui.settingsTab = SettingsIndex.tabName(item.payload.tab).toLowerCase()
+            Ui.settingsQuery = item.payload.label
+            Ui.settingsOpen = true
+            return
+        }
+        if (item.palette === "note" && item.payload) {
+            Ui.noteOpenId = item.payload.id
+            Ui.notesOpen = true
+            return
+        }
+        if (item.palette === "window" && item.payload && item.payload.address) {
+            const addr = "address:" + item.payload.address
+            if (Hypr.lua) Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify(addr) + " })")
+            else Hyprland.dispatch("focuswindow " + addr)
+            return
+        }
+        if (item.palette === "agent" && item.payload && item.payload.address) {
+            HerdrService.jumpToAgent(item.payload.address, true)
+            return
+        }
+        if (item.palette === "timeline") {
+            Ui.timelineQuery = item.value || ""
+            Ui.timelineOpen = true
+            return
+        }
+        if (item.palette === "action") {
+            const act = item.action, arg = item.arg
+            if (act === "context") ShellState.set("layout", "contextProfile", arg)
+            else if (act === "dnd") NotificationService.setDnd(!NotificationService.dnd)
+            else if (act === "timeline") { Ui.timelineQuery = ""; Ui.timelineOpen = true }
+            else if (act === "notesSide") Ui.toggleNotesSide()
+            else if (act === "notes") Ui.notesOpen = true
+            else if (act === "settings") Ui.settingsOpen = true
+            else if (act === "editBar") Ui.editMode = !Ui.editMode
+            else if (act === "record") CaptureService.recordToggle("screen")
+            else if (act === "wallpaper") Ui.wallpaperOpen = true
+            else if (act === "setups") Ui.setupsOpen = true
+            else if (act === "herdr") HerdrService.toggleRequested(HerdrService.ipcOwner)
+            else if (act === "deck") Ui.openDeck("TOOLS", "")
+            else if (act === "power") Ui.powerOpen = true
+        }
+    }
+}

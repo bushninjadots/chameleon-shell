@@ -1,11 +1,12 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 import "ActivityLogic.js" as AL
 
-// ActivityService — demand-gated event broker for DynamicPillHost.
-// Runs zero idle timers or polling when users === 0 (classic, relay, faultline styles).
+// ActivityService — demand-gated event broker for DynamicPillHost & ActivityStageBridge.
+// Runs zero idle timers or polling when users === 0.
 Singleton {
     id: root
 
@@ -13,42 +14,52 @@ Singleton {
     readonly property bool active: users > 0
 
     readonly property var cfg: (ShellState.layout && ShellState.layout.activityPill) || ({})
+    readonly property bool enabled: cfg.enabled === true
     readonly property bool magneticLean: cfg.magneticLean !== false
-    readonly property bool lyricsEnabled: cfg.lyrics === true
+    readonly property bool lyricsEnabled: cfg.lyrics === true && ContextProfile.allows("music", "") && !ContextProfile.lowMotion
     readonly property int holdMs: Math.max(1000, Math.min(8000, Number(cfg.holdMs) || 3000))
     readonly property var events: Array.isArray(cfg.events) ? cfg.events : AL.ALL_EVENTS
     readonly property bool ownsNotifications: active && hasEvent("notifications")
     readonly property bool ownsVolume: active && hasEvent("volume")
 
+    readonly property bool recording: active && hasEvent("recording") && CaptureService.recording
+    readonly property int recordingSec: CaptureService.elapsed
+    readonly property var activeTimer: active && hasEvent("timer") ? (TimeService.timers.find(t => t.endsAt > 0 && t.pausedLeft === null) || null) : null
+    readonly property string activeTimerText: activeTimer ? TimeService.fmtLeft(TimeService.timerLeft(activeTimer)) : ""
+    readonly property int herdrWaiting: active && hasEvent("herdr") ? HerdrService.needsYouCount : 0
+
+    property var transferState: null         // { id, title, progress }
     property string transientKind: ""
     property string transientTitle: ""
     property string transientBody: ""
     property string transientApp: ""
     property string transientUrgency: "normal"
+    property string transientAction: ""
     property real transientValue: 0
     property bool transientMuted: false
     property int transientWs: 1
     property int holdPauseUsers: 0
     readonly property bool holdPaused: holdPauseUsers > 0
 
-    function setHoldPause(delta) {
-        holdPauseUsers = Math.max(0, holdPauseUsers + delta)
-    }
+    function setHoldPause(delta) { holdPauseUsers = Math.max(0, holdPauseUsers + delta) }
 
     property bool _armed: false
     property int _lastNotifId: -1
     property string _lastTrack: ""
     property bool _lastCharging: false
+    property int _lastAnnId: -1
 
     onActiveChanged: {
         if (active) {
             _lastNotifId = NotificationService.notifications.length > 0 ? (NotificationService.notifications[0].id || -1) : -1
             _lastTrack = MprisService.hasPlayer ? (MprisService.title + "::" + MprisService.artist) : ""
             _lastCharging = BatteryWatch.present && !BatteryWatch.discharging
+            _lastAnnId = HerdrService.announcementId
             armTimer.restart()
         } else {
             armTimer.stop()
             _armed = false
+            transferState = null
             clearTransient()
         }
     }
@@ -60,16 +71,21 @@ Singleton {
 
     function hasEvent(k) { return events.indexOf(k) >= 0 }
 
+    readonly property string profile: ContextProfile.current
+    onProfileChanged: if (transientKind && !ContextProfile.allows(transientKind, transientUrgency)) clearTransient()
+
     function flash(kind, payload, durationMs) {
         if (!active && !payload?.force) return
         if (!payload?.force && !hasEvent(AL.eventKeyForKind(kind))) return
         const p = payload || {}
-        if (transientKind === "notify" && transientUrgency === "critical" && kind !== "notify") return
+        if (!p.force && !ContextProfile.allows(kind, p.urgency)) return
+        if (transientKind === "notify" && transientUrgency === "critical" && !(kind === "notify" && p.urgency === "critical")) return
         transientKind = kind
         transientApp = String(p.app || "")
         transientTitle = String(p.title || "")
         transientBody = String(p.body || "")
         transientUrgency = String(p.urgency || "normal")
+        transientAction = String(p.action || "")
         transientValue = p.value !== undefined ? Number(p.value) : 0
         transientMuted = Boolean(p.muted)
         transientWs = p.ws !== undefined ? Number(p.ws) : 1
@@ -84,17 +100,36 @@ Singleton {
         transientBody = ""
         transientApp = ""
         transientUrgency = "normal"
+        transientAction = ""
         transientValue = 0
         transientMuted = false
         transientWs = 1
     }
 
-    Timer {
-        id: armTimer
-        interval: 600
-        onTriggered: root._armed = root.active
+    function activateCurrent() {
+        if (recording && (!transientKind || transientKind === "recording")) { CaptureService.recordToggle("screen"); return true }
+        if (transientKind === "herdr") { HerdrService.toggleRequested(HerdrService.ipcOwner); return true }
+        if (transientKind === "notify") { Ui.notificationsOpen = true; return true }
+        return false
     }
 
+    IpcHandler {
+        target: "activity"
+        function pushTransfer(id: string, title: string, progress: real): string {
+            if (!root.active || !root.hasEvent("transfer") || !ContextProfile.allows("transfer", "")) return "IGNORED"
+            const p = Number(progress)
+            if (!isFinite(p) || p >= 1 || p < 0) {
+                root.transferState = null
+                root.flash("transfer", { title: title || id || qsTr("Transfer done"), value: p < 0 ? -1 : 1 }, 2200)
+                return "DONE"
+            }
+            root.transferState = { id: String(id || "tx"), title: String(title || "Transfer"), progress: AL.clamp(p, 0, 1) }
+            return "OK"
+        }
+        function clearTransfer(): void { root.transferState = null }
+    }
+
+    Timer { id: armTimer; interval: 600; onTriggered: root._armed = root.active }
     Timer {
         id: holdTimer
         onTriggered: {
@@ -106,12 +141,8 @@ Singleton {
     Connections {
         target: AudioService
         enabled: root.active && root._armed
-        function onVolumeChanged() {
-            root.flash("volume", { value: AudioService.volume, muted: AudioService.muted }, 1600)
-        }
-        function onMutedChanged() {
-            root.flash("volume", { value: AudioService.volume, muted: AudioService.muted }, 1600)
-        }
+        function onVolumeChanged() { root.flash("volume", { value: AudioService.volume, muted: AudioService.muted }, 1600) }
+        function onMutedChanged() { root.flash("volume", { value: AudioService.volume, muted: AudioService.muted }, 1600) }
     }
 
     Connections {
@@ -119,9 +150,7 @@ Singleton {
         enabled: root.active && root._armed
         function onDischargingChanged() {
             const charging = BatteryWatch.present && !BatteryWatch.discharging
-            if (charging && !root._lastCharging) {
-                root.flash("charging", { value: BatteryWatch.pct }, 2400)
-            }
+            if (charging && !root._lastCharging) root.flash("charging", { value: Math.round(BatteryWatch.pct * 100) }, 2400)
             root._lastCharging = charging
         }
     }
@@ -148,12 +177,8 @@ Singleton {
             const head = list[0]
             if (!head || head.dismissed || head.id === root._lastNotifId) return
             root._lastNotifId = head.id
-            root.flash("notify", {
-                app: head.appName || "Notify",
-                title: head.summary || "",
-                body: head.body || "",
-                urgency: head.urgency || "normal"
-            }, root.holdMs)
+            if (!head.toastActive) return
+            root.flash("notify", { app: head.appName || "Notify", title: head.summary || "", body: head.body || "", urgency: head.urgency || "normal" }, root.holdMs)
         }
     }
 
@@ -163,6 +188,26 @@ Singleton {
         function onFocusedWorkspaceChanged() {
             const id = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : (Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1)
             if (id > 0) root.flash("workspace", { ws: id }, 1400)
+        }
+    }
+
+    Connections {
+        target: HerdrService
+        enabled: root.active && root._armed
+        function onAnnouncementChanged() {
+            if (HerdrService.announcementId === root._lastAnnId || !HerdrService.announcement) return
+            root._lastAnnId = HerdrService.announcementId
+            const a = HerdrService.announcement
+            root.flash("herdr", { app: "HERDR", title: a.text || a.shortText || "", body: a.shortText || "" }, root.holdMs)
+        }
+    }
+
+    Connections {
+        target: PhoneSendService
+        enabled: root.active && root._armed
+        function onStatusChanged() {
+            if (!PhoneSendService.status) return
+            root.flash("transfer", { title: PhoneSendService.status, value: PhoneSendService.statusFault ? -1 : 1 }, 2600)
         }
     }
 }

@@ -149,6 +149,9 @@ Singleton {
     // legibility floor for translucent fills that carry text (glass, wireframe islands): same ramp as the HUD scrim,
     // so 0 on dark wallpapers (fills unchanged) and ~0.72 on near-white ones, keeping bar text >= 4.5:1
     readonly property real glassFloor: Math.min(0.85, hudScrimAlpha * 1.06)
+    function zoneLuma(zone) { return WallZonesService.lumaFor(zone, bgLuma) }
+    function zoneScrimAlpha(zone) { return Contrast.zoneScrimAlpha(hudContrast, zoneLuma(zone)) }
+    function zoneGlassFloor(zone) { return Contrast.zoneGlassFloor(hudContrast, zoneLuma(zone)) }
     readonly property color hudMuted: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.65)
                                     : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.68)
                                     : muted
@@ -266,7 +269,7 @@ Singleton {
         onLoadFailed: { root.matugenData = null; root._matTried = true }
     }
 
-    readonly property bool reducedMotion: Boolean((ShellState.theme || {}).reducedMotion)
+    readonly property bool reducedMotion: ContextProfile.lowMotion || Boolean((ShellState.theme || {}).reducedMotion)
     // WS3 V6: 0 until ShellState has loaded — the first ~0.4 s (defaults → saved theme / Matugen colours) is a state
     // jump, not motion, and reduced motion is not known before theme.json is read
     // settled: theme.json applied and the first Matugen read done (the flags are set after the data lands, so the

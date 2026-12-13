@@ -55,7 +55,7 @@ Singleton {
     }
 
     Timer {
-        interval: 2000; running: root.wanted; repeat: true; triggeredOnStart: true
+        interval: Math.round(2000 * ContextProfile.pollScale); running: root.wanted; repeat: true; triggeredOnStart: true
         onTriggered: {
             stat.reload(); meminfo.reload(); if (root._tempPath) temp.reload()
             if (!root.detailed) return
@@ -68,7 +68,7 @@ Singleton {
         }
     }
     Timer {
-        interval: 4000; running: root.detailed; repeat: true; triggeredOnStart: true
+        interval: Math.round(4000 * ContextProfile.pollScale); running: root.detailed; repeat: true; triggeredOnStart: true
         onTriggered: if (!probe.running) probe.running = true
     }
     Process {

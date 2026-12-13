@@ -34,7 +34,7 @@ function metrics(cfg, bottom, profile, merged) {
     const pillMode = cutout || pillOnly
     const attach = merged ? "flush" : p.attach || cfg.attach || (shape === "full" ? "flush" : "floating")
     const single = !ruler && attach !== "center-flush" && ["pill", "notch", "full", "cutout"].includes(shape)
-    const active = cfg.enabled !== false && (!bottom || mode !== "off")
+    const active = cfg.enabled !== false && p.enabled !== false && p.barEnabled !== false && (!bottom || mode !== "off")
     const configuredHeight = p.height !== undefined ? numberOr(p.height, 0) : numberOr(cfg.height, 0)
     const height = ruler ? Math.min(28, configuredHeight > 0 ? configuredHeight : 22)
         : bottom && mode === "dock" ? (configuredHeight >= 26 ? configuredHeight : 36)
@@ -45,7 +45,10 @@ function metrics(cfg, bottom, profile, merged) {
     return { mode, ruler, shape, attach, single, active, height, inset, density: p.density || "", cutout, pillOnly, pillMode }
 }
 
-// ── frame modes (CHAM-27): how a bar sits in the bezel ──
+function sectionModules(cfg, profile, sec) {
+    if (profile && Array.isArray(profile[sec])) return profile[sec]
+    return (cfg && Array.isArray(cfg[sec])) ? cfg[sec] : []
+}
 //   fused     the frame's band is the bar (one unibody plate; today's merged look)
 //   tabs      thin rim; each island grows out of the rim's inner edge as a tab the bezel draws
 //   floating  thin rim; the bar keeps its own islands, chassis and exclusive zone inside the frame

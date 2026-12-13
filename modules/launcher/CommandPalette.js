@@ -1,0 +1,160 @@
+.pragma library
+
+// CommandPalette — pure fuzzy matcher and provider rankers for Inkform Command Palette.
+// Prefixes: `>` / `cmd:` (settings + shell actions), `n+ ` (quick note), `n ` (notes), `w ` (windows), `a ` (agents), `t ` (timeline).
+
+function fuzzyScore(q, text) {
+    if (!text) return -1
+    var s = String(text).toLowerCase()
+    var ql = String(q || "").toLowerCase()
+    if (!ql) return 0
+    if (s === ql) return 1000
+    if (s.indexOf(ql) === 0) return 800 - Math.min(80, s.length - ql.length)
+    var idx = s.indexOf(ql)
+    if (idx > 0) return (/[\s\-_.]/.test(s[idx - 1]) ? 650 : 450) - Math.min(80, idx)
+    var qi = 0, score = 0, last = -2
+    for (var i = 0; i < s.length && qi < ql.length; i++) {
+        if (s[i] === ql[qi]) {
+            if (i === last + 1) score += 18
+            else if (i === 0 || /[\s\-_.]/.test(s[i - 1])) score += 14
+            else score += 4
+            last = i
+            qi++
+        }
+    }
+    return qi === ql.length ? (180 + score - Math.min(60, s.length)) : -1
+}
+
+function parsePrefix(rawQuery) {
+    var raw = String(rawQuery || "")
+    var trimmed = raw.replace(/^\s+/, "")
+    if (trimmed.indexOf(">") === 0) return { mode: "actions", term: trimmed.slice(1).trim() }
+    if (trimmed.toLowerCase().indexOf("cmd:") === 0) return { mode: "actions", term: trimmed.slice(4).trim() }
+    if (/^n\+\s+/i.test(trimmed)) return { mode: "noteAdd", term: trimmed.replace(/^n\+\s+/i, "").trim() }
+    if (/^n\s+/i.test(trimmed) || trimmed.toLowerCase() === "n") return { mode: "notes", term: trimmed.slice(1).trim() }
+    if (/^w\s+/i.test(trimmed) || trimmed.toLowerCase() === "w") return { mode: "windows", term: trimmed.slice(1).trim() }
+    if (/^a\s+/i.test(trimmed) || trimmed.toLowerCase() === "a") return { mode: "agents", term: trimmed.slice(1).trim() }
+    if (/^t\s+/i.test(trimmed) || trimmed.toLowerCase() === "t") return { mode: "timeline", term: trimmed.slice(1).trim() }
+    return null
+}
+
+function shellActions() {
+    return [
+        { id: "ctx-auto", name: "Context: Auto", sub: "Switch automatically by app, battery, DND & media", keywords: "context profile auto smart", action: "context", arg: "auto" },
+        { id: "ctx-coding", name: "Context: Coding", sub: "Elevate Herdr alerts & quiet track popups", keywords: "context coding dev work", action: "context", arg: "coding" },
+        { id: "ctx-gaming", name: "Context: Gaming", sub: "Low motion, suspend blur/shadows & quiet alerts", keywords: "context gaming performance", action: "context", arg: "gaming" },
+        { id: "ctx-focus", name: "Context: Focus", sub: "Quiet non-critical alerts & popups", keywords: "context focus study", action: "context", arg: "focus" },
+        { id: "ctx-battery", name: "Context: Battery", sub: "Power-saving mode: low motion & throttled polls", keywords: "context battery eco power", action: "context", arg: "battery" },
+        { id: "ctx-music", name: "Context: Music", sub: "Expand playback in dynamic activity island", keywords: "context music audio media", action: "context", arg: "music" },
+        { id: "ctx-pres", name: "Context: Presentation", sub: "Hide all toasts and overlays while sharing", keywords: "context presentation screen share", action: "context", arg: "presentation" },
+        { id: "ctx-off", name: "Context: Off", sub: "Restore saved shell settings", keywords: "context off normal reset", action: "context", arg: "off" },
+        { id: "act-dnd", name: "Toggle Do Not Disturb", sub: "Silence incoming notification popups", keywords: "dnd notifications quiet", action: "dnd", arg: "" },
+        { id: "act-timeline", name: "Open Unified Timeline", sub: "Notifications, clipboard, captures, notes & Herdr", keywords: "timeline history activity", action: "timeline", arg: "" },
+        { id: "act-notes-side", name: "Toggle Notes Side", sub: "Scratchpad & to-dos beside focused window", keywords: "notes scratchpad todo side", action: "notesSide", arg: "" },
+        { id: "act-notes", name: "Open Inkform Notes", sub: "Full notes, reminders & day ribbon", keywords: "notes stage calendar", action: "notes", arg: "" },
+        { id: "act-cfg", name: "Open SYS.CFG Settings", sub: "Live shell customizer & presets", keywords: "settings config theme bar", action: "settings", arg: "" },
+        { id: "act-edit", name: "Toggle Bar Edit Mode", sub: "Drag, reorder & customize bar modules", keywords: "edit bar layout modules", action: "editBar", arg: "" },
+        { id: "act-rec", name: "Toggle Screen Recording", sub: "Start or stop screen capture", keywords: "record video screen capture", action: "record", arg: "" },
+        { id: "act-wall", name: "Open Wallpaper Switcher", sub: "Browse wallpapers & Matugen schemes", keywords: "wallpaper background theme", action: "wallpaper", arg: "" },
+        { id: "act-setups", name: "Workspace Setups & Sessions", sub: "Launch setups or save/restore window sessions", keywords: "setups sessions workspace layout", action: "setups", arg: "" },
+        { id: "act-herdr", name: "Open Herdr Agent Hub", sub: "Inspect active coding agents & jump to pane", keywords: "herdr agents terminal claude", action: "herdr", arg: "" },
+        { id: "act-deck", name: "Open Command Deck", sub: "Keys, tools & curated terminal commands", keywords: "deck shortcuts keys commands", action: "deck", arg: "" },
+        { id: "act-power", name: "Open Power Menu", sub: "Lock, suspend, reboot or shutdown", keywords: "power lock sleep reboot", action: "power", arg: "" }
+    ]
+}
+
+function rankActions(term) {
+    var q = String(term || "").trim().toLowerCase()
+    var list = shellActions(), out = []
+    for (var i = 0; i < list.length; i++) {
+        var a = list[i]
+        var sc = q ? Math.max(fuzzyScore(q, a.name), fuzzyScore(q, a.keywords) * 0.85, fuzzyScore(q, a.sub) * 0.7) : (100 - i)
+        if (sc >= 0) out.push({ smart: true, palette: "action", kind: "CMD", name: a.name, sub: a.sub, action: a.action, arg: a.arg, score: sc })
+    }
+    out.sort(function (a, b) { return b.score - a.score })
+    return out
+}
+
+function rankSettings(term, entries) {
+    var q = String(term || "").trim().toLowerCase()
+    var list = Array.isArray(entries) ? entries : []
+    var out = [], seen = {}
+    for (var i = 0; i < list.length; i++) {
+        var e = list[i]
+        if (!e || !e.label) continue
+        var k = String(e.tab || "") + "|" + String(e.card || "") + "|" + e.label
+        if (seen[k]) continue
+        var sc = q ? Math.max(fuzzyScore(q, e.label), fuzzyScore(q, e.card || "") * 0.8, fuzzyScore(q, e.keywords || "") * 0.7) : 10
+        if (sc >= 0) {
+            seen[k] = true
+            out.push({ smart: true, palette: "setting", kind: "SET", name: e.label, sub: String(e.tab || "").toUpperCase() + (e.card ? " · " + e.card : ""), payload: e, score: sc })
+        }
+    }
+    out.sort(function (a, b) { return b.score - a.score })
+    return out
+}
+
+function rankNotes(term, items) {
+    var q = String(term || "").trim().toLowerCase()
+    var list = Array.isArray(items) ? items : [], out = []
+    for (var i = 0; i < list.length; i++) {
+        var n = list[i]
+        if (!n || !n.text) continue
+        var sc = q ? Math.max(fuzzyScore(q, n.text), fuzzyScore(q, n.body || "") * 0.75) : (500 - i)
+        if (sc >= 0) {
+            out.push({
+                smart: true, palette: "note", kind: n.kind === "todo" ? "TODO" : "NOTE",
+                name: n.text,
+                sub: String(n.kind || "scratch").toUpperCase() + (n.day ? " · " + n.day : "") + (n.done ? " · DONE" : ""),
+                payload: n, score: sc
+            })
+        }
+    }
+    out.sort(function (a, b) { return b.score - a.score })
+    return out
+}
+
+function rankWindows(term, clients) {
+    var q = String(term || "").trim().toLowerCase()
+    var list = Array.isArray(clients) ? clients : [], out = []
+    for (var i = 0; i < list.length; i++) {
+        var c = list[i]
+        if (!c || c.mapped === false || c.hidden) continue
+        var title = String(c.title || c.class || "")
+        if (!title) continue
+        var ws = c.workspace && c.workspace.id !== undefined ? c.workspace.id : "?"
+        var sc = q ? Math.max(fuzzyScore(q, title), fuzzyScore(q, c.class || "") * 0.85) : (200 - i)
+        if (sc >= 0) {
+            out.push({
+                smart: true, palette: "window", kind: "WIN",
+                name: title,
+                sub: "WS " + ws + (c.class ? " · " + c.class : ""),
+                payload: c, score: sc
+            })
+        }
+    }
+    out.sort(function (a, b) { return b.score - a.score })
+    return out
+}
+
+function rankAgents(term, agentsMap) {
+    var q = String(term || "").trim().toLowerCase()
+    var list = agentsMap && typeof agentsMap === "object" ? Object.keys(agentsMap).map(function (k) { return agentsMap[k] }) : []
+    var out = []
+    for (var i = 0; i < list.length; i++) {
+        var a = list[i]
+        if (!a) continue
+        var label = (a.spaceName || a.address || "agent") + " · " + (a.appName || a.app || "agent")
+        var sc = q ? Math.max(fuzzyScore(q, label), fuzzyScore(q, a.title || "") * 0.85) : (a.state === "needs" ? 900 : 300 - i)
+        if (sc >= 0) {
+            out.push({
+                smart: true, palette: "agent", kind: "AGENT",
+                name: label,
+                sub: String(a.state || "idle").toUpperCase() + (a.title ? " · " + a.title : ""),
+                payload: a, score: sc
+            })
+        }
+    }
+    out.sort(function (a, b) { return b.score - a.score })
+    return out
+}

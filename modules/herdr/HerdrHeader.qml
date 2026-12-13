@@ -3,9 +3,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../../services/herdr/HerdrDecision.js" as Decision
 
-// Drawer header (24px): WORKSPACES | TRACE tabs (2px signal underline) · machine pills (workspaces, >1 machine)
-// or 1H/6H/24H zoom pills (trace) · ◆ PIN · ×.
+// The tabs and window controls stay on the first row. Filters wrap below them when needed.
 Item {
     id: hdr
 
@@ -18,19 +18,26 @@ Item {
     signal closeRequested()
 
     readonly property var machineIds: HerdrService.machineIDs || []
-    // machine filter on both tabs (trace filters by machine too); zoom pills only on TRACE
-    readonly property var pills: (machineIds.length > 1 ? [{ id: "", t: "ALL", kind: "m" }].concat(machineIds.map(m => ({ id: m || "@local", t: m ? String(m).toUpperCase() : qsTr("LOCAL"), kind: "m" }))) : [])
+    // Queue is global. The machine selector applies to Workspaces and Trace.
+    readonly property var pills: (tab !== 2 && machineIds.length > 1 ? [{ id: "", t: "ALL", kind: "m" }].concat(machineIds.map(m => ({ id: m || "@local", t: m ? String(m).toUpperCase() : qsTr("LOCAL"), kind: "m" }))) : [])
         .concat(tab === 1 ? [{ id: "1H", t: "1H", kind: "z" }, { id: "6H", t: "6H", kind: "z" }, { id: "24H", t: "24H", kind: "z" }] : [])
 
-    implicitHeight: 24
-    Layout.preferredHeight: 24
+    readonly property real filterWidth: pills.reduce((total, pill) =>
+        total + Math.ceil(pillFont.advanceWidth(pill.t)) + 12, Math.max(0, pills.length - 1) * filters.spacing)
+    readonly property bool filtersBelow: pills.length > 0
+        && filterWidth + tabs.implicitWidth + actions.implicitWidth + 24 > width
+    implicitHeight: 24 + (filtersBelow ? filters.implicitHeight + 4 : 0)
+
+    HerdrLabel { id: pillStyle; visible: false; size: "xs" }
+    FontMetrics { id: pillFont; font: pillStyle.font }
 
     RowLayout {
-        anchors.fill: parent
+        id: tabs
+        height: 24
         spacing: 12
 
         Repeater {
-            model: [qsTr("WORKSPACES"), qsTr("TRACE")]
+            model: [qsTr("WORKSPACES"), qsTr("TRACE"), qsTr("QUEUE")]
             delegate: Item {
                 id: tabItem
                 required property string modelData
@@ -52,22 +59,27 @@ Item {
                     visible: tabItem.on
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                PanelAction { anchors.fill: parent; label: tabItem.modelData; Accessible.role: Accessible.PageTab; onActivated: hdr.tabPicked(tabItem.index) }
+                PanelAction { anchors.fill: parent; label: tabItem.modelData; Accessible.role: Accessible.PageTab; Accessible.checked: tabItem.on; onActivated: hdr.tabPicked(tabItem.index) }
             }
         }
-        Item { Layout.fillWidth: true }
+    }
+    Flow {
+        id: filters
+        x: hdr.filtersBelow ? 0 : actions.x - width - 12
+        y: hdr.filtersBelow ? 26 : 5
+        width: hdr.filtersBelow ? hdr.width : hdr.filterWidth
+        spacing: 6
         Repeater {
             model: hdr.pills
             delegate: Rectangle {
                 id: pill
                 required property var modelData
                 readonly property bool on: modelData.kind === "m" ? (HerdrService.machineFilter || "") === modelData.id : hdr.zoom === modelData.id
-                Layout.preferredHeight: 14
-                Layout.leftMargin: modelData.kind === "z" && modelData.id === "1H" && hdr.machineIds.length > 1 ? 8 : 0   // gap between the two groups
-                Layout.preferredWidth: pillLabel.implicitWidth + 10
+                height: 14
+                width: Math.min(filters.width, Math.ceil(pillFont.advanceWidth(modelData.t)) + 12)
                 color: on ? Theme.signal : pillHover.hovered ? Theme.elevated : "transparent"
                 border { width: 1; color: on ? Theme.signal : Theme.hairline }
-                HerdrLabel { id: pillLabel; anchors.centerIn: parent; text: pill.modelData.t; size: "xs"; color: pill.on ? Theme.base : Theme.textSecondary }
+                HerdrLabel { id: pillLabel; anchors.centerIn: parent; width: pill.width - 10; horizontalAlignment: Text.AlignHCenter; text: pill.modelData.t; size: "xs"; color: pill.on ? Theme.base : Theme.textSecondary }
                 HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction {
                     anchors.fill: parent
@@ -80,6 +92,17 @@ Item {
                     }
                 }
             }
+        }
+    }
+    RowLayout {
+        id: actions
+        anchors.right: parent.right
+        height: 24
+        spacing: 12
+        HerdrLabel {
+            visible: !hdr.filtersBelow
+            text: Decision.progressSummary(HerdrService.workingCount, HerdrService.needsYouCount, HerdrService.doneCount)
+            size: "xs"; strong: false; color: HerdrService.needsYouCount > 0 ? Theme.signal : Theme.muted
         }
         HerdrLabel {
             text: "◆ PIN"

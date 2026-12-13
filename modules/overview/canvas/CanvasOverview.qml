@@ -74,7 +74,7 @@ Item {
         const act = ids.indexOf(activeId)
         return act >= 0 ? act : 0
     }
-    function selectAt(i) { if (i >= 0 && i < wsList.length) selectedId = wsList[i].id }
+    function selectAt(i) { if (i >= 0 && i < wsList.length) { selectedId = wsList[i].id; motion.revealSlot(slots[i]) } }
     property int hoverId: -1
 
     property var drag: null                    // { rect, fromWs, x0, y0, px, py, moved }

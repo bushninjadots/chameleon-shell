@@ -33,9 +33,10 @@ Item {
         mousePos: root.inkLayer.mousePos
         audio: Qt.vector4d(music.bass, music.mids, music.highs, 0)
         pulse: music.flare * 0.6
-        // stay off the selection hue and calmer than in the switcher: the cards are the content here
-        avoidHue: Theme.signal.hslHue
-        chroma: 0.55
+        // the wallpaper's own swatch, kept calmer than the launcher but actually coloured: the signal-hue guard
+        // faded it to grey whenever the palette's hues sat next to the accent (the common single-hue wallpaper)
+        avoidHue: -1
+        chroma: 0.7
     }
     // a darker band behind the card rows so the field reads as backdrop, not texture under the cards
     Rectangle {

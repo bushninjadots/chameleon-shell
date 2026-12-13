@@ -29,12 +29,14 @@ FocusScope {
     property bool saved: false
     property bool handedOff: false                     // Shift+Enter gave the text to the stage
     property int _len: 0
-    readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "note", Date.now())
+    property double parseNow: Date.now()
+    readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "note", parseNow)
     readonly property var src: N.cleanSrc(frame.targetWin)
     signal folded()                                    // the box has folded back into the line: its window may go
 
     function close() { Ui.noteCaptureOpen = false }
     function begin() {   // a fresh open (or a reopen while it folds): nothing saved, the parked draft back
+        parseNow = Date.now()
         closeTimer.stop()
         saved = false; handedOff = false; fault = false; todo = false; message = ""
         field.text = Ui.noteCaptureDraft
@@ -77,6 +79,7 @@ FocusScope {
         function onNoteCaptureOpenChanged() { if (Ui.noteCaptureOpen) win.begin(); else win.park() }
     }
     Component.onCompleted: if (Ui.noteCaptureOpen) begin()
+    Timer { interval: 60000; repeat: true; running: Ui.noteCaptureOpen; onTriggered: win.parseNow = Date.now() }
 
     NotesSideFrame {
         id: frame
@@ -129,6 +132,7 @@ FocusScope {
                     Accessible.role: Accessible.EditableText
                     Accessible.name: qsTr("Quick note")
                     onTextChanged: {
+                        win.parseNow = Date.now()
                         if (text.trim() === "") win.todo = false
                         if (win.fault) { win.fault = false; win.message = "" }
                         if (text.length > win._len && activeFocus && !win.saved && frame.grains.live) {   // a few grains per key

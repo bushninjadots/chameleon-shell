@@ -1,14 +1,14 @@
 {
-  "chassisBase": "{{colors.surface_container_lowest.dark.hex | set_lightness: 6.0}}",
-  "chassisSurface": "{{colors.surface_container.dark.hex | set_lightness: 10.0}}",
-  "chassisElevated": "{{colors.surface_container_high.dark.hex | set_lightness: 15.0}}",
-  "strokeHairline": "#38{{colors.on_surface.dark.hex_stripped}}",
-  "textPrimary": "{{colors.on_surface.dark.hex}}",
-  "textMuted": "{{colors.on_surface_variant.dark.hex | set_lightness: 52.0}}",
-  "accentSignal": "{{colors.primary.dark.hex}}",
-  "accentNominal": "{{colors.nominal.dark.hex}}",
-  "accentWarning": "{{colors.warning.dark.hex}}",
-  "prismPrimary": "{{colors.primary.dark.hex}}",
+  "chassisBase": "{{colors.surface_container_lowest.dark.hex | set_saturation: 12.0 | set_lightness: 7.0}}",
+  "chassisSurface": "{{colors.surface_container.dark.hex | set_saturation: 12.0 | set_lightness: 11.0}}",
+  "chassisElevated": "{{colors.surface_container_high.dark.hex | set_saturation: 12.0 | set_lightness: 16.0}}",
+  "strokeHairline": "#38F2F2F0",
+  "textPrimary": "#F2F2F0",
+  "textMuted": "{{colors.on_surface_variant.dark.hex | set_saturation: 12.0 | set_lightness: 67.0}}",
+  "accentSignal": "{{colors.primary.dark.hex | set_lightness: 73.0}}",
+  "accentNominal": "#B8FF2C",
+  "accentWarning": "#FFB800",
+  "prismPrimary": "{{colors.primary.dark.hex | set_lightness: 73.0}}",
   "prismTertiary": "{{colors.tertiary.dark.hex}}",
-  "prismSecondary": "{{colors.secondary.dark.hex}}"
+  "prismSecondary": "{{colors.secondary.dark.hex | set_lightness: 57.0}}"
 }

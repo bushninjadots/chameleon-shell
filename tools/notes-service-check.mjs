@@ -367,7 +367,9 @@ await check("external-change-reloads-when-clean", {
         if (!r || !r.fired) root.fail("fired reminder re-armed")`
 }, res => {
     assert.equal(res.notify.trim().split("\n").filter(Boolean).length, 1, "reminder sent once: " + res.notify)
-    assert.ok(JSON.parse(res.notes).notes.some(n => n.text === "from outside"))
+    const disk = JSON.parse(res.notes).notes
+    assert.ok(disk.some(n => n.text === "from outside"))
+    assert.equal(disk.find(n => n.text === "ring").fired, true, "restored fired:true is written back to disk")
 })
 
 await check("external-change-while-dirty-keeps-ours", {

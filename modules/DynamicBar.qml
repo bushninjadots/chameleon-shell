@@ -44,7 +44,7 @@ PanelWindow {
     readonly property real frameReach: frameMode === "none" ? 0 : BarGeometry.tabReach(cfg, barId, frameMode, ShellState.bezelCfg, ShellState.layout.moduleOverrides || {}, activeProfile)
     readonly property var barMetrics: BarGeometry.metrics(cfg, isBottom, activeProfile, bezelMerged)
     readonly property bool isRuler: barMetrics.ruler
-    readonly property bool outputBarEnabled: ((ShellState.layout.screenProfiles || {})[outputName] || {}).barEnabled !== false
+    readonly property bool outputBarEnabled: { const sp = (ShellState.layout.screenProfiles || {})[outputName] || {}; return sp.barEnabled !== false && sp.enabled !== false }
     readonly property bool activeBar: outputBarEnabled
         && ((cfg.enabled !== false && (!isBottom || (cfg.mode || "off") !== "off")) || dragTargetsHere)
     readonly property string shape: barMetrics.shape
@@ -190,27 +190,27 @@ PanelWindow {
     readonly property real notchProgress: notchMotionHost.progressOf(0)
 
     function triggerBarEvent(kind) {
-        if (!_motionReady) return
+        if (!_motionReady || !ContextProfile.allows(kind, "")) return
         if (revealMode !== "all" && revealEvents.indexOf(kind) >= 0) {
             revealEventPeek = true
             revealPeekTimer.restart()
         }
     }
     Connections {
-        target: NotificationService
-        function onUnreadCountChanged() { if (NotificationService.unreadCount > 0) win.triggerBarEvent("notifications") }
+        target: NotificationService; enabled: win.revealMode !== "all"
+        function onUnreadCountChanged() { if (NotificationService.notifications[0]?.toastActive) win.triggerBarEvent("notifications") }
     }
     Connections {
-        target: AudioService
+        target: AudioService; enabled: win.revealMode !== "all"
         function onVolumeChanged() { win.triggerBarEvent("volume") }
         function onMutedChanged() { win.triggerBarEvent("volume") }
     }
     Connections {
-        target: Hyprland
+        target: Hyprland; enabled: win.revealMode !== "all"
         function onFocusedWorkspaceChanged() { win.triggerBarEvent("workspace") }
     }
     Connections {
-        target: Mpris.players
+        target: Mpris.players; enabled: win.revealMode !== "all"
         function onValuesChanged() { win.triggerBarEvent("music") }
     }
 
@@ -527,11 +527,8 @@ PanelWindow {
             barKey: win.outputName + ":" + win.barId; partId: "single"; restDepth: Math.max(win.tabBase, win.barH)
             active: win.frameMode === "tabs" && singleBox.visible; x0: singleBox.x; x1: singleBox.x + singleBox.width
         }
-        corners: dockedEdge ? win.flatEdgeCorners : (win.isCutout && !inh("corners", null))
-            ? (win.isBottom ? ({ tl: { chamfer: 14, radius: 0 }, tr: { chamfer: 0, radius: 0 }, br: { chamfer: 14, radius: 0 }, bl: { chamfer: 0, radius: 0 } })
-                            : ({ tl: { chamfer: 0, radius: 0 }, tr: { chamfer: 14, radius: 0 }, br: { chamfer: 0, radius: 0 }, bl: { chamfer: 14, radius: 0 } }))
-            : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
-        cutout: win.isCutout && win.centerPill ? ({ cx: prismPill.x + (prismPill.item ? 0 : dynPill.x) + win.centerPill.width / 2 - singleBox.x, w: win.centerPill.width, h: win.centerPill.height, gap: 10, depthFrac: 0.92, slant: 0.9 }) : null
+        corners: dockedEdge ? win.flatEdgeCorners : inh("corners", null)   // geometry bars.<id>.corners: per-corner { radius, chamfer }
+        cutout: win.isCutout && win.centerPill ? ({ cx: prismPill.x + (prismPill.item ? 0 : dynPill.x) + win.centerPill.width / 2 - singleBox.x, w: win.centerPill.width, h: win.centerPill.height, gap: 10, depthFrac: 0.92, slant: singleBox.effChamfer > 0 ? 0.9 : singleBox.effRadius > 0 ? 0.35 : 0, radius: singleBox.effChamfer > 0 ? 0 : Math.min(singleBox.effRadius, 8) }) : null
         radius: (win.shape === "full" && dockedEdge) ? 0 : inh("cornerRadius", 8)
         fillMode: win.bezelMerged ? "none" : inh("fill", "solid"); textFloor: 0
         borderMode: win.bezelMerged ? "none" : (win.isBottom && win.barMode === "dock") ? inh("border", "double-bevel") : inh("border", "hairline")

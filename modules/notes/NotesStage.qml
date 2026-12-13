@@ -25,8 +25,9 @@ Item {
     property string openId: ""                // the item open in the editor ("" = the list shows)
     property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
     property string todayKey: TimeService.dayKey(new Date())   // refreshed at midnight while shown (Days tab, ribbon)
+    property double parseNow: Date.now()
     readonly property string mode: todo ? "todo" : "line"
-    readonly property var parsed: N.parseCapture(field.text, mode, Date.now())
+    readonly property var parsed: N.parseCapture(field.text, mode, parseNow)
     // a fault first, then a "[!]" in the typing, then a store fault (a refused toggle / remove), then the saved answer
     readonly property string status: fault ? message
         : parsed.hint.indexOf("[!]") === 0 ? parsed.hint
@@ -51,14 +52,18 @@ Item {
         if (n) { notesList.tab = n.kind; notesList.selectedId = n.id; openId = n.id }
         if (openId !== "") editor.focusBody(); else focusField()
     }
-    function restoreDraft() {   // an editor save the store refused before the last close: back in the editor (or the field)
-        const d = Ui.noteEditorDraft
-        if (!d) return
-        if (NotesService.items.some(n => n.id === d.id)) { openId = d.id; editor.restoreDraft(d); return }
-        Ui.noteEditorDraft = null
-        if (field.text === "") field.text = [d.title, d.body].filter(s => s.trim() !== "").join(" ").replace(/\s*\n\s*/g, " ")
+    function restoreDraft() {   // any editor saves refused before the last close: back in the editor (or the field)
+        const drafts = Ui.noteEditorDrafts || {}
+        const keys = Object.keys(drafts)
+        if (!keys.length) return
+        for (let i = 0; i < keys.length; i++) {
+            const d = drafts[keys[i]]
+            if (NotesService.items.some(n => n.id === d.id)) { openId = d.id; editor.restoreDraft(d); return }
+            Ui.clearEditorDraft(d.id)
+            if (field.text === "") field.text = [d.title, d.body].filter(s => s.trim() !== "").join(" ").replace(/\s*\n\s*/g, " ")
+        }
     }
-    function refreshToday() { todayKey = TimeService.dayKey(new Date()); midnight.interval = N.msToMidnight(Date.now()) + 500 }
+    function refreshToday() { parseNow = Date.now(); todayKey = TimeService.dayKey(new Date()); midnight.interval = N.msToMidnight(parseNow) + 500 }
     function tabKey(e) {   // Ctrl+Tab / Ctrl+Shift+Tab switch tabs wherever focus is
         if (!(e.modifiers & Qt.ControlModifier) || (e.key !== Qt.Key_Tab && e.key !== Qt.Key_Backtab)) return false
         e.accepted = true
@@ -71,8 +76,6 @@ Item {
         if (text.trim() === "") return
         const m = asNote ? "note" : mode
         const p = N.parseCapture(text, m, Date.now())
-        const before = {}
-        NotesService.items.forEach(n => before[n.id] = true)
         const r = NotesService.capture(text, m)
         if (!r.ok) { message = r.message; fault = true; return }   // keep the text: fix it or retry
         field.text = ""
@@ -80,10 +83,7 @@ Item {
         message = r.message
         notesList.flashCount(p.kind === "scratch" && p.day ? "days" : p.kind)
         silk.kick(1)
-        if (asNote) {
-            const made = NotesService.items.find(n => !before[n.id])
-            if (made) { notesList.tab = "note"; notesList.selectedId = made.id; openEditor(made.id) }
-        }
+        if (asNote && r.id) { notesList.tab = "note"; notesList.selectedId = r.id; openEditor(r.id) }
     }
 
     // the window is only created while Ui.notesOpen; openT eases the card in
@@ -92,6 +92,7 @@ Item {
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
     onShownChanged: { if (shown) refreshToday(); else editor.park() }   // the stage hides: nothing typed is lost
     Timer { id: midnight; interval: 60000; repeat: true; running: stage.shown; onTriggered: stage.refreshToday() }   // a clock, not motion
+    Timer { id: parseTick; interval: 60000; repeat: true; running: stage.shown; onTriggered: stage.parseNow = Date.now() }
     Component.onCompleted: {
         refreshToday()
         openT = 1
@@ -106,7 +107,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.24, Theme.hudScrimAlpha) : 0.84)
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Hypr.blurEnabled ? Math.max(0.54, Theme.hudScrimAlpha, Math.min(0.84, 0.34 + Theme.zoneLuma("center") * 0.52)) : 0.88)
         TapHandler { onTapped: stage.dismissRequested() }
     }
     InkformSilk { id: silk; anchors.fill: parent; shown: stage.shown; openT: stage.openT; query: field.text }
@@ -194,6 +195,7 @@ Item {
                         Accessible.name: qsTr("Capture a note")
                         Accessible.description: stage.status
                         onTextChanged: {
+                            stage.parseNow = Date.now()
                             stage.typed = text
                             if (text.trim() === "") stage.todo = false
                             if (stage.message !== "") { stage.message = ""; stage.fault = false }
@@ -251,6 +253,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 onBackToField: stage.focusField()
                 onOpenItem: itemId => stage.openEditor(itemId)
+                onRibbonRequested: ribbonSlot.enter()
             }
 
             NotesEditor {
@@ -271,7 +274,8 @@ Item {
             anchors { left: parent.left; right: parent.right; bottom: keyBar.top; bottomMargin: 4 }
             height: 40
             today: stage.todayKey
-            onPicked: { if (stage.openId === "" || editor.leave(false)) notesList.tab = "days" }
+            onPicked: day => { if (stage.openId === "" || editor.leave(false)) { Ui.noteDay = day; notesList.tab = "days" } }
+            onBackRequested: { if (notesList.rows.length) notesList.enter(); else stage.focusField() }
         }
 
         KeyHints {

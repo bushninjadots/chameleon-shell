@@ -18,7 +18,6 @@ const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.0
 const lum = hex => { const n = parseInt(hex.replace("#", "").slice(-6), 16); return 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255) }
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
 
-// the custom colours must match ~/.config/matugen/config.toml (the semantic inks, blended toward the wallpaper)
 const seeds = ["#4a6cff", "#ff5a36", "#2fbf71", "#b05cff", "#d8c8a8"]
 const MIN = 4.5   // WCAG AA, small text (status labels are Theme.sizeXs..sizeSm)
 const dir = mkdtempSync(join(tmpdir(), "cham-matugen-ink-"))
@@ -28,9 +27,6 @@ try {
     const out = join(dir, "chameleon.json"), kout = join(dir, "kitty.conf"), hout = join(dir, "hypr-colors.lua"), cfg = join(dir, "config.toml")
     writeFileSync(cfg, [
         "[config]", "reload_apps = false", "",
-        "[config.custom_colors]",
-        'nominal = { color = "#B8FF2C", blend = true }',
-        'warning = { color = "#FFB800", blend = true }', "",
         "[templates.chameleon]",
         "input_path = " + JSON.stringify(join(root, "matugen/chameleon.json")),
         "output_path = " + JSON.stringify(out), "",
@@ -45,7 +41,10 @@ try {
             { env: { ...process.env, HOME: join(dir, "home"), XDG_CONFIG_HOME: join(dir, "home/.config"), XDG_CACHE_HOME: join(dir, "home/.cache") }, encoding: "utf8" })
         if (r.status !== 0) { fails++; console.log("FAIL matugen " + seed + ": " + (r.stderr || r.stdout).trim()); continue }
         const t = JSON.parse(readFileSync(out, "utf8"))
-        for (const ink of ["accentNominal", "accentWarning"]) for (const bg of ["chassisElevated", "chassisBase"]) {
+        if (t.accentNominal !== "#B8FF2C" || t.accentWarning !== "#FFB800") {
+            fails++; console.log("FAIL " + seed + " status hues changed")
+        }
+        for (const ink of ["textPrimary", "textMuted", "accentSignal", "accentNominal", "accentWarning"]) for (const bg of ["chassisElevated", "chassisSurface", "chassisBase"]) {
             const v = ratio(t[ink], t[bg])
             if (v < MIN) { fails++; console.log("FAIL " + seed + " " + ink + " " + t[ink] + " on " + bg + " " + t[bg] + ": " + v.toFixed(2) + ":1") }
         }
@@ -54,14 +53,18 @@ try {
         for (const key of ["group", "groupbar", "border_active", "border_inactive", "text_color", "font_family"])
             if (!new RegExp("\\b" + key + "\\b").test(hy)) { fails++; console.log("FAIL " + seed + " hypr-colors.lua lacks " + key) }
         if (/66ffff00|66777700/i.test(hy)) { fails++; console.log("FAIL " + seed + " hypr-colors.lua keeps Hyprland's amber group default") }
-        // kitty: ANSI green/yellow (and bright) are terminal text on the kitty background
+        // All ANSI text colors besides the deliberately dark black must be legible on the terminal background.
         const k = {}
         for (const line of readFileSync(kout, "utf8").split("\n")) { const m = line.match(/^(\w+)\s+(#[0-9a-fA-F]{6})/); if (m) k[m[1]] = m[2] }
-        for (const c of ["color2", "color3", "color10", "color11"]) {
+        if (k.background !== t.chassisBase || k.cursor !== t.accentSignal || new Set(Array.from({ length: 16 }, (_, i) => k["color" + i])).size !== 16) {
+            fails++; console.log("FAIL " + seed + " Kitty palette mismatch or duplicate ANSI color")
+        }
+        for (const i of Array.from({ length: 15 }, (_, j) => j + 1)) {
+            const c = "color" + i
             const v = ratio(k[c], k.background)
             if (v < MIN) { fails++; console.log("FAIL " + seed + " kitty " + c + " " + k[c] + " on " + k.background + ": " + v.toFixed(2) + ":1") }
         }
     }
 } finally { rmSync(dir, { recursive: true, force: true }) }
-console.log(fails ? fails + " failing" : "status ink >= " + MIN + ":1 on chassis for " + seeds.length + " seeds")
+console.log(fails ? fails + " failing" : "palette text and accents >= " + MIN + ":1 on chassis for " + seeds.length + " seeds")
 process.exit(fails ? 1 : 0)

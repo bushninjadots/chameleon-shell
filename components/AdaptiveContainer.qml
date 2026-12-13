@@ -62,12 +62,14 @@ Item {
     // Legibility floor: a container that carries text and has fill "none" (wireframe looks) still lays this much
     // base under its body, so labels never sit straight on a bright wallpaper. 0 = truly empty (frames, tabs).
     property real textFloor: 0
+    property string contrastZone: ""
+    readonly property real _glassFloor: Theme.zoneGlassFloor(contrastZone || edge || "center")
     // double-bevel inner line inset: 3.5px past the border, 1.5px in bodies under 32px tall (22-30px bar islands)
     readonly property real bevelInset: Math.max(1, borderSize) + (bodyHeight < 32 ? 1.5 : 3.5)
-    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, Theme.glassFloor))
+    property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, _glassFloor))
         : fillMode === "tinted"
         ? Qt.rgba(_fillBase.r * 0.86 + resolvedAccent.r * 0.14, _fillBase.g * 0.86 + resolvedAccent.g * 0.14, _fillBase.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
-        : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(Math.min(panelOpacity, 0.78), Theme.glassFloor))
+        : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(Math.min(panelOpacity, 0.92), _glassFloor))
         : Theme.fill(fillMode, panelOpacity, _fillBase)
     property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.hairline) : Theme.hairline
     property bool selected: false

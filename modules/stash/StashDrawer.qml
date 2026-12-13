@@ -52,7 +52,7 @@ PanelWindow {
     HyprlandFocusGrab {
         windows: [root]
         active: true
-        onCleared: StashService.opened = false
+        onCleared: { StashService.grabClosedAt = Date.now(); StashService.opened = false }
     }
 
     Component.onCompleted: Qt.callLater(() => content.forceActiveFocus())

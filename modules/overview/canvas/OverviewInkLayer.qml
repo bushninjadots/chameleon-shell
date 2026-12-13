@@ -118,13 +118,14 @@ Item {
         for (let i = 0; i < curves.length; i++) {
             const cv = curves[i]
             ctx.beginPath(); ctx.moveTo(cv.sx, cv.sy); ctx.bezierCurveTo(cv.c1x, cv.c1y, cv.c2x, cv.c2y, cv.ex, cv.ey)
-            ctx.lineWidth = cv.primary ? lineW : Math.max(0.7, lineW * 0.62)
-            ctx.strokeStyle = cv.focus || cv.primary ? _rgba(Theme.signal, alphaBase) : _rgba(Theme.prismSecondary, alphaBase * 0.58)
+            const alpha = cv.focus === undefined ? alphaBase : Math.min(1, alphaBase * (cv.focus ? 1.45 : cv.active ? 0.76 : 0.55))
+            ctx.lineWidth = cv.primary ? lineW * (cv.focus ? 1.2 : 1) : Math.max(0.7, lineW * 0.62)
+            ctx.strokeStyle = cv.focus || cv.primary ? _rgba(Theme.signal, alpha) : _rgba(Theme.prismSecondary, alpha * 0.58)
             ctx.stroke()
             if (cv.droplets) {
                 for (let d = 0; d < cv.droplets.length; d++) {
                     ctx.beginPath(); ctx.arc(cv.droplets[d][0], cv.droplets[d][1], cv.primary ? 2.4 : 1.6, 0, Math.PI * 2)
-                    ctx.fillStyle = _rgba(Theme.signal, Math.min(1, alphaBase * 1.45)); ctx.fill()
+                    ctx.fillStyle = _rgba(Theme.signal, Math.min(1, alpha * 1.45)); ctx.fill()
                 }
             }
         }

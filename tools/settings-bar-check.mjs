@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// settings-bar-check — offscreen smoke for SYS.CFG navigation (settings IA waves 1-4): BAR opens on SURFACE, chips switch
-// sections one at a time, the skin follows the bar style, a themed style trims BAR to SURFACE + CLOCK; STYLE has five
-// sections (+ LAB with ADVANCED); HOME holds one 7-preset gallery and canonical quick switches; WINDOWS splits into
-// FRAME · LAYOUT · EFFECTS and jumpTo opens a section without forcing ADVANCED.
+// settings-bar-check — offscreen smoke for SYS.CFG navigation: BAR opens on APPEARANCE (4 chips; themed trims to APPEARANCE + CLOCK);
+// STYLE has 4 sections (COLOUR · SHAPE · MOTION · DESKTOP); HOME holds Context profile, Looks gallery, and Quick switches;
+// WINDOWS splits into FRAME · LAYOUT · EFFECTS; SYSTEM › TOOLS holds dev cards behind ADVANCED (Window actions removed).
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -38,7 +37,138 @@ try {
     const shellDir = join(dir, "shell"), runtimeDir = join(dir, "runtime"), stateDir = join(dir, "state")
     for (const d of [shellDir, runtimeDir, stateDir]) mkdirSync(d, { recursive: true })
     for (const sub of ["services", "components", "modules", "presets", "tools"]) symlinkSync(join(root, sub), join(shellDir, sub))
-    writeFileSync(join(shellDir, "shell.qml"), "import QtQuick\nimport QtQuick.Layouts\nimport Quickshell\nimport qs.services\nimport qs.modules.customizer\nimport qs.modules.customizer.pen\n\nShellRoot {\n    id: root\n    function fail(m) { console.log(\"CHECK_FAIL \" + m); Qt.quit() }\n    QtObject {\n        id: ctx\n        readonly property string barId: \"top\"\n        readonly property var screenNow: Quickshell.screens[0]\n        property int risks: 0\n        property int countdown: 0\n        readonly property int changedCount: 0\n        property string lastReset: \"\"\n        function resetDomain(file, label) { lastReset = file }\n        // the host's Hyprland mirrors HyprTab reads (RuntimeCustomizer)\n        readonly property int rounding: 4\n        readonly property real roundingPower: 2\n        readonly property int borderSize: 1\n        readonly property string activeBorderRole: \"auto\"\n        readonly property string inactiveBorderRole: \"auto\"\n        readonly property int borderAngle: 0\n        function applyHyprBorder(k, role, v) {}\n        property string lastPreset: \"\"\n        function previewPreset(name, label) { risky(\"Apply \" + label, () => ShellState.applyPreset(name)); lastPreset = name; countdown = 10 }\n        function jumpTo(t, s) { if (s) showSection(t, s); Ui.settingsTab = t }\n        function setScreenFrame(on) { ShellState.set(\"geometry\", \"bezel.enabled\", on) }\n        property var sections: ({})\n        function sectionOf(t) { return sections[t] || \"\" }\n        function showSection(t, s) { const m = Object.assign({}, sections); m[t] = s; sections = m }\n        function risky(text, apply) { apply(); risks++ }\n        function g(key) { return ShellState.barValue(barId, key) }\n        function setG(key, v) { ShellState.set(\"geometry\", \"global.\" + key, v) }\n        function bar() { return ShellState.bar(barId) }\n        function setBar(key, v) { ShellState.set(\"layout\", \"bars.\" + barId + \".\" + key, v) }\n    }\n    FloatingWindow {\n        implicitWidth: 420; implicitHeight: 900; visible: true\n        Flickable {\n            anchors.fill: parent; contentHeight: col.implicitHeight\n            ColumnLayout {\n                id: col\n                width: 400\n                BarDecalsTab { id: tab; ctx: ctx }\n                StyleTab { id: style; ctx: ctx }\n                HomeTab { id: home; ctx: ctx }\n                WindowsTab { id: wins; ctx: ctx }\n                SystemTab { id: sys; ctx: ctx }\n            }\n        }\n        Timer {\n            interval: 600; running: true\n            function kids(item, pred) { for (const c of item.children) if (pred(c)) return c; return null }\n            function section(item, s) { return kids(item, c => c.settingsSection === s) }\n            function chips(item) { return kids(item, c => c.tabId !== undefined && c.options !== undefined && c.current !== undefined) }\n            onTriggered: {\n                const bc = chips(tab), sc = chips(style)\n                if (!bc || !sc) return root.fail(\"section chips missing\")\n                if (bc.options.length !== 5 || bc.current !== \"surface\") return root.fail(\"bar chips \" + bc.options.length + \" \" + bc.current)\n                const surfSec = section(tab, \"surface\"), app = section(tab, \"appearance\")\n                if (!surfSec.visible || app.visible) return root.fail(\"only SURFACE should show first\")\n                const surf = surfSec.children[0]\n                if (!surf || surf.title !== \"Bar surface\") return root.fail(\"BarSurfaceCard missing: \" + (surf ? surf.title : \"none\"))\n                bc.pick(\"appearance\")\n                if (!app.visible || surfSec.visible) return root.fail(\"APPEARANCE did not open\")\n                surf.setStyle(\"faultline\")\n                if (ShellState.layout.barStyle !== \"faultline\" || ShellState.layout.skin !== \"faultline\") return root.fail(\"skin does not follow style: \" + ShellState.layout.skin)\n                if (ShellState.bar(\"top\").enabled !== false) return root.fail(\"classic top bar not hidden\")\n                if (bc.options.length !== 2 || bc.current !== \"surface\" || !surfSec.visible) return root.fail(\"themed chips should be SURFACE+CLOCK and fall back to SURFACE: \" + bc.options.length + \" \" + bc.current)\n                surf.put(\"t\", \"penBar.height\", 60)\n                if (ShellState.layout.penBar.height !== 60) return root.fail(\"penBar.height not written\")\n                surf.setStyle(\"classic\")\n                if (ShellState.layout.skin !== \"none\" || ShellState.bar(\"top\").enabled !== true || bc.options.length !== 5) return root.fail(\"classic not restored\")\n                if (sc.options.length !== 5 || sc.current !== \"colour\") return root.fail(\"style chips \" + sc.options.length + \" \" + sc.current)\n                Ui.settingsAdvanced = true\n                if (sc.options.length !== 5) return root.fail(\"STYLE should keep 5 chips with ADVANCED (LAB moved to SYSTEM)\")\n                const motion = section(style, \"motion\")\n                if (motion.visible) return root.fail(\"motion open early\")\n                motion.reveal()\n                if (!motion.visible || section(style, \"colour\").visible) return root.fail(\"reveal() did not open MOTION\")\n                if (motion.children[0].title !== \"Motion\") return root.fail(\"merged motion card: \" + motion.children[0].title)\n                // HOME: one gallery with all 7 presets; quick switches write the canonical key and jump\n                const gal = kids(home, c => c.title === \"Looks\")\n                if (!gal || gal.everyday.length + gal.themed.length !== 7) return root.fail(\"Looks gallery should hold 7 presets\")\n                if (kids(home, c => c.title === \"More\")) return root.fail(\"More card still present\")\n                gal.preview(\"neon-noir\", \"NEON NOIR\")\n                if (ctx.lastPreset !== \"neon-noir\" || !gal.live(\"neon-noir\")) return root.fail(\"gallery preview\")\n                surf.setStyle(\"classic\")\n                const qsCard = kids(home, c => c.title === \"Quick switches\")\n                let rm = null\n                const walk = it => { for (const c of it.children) { if (c.section !== undefined && c.label === \"Reduced motion\") rm = c; else walk(c) } }\n                walk(qsCard)\n                if (!rm) return root.fail(\"Reduced motion quick switch missing\")\n                const before = Theme.reducedMotion\n                rm.toggled(!before)\n                if (Theme.reducedMotion === before) return root.fail(\"quick switch did not write theme.reducedMotion\")\n                rm.toggled(before)\n                ctx.jumpTo(rm.tab, rm.section)\n                if (Ui.settingsTab !== \"look\" || ctx.sectionOf(\"look\") !== \"motion\") return root.fail(\"jump target \" + Ui.settingsTab + \"/\" + ctx.sectionOf(\"look\"))\n                // WINDOWS: FRAME · LAYOUT · EFFECTS; jumpTo opens a section without forcing ADVANCED\n                const wc = chips(wins)\n                if (!wc || wc.options.length !== 3 || wc.current !== \"frame\") return root.fail(\"windows chips \" + (wc ? wc.options.length + \" \" + wc.current : \"none\"))\n                const hypr = kids(wins, c => c.chips !== undefined && c.settingsSection === undefined && c.ctx !== undefined)\n                const lay = section(hypr, \"layout\"), eff = section(hypr, \"effects\"), frm = section(wins, \"frame\")\n                if (!lay || !eff || !frm || !frm.visible || lay.visible || eff.visible) return root.fail(\"windows sections\")\n                if (!kids(lay, c => c.title === \"Window layout\") || !kids(eff, c => c.title === \"Window effects\")) return root.fail(\"hypr cards not split into LAYOUT/EFFECTS\")\n                Ui.settingsAdvanced = false\n                ctx.jumpTo(\"windows\", \"effects\")\n                if (Ui.settingsAdvanced || !eff.visible || frm.visible) return root.fail(\"jumpTo windows/effects \" + Ui.settingsAdvanced + \" \" + eff.visible)\n                // SYSTEM: RESET · TOOLS · ABOUT; tools hold the moved LAB cards and window actions\n                const yc = chips(sys)\n                if (!yc || yc.options.length !== 3 || yc.current !== \"reset\") return root.fail(\"system chips\")\n                const tools = section(sys, \"tools\")\n                for (const t of [\"Window actions\", \"Events\", \"Tokens JSON\", \"State folder\"]) if (!kids(tools, c => c.title === t)) return root.fail(\"SYSTEM › TOOLS missing \" + t)\n                if (kids(section(hypr, \"layout\").children[0], c => c.text === \"PROMOTE\")) return root.fail(\"window actions still in WINDOWS › LAYOUT\")\n                console.log(\"CHECK_OK settings-bar risks=\" + ctx.risks)\n                Qt.quit()\n            }\n        }\n    }\n}\n")
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import qs.services
+import qs.modules.customizer
+import qs.modules.customizer.pen
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+    QtObject {
+        id: ctx
+        readonly property string barId: "top"
+        readonly property var screenNow: Quickshell.screens[0]
+        property int risks: 0
+        property int countdown: 0
+        readonly property int changedCount: 0
+        property string lastReset: ""
+        function resetDomain(file, label) { lastReset = file }
+        function resetPanelPos() {}
+        // the host's Hyprland mirrors HyprTab reads (RuntimeCustomizer)
+        readonly property int rounding: 4
+        readonly property real roundingPower: 2
+        readonly property int borderSize: 1
+        readonly property string activeBorderRole: "auto"
+        readonly property string inactiveBorderRole: "auto"
+        readonly property int borderAngle: 0
+        function applyHyprBorder(k, role, v) {}
+        property string lastPreset: ""
+        function previewPreset(name, label) { risky("Apply " + label, () => ShellState.applyPreset(name)); lastPreset = name; countdown = 10 }
+        function jumpTo(t, s) { if (s) showSection(t, s); Ui.settingsTab = t }
+        function setScreenFrame(on) { ShellState.set("geometry", "bezel.enabled", on) }
+        property var sections: ({})
+        function sectionOf(t) { return sections[t] || "" }
+        function showSection(t, s) { const m = Object.assign({}, sections); m[t] = s; sections = m }
+        function risky(text, apply) { apply(); risks++ }
+        function g(key) { return ShellState.barValue(barId, key) }
+        function setG(key, v) { ShellState.set("geometry", "global." + key, v) }
+        function bar() { return ShellState.bar(barId) }
+        function setBar(key, v) { ShellState.set("layout", "bars." + barId + "." + key, v) }
+    }
+    FloatingWindow {
+        implicitWidth: 420; implicitHeight: 900; visible: true
+        Flickable {
+            anchors.fill: parent; contentHeight: col.implicitHeight
+            ColumnLayout {
+                id: col
+                width: 400
+                BarDecalsTab { id: tab; ctx: ctx }
+                StyleTab { id: style; ctx: ctx }
+                HomeTab { id: home; ctx: ctx }
+                WindowsTab { id: wins; ctx: ctx }
+                SystemTab { id: sys; ctx: ctx }
+            }
+        }
+        Timer {
+            interval: 600; running: true
+            function kids(item, pred) { for (const c of item.children) if (pred(c)) return c; return null }
+            function section(item, s) { return kids(item, c => c.settingsSection === s) }
+            function chips(item) { return kids(item, c => c.tabId !== undefined && c.options !== undefined && c.current !== undefined) }
+            onTriggered: {
+                const bc = chips(tab), sc = chips(style)
+                if (!bc || !sc) return root.fail("section chips missing")
+                if (bc.options.length !== 4 || bc.current !== "appearance") return root.fail("bar chips " + bc.options.length + " " + bc.current)
+                const app = section(tab, "appearance"), mods = section(tab, "modules")
+                if (!app.visible || mods.visible) return root.fail("only APPEARANCE should show first")
+                const surf = app.children[0]
+                if (!surf || surf.title !== "Bar surface") return root.fail("BarSurfaceCard missing in APPEARANCE: " + (surf ? surf.title : "none"))
+                bc.pick("modules")
+                if (!mods.visible || app.visible) return root.fail("MODULES did not open")
+                bc.pick("appearance")
+                surf.setStyle("faultline")
+                if (ShellState.layout.barStyle !== "faultline" || ShellState.layout.skin !== "faultline") return root.fail("skin does not follow style: " + ShellState.layout.skin)
+                if (ShellState.bar("top").enabled !== false) return root.fail("classic top bar not hidden")
+                if (bc.options.length !== 2 || bc.current !== "appearance" || !app.visible) return root.fail("themed chips should be APPEARANCE+CLOCK and stay on APPEARANCE: " + bc.options.length + " " + bc.current)
+                surf.put("t", "penBar.height", 60)
+                if (ShellState.layout.penBar.height !== 60) return root.fail("penBar.height not written")
+                surf.setStyle("classic")
+                if (ShellState.layout.skin !== "none" || ShellState.bar("top").enabled !== true || bc.options.length !== 4) return root.fail("classic not restored")
+                if (sc.options.length !== 4 || sc.current !== "colour") return root.fail("style chips " + sc.options.length + " " + sc.current)
+                const shapeSec = section(style, "shape")
+                if (kids(shapeSec.children[0], c => c.title === "Outputs")) return root.fail("duplicate Outputs card still in SHAPE")
+                Ui.settingsAdvanced = true
+                if (sc.options.length !== 4) return root.fail("STYLE should keep 4 chips with ADVANCED")
+                const motion = section(style, "motion")
+                if (motion.visible) return root.fail("motion open early")
+                motion.reveal()
+                if (!motion.visible || section(style, "colour").visible) return root.fail("reveal() did not open MOTION")
+                if (motion.children[0].title !== "Motion") return root.fail("merged motion card: " + motion.children[0].title)
+                // HOME: Context profile, Looks gallery (7 presets), canonical quick switches
+                const gal = kids(home, c => c.title === "Looks")
+                if (!gal || gal.everyday.length + gal.themed.length !== 7) return root.fail("Looks gallery should hold 7 presets")
+                if (!kids(home, c => c.title === "Context profile")) return root.fail("Context profile missing on HOME")
+                if (kids(home, c => c.title === "More")) return root.fail("More card still present")
+                gal.preview("neon-noir", "NEON NOIR")
+                if (ctx.lastPreset !== "neon-noir" || !gal.live("neon-noir")) return root.fail("gallery preview")
+                surf.setStyle("classic")
+                const qsCard = kids(home, c => c.title === "Quick switches")
+                let rm = null
+                const walk = it => { for (const c of it.children) { if (c.section !== undefined && c.label === "Reduced motion") rm = c; else walk(c) } }
+                walk(qsCard)
+                if (!rm) return root.fail("Reduced motion quick switch missing")
+                const before = Theme.reducedMotion
+                rm.toggled(!before)
+                if (Theme.reducedMotion === before) return root.fail("quick switch did not write theme.reducedMotion")
+                rm.toggled(before)
+                ctx.jumpTo(rm.tab, rm.section)
+                if (Ui.settingsTab !== "look" || ctx.sectionOf("look") !== "motion") return root.fail("jump target " + Ui.settingsTab + "/" + ctx.sectionOf("look"))
+                // WINDOWS: FRAME · LAYOUT · EFFECTS; jumpTo opens a section without forcing ADVANCED
+                const wc = chips(wins)
+                if (!wc || wc.options.length !== 3 || wc.current !== "frame") return root.fail("windows chips " + (wc ? wc.options.length + " " + wc.current : "none"))
+                const hypr = kids(wins, c => c.chips !== undefined && c.settingsSection === undefined && c.ctx !== undefined)
+                const lay = section(hypr, "layout"), eff = section(hypr, "effects"), frm = section(wins, "frame")
+                if (!lay || !eff || !frm || !frm.visible || lay.visible || eff.visible) return root.fail("windows sections")
+                if (!kids(lay, c => c.title === "Window layout") || !kids(eff, c => c.title === "Window effects")) return root.fail("hypr cards not split into LAYOUT/EFFECTS")
+                Ui.settingsAdvanced = false
+                ctx.jumpTo("windows", "effects")
+                if (Ui.settingsAdvanced || !eff.visible || frm.visible) return root.fail("jumpTo windows/effects " + Ui.settingsAdvanced + " " + eff.visible)
+                // SYSTEM: RESET · TOOLS · ABOUT; dev cards (Events, Tokens JSON) are advanced, Window actions removed
+                const yc = chips(sys)
+                if (!yc || yc.options.length !== 3 || yc.current !== "reset") return root.fail("system chips")
+                const tools = section(sys, "tools")
+                for (const t of ["Events", "Tokens JSON", "State folder"]) if (!kids(tools, c => c.title === t)) return root.fail("SYSTEM › TOOLS missing " + t)
+                if (kids(tools, c => c.title === "Window actions")) return root.fail("Window actions still in SYSTEM › TOOLS")
+                if (kids(tools, c => c.title === "Events").visible) return root.fail("Events should hide unless ADVANCED is on")
+                console.log("CHECK_OK settings-bar risks=" + ctx.risks)
+                Qt.quit()
+            }
+        }
+    }
+}
+`)
     const env = Object.assign({}, process.env, { QT_QPA_PLATFORM: "offscreen", XDG_RUNTIME_DIR: runtimeDir, XDG_STATE_HOME: stateDir, HOME: dir })
     delete env.WAYLAND_DISPLAY
     delete env.DBUS_SESSION_BUS_ADDRESS

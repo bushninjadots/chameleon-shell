@@ -84,8 +84,11 @@ Module {
     Keys.onReturnPressed: togglePin()
     Keys.onEnterPressed: togglePin()
 
-    Component.onCompleted: { HerdrService.users++; HerdrService.claimIpc(root); root._seen = root.unseen }
-    Component.onDestruction: { if (bar && bar.herdrOpen) bar.herdrOpen = false; if (bar && bar.herdrPinned) bar.herdrPinned = false; HerdrService.releaseIpc(root); HerdrService.users-- }
+    property bool subscriptionReady: false
+    readonly property bool holding: subscriptionReady && (visible || isOpen)
+    onHoldingChanged: HerdrService.users += holding ? 1 : -1
+    Component.onCompleted: { subscriptionReady = true; HerdrService.claimIpc(root); root._seen = root.unseen }
+    Component.onDestruction: { if (bar && bar.herdrOpen) bar.herdrOpen = false; if (bar && bar.herdrPinned) bar.herdrPinned = false; HerdrService.releaseIpc(root); if (holding) HerdrService.users-- }
     onPinnedChanged: if (bar && "herdrPinned" in bar) bar.herdrPinned = pinned
     onOtherPopupOpenChanged: if (otherPopupOpen) { pinned = false; isOpen = false; openTimer.stop(); closeTimer.stop() }
     Connections { target: Ui; function onEditModeChanged() { if (Ui.editMode) { root.pinned = false; root.isOpen = false; openTimer.stop(); closeTimer.stop() } } }

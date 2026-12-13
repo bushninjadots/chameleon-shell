@@ -6,6 +6,7 @@ import Quickshell
 import qs.services
 import qs.components
 import "HerdrGeom.js" as Geom
+import "../../services/herdr/HerdrDecision.js" as Decision
 
 // What is going on inside one workspace (herdr-notch DetailCard): header, every agent in it (hover one to read
 // its screen, click to jump), the latest readable lines from the active agent (live `hc read` tail, 2s poll
@@ -16,7 +17,6 @@ Item {
     required property var workspace
     property bool embedded: false
     property string hoveredAgentAddr: ""
-    signal jumped()
 
     readonly property string workspaceId: workspace ? String(workspace.id) : ""
     readonly property var agents: workspace ? (workspace.agents || []) : []
@@ -33,6 +33,7 @@ Item {
     }
     readonly property bool tailReady: HerdrService.tailAddress === activeAddr && !HerdrService.tailLoading
     readonly property var paragraphs: tailReady ? (HerdrService.tailParagraphs || []).slice(-2) : []
+    readonly property var decision: Decision.extractPending(paragraphs, activeAgent ? activeAgent.state : "")
 
     function inkOf(s) { return s === "needs" ? Theme.signal : s === "fault" ? Theme.warning : s === "working" ? Theme.nominal : Theme.muted }
     function agentRight(a) {
@@ -42,8 +43,7 @@ Item {
     function refresh() { if (activeAddr !== "" && card.visible) HerdrService.requestTail(activeAddr) }
     function jump(a) {
         if (!a) return
-        HerdrService.jumpToAgent(a.rawSpaceId, a.address)
-        card.jumped()
+        HerdrService.jumpToAgent(a.address, false)
     }
 
     implicitWidth: 310
@@ -198,6 +198,21 @@ Item {
                     color: newest ? Theme.text : Theme.textSecondary
                 }
             }
+            Rectangle {
+                visible: card.decision.pending
+                Layout.fillWidth: true
+                implicitHeight: decCol.implicitHeight + 12
+                radius: 3
+                color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
+                border.width: 1; border.color: Theme.signal
+                ColumnLayout {
+                    id: decCol
+                    anchors { fill: parent; margins: 6 }
+                    spacing: 4
+                    HerdrLabel { text: qsTr("PENDING DECISION"); size: "xs"; color: Theme.signal }
+                    HerdrLabel { Layout.fillWidth: true; text: card.decision.prompt; size: "xs"; strong: false; color: Theme.text; wrapMode: Text.Wrap; maximumLineCount: 2 }
+                }
+            }
             Item { visible: card.embedded; Layout.fillHeight: true }
         }
 
@@ -221,6 +236,15 @@ Item {
                 HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
                 HoverHandler { id: jumpHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Jump to agent"); onActivated: card.jump(card.activeAgent) }
+            }
+            Item {
+                visible: card.activeAgent && card.activeAgent.state === "needs"
+                Layout.preferredWidth: ackLabel.implicitWidth + 14
+                Layout.preferredHeight: 18
+                Rectangle { anchors.fill: parent; radius: 3; color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.hairline }
+                HerdrLabel { id: ackLabel; anchors.centerIn: parent; text: qsTr("ACK"); size: "xs"; color: Theme.textSecondary }
+                HoverHandler { id: ackHover; cursorShape: Qt.PointingHandCursor }
+                PanelAction { anchors.fill: parent; label: qsTr("Acknowledge agent"); onActivated: if (card.activeAddr) HerdrService.acknowledge(card.activeAddr) }
             }
             Item { Layout.fillWidth: true }
             HerdrLabel { text: qsTr("↵ JUMP"); size: "xs"; color: Theme.textSecondary }

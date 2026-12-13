@@ -1,0 +1,82 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "ContextLogic.js" as Logic
+import "ContextRules.js" as Rules
+import "state/StateValidator.js" as Validator
+import "./hypr"
+
+// Only the selection is persisted. Automatic changes never write back into the user's preset.
+Singleton {
+    id: root
+    readonly property var hints: ({
+        off: qsTr("Use your saved settings."),
+        auto: qsTr("Switch after the context stays stable for 0.9 seconds."),
+        normal: qsTr("No matching activity. Using your saved settings."),
+        gaming: qsTr("Reduce motion, suspend blur/shadows, and hide routine alerts."),
+        focus: qsTr("Hide routine notifications, track and workspace changes. Critical alerts still respect DND."),
+        battery: qsTr("Reduce motion, suspend blur/shadows, throttle polling, and pause live pill lyrics."),
+        coding: qsTr("Keep track changes out of the pill and elevate Herdr agent alerts."),
+        music: qsTr("Show playback in the dynamic pill when music events are enabled."),
+        presentation: qsTr("Hide all toasts, alerts and overlays while screen sharing.")
+    })
+
+    readonly property var choices: Validator.enums.contextProfile
+    readonly property string selection: choices.includes(ShellState.layout.contextProfile) ? ShellState.layout.contextProfile : "off"
+    readonly property bool automatic: selection === "auto"
+    readonly property bool screenSharing: PrivacyWatch.screen.length > 0
+    readonly property bool focusTimer: TimeService.timers.some(t => t.endsAt > 0 && t.pausedLeft === null)
+    readonly property string candidate: automatic ? Logic.detect(Hypr.activeWindow, BatteryWatch.discharging,
+        MprisService.playing, NotificationService.dnd, { screenSharing: screenSharing, focusTimer: focusTimer }) : selection
+    property string settled: "normal"
+    readonly property string current: automatic ? settled : selection
+    readonly property var fx: Rules.effects(current)
+    readonly property bool quiet: fx.quietToasts
+    readonly property bool hideAllToasts: fx.hideAllToasts
+    readonly property bool lowMotion: fx.lowMotion
+    readonly property real pollScale: fx.pollScale
+    readonly property bool suspendOverlays: fx.suspendOverlays
+    readonly property bool elevateHerdr: fx.elevateHerdr
+    readonly property bool expandMedia: fx.expandMedia
+    readonly property bool externalMonitor: Quickshell.screens.length > 1
+    function allows(kind, urgency) { return Logic.allows(current, kind, urgency) }
+
+    ContextOverrides { suspendFx: root.fx.suspendHyprFx }
+
+    IpcHandler {
+        target: "context"
+        function set(mode: string): string {
+            if (!root.choices.includes(mode)) return "ERR: unknown context '" + mode + "'"
+            return ShellState.set("layout", "contextProfile", mode) || "OK"
+        }
+        function status(): string {
+            return JSON.stringify({
+                selection: root.selection,
+                current: root.current,
+                automatic: root.automatic,
+                externalMonitor: root.externalMonitor,
+                fx: root.fx
+            })
+        }
+    }
+
+    property bool held: false
+    function syncDemand() {
+        if (held === automatic) return
+        held = automatic
+        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (held ? 1 : -1))
+    }
+    onAutomaticChanged: {
+        syncDemand()
+        if (!automatic) settled = "normal"
+        else settle.restart()
+    }
+    onCandidateChanged: if (automatic) settle.restart()
+    Component.onCompleted: {
+        syncDemand()
+        if (automatic) settle.restart()
+    }
+    Component.onDestruction: if (held) Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1)
+    Timer { id: settle; interval: 900; onTriggered: if (root.automatic) root.settled = root.candidate }
+}

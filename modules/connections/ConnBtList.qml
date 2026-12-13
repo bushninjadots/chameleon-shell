@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import qs.modules.island
 
 // Bluetooth device list: paired devices (connect / disconnect / forget) and
 // nearby devices found by the last scan (pair). No inner scroll area: the
@@ -11,7 +12,9 @@ Item {
     id: root
     Layout.fillWidth: true
     readonly property bool hasAny: NetworkService.btDevices.length > 0 || NetworkService.btNearby.length > 0
-    implicitHeight: !NetworkService.btOn ? 28 : listCol.implicitHeight + 8
+    property bool scanInEmptyState: false
+    readonly property bool emptyScanVisible: scanInEmptyState && NetworkService.btOn && !hasAny
+    implicitHeight: NetworkService.btOn && hasAny ? listCol.implicitHeight + 8 : 32
 
     Rectangle {
         anchors.fill: parent
@@ -30,12 +33,32 @@ Item {
     }
 
     ConnLabel {
-        visible: NetworkService.btOn && !root.hasAny
+        visible: NetworkService.btOn && !root.hasAny && !root.emptyScanVisible
         anchors.centerIn: parent
         text: NetworkService.btScanning ? qsTr("SCANNING…") : qsTr("NO DEVICES — SCAN")
         color: NetworkService.btScanning ? Theme.signal : Theme.muted
         font.pixelSize: Theme.sizeXs
         font.weight: Font.Medium
+    }
+
+    RowLayout {
+        visible: root.emptyScanVisible
+        anchors.fill: parent
+        anchors.leftMargin: 8
+        anchors.rightMargin: 5
+        spacing: 6
+        ConnLabel {
+            Layout.fillWidth: true
+            text: NetworkService.btScanning ? qsTr("SCANNING…") : qsTr("NO DEVICES FOUND")
+            color: Theme.textSecondary
+            elide: Text.ElideRight
+        }
+        IslandButton {
+            text: qsTr("SCAN")
+            label: qsTr("Find nearby Bluetooth devices")
+            enabled: !NetworkService.btScanning
+            onActivated: NetworkService.scanBt()
+        }
     }
 
     Column {

@@ -47,10 +47,8 @@ FocusScope {
     }
     function flush() { return _write() === "ok" }
     // the stage hides or the editor goes: a refused save is parked in Ui.noteEditorDraft (the next open restores it)
-    function park() {
-        if (_write() === "refused") Ui.noteEditorDraft = { id: _editing, title: title.text, body: body.text }
-    }
-    function _clearDraft() { if (Ui.noteEditorDraft && Ui.noteEditorDraft.id === _editing) Ui.noteEditorDraft = null }
+    function park() { if (_write() === "refused") Ui.parkEditorDraft(_editing, title.text, body.text) }
+    function _clearDraft() { Ui.clearEditorDraft(_editing) }
     // -> true when the editor closed. A refused save stays open; with allowDiscard (Esc) a second press discards it
     function leave(allowDiscard) {
         const state = _write()
@@ -63,12 +61,13 @@ FocusScope {
     function restoreDraft(d) { title.text = d.title; body.text = d.body }   // after itemId = d.id loaded: dirty, autosave retries
     function load() {
         const n = NotesService.items.find(x => x.id === itemId)
+        const parked = n && Ui.noteEditorDrafts ? Ui.noteEditorDrafts[n.id] : null
         _loading = true
         _editing = n ? n.id : ""
-        title.text = n ? n.text : ""
-        body.text = n ? n.body : ""
+        title.text = parked ? parked.title : (n ? n.text : "")
+        body.text = parked ? parked.body : (n ? n.body : "")
         _loading = false
-        _dirty = false
+        _dirty = Boolean(parked)
         fault = ""
         empty = false
         discardArmed = false

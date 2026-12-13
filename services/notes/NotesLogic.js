@@ -45,7 +45,7 @@ function normalize(raw) {
             id: id, text: text,
             kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : "scratch",
             done: n.done === true, pinned: n.pinned === true, body: body,
-            day: DAY_RE.test(str(n.day)) ? n.day : "",
+            day: validIso(str(n.day)) ? n.day : "",
             remindAt: Math.max(0, num(n.remindAt)), fired: n.fired === true,
             createdAt: num(n.createdAt), updatedAt: num(n.updatedAt), doneAt: Math.max(0, num(n.doneAt))
         }
@@ -254,13 +254,13 @@ function parseCapture(text, mode, now) {
     var reps = toks.filter(function (t) { return R.repeatToken(t[2]) !== "" }), fields = null
     var rep = reps.length ? R.repeatToken(reps[0][2]) : ""
     if (rep && toks.filter(function (t) { return R.repeatToken(t[2]) !== "" || lookup(t[2], now, false).day !== "" }).length > 1) return fail("ONE DATE PER LINE")
-    var tok = rep ? reps[0] : toks[0]
+    var tok = rep ? reps[0] : toks.filter(function (t) { return lookup(t[2], now, false).day !== "" })[0]
     if (tok) {
         var info = rep ? null : lookup(tok[2], now, false)
         if (rep || info.day !== "") {
             var start = tok.index, end = tok.index + tok[0].length
             var c = null
-            var tail = s.slice(end).match(/^\s+(\d{1,2}[:.h]?\d{2})(?=\s|$)/)
+            var tail = s.slice(end).match(/^\s+(\d{1,2}[:.h]\d{2})(?=\s|$)/)
             if (tail) { c = TL.parseClock(tail[1]); if (c) end += tail[0].length }
             if (rep) { kind = "todo"; var f = R.firstOccurrence(rep, c, now); info = { day: f.day, rolls: true }; fields = f.fields }
             else if (c && info.rolls && atClock(info.day, c) <= now) info = lookup(tok[2], now, true)
@@ -362,9 +362,8 @@ function leaveAction(state, allowDiscard, armed) {
 
 // ── Notes Side ──
 
-// the side panel's rect, in screen coordinates. win {x,y,w,h} (the focused window) or null; screen {x,y,w,h,top}
-// (top = where the free area starts, below the bar); opts {w, gap, minH}. Beside the window on the right, else the
-// left, else inside its right edge; height follows the window within [minH, free height]; never under the bar.
+// Side panel rect in screen coords: win {x,y,w,h} or null; screen {x,y,w,h,top}; opts {w, gap, minH}.
+// Placed right of win, else left, else inside right edge; clamped inside [top, bottom].
 function sidePlacement(win, screen, opts) {
     var w = num(opts && opts.w) || 340, gap = opts && opts.gap !== undefined ? num(opts.gap) : 8, minH = num(opts && opts.minH) || 320
     var sx = num(screen.x), sw = num(screen.w)
@@ -403,12 +402,8 @@ function capturePlacement(win, screen, opts) {
     return { x: c.x, y: Math.max(top, Math.min(num(win.y), bottom - h)), w: w, h: h, side: c.side }
 }
 
-// the Notes Side's tracked window (a hyprctl client) as a rect in the frame's coordinates, or null when the panel has
-// lost it: closed (null), unmapped or hidden, off this screen, or on a workspace not shown — another workspace now active
-// on this monitor, or a special workspace (a drop-down terminal) its monitor no longer shows (specialShown). The panel
-// then sits at the screen's right edge (sidePlacement(null, ...)), never mid-screen over another window.
-// ctx: { originX, originY (the monitor's origin), screen {x,y,w,h}, monitorId (-1 = any), active (activewindow),
-//        activeWs (activeworkspace: the focused monitor's), monitors (hyprctl monitors, same snapshot; optional) }
+// Tracked hyprctl client as a rect in frame coords, or null when closed, hidden, off-screen, or on an inactive workspace.
+// ctx: { originX, originY, screen {x,y,w,h}, monitorId, active, activeWs, monitors }
 function sideTargetRect(c, ctx) {
     if (!c || !c.at || !c.size || c.mapped === false || c.hidden) return null
     var r = { x: num(c.at[0]) - num(ctx.originX), y: num(c.at[1]) - num(ctx.originY), w: num(c.size[0]), h: num(c.size[1]) }

@@ -18,6 +18,27 @@ function ok(name, cond, detail) {
 
 const stripQs = s => s.replace(/^\.(pragma|import)\s+.*$/gm, "")
 
+const context = {}
+vm.runInNewContext(stripQs(readFileSync(join(root, "services/ContextLogic.js"), "utf8")), context)
+ok("game wins on battery", context.detect({class: "steam_app_1086940"}, true, true, false) === "gaming")
+ok("fullscreen browser is not a game", context.detect({class: "zen", fullscreen: 2}, false, false, false) === "normal")
+ok("DND precedes battery", context.detect(null, true, true, true) === "focus")
+ok("battery precedes media", context.detect(null, true, true, false) === "battery")
+ok("coding precedes media", context.detect({class: "herdr-app"}, false, true, false) === "coding")
+ok("media", context.detect(null, false, true, false) === "music")
+ok("screenSharing -> presentation", context.detect({class: "steam_app_1086940"}, true, true, true, { screenSharing: true }) === "presentation")
+ok("focusTimer -> focus", context.detect(null, true, true, false, { focusTimer: true }) === "focus")
+ok("neovide -> coding", context.detect({class: "neovide"}, false, false, false) === "coding")
+ok("lutris -> gaming", context.detect({class: "lutris"}, false, false, false) === "gaming")
+
+const CR = {}
+vm.runInNewContext(stripQs(readFileSync(join(root, "services/ContextRules.js"), "utf8")) + "\n;Object.assign(CR, { effects })", { CR, String })
+ok("ContextRules gaming suspends FX and scales poll", CR.effects("gaming").lowMotion && CR.effects("gaming").suspendHyprFx && CR.effects("gaming").pollScale === 2.0)
+ok("ContextRules presentation hides all toasts", CR.effects("presentation").hideAllToasts && CR.effects("presentation").suspendOverlays)
+ok("ContextRules coding elevates herdr", CR.effects("coding").elevateHerdr && !CR.effects("coding").lowMotion)
+ok("ContextRules music expands media", CR.effects("music").expandMedia)
+ok("ContextRules normal keeps defaults", !CR.effects("normal").lowMotion && !CR.effects("normal").quietToasts)
+
 // 1. ActivityLogic pure JS tests
 const AL = {}
 vm.runInNewContext(
@@ -37,7 +58,16 @@ ok("resolveState: respects disabled event",
     AL.resolveState({ events: ["music"], transientKind: "volume", isFocused: true }) === "idle")
 ok("resolveState: hovered playing media resolves media",
     AL.resolveState({ hovered: true, hasPlayer: true, playing: true }) === "media")
+ok("resolveState: herdr/recording/timer/transfer",
+    AL.resolveState({ transientKind: "herdr", isFocused: true }) === "herdr"
+    && AL.resolveState({ recording: true, isFocused: true }) === "recording"
+    && AL.resolveState({ activeTimerText: "04:12", isFocused: true }) === "timer"
+    && AL.resolveState({ activeTransfer: true, isFocused: true }) === "transfer")
+ok("resolveState: unfocused monitor suppresses routine events",
+    AL.resolveState({ recording: true, isFocused: false, hovered: false }) === "idle"
+    && AL.resolveState({ transientKind: "volume", isFocused: false, hovered: false }) === "idle")
 ok("pillSize expanded is 410x152", AL.pillSize("expanded", 36).w === 410 && AL.pillSize("expanded", 36).h === 152)
+ok("pillSize new modes", AL.pillSize("herdr", 36).w === 360 && AL.pillSize("recording", 36).w === 236 && AL.pillSize("timer", 36).w === 248 && AL.pillSize("transfer", 36).w === 300)
 
 // 2. Geometry cutout path safety (wide/medium/narrow, top + bottom)
 const G = {}
@@ -60,6 +90,20 @@ for (const w of [1440, 600, 160]) {
             d.startsWith("M ") && d.endsWith(" Z") && !/NaN|undefined/.test(d), d.slice(0, 120))
     }
 }
+
+const dRoundCut = G.path(1440, 34, {
+    edge: "top", radius: 14, chamfer: 0,
+    cutout: { cx: 720, w: 168, h: 26, gap: 10, depthFrac: 0.92, slant: 0.35, radius: 8 }
+})
+ok("Geometry rounded cutout emits quadratic fillets cleanly",
+    dRoundCut.startsWith("M ") && dRoundCut.endsWith(" Z") && dRoundCut.includes(" Q ") && !/NaN|undefined/.test(dRoundCut), dRoundCut.slice(0, 120))
+
+const dSquareCut = G.path(1440, 34, {
+    edge: "top", radius: 0, chamfer: 0,
+    cutout: { cx: 720, w: 168, h: 26, gap: 10, depthFrac: 0.92, slant: 0, radius: 0 }
+})
+ok("Geometry square cutout has zero NaN/undefined",
+    dSquareCut.startsWith("M ") && dSquareCut.endsWith(" Z") && !/NaN|undefined/.test(dSquareCut), dSquareCut.slice(0, 120))
 
 // 3. BarGeometry cutout & pill-only metrics
 const BG = {}
@@ -89,8 +133,19 @@ ok("StateValidator rejects bad shape", Boolean(SV.checkValue("layout", "bars.top
 ok("StateValidator rejects holdMs=900", Boolean(SV.checkValue("layout", "activityPill.holdMs", 900)))
 ok("StateValidator rejects holdMs=9000", Boolean(SV.checkValue("layout", "activityPill.holdMs", 9000)))
 ok("StateValidator accepts holdMs=3000", !SV.checkValue("layout", "activityPill.holdMs", 3000))
+ok("StateValidator accepts new events and presentation profile",
+    !SV.checkValue("layout", "contextProfile", "presentation")
+    && !SV.checkValue("layout", "activityPill.enabled", true)
+    && !SV.checkValue("layout", "activityPill.events", ["herdr", "recording", "timer", "transfer"]))
 ok("StateValidator rejects bad activity event", Boolean(SV.checkValue("layout", "activityPill.events", ["music", "fake"])))
 ok("StateValidator checkKey guards undefined where", typeof SV.checkKey("layout", "magneticLean", "bad") === "string")
+
+const SH = {}
+vm.runInNewContext(stripQs(readFileSync(join(root, "services/state/StateHelpers.js"), "utf8")) + "\n;Object.assign(SH, { clone, merge, findPinned, carryPinned, normalizeLayout })", { SH, Math, String, Number, Array, Object, Boolean })
+const PA = {}
+vm.runInNewContext(stripQs(readFileSync(join(root, "services/state/PresetApply.js"), "utf8")) + "\n;Object.assign(PA, { layoutFor })", { PA, H: SH, Math, String, Number, Array, Object, Boolean, JSON })
+const preservedLayout = PA.layoutFor({ bars: { top: { shape: "notch" } } }, { contextProfile: "coding", activityPill: { enabled: true, events: ["herdr"] } }, { bars: { top: { shape: "islands" } }, contextProfile: "off", activityPill: { enabled: false, events: ["music"] } })
+ok("PresetApply preserves contextProfile & activityPill", preservedLayout.contextProfile === "coding" && preservedLayout.activityPill.enabled === true)
 
 // 5. Static hygiene & line count caps
 const pillSrc = readFileSync(join(root, "modules/bar/DynamicPillHost.qml"), "utf8")
@@ -127,6 +182,7 @@ import Quickshell
 import qs.services
 import qs.components
 import qs.modules.bar
+import qs.modules.customizer
 import "./modules/bar/ModuleCatalog.js" as Catalog
 
 ShellRoot {
@@ -140,6 +196,7 @@ ShellRoot {
         visible: true
 
         Rectangle { anchors.fill: parent; color: Theme.base }
+        ContextProfileCard { width: 380; visible: false }
 
         Item {
             id: stubBar
@@ -264,6 +321,22 @@ ShellRoot {
             id: tNotify; interval: 180
             onTriggered: {
                 if (pill.mode !== "notify") { root.fail("expected notify mode, got " + pill.mode); return }
+                const saved = ShellState.layout
+                const users = Hypr.windowUsers
+                const motion = Theme.reducedMotion
+                function select(mode) { ShellState.layout = Object.assign({}, saved, { contextProfile: mode }) }
+                select("auto")
+                if (Hypr.windowUsers !== users + 1) return root.fail("auto demand")
+                select("gaming")
+                if (!Theme.reducedMotion || pill.mode !== "idle" || Hypr.windowUsers !== users) return root.fail("gaming transition")
+                ActivityService.flash("notify", { urgency: "normal" })
+                if (pill.mode !== "idle") return root.fail("routine alert leaked")
+                ActivityService.flash("notify", { urgency: "critical", title: "Keep" })
+                select("off")
+                ActivityService.flash("notify", { urgency: "normal", title: "Replace" })
+                if (pill.mode !== "notify" || ActivityService.transientTitle !== "Keep") return root.fail("critical alert lost")
+                if (Theme.reducedMotion !== motion) return root.fail("motion restore")
+                ShellState.layout = saved
                 pill.active = false
                 tCleanup.start()
             }

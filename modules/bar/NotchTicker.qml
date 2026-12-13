@@ -17,9 +17,9 @@ Item {
     anchors.fill: parent
 
     readonly property var cfg: (bar && bar.nmCfg && bar.nmCfg.ticker) || ({})
-    readonly property bool onNotif: cfg.notifications !== false
-    readonly property bool onMusic: cfg.music !== false
-    readonly property bool onLyrics: cfg.lyrics === true                     // opt-in: fetches from LRCLIB
+    readonly property bool onNotif: cfg.notifications !== false && !ActivityService.ownsNotifications
+    readonly property bool onMusic: cfg.music !== false && ContextProfile.allows("music", "") && !(ActivityService.active && ActivityService.hasEvent("music"))
+    readonly property bool onLyrics: cfg.lyrics === true && !ContextProfile.lowMotion && ContextProfile.allows("music", "") && !ActivityService.lyricsEnabled
     readonly property string style: ["fade", "type", "roll"].indexOf(cfg.style) >= 0 ? cfg.style : "fade"
     readonly property bool hasBay: Boolean(bar && bar.baseNotches && bar.baseNotches.length > 0)
     readonly property bool armed: hasBay && (onNotif || onMusic || onLyrics)
@@ -149,7 +149,7 @@ Item {
             const n = (NotificationService.notifications || [])[0]
             if (!n || n.id === tk._lastNotif) return
             tk._lastNotif = n.id
-            if (n.dismissed || NotificationService.dnd || Ui.notificationsOpen) return
+            if (!n.toastActive || n.dismissed || NotificationService.dnd || Ui.notificationsOpen) return
             tk.show("notifications", n.appName, n.summary || String(n.body || "").replace(/<[^>]*>/g, ""))
         }
     }

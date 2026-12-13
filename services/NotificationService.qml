@@ -50,6 +50,12 @@ Singleton {
         return out
     }
 
+    readonly property bool profileQuiet: ContextProfile.quiet
+    onProfileQuietChanged: if (profileQuiet && notifications?.length) {
+        notifications = notifications.map(e => e.toastActive && e.urgency !== "critical"
+            ? Object.assign({}, e, { toastActive: false }) : e)
+    }
+
     function setDnd(on) {
         const val = !!on
         ShellState.set("layout", "dnd", val)
@@ -173,7 +179,7 @@ Singleton {
                 hasInlineReply: Boolean(n.hasInlineReply),
                 inlineReplyPlaceholder: String(n.inlineReplyPlaceholder || "Reply..."),
                 dismissed: false,
-                toastActive: !root.dnd,
+                toastActive: !root.dnd && ContextProfile.allows("notify", root._urgencyName(n.urgency)),
                 read: false
             }
 

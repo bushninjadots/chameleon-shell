@@ -11,7 +11,7 @@
 var MIN_GAP = 35          // degrees between prism hues
 var SEM_GAP = 40          // degrees between the signal and a semantic colour
 var BANDS = { nominal: [118, 178], warning: [62, 95] }   // OKLCH hue ranges that still read "healthy" (chartreuse → mint) / "fault" (amber)
-var LADDER = [0.165, 0.215, 0.265]
+var LADDER = [0.17, 0.24, 0.31]   // wider steps: panels read as distinct planes instead of one near-black slab
 var LADDER_C = 0.012
 
 function _lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }

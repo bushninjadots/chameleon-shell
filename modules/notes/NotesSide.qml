@@ -45,7 +45,8 @@ FocusScope {
     property SideInk ink: null                // the frame's ink layer (SideInk): caret shed, add-flight, tick burst; null = none
     property bool _rescued: false             // a vanished note's draft went to the new-note field this time open: show NOTES
     property bool _sync: false                // the scratch's text set from the pad, not typed: no shed
-    readonly property var parsed: N.parseCapture(field.text, "todo", Date.now())
+    property double parseNow: Date.now()
+    readonly property var parsed: N.parseCapture(field.text, "todo", parseNow)
     readonly property string status: message !== "" ? message
         : NotesService.saveError !== "" ? "[!] " + NotesService.saveError   // notes.json faults: a tick or Delete refused, writes failing
         : field.text.trim() === "" ? ""
@@ -136,8 +137,9 @@ FocusScope {
         else return false
         return true
     }
-    onOpenChanged: if (open) restore(); else park()
-    Component.onCompleted: restore()
+    onOpenChanged: { if (open) { parseNow = Date.now(); restore() } else park() }
+    Component.onCompleted: { parseNow = Date.now(); restore() }
+    Timer { interval: 60000; repeat: true; running: side.open; onTriggered: side.parseNow = Date.now() }
     Component.onDestruction: { NotesService.flushPad(); if (typed !== "") Ui.noteSideTodoDraft = typed; if (noteTyped !== "") Ui.noteSideNoteDraft = noteTyped }
     Timer { id: undoTimer; onTriggered: { if (noteList.message.indexOf("[!]") === 0 && side.undoItem) restart(); else side.undoItem = null } }   // a refused restore's [!] keeps the offer
     Keys.onPressed: e => { if (side.sideKey(e)) e.accepted = true }

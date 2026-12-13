@@ -37,8 +37,22 @@ FocusScope {
     }
     readonly property int visSelIdx: Math.max(0, Math.min(Math.max(0, visCount - 1), curIdx - visStart))
 
+    property real _savedY: 0
+    property bool _restoring: false
+
     signal openItem(string id)
     signal backToField()
+    signal ribbonRequested()
+
+    component RowBracket: Item {
+        required property color mark
+        property bool rightEdge: false
+        x: rightEdge ? (parent.width - 5) : 0
+        y: 5; width: 5; height: parent.height - 10
+        Rectangle { width: 5; height: 1.5; color: parent.mark }
+        Rectangle { x: parent.rightEdge ? (parent.width - 1.5) : 0; width: 1.5; height: parent.height; color: parent.mark }
+        Rectangle { y: parent.height - 1.5; width: 5; height: 1.5; color: parent.mark }
+    }
 
     function rowsFor(t) {
         if (t !== "days") return NotesService.ofKind(t)
@@ -69,14 +83,24 @@ FocusScope {
         const n = current()
         if (!n) return
         const next = rows[curIdx + 1] || rows[curIdx - 1]
-        if (n.time) TimeService.removeNote(n.id)
+        if (n.time) { if (!TimeService.removeNote(n.id)) return }
         else if (!NotesService.remove(n.id)) return
         if (advanceUndo.advanced && advanceUndo.advanced.id === n.id) advanceUndo.clear()
         selectedId = next ? next.id : ""
     }
-    function reset() { const r = rowsFor(tab); selectedId = r.length ? r[0].id : ""; list.positionViewAtBeginning() }
-    // a new model (a tick, a pin, a save) resets the ListView to the top: put the selected row back in view
-    function keepSelection() { if (curIdx >= 0) list.positionViewAtIndex(curIdx, ListView.Contain) }
+    function reset() { const r = rowsFor(tab); selectedId = r.length ? r[0].id : ""; _savedY = 0; list.positionViewAtBeginning() }
+    // preserve scroll offset across model rebuilds; only scroll into view if the selected row fell outside the viewport
+    function keepSelection() {
+        _restoring = true
+        const maxY = Math.max(0, list.contentHeight - list.height)
+        list.contentY = Math.max(0, Math.min(_savedY, maxY))
+        if (curIdx >= 0) {
+            const ry = curIdx * rowH
+            if (ry < list.contentY || ry + rowH > list.contentY + list.height) list.positionViewAtIndex(curIdx, ListView.Contain)
+        }
+        _savedY = list.contentY
+        _restoring = false
+    }
     onRowsChanged: Qt.callLater(keepSelection)
     // the advance offer goes when Ctrl+Z could no longer mean that row (another tab or day, the editor open)
     onTabChanged: { advanceUndo.clear(); reset() }
@@ -97,11 +121,12 @@ FocusScope {
                     id: tabItem
                     required property var modelData
                     readonly property bool on: root.tab === modelData.k
+                    readonly property int cnt: root.countFor(modelData.k)
                     function flash() { flashAnim.restart() }
                     Layout.preferredWidth: tabRow.implicitWidth
                     Layout.preferredHeight: 24
                     Accessible.role: Accessible.PageTab
-                    Accessible.name: modelData.t + ", " + root.countFor(modelData.k)
+                    Accessible.name: modelData.t + ", " + cnt
                     Accessible.onPressAction: root.tab = tabItem.modelData.k
                     Row {
                         id: tabRow
@@ -110,7 +135,7 @@ FocusScope {
                         LauncherLabel { text: tabItem.modelData.t; color: tabItem.on ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: tabItem.on ? Font.DemiBold : Font.Normal }
                         LauncherLabel {
                             id: countLbl
-                            text: String(root.countFor(tabItem.modelData.k)).padStart(2, "0")
+                            text: String(tabItem.cnt).padStart(2, "0")
                             color: tabItem.on ? Theme.text : Theme.textSecondary
                             font.pixelSize: Theme.sizeRead
                             OpacityAnimator { id: flashAnim; target: countLbl; from: 0.15; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
@@ -152,6 +177,7 @@ FocusScope {
                 focus: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.rows
+                onContentYChanged: if (!root._restoring) root._savedY = contentY
                 Accessible.role: Accessible.List
                 Accessible.name: qsTr("Notes list")
 
@@ -159,7 +185,7 @@ FocusScope {
                     const ctrl = e.modifiers & Qt.ControlModifier
                     const n = root.current()
                     if (e.key === Qt.Key_Up || (ctrl && e.key === Qt.Key_K)) { if (root.curIdx <= 0) root.backToField(); else root.select(root.curIdx - 1) }
-                    else if (e.key === Qt.Key_Down || (ctrl && e.key === Qt.Key_J)) root.select(root.curIdx + 1)
+                    else if (e.key === Qt.Key_Down || (ctrl && e.key === Qt.Key_J)) { if (root.curIdx >= root.rows.length - 1) root.ribbonRequested(); else root.select(root.curIdx + 1) }
                     else if (e.key === Qt.Key_Escape) root.backToField()
                     else if (e.key === Qt.Key_Space) root.tick(n)
                     else if (e.key === Qt.Key_Z && ctrl && root.advanceUndo.advanced) root.advanceUndo.undo()
@@ -185,8 +211,8 @@ FocusScope {
                     Accessible.selected: selected
 
                     Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline; opacity: 0.45 }
-                    Item { visible: row.selected; x: 0; y: 5; width: 5; height: parent.height - 10; Rectangle { width: 5; height: 1.5; color: row.mark } Rectangle { width: 1.5; height: parent.height; color: row.mark } Rectangle { y: parent.height - 1.5; width: 5; height: 1.5; color: row.mark } }
-                    Item { visible: row.selected; x: parent.width - 5; y: 5; width: 5; height: parent.height - 10; Rectangle { width: 5; height: 1.5; color: row.mark } Rectangle { x: parent.width - 1.5; width: 1.5; height: parent.height; color: row.mark } Rectangle { y: parent.height - 1.5; width: 5; height: 1.5; color: row.mark } }
+                    RowBracket { visible: row.selected; mark: row.mark; rightEdge: false }
+                    RowBracket { visible: row.selected; mark: row.mark; rightEdge: true }
 
                     MouseArea {
                         anchors.fill: parent

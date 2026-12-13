@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import qs.services
 import ".."
 import "CanvasMath.js" as CM
@@ -20,6 +21,7 @@ Item {
     readonly property bool isNew: flankSlot.isNew === true
     readonly property bool isActive: wsId === host.activeId
     readonly property bool isSelected: cardIndex === host.selectedIdx
+    readonly property bool keyboardTarget: isSelected && !host.searchActive && !host.hudOpen
     readonly property bool isHovered: host.hoverId === wsId
     readonly property bool dropTarget: host.dropWs === wsId
     readonly property int winCount: host.windowCount(wsId)
@@ -44,7 +46,7 @@ Item {
     property real _tiltX: (isHovered && host.phase === "canvas" && !host.drag && !Theme.reducedMotion) ? (-_hy * 4.0) : 0
     property real _hoverScale: (isHovered && !dropTarget && !host.drag && host.phase === "canvas" && !Theme.reducedMotion) ? 1.025 : 1.0
     property real _foldAlpha: (host.folded && !isActive && !isSelected) ? 0.12 : 1.0
-    property real _searchAlpha: searchMatched ? 1.0 : 0.24
+    property real _searchAlpha: searchMatched ? 1 : 0.32
     Behavior on _tiltY { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
     Behavior on _tiltX { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
     Behavior on _hoverScale { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
@@ -52,7 +54,7 @@ Item {
     Behavior on _searchAlpha { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
 
     readonly property var dropPreview: dropTarget
-        ? CM.dropLayout(mini.rects, { x: mini.zone.x, y: mini.zone.y, w: mini.zone.w, h: mini.zone.h }, host.dragMode, 6)
+        ? CM.dropLayout(mini.rects, { x: mini.zone.x, y: mini.zone.y, w: mini.zone.w, h: mini.zone.h }, host.dragMode)
         : null
 
     function dropSlotScreenRect() {
@@ -69,7 +71,7 @@ Item {
     y: CM.lerp(openPose.y, editSlot.y + editSlot.h * 0.5, editE) - height * 0.5
     z: (isTarget && host.closeP > 0.01 ? 50 : 0) + (isHovered || searchSpotlit ? 20 : 0) + Math.round(openPose.depth * 10)
     scale: openPose.scale * _hoverScale * (host.closeP > 0 ? (isTarget ? (1 + 0.015 * Math.sin(host.closeP * Math.PI)) : (1 - 0.03 * host.closeP)) : 1)
-    opacity: openPose.opacity * _foldAlpha * _searchAlpha * (1 - 0.78 * host.hudP) * (host.closeP > 0 ? (1 - CM.smooth(isTarget ? 0.15 : 0.0, isTarget ? 0.95 : 0.65, host.closeP)) : 1)
+    opacity: openPose.opacity * _foldAlpha * (1 - 0.78 * host.hudP) * (host.closeP > 0 ? (1 - CM.smooth(isTarget ? 0.15 : 0.0, isTarget ? 0.95 : 0.65, host.closeP)) : 1)
     transform: [
         Rotation {
             origin.x: card.width * 0.5
@@ -87,10 +89,10 @@ Item {
 
     CanvasSurface {
         anchors.fill: parent
-        opacity: card.frameMorph
-        active: card.isActive || card.isSelected
+        opacity: card.frameMorph * card._searchAlpha
+        active: card.keyboardTarget
         highlight: card.dropTarget || card.searchSpotlit
-        showBrackets: card.isActive || card.isSelected || card.dropTarget || card.searchSpotlit
+        showBrackets: card.keyboardTarget || card.dropTarget || card.searchSpotlit
         bgAlpha: card.isNew && !card.dropTarget ? 0.56 : 0.84
     }
 
@@ -122,7 +124,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: card.isNew && !card.dropTarget
-        opacity: card.frontFacing * (card.host.inkActive && card.host.overviewInkMode === "full" && !card.host.searchActive && !card.host.editMode && !card.host.hudOpen ? 0.22 : 1.0)
+        opacity: card.frontFacing * card._searchAlpha * (card.host.inkActive && card.host.overviewInkMode === "full" && !card.host.searchActive && !card.host.editMode && !card.host.hudOpen ? 0.22 : 1.0)
         text: "+"
         font.family: Theme.font; font.pixelSize: Theme.sizeXl * 2; font.weight: Font.Light
         color: card.isHovered || card.isSelected ? Theme.signal : Theme.textSecondary
@@ -133,7 +135,7 @@ Item {
         anchors.centerIn: parent
         visible: !card.isNew && card.winCount === 0 && !card.dropTarget
         z: 3   // above the (blank) WorkspaceMini frame
-        opacity: card.frontFacing
+        opacity: card.frontFacing * card._searchAlpha
         text: qsTr("EMPTY · DROP A WINDOW")
         font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
         color: Theme.textSecondary
@@ -143,7 +145,7 @@ Item {
     WorkspaceMini {
         id: mini
         visible: !card.isNew || card.dropTarget
-        opacity: card.frontFacing
+        opacity: card.frontFacing * card._searchAlpha
         x: card.pad; y: card.pad
         width: Math.max(40, card.width - card.pad * 2)
         wsId: card.wsId
@@ -164,24 +166,11 @@ Item {
         onMiddleClicked: addr => card.host.closeWindowRequested(addr)
     }
 
-    // Reflow preview rectangles + dashed drop zone overlay when targeted during drag
+    // Highlight the potential landing area without drawing a speculative rearrangement.
     Item {
         visible: card.dropPreview !== null
         x: mini.x; y: mini.y; width: mini.width; height: mini.height
         z: 15
-
-        Repeater {
-            model: card.dropPreview ? card.dropPreview.rects : []
-            Rectangle {
-                required property var modelData
-                x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
-                radius: card.host.faultline ? 0 : 3
-                color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.72)
-                border.width: card.host.faultline ? 0 : 1
-                border.color: Theme.hairline
-            }
-        }
-
         CutShape {
             visible: card.dropPreview !== null
             x: card.dropPreview ? card.dropPreview.slot.x : 0
@@ -194,7 +183,7 @@ Item {
             strokeWidth: 1.5
             Text {
                 anchors.centerIn: parent
-                text: qsTr("DROP: %1").arg(card.host.dragMode.toUpperCase())
+                text: card.dropPreview?.estimated ? qsTr("%1 · APPROX.").arg(card.host.dragMode.toUpperCase()) : qsTr("MOVE HERE")
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1
                 color: Theme.signal
             }
@@ -207,28 +196,34 @@ Item {
         width: Math.min(card.width, footerRow.implicitWidth + 14)
         height: 20; radius: 4
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
-        border.width: 1; border.color: (card.isActive || card.dropTarget || card.isSelected || card.searchSpotlit) ? Theme.signal : Theme.hairline
+        border.width: 1; border.color: (card.dropTarget || card.keyboardTarget || card.searchSpotlit) ? Theme.signal : Theme.hairline
         opacity: card.frontFacing * card.openPose.opacity * CM.clamp(1 - card.host.closeP * 1.8, 0, 1)
-        Row {
+        RowLayout {
             id: footerRow
-            anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 7 }
+            anchors { fill: parent; leftMargin: 7; rightMargin: 7 }
             spacing: 7
             Text {
                 id: wsTag
-                width: Math.min(implicitWidth, Math.max(36, card.width - 78))
+                Layout.fillWidth: true
+                Layout.minimumWidth: 18
                 text: card.isNew ? "+" : (card.wsName !== "" ? (CM.pad2(card.wsId) + " · " + card.wsName) : CM.pad2(card.wsId))
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                color: card.isActive || card.dropTarget || card.isSelected || card.searchSpotlit ? Theme.signal : Theme.text
+                color: card.dropTarget || card.keyboardTarget || card.searchSpotlit ? Theme.signal : Theme.text
             }
             Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: (card.isNew ? qsTr("NEW SPACE")
                      : card.dropTarget ? qsTr("DROP HERE")
                      : card.winCount + qsTr(" WIN"))
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
                 color: card.dropTarget || card.searchSpotlit ? Theme.signal : Theme.textSecondary
+            }
+            Text {
+                visible: card.isActive || card.keyboardTarget
+                text: card.isActive ? (card.keyboardTarget ? qsTr("ACTIVE · ↵") : qsTr("ACTIVE")) : qsTr("↵ SWITCH")
+                color: card.keyboardTarget ? Theme.signal : Theme.textSecondary
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead
             }
         }
     }

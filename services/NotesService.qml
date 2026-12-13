@@ -35,7 +35,8 @@ Singleton {
     property bool _padLoaded: false
     property bool _padDirty: false           // text not yet written (typed before the load, or a write that failed)
     property bool _padBlocked: false         // notes-pad.txt exists but could not be read: never overwrite it
-    property string _padLastWritten: ""      // our last write: its change echo is not an outside edit
+    property string _padLastWritten: ""      // our last confirmed write: its change echo is not an outside edit
+    property string _padPendingWritten: ""   // in-flight write awaiting onSaved before promoting to _padLastWritten
     property bool _padMissing: false         // notes-pad.txt did not exist at load: seed it once (_seedPad)
     property bool _loaded: false
     property bool _blocked: false            // notes.json exists but could not be read or parsed: never overwrite it
@@ -43,7 +44,8 @@ Singleton {
     property bool _dirty: false              // edits not yet written (made before the load, or a write that failed)
     property bool _dirReady: false
     property bool _closing: false            // flushNow() ran: the shell is going, every write is synchronous
-    property string _lastWritten: ""         // the text of our last write: its change echo is not an outside edit
+    property string _lastWritten: ""         // the text of our last confirmed write: its change echo is not an outside edit
+    property string _pendingWritten: ""      // in-flight write awaiting onSaved before promoting to _lastWritten
     property var _advanced: ({})             // each repeating to-do's last advance (NotesRepeat.logAdvance): undo + a 2nd tick ignored
 
     // the scratchpad text from the editor: shown at once, written ~600 ms after the last keystroke, on flushPad() and on teardown
@@ -62,8 +64,8 @@ Singleton {
         if (!_padLoaded || !_padDirty || _padBlocked) return
         if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
         _padDirty = false
-        _padLastWritten = padText
-        padFile.setText(padText)
+        _padPendingWritten = padText
+        padFile.setText(_padPendingWritten)
     }
 
     // first run of the scratchpad (notes-pad.txt missing): it starts with notes.json's scratch lines, oldest first (NotesLogic.
@@ -107,7 +109,7 @@ Singleton {
             if (N.dayNotesFull(TimeService.notes.length)) return { ok: false, message: "[!] " + qsTr("DAY NOTES FULL") }
             if (!TimeService.addNote(p.day, p.text, p.clock))
                 return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
-            return { ok: true, message: when }
+            return { ok: true, id: "", message: when }
         }
         const id = add(p.kind, p.text, p.day, p.remindAt, src, p.repeatFields)
         if (id === "") return { ok: false, message: "[!] " + saveError }
@@ -193,15 +195,16 @@ Singleton {
     Timer { id: reminderShot; repeat: false; onTriggered: { root._fireDue(); root._aim() } }
 
     // ── persistence ──
-    Timer { id: saveTimer; interval: 200; onTriggered: root._save() }
+    Timer { id: saveTimer; interval: 120; onTriggered: root._save() }
+    Connections { target: Qt.application; function onAboutToQuit() { root.flushNow() } }
 
     function _save() {
         if (!_loaded || !_dirty) return
         if (_blocked) { saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
         if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
         _dirty = false
-        _lastWritten = JSON.stringify({ version: 1, notes: items }, null, 2) + "\n"
-        notesFile.setText(_lastWritten)
+        _pendingWritten = JSON.stringify({ version: 1, notes: items }, null, 2) + "\n"
+        notesFile.setText(_pendingWritten)
     }
 
     // teardown (quit, reload): shell.qml's root calls this from its Component.onDestruction (a Singleton's own never runs).
@@ -234,13 +237,16 @@ Singleton {
     // yet written; then ours win (the next save overwrites it). Reminders we already fired stay fired.
     function _external() {
         const raw = notesFile.text()
-        if (raw === _lastWritten) return                      // our own write echoing back
+        if (raw === _lastWritten || (_pendingWritten !== "" && raw === _pendingWritten)) return   // our own write echoing back
         if (_dirty) { console.log("NotesService: notes.json changed on disk while edits are pending; keeping ours"); saveTimer.restart(); return }
         const p = _parse(raw)
         if (!p) { _blocked = true; saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
         if (_blocked) { _blocked = false; saveError = "" }
         _lastWritten = raw
-        items = N.sortItems(N.keepFired(p.list, items))
+        const kept = N.keepFired(p.list, items)
+        const keptChanged = kept.some((n, i) => n.fired !== p.list[i].fired)
+        items = N.sortItems(kept)
+        if (p.repaired || keptChanged) { _dirty = true; saveTimer.restart() }
         _fireDue()
     }
 
@@ -275,7 +281,7 @@ Singleton {
         onLoaded: {
             const raw = text()
             if (root._padLoaded) {
-                if (raw === root._padLastWritten) return                  // our own write echoing back
+                if (raw === root._padLastWritten || (root._padPendingWritten !== "" && raw === root._padPendingWritten)) return
                 if (root._padDirty) { padTimer.restart(); return }        // ours win until written
                 root._padLastWritten = raw
                 root.padText = raw
@@ -298,8 +304,11 @@ Singleton {
             if (root._padDirty) padTimer.restart()
             root._seedPad()
         }
-        onSaved: if (!root._padBlocked) root.padError = ""
-        onSaveFailed: { root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }
+        onSaved: {
+            if (root._padPendingWritten !== "") { root._padLastWritten = root._padPendingWritten; root._padPendingWritten = "" }
+            if (!root._padBlocked) root.padError = ""
+        }
+        onSaveFailed: { root._padPendingWritten = ""; root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }
     }
 
     FileView {
@@ -341,8 +350,12 @@ Singleton {
             }
             root._finishLoad()
         }
-        onSaved: if (!root._full) root.saveError = ""
+        onSaved: {
+            if (root._pendingWritten !== "") { root._lastWritten = root._pendingWritten; root._pendingWritten = "" }
+            if (!root._full) root.saveError = ""
+        }
         onSaveFailed: {
+            root._pendingWritten = ""
             root._dirty = true
             root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY")
         }

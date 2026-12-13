@@ -9,7 +9,6 @@ Item {
     id: trace
 
     property string zoom: "1H"
-    signal jumped()
     signal laneHovered(string spaceID)
 
     readonly property int windowSec: zoom === "24H" ? 86400 : zoom === "6H" ? 21600 : 3600
@@ -213,8 +212,7 @@ Item {
                             anchors.fill: parent
                             label: (lane.meta.space || "") + ", " + qsTr("waited ") + (lane.modelData.waitedText || "0s")
                             onActivated: {
-                                HerdrService.jumpToAgent(lane.meta.rawSpaceId || lane.spaceID, lane.modelData.id)
-                                trace.jumped()
+                                HerdrService.jumpToAgent(lane.modelData.id, false)
                             }
                         }
                     }
@@ -248,14 +246,16 @@ Item {
                     required property var modelData
                     x: Math.round(trace.trackX + modelData.frac * trace.trackW) + 3
                     height: axis.height
+                    visible: x + implicitWidth + 6 <= nowLabel.x
                     text: modelData.label
                     size: "xs"; strong: false; color: Theme.muted
                 }
             }
             HerdrLabel {
+                id: nowLabel
                 x: Math.round(trace.trackX + trace.trackW) + 4
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("now")
+                text: qsTr("Now")
                 size: "xs"; color: Theme.signal
             }
         }

@@ -20,7 +20,7 @@ function ok(name, cond, detail) {
 const M = {}
 vm.runInNewContext(
     readFileSync(join(root, "modules/overview/canvas/CanvasMath.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { clamp, lerp, smooth, backOut, easeOutQuart, easeOutQuint, cameraDive, orbitPose, openingPose, pad2, workspaceList, flankSlots, editRowSlots, bounds, fitZoom, screenToWorld, worldToScreen, zoomAt, dropLayout, filterMatches })",
+    + "\n;Object.assign(M, { clamp, lerp, smooth, backOut, easeOutQuart, easeOutQuint, cameraDive, orbitPose, openingPose, pad2, workspaceList, flankSlots, editRowSlots, directionalSlot, revealOffset, bounds, fitZoom, screenToWorld, worldToScreen, zoomAt, dropLayout, filterMatches })",
     { M, Math, String, Number, Array, Object, isFinite }
 )
 
@@ -38,6 +38,15 @@ ok("flankSlots puts +NEW right of full rows, top-aligned with the last row (even
 const er = M.editRowSlots(wl, 240, 135, 18)
 ok("editRowSlots arranges cards horizontally at single y",
     er.length === 4 && er.every(s => s.y === er[0].y) && er[0].x < er[1].x && er[2].x < er[3].x, er)
+
+ok("directional navigation follows the flank grid and does not wrap at the top",
+    M.directionalSlot(fl4, 0, 0, 1) === 2 && M.directionalSlot(fl4, 0, 1, 0) === 1
+    && M.directionalSlot(fl4, 0, 0, -1) === -1 && M.directionalSlot(fl4, 3, 1, 0) === 4)
+ok("edit-row arrows move horizontally only",
+    M.directionalSlot(er, 1, -1, 0) === 0 && M.directionalSlot(er, 1, 0, 1) === -1)
+ok("camera reveal uses minimum movement and centers oversized cards",
+    M.revealOffset(-20, 120, 24, 500) === -44 && M.revealOffset(400, 120, 24, 500) === 20
+    && M.revealOffset(24, 100, 24, 500) === 0 && M.revealOffset(24, 500, 24, 500) === 12)
 
 ok("backOut settles cleanly at 0 and 1",
     Math.abs(M.backOut(0, 1.15)) < 1e-6 && Math.abs(M.backOut(1, 1.15) - 1) < 1e-6 && M.backOut(0.7, 1.15) > 0.9)
@@ -83,13 +92,15 @@ ok("cameraDive scales exponentially and moves target straight toward screen cent
     && Math.abs(tgtScreenX - endScreenX * 0.5) < 1e-4 && Math.abs(tgtScreenY - endScreenY * 0.5) < 1e-4,
     { diveStart, diveMid, diveEnd, tgtScreenX, tgtScreenY })
 
-const origWin = [{ x: 10, y: 10, w: 100, h: 80 }]
-const splitDL = M.dropLayout(origWin, { x: 0, y: 0, w: 300, h: 170 }, "split", 6)
-const stackDL = M.dropLayout(origWin, { x: 0, y: 0, w: 300, h: 170 }, "stack", 6)
-const floatDL = M.dropLayout(origWin, { x: 0, y: 0, w: 300, h: 170 }, "float", 6)
-ok("dropLayout computes split/stack/float without mutating inputs",
-    splitDL.slot.x > splitDL.rects[0].x && stackDL.slot.y > stackDL.rects[0].y
-    && floatDL.slot.w < 300 && origWin[0].x === 10 && origWin[0].w === 100)
+const origWin = { x: 10, y: 10, w: 100, h: 80 }
+const area = { x: 0, y: 0, w: 300, h: 170 }
+const splitDL = M.dropLayout([origWin], area, "split")
+const stackDL = M.dropLayout([origWin, { x: 130, y: 10, w: 100, h: 80 }], area, "stack")
+const floatDL = M.dropLayout([origWin], area, "float")
+ok("dropLayout highlights the known tile for one tile and the workspace for multiple tiles",
+    splitDL.slot.x === origWin.x && splitDL.slot.w === origWin.w && stackDL.slot.w === area.w && stackDL.estimated)
+ok("dropLayout handles a float and empty workspaces without drawing a reflow",
+    floatDL.slot.w === 180 && floatDL.estimated && M.dropLayout([{ ...origWin, floating: true }], area, "split").estimated === false)
 
 const hits = M.filterMatches(
     wl,
@@ -186,6 +197,7 @@ const dir = mkdtempSync(join(tmpdir(), "canvas-ov-check-"))
 const midShotPath = process.env.CANVAS_MID_SHOT || ""
 const shotPath = process.env.CANVAS_SHOT || ""
 const searchShotPath = process.env.CANVAS_SEARCH_SHOT || ""
+const selectedShotPath = process.env.CANVAS_SELECTED_SHOT || ""
 const faultShotPath = process.env.CANVAS_FAULTLINE_SHOT || ""
 try {
     const shellDir = join(dir, "shell"), rt = join(dir, "rt"), st = join(dir, "st")
@@ -201,6 +213,7 @@ ShellRoot {
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.exit(1) }
     FloatingWindow {
         implicitWidth: 1600; implicitHeight: 900; visible: true
+        CanvasKeys { id: testKeys; ov: ov }
         CanvasOverview {
             id: ov
             anchors.fill: parent
@@ -258,6 +271,23 @@ ShellRoot {
                     root.fail("showMediaPlate should stay false when no MPRIS player is active")
                     return
                 }
+                const press = key => testKeys.handleKey({ key, modifiers: Qt.NoModifier }, false)
+                press(Qt.Key_Down)
+                if (ov.selectedId !== 3 || ov.activeId !== 1) { root.fail("Down must select the card below without switching workspaces"); return }
+                press(Qt.Key_Right)
+                if (ov.selectedId !== 4) { root.fail("Right must select the card beside the current one"); return }
+                press(Qt.Key_Tab); press(Qt.Key_Backtab); press(Qt.Key_Up)
+                if (ov.selectedId !== 2) { root.fail("Tab and Backtab should cycle while Up follows the grid"); return }
+                ShellState.set("theme", "reducedMotion", true)
+                ov.camX = 2000; ov.camY = 500
+                ov.selectAt(1)
+                const revealed = ov.cardScreenRect(2)
+                if (!revealed || revealed.x < 22 || revealed.y < ov.topClear - 2 || revealed.x + revealed.w > ov.width - 22 || ov.camMoving) {
+                    root.fail("Reduced Motion should reveal an offscreen card immediately: " + JSON.stringify(revealed))
+                    return
+                }
+                ShellState.set("theme", "reducedMotion", false)
+                ov.camX = 0; ov.camY = 0; ov.tX = 0; ov.tY = 0
                 // Reactive drag proxy check (drop target on ws 2 center)
                 const r2 = ov.cardScreenRect(2)
                 if (!r2) { root.fail("missing cardScreenRect(2)"); return }
@@ -272,6 +302,15 @@ ShellRoot {
                     root.fail("cancelDrag did not clear reactive drag fields")
                     return
                 }
+                if ("${selectedShotPath}") {
+                    ov.grabToImage(r => { r.saveToFile("${selectedShotPath}"); sOverview.start() })
+                } else sOverview.start()
+            }
+        }
+        Timer {
+            id: sOverview; interval: 180
+            onTriggered: {
+                ov.selectAt(0)
                 if ("${shotPath}") {
                     ov.grabToImage(r => { r.saveToFile("${shotPath}"); sSearch.start() })
                 } else sSearch.start()

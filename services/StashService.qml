@@ -17,6 +17,7 @@ Singleton {
     property bool _feeding: false
     property string _payload: ""
     property string _signature: ""
+    property real grabClosedAt: 0
     readonly property var imageTypes: ["image/png", "image/jpeg", "image/webp", "image/gif"]
     signal gulp()
 
@@ -108,6 +109,7 @@ Singleton {
     }
 
     function toggle(module, screenName) {
+        if (module && !opened && anchorModule === module && Date.now() - grabClosedAt < 400) return
         const available = _modules.filter(item => item?.visible && item.bar?.screen)
         const target = module ?? available.find(item => item.bar.screen.name === screenName) ?? available[0] ?? null
         feedMode = false

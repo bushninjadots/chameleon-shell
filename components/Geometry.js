@@ -114,6 +114,7 @@ function path(w, h, opts) {
     const coAvail = Math.max(0, bw - coMarginL - coMarginR - 12)
     const coSl = co ? clamp(coNd * coSlant, 0, coAvail * 0.25) : 0
     const coNw = co ? clamp(Number(co.w) + coGap * 2, 0, Math.max(0, coAvail - coSl * 2)) : 0
+    const coRadius = co && co.radius !== undefined ? clamp(Number(co.radius) || 0, 0, Math.min(coNd * 0.45, coNw * 0.25)) : 0
     const coLo = x0 + coMarginL + coNw * 0.5 + coSl + 4
     const coHi = x1 - coMarginR - coNw * 0.5 - coSl - 4
     const coCx = (co && coLo <= coHi) ? clamp(xLeft + (co.cx !== undefined ? Number(co.cx) : w * 0.5), coLo, coHi) : (x0 + x1) * 0.5
@@ -136,10 +137,10 @@ function path(w, h, opts) {
             }
         }
     } else if (drawCutout && !invert) {
-        pts.push({ x: coCx - coNw * 0.5 - coSl, y: y0, r: 0 },
-                 { x: coCx - coNw * 0.5, y: y0 + coNd, r: 0 },
-                 { x: coCx + coNw * 0.5, y: y0 + coNd, r: 0 },
-                 { x: coCx + coNw * 0.5 + coSl, y: y0, r: 0 })
+        pts.push({ x: coCx - coNw * 0.5 - coSl, y: y0, r: coRadius },
+                 { x: coCx - coNw * 0.5, y: y0 + coNd, r: coRadius },
+                 { x: coCx + coNw * 0.5, y: y0 + coNd, r: coRadius },
+                 { x: coCx + coNw * 0.5 + coSl, y: y0, r: coRadius })
     } else if (stepped) {
         pts.push({ x: scx - stepW * 0.5, y: y0, r: 0 }, { x: scx - stepW * 0.5 + stepS, y: y0 + stepD, r: 0 },
                  { x: scx + stepW * 0.5 - stepS, y: y0 + stepD, r: 0 }, { x: scx + stepW * 0.5, y: y0, r: 0 })
@@ -178,10 +179,10 @@ function path(w, h, opts) {
             }
         }
     } else if (drawCutout && invert) {
-        pts.push({ x: coCx + coNw * 0.5 + coSl, y: y1, r: 0 },
-                 { x: coCx + coNw * 0.5, y: y1 - coNd, r: 0 },
-                 { x: coCx - coNw * 0.5, y: y1 - coNd, r: 0 },
-                 { x: coCx - coNw * 0.5 - coSl, y: y1, r: 0 })
+        pts.push({ x: coCx + coNw * 0.5 + coSl, y: y1, r: coRadius },
+                 { x: coCx + coNw * 0.5, y: y1 - coNd, r: coRadius },
+                 { x: coCx - coNw * 0.5, y: y1 - coNd, r: coRadius },
+                 { x: coCx - coNw * 0.5 - coSl, y: y1, r: coRadius })
     } else if (stepped) {
         pts.push({ x: scx + stepW * 0.5, y: y1, r: 0 }, { x: scx + stepW * 0.5 - stepS, y: y1 - stepD, r: 0 },
                  { x: scx - stepW * 0.5 + stepS, y: y1 - stepD, r: 0 }, { x: scx - stepW * 0.5, y: y1, r: 0 })

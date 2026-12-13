@@ -1,0 +1,125 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+import qs.modules.bar as Bar
+import "../../services/ActivityLogic.js" as AL
+
+// ActivityPillBody — compact capsule body hosted inside BarPopoutStage for standard bars
+// (islands, pill, notch, full) when layout.activityPill.enabled is true.
+Item {
+    id: root
+    required property var popouts
+    required property bool active
+    required property bool cockpit
+
+    readonly property string mode: AL.resolveState({
+        expanded: false,
+        events: ActivityService.events,
+        transientKind: ActivityService.transientKind,
+        transientUrgency: ActivityService.transientUrgency,
+        isFocused: true,
+        hovered: false,
+        expandMedia: ContextProfile.expandMedia,
+        lyricsEnabled: ActivityService.lyricsEnabled,
+        hasLyric: Boolean(LyricsService.current),
+        hasPlayer: MprisService.hasPlayer,
+        playing: MprisService.playing,
+        recording: ActivityService.recording,
+        herdrWaiting: ActivityService.herdrWaiting,
+        activeTransfer: Boolean(ActivityService.transferState),
+        activeTimerText: ActivityService.activeTimerText
+    })
+    readonly property string title: ""
+    readonly property string meta: ""
+    readonly property real panelW: Math.min(410, mode === "notify" ? 390 : mode === "media" ? 360 : mode === "herdr" ? 370 : 320)
+    implicitHeight: col.implicitHeight
+
+    UsersDemand { service: MprisService; active: root.active && root.mode === "media" }
+    UsersDemand { service: LyricsService; active: root.active && ActivityService.lyricsEnabled && MprisService.playing }
+
+    Connections {
+        target: ActivityService
+        function onHoldPausedChanged() {}
+    }
+
+    onActiveChanged: ActivityService.setHoldPause(active && popouts && popouts.pinned ? 1 : 0)
+
+    ColumnLayout {
+        id: col
+        width: parent.width
+        spacing: 6
+
+        // Notification summary
+        ColumnLayout {
+            Layout.fillWidth: true; spacing: 3; visible: root.mode === "notify"
+            RowLayout {
+                Layout.fillWidth: true; spacing: 6
+                LineIcon { width: 12; height: 12; name: "bell"; color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal }
+                Text { text: ActivityService.transientApp.toUpperCase(); color: ActivityService.transientUrgency === "critical" ? Theme.warning : Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                Text { Layout.fillWidth: true; text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
+            }
+            Text { Layout.fillWidth: true; visible: text !== ""; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 6
+                Item { Layout.fillWidth: true }
+                IslandButton { text: qsTr("Open drawer"); onActivated: { root.popouts.close(); Ui.notificationsOpen = true } }
+            }
+        }
+
+        // Media playback + transport
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8; visible: root.mode === "media"
+            Bar.EqBars { Layout.preferredWidth: 14; Layout.preferredHeight: 12; playing: MprisService.playing; color: Theme.signal }
+            ColumnLayout {
+                Layout.fillWidth: true; spacing: 1
+                Text { Layout.fillWidth: true; text: (ActivityService.lyricsEnabled && LyricsService.current) ? LyricsService.current : (MprisService.title || ActivityService.transientTitle || qsTr("Media")); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { Layout.fillWidth: true; text: MprisService.artist || ActivityService.transientBody || ""; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            }
+            IslandButton { text: MprisService.playing ? "||" : ">"; onActivated: MprisService.togglePlay() }
+            IslandButton { text: ">>"; onActivated: MprisService.next() }
+        }
+
+        // Herdr waiting alert
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8; visible: root.mode === "herdr"
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
+            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("Herdr agent needs input"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
+            IslandButton { text: qsTr("Open"); onActivated: { root.popouts.close(); ActivityService.activateCurrent() } }
+        }
+
+        // Recording status
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8; visible: root.mode === "recording"
+            Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
+            Text { text: qsTr("RECORDING"); color: Theme.signal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { Layout.fillWidth: true; text: AL.fmtTime(ActivityService.recordingSec); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures }
+            IslandButton { text: qsTr("Stop"); onActivated: CaptureService.recordToggle("screen") }
+        }
+
+        // Timer status
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8; visible: root.mode === "timer"
+            LineIcon { width: 13; height: 13; name: "clock"; color: Theme.signal }
+            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("Active timer"); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; elide: Text.ElideRight }
+            Text { text: ActivityService.activeTimerText || "0:00"; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
+        }
+
+        // Transfer / volume / charging / workspace fallback
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            visible: root.mode === "transfer" || root.mode === "volume" || root.mode === "charging" || root.mode === "workspace" || root.mode === "idle"
+            Text {
+                text: root.mode === "volume" ? (ActivityService.transientMuted ? "MUTE" : Math.round(ActivityService.transientValue * 100) + "%")
+                    : root.mode === "charging" ? ("CHG " + Math.round(ActivityService.transientValue) + "%")
+                    : root.mode === "workspace" ? ("WS " + AL.toRoman(ActivityService.transientWs))
+                    : root.mode === "transfer" ? (ActivityService.transferState ? ActivityService.transferState.title : ActivityService.transientTitle)
+                    : qsTr("No active events")
+                color: Theme.text
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.features: Theme.fontFeatures
+                Layout.fillWidth: true; elide: Text.ElideRight
+            }
+        }
+    }
+}

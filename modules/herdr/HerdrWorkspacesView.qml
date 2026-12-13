@@ -13,7 +13,6 @@ Item {
     required property string layoutMode          // flyout | split | compact
     property int selectedIndex: 0
     property var inspectedWorkspace: null
-    signal jumped()
 
     readonly property bool split: layoutMode === "split"
     readonly property var groups: HerdrService.machineGroups || []
@@ -62,8 +61,7 @@ Item {
     function activate() {
         const ws = flat[Math.min(selectedIndex, flat.length - 1)]
         if (!ws || !ws.top) return
-        HerdrService.jumpToAgent(ws.top.rawSpaceId || ws.rawSpaceId, ws.top.address)
-        view.jumped()
+        HerdrService.jumpToAgent(ws.top.address, false)
     }
     // open straight onto the most urgent workspace: always in split, in flyout only when it is asking for you
     function seed() {
@@ -208,6 +206,5 @@ Item {
         height: parent.height
         embedded: true
         workspace: view.activeWorkspace
-        onJumped: view.jumped()
     }
 }

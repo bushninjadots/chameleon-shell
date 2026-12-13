@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// command-palette-check — tests CommandPalette.js and Launcher / LauncherProviders ceilings & hygiene.
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import vm from "node:vm"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const stripQs = s => s.replace(/^\.(pragma|import)\s+.*$/gm, "")
+let pass = 0
+function ok(name, cond, detail) { assert.ok(cond, name + (detail !== undefined ? " :: " + JSON.stringify(detail) : "")); pass++ }
+
+const CP = {}
+vm.runInNewContext(
+    stripQs(readFileSync(join(root, "modules/launcher/CommandPalette.js"), "utf8"))
+    + "\n;Object.assign(CP, { fuzzyScore, parsePrefix, shellActions, rankActions, rankSettings, rankNotes, rankWindows, rankAgents })",
+    { CP, Math, String, Number, Array, Object, Boolean, RegExp }
+)
+
+ok("parsePrefix > and cmd: -> actions", CP.parsePrefix("> dnd").mode === "actions" && CP.parsePrefix("cmd: gaming").term === "gaming")
+ok("parsePrefix n+ -> noteAdd", CP.parsePrefix("n+ buy milk").mode === "noteAdd" && CP.parsePrefix("n+ buy milk").term === "buy milk")
+ok("parsePrefix n/w/a/t", CP.parsePrefix("n todo").mode === "notes" && CP.parsePrefix("w zen").mode === "windows" && CP.parsePrefix("a claude").mode === "agents" && CP.parsePrefix("t shot").mode === "timeline")
+ok("parsePrefix null on normal query", CP.parsePrefix("firefox") === null)
+
+ok("fuzzyScore exact > prefix > substring > subseq",
+    CP.fuzzyScore("zen", "zen") > CP.fuzzyScore("zen", "zen-browser")
+    && CP.fuzzyScore("zen", "zen-browser") > CP.fuzzyScore("zen", "rozen")
+    && CP.fuzzyScore("zb", "zen-browser") > 0)
+
+ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
+ok("rankSettings finds matching control", CP.rankSettings("opacity", [{ tab: "bar", card: "Appearance", label: "Panel opacity", keywords: "alpha" }])[0].kind === "SET")
+ok("rankNotes finds matching note", CP.rankNotes("dentist", [{ id: "1", kind: "todo", text: "call dentist", day: "2026-12-14", done: false }])[0].kind === "TODO")
+ok("rankWindows filters mapped windows", CP.rankWindows("kitty", [{ title: "kitty ~", class: "kitty", mapped: true, hidden: false, workspace: { id: 2 } }, { title: "hidden", class: "kitty", mapped: false, workspace: { id: 2 } }]).length === 1)
+ok("rankAgents orders needs-you first when query empty", CP.rankAgents("", { a1: { address: "a1", state: "working", spaceName: "s1" }, a2: { address: "a2", state: "needs", spaceName: "s2" } })[0].payload.address === "a2")
+
+const launcherSrc = readFileSync(join(root, "modules/Launcher.qml"), "utf8")
+const provSrc = readFileSync(join(root, "modules/launcher/LauncherProviders.qml"), "utf8")
+ok("Launcher.qml <= 350 lines", launcherSrc.split("\n").length <= 350, launcherSrc.split("\n").length)
+ok("LauncherProviders.qml <= 350 lines", provSrc.split("\n").length <= 350, provSrc.split("\n").length)
+ok("LauncherProviders zero hex & literal font sizes", !/#[0-9A-Fa-f]{3,8}\b/.test(provSrc) && !/font\.pixelSize\s*:\s*\d/.test(provSrc))
+
+// Real Qt QV4 offscreen runtime test for CommandPalette.js + LauncherProviders.qml
+const dir = mkdtempSync(join(tmpdir(), "cmd-pal-check-"))
+try {
+    const shellDir = join(dir, "shell")
+    const rt = join(dir, "rt")
+    const st = join(dir, "st")
+    mkdirSync(shellDir, { recursive: true })
+    mkdirSync(rt, { recursive: true })
+    mkdirSync(st, { recursive: true })
+    for (const sub of ["services", "components", "modules", "presets", "tools"]) {
+        symlinkSync(join(root, sub), join(shellDir, sub))
+    }
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import qs.services
+import qs.modules.launcher
+import "./modules/launcher/CommandPalette.js" as CP
+
+ShellRoot {
+    id: root
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+
+    QtObject {
+        id: mock
+        property string query: ""
+        property bool clipMode: false
+    }
+
+    LauncherProviders { id: prov; launcher: mock }
+
+    Timer {
+        interval: 200; running: true
+        onTriggered: {
+            const pAct = CP.parsePrefix("   > dnd")
+            if (!pAct || pAct.mode !== "actions" || pAct.term !== "dnd") { root.fail("parsePrefix leading whitespace > dnd"); return }
+            if (CP.parsePrefix("firefox") !== null) { root.fail("parsePrefix normal query"); return }
+            const pAdd = CP.parsePrefix("n+ buy milk")
+            if (!pAdd || pAdd.mode !== "noteAdd" || pAdd.term !== "buy milk") { root.fail("parsePrefix n+"); return }
+            if (CP.parsePrefix("n todo")?.mode !== "notes") { root.fail("parsePrefix n"); return }
+            if (CP.parsePrefix("w zen")?.mode !== "windows") { root.fail("parsePrefix w"); return }
+            if (CP.parsePrefix("a claude")?.mode !== "agents") { root.fail("parsePrefix a"); return }
+            if (CP.parsePrefix("t shot")?.mode !== "timeline") { root.fail("parsePrefix t"); return }
+            if (prov.rows("") !== null || prov.rows("firefox") !== null) { root.fail("prov.rows should return null for empty/normal queries"); return }
+            const actRows = prov.rows("> gaming")
+            if (!actRows || actRows.length === 0) { root.fail("prov.rows > gaming empty"); return }
+            const addRows = prov.rows("n+ hello")
+            if (!addRows || addRows[0]?.palette !== "noteAdd") { root.fail("prov.rows n+ hello"); return }
+            const tlRows = prov.rows("t shot")
+            if (!tlRows || tlRows[0]?.palette !== "timeline") { root.fail("prov.rows t shot"); return }
+            console.log("CHECK_OK command-palette-qt")
+            Qt.quit()
+        }
+    }
+}
+`)
+    const env = Object.assign({}, process.env, {
+        QT_QPA_PLATFORM: "offscreen",
+        XDG_RUNTIME_DIR: rt,
+        XDG_STATE_HOME: st,
+        HOME: dir
+    })
+    delete env.WAYLAND_DISPLAY
+    delete env.DBUS_SESSION_BUS_ADDRESS
+    delete env.HYPRLAND_INSTANCE_SIGNATURE
+
+    const res = spawnSync("quickshell", ["-p", shellDir], { env, encoding: "utf8", timeout: 25000 })
+    const out = (res.stdout || "") + "\n" + (res.stderr || "")
+    const bad = out.split("\n").filter(l =>
+        !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks|brightnessctl)/.test(l)
+        && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|WARN scene:/i.test(l)
+    )
+    ok("Qt QV4 CommandPalette & LauncherProviders offscreen check passes with zero TypeError/warnings",
+        res.status === 0 && out.includes("CHECK_OK command-palette-qt") && !out.includes("CHECK_FAIL") && bad.length === 0,
+        { status: res.status, bad, tail: out.split("\n").slice(-20) })
+} finally {
+    rmSync(dir, { recursive: true, force: true })
+}
+
+console.log(`command-palette-check: ${pass}/${pass} checks passed`)

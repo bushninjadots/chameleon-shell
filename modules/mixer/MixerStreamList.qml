@@ -15,6 +15,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        radius: 7
         color: Theme.base
         border.width: 1
         border.color: Theme.hairline
@@ -60,6 +61,7 @@ Item {
 
                     width: streamsCol.width
                     height: streamInner.implicitHeight + 10
+                    radius: 6
                     color: Theme.surface
                     border.width: 1
                     border.color: Theme.hairline

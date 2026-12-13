@@ -7,32 +7,30 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-// Osd — volume / brightness popup (replaces halo's osd). Volume shows on any PipeWire change by itself.
-// Brightness goes through ~/.config/hypr/backends/brightness.sh (the real backlight where the machine's hosts/*.lua names one,
-// else software gamma for panels that ignore every backlight control), which saves the level in $XDG_STATE_HOME/brightness; that file is watched, so each step shows, held key included.
-// Stays quiet about volume while the Volume island popup is open: that popup already shows the level.
-// Compact strip at the bottom centre: label · segmented meter · value. Muted = muted colours, never amber.
-// Focus (Do Not Disturb, Super+D / the DND tile / the FOCUS tag) shows a text strip instead: "FOCUS ON" / "FOCUS OFF".
+// Osd — volume / brightness / FOCUS Inkform floating pill (VOL/LUM segmented meter + LineIcon + smooth slide/fade).
 PanelWindow {
     id: win
     property string kind: "VOL"
     property real value: 0
     property bool muted: false
-    property bool armed: false               // ignore the values PipeWire reports at startup
-    property real lum: -1                    // brightness.sh level 0..1 (-1 = not read yet)
-    property string message: ""              // a text strip (no meter) while non-empty
+    property bool armed: false
+    property real lum: -1
+    property string message: ""
     property bool messageOn: false
     readonly property bool volumeShown: Ui.islandPopup.indexOf(".volume#") >= 0 || ActivityService.ownsVolume
-    visible: hideTimer.running
+    property real openT: hideTimer.running ? 1 : 0
+    Behavior on openT { NumberAnimation { duration: Theme.animMs(150); easing.type: Easing.OutCubic } }
+
+    visible: hideTimer.running || openT > 0.01
     screen: {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
     anchors.bottom: true
     margins.bottom: ShellState.bottomBarReservedHeight + 48
-    // pill bars (cornerRadius 999) make this a capsule: pad the row past the end caps and size the strip to fit
-    readonly property real pad: Math.max(10, Math.min(osdBox.effRadius, implicitHeight / 2))
-    implicitWidth: Math.max(236, Math.ceil(osdRow.implicitWidth + pad * 2)); implicitHeight: 34
+    readonly property real pad: Math.max(12, Math.min(osdBox.effRadius, implicitHeight / 2))
+    implicitWidth: Math.max(264, Math.ceil(osdRow.implicitWidth + pad * 2))
+    implicitHeight: 38
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.namespace: "chameleon-osd"
@@ -64,44 +62,82 @@ PanelWindow {
         onFileChanged: reload()
         onLoaded: {
             const v = parseInt(text())
-            if (isNaN(v)) return                  // the script truncates before it writes: skip the empty read
+            if (isNaN(v)) return
             const nv = Math.max(0, Math.min(1, v / 100)), changed = nv !== win.lum
             win.lum = nv
             if (win.armed && changed) win.show("LUM", nv, false)
         }
     }
 
-    Rectangle {   // solid backdrop: the strip must read over any window or wallpaper (glass fills let games show through)
+    Item {
         anchors.fill: parent
-        radius: Math.min(osdBox.effRadius, height / 2)
-        color: Theme.base
-    }
-    AdaptiveContainer {
-        id: osdBox
-        anchors.fill: parent
-        barId: "top"
-        fillMode: "solid"
-        panelOpacity: 0.96
-        Row {
-            id: osdRow
-            x: win.pad; anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-            Text { text: win.muted ? "MUTE" : win.kind; width: win.message ? undefined : 30; anchors.verticalCenter: parent.verticalCenter
-                   color: win.muted ? Theme.muted : Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            Text { visible: win.message !== ""; text: win.message; anchors.verticalCenter: parent.verticalCenter
-                   color: win.messageOn ? Theme.nominal : Theme.textSecondary; font.family: Theme.font
-                   font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
-            SegmentedMeter {
-                visible: win.message === ""
-                width: 170; height: 12; anchors.verticalCenter: parent.verticalCenter
-                segments: 20; value: Math.min(1, win.value)
-                variant: win.value > 1 ? "warning" : "signal"
-                opacity: win.muted ? 0.5 : 1
+        transform: Translate { y: Theme.reducedMotion ? 0 : (1 - win.openT) * 8 }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.max(8, Math.min(osdBox.effRadius, height / 2))
+            color: Theme.base
+        }
+        AdaptiveContainer {
+            id: osdBox
+            anchors.fill: parent
+            barId: "top"
+            radius: Math.max(8, inh("cornerRadius", 8))
+            fillMode: "solid"
+            panelOpacity: 0.96
+            Row {
+                id: osdRow
+                x: win.pad; anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+
+                Rectangle {
+                    width: 24; height: 24; radius: 6; anchors.verticalCenter: parent.verticalCenter
+                    color: win.muted ? Theme.surface : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                    border.width: 1; border.color: win.muted ? Theme.hairline : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
+                    LineIcon {
+                        anchors.centerIn: parent; width: 12; height: 12
+                        name: win.kind === "LUM" ? "sun" : win.kind === "FOCUS" ? "bell" : win.muted ? "volMute" : "vol"
+                        color: win.muted ? Theme.muted : Theme.signal
+                    }
+                }
+
+                Text {
+                    text: win.muted ? "MUTE" : win.kind
+                    width: win.message ? undefined : 32
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: win.muted ? Theme.muted : Theme.text
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: Theme.sizeSm
+                    font.weight: Font.Bold
+                }
+                Text {
+                    visible: win.message !== ""
+                    text: win.message
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: win.messageOn ? Theme.nominal : Theme.textSecondary
+                    font.family: Theme.font
+                    font.pixelSize: Theme.sizeSm
+                    font.weight: Font.Bold
+                }
+                SegmentedMeter {
+                    visible: win.message === ""
+                    width: 170; height: 12; anchors.verticalCenter: parent.verticalCenter
+                    segments: 20; value: Math.min(1, win.value)
+                    variant: win.value > 1 ? "warning" : "signal"
+                    opacity: win.muted ? 0.5 : 1
+                }
+                Text {
+                    visible: win.message === ""
+                    text: Math.round(win.value * 100) + "%"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 42; horizontalAlignment: Text.AlignRight
+                    color: win.muted ? Theme.textSecondary : Theme.signal
+                    font.family: Theme.fontDisplay
+                    font.features: Theme.fontFeatures
+                    font.pixelSize: Theme.sizeMd
+                    font.weight: Font.Bold
+                }
             }
-            Text { visible: win.message === ""; text: Math.round(win.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter
-                   width: 40; horizontalAlignment: Text.AlignRight   // fixed width: the strip does not jump between 5% and 100%
-                   color: win.muted ? Theme.textSecondary : Theme.signal; font.family: Theme.font; font.features: Theme.fontFeatures
-                   font.pixelSize: Theme.sizeMd; font.weight: Font.Bold }
         }
     }
 }

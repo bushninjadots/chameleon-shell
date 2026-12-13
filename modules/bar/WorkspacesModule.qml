@@ -96,7 +96,7 @@ Module {
         }
         Rectangle {
             id: snapRect
-            visible: !root.pillStyle && snap.target !== null
+            visible: !root.pillStyle && root.frameless && snap.target !== null
             readonly property real restW: Math.max(1, snap.target ? snap.target.width : 1)
             readonly property real restH: Math.max(1, snap.target ? snap.target.height : 1)
             width: root.vertical ? 2 : restW

@@ -161,6 +161,36 @@ function flankSlots(list, cw, ch, gapX, gapY) {
     return out
 }
 
+// Prefer candidates whose card overlaps the current card on the perpendicular axis.
+function directionalSlot(slots, index, dx, dy) {
+    const from = slots[index]
+    if (!from || (!dx && !dy)) return -1
+    let best = -1, bestAligned = false, bestDistance = Infinity
+    for (let i = 0; i < slots.length; i++) {
+        const to = slots[i]
+        const x = to.x + to.w / 2 - from.x - from.w / 2
+        const y = to.y + to.h / 2 - from.y - from.h / 2
+        const forward = x * dx + y * dy
+        const cross = Math.abs(dx ? y : x)
+        if (forward <= cross / 2) continue
+        const aligned = cross < (dx ? from.h + to.h : from.w + to.w) / 2
+        const distance = Math.hypot(forward, cross)
+        if (best < 0 || (aligned && !bestAligned) || (aligned === bestAligned && distance < bestDistance)) {
+            best = i
+            bestAligned = aligned
+            bestDistance = distance
+        }
+    }
+    return best
+}
+
+// Return the smallest translation needed to bring an interval on screen.
+function revealOffset(start, size, low, high) {
+    if (size >= high - low) return (start + size / 2) - (low + high) / 2
+    if (start < low) return start - low
+    return Math.max(0, start + size - high)
+}
+
 // Edit mode: single centered horizontal row.
 function editRowSlots(list, cw, ch, gap) {
     const arr = list || []
@@ -232,47 +262,20 @@ function zoomAt(cam, factor, sx, sy, vw, vh, minZ, maxZ) {
 }
 
 // Live split/stack/float tiling preview geometry inside `area` ({ x, y, w, h }). Never mutates inputs.
-function dropLayout(existingRects, area, mode, gap) {
-    const g = gap === undefined ? 6 : gap
+function dropLayout(existingRects, area, mode) {
     const A = area || { x: 0, y: 0, w: 300, h: 170 }
-    const ex = existingRects || []
-    const m = mode === "stack" || mode === "float" ? mode : "split"
-    if (ex.length === 0) {
-        if (m === "float") {
-            return {
-                rects: [],
-                slot: { x: A.x + A.w * 0.20, y: A.y + A.h * 0.16, w: A.w * 0.60, h: A.h * 0.68 }
-            }
-        }
-        return { rects: [], slot: { x: A.x, y: A.y, w: A.w, h: A.h } }
+    const existing = (existingRects || []).filter(r => !r.hidden)
+    if (mode === "float") return {
+        slot: { x: A.x + A.w * 0.20, y: A.y + A.h * 0.175, w: A.w * 0.60, h: A.h * 0.65 },
+        estimated: true
     }
-    if (m === "stack") {
-        const halfH = (A.h - g) / 2
-        const eachW = (A.w - g * (ex.length - 1)) / ex.length
-        const rects = []
-        for (let i = 0; i < ex.length; i++) {
-            rects.push({ x: A.x + i * (eachW + g), y: A.y, w: eachW, h: halfH })
-        }
-        return { rects: rects, slot: { x: A.x, y: A.y + halfH + g, w: A.w, h: halfH } }
-    }
-    if (m === "float") {
-        const copies = []
-        for (let i = 0; i < ex.length; i++) {
-            const r = ex[i]
-            copies.push({ x: r.x, y: r.y, w: r.w, h: r.h })
-        }
-        return {
-            rects: copies,
-            slot: { x: A.x + A.w * 0.22, y: A.y + A.h * 0.18, w: A.w * 0.56, h: A.h * 0.64 }
-        }
-    }
-    const halfW = (A.w - g) / 2
-    const eachH = (A.h - g * (ex.length - 1)) / ex.length
-    const rects = []
-    for (let i = 0; i < ex.length; i++) {
-        rects.push({ x: A.x, y: A.y + i * (eachH + g), w: halfW, h: eachH })
-    }
-    return { rects: rects, slot: { x: A.x + halfW + g, y: A.y, w: halfW, h: A.h } }
+    const tiles = existing.filter(r => !r.floating)
+    // Hyprland chooses the insertion tile when there are several tiles. Do not invent a reflow.
+    if (tiles.length > 1) return { slot: A, estimated: true }
+    if (tiles.length === 0) return { slot: A, estimated: false }
+    // Highlight the only candidate tile. The compositor controls the side and split ratio.
+    const tile = tiles[0]
+    return { slot: { x: tile.x, y: tile.y, w: tile.w, h: tile.h }, estimated: true }
 }
 
 function _commands() {

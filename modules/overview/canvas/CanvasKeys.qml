@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "CanvasMath.js" as CM
 
 // CanvasKeys — the overview's keyboard map (ceiling trim). ov is the CanvasOverview root.
 QtObject {
@@ -56,12 +57,16 @@ QtObject {
                 }
                 return true
             }
-            if (k === Qt.Key_Tab || k === Qt.Key_Right || k === Qt.Key_Down) {
-                if (keys.ov.wsList.length > 0) keys.ov.selectAt((keys.ov.selectedIdx + 1) % keys.ov.wsList.length)
+            const dx = k === Qt.Key_Left ? -1 : k === Qt.Key_Right ? 1 : 0
+            const dy = k === Qt.Key_Up ? -1 : k === Qt.Key_Down ? 1 : 0
+            if (dx || dy) {
+                keys.ov.selectAt(CM.directionalSlot(keys.ov.slots, keys.ov.selectedIdx, dx, dy))
                 return true
             }
-            if (k === Qt.Key_Backtab || k === Qt.Key_Left || k === Qt.Key_Up) {
-                if (keys.ov.wsList.length > 0) keys.ov.selectAt((keys.ov.selectedIdx - 1 + keys.ov.wsList.length) % keys.ov.wsList.length)
+            if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
+                const len = keys.ov.wsList.length
+                const step = k === Qt.Key_Backtab || shift ? -1 : 1
+                if (len > 0) keys.ov.selectAt((keys.ov.selectedIdx + step + len) % len)
                 return true
             }
             if (k === Qt.Key_Return || k === Qt.Key_Enter) {
