@@ -12,6 +12,8 @@ import "../../services/notes/NotesRepeat.js" as R
 // first row or Esc hands focus back (backToField), Space ticks a to-do or scratch line, P pins, Delete removes,
 // Enter opens a notes.json item in NotesEditor (openItem). The Days tab lists Ui.noteDay (or today, which the stage
 // refreshes at midnight) from both stores; NotesDayRibbon picks the day. selectedId is the selection; rows follow it.
+// Space on a repeating to-do moves it on (a 2nd Space within 5 s is ignored); AdvanceUndo offers it back above the
+// rows for 5 s ("NEXT · … · CTRL+Z UNDO"): Ctrl+Z here (or in an empty field, NotesStage) or a click on it.
 FocusScope {
     id: root
     property string tab: "scratch"           // "scratch" | "note" | "todo" | "days"
@@ -23,6 +25,7 @@ FocusScope {
     readonly property var rows: rowsFor(tab)
     readonly property int curIdx: rows.findIndex(r => r.id === selectedId)
     readonly property bool listFocused: list.activeFocus
+    property alias advanceUndo: advanceUndo
     // the visible rows' centres (this item's coordinates) and the selection among them, for the ink's row targets
     readonly property int visStart: Math.max(0, Math.floor(list.contentY / rowH))
     readonly property int visCount: Math.max(0, Math.min(Math.floor(list.height / rowH), rows.length - visStart))
@@ -56,6 +59,11 @@ FocusScope {
     }
     function flashCount(t) { const i = tabs.findIndex(x => x.k === t); if (i >= 0 && tabRep.itemAt(i)) tabRep.itemAt(i).flash() }
     function current() { return curIdx >= 0 ? rows[curIdx] : null }
+    function tick(n) {   // Space: a to-do or scratch line; a repeating to-do moves on and its undo is offered
+        if (!n || (n.kind !== "todo" && n.kind !== "scratch") || !NotesService.toggleDone(n.id) || n.done) return
+        const m = NotesService.items.find(x => x.id === n.id)
+        if (m && m.repeat && !m.done) advanceUndo.offer(m)
+    }
     function removeCurrent() {
         const n = current()
         if (!n) return
@@ -112,6 +120,13 @@ FocusScope {
             LauncherLabel { visible: root.tab === "days"; text: N.dayLabel(root.day); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         }
 
+        AdvanceUndo {   // the undo offer of a repeat advance: Ctrl+Z, or a click
+            id: advanceUndo
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            font.pixelSize: Theme.sizeRead
+        }
+
         Item {
             id: listHost
             Layout.fillWidth: true
@@ -142,7 +157,8 @@ FocusScope {
                     if (e.key === Qt.Key_Up || (ctrl && e.key === Qt.Key_K)) { if (root.curIdx <= 0) root.backToField(); else root.select(root.curIdx - 1) }
                     else if (e.key === Qt.Key_Down || (ctrl && e.key === Qt.Key_J)) root.select(root.curIdx + 1)
                     else if (e.key === Qt.Key_Escape) root.backToField()
-                    else if (e.key === Qt.Key_Space) { if (n && (n.kind === "todo" || n.kind === "scratch")) NotesService.toggleDone(n.id) }
+                    else if (e.key === Qt.Key_Space) root.tick(n)
+                    else if (e.key === Qt.Key_Z && ctrl && root.advanceUndo.advanced) root.advanceUndo.undo()
                     else if (e.key === Qt.Key_P && !ctrl) { if (n && !n.time) NotesService.togglePin(n.id) }
                     else if (e.key === Qt.Key_Delete) root.removeCurrent()
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (n && !n.time) root.openItem(n.id) }

@@ -13,6 +13,7 @@ import "../../services/notes/NotesLogic.js" as N
 // (opened in the editor), "@fri 14:30" dates it; the hint under it shows what Enter will do.
 // A refused save keeps the text and shows the "[!]" fault in amber. Focus: the field on open; Down / Ctrl+J into the list.
 // Unsaved text survives a close (Ui.noteDraft); Esc in a typed field clears it as one undoable edit (Ctrl+Z brings it back).
+// With nothing to undo in the field, Ctrl+Z there takes back a repeat advance the list still offers (NotesList.advanceUndo).
 // Ui.noteOpenId (set by the Margin) opens that item in the editor on open, then is cleared; a refused editor save wins.
 Item {
     id: stage
@@ -204,6 +205,7 @@ Item {
                             else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { if (text.trim() !== "") stage.todo = !stage.todo }
                             else if (e.key === Qt.Key_Down || ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J)) notesList.enter()
                             else if (e.key === Qt.Key_Escape) { if (text !== "") stage.clearField(); else stage.dismissRequested() }
+                            else if (e.key === Qt.Key_Z && (e.modifiers & Qt.ControlModifier) && !canUndo && notesList.advanceUndo.advanced) notesList.advanceUndo.undo()
                             else return
                             e.accepted = true
                         }

@@ -27,7 +27,7 @@ FocusScope {
     property SideInk ink: null                // the frame's ink layer (SideInk): add-flight and tick burst; null = none
     property var winTag: null                 // N.cleanSrc of the window the panel sits beside: its to-dos come first
     property string arriving: ""              // the to-do just added: its text hidden while its ink cloud flies in
-    property var advanced: null               // { id, text }: the repeating to-do just moved on, its undo offer (~5 s)
+    property alias advanced: undoLine.advanced   // { id, text }: the repeating to-do just moved on, its undo offer (~5 s)
     readonly property int rowH: 38
     readonly property double todayNoon: { const p = today.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12).getTime() }
     readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && (n.done || n.repeat) ? Object.assign({}, n, { done: false, leaving: true }) : n), todayNoon)
@@ -65,7 +65,7 @@ FocusScope {
         if (!NotesService.toggleDone(n.id)) return                  // a repeat's 2nd tick within 5 s is refused: no skip
         if (n.done || n.leaving) { finishStrike(); return }          // unticked: back in the open list
         const m = NotesService.items.find(x => x.id === n.id)
-        if (m && m.repeat && !m.done) offerUndo(m)
+        if (m && m.repeat && !m.done) undoLine.offer(m)
         if (!shown || Theme.reducedMotion) return                  // it moves into the done row at once
         leaving = ({ [n.id]: true })
         strikeAnim.restart()
@@ -93,17 +93,7 @@ FocusScope {
         const t = d.textItem, w = Math.max(24, Math.min(t.width, t.contentWidth)), p = t.mapToItem(ink, 0, 0)
         ink.burst({ x: p.x, y: p.y, w: w, h: t.height }, Math.round(Math.min(96, Math.max(32, w * 0.32))))
     }
-    function offerUndo(m) {
-        const at = N.dayLabel(m.day) + (m.remindAt > 0 ? " " + Qt.formatTime(new Date(m.remindAt), "HH:mm") : "")
-        advanced = { id: m.id, text: qsTr("NEXT · %1 · CTRL+Z UNDO").arg(at) }
-        undoTimer.restart()
-    }
-    function undoAdvance() {
-        if (!advanced) return
-        if (NotesService.undoAdvance(advanced.id)) finishStrike()
-        advanced = null
-        undoTimer.stop()
-    }
+    function undoAdvance() { undoLine.undo() }
     function finishStrike() { strikeAnim.stop(); strikeT = 1; leaving = ({}) }
     function removeCurrent() {
         const n = current()
@@ -117,7 +107,7 @@ FocusScope {
         else { lastIdx = curIdx; list.positionViewAtIndex(rows.indexOf(picks[curIdx]), ListView.Contain) }
     }
     onRowsChanged: Qt.callLater(keepSelection)
-    onShownChanged: if (!shown) { finishStrike(); arriving = ""; advanced = null }
+    onShownChanged: if (!shown) { finishStrike(); arriving = ""; undoLine.clear() }
 
     // -> true when handled (the caller accepts the event)
     function listKey(e) {
@@ -140,19 +130,13 @@ FocusScope {
         PauseAnimation { duration: Theme.animMs(220) }
         ScriptAction { script: { root.burstLeaving(); root.leaving = ({}) } }
     }
-    Timer { id: undoTimer; interval: R.ADVANCE_MS; onTriggered: root.advanced = null }
     Timer { id: arriveTimer; interval: Math.min(400, Theme.animMs(360)); onTriggered: root.arriving = "" }
 
-    LauncherLabel {   // the undo offer of an advance: Ctrl+Z, or a click
+    AdvanceUndo {   // the undo offer of an advance: Ctrl+Z, or a click
         id: undoLine
-        visible: root.advanced !== null
         anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 6 }
-        text: root.advanced ? root.advanced.text : ""
-        color: Theme.textSecondary
         font.pixelSize: Theme.sizeSm
-        elide: Text.ElideRight
-        Accessible.role: Accessible.Button
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.undoAdvance() }
+        onUndone: root.finishStrike()
     }
     ListView {
         id: list

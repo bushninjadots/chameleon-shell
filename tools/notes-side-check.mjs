@@ -6,7 +6,8 @@
 // reopen guard, Ui.noteOpenId handed to a fresh NotesStage, NotesSideFrame's placement wiring through targetRectOverride
 // (right, left, no window, open/close with the ink), and the live path (the focused window from Hypr, followed when it
 // moves; when it closes, hides on another workspace or is a special-workspace drop-down toggled away, the panel goes to
-// the screen's right edge; the window feed held only while the frame exists).
+// the screen's right edge; the window feed held only while the frame exists); and the full view's undo of a repeat
+// advance (AdvanceUndo in NotesList: Space, Ctrl+Z in the list or an empty-history field, a click; real key events).
 // Run: node tools/notes-side-check.mjs   (DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -47,6 +48,17 @@ assert.ok(!hypr.includes("-margin)?"), "old blur regex left behind")
 for (const f of ["NotesMarginWindow", "NotesMargin", "MarginList", "MarginWeek"]) assert.ok(!existsSync(join(root, "modules/notes", f + ".qml")), f + ".qml still there")
 assert.ok(!/notesMargin|noteMargin/.test(read("services/Ui.qml")), "margin members left in Ui")
 assert.ok(!read("tools/hypr-query.sh").includes("monitors"), "the shared window query stays as it was: no monitors section")
+// the full view's undo of a repeat advance: one shared strip (AdvanceUndo, the side panel's wording), tokens only
+const stageSrc = read("modules/notes/NotesStage.qml"), listSrc = read("modules/notes/NotesList.qml"), undoSrc = read("modules/notes/AdvanceUndo.qml")
+for (const [f, s] of [["NotesStage", stageSrc], ["NotesList", listSrc], ["AdvanceUndo", undoSrc], ["SideTodoList", read("modules/notes/SideTodoList.qml")]]) {
+    assert.ok(s.split("\n").length <= 350, f + " over 350 lines")
+    assert.ok(!/pixelSize: \d/.test(s) && !/hudMuted/.test(s), f + ": a literal font size or hudMuted")
+}
+assert.match(listSrc, /AdvanceUndo \{/, "NotesList shows the shared advance undo strip")
+assert.match(read("modules/notes/SideTodoList.qml"), /AdvanceUndo \{/, "SideTodoList uses the same strip")
+assert.match(undoSrc, /NEXT · %1 · CTRL\+Z UNDO/, "the wording lives in AdvanceUndo")
+assert.match(undoSrc, /color: Theme\.textSecondary/, "the strip is textSecondary")
+for (const f of ["NotesList", "SideTodoList", "NotesStage"]) assert.ok(!read("modules/notes/" + f + ".qml").includes("qsTr(\"NEXT"), f + " duplicates the advance wording")
 console.log("PASS static wiring (IPC, host, window, bar module, blur, Margin gone)")
 
 // offscreen
@@ -64,6 +76,7 @@ try {
     writeFileSync(join(stateDir, "notes.json"), JSON.stringify({ version: 1, notes: [
         { id: "n_note", kind: "note", text: "Trip plan", body: "pack light", pinned: false, done: false, updatedAt: 20 }] }) + "\n")
     writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import QtTest
 import Quickshell
 import Quickshell.Io
 import qs.services
@@ -73,6 +86,11 @@ ShellRoot {
     id: root
     settings.watchFiles: false
     property int phase: 0
+    property bool busy: false   // TestEvent's keyClick spins the event loop: the Timer must not re-enter itself
+    property string rid: ""
+    function key(k, mods) { keys.keyClick(k, mods || Qt.NoModifier, -1) }
+    function rep() { return NotesService.items.find(n => n.id === root.rid) }
+    TestEvent { id: keys }
     property int ticks: 0
     property int mark: 0
     property bool ovOpen: false
@@ -113,6 +131,13 @@ ShellRoot {
     Timer {
         interval: 50; repeat: true; running: true
         onTriggered: {
+            if (root.busy) return
+            root.busy = true
+            try { root.step() } finally { root.busy = false }
+        }
+    }
+    function step() {
+        {
             if (++root.ticks > 500) return root.fail("timed out in phase " + root.phase)
             const f = ovLoader.item, l = liveLoader.item
             switch (root.phase) {
@@ -279,8 +304,51 @@ ShellRoot {
             case 18:
                 if (liveLoader.item.placed.x !== 1564) { if (root.at(40)) root.fail("drop-down hidden, not at the right edge " + JSON.stringify(liveLoader.item.placed)); return }
                 liveLoader.active = false
+                Ui.noteOpenId = ""
+                stageLoader.active = true
+                root.next()
+                break
+            case 19: {   // the full view: Space on a repeating to-do moves it on and offers "NEXT · … · CTRL+Z UNDO"
+                if (!root.at(12)) return
+                const st = stageLoader.item, nl = st.list, today = TimeService.dayKey(new Date())
+                const rc = NotesService.capture("stretch @daily", "todo")
+                if (!rc.ok) return root.fail("capture: " + JSON.stringify(rc))
+                root.rid = rc.id
+                nl.tab = "todo"
+                nl.selectedId = rc.id
+                nl.enter()
+                root.key(Qt.Key_Space)
+                const r1 = root.rep(), u = nl.advanceUndo
+                if (!r1 || r1.done || r1.day === today) return root.fail("full view: no advance " + JSON.stringify(r1))
+                if (!u.visible || !u.advanced || u.advanced.id !== rc.id || !/^NEXT · .+ · CTRL\\+Z UNDO$/.test(u.text)) return root.fail("full view: no undo strip: " + u.text)
+                root.key(Qt.Key_Space)
+                if (root.rep().day !== r1.day) return root.fail("full view: a second Space skipped an occurrence")
+                root.key(Qt.Key_Z, Qt.ControlModifier)   // Ctrl+Z in the list
+                if (root.rep().day !== today || u.advanced !== null || u.visible) return root.fail("full view: Ctrl+Z did not undo: " + JSON.stringify(root.rep()))
+                root.key(Qt.Key_Space)
+                if (root.rep().day === today || !u.advanced) return root.fail("full view: no advance after the undo")
+                root.next()
+                break
+            }
+            case 20: {   // a tick later (the layout has made room for the strip): a click on it undoes
+                const st = stageLoader.item, u = st.list.advanceUndo, today = TimeService.dayKey(new Date())
+                keys.mouseClick(u, 4, 4, Qt.LeftButton, Qt.NoModifier, -1)
+                if (root.rep().day !== today || u.advanced !== null) return root.fail("full view: a click did not undo")
+                // the field: its own text undo wins; with nothing to undo there, Ctrl+Z takes the advance back
+                root.key(Qt.Key_Space)
+                if (root.rep().day === today || !u.advanced) return root.fail("full view: no advance before the field")
+                st.focusField()
+                root.key(Qt.Key_A)
+                if (st.captureField.text !== "a") return root.fail("field: the A key typed " + JSON.stringify(st.captureField.text) + " focus " + st.captureField.activeFocus)
+                root.key(Qt.Key_Z, Qt.ControlModifier)   // the field has something to undo: its typing goes, the offer stays
+                if (st.captureField.text !== "" || st.captureField.canUndo) return root.fail("field Ctrl+Z did not undo the typing: " + JSON.stringify(st.captureField.text))
+                if (root.rep().day === today || !u.advanced) return root.fail("field Ctrl+Z undid the advance instead of the text")
+                root.key(Qt.Key_Z, Qt.ControlModifier)
+                if (root.rep().day !== today || u.advanced !== null) return root.fail("field Ctrl+Z with nothing to undo did not undo the advance")
+                stageLoader.active = false
                 console.log("CHECK_PASS")
                 Qt.quit()
+            }
             }
         }
     }
@@ -295,7 +363,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots: one gap ignored, the second asked for by the frame) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace from Quickshell.Hyprland, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots: one gap ignored, the second asked for by the frame) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace from Quickshell.Hyprland, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now; the full view: Space on a repeating to-do offers 'NEXT · … · CTRL+Z UNDO', a 2nd Space never skips, Ctrl+Z in the list / a click / Ctrl+Z in a field with nothing to undo takes it back, the field's own text undo still wins")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }
