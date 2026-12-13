@@ -16,7 +16,7 @@ import "../../services/notes/NotesLogic.js" as N
 // frame's), and that window's items come first. Deleting a note (Delete, or "delete" in its editor) keeps an undo
 // ~5 s (Ctrl+Z or a click on the line restores it whole). Nothing typed is lost: the pad is flushed and the field parked in
 // Ui.noteSideTodoDraft when it closes or goes, and restored on the next open.
-// Ink (the frame's SideInk, motion only — the text is always the real TextEdit / Text): a key in the scratch sheds ≤ 6
+// Ink (the frame's SideInk, motion only — the text is always the real TextEdit / Text): a key in the scratch sheds ≤ 12
 // grains off the caret; an added to-do flies from the field to its row as a cloud of its glyphs (SideTodoList.arrive).
 FocusScope {
     id: side
@@ -121,7 +121,7 @@ FocusScope {
         field.selectAll(); field.remove(0, field.length)
         if (from && r.id) todoList.arrive(r.id, from, field.font, raw)   // the typed line flies to its row as ink
     }
-    // a few grains off the caret, where the scratch's text just changed (≤ 6 a key; gone within ~0.5 s)
+    // a few grains off the caret, where the scratch's text just changed (≤ 12 a key; gone within ~0.5 s)
     function shed() {
         if (!ink || !scratch.activeFocus) return
         const r = scratch.cursorRectangle, p = scratch.mapToItem(ink, r.x, r.y)
@@ -152,11 +152,9 @@ FocusScope {
             scratch.cursorPosition = Math.min(c, scratch.length)
         }
     }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 10
-
         LauncherLabel {   // the pad cannot be saved: say so, in plain words
             id: padWarn
             visible: NotesService.padError !== ""
