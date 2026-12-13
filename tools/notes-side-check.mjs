@@ -345,6 +345,35 @@ ShellRoot {
                 if (root.rep().day === today || !u.advanced) return root.fail("field Ctrl+Z undid the advance instead of the text")
                 root.key(Qt.Key_Z, Qt.ControlModifier)
                 if (root.rep().day !== today || u.advanced !== null) return root.fail("field Ctrl+Z with nothing to undo did not undo the advance")
+                // the offer goes when its row can't be the one Ctrl+Z means: tab / day change, the editor, a Delete
+                const nl = st.list, again = () => { nl.tab = "todo"; nl.selectedId = root.rid; nl.enter(); root.key(Qt.Key_Space); return root.rep().day !== today && !!u.advanced }
+                if (!again()) return root.fail("no advance (tab)")
+                nl.tab = "note"
+                if (u.advanced !== null) return root.fail("a tab change kept the offer")
+                st.focusField()
+                root.key(Qt.Key_Z, Qt.ControlModifier)
+                if (root.rep().day === today) return root.fail("a stale offer was undone after a tab change")
+                if (!NotesService.undoAdvance(root.rid) || !again()) return root.fail("no advance (day)")
+                Ui.noteDay = "2031-01-02"
+                const dayKept = u.advanced !== null
+                Ui.noteDay = ""
+                if (dayKept) return root.fail("a day change kept the offer")
+                if (!NotesService.undoAdvance(root.rid) || !again()) return root.fail("no advance (editor)")
+                st.openEditor(root.rid)
+                if (u.advanced !== null) return root.fail("opening the editor kept the offer")
+                root.next()
+                break
+            }
+            case 21: {   // a tick later (the editor has taken focus): back to the list, Delete the offered to-do
+                const st = stageLoader.item, nl = st.list, u = nl.advanceUndo, today = TimeService.dayKey(new Date())
+                st.editorClosed("")
+                if (!NotesService.undoAdvance(root.rid)) return root.fail("no undo after the editor")
+                nl.selectedId = root.rid
+                nl.enter()
+                root.key(Qt.Key_Space)
+                if (root.rep().day === today || !u.advanced) return root.fail("no advance (delete)")
+                root.key(Qt.Key_Delete)
+                if (root.rep() || u.advanced !== null) return root.fail("deleting the offered to-do kept the offer " + !!root.rep() + " " + JSON.stringify(u.advanced) + " sel " + nl.selectedId + " focus " + nl.listFocused)
                 stageLoader.active = false
                 console.log("CHECK_PASS")
                 Qt.quit()
@@ -363,7 +392,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots: one gap ignored, the second asked for by the frame) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace from Quickshell.Hyprland, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now; the full view: Space on a repeating to-do offers 'NEXT · … · CTRL+Z UNDO', a 2nd Space never skips, Ctrl+Z in the list / a click / Ctrl+Z in a field with nothing to undo takes it back, the field's own text undo still wins")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots: one gap ignored, the second asked for by the frame) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace from Quickshell.Hyprland, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now; the full view: Space on a repeating to-do offers 'NEXT · … · CTRL+Z UNDO', a 2nd Space never skips, Ctrl+Z in the list / a click / Ctrl+Z in a field with nothing to undo takes it back, the field's own text undo still wins; the offer drops on a tab / day change, the editor, a Delete of that row")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

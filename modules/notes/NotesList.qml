@@ -13,7 +13,8 @@ import "../../services/notes/NotesRepeat.js" as R
 // Enter opens a notes.json item in NotesEditor (openItem). The Days tab lists Ui.noteDay (or today, which the stage
 // refreshes at midnight) from both stores; NotesDayRibbon picks the day. selectedId is the selection; rows follow it.
 // Space on a repeating to-do moves it on (a 2nd Space within 5 s is ignored); AdvanceUndo offers it back above the
-// rows for 5 s ("NEXT · … · CTRL+Z UNDO"): Ctrl+Z here (or in an empty field, NotesStage) or a click on it.
+// rows for 5 s ("NEXT · … · CTRL+Z UNDO"): Ctrl+Z here (or in an empty field, NotesStage) or a click on it. The offer
+// is dropped when that row is deleted, on a tab or day change, and while the editor hides the list.
 FocusScope {
     id: root
     property string tab: "scratch"           // "scratch" | "note" | "todo" | "days"
@@ -70,14 +71,17 @@ FocusScope {
         const next = rows[curIdx + 1] || rows[curIdx - 1]
         if (n.time) TimeService.removeNote(n.id)
         else if (!NotesService.remove(n.id)) return
+        if (advanceUndo.advanced && advanceUndo.advanced.id === n.id) advanceUndo.clear()
         selectedId = next ? next.id : ""
     }
     function reset() { const r = rowsFor(tab); selectedId = r.length ? r[0].id : ""; list.positionViewAtBeginning() }
     // a new model (a tick, a pin, a save) resets the ListView to the top: put the selected row back in view
     function keepSelection() { if (curIdx >= 0) list.positionViewAtIndex(curIdx, ListView.Contain) }
     onRowsChanged: Qt.callLater(keepSelection)
-    onTabChanged: reset()
-    onDayChanged: if (tab === "days") reset()
+    // the advance offer goes when Ctrl+Z could no longer mean that row (another tab or day, the editor open)
+    onTabChanged: { advanceUndo.clear(); reset() }
+    onDayChanged: { advanceUndo.clear(); if (tab === "days") reset() }
+    onVisibleChanged: if (!visible) advanceUndo.clear()
 
     ColumnLayout {
         anchors.fill: parent

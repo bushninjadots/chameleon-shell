@@ -205,7 +205,7 @@ Item {
                             else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { if (text.trim() !== "") stage.todo = !stage.todo }
                             else if (e.key === Qt.Key_Down || ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_J)) notesList.enter()
                             else if (e.key === Qt.Key_Escape) { if (text !== "") stage.clearField(); else stage.dismissRequested() }
-                            else if (e.key === Qt.Key_Z && (e.modifiers & Qt.ControlModifier) && !canUndo && notesList.advanceUndo.advanced) notesList.advanceUndo.undo()
+                            else if (e.key === Qt.Key_Z && (e.modifiers & Qt.ControlModifier) && !canUndo && notesList.visible && notesList.advanceUndo.advanced) notesList.advanceUndo.undo()
                             else return
                             e.accepted = true
                         }
