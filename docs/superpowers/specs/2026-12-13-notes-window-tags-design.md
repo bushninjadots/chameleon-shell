@@ -16,6 +16,9 @@ capture "improved and clipped to the window" like the side panel.
    creates a kind "note" whose title is the typed text) and the latest notes (title + first body line, newest first).
    Clicking a note (or Enter on a selected one) opens it inside the panel: title field + body editor, autosaved
    (600 ms debounce, flushed on close/back); Esc or "‹ back" returns to the list. Ctrl+E still opens the full view.
+   **Deleting notes** (user, 2026-12-13): Delete on a selected note row, or a "delete" action in the open note's
+   header, removes it at once; an undo line "NOTE DELETED · CTRL+Z UNDO" stays ~5 s (Ctrl+Z or clicking it restores
+   the note with its id, text, body, src and timestamps). No confirm dialog. To-dos keep their existing Delete key.
 3. **Window tags.** A note or to-do created from the side panel or quick capture stores `src` = { app, title, addr }
    of the window the panel/capture is attached to (Hyprland class, window title, address). Rows show a faint tag
    "app · short title" (Theme.sizeXs, muted) under the text. Clicking the tag focuses that window if it still exists

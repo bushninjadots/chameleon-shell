@@ -48,8 +48,8 @@ class, title} or null), modules/notes/NotesSide.qml (switch row "TO-DO · n   NO
 `N.cleanSrc(targetWin)`), modules/notes/SideTodoList.qml (tag line, tag click → NotesService.focusSrc, windowFirst
 order). Create modules/notes/SideNoteList.qml ("+ New note" field + rows: title, first body line, tag) and
 modules/notes/SideNoteEditor.qml (title TextInput + body TextEdit, 600 ms debounced update, flushed on back/close).
-Extend tools/notes-side-check.mjs / notes-side-content-check.mjs (offscreen): switch, add note with src, open/edit/back
-saves, tag rendering, window-first order, close with editor open saves.
+Deleting notes: Delete on a selected note row or the editor's "delete" removes it; undo line "NOTE DELETED · CTRL+Z UNDO" ~5 s restores it whole (NotesService.restore(item) or equivalent). Extend tools/notes-side-check.mjs / notes-side-content-check.mjs (offscreen): switch, add note with src, open/edit/back
+saves, tag rendering, window-first order, close with editor open saves, delete + undo restores the same item, delete from the editor returns to the list.
 - [ ] Offscreen checks RED → implement → GREEN; guarded QA copy screenshots (blur personal text); qt-qml-review inline;
   check-all; commit.
 
