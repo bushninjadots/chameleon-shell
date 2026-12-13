@@ -21,7 +21,7 @@ capture "improved and clipped to the window" like the side panel.
    the note with its id, text, body, src and timestamps). No confirm dialog. To-dos keep their existing Delete key.
 3. **Window tags.** A note or to-do created from the side panel or quick capture stores `src` = { app, title, addr }
    of the window the panel/capture is attached to (Hyprland class, window title, address). Rows show a faint tag
-   "app · short title" (Theme.sizeXs, muted) under the text. Clicking the tag focuses that window if it still exists
+   "app · short title" (Theme.sizeSm, muted — sizeXs read too small) under the text. Clicking the tag focuses that window if it still exists
    (by address; else nothing happens and the tag stays a label). With the panel beside a window, that window's items
    come first (same address first, then same app + title), the rest keep their order. The scratchpad has no tag.
    Items without `src` (all existing ones) show no tag. Tags stay local in notes.json.
