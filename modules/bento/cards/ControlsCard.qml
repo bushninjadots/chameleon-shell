@@ -17,6 +17,10 @@ ColumnLayout {
         wifi: qsTr("WI-FI"), bt: qsTr("BT"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
         mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE")
     })
+    readonly property var icons: ({
+        wifi: "wifi", bt: "bt", dnd: "bell", glass: "panels", mic: "volMute",
+        power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane"
+    })
     readonly property string barId: root.panel.bar.barId
     readonly property bool glassOn: ShellState.barValue(root.barId, "prismRim") === true
 
@@ -122,14 +126,14 @@ ColumnLayout {
         BentoLabel {
             x: Math.ceil(volLabelMetrics.advanceWidth + volRow.label.length * 0.8) + 10
             y: volRow.inlineHeader ? Math.round((volRow.height - height) / 2) : Math.round((13 - height) / 2)
-            text: qsTr("APPS ›")
+            text: qsTr("AUDIO ›")
             font.pixelSize: Theme.sizeXs
             color: appsHit.containsMouse || appsHit.activeFocus ? Theme.text : Theme.textSecondary
             PanelAction {
                 id: appsHit
                 anchors.fill: parent; anchors.margins: -4
                 hoverEnabled: true
-                label: qsTr("Per-app audio")
+                label: qsTr("Audio devices and app volume")
                 cursorShape: Qt.PointingHandCursor
                 onActivated: root.panel.openSubView("audio", appsHit)
             }
@@ -149,8 +153,8 @@ ColumnLayout {
 
     GridLayout {
         columns: 2
-        rowSpacing: 4
-        columnSpacing: 4
+        rowSpacing: 6
+        columnSpacing: 6
         Layout.fillWidth: true
 
         Repeater {
@@ -161,6 +165,7 @@ ColumnLayout {
                 required property string modelData
                 readonly property string destination: root.detail(modelData)
                 label: root.labels[modelData]
+                iconName: root.icons[modelData] || "dots"
                 drill: destination !== "" && checkable
                 checkable: modelData !== "power" && modelData !== "vpn"
                 on: root.state(modelData)
@@ -168,7 +173,10 @@ ColumnLayout {
                 canToggle: root.available(modelData)
                 sub: root.subtitle(modelData)
                 Layout.fillWidth: true
-                onToggled: root.activate(modelData, bodyAction)
+                onToggled: {
+                    if (root.panel && root.panel.boxItem && root.panel.boxItem.burstAt) root.panel.boxItem.burstAt(tile, 32)
+                    root.activate(modelData, bodyAction)
+                }
                 onDrilled: root.panel.openSubView(destination, detailsAction)
             }
         }

@@ -42,7 +42,9 @@ ColumnLayout {
         Layout.fillWidth: true
         BentoLabel {
             text: Qt.formatDateTime(root.zonedNow, root.clockFmt)
+            font.family: Theme.fontDisplay
             font.pixelSize: Theme.sizeXl
+            font.weight: Font.Bold
             color: Theme.text
         }
         Item { Layout.fillWidth: true }
@@ -51,20 +53,17 @@ ColumnLayout {
             font.pixelSize: Theme.sizeXs
             color: Theme.textSecondary
         }
-        BentoLabel {
+        BentoPillChip {
+            id: agendaAction
             visible: root.panel.editLayout || ControlCenterService.calendarPath.length > 0
+            compact: true
             text: qsTr("AGENDA ›")
-            font.pixelSize: Theme.sizeMd
-            PanelAction {
-                id: agendaAction
-                anchors.fill: parent
-                label: qsTr("Open calendar agenda")
-                onActivated: root.panel.openAgenda(Ui.noteDay ? new Date(Ui.noteDay + "T12:00:00") : root.zonedNow, agendaAction)
-            }
+            label: qsTr("Open calendar agenda")
+            onActivated: root.panel.openAgenda(Ui.noteDay ? new Date(Ui.noteDay + "T12:00:00") : root.zonedNow, agendaAction.action)
         }
     }
 
-    Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
+    Rectangle { implicitHeight: 1; color: Theme.hairline; opacity: 0.65; Layout.fillWidth: true }
 
     RowLayout {
         spacing: 4
@@ -72,28 +71,31 @@ ColumnLayout {
         BentoLabel {
             text: root.monthLabel
             font.pixelSize: Theme.sizeXs
+            font.weight: Font.DemiBold
             color: Theme.textSecondary
             Layout.fillWidth: true
             PanelAction { anchors.fill: parent; label: qsTr("Jump to current month"); cursorShape: Qt.PointingHandCursor; onActivated: root.jumpToday() }
         }
-        BentoLabel {
-            text: "‹"
-            font.pixelSize: Theme.sizeMd
-            color: prevBtn.containsMouse ? Theme.text : Theme.textSecondary
-            PanelAction { id: prevBtn; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Previous month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(-1) }
+        Rectangle {
+            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: 5
+            color: prevBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
+            border.width: 1; border.color: prevBtn.activeFocus ? Theme.signal : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "‹"; font.pixelSize: Theme.sizeMd; color: prevBtn.containsMouse ? Theme.text : Theme.textSecondary }
+            PanelAction { id: prevBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Previous month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(-1) }
         }
-        BentoLabel {
-            text: "›"
-            font.pixelSize: Theme.sizeMd
-            color: nextBtn.containsMouse ? Theme.text : Theme.textSecondary
-            PanelAction { id: nextBtn; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Next month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(1) }
+        Rectangle {
+            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: 5
+            color: nextBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
+            border.width: 1; border.color: nextBtn.activeFocus ? Theme.signal : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "›"; font.pixelSize: Theme.sizeMd; color: nextBtn.containsMouse ? Theme.text : Theme.textSecondary }
+            PanelAction { id: nextBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Next month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(1) }
         }
     }
 
     GridLayout {
         columns: 7
-        rowSpacing: 2
-        columnSpacing: 2
+        rowSpacing: 3
+        columnSpacing: 3
         Layout.fillWidth: true
 
         Repeater {
@@ -115,14 +117,14 @@ ColumnLayout {
                 required property var modelData
                 readonly property string key: TimeService.dayKey(dayBox.modelData.date)
                 readonly property bool chosen: dayBox.key === Ui.noteDay
-                implicitHeight: 18
+                implicitHeight: 20
                 Layout.fillWidth: true
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 2
-                    visible: dayBox.modelData.isToday
-                    color: Theme.signal
+                    radius: 5
+                    color: dayBox.modelData.isToday ? Theme.signal
+                         : dayHit.containsMouse ? Theme.elevated : "transparent"
                 }
                 BentoLabel {
                     anchors.centerIn: parent
@@ -134,7 +136,7 @@ ColumnLayout {
                 Rectangle {   // chosen for notes
                     anchors.fill: parent
                     visible: dayBox.chosen
-                    radius: 2
+                    radius: 5
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.signal
@@ -146,6 +148,7 @@ ColumnLayout {
                     color: dayBox.modelData.isToday ? Theme.base : Theme.prismPrimary
                 }
                 PanelAction {
+                    id: dayHit
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

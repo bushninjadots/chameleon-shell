@@ -7,6 +7,7 @@ import qs.services
 
 ColumnLayout {
     id: battery
+    spacing: 6
     readonly property var device: UPower.displayDevice
     readonly property var healthDevice: device?.healthSupported ? device
         : UPower.devices.values.find(item => item.isLaptopBattery && item.isPresent && item.healthSupported)
@@ -56,16 +57,20 @@ ColumnLayout {
             required property string modelData
             readonly property bool selected: BentoPowerService.current === modelData
             Layout.fillWidth: true
-            implicitHeight: 26
-            color: selected || action.containsMouse ? Theme.surface : Theme.base
+            implicitHeight: 28
+            radius: 6
+            clip: true
+            color: selected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : action.containsMouse ? Theme.elevated : Theme.base
             border.width: 1
             border.color: selected ? Theme.nominal : Theme.hairline
+            InkPointerReaction { z: 0; radius: 6; selected: row.selected; accent: Theme.nominal; showRail: true }
             BentoLabel {
                 anchors.fill: parent
-                anchors.leftMargin: 7
+                anchors.leftMargin: 10
                 verticalAlignment: Text.AlignVCenter
                 text: BentoPowerService.label(row.modelData) + (row.selected ? qsTr(" · Active") : "")
-                font.pixelSize: Theme.sizeMd
+                font.pixelSize: Theme.sizeSm
+                color: row.selected ? Theme.nominal : Theme.text
             }
             PanelAction {
                 id: action

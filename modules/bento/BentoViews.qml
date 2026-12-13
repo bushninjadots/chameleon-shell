@@ -37,22 +37,13 @@ QtObject {
                     checked: NetworkService.wifiOn
                     onToggled: on => { views.panel.pwTargetSsid = ""; NetworkService.setWifi(on); views.panel.changed() }
                 }
-                Rectangle {
-                    implicitWidth: 56; implicitHeight: 22
-                    color: scanHit.containsMouse ? Theme.surface : Theme.base
-                    border.width: 1
-                    border.color: NetworkService.scanning ? Theme.signal : Theme.hairline
-                    opacity: scanHit.enabled ? 1 : 0.5
-                    BentoLabel { anchors.centerIn: parent; text: NetworkService.scanning ? "SCAN…" : "SCAN"; color: NetworkService.scanning ? Theme.signal : Theme.text; font.pixelSize: Theme.sizeMd }
-                    PanelAction {
-                        id: scanHit
-                        label: qsTr("Scan networks")
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: NetworkService.wifiOn && !NetworkService.scanning
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onActivated: NetworkService.scan()
-                    }
+                BentoPillChip {
+                    compact: true
+                    text: NetworkService.scanning ? qsTr("SCAN…") : qsTr("SCAN")
+                    label: qsTr("Scan networks")
+                    active: NetworkService.scanning
+                    enabled: NetworkService.wifiOn && !NetworkService.scanning
+                    onActivated: NetworkService.scan()
                 }
             }
             BentoFault { message: NetworkService.wifiRadioError }
@@ -87,6 +78,7 @@ QtObject {
                     meta: NetworkService.btDevices.length + " PAIRED · " + NetworkService.btNearby.length + " NEARBY"
                 }
                 IslandButton {
+                    visible: NetworkService.btAvailable && !btList.emptyScanVisible
                     text: NetworkService.btScanning ? qsTr("SCAN…") : qsTr("SCAN")
                     label: qsTr("Find nearby Bluetooth devices")
                     enabled: NetworkService.btOn && !NetworkService.btScanning
@@ -103,7 +95,7 @@ QtObject {
                 Layout.fillWidth: true
             }
             BentoFault { message: NetworkService.btDeviceError }
-            ConnBtList { visible: NetworkService.btAvailable; Layout.fillWidth: true }
+            ConnBtList { id: btList; scanInEmptyState: true; visible: NetworkService.btAvailable; Layout.fillWidth: true }
             BentoLabel {
                 visible: !NetworkService.btAvailable
                 text: qsTr("No Bluetooth adapter available")
@@ -116,6 +108,8 @@ QtObject {
 
     property Component audio: Component {
         ColumnLayout {
+            id: audioFace
+            readonly property bool outputAvailable: !!AudioService.sink?.audio
             // QA hook: has* flags are read by the external Bento QA harness. Keep.
             readonly property bool hasMaster: true
             readonly property bool hasMute: true
@@ -123,10 +117,19 @@ QtObject {
             readonly property bool hasOutputs: true
             spacing: 6
             RowLayout {
+                readonly property string fault: BentoLogic.audioFault(audioFace.outputAvailable)
+                Layout.fillWidth: true
+                visible: fault.length > 0
+                spacing: 6
+                HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
+                BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
+            }
+            RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 ParametricSlider {
                     settingsRow: true; Layout.fillWidth: true
+                    enabled: audioFace.outputAvailable
                     label: "VOL // MASTER"
                     value: AudioService.volume; to: 1
                     striped: views.panel.cockpit
@@ -134,22 +137,16 @@ QtObject {
                 }
                 TacticalToggle {
                     settingsRow: true
-                    label: "OUT"; labelOff: "MUT"
-                    checked: !AudioService.muted
+                    enabled: audioFace.outputAvailable
+                    label: "OUT"
+                    labelOff: audioFace.outputAvailable ? "MUT" : ""
+                    checked: audioFace.outputAvailable && !AudioService.muted
                     onToggled: () => { AudioService.toggleMute(); views.panel.changed() }
                 }
             }
-            RowLayout {
-                readonly property string fault: BentoLogic.audioFault(!!AudioService.sink)
-                Layout.fillWidth: true
-                visible: fault.length > 0
-                spacing: 6
-                HazardBar { variant: "warning"; Layout.preferredWidth: 18; Layout.preferredHeight: 10 }
-                BentoLabel { Layout.fillWidth: true; text: parent.fault; color: Theme.warning }
-            }
+            BentoSinkList { Layout.fillWidth: true }
             MixerSectionHeader { title: "APPS"; meta: AudioService.streams.length + " STREAMS" }
             MixerStreamList { drawer: views.panel; Layout.fillWidth: true }
-            BentoSinkList { Layout.fillWidth: true }
             BentoSinkList { input: true; Layout.fillWidth: true }
             BentoMicMeter { Layout.fillWidth: true }
         }

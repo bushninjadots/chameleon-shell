@@ -2,12 +2,13 @@ import QtQuick
 import qs.services
 import qs.components
 
-// BentoTile — separate toggle and detail targets with one focus stop per action.
-// ON = Theme.nominal sub-label; keyboard focus = Theme.signal bracket; flat at rest.
+// BentoTile — Inkform icon-led quick control tile with InkPointerReaction wash, status rail,
+// expanding ink ripple, press recoil, and compact drill pill.
 Item {
     id: tile
     property string label: ""
     property string sub: ""
+    property string iconName: ""
     property bool on: false
     property bool drill: false
     property bool busy: false
@@ -18,32 +19,109 @@ Item {
     signal toggled()
     signal drilled()
 
-    implicitHeight: 40
+    implicitHeight: 46
+    scale: Theme.reducedMotion ? 1.0 : (body.pressed ? 0.965 : 1.0)
+    Behavior on scale { NumberAnimation { duration: Theme.animMs(110); easing.type: Easing.OutCubic } }
 
     Rectangle {
+        id: cardBg
         anchors.fill: parent
-        color: body.containsMouse ? Theme.elevated : (tile.on ? Theme.surface : "transparent")
+        radius: 7
+        clip: true
+        color: tile.on
+             ? Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.84)
+             : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
         border.width: 1
-        border.color: Theme.hairline
-        Behavior on color { ColorAnimation { duration: Theme.animMs(110) } }
+        border.color: body.activeFocus ? Theme.signal
+                    : tile.on ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.58)
+                    : Theme.hairline
+        Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+
+        InkPointerReaction {
+            z: 0
+            radius: 7
+            selected: tile.on
+            accent: tile.on ? Theme.nominal : Theme.signal
+            showRail: true
+        }
+
+        Rectangle {
+            id: inkRipple
+            property real rx: tile.width * 0.5
+            property real ry: tile.height * 0.5
+            property real p: 1
+            readonly property real maxD: Math.max(tile.width, tile.height) * 2.2
+            x: rx - width / 2
+            y: ry - height / 2
+            width: p * maxD
+            height: width
+            radius: width / 2
+            color: tile.on ? Theme.nominal : Theme.signal
+            opacity: (1 - p) * 0.34
+            visible: !Theme.reducedMotion && p > 0.005 && p < 0.995
+        }
+        NumberAnimation {
+            id: rippleAnim
+            target: inkRipple
+            property: "p"
+            from: 0
+            to: 1
+            duration: Theme.animMs(380)
+            easing.type: Easing.OutCubic
+        }
     }
-    BentoLabel {
-        x: 7; y: 6
-        width: body.width - 12
-        text: tile.label
-        font.pixelSize: Theme.sizeMd
-        color: Theme.textSecondary
+
+    Rectangle {
+        id: iconWell
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: 8 }
+        width: 24
+        height: 24
+        radius: 5
+        color: tile.on ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.22) : Theme.surface
+
+        LineIcon {
+            anchors.centerIn: parent
+            name: tile.iconName || "dots"
+            width: 12
+            height: 12
+            color: tile.on ? Theme.nominal : Theme.textSecondary
+        }
     }
-    BentoLabel {
-        x: 7; y: 20
-        width: body.width - 12
-        text: tile.busy ? qsTr("WORKING") : tile.sub
-        color: tile.on ? Theme.nominal : Theme.text
+
+    Column {
+        anchors {
+            left: iconWell.right
+            right: tile.drill ? detail.left : parent.right
+            verticalCenter: parent.verticalCenter
+            leftMargin: 7
+            rightMargin: tile.drill ? 4 : 7
+        }
+        spacing: 1
+
+        BentoLabel {
+            width: parent.width
+            text: tile.label
+            font.pixelSize: Theme.sizeRead
+            font.weight: Font.DemiBold
+            color: Theme.text
+        }
+        BentoLabel {
+            width: parent.width
+            text: tile.busy ? qsTr("WORKING") : tile.sub
+            font.pixelSize: Theme.sizeXs
+            color: tile.on ? Theme.nominal : Theme.textSecondary
+        }
     }
+
     PanelAction {
         id: body
-        anchors.fill: parent
-        anchors.rightMargin: tile.drill ? detail.width : 0
+        anchors {
+            left: parent.left
+            top: parent.top
+            bottom: parent.bottom
+            right: tile.drill ? detail.left : parent.right
+            rightMargin: tile.drill ? 2 : 0
+        }
         label: tile.label
         enabled: tile.canToggle && !tile.busy
         Accessible.role: tile.checkable ? Accessible.CheckBox : Accessible.Button
@@ -51,18 +129,28 @@ Item {
         Accessible.description: tile.busy ? qsTr("Changing state") : tile.sub
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onActivated: tile.toggled()
+        onPressed: e => { inkRipple.rx = e.x; inkRipple.ry = e.y }
+        onActivated: {
+            if (!Theme.reducedMotion) rippleAnim.restart()
+            tile.toggled()
+        }
     }
-    Item {
+
+    Rectangle {
         id: detail
         visible: tile.drill
-        anchors.right: parent.right
-        width: 48; height: parent.height
-        Rectangle { width: 1; height: parent.height - 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.hairline }
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 5 }
+        width: 22
+        height: 28
+        radius: 5
+        color: drillHit.containsMouse ? Theme.elevated : "transparent"
+        border.width: drillHit.activeFocus ? 1 : 0
+        border.color: Theme.signal
+
         BentoLabel {
             anchors.centerIn: parent
-            text: qsTr("OPEN ›")
-            font.pixelSize: Theme.sizeSm
+            text: "›"
+            font.pixelSize: Theme.sizeMd
             color: drillHit.containsMouse ? Theme.text : Theme.textSecondary
         }
         PanelAction {

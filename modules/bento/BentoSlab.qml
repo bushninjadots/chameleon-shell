@@ -6,20 +6,26 @@ import qs.services
 import qs.components
 import qs.modules.bento
 import qs.modules.bento.cards
+import "../notes"
 import "ControlCenterLayout.js" as LayoutMath
 
-// BentoSlab — the 3-Bay Cockpit Slab chassis shared by BentoControlCenter and offscreen tests.
+// BentoSlab — Inkform Bento Control Center chassis shared by BentoControlCenter and offscreen tests.
 AdaptiveContainer {
     id: root
     required property var panel
     required property var views
 
-    readonly property real slabHeight: Math.min(root.panel.maxH, Math.max(360, col.implicitHeight + 22))
+    property bool showSystemDrawer: false
+    readonly property bool monolithActive: ControlCenterService.style !== "grid" && !root.panel.editLayout
+    readonly property bool wideBannerVisible: !root.monolithActive && (root.showSystemDrawer || (ControlCenterService.wideProfile && root.panel.editLayout)) && !root.focusedMedia
+    readonly property real slabHeight: Math.min(root.panel.maxH, Math.max(360, col.implicitHeight + 24))
     readonly property bool singleColumn: width < 540
     readonly property bool focusedMedia: root.panel.twoCol && root.panel.view === "media"
     readonly property alias bay0: bay0
     readonly property alias bay1: bay1
     readonly property alias bay2: bay2
+    readonly property alias inkTime: inkBg.time
+    readonly property alias inkWallTex: inkBg.wallTex
     property var resetSnapshot: null
 
     chassisProfile: "panel"
@@ -55,9 +61,48 @@ AdaptiveContainer {
     }
     focus: true
     Keys.onEscapePressed: root.panel.back()
-    Keys.onPressed: e => { if (root.panel.handleKey(e.text)) e.accepted = true }
+    Keys.onPressed: e => {
+        if (root.monolithActive && (e.modifiers & Qt.AltModifier)) {
+            const idx = ["1", "2", "3", "4"].indexOf(e.text)
+            if (idx >= 0) { monolith.setLens(monolith.lenses[idx].id, null); e.accepted = true; return }
+        }
+        if (root.panel.handleKey(e.text)) e.accepted = true
+    }
+
+    Connections {
+        target: root.panel
+        function onChanged() { inkBg.kick(1) }
+        function onViewChanged() {
+            const dir = root.panel.view === "home" ? -1 : 1
+            inkBg.kick(dir)
+            if (inkFx.live && root.width > 40) inkFx.line(dir > 0 ? 16 : root.width - 16, header.y + header.height + 5, root.width - 32, dir, 72)
+        }
+        function onVisibleChanged() {
+            if (root.panel.visible) Qt.callLater(root.sweepHeader)
+        }
+    }
+    Component.onCompleted: if (root.panel && root.panel.visible !== false) Qt.callLater(root.sweepHeader)
+
+    function burstAt(item, count) {
+        if (item && inkFx.live) {
+            const p = item.mapToItem(inkFx, 0, 0)
+            inkFx.burst({ x: p.x, y: p.y, w: Math.max(12, item.width), h: Math.max(12, item.height) }, count || 34)
+        }
+        inkBg.kick(1)
+    }
+
+    function sweepHeader() {
+        if (!inkFx.live || root.width < 40) return
+        inkFx.line(16, header.y + header.height + 5, root.width - 32, 1, 88)
+        inkBg.kick(1)
+    }
+    function sweepY(y, dir) { if (inkFx.live && root.width > 40) inkFx.line(dir > 0 ? 16 : root.width - 16, y, root.width - 32, dir || 1, 64) }
 
     function findCardControl(propName) {
+        if (root.monolithActive) {
+            const found = monolith.findControl(propName)
+            if (found) return found
+        }
         const list = [bay0, bay1, bay2]
         for (let i = 0; i < list.length; i++) {
             const found = list[i].findControl(propName)
@@ -65,20 +110,19 @@ AdaptiveContainer {
         }
         return null
     }
-
     function pageItem(n) {
+        if (root.monolithActive) return monolith.pageItem(n)
         const list = [bay0, bay1, bay2]
         return list[root.panel.drillBayIndex] ? list[root.panel.drillBayIndex].pageItem(n) : null
     }
-
     function focusView(name, opener) {
-        const bay = [bay0, bay1, bay2][root.panel.drillBayIndex]
         if (name === "home") {
-            if (opener && opener.visible) opener.forceActiveFocus()
-            else root.forceActiveFocus()
-        } else if (bay) {
-            viewport.contentY = Math.max(0, Math.min(baysGrid.implicitHeight - viewport.height, bay.y))
-            bay.focusDetail()
+            if (opener && opener.visible) opener.forceActiveFocus(); else root.forceActiveFocus()
+        } else if (root.monolithActive) {
+            monolith.focusDetail()
+        } else {
+            const bay = [bay0, bay1, bay2][root.panel.drillBayIndex]
+            if (bay) { viewport.contentY = Math.max(0, Math.min(baysGrid.implicitHeight - viewport.height, bay.y)); bay.focusDetail() }
         }
     }
 
@@ -86,7 +130,7 @@ AdaptiveContainer {
         const bays = [bay0, bay1, bay2]
         const bay = bays.find(item => item.focusCard(cardId))
         if (bay) revealBay(bay)
-        else editModeAction.forceActiveFocus()
+        else header.editButton.forceActiveFocus()
     }
 
     function revealBay(bay) {
@@ -141,158 +185,123 @@ AdaptiveContainer {
         return { bay: -1, index: 0 }
     }
 
+    BentoInkBackdrop {
+        id: inkBg; anchors.fill: parent; anchors.margins: 2
+        shown: root.visible && root.panel.visible !== false; cornerRadius: root.radius
+        showAmbientOrb: !root.monolithActive; silkOpacity: root.monolithActive ? 0.24 : 0.56
+    }
+
+    SideInk { id: inkFx; anchors.fill: parent; z: 60; live: root.visible && root.panel.visible !== false && !Theme.reducedMotion }
+
     ColumnLayout {
-        id: col
-        x: 11; y: 11; width: parent.width - 22
-        spacing: 7
+        id: col; x: 12; y: 11; width: parent.width - 24; spacing: 8
 
-        RowLayout {
-            spacing: 8
-            Layout.fillWidth: true
-            BentoLabel { text: "SYSTEM // CONTROL"; font.pixelSize: Theme.sizeMd }
-            Rectangle {
-                implicitWidth: editLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
-                color: root.panel.editLayout ? Theme.elevated : Theme.surface
-                border.width: 1; border.color: root.panel.editLayout ? Theme.signal : Theme.hairline
-                BentoLabel { id: editLbl; anchors.centerIn: parent; text: root.panel.editLayout ? qsTr("DONE") : qsTr("EDIT LAYOUT"); font.pixelSize: Theme.sizeMd; color: root.panel.editLayout ? Theme.signal : Theme.textSecondary }
-                PanelAction { id: editModeAction; anchors.fill: parent; label: root.panel.editLayout ? qsTr("Finish editing") : qsTr("Edit layout"); cursorShape: Qt.PointingHandCursor; onActivated: { root.panel.editLayout = !root.panel.editLayout; if (root.panel.editLayout) root.panel.bar.openBento("home") } }
-            }
-            Rectangle {
-                visible: root.panel.editLayout
-                implicitWidth: rstLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
-                color: Theme.surface; border.width: 1; border.color: Theme.hairline
-                BentoLabel { id: rstLbl; anchors.centerIn: parent; text: root.resetSnapshot ? qsTr("UNDO") : qsTr("RESET"); font.pixelSize: Theme.sizeMd; color: Theme.textSecondary }
-                PanelAction {
-                    anchors.fill: parent
-                    label: root.resetSnapshot ? qsTr("Undo layout reset") : qsTr("Reset layout")
-                    cursorShape: Qt.PointingHandCursor
-                    onActivated: {
-                        if (root.resetSnapshot) {
-                            ControlCenterService.applyLayoutState(root.resetSnapshot)
-                            root.resetSnapshot = null
-                        } else {
-                            root.resetSnapshot = LayoutMath.cloneState(ControlCenterService.bays, ControlCenterService.hidden)
-                            ControlCenterService.resetLayout()
-                        }
-                        root.panel.changed()
-                    }
-                }
-            }
-            Rectangle {
-                visible: root.panel.editLayout
-                implicitWidth: brdLbl.implicitWidth + 12; implicitHeight: 24; radius: 3
-                color: Theme.surface; border.width: 1
-                border.color: bordersAction.activeFocus ? Theme.signal : ControlCenterService.cardBorders ? Theme.nominal : Theme.hairline
-                BentoLabel { id: brdLbl; anchors.centerIn: parent; text: qsTr("BORDERS"); font.pixelSize: Theme.sizeMd; color: ControlCenterService.cardBorders ? Theme.nominal : Theme.textSecondary }
-                PanelAction {
-                    id: bordersAction
-                    anchors.fill: parent
-                    label: ControlCenterService.cardBorders ? qsTr("Card borders on") : qsTr("Card borders off")
-                    cursorShape: Qt.PointingHandCursor
-                    onActivated: ControlCenterService.setCardBorders(!ControlCenterService.cardBorders)
-                }
-            }
-            Item { Layout.fillWidth: true }
-            BentoMediaButton {
-                id: mediaAction
-                visible: root.panel.twoCol && root.panel.view === "home"
-                    && !root.panel.editLayout && !ControlCenterService.hidden.includes("media")
-                label: qsTr("MEDIA ›")
-                actionName: qsTr("Open full media controls")
-                Layout.preferredHeight: 24
-                onActivated: root.panel.openSubView("media", mediaAction.focusButton)
-            }
-            BentoLabel {
-                text: "⏻"; color: Theme.textSecondary; font.pixelSize: Theme.sizeLg
-                Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                PanelAction { anchors.fill: parent; label: qsTr("Power menu"); cursorShape: Qt.PointingHandCursor; onActivated: { Ui.powerOpen = true; root.panel.bar.bentoView = "" } }
-            }
-            BentoLabel {
-                text: "×"; color: Theme.textSecondary; font.pixelSize: Theme.sizeLg
-                Layout.preferredWidth: 24; Layout.preferredHeight: 24
-                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                PanelAction { anchors.fill: parent; label: qsTr("Close"); cursorShape: Qt.PointingHandCursor; onActivated: root.panel.requestClose() }
+        BentoHeader { id: header; slab: root; panel: root.panel }
+
+        Rectangle {
+            implicitHeight: 1; Layout.fillWidth: true; opacity: 0.65
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.hairline }
+                GradientStop { position: 1.0; color: "transparent" }
             }
         }
 
-        Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
+        BentoLabel { visible: root.panel.editLayout; Layout.fillWidth: true; text: qsTr("Drag cards · Alt+arrows to move · Delete to hide"); color: Theme.textSecondary }
 
-        BentoLabel {
-            visible: root.panel.editLayout
-            Layout.fillWidth: true
-            text: qsTr("Drag cards · Alt+arrows to move · Delete to hide")
-            color: Theme.textSecondary
+        Item {
+            id: wideBannerHost; clip: true; Layout.fillWidth: true
+            Layout.preferredHeight: root.wideBannerVisible && wideProfileCard.item ? wideProfileCard.item.implicitHeight : 0
+            opacity: root.wideBannerVisible ? 1 : 0; visible: Layout.preferredHeight > 0.5 || root.wideBannerVisible
+            Behavior on Layout.preferredHeight { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
+            Loader {
+                id: wideProfileCard; active: root.wideBannerVisible || wideBannerHost.Layout.preferredHeight > 0.5; width: wideBannerHost.width
+                sourceComponent: Component { ProfileCard { panel: root.panel; wide: true } }
+            }
         }
 
-        // profile set to FULL WIDTH: one banner across the whole slab, above the bays (lazy-loaded only when wide)
-        Loader {
-            id: wideProfileCard
-            active: ControlCenterService.wideProfile && !root.focusedMedia
-            visible: active
+        Item {
+            id: stageBody
             Layout.fillWidth: true
-            Layout.preferredHeight: active && item ? item.implicitHeight : 0
-            sourceComponent: Component { ProfileCard { panel: root.panel; wide: true } }
-        }
-
-        Flickable {
-            id: viewport
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(baysGrid.implicitHeight, Math.max(60,
-                root.panel.maxH - (root.panel.editLayout ? 90 : 64)
-                    - (wideProfileCard.visible && wideProfileCard.item ? wideProfileCard.item.implicitHeight + col.spacing : 0)
+            readonly property real monoH: Math.min(436, Math.max(366, root.panel.maxH - 74))
+            readonly property real gridH: Math.min(baysGrid.implicitHeight, Math.max(60,
+                root.panel.maxH - (root.panel.editLayout ? 96 : 74)
+                    - (wideBannerHost.visible ? wideBannerHost.Layout.preferredHeight + col.spacing : 0)
                     - (hiddenCards.visible ? hiddenCards.implicitHeight + col.spacing : 0)))
-            contentHeight: baysGrid.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > height
-            Controls.ScrollIndicator.vertical: Controls.ScrollIndicator {
-                contentItem: Rectangle { implicitWidth: 2; color: Theme.textSecondary }
-                visible: viewport.interactive
-                active: visible
+            Layout.preferredHeight: root.monolithActive ? monoH : gridH
+
+            BentoMonolith {
+                id: monolith
+                anchors.fill: parent
+                visible: root.monolithActive
+                enabled: root.monolithActive
+                z: root.monolithActive ? 2 : -1
+                slab: root; panel: root.panel; views: root.views
             }
 
-            GridLayout {
-                id: baysGrid
-                readonly property bool stacked: root.panel.twoCol && !root.singleColumn
-                readonly property real firstHeight: Math.max(130, Math.min(325, bay0.desiredHeight))
-                readonly property real secondHeight: Math.max(130, Math.min(210, bay1.desiredHeight))
-                width: viewport.width - (viewport.interactive ? 5 : 0)
-                columns: root.focusedMedia || root.singleColumn ? 1 : stacked ? 2 : 3
-                columnSpacing: 10
-                rowSpacing: 8
-                readonly property real bayH: Math.max(308, Math.min(430, Math.max(bay0.desiredHeight, bay1.desiredHeight, bay2.desiredHeight)))
+            Flickable {
+                id: viewport
+                anchors.fill: parent
+                opacity: root.monolithActive ? 0 : 1
+                enabled: !root.monolithActive
+                z: root.monolithActive ? -1 : 2
+                contentHeight: baysGrid.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: !root.monolithActive && contentHeight > height
+                Controls.ScrollIndicator.vertical: Controls.ScrollIndicator {
+                    contentItem: Rectangle { implicitWidth: 2; color: Theme.textSecondary }
+                    visible: viewport.interactive
+                    active: visible
+                }
 
-                BentoBay {
-                    id: bay0; panel: root.panel; bayIndex: 0; views: root.views; showLeftDivider: false
-                    visible: !root.focusedMedia || isDrillBay
-                    Layout.fillWidth: root.panel.twoCol
-                    Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 238
-                    Layout.minimumWidth: 200   // the three bays shrink to the viewport instead of running under its edge
-                    Layout.preferredHeight: root.focusedMedia ? 290 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 290 : baysGrid.firstHeight) : baysGrid.bayH
-                    Layout.row: root.singleColumn && !root.focusedMedia ? 1 : 0
-                    Layout.column: 0
-                }
-                BentoBay {
-                    id: bay1; panel: root.panel; bayIndex: 1; views: root.views; showLeftDivider: !root.panel.twoCol
-                    visible: !root.focusedMedia || isDrillBay
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 272
-                    Layout.minimumWidth: 200
-                    Layout.preferredHeight: root.focusedMedia ? 290 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 290 : baysGrid.secondHeight) : baysGrid.bayH
-                    Layout.row: root.focusedMedia ? 0 : root.singleColumn ? 2 : root.panel.twoCol ? 1 : 0
-                    Layout.column: root.panel.twoCol ? 0 : 1
-                }
-                BentoBay {
-                    id: bay2; panel: root.panel; bayIndex: 2; views: root.views; showLeftDivider: !root.singleColumn && !root.focusedMedia
-                    visible: !root.focusedMedia || isDrillBay
-                    Layout.fillWidth: root.singleColumn || root.focusedMedia
-                    Layout.preferredWidth: 266
-                    Layout.minimumWidth: 220
-                    Layout.preferredHeight: root.focusedMedia ? 290 : root.singleColumn ? Math.max(showingSubView ? 290 : 150, Math.min(380, desiredHeight))
-                        : baysGrid.stacked ? baysGrid.firstHeight + baysGrid.secondHeight + baysGrid.rowSpacing : baysGrid.bayH
-                    Layout.row: 0; Layout.column: root.singleColumn || root.focusedMedia ? 0 : baysGrid.stacked ? 1 : 2
-                    Layout.rowSpan: baysGrid.stacked && !root.focusedMedia ? 2 : 1
+                GridLayout {
+                    id: baysGrid
+                    readonly property bool stacked: root.panel.twoCol && !root.singleColumn
+                    readonly property real firstHeight: Math.max(130, Math.min(340, bay0.desiredHeight))
+                    readonly property real secondHeight: Math.max(130, Math.min(220, bay1.desiredHeight))
+                    width: viewport.width - (viewport.interactive ? 5 : 0)
+                    columns: root.focusedMedia || root.singleColumn ? 1 : stacked ? 2 : 3
+                    columnSpacing: 8
+                    rowSpacing: 8
+                    readonly property real bayH: Math.max(304, Math.min(440, Math.max(bay0.desiredHeight, bay1.desiredHeight, bay2.desiredHeight)))
+
+                    BentoBay {
+                        id: bay0; panel: root.panel; bayIndex: 0; views: root.views; showLeftDivider: false
+                        hideProfileCard: root.wideBannerVisible
+                        visible: !root.focusedMedia || isDrillBay
+                        Layout.fillWidth: root.panel.twoCol
+                        Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 244
+                        Layout.minimumWidth: 200
+                        Layout.preferredHeight: root.focusedMedia ? 310 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 310 : baysGrid.firstHeight) : baysGrid.bayH
+                        Layout.row: root.singleColumn && !root.focusedMedia ? 1 : 0
+                        Layout.column: 0
+                    }
+                    BentoBay {
+                        id: bay1; panel: root.panel; bayIndex: 1; views: root.views; showLeftDivider: false
+                        hideProfileCard: root.wideBannerVisible
+                        visible: !root.focusedMedia || isDrillBay
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: baysGrid.stacked ? (baysGrid.width - 276) : 272
+                        Layout.minimumWidth: 200
+                        Layout.preferredHeight: root.focusedMedia ? 310 : root.panel.twoCol ? (root.singleColumn && showingSubView ? 310 : baysGrid.secondHeight) : baysGrid.bayH
+                        Layout.row: root.focusedMedia ? 0 : root.singleColumn ? 2 : root.panel.twoCol ? 1 : 0
+                        Layout.column: root.panel.twoCol ? 0 : 1
+                    }
+                    BentoBay {
+                        id: bay2; panel: root.panel; bayIndex: 2; views: root.views; showLeftDivider: false
+                        hideProfileCard: root.wideBannerVisible
+                        visible: !root.focusedMedia || isDrillBay
+                        Layout.fillWidth: root.singleColumn || root.focusedMedia
+                        Layout.preferredWidth: 272
+                        Layout.minimumWidth: 220
+                        Layout.preferredHeight: root.focusedMedia ? 310 : root.singleColumn ? Math.max(showingSubView ? 310 : 150, Math.min(380, desiredHeight))
+                            : baysGrid.stacked ? baysGrid.firstHeight + baysGrid.secondHeight + baysGrid.rowSpacing : baysGrid.bayH
+                        Layout.row: 0; Layout.column: root.singleColumn || root.focusedMedia ? 0 : baysGrid.stacked ? 1 : 2
+                        Layout.rowSpan: baysGrid.stacked && !root.focusedMedia ? 2 : 1
+                    }
                 }
             }
         }
@@ -302,16 +311,16 @@ AdaptiveContainer {
             visible: root.panel.editLayout && ControlCenterService.hidden.length > 0
             spacing: 6
             Layout.fillWidth: true
-            BentoLabel { text: "HIDDEN:"; font.pixelSize: Theme.sizeXs; color: Theme.muted }
+            BentoLabel { text: "HIDDEN:"; font.pixelSize: Theme.sizeXs; color: Theme.muted; height: 22; verticalAlignment: Text.AlignVCenter }
             Repeater {
                 model: ControlCenterService.hidden
-                Rectangle {
+                BentoPillChip {
                     id: addChip
                     required property string modelData
-                    width: addLbl.implicitWidth + 12; height: 22; radius: 3
-                    color: Theme.surface; border.width: 1; border.color: Theme.hairline
-                    BentoLabel { id: addLbl; anchors.centerIn: parent; text: "+ " + (LayoutMath.CARD_META[addChip.modelData]?.short || addChip.modelData.toUpperCase()); font.pixelSize: Theme.sizeMd; color: Theme.textSecondary }
-                    PanelAction { anchors.fill: parent; label: qsTr("Show %1").arg(addChip.modelData); cursorShape: Qt.PointingHandCursor; onActivated: { ControlCenterService.showCard(addChip.modelData); root.panel.changed() } }
+                    compact: true
+                    text: "+ " + (LayoutMath.CARD_META[addChip.modelData]?.short || addChip.modelData.toUpperCase())
+                    label: qsTr("Show %1").arg(addChip.modelData)
+                    onActivated: { ControlCenterService.showCard(addChip.modelData); root.panel.changed() }
                 }
             }
         }
@@ -323,8 +332,8 @@ AdaptiveContainer {
         Rectangle {
             x: Math.max(8, Math.min(root.width - width - 8, root.panel.dragX - width / 2))
             y: Math.max(8, Math.min(root.height - height - 8, root.panel.dragY - 12))
-            width: 150; height: 24; radius: 3
-            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.92)
+            width: 150; height: 24; radius: 6
+            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 0.94)
             border.width: 1; border.color: Theme.signal
             BentoLabel {
                 anchors.centerIn: parent

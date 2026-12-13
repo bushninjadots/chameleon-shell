@@ -1,0 +1,147 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.components
+
+// BentoInkBackdrop — living Inkform GPU layer behind BentoSlab: vibrant Matugen SilkField ribbons,
+// pointer-reactive InkOrb C-ring pulling wallpaper pigment, pulse wave, edge hairlines & '+' marks.
+// Intentionally does not claim AudioService.spectrumUsers so idle/offscreen audio accounting stays zero.
+Item {
+    id: root
+    required property bool shown
+    property real cornerRadius: 8
+    property bool showAmbientOrb: true
+    property real silkOpacity: 0.56
+    readonly property alias time: silk.time
+    readonly property alias wallTex: wallTex
+
+    property real pulseVal: 0
+
+    function kick(dir) {
+        if (!silk.visible) return
+        silk.kick(dir || 1)
+        pulseAnim.restart()
+    }
+
+    function wallColor(key, fallbackKey) {
+        const m = Theme.matugenData || ({})
+        let v = m[key] || (m.colors && m.colors[key])
+        if (!v && fallbackKey) v = m[fallbackKey] || (m.colors && m.colors[fallbackKey])
+        return v ? Qt.color(String(v)) : null
+    }
+
+    SequentialAnimation {
+        id: pulseAnim
+        NumberAnimation { target: root; property: "pulseVal"; from: 0; to: 0.88; duration: Theme.animMs(130); easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "pulseVal"; to: 0; duration: Theme.animMs(520); easing.type: Easing.OutQuad }
+    }
+
+    WallpaperTex {
+        id: wallTex
+        wallpaperPath: silk.visible ? WallpaperService.current : ""
+    }
+
+    HoverHandler {
+        id: hover
+        enabled: root.shown && !Theme.reducedMotion
+        blocking: false
+    }
+
+    SilkField {
+        id: silk
+        anchors.fill: parent
+        visible: root.shown && !Theme.reducedMotion && width > 0 && height > 0
+        opacity: root.silkOpacity
+        look: "ribbons"
+        chroma: 1.0
+        pulse: root.pulseVal
+        avoidHue: -1
+        wallpaperTint: false
+        colors: root.wallColor("prismPrimary") ? ({
+            crest: root.wallColor("prismPrimary"),
+            body: root.wallColor("prismSecondary", "prismPrimary"),
+            glow: root.wallColor("prismTertiary", "prismPrimary"),
+            base: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.04)
+        }) : ({
+            crest: Theme.prismPrimary,
+            body: Theme.prismSecondary,
+            glow: Theme.prismTertiary,
+            base: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.04)
+        })
+        mousePos: Qt.vector2d(hover.point.position.x, hover.point.position.y)
+    }
+
+    // Signature Inkform ambient GPU C-ring glowing cleanly across the Bento mosaic
+    ShaderEffect {
+        id: ambientOrb
+        visible: silk.visible && root.showAmbientOrb
+        x: Math.round(root.width * 0.36 - width / 2)
+        y: Math.round(root.height * 0.54 - height / 2)
+        width: 340
+        height: 340
+        opacity: Math.min(0.85, 0.42 + root.pulseVal * 0.38)
+        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-ring.frag.qsb")
+        Accessible.ignored: true
+
+        readonly property vector2d res: Qt.vector2d(width, height)
+        readonly property vector2d ringCenter: Qt.vector2d(width * 0.5, height * 0.5)
+        readonly property real ringRadius: 108.0 + root.pulseVal * 8.0
+        readonly property real time: silk.time
+        readonly property real ringAlpha: 0.92
+        readonly property real mouseStrength: silk.mouseStrength
+        readonly property vector2d mousePos: Qt.vector2d(hover.point.position.x - x, hover.point.position.y - y)
+        readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)
+        readonly property color inkColor: Theme.text
+        readonly property color primaryColor: Theme.prismPrimary
+        readonly property color secondaryColor: Theme.prismSecondary
+        readonly property color tertiaryColor: Theme.prismTertiary
+        readonly property real hasBgTex: wallTex.ready ? 1.0 : 0.0
+        readonly property var bgTex: wallTex
+    }
+
+    FrameAnimation {
+        running: silk.visible
+        onTriggered: {
+            const k = Math.min(3, frameTime * 60)
+            silk.time += frameTime
+            silk.mouseStrength += ((hover.hovered ? 1 : 0) - silk.mouseStrength) * (1 - Math.pow(0.9, k))
+        }
+    }
+
+    // Subtle Inkform fading edge hairlines & registration marks
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 2 }
+        height: 1; opacity: 0.55
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.5; color: Theme.hairline }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 2 }
+        height: 1; opacity: 0.55
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.5; color: Theme.hairline }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
+    Text {
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
+        text: "+"; color: Theme.muted; opacity: 0.55
+        font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
+        Accessible.ignored: true
+    }
+
+    Text {
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
+        text: "+"; color: Theme.muted; opacity: 0.55
+        font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
+        Accessible.ignored: true
+    }
+}

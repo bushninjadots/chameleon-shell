@@ -29,17 +29,19 @@ ColumnLayout {
     }
     function submitNew() {
         const raw = newInput.text.trim()
+        let added = false
         if (raw && !root.day) {
             const r = NotesService.capture(raw, "line")
             root.status = r.message
-            if (r.ok) newInput.clear()
+            if (r.ok) { newInput.clear(); added = true }
         }
         else if (raw) {
             const m = raw.match(/^(\d{1,2}[:.]\d{2})\s+(.+)$/)
             const ok = m ? TimeService.addNote(root.day, m[2], m[1].replace(".", ":")) : TimeService.addNote(root.day, raw, "")
-            if (ok) { newInput.clear(); root.status = m ? qsTr("SAVED · REMINDER %1").arg(m[1]) : qsTr("SAVED FOR %1").arg(root.dayLabel) }
+            if (ok) { newInput.clear(); added = true; root.status = m ? qsTr("SAVED · REMINDER %1").arg(m[1]) : qsTr("SAVED FOR %1").arg(root.dayLabel) }
             else root.status = "[!] " + qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")
         }
+        if (added && root.panel && root.panel.boxItem && root.panel.boxItem.burstAt) root.panel.boxItem.burstAt(newInput, 36)
         newInput.forceActiveFocus()
     }
 
@@ -71,6 +73,12 @@ ColumnLayout {
             color: nextDay.containsMouse ? Theme.text : Theme.textSecondary
             PanelAction { id: nextDay; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; label: qsTr("Next day"); cursorShape: Qt.PointingHandCursor; onActivated: root.shiftDay(1) }
         }
+        BentoPillChip {
+            iconName: "region"
+            compact: true
+            label: qsTr("Open full Inkform Notes")
+            onActivated: { root.panel.requestClose(); Ui.notesOpen = true }
+        }
     }
 
     RowLayout {
@@ -78,9 +86,9 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Rectangle {
-            implicitHeight: 24
-            radius: 3
-            color: Theme.surface
+            implicitHeight: 28
+            radius: 6
+            color: Theme.base
             border.width: 1
             border.color: newInput.activeFocus ? Theme.signal : Theme.hairline
             Layout.fillWidth: true
@@ -116,18 +124,12 @@ ColumnLayout {
             }
         }
 
-        Rectangle {
-            implicitWidth: 24; implicitHeight: 24
-            radius: 3
-            color: addHit.containsMouse ? Theme.elevated : Theme.surface
-            border.width: 1; border.color: addHit.activeFocus ? Theme.signal : Theme.hairline
-            BentoLabel { anchors.centerIn: parent; text: "+"; font.pixelSize: Theme.sizeMd }
-            PanelAction {
-                id: addHit
-                anchors.fill: parent; hoverEnabled: true; label: qsTr("Add note")
-                cursorShape: Qt.PointingHandCursor
-                onActivated: root.submitNew()
-            }
+        BentoPillChip {
+            iconName: "plus"
+            implicitWidth: 28
+            implicitHeight: 28
+            label: qsTr("Add note")
+            onActivated: root.submitNew()
         }
     }
 
@@ -142,7 +144,7 @@ ColumnLayout {
 
     Flickable {
         id: listFlick
-        implicitHeight: Math.min(136, Math.max(46, notesCol.implicitHeight))
+        implicitHeight: Math.min(340, Math.max(46, notesCol.implicitHeight))
         contentHeight: notesCol.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -166,12 +168,14 @@ ColumnLayout {
                 Rectangle {
                     id: dayRow
                     required property var modelData
-                    implicitHeight: 24
-                    radius: 3
-                    color: Theme.surface
+                    implicitHeight: 26
+                    radius: 6
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                     border.width: 1
                     border.color: Theme.hairline
                     Layout.fillWidth: true
+                    clip: true
+                    InkPointerReaction { z: 0; radius: 6; showRail: false }
                     RowLayout {
                         spacing: 5
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
@@ -204,12 +208,14 @@ ColumnLayout {
                     id: noteRow
                     required property var modelData
                     property bool editing: false
-                    implicitHeight: 24
-                    radius: 3
-                    color: noteRow.modelData.pinned ? Theme.elevated : Theme.surface
+                    implicitHeight: 26
+                    radius: 6
+                    color: noteRow.modelData.pinned ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
                     border.width: 1
                     border.color: noteEdit.activeFocus || noteRow.modelData.pinned ? Theme.signal : Theme.hairline
                     Layout.fillWidth: true
+                    clip: true
+                    InkPointerReaction { z: 0; radius: 6; selected: noteRow.modelData.pinned; showRail: noteRow.modelData.pinned }
 
                     RowLayout {
                         spacing: 5

@@ -13,6 +13,7 @@ ColumnLayout {
     readonly property var player: MprisService.activePlayer
     readonly property bool loaded: MprisService.hasPlayer
     readonly property bool playing: MprisService.playing
+    readonly property bool cardLive: root.visible && (!root.panel.boxItem || !root.panel.boxItem.monolithActive)
     readonly property bool busy: seek.scrubbing
     readonly property bool shuffleSupported: !!(player?.canControl && player?.shuffleSupported)
     readonly property bool repeatSupported: !!(player?.canControl && player?.loopSupported)
@@ -41,12 +42,12 @@ ColumnLayout {
         Layout.fillWidth: true
 
         Rectangle {
-            radius: 5
-            color: Theme.surface
+            radius: 8
+            color: Theme.base
             border.width: 1
-            border.color: Theme.hairline
+            border.color: root.playing ? Theme.signal : Theme.hairline
             clip: true
-            Layout.preferredWidth: root.loaded ? 58 : 36
+            Layout.preferredWidth: root.loaded ? 56 : 36
             Layout.preferredHeight: Layout.preferredWidth
 
             Image {
@@ -57,7 +58,7 @@ ColumnLayout {
                 visible: status === Image.Ready
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                sourceSize: Qt.size(116, 116)
+                sourceSize: Qt.size(112, 112)
             }
             LineIcon {
                 anchors.centerIn: parent
@@ -70,17 +71,35 @@ ColumnLayout {
         }
 
         ColumnLayout {
-            spacing: 3
+            spacing: 2
             Layout.fillWidth: true
-            BentoLabel {
-                text: root.playbackLabel()
-                color: root.playing ? Theme.nominal : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
+            RowLayout {
                 Layout.fillWidth: true
+                spacing: 5
+                Rectangle {
+                    visible: root.loaded
+                    Layout.preferredWidth: 5
+                    Layout.preferredHeight: 5
+                    radius: 2.5
+                    color: root.playing ? Theme.nominal : Theme.muted
+                }
+                BentoLabel {
+                    text: root.playbackLabel()
+                    color: root.playing ? Theme.nominal : Theme.textSecondary
+                    font.pixelSize: Theme.sizeXs
+                    Layout.fillWidth: true
+                }
+                BentoPillChip {
+                    iconName: "region"
+                    compact: true
+                    label: qsTr("Open Inkform Music")
+                    onActivated: { root.panel.requestClose(); Ui.musicOpen = true }
+                }
             }
             BentoLabel {
                 text: root.loaded ? MprisService.title : qsTr("Nothing playing")
                 font.pixelSize: Theme.sizeLg
+                font.weight: Font.DemiBold
                 maximumLineCount: 2
                 wrapMode: Text.Wrap
                 Layout.minimumWidth: 0
@@ -89,7 +108,7 @@ ColumnLayout {
             BentoLabel {
                 visible: root.loaded
                 text: [MprisService.artist, MprisService.album].filter(Boolean).join(" · ") || root.playerName(root.player)
-                font.pixelSize: Theme.sizeMd
+                font.pixelSize: Theme.sizeSm
                 font.weight: Font.Medium
                 color: Theme.textSecondary
                 Layout.minimumWidth: 0
@@ -129,39 +148,42 @@ ColumnLayout {
     RowLayout {
         visible: root.loaded
         Layout.fillWidth: true
-        spacing: 5
+        spacing: 6
         BentoMediaButton {
             Layout.fillWidth: true
-            Layout.preferredHeight: 34
-            label: qsTr("‹ PREV")
+            Layout.preferredHeight: 30
+            iconName: "prev"
+            label: qsTr("PREV")
             actionName: qsTr("Previous track")
             enabled: !!root.player?.canGoPrevious
-            onActivated: MprisService.previous()
+            onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 26); MprisService.previous() }
         }
         BentoMediaButton {
+            id: playBtn
             Layout.fillWidth: true
-            Layout.minimumWidth: 68
+            Layout.minimumWidth: 74
             primary: true
+            iconName: root.playing ? "pause" : "play"
             label: root.playing ? qsTr("PAUSE") : qsTr("PLAY")
+            actionName: root.playing ? qsTr("Pause") : qsTr("Play")
             enabled: !!root.player?.canTogglePlaying
-            onActivated: MprisService.togglePlay()
+            onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 40); MprisService.togglePlay() }
         }
         BentoMediaButton {
             Layout.fillWidth: true
-            Layout.preferredHeight: 34
-            label: qsTr("NEXT ›")
+            Layout.preferredHeight: 30
+            iconName: "next"
+            label: qsTr("NEXT")
             actionName: qsTr("Next track")
             enabled: !!root.player?.canGoNext
-            onActivated: MprisService.next()
+            onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 26); MprisService.next() }
         }
     }
 
-    GridLayout {
+    RowLayout {
         visible: root.loaded
         Layout.fillWidth: true
-        columns: root.width >= 300 ? 5 : 4
-        columnSpacing: 4
-        rowSpacing: 4
+        spacing: 4
         BentoMediaButton {
             visible: MprisService.canSeek
             Layout.fillWidth: true
@@ -171,20 +193,23 @@ ColumnLayout {
         }
         BentoMediaButton {
             visible: root.shuffleSupported
-            Layout.fillWidth: true
+            Layout.preferredWidth: 32
+            iconName: "shuffle"
             label: qsTr("SHUFFLE")
+            actionName: qsTr("Toggle shuffle")
             checkable: true
             selected: MprisService.shuffle
-            onActivated: MprisService.toggleShuffle()
+            onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 24); MprisService.toggleShuffle() }
         }
         BentoMediaButton {
             visible: root.repeatSupported
-            Layout.fillWidth: true
+            Layout.preferredWidth: 32
+            iconName: MprisService.loopStatus === MprisLoopState.Track ? "repeatOne" : "repeat"
             label: MprisService.loopStatus === MprisLoopState.Track ? qsTr("REPEAT 1")
                 : MprisService.loopStatus === MprisLoopState.Playlist ? qsTr("REPEAT ALL") : qsTr("REPEAT")
             actionName: qsTr("Change repeat mode. %1").arg(label)
             selected: MprisService.loopStatus !== MprisLoopState.None
-            onActivated: MprisService.cycleLoop()
+            onActivated: { if (root.panel?.boxItem?.burstAt) root.panel.boxItem.burstAt(playBtn, 24); MprisService.cycleLoop() }
         }
         BentoMediaButton {
             visible: MprisService.canSeek
@@ -194,9 +219,8 @@ ColumnLayout {
             onActivated: MprisService.seek(10)
         }
         BentoMediaButton {
-            Layout.fillWidth: root.width >= 300
-            Layout.columnSpan: root.width >= 300 ? 1 : 4
-            Layout.alignment: root.width >= 300 ? Qt.AlignVCenter : Qt.AlignRight
+            Layout.preferredWidth: 54
+            Layout.fillWidth: false
             label: qsTr("LYRICS")
             actionName: ControlCenterService.showLyrics ? qsTr("Hide lyrics") : qsTr("Show lyrics")
             checkable: true
@@ -221,19 +245,19 @@ ColumnLayout {
     }
 
     Loader {
-        active: root.playing
+        active: root.playing && root.cardLive
         visible: active
         Layout.fillWidth: true
         Layout.preferredHeight: active ? 22 : 0
         sourceComponent: SpectrumVis {
             implicitHeight: 22
-            wanted: root.visible && root.enabled && root.panel.visible && root.playing
+            wanted: root.cardLive && root.enabled && root.panel.visible && root.playing
         }
     }
 
     // synced lyrics (LRCLIB) — here and in the player island's popup, which shows this card
     Loader {
-        active: root.loaded && ControlCenterService.showLyrics && root.panel.visible
+        active: root.loaded && ControlCenterService.showLyrics && root.panel.visible && root.cardLive
         visible: active
         Layout.fillWidth: true
         Layout.preferredHeight: active && item ? item.implicitHeight : 0

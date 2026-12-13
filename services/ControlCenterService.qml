@@ -30,6 +30,8 @@ Singleton {
     property string layoutSaveError: ""      // Control Center layout/profile write failed; the edit stays pending and retries on the next change
     property var quickControls: LayoutMath.defaultQuickControls()
     property string calendarPath: ""
+    property string style: "monolith"                                  // "monolith" | "grid"
+    property string orbMode: "auto"                                    // "auto" | "media" | "clock"
     property string calendarPickError: ""
     property bool faceExists: false
     property bool pickingImage: false
@@ -125,6 +127,22 @@ Singleton {
         flushTimer.restart()
     }
 
+    function setStyle(v) {
+        const next = (v === "grid") ? "grid" : "monolith"
+        if (root.style === next) return
+        root.style = next
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
+    function setOrbMode(v) {
+        const next = (v === "media" || v === "clock") ? v : "auto"
+        if (root.orbMode === next) return
+        root.orbMode = next
+        _layoutDirty = true
+        flushTimer.restart()
+    }
+
     function setAvatarPath(path) {
         root.avatarPath = String(path || "").trim()
         _layoutDirty = true
@@ -170,7 +188,9 @@ Singleton {
                 "cardBorders": root.cardBorders,
                 "showLyrics": root.showLyrics,
                 "quickControls": root.quickControls,
-                "calendarPath": root.calendarPath
+                "calendarPath": root.calendarPath,
+                "style": root.style,
+                "orbMode": root.orbMode
             }, null, 2) + "\n")
         }
     }
@@ -231,6 +251,8 @@ Singleton {
                 if (typeof j.showLyrics === "boolean") root.showLyrics = j.showLyrics
                 root.quickControls = LayoutMath.normalizeQuickControls(j.quickControls)
                 if (typeof j.calendarPath === "string") root.calendarPath = j.calendarPath
+                if (j.style === "monolith" || j.style === "grid") root.style = j.style
+                if (j.orbMode === "auto" || j.orbMode === "media" || j.orbMode === "clock") root.orbMode = j.orbMode
             } catch (e) {}
         }
     }

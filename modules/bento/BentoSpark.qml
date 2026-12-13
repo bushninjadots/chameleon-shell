@@ -15,14 +15,14 @@ Item {
     implicitHeight: 24
     Accessible.ignored: true
 
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline }
+    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline; opacity: 0.55 }
     Shape {
         anchors.fill: parent
         visible: spark.pts.length > 1
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: "transparent"
-            fillColor: Qt.rgba(spark.color.r, spark.color.g, spark.color.b, 0.12)
+            fillColor: Qt.rgba(spark.color.r, spark.color.g, spark.color.b, 0.18)
             startX: spark.pts.length ? spark.pts[0].x : 0
             startY: spark.height
             PathPolyline { path: spark.pts }
@@ -30,7 +30,7 @@ Item {
         }
         ShapePath {
             strokeColor: spark.color
-            strokeWidth: 1
+            strokeWidth: 1.5
             fillColor: "transparent"
             PathPolyline { path: spark.pts }
         }

@@ -17,9 +17,12 @@ Item {
     required property int bayIndex
     required property var views
     property bool showLeftDivider: false
+    property bool hideProfileCard: false
 
-    readonly property var cards: ControlCenterService.bayCards(root.bayIndex)   // the wide profile is drawn above the bays
+    readonly property var rawCards: ControlCenterService.bayCards(root.bayIndex)
+    readonly property var cards: root.hideProfileCard ? rawCards.filter(id => id !== "profile") : rawCards
     readonly property bool isDrillBay: root.bayIndex === root.panel.drillBayIndex
+    readonly property bool gridShown: !root.panel.boxItem || !root.panel.boxItem.monolithActive
     readonly property bool showingSubView: root.isDrillBay && root.panel.view !== "home"
     readonly property bool homeCurrent: !root.isDrillBay || root.panel.view === "home"
     readonly property bool homeLeaving: root.isDrillBay && root.panel.sliding && root.panel.slideT < 0.4 && root.panel.prevView === "home" && !root.homeCurrent
@@ -29,7 +32,7 @@ Item {
     clip: true
     // the light follows the pointer across the whole bay, gaps included, so card rims never swing back to the window
     // centre between cards (PrismRim holds Light.users while drawing)
-    readonly property bool lit: Boolean(root.panel && root.panel.visible !== false && root.homeCurrent)
+    readonly property bool lit: Boolean(root.panel && root.panel.visible !== false && root.homeCurrent && root.gridShown)
     HoverHandler {
         enabled: root.lit
         onPointChanged: if (hovered) {
@@ -64,14 +67,8 @@ Item {
     }
 
     function cardUrl(id) {
-        const map = {
-            profile: "cards/ProfileCard.qml",
-            calendar: "cards/CalendarCard.qml",
-            media: "cards/MediaCard.qml",
-            notes: "cards/NotesCard.qml",
-            controls: "cards/ControlsCard.qml",
-            telemetry: "cards/TelemetryCard.qml"
-        }
+        const map = { profile: "cards/ProfileCard.qml", calendar: "cards/CalendarCard.qml", media: "cards/MediaCard.qml",
+                      notes: "cards/NotesCard.qml", controls: "cards/ControlsCard.qml", telemetry: "cards/TelemetryCard.qml" }
         return map[id] ? Qt.resolvedUrl(map[id]) : ""
     }
 
@@ -98,19 +95,12 @@ Item {
         return root.isDrillBay && drillLoader.item ? drillLoader.item.pageItem(name) : null
     }
 
-    Rectangle {
-        visible: root.showLeftDivider
-        width: 1
-        color: Theme.hairline
-        anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-    }
-
     Item {
         id: homeWrap
         visible: root.homeCurrent || root.homeLeaving
         enabled: root.homeCurrent
         opacity: !root.isDrillBay ? 1.0 : (root.homeCurrent ? root.panel.slideT : Math.max(0, 1 - root.panel.slideT / 0.4))
-        anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
+        anchors.fill: parent
         transform: Translate { x: root.isDrillBay && root.homeCurrent ? (1 - root.panel.slideT) * 24 * root.panel.slideDir : 0 }
 
         Flickable {
@@ -138,20 +128,23 @@ Item {
                         readonly property var cardItem: cardLoader.item
                         readonly property var editFocus: editLoader.item ? editLoader.item.slotFocus : null
                         readonly property var meta: LayoutMath.CARD_META[slot.modelData] || ({ title: slot.modelData.toUpperCase() })
+                        property real appearT: Theme.reducedMotion ? 1 : 0
                         width: cardsCol.width
                         spacing: 5
-                        opacity: root.panel.dragCardId === slot.modelData ? 0.3 : 1.0
+                        opacity: (root.panel.dragCardId === slot.modelData ? 0.3 : 1.0) * appearT
+                        transform: Translate { y: (1 - slot.appearT) * 12 }
+                        SequentialAnimation {
+                            id: enterAnim
+                            PauseAnimation { duration: Theme.animMs(root.bayIndex * 35 + slot.index * 45) }
+                            NumberAnimation { target: slot; property: "appearT"; from: 0; to: 1; duration: Theme.animMs(240); easing.type: Easing.OutCubic }
+                        }
+                        Component.onCompleted: if (Theme.reducedMotion) appearT = 1; else enterAnim.restart()
+                        Connections { target: root.panel; function onVisibleChanged() { if (root.panel.visible) { if (Theme.reducedMotion) slot.appearT = 1; else enterAnim.restart() } } }
 
                         Rectangle {
                             width: slot.width; height: 3; radius: 1.5
                             visible: root.panel.dragCardId !== "" && root.panel.dropBay === root.bayIndex && root.panel.dropIndex === slot.index
                             color: Theme.signal
-                        }
-
-                        Rectangle {
-                            width: slot.width; height: 1
-                            visible: slot.index > 0 && !root.panel.editLayout && !ControlCenterService.cardBorders
-                            color: Theme.hairline
                         }
 
                         Loader {
@@ -162,22 +155,18 @@ Item {
                             height: active && item ? item.height : 0
                             sourceComponent: Rectangle {
                                 readonly property alias slotFocus: slotFocus
-                                width: slot.width; height: 20; radius: 2
+                                width: slot.width; height: 22; radius: 6
                                 color: slotFocus.activeFocus ? Theme.elevated : Theme.surface
-                                border.width: 1
-                                border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
-
+                                border.width: 1; border.color: slotFocus.activeFocus ? Theme.signal : Theme.hairline
                                 RowLayout {
-                                    spacing: 6
-                                    anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6
+                                    spacing: 6; anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                     BentoLabel {
                                         text: "::"; color: Theme.signal; font.pixelSize: Theme.sizeMd
                                         MouseArea {
                                             preventStealing: true; cursorShape: Qt.OpenHandCursor; anchors.fill: parent; anchors.margins: -4
                                             onPressed: e => root.panel.beginDrag(slot.modelData, mapToItem(root.panel.boxItem, e.x, e.y))
                                             onPositionChanged: e => root.panel.updateDrag(mapToItem(root.panel.boxItem, e.x, e.y))
-                                            onReleased: root.panel.endDrag()
-                                            onCanceled: root.panel.cancelDrag()
+                                            onReleased: root.panel.endDrag(); onCanceled: root.panel.cancelDrag()
                                         }
                                     }
                                     BentoLabel { text: slot.meta.title; font.pixelSize: Theme.sizeXs; color: Theme.textSecondary; Layout.fillWidth: true }
@@ -187,11 +176,8 @@ Item {
                                     }
                                 }
                                 Item {
-                                    id: slotFocus
-                                    anchors.fill: parent
-                                    activeFocusOnTab: root.panel.editLayout
-                                    Accessible.role: Accessible.Button
-                                    Accessible.name: slot.meta.title
+                                    id: slotFocus; anchors.fill: parent; activeFocusOnTab: root.panel.editLayout
+                                    Accessible.role: Accessible.Button; Accessible.name: slot.meta.title
                                     Accessible.description: qsTr("Layout card. Alt+Arrows to move, Delete to hide.")
                                     Accessible.onPressAction: slotFocus.forceActiveFocus()
                                     Keys.onPressed: e => {
@@ -210,29 +196,27 @@ Item {
                             }
                         }
 
-                        // CARD BORDERS: a hairline box around the card (the profile banner is already its own box)
+                        // Elevated Inkform Bento card container (ProfileCard draws its own frame)
                         Item {
-                            readonly property bool boxed: ControlCenterService.cardBorders && slot.modelData !== "profile"
-                            readonly property int pad: boxed ? 8 : 0
+                            readonly property bool boxed: slot.modelData !== "profile"
+                            readonly property int pad: boxed ? 10 : 0
                             width: slot.width
                             height: cardLoader.height + pad * 2
                             Rectangle {
                                 anchors.fill: parent
                                 visible: parent.boxed
-                                radius: 4
-                                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.25)
+                                radius: 9
+                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
                                 border.width: 1
-                                border.color: Theme.hairline
+                                border.color: ControlCenterService.cardBorders ? Theme.signal : Theme.hairline
                             }
-                            // per-card edge light (liquid-glass ChromeEdge idea on the shared PrismRim): a faint glass rim at
-                            // rest that faces the one desktop light (the pointer), brightens on hover and laps once on press
                             HoverHandler { id: cardHover; enabled: !root.panel.editLayout && root.panel.dragCardId === "" }
                             PrismRim {
                                 anchors.fill: parent
                                 z: 2                                   // above the content: it only draws a 1.25px rim
                                 active: root.lit && !root.panel.editLayout && ShellState.barValue(root.panel.bar ? root.panel.bar.barId : "top", "prismRim") === true
                                 trackPointer: false
-                                path: active ? G.path(width, height, { radius: 4, inset: 0.75 }) : ""
+                                path: active ? G.path(width, height, { radius: 9, inset: 0.75 }) : ""
                                 windowOrigin: root.panel.prismOrigin ?? Qt.point(0, 0)
                                 baseLevel: 0.22; echo: 0.4
                                 intensity: cardHover.hovered ? 0.95 : 0.4
@@ -298,48 +282,66 @@ Item {
 
     Loader {
         id: drillLoader
-        active: root.isDrillBay && (root.panel.view !== "home" || root.panel.sliding)
+        active: root.visible && root.gridShown && root.isDrillBay && (root.panel.view !== "home" || root.panel.sliding)
         visible: active
-        anchors.fill: parent; anchors.leftMargin: root.showLeftDivider ? 10 : 0
-        sourceComponent: ColumnLayout {
-            id: drillWrap
-            enabled: root.showingSubView
-            spacing: 6
-            function focusDetail() { drillFlick.contentY = 0; backAction.forceActiveFocus() }
+        anchors.fill: parent
+        sourceComponent: Rectangle {
+            id: drillCard
+            radius: 9
+            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+            border.width: 1
+            border.color: Theme.hairline
+            function focusDetail() { drillFlick.contentY = 0; backAction.action.forceActiveFocus() }
             function pageItem(name) {
                 return ({ wifi: wifiPage, bt: btPage, audio: audioPage, agenda: agendaPage, power: powerPage, media: mediaPage })[name] || null
             }
 
-            RowLayout {
-                spacing: 6
-                Layout.fillWidth: true
-                BentoLabel {
-                    text: qsTr("‹ BACK")
-                    font.pixelSize: Theme.sizeMd
-                    Layout.preferredHeight: 24
-                    verticalAlignment: Text.AlignVCenter
-                    PanelAction { id: backAction; anchors.fill: parent; label: qsTr("Back to Control Centre"); cursorShape: Qt.PointingHandCursor; onActivated: root.panel.back() }
+            ColumnLayout {
+                id: drillWrap
+                anchors.fill: parent
+                anchors.margins: 10
+                enabled: root.showingSubView
+                spacing: 8
+
+                RowLayout {
+                    spacing: 8
+                    Layout.fillWidth: true
+                    BentoPillChip {
+                        id: backAction
+                        compact: true
+                        text: qsTr("‹ BACK")
+                        label: qsTr("Back to Control Centre")
+                        onActivated: root.panel.back()
+                    }
+                    BentoLabel {
+                        text: root.viewTitles[root.panel.view] || "DETAILS"
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: Theme.sizeMd
+                        font.weight: Font.Bold
+                        color: Theme.text
+                        Layout.fillWidth: true
+                    }
                 }
-                BentoLabel { text: root.viewTitles[root.panel.view] || "DETAILS"; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
-            }
 
-            Rectangle { implicitHeight: 1; color: Theme.hairline; Layout.fillWidth: true }
+                Rectangle { implicitHeight: 1; color: Theme.hairline; opacity: 0.7; Layout.fillWidth: true }
 
-            Flickable {
-                id: drillFlick
-                contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage, mediaPage].map(page => page.visible ? page.implicitHeight : 0))
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: drillFlick.contentHeight > drillFlick.height }
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                Flickable {
+                    id: drillFlick
+                    contentHeight: Math.max(...[wifiPage, btPage, audioPage, agendaPage, powerPage, mediaPage].map(page => page.visible ? page.implicitHeight : 0))
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Controls.ScrollIndicator.vertical: BayScrollIndicator { visible: drillFlick.contentHeight > drillFlick.height }
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-                BentoPage { id: wifiPage; panel: root.panel; name: "wifi"; face: root.views ? root.views.wifi : null }
-                BentoPage { id: btPage; panel: root.panel; name: "bt"; face: root.views ? root.views.bt : null }
-                BentoPage { id: audioPage; panel: root.panel; name: "audio"; face: root.views ? root.views.audio : null }
-                BentoPage { id: agendaPage; panel: root.panel; name: "agenda"; face: root.views ? root.views.agenda : null }
-                BentoPage { id: powerPage; panel: root.panel; name: "power"; face: root.views ? root.views.power : null }
-                BentoPage { id: mediaPage; panel: root.panel; name: "media"; face: root.views ? root.views.media : null }
+                    readonly property real pageW: width - (contentHeight > height ? 6 : 0)
+                    BentoPage { id: wifiPage;   width: drillFlick.pageW; panel: root.panel; name: "wifi";   face: root.views ? root.views.wifi : null }
+                    BentoPage { id: btPage;     width: drillFlick.pageW; panel: root.panel; name: "bt";     face: root.views ? root.views.bt : null }
+                    BentoPage { id: audioPage;  width: drillFlick.pageW; panel: root.panel; name: "audio";  face: root.views ? root.views.audio : null }
+                    BentoPage { id: agendaPage; width: drillFlick.pageW; panel: root.panel; name: "agenda"; face: root.views ? root.views.agenda : null }
+                    BentoPage { id: powerPage;  width: drillFlick.pageW; panel: root.panel; name: "power";  face: root.views ? root.views.power : null }
+                    BentoPage { id: mediaPage;  width: drillFlick.pageW; panel: root.panel; name: "media";  face: root.views ? root.views.media : null }
+                }
             }
         }
     }

@@ -26,13 +26,16 @@ ColumnLayout {
             required property var modelData
             readonly property bool isDefault: sinks.defaultNode?.id === modelData?.id
             Layout.fillWidth: true
-            implicitHeight: 24
-            color: isDefault ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08) : (sinkMouse.containsMouse ? Theme.surface : "transparent")
+            implicitHeight: 28
+            radius: 6
+            clip: true
+            color: isDefault ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : (sinkMouse.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72))
             border.width: 1
             border.color: isDefault ? Theme.nominal : Theme.hairline
+            InkPointerReaction { z: 0; radius: 6; selected: sinkRow.isDefault; accent: Theme.nominal; showRail: sinkRow.isDefault }
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 6; anchors.rightMargin: 6
+                anchors.leftMargin: 8; anchors.rightMargin: 8
                 spacing: 6
                 BentoLabel {
                     Layout.fillWidth: true

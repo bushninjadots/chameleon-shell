@@ -60,22 +60,28 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        BentoLabel {
-            Layout.preferredWidth: 24; Layout.preferredHeight: 24
-            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            text: "‹"; font.pixelSize: Theme.sizeLg
-            PanelAction { anchors.fill: parent; label: qsTr("Previous day"); onActivated: agenda.moveDay(-1) }
+        spacing: 6
+        Rectangle {
+            Layout.preferredWidth: 24; Layout.preferredHeight: 22; radius: 5
+            color: prevDayHit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.7)
+            border.width: 1; border.color: prevDayHit.activeFocus ? Theme.signal : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "‹"; font.pixelSize: Theme.sizeMd; color: prevDayHit.containsMouse ? Theme.text : Theme.textSecondary }
+            PanelAction { id: prevDayHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Previous day"); onActivated: agenda.moveDay(-1) }
         }
         BentoLabel {
             Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
             text: Qt.formatDate(agenda.panel.agendaDate, "ddd, dd MMM yyyy")
+            font.family: Theme.fontDisplay
             font.pixelSize: Theme.sizeMd
+            font.weight: Font.DemiBold
         }
-        BentoLabel {
-            Layout.preferredWidth: 24; Layout.preferredHeight: 24
-            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            text: "›"; font.pixelSize: Theme.sizeLg
-            PanelAction { anchors.fill: parent; label: qsTr("Next day"); onActivated: agenda.moveDay(1) }
+        Rectangle {
+            Layout.preferredWidth: 24; Layout.preferredHeight: 22; radius: 5
+            color: nextDayHit.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.7)
+            border.width: 1; border.color: nextDayHit.activeFocus ? Theme.signal : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "›"; font.pixelSize: Theme.sizeMd; color: nextDayHit.containsMouse ? Theme.text : Theme.textSecondary }
+            PanelAction { id: nextDayHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; label: qsTr("Next day"); onActivated: agenda.moveDay(1) }
         }
     }
 
@@ -110,21 +116,21 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        BentoLabel {
-            Layout.preferredHeight: 24
-            verticalAlignment: Text.AlignVCenter
-            text: agenda.path ? qsTr("CHANGE FILE") : qsTr("CHOOSE FILE")
-            font.pixelSize: Theme.sizeMd
-            PanelAction { anchors.fill: parent; label: qsTr("Choose iCalendar file"); onActivated: ControlCenterService.pickImage("calendar") }
+        spacing: 6
+        BentoPillChip {
+            compact: true
+            iconName: "book"
+            text: agenda.path ? qsTr("CHANGE FILE") : qsTr("CHOOSE .ICS FILE")
+            label: qsTr("Choose iCalendar file")
+            onActivated: ControlCenterService.pickImage("calendar")
         }
         Item { Layout.fillWidth: true }
-        BentoLabel {
+        BentoPillChip {
             visible: agenda.path.length > 0
-            Layout.preferredHeight: 24
-            verticalAlignment: Text.AlignVCenter
+            compact: true
             text: qsTr("REMOVE")
-            font.pixelSize: Theme.sizeMd
-            PanelAction { anchors.fill: parent; label: qsTr("Remove calendar source"); onActivated: ControlCenterService.setCalendarPath("") }
+            label: qsTr("Remove calendar source")
+            onActivated: ControlCenterService.setCalendarPath("")
         }
     }
 }
