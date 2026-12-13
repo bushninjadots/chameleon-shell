@@ -15,10 +15,14 @@ function dayKeyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-
 function num(v) { var n = Number(v); return isFinite(n) ? n : 0 }
 function str(v) { return typeof v === "string" ? v : "" }
 
+// text cut to n code points (an emoji is never split); whitespace runs (newlines, tabs) collapse to one space
+function cut(s, n) { var a = Array.from(s); return a.length > n ? a.slice(0, n).join("") : s }
+function oneLine(v) { return str(v).replace(/\s+/g, " ").trim() }
+
 // a window tag { app (≤64), title (≤200), addr } or null: the address is what the tag focuses, so one without it is no tag
 function cleanTag(s) {
     if (!s || typeof s !== "object" || typeof s.addr !== "string" || s.addr === "") return null
-    var app = str(s.app).slice(0, 64), title = str(s.title).slice(0, 200)
+    var app = cut(oneLine(s.app), 64), title = cut(oneLine(s.title), 200)
     return app === "" && title === "" ? null : { app: app, title: title, addr: s.addr }
 }
 
@@ -114,16 +118,18 @@ function cleanSrc(win) {
     return cleanTag({ app: str(win.class) || str(win.initialClass), title: win.title, addr: win.address })
 }
 
+var APP_TAILS = ["mozilla firefox", "zen browser", "chromium", "google chrome", "visual studio code"]
+
 // "app · short title": the title loses a trailing " — App" / " - App", is cut at 28 chars with "…"; app is lower-case; "" for none
 function srcLabel(src) {
     var s = cleanTag(src)
     if (!s) return ""
     var app = s.app.toLowerCase(), title = s.title
-    if (app !== "") [" \u{2014} ", " - "].forEach(function (sep) {
-        var cut = title.length - sep.length - app.length
-        if (cut > 0 && title.slice(cut).toLowerCase() === sep + app) title = title.slice(0, cut)
+    ;[" \u{2014} ", " - "].forEach(function (sep) {   // a trailing " — App": the class itself, or a well-known app name
+        var at = title.lastIndexOf(sep), tail = at > 0 ? title.slice(at + sep.length).toLowerCase() : ""
+        if (tail !== "" && ((app !== "" && tail === app) || APP_TAILS.some(function (t) { return tail.indexOf(t) >= 0 }))) title = title.slice(0, at)
     })
-    if (title.length > 28) title = title.slice(0, 28) + "\u{2026}"
+    if (Array.from(title).length > 28) title = cut(title, 28) + "\u{2026}"
     return app === "" ? title : title === "" ? app : app + " \xb7 " + title
 }
 

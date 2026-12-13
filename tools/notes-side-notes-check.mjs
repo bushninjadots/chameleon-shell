@@ -255,7 +255,33 @@ ShellRoot {
             s.editor.leave()
             root.next()
             break
-        case 11:   // teardown with text in the new-note field and an open editor: nothing is lost
+        case 11:   // a refused save survives the panel closing and going: blocked store, edit, close, destroy
+            root.pick("n_old"); s.noteList.enter(); root.key(Qt.Key_Return)
+            if (s.editingId !== "n_old") return root.fail("open n_old for the draft")
+            s.editor.bodyField.insert(0, "Q")
+            NotesService._blocked = true
+            root.open = false
+            loader.active = false
+            if (!Ui.noteSideEditorDraft || Ui.noteSideEditorDraft.id !== "n_old" || Ui.noteSideEditorDraft.body.indexOf("Q") !== 0) return root.fail("no draft parked: " + JSON.stringify(Ui.noteSideEditorDraft))
+            root.next()
+            break
+        case 12:
+            if (!root.at(6)) return
+            loader.active = true
+            root.open = true
+            root.next()
+            break
+        case 13: {   // reopened: the note is back in the editor with the unsaved text and the [!]; unblocked, it saves
+            if (!root.f || !root.f.ready || root.f.unfoldT < 1) return
+            const s2 = root.s
+            if (s2.editingId !== "n_old" || !s2.editor.dirty || s2.editor.bodyField.text.indexOf("Q") !== 0 || s2.editor.fault === "") return root.fail("draft not restored: " + s2.editingId + " " + s2.editor.dirty + " " + JSON.stringify(s2.editor.bodyField.text))
+            NotesService._blocked = false
+            if (!s2.editor.flush() || root.byId("n_old").body.indexOf("Q") !== 0 || Ui.noteSideEditorDraft) return root.fail("the restored draft did not save")
+            s2.editor.leave()
+            root.next()
+            break
+        }
+        case 14:   // teardown with text in the new-note field and an open editor: nothing is lost
             s.noteList.field.text = "half a note"
             root.pick("n_old"); s.noteList.enter(); root.key(Qt.Key_Return)
             s.editor.titleField.text = "closing title"
@@ -264,7 +290,7 @@ ShellRoot {
             if (Ui.noteSideNoteDraft !== "half a note") return root.fail("note field not parked: " + Ui.noteSideNoteDraft)
             root.next()
             break
-        case 12:
+        case 15:
             if (!root.at(6)) return
             console.log("CHECK_PASS")
             Qt.quit()

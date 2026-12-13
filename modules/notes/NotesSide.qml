@@ -83,16 +83,20 @@ FocusScope {
     }
     function undoDelete() {
         const n = undoItem
+        if (!n) return
+        if (!NotesService.restore(n)) { noteList.message = "[!] " + (NotesService.saveError || qsTr("NOT RESTORED")); return }   // the offer stays
         undoTimer.stop()
         undoItem = null
-        if (n && NotesService.restore(n)) noteList.selectedId = n.id
+        noteList.selectedId = n.id
     }
-    function park() { NotesService.flushPad(); editor.flush(); Ui.noteSideTodoDraft = typed; Ui.noteSideNoteDraft = noteTyped }
+    function park() { NotesService.flushPad(); editor.park(); Ui.noteSideTodoDraft = typed; Ui.noteSideNoteDraft = noteTyped }
     function restore() {
         if (Ui.noteSideTodoDraft !== "" && field.text === "") { field.text = Ui.noteSideTodoDraft; field.cursorPosition = field.length }
         Ui.noteSideTodoDraft = ""
         if (Ui.noteSideNoteDraft !== "" && noteList.field.text === "") { noteList.field.text = Ui.noteSideNoteDraft; noteList.field.cursorPosition = noteList.field.length }
         Ui.noteSideNoteDraft = ""
+        const d = Ui.noteSideEditorDraft
+        if (d && !editor.dirty) { Ui.noteSideEditorDraft = null; editor.restoreDraft(d) }   // a save the store refused at the last close
         editingId = editor.dirty && editor.itemId !== "" ? editor.itemId : ""   // a refused save is not dropped on reopen
         mode = editingId !== "" ? "notes" : "todo"
         _sync = true

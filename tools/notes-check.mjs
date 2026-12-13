@@ -457,6 +457,22 @@ check("src-label", () => {
     assert.equal(l, "kitty \xb7 " + "x".repeat(28) + "\u{2026}")
     assert.equal(N.srcLabel({ app: "kitty", title: "x".repeat(28), addr: "0x1" }), "kitty \xb7 " + "x".repeat(28), "exactly 28 stays")
     assert.equal(N.srcLabel({ app: "Kitty", title: "", addr: "0x1" }), "kitty")
+    // cut by code points: an emoji is never split
+    const e = "\u{1F600}"
+    assert.equal(N.srcLabel({ app: "kitty", title: "x".repeat(27) + e, addr: "0x1" }), "kitty \xb7 " + "x".repeat(27) + e, "27 + emoji = 28 stays whole")
+    assert.equal(N.srcLabel({ app: "kitty", title: "x".repeat(27) + e + e, addr: "0x1" }), "kitty \xb7 " + "x".repeat(27) + e + "\u{2026}", "cut after the whole emoji")
+    assert.equal(N.srcLabel({ app: "kitty", title: "x".repeat(26) + e + e + e, addr: "0x1" }), "kitty \xb7 " + "x".repeat(26) + e + e + "\u{2026}")
+    assert.equal(N.cleanSrc({ class: "k", title: e.repeat(250), address: "0x1" }).title, e.repeat(200), "title stored cut at 200 code points")
+    // whitespace in a title collapses (one line)
+    assert.equal(N.cleanSrc({ class: "kitty", title: "a\nb\t c ", address: "0x1" }).title, "a b c")
+    assert.equal(N.srcLabel({ app: "kitty", title: "a\n\nb", addr: "0x1" }), "kitty \xb7 a b")
+    // well-known app tails go even when the class differs
+    assert.equal(N.srcLabel({ app: "zen", title: "Docs \u{2014} Zen Browser", addr: "0x1" }), "zen \xb7 Docs")
+    assert.equal(N.srcLabel({ app: "firefox", title: "Docs \u{2014} Mozilla Firefox", addr: "0x1" }), "firefox \xb7 Docs")
+    assert.equal(N.srcLabel({ app: "google-chrome", title: "Page - Google Chrome", addr: "0x1" }), "google-chrome \xb7 Page")
+    assert.equal(N.srcLabel({ app: "chromium", title: "Page - Chromium", addr: "0x1" }), "chromium \xb7 Page")
+    assert.equal(N.srcLabel({ app: "code", title: "main.rs - Visual Studio Code", addr: "0x1" }), "code \xb7 main.rs")
+    assert.equal(N.srcLabel({ app: "kitty", title: "a - b", addr: "0x1" }), "kitty \xb7 a - b", "an unknown tail stays")
 })
 
 check("window-first-stable", () => {

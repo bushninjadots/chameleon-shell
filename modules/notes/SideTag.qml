@@ -14,6 +14,7 @@ Text {
     textFormat: Text.PlainText
     color: Theme.textSecondary
     elide: Text.ElideRight
+    maximumLineCount: 1
     font { family: Theme.font; pixelSize: Theme.sizeSm }
     Accessible.role: Accessible.StaticText
     Accessible.name: qsTr("window: %1").arg(label)

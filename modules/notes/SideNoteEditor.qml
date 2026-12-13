@@ -59,10 +59,29 @@ FocusScope {
         if (!NotesService.update(itemId, p)) { fault = "[!] " + (NotesService.saveError || qsTr("NOT SAVED")); return false }
         dirty = false
         fault = ""
+        _clearDraft()
+        return true
+    }
+    function _clearDraft() { if (Ui.noteSideEditorDraft && Ui.noteSideEditorDraft.id === itemId) Ui.noteSideEditorDraft = null }
+    // the panel closes or goes: a refused save is parked in Ui.noteSideEditorDraft (restoreDraft brings it back)
+    function park() {
+        if (!flush() && itemId !== "") Ui.noteSideEditorDraft = { id: itemId, title: titleText, body: bodyText }
+    }
+    // reopen a parked refused edit: the note with its unsaved text, dirty, the [!] showing -> true when taken
+    function restoreDraft(d) {
+        if (!d || !open(d.id)) return false
+        _loading = true
+        title.text = d.title
+        body.text = d.body
+        titleText = d.title
+        bodyText = d.body
+        _loading = false
+        dirty = true
+        fault = "[!] " + (NotesService.saveError || qsTr("NOT SAVED"))
         return true
     }
     function leave() {
-        if (flush() || _armed) { dirty = false; backRequested() }
+        if (flush() || _armed) { dirty = false; _clearDraft(); backRequested() }
         else _armed = true
     }
     function edited() {
@@ -73,7 +92,7 @@ FocusScope {
         _armed = false
         saveTimer.restart()
     }
-    Component.onDestruction: flush()
+    Component.onDestruction: park()
     Keys.onPressed: e => {
         if (root.keyFilter && root.keyFilter(e)) e.accepted = true
         else if (e.key === Qt.Key_Escape) { root.leave(); e.accepted = true }
