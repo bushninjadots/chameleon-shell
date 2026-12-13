@@ -60,6 +60,9 @@ def q(s):
 
 
 def by_album(artist, album):
+    fast = cover.fetch_bytes(artist, album)
+    if fast:
+        return fast
     mb_wait()
     for rg in cover.candidates(artist, album):
         data = image("https://coverartarchive.org/release-group/%s/front-500" % rg)
@@ -77,6 +80,9 @@ def mb_wait():
 
 
 def by_song(artist, title):
+    fast = cover.fetch_bytes(artist, "", title)
+    if fast:
+        return fast
     r = mb("recording/", query='recording:"%s" AND artist:"%s"' % (q(title), q(artist)), limit=10)
     groups = []
     for rec in r.get("recordings") or []:
@@ -185,6 +191,7 @@ def save_guesses(g):
 
 def main():
     dry = "--dry" in sys.argv
+    retry_misses = "--retry-misses" in sys.argv
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else 0
     m = mpd.Mpd()
     rows = mpd.songs(m.cmd("listallinfo"))
@@ -196,7 +203,7 @@ def main():
         if os.path.exists(stem + ".jpg") or os.path.exists(stem + ".png"):
             stats["had"] += 1
             continue
-        if not os.path.exists(stem + ".none") and mpd.art_for(m, d["file"]):
+        if (retry_misses or not os.path.exists(stem + ".none")) and mpd.art_for(m, d["file"]):
             stats["embedded"] += 1
             continue
         todo.append((d, stem))

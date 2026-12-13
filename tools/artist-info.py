@@ -10,23 +10,28 @@ Only the artist name leaves the machine. Results are cached in ~/.cache/chameleo
 Prints one JSON line: {name, mbid, type, country, begin, end, disambiguation, tags, bio, image, wiki,
 albums: [{title, year, type, mbid, cover}]} or {"none": true}. Exit 2 = network failure ([!] on stderr).
 """
-import hashlib, json, os, sys, time, urllib.parse, urllib.request
+import hashlib, importlib.util, json, os, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("cover_fetch", os.path.join(HERE, "cover-fetch.py"))
+_cover = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_cover)
 
 UA = "chameleon-shell-inkform-music/1.0 (desktop music player)"
 CACHE = os.path.join(os.path.expanduser("~/.cache/chameleon/artist"))
 TTL_HIT, TTL_MISS = 30 * 86400, 7 * 86400
-VERSION = 2                     # bump when the output changes, so old cache entries refresh
+VERSION = 3                     # bump when the output changes, so old cache entries refresh
 _last_mb = [0.0]
 
 
-def fetch_file(url, path):
+def fetch_file(url, path, timeout=4):
     """Download an image once into the cache; returns the path, or "" when there is none (404) or it failed."""
     if os.path.exists(path):
         return path
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             data = r.read()
         if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n"):
             return ""
@@ -39,18 +44,25 @@ def fetch_file(url, path):
 
 
 def localize(out):
-    # covers and the photo are fetched here, in parallel, so the view loads local files: no 404s, works offline
+    # covers and the photo are fetched here, in parallel: fast Cover Art Archive check with iTunes/Deezer fallback
     covers = os.path.join(CACHE, "covers")
     os.makedirs(covers, exist_ok=True)
     jobs = [(al, al["cover"], os.path.join(covers, al["mbid"] + ".jpg")) for al in out["albums"][:40]]
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        paths = list(ex.map(lambda j: fetch_file(j[1], j[2]), jobs))
+    artist_name = out.get("name", "")
+    def resolve_album(j):
+        al, url, dst = j
+        hit = fetch_file(url, dst, timeout=4)
+        if hit:
+            return hit
+        return _cover.resolve_cover(artist_name, al.get("title", "")) or ""
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        paths = list(ex.map(resolve_album, jobs))
     for (al, _, _), p in zip(jobs, paths):
         al["cover"] = p
     for al in out["albums"][40:]:
         al["cover"] = ""
     if out.get("image"):
-        out["image"] = fetch_file(out["image"], os.path.join(covers, out["mbid"] + "-photo")) or ""
+        out["image"] = fetch_file(out["image"], os.path.join(covers, out["mbid"] + "-photo"), timeout=8) or ""
     return out
 
 

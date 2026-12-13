@@ -185,6 +185,9 @@ Singleton {
     }
     Timer { interval: 3600000; repeat: true; running: root.active; onTriggered: root._fetchArts(root.window.map(t => t.file)) }
     Timer { id: retry; interval: 5000; onTriggered: if (root.active) { root.refresh(); idle.running = true } }
+    readonly property string _currentHint: root.active ? root.artUrl(root.currentFile) : ""
+    on_CurrentHintChanged: MprisService.localArtHint = root._currentHint
+    Component.onDestruction: MprisService.localArtHint = ""
     onActiveChanged: {
         if (active) { refresh(); refreshPlaylists(); idle.running = true }
         else { idle.running = false; retry.stop() }

@@ -9,6 +9,7 @@ Singleton {
     id: media
     property int users: 0
     property string selectedPlayer: ""
+    property string localArtHint: ""
     readonly property var players: Mpris.players.values
     readonly property var activePlayer: players.find(player => player.dbusName === selectedPlayer)
         || players.find(player => player.isPlaying) || players[0] || null
@@ -21,7 +22,10 @@ Singleton {
     readonly property string title: untagged ? cleanFileTitle(_rawTitle) : (_rawTitle || (hasPlayer ? "Unknown track" : "Nothing playing"))
     readonly property string artist: /^unknown artist$/i.test(activePlayer?.trackArtist || "") ? "" : (activePlayer?.trackArtist || "")
     readonly property string album: untagged ? "" : (activePlayer?.trackAlbum || "")
-    readonly property url artUrl: untagged ? "" : art(activePlayer?.trackArtUrl)
+    readonly property string _mprisArt: untagged ? "" : art(activePlayer?.trackArtUrl)
+    readonly property string _coverArt: (!hasPlayer || _mprisArt || localArtHint || !artist)
+        ? "" : CoverService.url(artist, untagged ? "" : album, title)
+    readonly property url artUrl: _mprisArt || localArtHint || _coverArt
     // "01 - The_Link.flac" → "The Link"; "01-02 Backbone.FLAC.1099 kbps.flac" → "Backbone"
     function cleanFileTitle(name) {
         let s = String(name || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/\.(flac|mp3)\.\d+ kbps$/i, "")
@@ -42,20 +46,60 @@ Singleton {
         return /^(?:file:\/\/(?:localhost)?\/[^?#]+|https?:\/\/[^/?#\s]+(?:[/?#].*)?)$/i.test(source) ? source : ""
     }
 
-    // Artwork guard: a player can advertise an art file it never wrote (mpd-mpris does), and every Image bound to it
-    // then logs "Cannot open". Each advertised file: URL is checked once with a quiet FileView; art() hands an Image
-    // the URL only when the file exists (web URLs pass through), so missing art shows the no-art state silently.
+    // Lightweight non-reading file check (`test -s`) replaces loading entire images through FileView.
+    // Retries once after 180 ms in case mpd-mpris emits the trackUrl before finishing the file write.
     property var artOk: ({})
+    property var _probeQueue: []
+    property var _probed: ({})
+    property var _retried: ({})
     function setArt(u, ok) { const m = Object.assign({}, artOk); m[u] = ok; artOk = m }
-    function art(raw) { const u = artworkUrl(raw); return u.indexOf("file:") === 0 ? (artOk[u] === true ? u : "") : u }
-    Instantiator {
-        model: { const s = []; for (const p of media.players) { const u = media.artworkUrl(p?.trackArtUrl); if (u.indexOf("file:") === 0 && s.indexOf(u) < 0) s.push(u) } return s }
-        delegate: FileView {
-            required property string modelData
-            path: decodeURIComponent(modelData.replace(/^file:\/\/(?:localhost)?/, ""))
-            printErrors: false
-            onLoaded: media.setArt(modelData, true)
-            onLoadFailed: media.setArt(modelData, false)
+    function art(raw) {
+        const u = artworkUrl(raw)
+        if (u.indexOf("file:") !== 0) return u
+        if (artOk[u] === true) return u
+        if (!_probed[u]) Qt.callLater(_queueProbe, u)
+        return ""
+    }
+    function _queueProbe(u) {
+        if (_probed[u]) return
+        const p = Object.assign({}, _probed); p[u] = true; _probed = p
+        _probeQueue = _probeQueue.concat([u])
+        _pumpProbe()
+    }
+    function _pumpProbe() {
+        if (probeProc.running || !_probeQueue.length) return
+        const u = _probeQueue[0]; _probeQueue = _probeQueue.slice(1)
+        const fsPath = decodeURIComponent(u.replace(/^file:\/\/(?:localhost)?/, ""))
+        probeProc.targetUrl = u
+        probeProc.command = ["test", "-s", fsPath]
+        probeProc.running = true
+    }
+    Process {
+        id: probeProc
+        property string targetUrl: ""
+        onExited: code => {
+            const u = probeProc.targetUrl
+            if (code === 0) {
+                media.setArt(u, true)
+            } else if (!media._retried[u]) {
+                const r = Object.assign({}, media._retried); r[u] = true; media._retried = r
+                retryArtTimer.retryUrl = u
+                retryArtTimer.restart()
+            } else {
+                media.setArt(u, false)
+            }
+            Qt.callLater(media._pumpProbe)
+        }
+    }
+    Timer {
+        id: retryArtTimer
+        property string retryUrl: ""
+        interval: 180
+        onTriggered: {
+            if (!retryUrl) return
+            const u = retryUrl; retryUrl = ""
+            media._probeQueue = media._probeQueue.concat([u])
+            media._pumpProbe()
         }
     }
 
