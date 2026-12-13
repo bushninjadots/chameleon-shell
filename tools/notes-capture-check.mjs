@@ -138,10 +138,10 @@ ShellRoot {
             case 6:
                 if (c.frame.unfoldT < 1) { if (root.at(60)) root.fail("reopen did not unfold"); return }
                 if (c.text !== "" || c.saved) return root.fail("reopen not fresh: '" + c.text + "' " + c.saved)
-                c.text = "@today 00:00 old time"
+                c.text = "@2020-01-01 10:00 old time"
                 c.submit()
                 if (c.saved || !c.fault || c.message.indexOf("[!]") !== 0) return root.fail("expected a refused save: " + JSON.stringify([c.saved, c.fault, c.message]))
-                if (c.text !== "@today 00:00 old time") return root.fail("the refused text was lost")
+                if (c.text !== "@2020-01-01 10:00 old time") return root.fail("the refused text was lost")
                 c.text = "parked thought"
                 if (c.fault) return root.fail("typing did not clear the fault")
                 Ui.noteCaptureOpen = false

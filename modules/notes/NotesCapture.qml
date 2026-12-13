@@ -22,6 +22,7 @@ FocusScope {
     property int monitorId: -1
     property alias frame: frame
     property alias text: field.text
+    property alias field: field
     property bool todo: false                          // Tab armed: Enter stores a to-do
     property string message: ""                        // NotesService.capture's answer
     property bool fault: false
@@ -42,7 +43,7 @@ FocusScope {
         Qt.callLater(() => field.forceActiveFocus())
     }
     function submit() {
-        if (saved || field.text.trim() === "") return
+        if (saved || !frame.ready || field.text.trim() === "") return   // not ready: the window's first snapshot has not come, so no tag yet; the text stays
         const r = NotesService.capture(field.text, todo ? "todo" : "line", src)
         message = r.message
         fault = !r.ok
@@ -54,7 +55,7 @@ FocusScope {
     function sendOff() {   // the typed glyphs fly into the ink line
         const g = frame.grains
         if (!g.live) return
-        const p = field.mapToItem(g, 0, 0), w = Math.min(field.width, field.contentWidth)
+        const p = field.mapToItem(g, field.positionToRectangle(0).x, 0), w = Math.min(field.width, field.contentWidth)   // from where the first glyph is drawn (a long line scrolls left)
         g.flight({ x: p.x, y: p.y, w: w, h: field.height }, field.text, field.font, frame.edgeX + 1 - g.x - (p.x + w / 2), 0)
     }
     function toStage() {

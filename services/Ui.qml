@@ -109,11 +109,11 @@ Singleton {
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false
-    // Inkform Notes: the stage (Task 4) and the quick capture that drops from the bar's notes module
+    // Inkform Notes: the stage (Task 4) and the quick capture beside the focused window
     property bool notesOpen: false
     property bool noteCaptureOpen: false
     property bool noteCaptureAlive: false    // NotesCapture exists (open, or still folding into its edge line): NotesHost keeps it
-    property var noteCaptureAnchor: null     // the NotesModule the capture drops from; null = top-right of the focused screen
+    property var noteCaptureAnchor: null     // the NotesModule that opened the capture (its screen and second-click toggle); null = the focused screen
     property string noteDraft: ""            // the stage field's unsaved text (closed without Enter), or Shift+Enter from quick capture
     property string noteCaptureDraft: ""     // quick capture's unsaved text when it closed without Enter; the next open restores it
     property real noteCaptureGrabClosedAt: 0  // NotesCapture focus-grab close time: the module's second click closes, not reopens
