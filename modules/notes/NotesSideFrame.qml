@@ -1,0 +1,160 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import qs.services
+import qs.modules.launcher
+import "../../services/notes/NotesLogic.js" as N
+
+// NotesSideFrame — what the Notes Side window draws (NotesSideWindow hosts it; offscreen checks load it bare): the panel
+// placed by NotesLogic.sidePlacement beside the tracked window, the ink line that crawls down that edge, and the panel
+// that unfolds sideways out of the line (reverse on close; reduced motion: no crawl, no travel, Theme.animMs gives 0).
+// The window tracked is the one focused when the panel opened (Hypr's window feed, held only while this exists); it
+// follows that window's moves and resizes, and stays where it was if the window closes. targetRectOverride is the test
+// hook: {x,y,w,h} in this item's coordinates, or null (no window); undefined = follow Hyprland.
+// The panel: opaque, hairline border, header "NOTES · SUN 13 DEC"; `content` is filled by the notes content (Task 3).
+FocusScope {
+    id: frame
+    required property var screenRect              // {x, y, w, h, top}: the free area, in this item's coordinates
+    property bool open: false
+    property var targetRectOverride: undefined
+    property real originX: 0                      // the monitor's origin in Hyprland's layout px
+    property real originY: 0
+    property int monitorId: -1                    // the screen's Hyprland monitor id; -1 = any
+    property alias panel: sheet                   // the panel's rect (the window's input mask)
+    property alias content: content
+    property string trackedAddr: ""
+    property var liveRect: null
+    property bool hyprReady: false
+    property real crawlT: 0                       // the ink line, 0 = none, 1 = down the whole edge
+    property real unfoldT: 0                      // the panel, 0 = folded into the line, 1 = open
+    property string todayKey: TimeService.dayKey(new Date())
+    readonly property bool live: targetRectOverride === undefined
+    readonly property bool ready: !live || hyprReady
+    readonly property var winRect: live ? liveRect : targetRectOverride
+    readonly property var placed: N.sidePlacement(winRect, screenRect, { w: 340, gap: 8, minH: 320 })
+    readonly property bool growsRight: placed.side === "right"   // left / inside: the panel grows leftwards from the edge
+    readonly property bool shown: open && ready
+    signal closed()                               // the close finished: the window may go
+    signal dismissRequested()
+
+    function rectOf(c) {
+        return c && c.at && c.size && c.mapped !== false && !c.hidden
+            ? { x: c.at[0] - originX, y: c.at[1] - originY, w: c.size[0], h: c.size[1] } : null
+    }
+    function sync() {   // a fresh Hypr snapshot: pick the focused window once, then follow it by address
+        const act = Hypr.activeWindow
+        if (trackedAddr === "" && !hyprReady && act && act.address && (monitorId < 0 || act.monitor === monitorId)) trackedAddr = act.address
+        if (trackedAddr !== "") {
+            const c = (Hypr.clients || []).find(x => x.address === trackedAddr) || (act && act.address === trackedAddr ? act : null)
+            const r = rectOf(c)
+            if (r) liveRect = r   // gone (closed): the panel stays where it was
+        }
+        hyprReady = true
+    }
+    function run() {
+        if (shown) { closeAnim.stop(); openAnim.start() }
+        else if (!open) { openAnim.stop(); closeAnim.start() }
+    }
+    onShownChanged: run()
+    onOpenChanged: run()
+
+    property bool _held: false
+    function holdFeed(on) {
+        if (on && !_held) { Hypr.windowUsers++; _held = true; Hypr.refreshWindows() }
+        else if (!on && _held) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); _held = false }
+    }
+    Connections {
+        target: Hypr
+        enabled: frame.live
+        function onWindowsUpdated() { frame.sync() }
+    }
+    Timer { interval: 400; running: frame.live && !frame.hyprReady; onTriggered: frame.hyprReady = true }   // no feed: no window
+    Timer {   // a clock for the header's date, not motion
+        id: midnight
+        running: frame.open
+        interval: N.msToMidnight(Date.now()) + 500
+        onTriggered: { frame.todayKey = TimeService.dayKey(new Date()); interval = N.msToMidnight(Date.now()) + 500 }
+    }
+    Component.onCompleted: { if (live) holdFeed(true); run() }
+    Component.onDestruction: holdFeed(false)
+    Keys.onEscapePressed: frame.dismissRequested()
+
+    SequentialAnimation {
+        id: openAnim
+        NumberAnimation { target: frame; property: "crawlT"; to: 1; duration: Theme.animMs(300); easing.type: Easing.OutCubic }
+        NumberAnimation { target: frame; property: "unfoldT"; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
+    }
+    SequentialAnimation {
+        id: closeAnim
+        NumberAnimation { target: frame; property: "unfoldT"; to: 0; duration: Theme.animMs(160); easing.type: Easing.InCubic }
+        NumberAnimation { target: frame; property: "crawlT"; to: 0; duration: Theme.animMs(180); easing.type: Easing.InCubic }
+        ScriptAction { script: frame.closed() }
+    }
+
+    Item {   // the panel's rect; clips the panel only while it unfolds out of the line
+        id: sheet
+        x: frame.placed.x
+        y: frame.placed.y
+        width: frame.placed.w
+        height: frame.placed.h
+        clip: frame.unfoldT < 1
+        visible: frame.unfoldT > 0
+
+        Rectangle {
+            id: panelBody
+            width: sheet.width
+            height: sheet.height
+            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 1)   // opaque: readable over anything
+            border.width: 1
+            border.color: Theme.hairline
+            opacity: frame.unfoldT
+            transform: Translate { x: Theme.reducedMotion ? 0 : Math.round((1 - frame.unfoldT) * (frame.growsRight ? -sheet.width : sheet.width)) }
+            Accessible.role: Accessible.Dialog
+            Accessible.name: qsTr("Notes")
+            MouseArea { anchors.fill: parent }   // clicks on the panel stay in it
+
+            LauncherLabel {
+                id: header
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 12 }
+                text: qsTr("NOTES · %1").arg(N.dayLabel(frame.todayKey))
+                color: Theme.textSecondary
+                font.pixelSize: Theme.sizeSm
+                elide: Text.ElideRight
+                Accessible.role: Accessible.Heading
+            }
+            Rectangle {
+                id: rule
+                anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 10 }
+                height: 1
+                color: Theme.hairline
+            }
+            Item {   // the scratchpad and to-do list go here
+                id: content
+                anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: parent.bottom; margins: 14 }
+            }
+        }
+    }
+
+    // the ink: a line down the edge the panel grows from (the window's side), with a nib at its tip while it crawls
+    Rectangle {
+        id: ink
+        visible: !Theme.reducedMotion && frame.crawlT > 0
+        x: Math.round(frame.growsRight ? frame.placed.x : frame.placed.x + frame.placed.w - 2)
+        y: frame.placed.y
+        width: 2
+        height: frame.placed.h
+        color: Theme.text
+        opacity: 1 - 0.6 * frame.unfoldT
+        transform: Scale { yScale: frame.crawlT }
+        Accessible.ignored: true
+    }
+    Rectangle {
+        visible: ink.visible && frame.crawlT < 1
+        x: ink.x - 2
+        y: ink.y + frame.crawlT * ink.height - 3
+        width: 6
+        height: 6
+        radius: 3
+        color: Theme.text
+        Accessible.ignored: true
+    }
+}

@@ -116,14 +116,15 @@ Singleton {
     property string noteDraft: ""            // the stage field's unsaved text (closed without Enter), or Shift+Enter from quick capture
     property string noteCaptureDraft: ""     // quick capture's unsaved text when it closed without Enter; the next open restores it
     property real noteCaptureGrabClosedAt: 0  // NotesCapture focus-grab close time: the module's second click closes, not reopens
-    // the Notes Margin (Super+T): the slim right-edge view; the full view opens from it (Ctrl+E, Enter on a row)
-    property bool notesMarginOpen: false
+    // the Notes Side (Super+T): scratchpad + to-dos beside the focused window; the full view opens from it (Ctrl+E)
+    property bool notesSideOpen: false
+    property bool notesSideAlive: false      // NotesSideWindow exists (open, or still withdrawing into the edge): NotesHost keeps it
     property string noteOpenId: ""           // the full view opens this item in its editor on its next open, then clears it
-    property string noteMarginDraft: ""      // the Margin field's unsaved text when it closed without Enter; the next open restores it
-    property real notesMarginGrabClosedAt: 0  // NotesMarginWindow focus-grab close time: the module's right click closes, not reopens
-    function toggleNotesMargin() {
-        if (!notesMarginOpen && Date.now() - notesMarginGrabClosedAt < 400) return
-        notesMarginOpen = !notesMarginOpen
+    property string noteSideTodoDraft: ""    // the side panel's to-do field text at a close; the next open restores it
+    property real notesSideGrabClosedAt: 0   // NotesSideWindow focus-grab close time: the module's right click closes, not reopens
+    function toggleNotesSide() {
+        if (!notesSideOpen && Date.now() - notesSideGrabClosedAt < 400) return
+        notesSideOpen = !notesSideOpen
     }
     property var noteModules: []             // live NotesModules, so `chameleon noteCapture` finds the focused screen's
     function registerNoteModule(item, on) {
@@ -183,7 +184,7 @@ Singleton {
     // another or keep the keyboard (audit V-2). SYS.CFG, music and the wallpaper studio stay out of this set: they are
     // work surfaces the overlays are opened from.
     readonly property var exclusiveOverlays: ["powerOpen", "launcherOpen", "setupsOpen",
-        "privacyOpen", "notificationsOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen", "notesOpen", "notesMarginOpen", "noteCaptureOpen"]
+        "privacyOpen", "notificationsOpen", "deckOpen", "workspaceOverviewOpen", "wallpaperOpen", "notesOpen", "notesSideOpen", "noteCaptureOpen"]
     function _only(name) { for (const k of ui.exclusiveOverlays) if (k !== name && ui[k]) ui[k] = false }
     onPowerOpenChanged: if (powerOpen) _only("powerOpen")
     onLauncherOpenChanged: if (launcherOpen) _only("launcherOpen")
@@ -194,7 +195,7 @@ Singleton {
     onWorkspaceOverviewOpenChanged: if (workspaceOverviewOpen) _only("workspaceOverviewOpen")
     onWallpaperOpenChanged: if (wallpaperOpen) _only("wallpaperOpen")
     onNotesOpenChanged: if (notesOpen) _only("notesOpen")
-    onNotesMarginOpenChanged: if (notesMarginOpen) _only("notesMarginOpen")
+    onNotesSideOpenChanged: if (notesSideOpen) _only("notesSideOpen")
     onNoteCaptureOpenChanged: if (noteCaptureOpen) _only("noteCaptureOpen")
     onSettingsOpenChanged: if (!settingsOpen) { previewBarReveal = false; previewExpanderKey = ""; previewNotch = false }
 }

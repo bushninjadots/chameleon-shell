@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+// notes-side-check — the Notes Side's window and routing (Task 2 of the notes-side plan): static wiring (IPC notes()
+// toggles the side panel, NotesHost keeps NotesSideWindow while it withdraws, the window's grab / mask / keyboard, the bar
+// module's right / middle click, the blur rule, the Margin gone) and an isolated offscreen Quickshell (fake HOME,
+// CHAMELEON_STATE_DIR in a temp dir, a fake tools/hypr-query.sh fed from a file) for: Ui's one-overlay rule and the grab
+// reopen guard, Ui.noteOpenId handed to a fresh NotesStage, NotesSideFrame's placement wiring through targetRectOverride
+// (right, left, no window, open/close with the ink), and the live path (the focused window from Hypr, followed when it
+// moves, kept when it closes, the window feed held only while the frame exists).
+// Run: node tools/notes-side-check.mjs   (DBG=1 prints the shell's log)
+import assert from "node:assert/strict"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const read = f => readFileSync(join(root, f), "utf8")
+
+// static wiring
+const shell = read("shell.qml")
+assert.ok(shell.trimEnd().split("\n").length <= 200, "shell.qml exceeds 200 lines")
+assert.match(shell, /function notes\(\): void \{ if \(Ui\.notesOpen\) Ui\.notesOpen = false; else Ui\.notesSideOpen = !Ui\.notesSideOpen \}/, "IPC notes() closes the full view, else toggles the side panel")
+assert.match(read("modules/notes/NotesHost.qml"), /LazyLoader \{ active: Ui\.notesSideOpen \|\| Ui\.notesSideAlive; source: Qt\.resolvedUrl\("NotesSideWindow\.qml"\) \}/, "NotesHost loads the side window by URL, kept while it withdraws")
+const win = read("modules/notes/NotesSideWindow.qml"), frameSrc = read("modules/notes/NotesSideFrame.qml")
+assert.match(win, /WlrLayershell\.namespace: "chameleon-notes-side"/)
+assert.match(win, /HyprlandFocusGrab \{[^}]*active: Ui\.notesSideOpen[^}]*Date\.now\(\) - win\.openedAt > 250\)[^}]*Ui\.notesSideOpen = false/, "focus grab with the 250 ms open guard")
+assert.match(win, /mask: Region \{ item: Ui\.notesSideOpen && frame\.ready \? frame\.panel : null \}/, "input only on the panel, none while it withdraws")
+assert.match(win, /keyboardFocus: Ui\.notesSideOpen \? win\.keyFocus : WlrKeyboardFocus\.None/, "the keyboard drops the moment it closes")
+assert.match(win, /NotesSideFrame \{[^]*open: Ui\.notesSideOpen[^]*onClosed:[^\n]*Ui\.notesSideAlive = false/, "the window hosts the frame and goes after the withdraw")
+for (const [f, s] of [["NotesSideWindow", win], ["NotesSideFrame", frameSrc]]) assert.ok(s.split("\n").length <= 350, f + " over 350 lines")
+assert.ok(!/property: "(width|height)"|Behavior on (width|height)/.test(frameSrc), "the frame never animates width/height")
+assert.ok(!/FrameAnimation/.test(frameSrc + win), "no FrameAnimation: nothing runs at rest")
+const mod = read("modules/bar/NotesModule.qml")
+assert.match(mod, /Qt\.RightButton\) Ui\.toggleNotesSide\(\)/, "right click toggles the side panel")
+assert.match(mod, /else Ui\.notesOpen = true/, "middle click opens the full view")
+const hypr = read("services/Hypr.qml")
+assert.equal((hypr.match(/notes\(-capture\|-side\)\?/g) || []).length, 3, "blur regex names notes-side in all three places")
+assert.ok(!hypr.includes("-margin)?"), "old blur regex left behind")
+for (const f of ["NotesMarginWindow", "NotesMargin", "MarginList", "MarginWeek"]) assert.ok(!existsSync(join(root, "modules/notes", f + ".qml")), f + ".qml still there")
+assert.ok(!/notesMargin|noteMargin/.test(read("services/Ui.qml")), "margin members left in Ui")
+console.log("PASS static wiring (IPC, host, window, bar module, blur, Margin gone)")
+
+// offscreen
+const qsBin = ["quickshell", "qs"].find(cmd => spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0)
+if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
+const dir = mkdtempSync(join(tmpdir(), "cham-notes-side-"))
+try {
+    const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run"), shellDir = join(dir, "shell"), stateDir = join(dir, "state")
+    const fake = join(dir, "hypr-windows.txt")
+    for (const d of [join(homeDir, ".config"), join(homeDir, ".cache"), binDir, runDir, join(shellDir, "tools"), stateDir]) mkdirSync(d, { recursive: true, mode: 0o700 })
+    for (const d of ["services", "components", "presets", "modules"]) symlinkSync(join(root, d), join(shellDir, d))
+    for (const [p, body] of [[join(binDir, "hyprctl"), "exit 0"],
+                             [join(shellDir, "tools/hypr-query.sh"), '[ "$1" = windows ] && cat "$CHAM_FAKE_HYPR"\nexit 0']]) { writeFileSync(p, "#!/bin/sh\n" + body + "\n"); chmodSync(p, 0o755) }
+    writeFileSync(fake, "{}\n---\n{}\n---\n[]\n")
+    writeFileSync(join(stateDir, "notes.json"), JSON.stringify({ version: 1, notes: [
+        { id: "n_note", kind: "note", text: "Trip plan", body: "pack light", pinned: false, done: false, updatedAt: 20 }] }) + "\n")
+    writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import qs.modules.notes
+
+ShellRoot {
+    id: root
+    settings.watchFiles: false
+    property int phase: 0
+    property int ticks: 0
+    property int mark: 0
+    property bool ovOpen: false
+    property var ovRect: ({ x: 100, y: 100, w: 800, h: 600 })
+    property bool liveOpen: true
+    property int closedCount: 0
+    readonly property var scr: ({ x: 8, y: 0, w: 1904, h: 1072, top: 48 })
+    function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
+    function only(name) {   // exactly this one of the three notes overlays is open
+        const open = ["notesOpen", "notesSideOpen", "noteCaptureOpen"].filter(k => Ui[k])
+        return open.length === 1 && open[0] === name
+    }
+    function win(addr, x, y, w, h) { return { address: addr, at: [x, y], size: [w, h], monitor: 0, mapped: true, hidden: false } }
+    function feed(active, clients) { fakeFile.setText('{"id":1}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients) + "\\n") }
+    function same(p, x, y, w, h, side) { return p.x === x && p.y === y && p.w === w && p.h === h && p.side === side }
+    function at(n) { return root.ticks - root.mark >= n }
+    function next() { root.mark = root.ticks; root.phase++ }
+    FileView { id: fakeFile; path: "${fake}"; blockWrites: true }
+    FloatingWindow {
+        implicitWidth: 1920; implicitHeight: 1080; visible: true
+        Loader { id: stageLoader; anchors.fill: parent; active: false; sourceComponent: NotesStage {} }
+        Loader {
+            id: ovLoader; anchors.fill: parent; active: false
+            sourceComponent: NotesSideFrame { screenRect: root.scr; open: root.ovOpen; targetRectOverride: root.ovRect; onClosed: root.closedCount++ }
+        }
+        Loader {
+            id: liveLoader; anchors.fill: parent; active: false
+            sourceComponent: NotesSideFrame { screenRect: root.scr; open: root.liveOpen }
+        }
+    }
+    Timer {
+        interval: 50; repeat: true; running: true
+        onTriggered: {
+            if (++root.ticks > 260) return root.fail("timed out in phase " + root.phase)
+            const f = ovLoader.item, l = liveLoader.item
+            switch (root.phase) {
+            case 0:
+                if (!NotesService._loaded) return
+                Ui.notesOpen = true
+                Ui.notesSideOpen = true
+                if (!root.only("notesSideOpen")) return root.fail("side did not close the stage")
+                Ui.noteCaptureOpen = true
+                if (!root.only("noteCaptureOpen")) return root.fail("capture did not close the side")
+                Ui.notesSideOpen = true
+                if (!root.only("notesSideOpen")) return root.fail("side did not close the capture")
+                Ui.notesOpen = true
+                if (!root.only("notesOpen")) return root.fail("stage did not close the side")
+                Ui.notesSideOpen = true
+                Ui.launcherOpen = true
+                if (Ui.notesSideOpen) return root.fail("launcher did not close the side")
+                Ui.launcherOpen = false
+                Ui.toggleNotesSide()
+                if (!Ui.notesSideOpen) return root.fail("toggleNotesSide did not open")
+                Ui.toggleNotesSide()
+                if (Ui.notesSideOpen) return root.fail("toggleNotesSide did not close")
+                Ui.notesSideGrabClosedAt = Date.now()   // the grab just closed it: the module's click must not reopen
+                Ui.toggleNotesSide()
+                if (Ui.notesSideOpen) return root.fail("the grab-close click reopened the side")
+                Ui.notesSideGrabClosedAt = 0
+                Ui.noteOpenId = "n_note"
+                stageLoader.active = true
+                root.next()
+                break
+            case 1:
+                if (!root.at(12)) return   // the stage opens up after every child's onCompleted
+                if (stageLoader.item.openId !== "n_note") return root.fail("stage openId=" + stageLoader.item.openId)
+                if (Ui.noteOpenId !== "") return root.fail("noteOpenId not cleared")
+                stageLoader.active = false
+                ovLoader.active = true
+                root.ovOpen = true
+                root.next()
+                break
+            case 2:   // override: right of the window, the ink crawled, the panel unfolded
+                if (f.unfoldT < 1) return
+                if (!root.same(f.placed, 908, 100, 340, 600, "right")) return root.fail("right placement " + JSON.stringify(f.placed))
+                if (f.panel.x !== 908 || f.panel.y !== 100 || f.panel.width !== 340 || f.panel.height !== 600 || !f.panel.visible) return root.fail("panel rect not wired")
+                if (f.crawlT !== 1) return root.fail("ink did not crawl: " + f.crawlT)
+                if (f.content.width <= 0 || f.content.height <= 0) return root.fail("no content area")
+                if (Hypr.windowUsers !== 0) return root.fail("an override frame held the window feed")
+                root.ovRect = { x: 1000, y: 100, w: 700, h: 600 }   // no room on the right: the left
+                if (!root.same(f.placed, 652, 100, 340, 600, "left") || f.panel.x !== 652) return root.fail("left placement " + JSON.stringify(f.placed))
+                root.ovRect = { x: 8, y: 48, w: 1904, h: 1024 }    // maximised: inside its right edge
+                if (!root.same(f.placed, 1572, 48, 340, 1024, "inside")) return root.fail("inside placement " + JSON.stringify(f.placed))
+                root.ovRect = null                                 // no window: right edge, centred
+                if (f.placed.side !== "right" || f.placed.x !== 1564) return root.fail("no-window placement " + JSON.stringify(f.placed))
+                root.ovOpen = false
+                root.next()
+                break
+            case 3:   // closed: folded back into the line, the line withdrawn, closed() once
+                if (root.closedCount < 1) return
+                if (root.closedCount !== 1) return root.fail("closed() " + root.closedCount + " times")
+                if (f.unfoldT !== 0 || f.crawlT !== 0 || f.panel.visible) return root.fail("not withdrawn: " + f.unfoldT + "/" + f.crawlT)
+                root.ovOpen = true                                 // reopen on the same frame
+                root.next()
+                break
+            case 4:
+                if (f.unfoldT < 1) return
+                ovLoader.active = false
+                root.feed(root.win("0xa", 1000, 100, 700, 600), [root.win("0xa", 1000, 100, 700, 600)])
+                liveLoader.active = true
+                root.next()
+                break
+            case 5:   // live: the focused window from Hypr
+                if (!l.ready || l.unfoldT < 1) return
+                if (Hypr.windowUsers < 1) return root.fail("live frame did not hold the window feed")
+                if (l.trackedAddr !== "0xa" || !root.same(l.placed, 652, 100, 340, 600, "left")) return root.fail("live placement " + l.trackedAddr + " " + JSON.stringify(l.placed))
+                root.feed(root.win("0xa", 100, 100, 800, 600), [root.win("0xa", 100, 100, 800, 600)])   // it moves
+                Hypr.refreshWindows()
+                root.next()
+                break
+            case 6:
+                if (!root.same(l.placed, 908, 100, 340, 600, "right")) { if (root.at(40)) root.fail("did not follow the move " + JSON.stringify(l.placed)); return }
+                root.feed(root.win("0xb", 1200, 300, 500, 500), [root.win("0xb", 1200, 300, 500, 500)])   // it closes; another takes focus
+                Hypr.refreshWindows()
+                root.next()
+                break
+            case 7:
+                if (!root.at(20)) return
+                if (l.trackedAddr !== "0xa" || !root.same(l.placed, 908, 100, 340, 600, "right")) return root.fail("did not stay after the close " + JSON.stringify(l.placed))
+                liveLoader.active = false
+                root.next()
+                break
+            case 8:
+                if (Hypr.windowUsers !== 0) return root.fail("window feed not released: " + Hypr.windowUsers)
+                console.log("CHECK_PASS")
+                Qt.quit()
+            }
+        }
+    }
+}
+`)
+    const env = { ...process.env, HOME: homeDir, XDG_CONFIG_HOME: join(homeDir, ".config"), XDG_CACHE_HOME: join(homeDir, ".cache"),
+        XDG_STATE_HOME: join(homeDir, ".local/state"), XDG_RUNTIME_DIR: runDir, QT_QPA_PLATFORM: "offscreen",
+        CHAMELEON_STATE_DIR: stateDir, CHAM_FAKE_HYPR: fake, PATH: binDir + ":" + (process.env.PATH || "") }
+    for (const k of ["WAYLAND_DISPLAY", "DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"]) delete env[k]
+    const r = spawnSync(qsBin, ["--no-color", "-p", shellDir], { env, encoding: "utf8", timeout: 25000, killSignal: "SIGKILL" })
+    const out = (r.stdout || "") + (r.stderr || "")
+    if (process.env.DBG) console.log(out)
+    const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
+    assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, kept on close, feed released")
+} finally {
+    rmSync(dir, { recursive: true, force: true })
+}

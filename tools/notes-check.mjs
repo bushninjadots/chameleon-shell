@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, matchScore, marginRows, weekDays, marginHeader, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, todoRows })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, todoRows })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -231,61 +231,6 @@ check("leave-action", () => {
     assert.equal(N.leaveAction("refused", false, true), "stay")
 })
 
-const it = (id, o) => Object.assign({ id, kind: "scratch", text: id, body: "", done: false, pinned: false, day: "", remindAt: 0, updatedAt: 1, createdAt: 1 }, o)
-
-check("search-ranking", () => {
-    // prefix > word-start > inside a word; case-insensitive; body counts
-    assert.deepEqual(ids(N.searchItems([it("p", { text: "xcallx" }), it("q", { text: "a call" }), it("r", { text: "Call mum" })], "CALL")), ["r", "q", "p"])
-    assert.deepEqual(ids(N.searchItems([it("a", { text: "zz", body: "x\ncall me" }), it("b", { text: "zz", body: "recall" })], "call")), ["a", "b"])
-})
-
-check("search-accents-multiword", () => {
-    // accents fold on both sides; a multi-word query scores word-start at any word boundary
-    assert.deepEqual(ids(N.searchItems([it("c", { text: "café run" }), it("x", { text: "cake" })], "cafe")), ["c"])
-    assert.deepEqual(ids(N.searchItems([it("e", { text: "cafe" })], "CAFÉ")), ["e"])
-    assert.equal(N.matchScore(it("m", { text: "a call mum" }), "call m"), 2)
-    assert.deepEqual(ids(N.searchItems([it("in", { text: "recall mum" }), it("ws", { text: "a call mum" })], "call m")), ["ws", "in"])
-})
-
-check("search-ties-pinned-done", () => {
-    const items = [it("old", { text: "call", updatedAt: 1 }), it("new", { text: "call", updatedAt: 5 }), it("pin", { text: "call", pinned: true, updatedAt: 0 }), it("dn", { text: "call", done: true, pinned: true, updatedAt: 99 }), it("pre", { text: "xx", body: "zz" })]
-    assert.deepEqual(ids(N.searchItems(items, "call")), ["pin", "new", "old", "dn"])
-})
-
-check("search-blank", () => {
-    assert.deepEqual(j(N.searchItems([it("a")], "")), [])
-    assert.deepEqual(j(N.searchItems([it("a")], "   ")), [])
-    assert.deepEqual(j(N.searchItems(null, "a")), [])
-    assert.deepEqual(j(N.searchItems([it("a")], "zzz")), [])
-})
-
-check("margin-rows", () => {
-    const T = "2026-12-12"
-    const items = [
-        it("und", { kind: "todo", updatedAt: 5 }), it("und2", { kind: "todo", updatedAt: 9 }),
-        it("today", { kind: "todo", day: T, remindAt: 2000 }), it("today0", { kind: "todo", day: T, remindAt: 1000 }),
-        it("over", { kind: "todo", day: "2026-12-10" }), it("over2", { kind: "todo", day: "2026-12-01" }),
-        it("fut", { kind: "todo", day: "2026-12-20" }), it("done", { kind: "todo", done: true, day: T }),
-        it("n", { kind: "note" }),
-        it("s1", { updatedAt: 10 }), it("s2", { updatedAt: 20 }), it("s3", { updatedAt: 30 }), it("s4", { updatedAt: 40 }),
-        it("s5", { updatedAt: 50 }), it("sd", { updatedAt: 60, done: true })
-    ]
-    const r = j(N.marginRows(items, T))
-    assert.deepEqual(r.todos.map(x => x.id), ["over2", "over", "today0", "today", "und2", "und", "fut"])
-    assert.deepEqual(r.scratch.map(x => x.id), ["s5", "s4", "s3", "s2"])
-    assert.deepEqual(j(N.marginRows(null, T)), { todos: [], scratch: [] })
-})
-
-check("week-days", () => {
-    assert.deepEqual(j(N.weekDays("2026-12-29")), ["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"])
-    assert.equal(j(N.weekDays("2026-02-25"))[6], "2026-03-03")
-})
-
-check("margin-header", () => {
-    assert.deepEqual(j(N.marginHeader("2026-12-12")), { day: "SAT 12", month: "DECEMBER", spoken: "Saturday 12 December" })
-    assert.deepEqual(j(N.marginHeader("2027-01-04")), { day: "MON 4", month: "JANUARY", spoken: "Monday 4 January" })
-})
-
 // ── Notes Side: placement ──
 const SCR = { x: 0, y: 0, w: 1920, h: 1080, top: 40 } // free area y 40..1080 (1040 high)
 const OPT = { w: 340, gap: 8, minH: 320 }
@@ -328,6 +273,26 @@ check("side-placement-min-height", () => {
     assert.equal(r.h, 320)
     assert.equal(r.y, 100)
     assert.equal(P({ x: 100, y: 1000, w: 500, h: 50 }).y, 1080 - 320, "min-height panel still fits the screen")
+})
+
+check("side-placement-window-partly-off-screen-stays-on-screen", () => {
+    // a window hanging off the left edge: the panel beside it is pulled back onto the screen
+    assert.deepEqual(P({ x: -600, y: 100, w: 500, h: 600 }), { x: 0, y: 100, w: 340, h: 600, side: "right" })
+    // a window past the right edge: the left-side panel is clamped inside the screen
+    const l = P({ x: 2400, y: 100, w: 400, h: 600 })
+    assert.equal(l.side, "left")
+    assert.equal(l.x, 1920 - 340)
+    const s2 = { x: 1920, y: 0, w: 1280, h: 1024, top: 36 }
+    assert.equal(P({ x: 1300, y: 80, w: 500, h: 400 }, s2).x, 1920, "a window mostly on the next screen: panel on this one")
+})
+
+check("side-placement-free-height-below-min", () => {
+    // a short screen: the free area (260) is under minH, the panel takes the free height and stays below the bar
+    const short = { x: 0, y: 0, w: 1920, h: 300, top: 40 }
+    assert.deepEqual(P({ x: 100, y: 60, w: 500, h: 600 }, short), { x: 608, y: 40, w: 340, h: 260, side: "right" })
+    const none = P(null, short)
+    assert.equal(none.h, 260)
+    assert.equal(none.y, 40)
 })
 
 check("side-placement-secondary-screen-offsets", () => {

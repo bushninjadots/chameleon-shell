@@ -170,7 +170,7 @@ ShellRoot {
         function mixer(): void { const b = shell.bentoBar(); if (b) b.toggleBento("audio") }
         // Bento Control Center on the focused screen's bar: `bento home|wifi|bt|audio` toggles that view
         function stash(): void { StashService.toggle(null, Hyprland.focusedMonitor?.name || "") }
-        function notes(): void { if (Ui.notesOpen) Ui.notesOpen = false; else Ui.notesMarginOpen = !Ui.notesMarginOpen }   // Super+T: the Margin, or closes the full view
+        function notes(): void { if (Ui.notesOpen) Ui.notesOpen = false; else Ui.notesSideOpen = !Ui.notesSideOpen }   // Super+T: the side panel, or closes the full view
         function noteCapture(): void { Ui.toggleNoteCapture(null, Hyprland.focusedMonitor?.name || "") }   // quick capture (Super+Shift+N)
         function pet(): string { Ui.petPreview = false; const on = (ShellState.hud.pet || {}).enabled !== true; return ShellState.set("hud", "pet.enabled", on) || (on ? "ON" : "OFF") }
         // transient preview for tools/smoke.sh: shows the pet without writing hud.pet.enabled

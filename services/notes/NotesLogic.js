@@ -251,73 +251,6 @@ function ribbonDays(today, offset) {
     return out
 }
 
-// ── margin (the slim right-edge view) ──
-
-// lower case with accents folded (NFD, combining marks stripped): "Café" -> "cafe"
-function fold(s) { return str(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
-
-// q folded. 3 = text/body starts with the query, 2 = it matches at a word boundary (after whitespace; the query may
-// hold spaces), 1 = it appears inside a word, 0 = no match
-function matchScore(n, q) {
-    var best = 0
-    ;[n.text, n.body].forEach(function (s) {
-        var h = fold(s), i = h.indexOf(q)
-        if (i < 0) return
-        var word = false
-        for (var p = i; p >= 0 && !word; p = h.indexOf(q, p + 1)) word = /\s/.test(h.charAt(p - 1))
-        best = Math.max(best, i === 0 ? 3 : word ? 2 : 1)
-    })
-    return best
-}
-
-// case- and accent-insensitive search over text + body: done items last, then best match, pinned, newest edit. Blank query -> []
-function searchItems(items, query) {
-    var q = fold(query).trim()
-    if (q === "" || !Array.isArray(items)) return []
-    var hits = []
-    items.forEach(function (n) { var s = matchScore(n, q); if (s > 0) hits.push({ n: n, s: s }) })
-    hits.sort(function (a, b) {
-        if (Boolean(a.n.done) !== Boolean(b.n.done)) return a.n.done ? 1 : -1
-        if (a.s !== b.s) return b.s - a.s
-        if (Boolean(a.n.pinned) !== Boolean(b.n.pinned)) return a.n.pinned ? -1 : 1
-        return (Number(b.n.updatedAt) || 0) - (Number(a.n.updatedAt) || 0)
-    })
-    return hits.map(function (h) { return h.n })
-}
-
-// the margin's two lists. todos: open to-dos, due (overdue + today) first by day then reminder, then undated by newest
-// edit, then future-dated by day; scratch: the last 4 open scratch lines, newest first
-function marginRows(items, today) {
-    var list = Array.isArray(items) ? items : []
-    var byEdit = function (a, b) { return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0) }
-    var open = list.filter(function (n) { return n.kind === "todo" && !n.done })
-    var due = open.filter(function (n) { return n.day !== "" && n.day <= today }).sort(function (a, b) {
-        return a.day < b.day ? -1 : a.day > b.day ? 1 : (Number(a.remindAt) || 0) - (Number(b.remindAt) || 0)
-    })
-    var undated = open.filter(function (n) { return !n.day }).sort(byEdit)
-    var future = open.filter(function (n) { return n.day !== "" && n.day > today }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0 })
-    var scratch = list.filter(function (n) { return n.kind === "scratch" && !n.done }).sort(byEdit).slice(0, 4)
-    return { todos: due.concat(undated, future), scratch: scratch }
-}
-
-// the Margin's header for a "yyyy-MM-dd" day, in the same English tables as dayLabel (never the system locale):
-// { day: "SAT 12", month: "DECEMBER", spoken: "Saturday 12 December" }
-var MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
-function marginHeader(day) {
-    var p = String(day).split("-").map(Number)
-    var d = new Date(p[0], p[1] - 1, p[2])
-    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1) }
-    return { day: WEEKDAYS[d.getDay()].slice(0, 3).toUpperCase() + " " + d.getDate(), month: MONTH_NAMES[d.getMonth()].toUpperCase(),
-             spoken: cap(WEEKDAYS[d.getDay()]) + " " + d.getDate() + " " + cap(MONTH_NAMES[d.getMonth()]) }
-}
-
-// 7 day keys, today first
-function weekDays(today) {
-    var p = today.split("-").map(Number), out = []
-    for (var i = 0; i < 7; i++) out.push(dayKeyOf(new Date(p[0], p[1] - 1, p[2] + i)))
-    return out
-}
-
 // ms from now to the next local midnight
 function msToMidnight(now) {
     var d = new Date(now)
@@ -349,8 +282,9 @@ function sidePlacement(win, screen, opts) {
     var h = Math.min(free, Math.max(minH, num(win.h)))
     var y = Math.max(top, Math.min(num(win.y), bottom - h))
     var wx = num(win.x), ww = num(win.w)
-    if (wx + ww + gap + w <= sx + sw) return { x: wx + ww + gap, y: y, w: w, h: h, side: "right" }
-    if (wx - gap - w >= sx) return { x: wx - gap - w, y: y, w: w, h: h, side: "left" }
+    // fitX: a window partly off the screen must not take the panel with it
+    if (wx + ww + gap + w <= sx + sw) return { x: fitX(wx + ww + gap), y: y, w: w, h: h, side: "right" }
+    if (wx - gap - w >= sx) return { x: fitX(wx - gap - w), y: y, w: w, h: h, side: "left" }
     return { x: fitX(wx + ww - w), y: y, w: w, h: h, side: "inside" }
 }
 
