@@ -79,7 +79,7 @@ FocusScope {
             openAnim.stop()
             closeAnim.start()
             if (unfoldT > 0)   // the panel's ink streams back into the line
-                grains.stream({ x: placed.x - grains.x, y: placed.y - grains.y, w: placed.w, h: placed.h }, edgeX + 1 - grains.x, Math.round(90 * unfoldT))
+                grains.stream({ x: placed.x - grains.x, y: placed.y - grains.y, w: placed.w, h: placed.h }, edgeX + 1 - grains.x, Math.round(180 * unfoldT))
         }
     }
     onCrawlTChanged: {   // opening: the nib sprays grains into the panel as it crawls down

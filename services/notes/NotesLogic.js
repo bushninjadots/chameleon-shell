@@ -128,7 +128,8 @@ function srcLabel(src) {
 }
 
 // the items with the ones tagged to `win` (a tag, e.g. cleanSrc of the focused window) first: the same window address,
-// then the same app + title, then the rest; each group keeps its order (stable)
+// then the same app + title, then the rest; each group keeps its order (stable). A `win` without an address (no tag)
+// leaves the order unchanged.
 function windowFirst(items, win) {
     var list = Array.isArray(items) ? items : []
     var w = cleanTag(win)

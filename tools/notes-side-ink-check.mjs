@@ -147,11 +147,6 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 const frameSrc = read("modules/notes/NotesSideFrame.qml"), inkSrc = read("modules/notes/SideInk.qml")
 for (const [f, src, max] of [["NotesSideFrame.qml", frameSrc, 350], ["SideInk.qml", inkSrc, 350], ["SideInkLogic.js", read("modules/notes/SideInkLogic.js"), 480]])
     assert.ok(src.split("\n").length <= max, f + " over " + max + " lines")
-assert.match(inkSrc, /spawnBurst\(\{ x: x - 1, y: y, w: 2, h: h \|\| Theme\.sizeMd \}, 12,/, "typing sheds 12 grains per key (the cap)")
-assert.match(inkSrc, /Math\.abs\(len\) \* 0\.44/, "the open spray is twice as dense")
-assert.match(inkSrc, /n === undefined \? 48 : n/, "bursts default to 48 grains")
-assert.match(inkSrc, /n === undefined \? 180 : n/, "the close stream defaults to 180 grains")
-assert.match(inkSrc, /Math\.min\(280, Math\.max\(32, mask\.length\)\)/, "text clouds and flights are twice as dense")
 assert.match(inkSrc, /FrameAnimation \{\s*id: clock\s*running: ink\.running && ink\.live/, "the frame clock runs only while grains live")
 assert.match(frameSrc, /inkLive: !Theme\.reducedMotion && \(shown \|\| closeAnim\.running \|\| _fading\)/, "ink gated on shown (or the withdraw) and reduced motion")
 const dir = mkdtempSync(join(tmpdir(), "cham-notes-ink-"))
@@ -223,6 +218,13 @@ ShellRoot {
                 if (!g.clock.running || !g.canvas.visible) return root.fail("grains alive but the clock / canvas are off")
                 if (c1 !== 12 || c2 !== 42 || c3 <= c2 || c4 < c3 + 32) return root.fail("API counts " + [c1, c2, c3, c4])
                 if (!g.running) return root.fail("not running with grains alive")
+                // default densities, measured one effect at a time (each under the cap)
+                g.clear(); g.line(48, 24, 300, 1); const d1 = g.count
+                g.clear(); g.burst({ x: 50, y: 50, w: 200, h: 20 }); const d2 = g.count
+                g.clear(); g.stream({ x: 0, y: 0, w: 300, h: 500 }, 0); const d3 = g.count
+                g.clear(); g.line(48, 24, 2000, 1); const d4 = g.count
+                if (d1 !== 132 || d2 !== 48 || d3 !== 180 || d4 !== 300) return root.fail("default densities " + [d1, d2, d3, d4])
+                g.clear(); g.line(48, 24, 300, 1)
                 root.next()
                 break
             case 3:

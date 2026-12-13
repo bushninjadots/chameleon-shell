@@ -130,7 +130,7 @@ Singleton {
         return true
     }
 
-    // patch: any of text, body, kind, day, remindAt, done, pinned; an edit that empties both text and body is ignored.
+    // patch: any of text, body, kind, day, remindAt, done, pinned, src (a window tag, or null to clear); an edit that empties both text and body is ignored.
     // Only a text/body edit moves the item up (updatedAt): a tick, pin or kind change keeps the list order.
     function update(id, patch) {
         const clean = N.applyPatch(items.find(n => n.id === id), patch, Date.now())

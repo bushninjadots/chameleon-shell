@@ -85,7 +85,7 @@ FocusScope {
         const id = Object.keys(leaving)[0], i = id ? rows.findIndex(r => r.id === id) : -1, d = i >= 0 ? list.itemAtIndex(i) : null
         if (!ink || !d) return
         const t = d.textItem, w = Math.max(24, Math.min(t.width, t.contentWidth)), p = t.mapToItem(ink, 0, 0)
-        ink.burst({ x: p.x, y: p.y, w: w, h: t.height }, Math.round(Math.min(48, Math.max(16, w * 0.16))))
+        ink.burst({ x: p.x, y: p.y, w: w, h: t.height }, Math.round(Math.min(96, Math.max(32, w * 0.32))))
     }
     function finishStrike() { strikeAnim.stop(); strikeT = 1; leaving = ({}) }
     function removeCurrent() {
