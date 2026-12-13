@@ -35,7 +35,15 @@ CustomizerCard {
             id: nrow
             required property int index
             readonly property var modelData: (tab.ctx.bar().notches || [])[index] || ({ pos: 0.5, width: 0, depth: 0 })
-            function upd(k, v) { const n = ShellState.clone(tab.ctx.bar().notches); n[index][k] = v; if (k === "depth") n[index].slope = v; tab.ctx.setBar("notches", n) }
+            // slope follows depth (AGENTS.md: slope = depth) unless the user set a slope of their own: a slope equal
+            // to the old depth is still coupled, anything else is a deliberate shape and stays put
+            function upd(k, v) {
+                const n = ShellState.clone(tab.ctx.bar().notches)
+                const wasCoupled = k === "depth" && n[index].slope === n[index].depth
+                n[index][k] = v
+                if (wasCoupled) n[index].slope = v
+                tab.ctx.setBar("notches", n)
+            }
             Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 8
             color: "transparent"
             ColumnLayout {
@@ -43,10 +51,10 @@ CustomizerCard {
                 CustomizerLabel { text:  "Notch " + (nrow.index + 1) + " · " + Math.round(nrow.modelData.pos * 100) + "%  ·  " + nrow.modelData.width + "×" + nrow.modelData.depth + "  r" + (nrow.modelData.radius || 0) }
                 GridLayout {
                     columns: 2; Layout.fillWidth: true; rowSpacing: 5; columnSpacing: 6
-                    CustomizerSlider { Layout.fillWidth: true; label: "Position"; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
-                    CustomizerSlider { Layout.fillWidth: true; label: "Width"; unit: "px"; displayScale: 1; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
-                    CustomizerSlider { Layout.fillWidth: true; label: "Depth"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
-                    CustomizerSlider { Layout.fillWidth: true; label: "Radius"; unit: "px"; displayScale: 1; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
+                    CustomizerSlider { Layout.fillWidth: true; resettable: false; label: "Position"; from: 0.05; to: 0.95; value: nrow.modelData.pos; onMoved: v => nrow.upd("pos", v) }
+                    CustomizerSlider { Layout.fillWidth: true; resettable: false; label: "Width"; unit: "px"; displayScale: 1; from: 80; to: 600; step: 4; value: nrow.modelData.width; onMoved: v => nrow.upd("width", v) }
+                    CustomizerSlider { Layout.fillWidth: true; resettable: false; label: "Depth"; unit: "px"; displayScale: 1; from: 8; to: 48; step: 1; value: nrow.modelData.depth; onMoved: v => nrow.upd("depth", v) }
+                    CustomizerSlider { Layout.fillWidth: true; resettable: false; label: "Radius"; unit: "px"; displayScale: 1; from: 0; to: 20; step: 1; value: nrow.modelData.radius || 0; onMoved: v => nrow.upd("radius", v) }
                 }
                 NotchBayModules { ctx: tab.ctx; bayIndex: nrow.index; notch: nrow.modelData }
             }

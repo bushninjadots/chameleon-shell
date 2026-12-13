@@ -52,6 +52,9 @@ ColumnLayout {
             label: "Screen frame"
             checked: bezelCard.housed
             onToggled: on => framesTab.ctx.setScreenFrame(on)
+            // one unit: mode + enabled + width; a single-path reset would leave a half-switched frame
+            resetOffered: bezelCard.housed
+            resetAction: () => framesTab.ctx.setScreenFrame(false)
         }
         FrameModeCard { visible: bezelCard.housed; Layout.fillWidth: true }
         CustomizerSlider {
@@ -69,22 +72,26 @@ ColumnLayout {
         }
         CustomizerLabel {
             visible: bezelCard.housed && !(ShellState.frameModeOf("top") === "tabs" || ShellState.frameModeOf("bottom") === "tabs")
-            text: "Top & bottom thickness is set by the bar in floating/fused modes; switch a bar to Tabs to edit it."
-            color: Theme.textSecondary; wrapMode: Text.Wrap; Layout.fillWidth: true
+            text: qsTr("Disabled: floating bars size themselves; Fused still uses a value set in Tabs.")
+            color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true
         }
         ScreenFrameFinish { visible: bezelCard.housed }
         CustomizerLabel { visible: bezelCard.housed; text: "CORNERS"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Screen frame corners")
             visible: bezelCard.housed
             options: [ { v: "square", t: "SQUARE" }, { v: "round", t: "ROUND" }, { v: "cut", t: "CUT 45°" } ]
             current: bezelCard.cornerStyle
             onChose: v => bezelCard.setCorner(v, bezelCard.cornerSize)
+            // setCorner writes radius AND chamfer; resetting one would leave the other at the old style
+            resetAction: () => bezelCard.setCorner("round", 10)
         }
         CustomizerSlider {
             visible: bezelCard.housed && bezelCard.cornerStyle !== "square"
             Layout.fillWidth: true; label: "Corner size"; from: 1; to: 28; step: 1; unit: "px"; displayScale: 1
             value: bezelCard.cornerSize
             onMoved: v => bezelCard.setCorner(bezelCard.cornerStyle, v)
+            resetAction: () => bezelCard.setCorner("round", 10)
         }
         CustomizerSlider {
             visible: bezelCard.housed
@@ -167,21 +174,29 @@ ColumnLayout {
         badge: framesTab.frameMode.toUpperCase()
         CustomizerLabel { text: "ACTIVE FRAME MODE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Frame mode")
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIR" }, { v: "double-bevel", t: "BEVEL" }, { v: "stepped", t: "STEP" }, { v: "glow", t: "GLOW" } ]
             current: framesTab.frameMode
             onChose: v => {
                 ShellState.set("geometry", "frame.activeFrameMode", v)
                 ShellState.set("geometry", "windowFocus.mode", v)
             }
+            // activeFrameMode and its legacy windowFocus.mode mirror are one setting
+            resetAction: () => {
+                ShellState.set("geometry", "frame.activeFrameMode", "hairline")
+                ShellState.set("geometry", "windowFocus.mode", "hairline")
+            }
         }
         CustomizerLabel { text: "UNFOCUSED WINDOW FRAMES"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Unfocused frame mode")
             options: [ { v: "none", t: "NONE" }, { v: "hairline", t: "HAIRLINE" } ]
             current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
             onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
         }
         CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Overlay colour")
             options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
             current: (ShellState.geometry.windowFocus || {}).color || ""
             onChose: v => ShellState.set("geometry", "windowFocus.color", v)
@@ -206,13 +221,19 @@ ColumnLayout {
             CustomizerSlider { Layout.fillWidth: true; label: "Padding"; to: 32; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusPadding
                                onMoved: v => ShellState.set("geometry", "windowFocus.padding", v) }
             CustomizerSlider { Layout.fillWidth: true; label: "Stroke"; from: 1; to: 4; step: 1; unit: "px"; displayScale: 1; value: ShellState.windowFocusStroke
-                               onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) } }
+                               onMoved: v => { ShellState.set("geometry", "windowFocus.thickness", v); ShellState.set("geometry", "frame.frameStrokeWidth", v) }
+                               // both keys carry the stroke: thickness is the live one, frameStrokeWidth the linked default
+                               resetAction: () => {
+                                   ShellState.set("geometry", "windowFocus.thickness", undefined)
+                                   ShellState.set("geometry", "frame.frameStrokeWidth", 2)
+                               } }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TacticalToggle { settingsRow: true; label: "Nameplate"; checked: ((ShellState.geometry || {}).frame || {}).showFrameTab === true; onToggled: on => ShellState.set("geometry", "frame.showFrameTab", on) }
         }
         CustomizerPicker {
+            label: qsTr("Nameplate style")
             visible: ((ShellState.geometry || {}).frame || {}).showFrameTab === true   // opt-in, like WindowFocusRules
             options: [ { v: "clipped", t: "CLIPPED" }, { v: "minimal", t: "MINIMAL" }, { v: "pill", t: "PILL" } ]
             current: ((ShellState.geometry || {}).frame || {}).frameTabStyle || "clipped"

@@ -7,26 +7,51 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 import qs.components
-import "../PenBar.js" as PenBar
 
-// SettingsPanel — the SYS.CFG window, extracted from RuntimeCustomizer (WS2 performance). RuntimeCustomizer keeps the
-// state, IPC and the 10 s auto-revert; this window (~3,300 controls, ~80 MB) is created on the first open and kept.
+// SettingsPanel — the SYS.CFG desktop settings window. Wide (>= 620 px) uses a two-pane split
+// with SettingsSidebar on the left and a spacious scrollable canvas on the right; narrow falls back
+// to a single-column top bar.
 PanelWindow {
     id: panel
     required property var host
     function scrollTop() { flick.contentY = 0 }
-    function focusSearch() { settingsSearch.focusInput() }
-    Component.onCompleted: if (host.pendingFocusSearch) { host.pendingFocusSearch = false; Qt.callLater(focusSearch) }
+    function focusSearch() {
+        allTabsLoaded = true
+        if (panel.wideMode) sidebar.searchField.focusInput()
+        else compactNav.searchField.focusInput()
+    }
+    property var visitedTabs: ({ home: true })
+    property bool allTabsLoaded: false
+    property int indexRev: 0
+    readonly property bool wideMode: chassis.width >= 620
+    onWideModeChanged: host.sidebarSections = panel.wideMode
+    function markVisited(tab) {
+        if (!tab || visitedTabs[tab]) return
+        const next = Object.assign({}, visitedTabs); next[tab] = true; visitedTabs = next
+    }
+    Component.onCompleted: {
+        host.sidebarSections = panel.wideMode
+        markVisited(host.activeTab)
+        if (host.pendingFocusSearch) { host.pendingFocusSearch = false; allTabsLoaded = true; Qt.callLater(focusSearch) }
+    }
     visible: Ui.settingsOpen
+    onVisibleChanged: {
+        host.sidebarSections = panel.wideMode
+        if (visible) Qt.callLater(() => chassis.forceActiveFocus())
+    }
     screen: host.screenNow
-    // full-screen transparent layer; the chassis is what moves, so dragging never fights the compositor
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
-    // every tab is always visible; ADVANCED only expands advanced cards and rows inside them
-    readonly property var allTabs: [ { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" },
-                                     { v: "windows", t: "WINDOWS" }, { v: "system", t: "SYSTEM" } ]
-    readonly property real homeX: Math.ceil(ShellState.bezelWidth) + 8
-    readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 6
+    readonly property var allTabs: [
+        { v: "home", t: "HOME" }, { v: "bar", t: "BAR" }, { v: "look", t: "STYLE" },
+        { v: "windows", t: "WINDOWS" }, { v: "system", t: "SYSTEM" }
+    ]
+    readonly property string activeTabTitle: {
+        for (const t of panel.allTabs) if (t.v === host.activeTab) return t.t
+        return "HOME"
+    }
+    readonly property real homeX: Math.max(Math.ceil(ShellState.bezelWidth) + 8, Math.round((panel.width - chassis.width) / 2))
+    readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 12
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
     readonly property real maxY: Math.max(4, panel.height - 160)
     function targetX() { return Math.max(4, Math.min(panel.maxX, Ui.settingsX >= 0 ? Ui.settingsX : panel.homeX)) }
@@ -38,8 +63,8 @@ PanelWindow {
     }
     function resetPos() { Ui.settingsX = -1; Ui.settingsY = -1; Ui.settingsW = -1; Ui.settingsH = -1; posSave.restart() }
     function resizeTo(w, h) {
-        if (w > 0) Ui.settingsW = Math.max(320, Math.min(560, w, panel.width - 16))
-        if (h > 0) Ui.settingsH = Math.max(160, Math.min(h, panel.height - panel.targetY() - 8))
+        if (w > 0) Ui.settingsW = Math.max(360, Math.min(1080, w, panel.width - 24))
+        if (h > 0) Ui.settingsH = Math.max(240, Math.min(h, panel.height - panel.targetY() - 12))
         posSave.restart()
     }
     exclusionMode: ExclusionMode.Ignore
@@ -69,8 +94,12 @@ PanelWindow {
         target: Ui
         function onSettingsAdvancedChanged() { posSave.restart() }
         function onSettingsTipsSeenChanged() { posSave.restart() }
-        function onSettingsTabChanged() { searchHighlight.clear() }
-        function onSettingsOpenChanged() { if (!Ui.settingsOpen) searchHighlight.clear() }
+        function onSettingsTabChanged() { searchHighlight.clear(); panel.markVisited(host.activeTab) }
+        function onSettingsQueryChanged() { if (Ui.settingsQuery.trim().length > 0) panel.allTabsLoaded = true }
+        function onSettingsOpenChanged() {
+            if (Ui.settingsOpen) panel.markVisited(host.activeTab)
+            else searchHighlight.clear()
+        }
     }
     Timer {
         id: posSave; interval: 400
@@ -87,23 +116,21 @@ PanelWindow {
         x: panel.targetX()
         y: panel.targetY()
         width: Ui.settingsW > 0
-             ? Math.max(320, Math.min(560, Ui.settingsW, panel.width - 16))
-             : Math.max(220, Math.min(456, panel.width - 24 - 2 * ShellState.bezelWidth))
+             ? Math.max(360, Math.min(1080, Ui.settingsW, panel.width - 24))
+             : Math.max(360, Math.min(820, panel.width - 32 - 2 * ShellState.bezelWidth))
         height: Ui.settingsH > 0
-              ? Math.max(160, Math.min(Ui.settingsH, panel.height - y - 8))
-              : Math.min(panel.height - y - 8, navigation.implicitHeight + content.implicitHeight + 58)
+              ? Math.max(240, Math.min(Ui.settingsH, panel.height - y - 12))
+              : Math.min(panel.height - y - 16, Math.max(520, Math.min(680, Math.round(panel.height * 0.78))))
         chamfer: Math.min(ShellState.barValue(host.barId, "chamferSize") || 0, 16)
-        radius: Math.min(inh("cornerRadius", 8), 12)   // a pill bar (radius 999) must not turn the panel into a capsule
-        // a reading surface: the bar's own opacity (often ~0.78) is only a ceiling here, never a floor; without blur,
-        // terminal text behind the panel showed through its rows (audit 2026-12-08)
-        panelOpacity: Math.max(Hypr.blurEnabled ? 0.84 : 0.96, inh("opacity", Hypr.blurEnabled ? 0.84 : 0.96))
+        radius: Math.min(inh("cornerRadius", 8), 12)
+        panelOpacity: Math.max(Hypr.blurEnabled ? 0.88 : 0.96, inh("opacity", Hypr.blurEnabled ? 0.88 : 0.96))
         fillMode: Hypr.blurEnabled ? "glass" : "solid"
         focus: true
         onVisibleChanged: if (visible) forceActiveFocus()
         Keys.onEscapePressed: Ui.settingsOpen = false
         Keys.onPressed: (event) => {
-            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { settingsSearch.focusInput(); event.accepted = true }
-            else if (event.key === Qt.Key_Slash && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && Window.window?.activeFocusItem?.cursorPosition === undefined) { settingsSearch.focusInput(); event.accepted = true }
+            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { panel.focusSearch(); event.accepted = true }
+            else if (event.key === Qt.Key_Slash && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && Window.window?.activeFocusItem?.cursorPosition === undefined) { panel.focusSearch(); event.accepted = true }
             else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_5) { Ui.settingsTab = panel.allTabs[event.key - Qt.Key_1].v; panel.scrollTop(); event.accepted = true }
             else if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
                 const idx = panel.allTabs.findIndex(t => t.v === host.activeTab)
@@ -118,177 +145,160 @@ PanelWindow {
             }
         }
 
-        ColumnLayout {
-            id: navigation
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 12
-            spacing: 7
-
-            // Header + quick triggers
-            RowLayout {
-                Layout.fillWidth: true; spacing: 5
-                ColumnLayout {
-                    id: titleCol
-                    Layout.fillWidth: true; Layout.minimumWidth: 40; spacing: 1   // the subtitle elides; the chips keep their width
-                    CustomizerLabel { text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
-                    CustomizerLabel {
-                        readonly property string style: ShellState.layout.barStyle || "classic"
-                        readonly property var pen: PenBar.resolve(ShellState.layout, style)
-                        text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
-                                                   : (host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
-                        color: Theme.muted; font.pixelSize: Theme.sizeRead
-                        Layout.fillWidth: true; elide: Text.ElideRight   // "· 19 CHANGED" pushed the header (and every row under it) off the panel
-                    }
-
-                    // drag the whole panel by its header (the chassis moves inside a fixed full-screen layer)
-                    DragHandler {
-                        target: null
-                        property real startX: 0
-                        property real startY: 0
-                        onActiveChanged: {
-                            if (active) { startX = chassis.x; startY = chassis.y }
-                            else posSave.restart()
-                        }
-                        onTranslationChanged: if (active) panel.moveTo(startX + translation.x, startY + translation.y)
-                    }
-                    HoverHandler { cursorShape: Qt.SizeAllCursor }
-                }
-                CustomizerLabel {
-                    visible: host.changedCount > 0 && ShellState.sessionChanges === 0   // UNDO takes its place in the header
-                    text: host.changedCount + " CHANGED"
-                    color: Theme.signal
-                    font.pixelSize: Theme.sizeSm
-                    Layout.alignment: Qt.AlignVCenter
-                }
-                CustomizerChoice {
-                    visible: ShellState.sessionChanges > 0
-                    text: "UNDO " + ShellState.sessionChanges
-                    hint: "Undo every change made since you opened settings (changes made outside settings stay)"
-                    Accessible.name: qsTr("Undo this session's changes")
-                    Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24
-                    onPicked: host.revertSession()
-                }
-                CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; hint: "Expand the advanced options inside each section (search finds them either way)"; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 24; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-                CustomizerChoice { text: "RESET POS"; hint: "Reset the panel position and size"; Accessible.name: qsTr("Reset panel position"); Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24; onPicked: panel.resetPos() }
-                CustomizerChoice { text: "EDIT"; hint: "Toggle bar editing and drag modules between sections"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 24; onPicked: Ui.editMode = !Ui.editMode }
-                CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true; spacing: 3
-                Repeater {
-                    model: panel.allTabs
-                    CustomizerChoice { required property var modelData; text: modelData.t; implicitHeight: 24
-                                       active: host.activeTab === modelData.v; onPicked: { Ui.settingsTab = modelData.v; flick.contentY = 0 } }
-                }
-            }
-            SettingsSearchField { id: settingsSearch; onAccepted: searchPopup.jumpCurrent() }
+        SettingsSidebar {
+            id: sidebar
+            visible: panel.wideMode
+            host: panel.host
+            panel: panel
+            chassis: chassis
+            posSave: posSave
+            anchors { top: parent.top; bottom: parent.bottom; left: parent.left; margins: 8 }
+            width: 204
+            onSearchAccepted: searchPopup.jumpCurrent()
         }
 
-        Flickable {
-            id: flick
-            anchors.top: navigation.bottom
-            anchors.bottom: footerBar.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 12
-            anchors.topMargin: 8
-            anchors.bottomMargin: 4
-            contentWidth: width
-            contentHeight: content.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
-            readonly property Item focusTarget: Window.window?.activeFocusItem || null
-            onFocusTargetChanged: {
-                let item = focusTarget
-                while (item && item !== content) item = item.parent
-                if (!item) return
-                const y = focusTarget.mapToItem(content, 0, 0).y
-                const bottom = y + focusTarget.height
-                if (y < contentY) contentY = Math.max(0, y - 4)
-                else if (bottom > contentY + height)
-                    contentY = Math.min(Math.max(0, contentHeight - height), bottom - height + 4)
+        Item {
+            id: rightPane
+            anchors {
+                top: parent.top
+                bottom: parent.bottom
+                left: panel.wideMode ? sidebar.right : parent.left
+                right: parent.right
             }
-            Controls.ScrollBar.vertical: ChameleonScrollBar {}
 
-            ColumnLayout {
-                id: content
-                width: flick.width - 6
-                spacing: 16
+            Item {
+                id: topChrome
+                anchors { top: parent.top; left: parent.left; right: parent.right }
+                height: panel.wideMode ? wideHeader.implicitHeight : compactNav.implicitHeight + 24
 
-                FirstRunTips {}
+                Item {
+                    id: wideHeader; visible: panel.wideMode; anchors.fill: parent; implicitHeight: 46
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 16; rightMargin: 12 }
+                        spacing: 8
+                        Item {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            RowLayout {
+                                anchors.fill: parent; spacing: 7
+                                CustomizerLabel { text: panel.activeTabTitle; font.pixelSize: Theme.sizeLg; font.weight: Font.Bold; color: Theme.text }
+                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: "/"; color: Theme.muted; font.pixelSize: Theme.sizeMd }
+                                CustomizerLabel { readonly property string sec: sidebar.activeSectionOf(panel.host.activeTab); visible: sec.length > 0; text: sec.toUpperCase(); color: Theme.signal; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                                Item { Layout.fillWidth: true }
+                            }
+                            DragHandler {
+                                target: null; property real startX: 0; property real startY: 0
+                                onActiveChanged: { if (active) { startX = chassis.x; startY = chassis.y } else posSave.restart() }
+                                onTranslationChanged: if (active) panel.moveTo(startX + translation.x, startY + translation.y)
+                            }
+                            TapHandler { onDoubleTapped: panel.resetPos() }
+                            HoverHandler { cursorShape: Qt.SizeAllCursor }
+                        }
+                        CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 26; implicitHeight: 26; onPicked: Ui.settingsOpen = false }
+                    }
+                    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 12 } height: 1; color: Theme.hairline; opacity: 0.7 }
+                }
 
-                // Sub-tabs (loaded modularly from modules/customizer/)
-                HomeTab      { visible: host.activeTab === "home";     ctx: host }
-                BarDecalsTab { visible: host.activeTab === "bar";      ctx: host }
-                StyleTab     { visible: host.activeTab === "look";     ctx: host }
-                WindowsTab   { visible: host.activeTab === "windows";  ctx: host }
-                SystemTab    { visible: host.activeTab === "system";   ctx: host }
+                SettingsCompactHeader {
+                    id: compactNav; visible: !panel.wideMode
+                    host: panel.host; panel: panel; chassis: chassis; posSave: posSave; flick: flick
+                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                    onSearchAccepted: searchPopup.jumpCurrent()
+                }
+            }
+
+            Flickable {
+                id: flick
+                anchors { top: topChrome.bottom; bottom: footerDivider.top; left: parent.left; right: parent.right }
+                anchors.leftMargin: panel.wideMode ? 16 : 12
+                anchors.rightMargin: panel.wideMode ? 12 : 12
+                anchors.topMargin: panel.wideMode ? 12 : 8
+                anchors.bottomMargin: 6
+                contentWidth: width
+                contentHeight: content.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.VerticalFlick
+                readonly property Item focusTarget: Window.window?.activeFocusItem || null
+                onFocusTargetChanged: {
+                    let item = focusTarget
+                    while (item && item !== content) item = item.parent
+                    if (!item) return
+                    const y = focusTarget.mapToItem(content, 0, 0).y
+                    const bottom = y + focusTarget.height
+                    if (y < contentY) contentY = Math.max(0, y - 4)
+                    else if (bottom > contentY + height) contentY = Math.min(Math.max(0, contentHeight - height), bottom - height + 4)
+                }
+                Controls.ScrollBar.vertical: ChameleonScrollBar {}
+
+                ColumnLayout {
+                    id: content
+                    width: flick.width - 8
+                    spacing: 14
+
+                    FirstRunTips {}
+
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home";    active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]);    onLoaded: panel.indexRev++; sourceComponent: HomeTab      { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "bar";     active: panel.allTabsLoaded || Boolean(panel.visitedTabs["bar"]);     onLoaded: panel.indexRev++; sourceComponent: BarDecalsTab { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "look";    active: panel.allTabsLoaded || Boolean(panel.visitedTabs["look"]);    onLoaded: panel.indexRev++; sourceComponent: StyleTab     { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "windows"; active: panel.allTabsLoaded || Boolean(panel.visitedTabs["windows"]); onLoaded: panel.indexRev++; sourceComponent: WindowsTab   { ctx: panel.host } }
+                    Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "system";  active: panel.allTabsLoaded || Boolean(panel.visitedTabs["system"]);  onLoaded: panel.indexRev++; sourceComponent: SystemTab    { ctx: panel.host } }
+                }
+
+                Rectangle {
+                    id: searchHighlight
+                    z: 80; enabled: false; radius: 4
+                    color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                    border.width: 1.5; border.color: Theme.signal
+                    opacity: 0; visible: opacity > 0.01
+                    property var targetItem: null
+                    Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 2 } width: 3; radius: 1.5; color: Theme.signal }
+                    function syncBounds() {
+                        if (!targetItem || !targetItem.visible) return
+                        const pos = targetItem.mapToItem(flick.contentItem, 0, 0)
+                        x = Math.max(0, pos.x - 4); y = Math.max(0, pos.y - 4)
+                        width = Math.min(flick.width - 4, Math.max(24, targetItem.width + 8))
+                        height = Math.max(18, targetItem.height + 8)
+                    }
+                    function highlight(item) { targetItem = item; syncBounds(); highlightSeq.restart() }
+                    function clear() { highlightSeq.stop(); opacity = 0; targetItem = null }
+                    Timer { id: hlSyncTimer; interval: 80; repeat: true; running: searchHighlight.visible && searchHighlight.targetItem !== null; onTriggered: searchHighlight.syncBounds() }
+                    SequentialAnimation {
+                        id: highlightSeq
+                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.58; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
+                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: 1800 }
+                        NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.0; duration: Theme.animMs(650); easing.type: Easing.OutCubic }
+                        ScriptAction { script: searchHighlight.targetItem = null }
+                    }
+                }
             }
 
             Rectangle {
-                id: searchHighlight
-                z: 80; enabled: false; radius: 4
-                color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-                border.width: 1.5; border.color: Theme.signal
-                opacity: 0; visible: opacity > 0.01
-                property var targetItem: null
-                Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 2 } width: 3; radius: 1.5; color: Theme.signal }
-                function syncBounds() {
-                    if (!targetItem || !targetItem.visible) return
-                    const pos = targetItem.mapToItem(flick.contentItem, 0, 0)
-                    x = Math.max(0, pos.x - 4)
-                    y = Math.max(0, pos.y - 4)
-                    width = Math.min(flick.width - 4, Math.max(24, targetItem.width + 8))
-                    height = Math.max(18, targetItem.height + 8)
-                }
-                function highlight(item) {
-                    targetItem = item
-                    syncBounds()
-                    highlightSeq.restart()
-                }
-                function clear() {
-                    highlightSeq.stop()
-                    opacity = 0
-                    targetItem = null
-                }
-                Timer { id: hlSyncTimer; interval: 80; repeat: true; running: searchHighlight.visible && searchHighlight.targetItem !== null; onTriggered: searchHighlight.syncBounds() }
-                SequentialAnimation {
-                    id: highlightSeq
-                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
-                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.58; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
-                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
-                    PauseAnimation { duration: 1800 }
-                    NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.0; duration: Theme.animMs(650); easing.type: Easing.OutCubic }
-                    ScriptAction { script: searchHighlight.targetItem = null }
-                }
+                id: footerDivider
+                anchors { left: parent.left; right: parent.right; bottom: footerBar.top; leftMargin: panel.wideMode ? 16 : 12; rightMargin: 12; bottomMargin: 4 }
+                height: panel.wideMode ? 1 : 0
+                color: Theme.hairline
+                opacity: 0.65
             }
-        }
 
-        RowLayout {
-            id: footerBar
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 7 }
-            height: 22; spacing: 6
-            Kbd { text: "ALT+1-5" }
-            CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-            Kbd { text: "CTRL+K" }
-            CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-            Kbd { text: "ESC" }
-            CustomizerLabel { text: "CLOSE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-            Item { Layout.fillWidth: true }
-            CustomizerChoice {
-                visible: flick.contentY > 140
-                text: "↑ TOP"
-                hint: "Scroll back to top"
-                Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24
-                onPicked: panel.scrollTop()
+            RowLayout {
+                id: footerBar
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: panel.wideMode ? 16 : 12; rightMargin: 12; bottomMargin: 8 }
+                height: 24; spacing: 6
+                Kbd { text: "ALT+1-5" }
+                CustomizerLabel { text: "TABS"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                Kbd { text: "CTRL+K" }
+                CustomizerLabel { text: "SEARCH"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                Kbd { text: "ESC" }
+                CustomizerLabel { text: "CLOSE"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                Item { Layout.fillWidth: true }
+                CustomizerChoice { visible: flick.contentY > 140; text: "↑ TOP"; hint: "Scroll back to top"; Layout.fillWidth: false; implicitWidth: 50; implicitHeight: 24; onPicked: panel.scrollTop() }
             }
+
+            SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: topChrome; highlightOverlay: searchHighlight; rev: panel.indexRev }
         }
 
         PanelResizeGrips { panel: panel }
-        SettingsSearchPopup { id: searchPopup; flick: flick; contentArea: content; below: navigation; highlightOverlay: searchHighlight }
     }
 }

@@ -22,8 +22,7 @@ CustomizerCard {
     title: "Music bar"
     badge: card.on.length + "/" + G.SECTIONS.length + " · " + (card.fit ? "FIT" : (Number(card.reactor.barLength) || 1400) + " PX")
     description: "Pick the blocks the music dial's bar shows and their order (top = nearest the dial). FIT sizes the bar to them. The ⚙ beside the open dial has the same controls."
-    enabled: card.reactor.enabled === true
-    opacity: enabled ? 1 : 0.5
+    visible: card.reactor.enabled === true
 
     Repeater {
         model: card.rows
@@ -65,6 +64,7 @@ CustomizerCard {
         }
     }
     CustomizerPicker {
+        label: qsTr("Bar length mode")
         options: [ { v: "fit", t: "FIT TO BLOCKS" }, { v: "fixed", t: "FIXED LENGTH" } ]
         current: card.fit ? "fit" : "fixed"
         onChose: v => ShellState.set("layout", "reactor.fit", v === "fit")

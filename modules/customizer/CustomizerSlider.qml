@@ -9,7 +9,9 @@ ParametricSlider {
     resettable: true
     implicitWidth: 72
     wheelRequiresControl: true
-    function resetNow() { if (settingPath) ShellState.resetValue(settingFile, settingPath) }
+    // a slider that sets several keys as one unit supplies resetAction (see CustomizerPicker/TacticalToggle)
+    property var resetAction: null
+    function resetNow() { if (slider.resetAction) slider.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     onResetRequested: resetNow()
 
     Component.onCompleted: {

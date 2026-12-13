@@ -8,6 +8,7 @@ Rectangle {
     property string text: ""
     property bool active: false
     property string hint: ""
+    property bool segmented: false
     // interactive:false keeps the chip enabled-looking and hoverable (so its hint tooltip can explain why)
     // while gating the action, focus and pressed feedback. enabled:false still disables the whole item.
     property bool interactive: true
@@ -26,9 +27,13 @@ Rectangle {
     ChameleonTooltip { visible: m.containsMouse && (ch.hint.length > 0 || caption.truncated); delay: 500; text: ch.hint || ch.text }
 
     Layout.fillWidth: true
-    implicitHeight: 24   // 24px hit target; the label stays sizeSm
-    color: active ? Theme.signal : (m.pressed && ch.enabled && ch.interactive ? Theme.surface : m.containsMouse ? Theme.elevated : "transparent")
-    border.width: activeFocus || !active ? 1 : 0
+    implicitHeight: ch.segmented ? 22 : 24
+    radius: ch.segmented ? 4 : 5
+    color: active ? Theme.signal
+         : (m.pressed && ch.enabled && ch.interactive ? Theme.surface
+         : m.containsMouse ? Theme.elevated
+         : (ch.segmented ? "transparent" : Theme.base))
+    border.width: ch.segmented ? (ch.activeFocus && !ch.active ? 1 : 0) : (activeFocus || !active ? 1 : 0)
     border.color: activeFocus ? (active ? Theme.text : Theme.signal) : Theme.hairline
 
     CustomizerLabel {
@@ -42,6 +47,7 @@ Rectangle {
         text: ch.text
         color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
         font.pixelSize: Theme.sizeSm
+        font.weight: ch.active ? Font.Bold : Font.Medium
     }
     // Hover stays live for an interactive:false chip, so its hint tooltip can explain why it is unavailable.
     // Clicking / keys only act when enabled && interactive; the original public API is unchanged.

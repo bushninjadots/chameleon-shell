@@ -23,7 +23,8 @@ CustomizerCard {
     readonly property var silk: Catalog.silk(card.params)
     function themeHue(c, fb) { return c.hslHue >= 0 ? Math.round(c.hslHue * 360) : fb }
     readonly property var hues: card.silk.theme
-        ? ({ crest: card.themeHue(Theme.prismPrimary, 32), body: card.themeHue(Theme.prismSecondary, 8), glow: card.themeHue(Theme.prismTertiary, 345), vivid: 0.8 })
+        ? ({ crest: card.themeHue(Theme.prismPrimary, 32), body: card.themeHue(Theme.prismSecondary, 8), glow: card.themeHue(Theme.prismTertiary, 345),
+             vivid: Number.isFinite(Number(card.params.vivid)) ? Number(card.params.vivid) : 0.8 })
         : card.silk
     // moving one hue makes the set custom, seeded from what is on screen now
     function putHue(label, key, v) {
@@ -40,6 +41,7 @@ CustomizerCard {
     description: "Draw the desktop instead of using an image. Faultline is a still dot field from a seed. Silk is live: a particle sea, flowing threads or ribbons of dots drift slowly, part around the pointer, glide when you switch workspace and move with your music (Music 0 turns that off). It pauses under a fullscreen window and with reduced motion."
 
     CustomizerPicker {
+        label: qsTr("Procedural wallpaper")
         options: [ { v: "", t: "IMAGE" }, { v: "faultline", t: "FAULTLINE DOTS" }, { v: "silk", t: "SILK WAVES" } ]
         current: card.style
         onChose: v => card.put(v ? "Wallpaper " + String(v).toUpperCase() : "Image wallpaper", "wallProcedural", v)
@@ -50,12 +52,14 @@ CustomizerCard {
         spacing: 8
         visible: card.style === "silk"
         CustomizerPicker {
+            label: qsTr("Silk look")
             options: [ { v: "sea", t: "PARTICLE SEA", hint: "Rolling ocean of dots" }, { v: "threads", t: "THREADS", hint: "Fine flowing dotted lines" },
                        { v: "ribbons", t: "RIBBONS", hint: "Four twisting silk ribbons" } ]
             current: card.silk.look
             onChose: v => card.put("Silk look " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { look: v }))
         }
         CustomizerPicker {
+            label: qsTr("Silk colours")
             options: [ { v: "theme", t: "THEME", hint: "Follow the Matugen colours" }, { v: "ember", t: "EMBER" }, { v: "lagoon", t: "LAGOON" },
                        { v: "aurora", t: "AURORA" }, { v: "dusk", t: "DUSK" }, { v: "mono", t: "MONO" } ]
             current: card.silk.palette

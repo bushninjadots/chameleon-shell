@@ -19,12 +19,19 @@ ColumnLayout {
         { v: "tabs", t: "TABS", hint: "Attached islands hang from the inner rim." },
         { v: "floating", t: "FLOATING", hint: "The bar has its own background and edge placement." }
     ]
+    readonly property var floatingOnly: modes.filter(mode => mode.v === "floating")
     readonly property var topIslands: islands("top")
     readonly property var bottomIslands: islands("bottom")
     readonly property bool anyTabs: topIslands.concat(bottomIslands).some(island => island.effective === "tab")
 
     function islands(id) {
         return BarGeometry.frameIslands(ShellState.bar(id), id, ShellState.frameModeOf(id), bz, ShellState.layout.moduleOverrides || {})
+    }
+
+    // ShellState.frameModeOf() forces "floating" for these bars, so FUSED/TABS would be dead options.
+    function isFrameless(id) {
+        if (!(ShellState.bezelWidth > 0)) return false
+        return id === "top" ? ShellState.bar(id).shape === "frameless" : ShellState.bar(id).mode === "frameless"
     }
 
     CustomizerLabel { text: "Bar attachment"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
@@ -39,7 +46,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 CustomizerLabel { text: barRow.modelData.t; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.preferredWidth: 72 }
                 CustomizerPicker {
-                    options: card.modes
+                    label: barRow.modelData.id === "top" ? qsTr("Frame mode (top)") : qsTr("Frame mode (bottom)")
+                    options: card.isFrameless(barRow.modelData.id) ? card.floatingOnly : card.modes
                     current: ShellState.frameModeOf(barRow.modelData.id)
                     onChose: v => ShellState.set("geometry", "bezel.frameModes." + barRow.modelData.id, v)
                 }
@@ -51,6 +59,7 @@ ColumnLayout {
                     const items = barRow.modelData.id === "top" ? card.topIslands : card.bottomIslands
                     const bar = BarGeometry.metrics(cfg, barRow.modelData.id === "bottom", {}, ShellState.barInFrame(barRow.modelData.id))
                     if (!bar.active) return "Bar hidden"
+                    if (card.isFrameless(barRow.modelData.id)) return qsTr("Frameless bars always float: choose another shape in BAR › APPEARANCE to reuse them.")
                     if (bar.ruler) {
                         const mode = ShellState.frameModeOf(barRow.modelData.id)
                         if (mode === "fused") return "Ruler uses the bezel as its chassis"
@@ -68,6 +77,7 @@ ColumnLayout {
     }
     CustomizerLabel { visible: card.anyTabs; text: "Tab shoulder"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        label: qsTr("Tab shoulder")
         visible: card.anyTabs
         options: [{ v: "chamfer", t: "CHAMFER" }, { v: "round", t: "ROUND" }, { v: "square", t: "SQUARE" }]
         current: card.bz.tabShoulder || "chamfer"

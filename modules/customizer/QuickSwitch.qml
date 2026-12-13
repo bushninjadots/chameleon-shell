@@ -1,17 +1,19 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import qs.services
 import qs.components
 
-// QuickSwitch — one HOME quick switch: a settings-row toggle that writes the same key as its canonical control, and
-// on a long press opens that control's tab and section (ctx.jumpTo). The tap layer sits above the toggle so a long
-// press never also toggles; keyboard focus and Space/Enter still go to the toggle itself, while Shift+Return or the
-// Menu key opens the full settings (the keyboard counterpart of long press).
-Item {
+// QuickSwitch — one HOME quick switch: a recessed settings-row toggle that writes the same key as its
+// canonical control, and on a long press (or › click) opens that control's tab and section (ctx.jumpTo).
+Rectangle {
     id: sw
     required property var ctx
     property alias label: tog.label
     property alias checked: tog.checked
+    // compound switches (Screen frame, Window frames, Visualiser) hand their own reset to the inner toggle
+    property alias resetAction: tog.resetAction
+    property alias resetOffered: tog.resetOffered
     property string tab: ""
     property string section: ""
     signal toggled(bool on)
@@ -28,30 +30,60 @@ Item {
     }
 
     Layout.fillWidth: true
-    implicitWidth: tog.implicitWidth
-    implicitHeight: tog.implicitHeight
+    implicitWidth: tog.implicitWidth + 16
+    implicitHeight: Math.max(32, tog.implicitHeight + 8)
+    radius: 6
+    color: Theme.base
+    border.width: 1
+    border.color: sw.activeFocus || tog.activeFocus ? Theme.signal : Theme.hairline
 
-    TacticalToggle {
-        id: tog
-        anchors.fill: parent
-        settingsRow: true
-        Keys.forwardTo: [sw]
-        Accessible.description: qsTr("Long press, Shift+Return or the Menu key opens its full settings")
-        onToggled: on => sw.toggled(on)
-    }
     Item {
-        anchors.fill: parent
-        TapHandler {
-            gesturePolicy: TapHandler.WithinBounds
-            longPressThreshold: 0.5
-            // through the toggle's own path, so the write records its reset target and honours enabled/interactive;
-            // a tap on the visible ↺ glyph resets instead (this layer covers the toggle's own reset MouseArea)
-            onTapped: eventPoint => {
-                tog.forceActiveFocus(Qt.MouseFocusReason)
-                if (tog.resetAt(eventPoint.position)) tog.resetNow()
-                else tog.activate()
+        anchors { fill: parent; leftMargin: 10; rightMargin: 4; topMargin: 4; bottomMargin: 4 }
+
+        TacticalToggle {
+            id: tog
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: jmpBtn.visible ? jmpBtn.left : parent.right; rightMargin: jmpBtn.visible ? 4 : 0 }
+            settingsRow: true
+            Keys.forwardTo: [sw]
+            Accessible.description: qsTr("Long press, Shift+Return, Menu or › opens its full settings")
+            onToggled: on => sw.toggled(on)
+        }
+        Item {
+            anchors.fill: tog
+            TapHandler {
+                gesturePolicy: TapHandler.WithinBounds
+                longPressThreshold: 0.5
+                onTapped: eventPoint => {
+                    tog.forceActiveFocus(Qt.MouseFocusReason)
+                    if (tog.resetAt(eventPoint.position)) tog.resetNow()
+                    else tog.activate()
+                }
+                onLongPressed: sw.ctx.jumpTo(sw.tab, sw.section)
             }
-            onLongPressed: sw.ctx.jumpTo(sw.tab, sw.section)
+        }
+        Rectangle {
+            id: jmpBtn
+            visible: sw.tab !== ""
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: 22
+            radius: 4
+            color: jmpMa.containsMouse ? Theme.elevated : "transparent"
+            ChameleonTooltip { visible: jmpMa.containsMouse; delay: 400; text: qsTr("Open full settings") }
+            CustomizerLabel {
+                anchors.centerIn: parent
+                text: "›"
+                color: jmpMa.containsMouse ? Theme.text : Theme.muted
+                font.pixelSize: Theme.sizeMd
+            }
+            MouseArea {
+                id: jmpMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Open %1 settings").arg(sw.label)
+                onClicked: sw.ctx.jumpTo(sw.tab, sw.section)
+            }
         }
     }
 }

@@ -19,6 +19,8 @@ CustomizerCard {
     readonly property bool shapeHolds: layoutMode !== "inline" || ["islands", "frameless", "cutout"].indexOf(shape) >= 0
     // which prism the face editor shows: the centre, or a wing (layout "wings")
     property string side: "center"
+    // last rejected write ("" = ok), shown by PrismFaceEditor; setFacesHome keeps it so errors are not dropped
+    property string error: ""
     readonly property string sideNow: layoutMode === "wings" ? side : "center"
     readonly property var sideCfg: sideNow === "center" ? pcfg : ((pcfg.wings && pcfg.wings[sideNow]) || ({}))
     readonly property var faces: ShellState.clone(sideNow === "center" ? PM.centerFaces(pcfg)
@@ -36,7 +38,7 @@ CustomizerCard {
         const hh = Math.max(0, Math.min(arr.length - 1, h))
         if (sideNow === "center") { p.faces = arr; p.home = hh }
         else { p.wings = p.wings || {}; p.wings[sideNow] = { faces: arr, home: hh } }
-        ShellState.set("layout", "bars." + ctx.barId + ".prism", p)
+        card.error = ShellState.set("layout", "bars." + ctx.barId + ".prism", p) || ""
     }
     function setFaces(arr) { setFacesHome(arr, home) }
     // solo / wings need the islands shape: remember the shape they replace and give it back on IN MY BAR or OFF,
@@ -67,6 +69,9 @@ CustomizerCard {
             if (v) card.seatShape(card.layoutMode); else card.restoreShape()
             card.setP("enabled", v)
         })
+        // the switch owns enabled + the seat shape it borrowed: reset = the same off path
+        resetOffered: card.on
+        resetAction: () => card.ctx.risky("Prism bar off", () => { card.restoreShape(); card.setP("enabled", false) })
     }
 
     ColumnLayout {

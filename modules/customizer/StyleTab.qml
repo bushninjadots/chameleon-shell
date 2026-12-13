@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import qs.modules.customizer.pen
 
 // StyleTab — SYS.CFG › STYLE (was LOOK): COLOUR · SHAPE · GLASS · MOTION · DESKTOP, one section at a time.
@@ -17,7 +18,7 @@ ColumnLayout {
         id: chips
         ctx: styleTab.ctx
         tabId: "look"
-        options: [ { v: "colour", t: "COLOUR" }, { v: "shape", t: "SHAPE" }, { v: "glass", t: "GLASS" },
+        options: [ { v: "colour", t: "COLOUR" }, { v: "shape", t: "SHAPE" },
                    { v: "motion", t: "MOTION" }, { v: "desktop", t: "DESKTOP" } ]
     }
 
@@ -27,10 +28,7 @@ ColumnLayout {
     }
     SettingsSection {
         ctx: styleTab.ctx; tabId: "look"; settingsSection: "shape"; chips: chips
-        GeometryTab { ctx: styleTab.ctx }
-    }
-    SettingsSection {
-        ctx: styleTab.ctx; tabId: "look"; settingsSection: "glass"; chips: chips
+        GeometryTab  { ctx: styleTab.ctx }
         DecalsFxCard { tab: styleTab }
     }
     SettingsSection {
@@ -44,6 +42,7 @@ ColumnLayout {
             badge: String((ShellState.layout || {}).launcherStyle || "inkform").toUpperCase()
             description: "Choose between the compact Classic list and the Inkform living-ink launcher. All apps, clipboard, commands, Lens and web actions work in both."
             CustomizerPicker {
+                label: qsTr("Launcher style")
                 settingFile: "layout"
                 settingPath: "launcherStyle"
                 options: [ { v: "classic", t: "CLASSIC" }, { v: "inkform", t: "INKFORM" } ]
@@ -52,6 +51,7 @@ ColumnLayout {
             }
             CustomizerPicker {
                 visible: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
+                label: qsTr("Silk backdrop")
                 settingFile: "layout"
                 settingPath: "launcherSilk"
                 options: [ { v: "off", t: "OFF" }, { v: "on", t: "SILK" }, { v: "music", t: "SILK + MUSIC" } ]
@@ -60,21 +60,22 @@ ColumnLayout {
             }
         }
         CustomizerCard {
-            title: "Wallpaper switcher"
+            id: wpCard
+            title: "Wallpaper picker"
+            readonly property string pickerNow: (ShellState.layout || {}).wallpaperPicker || "skwd"
+            badge: pickerNow === "chameleon" ? ("CHAMELEON · " + String((ShellState.layout || {}).wallpaperStyle || "inkplate").toUpperCase()) : "SKWD-WALL"
             description: "Choose what opens from Super+W and Chameleon’s wallpaper buttons."
             CustomizerPicker {
+                label: qsTr("Wallpaper picker")
                 settingFile: "layout"
                 settingPath: "wallpaperPicker"
                 options: [ { v: "skwd", t: "SKWD-WALL" }, { v: "chameleon", t: "CHAMELEON" } ]
-                current: (ShellState.layout || {}).wallpaperPicker || "skwd"
+                current: wpCard.pickerNow
                 onChose: v => ShellState.set("layout", "wallpaperPicker", v)
             }
-        }
-        CustomizerCard {
-            title: "Chameleon picker style"
-            badge: String((ShellState.layout || {}).wallpaperStyle || "inkplate").toUpperCase()
-            description: "Choose between the compact Classic strip and the Inkplate Wallpaper Darkroom."
             CustomizerPicker {
+                visible: wpCard.pickerNow === "chameleon"
+                label: qsTr("Wallpaper style")
                 settingFile: "layout"
                 settingPath: "wallpaperStyle"
                 options: [ { v: "classic", t: "CLASSIC" }, { v: "inkplate", t: "INKPLATE" } ]
@@ -83,10 +84,41 @@ ColumnLayout {
             }
         }
         CustomizerCard {
+            title: "Control center"
+            badge: ControlCenterService.style.toUpperCase()
+                + (ControlCenterService.style === "monolith" ? " · " + ControlCenterService.orbMode.toUpperCase() : "")
+            description: "Switch between the frameless Arrival Inkform Monolith and the 3-bay customizable card grid."
+            CustomizerPicker {
+                label: qsTr("Control center style")
+                options: [ { v: "monolith", t: "MONOLITH" }, { v: "grid", t: "GRID" } ]
+                current: ControlCenterService.style
+                onChose: v => ControlCenterService.setStyle(v)
+            }
+            CustomizerPicker {
+                visible: ControlCenterService.style === "monolith"
+                label: qsTr("Monolith orb focus")
+                options: [ { v: "auto", t: "AUTO" }, { v: "media", t: "MEDIA" }, { v: "clock", t: "CLOCK" } ]
+                current: ControlCenterService.orbMode
+                onChose: v => ControlCenterService.setOrbMode(v)
+            }
+        }
+        CustomizerCard {
+            title: "Desk pet"
+            badge: ((ShellState.hud.pet || {}).enabled === true) ? "ON" : "OFF"
+            description: "Cham reacts to your vitals, music and window focus in the bottom-right corner."
+            TacticalToggle {
+                settingsRow: true
+                label: qsTr("Desk pet")
+                checked: (ShellState.hud.pet || {}).enabled === true
+                onToggled: on => ShellState.set("hud", "pet.enabled", on)
+            }
+        }
+        CustomizerCard {
             title: "Workspace overview ink"
             badge: String((ShellState.layout || {}).overviewInk || "full").toUpperCase()
             description: "Living-ink particles, spine tendrils, drag tethers, and pointer wake in the Super+Tab workspace overview."
             CustomizerPicker {
+                label: qsTr("Overview ink")
                 settingFile: "layout"
                 settingPath: "overviewInk"
                 options: [ { v: "off", t: "OFF" }, { v: "subtle", t: "SUBTLE" }, { v: "full", t: "FULL" } ]

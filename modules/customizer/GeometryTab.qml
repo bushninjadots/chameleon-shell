@@ -20,6 +20,7 @@ ColumnLayout {
         description: "Radius rounds corners. Chamfer cuts them diagonally. Their angle changes the cut direction."
         badge: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0; return c > 0 && r > 0 ? "FILLET" : c > 0 ? "CHAMFER " + c : r >= 99 ? "PILL" : "R" + r }
         CustomizerPicker {
+            label: qsTr("Corner preset")
             options: [ { v: "square", t: "SQUARE" }, { v: "soft", t: "SOFT 8" }, { v: "pill", t: "PILL" }, { v: "chamfer", t: "CHAMFER" }, { v: "fillet", t: "FILLET" } ]
             current: { const r = tab.ctx.g("cornerRadius") || 0, c = tab.ctx.g("chamferSize") || 0
                        return c > 0 && r > 0 ? "fillet" : c > 0 ? "chamfer" : r >= 99 ? "pill" : r > 0 ? "soft" : "square" }
@@ -27,29 +28,18 @@ ColumnLayout {
                 const m = { square: [0, 0], soft: [8, 0], pill: [999, 0], chamfer: [0, 8], fillet: [6, 8] }[v]
                 tab.ctx.setG("cornerRadius", m[0]); tab.ctx.setG("chamferSize", m[1])
             }
+            // radius + chamfer are one shape; resetting one of them leaves a fillet nobody asked for
+            resetAction: () => { tab.ctx.setG("cornerRadius", 4); tab.ctx.setG("chamferSize", 0) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CustomizerSlider { Layout.fillWidth: true; label: "Corner radius"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Shell corner radius"; enabled: (tab.ctx.g("cornerRadius") || 0) < 99; to: 14; step: 1; unit: "px"; displayScale: 1; value: Math.min(14, tab.ctx.g("cornerRadius") || 0); onMoved: v => tab.ctx.setG("cornerRadius", v) }
             // Geometry.js clamps a chamfer to 45% of the smaller dimension at draw time and AdaptiveContainer
             // caps island bars at 8, so 24 is a safe UI ceiling that still covers the 10/12 preset and quick-look cuts.
-            CustomizerSlider { Layout.fillWidth: true; label: "Chamfer cut"; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Shell chamfer cut"; to: 24; step: 1; unit: "px"; displayScale: 1; value: tab.ctx.g("chamferSize") || 0; onMoved: v => tab.ctx.setG("chamferSize", v) }
         }
-        CustomizerChoice {
-            text: "RELAY GLASS"
-            hint: "The Overcast Relay finish: 70 % glass panels, 10 px cut corners, hairline borders"
-            onPicked: {
-                tab.ctx.setG("fill", "glass"); tab.ctx.setG("opacity", 0.7)
-                tab.ctx.setG("cornerRadius", 0); tab.ctx.setG("chamferSize", 10); tab.ctx.setG("chamferAngle", 45)
-                tab.ctx.setG("border", "hairline"); tab.ctx.setG("borderSize", 1)
-            }
-        }
-        CustomizerCard {
-            title: "Advanced"
-            open: false
-            visible: (tab.ctx.g("chamferSize") || 0) > 0
-            CustomizerSlider { Layout.fillWidth: true; label: "Corner angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: tab.ctx.g("chamferAngle") || 45; onMoved: v => tab.ctx.setG("chamferAngle", v) }
-        }
+        Rectangle { visible: (tab.ctx.g("chamferSize") || 0) > 0 && Ui.settingsAdvanced; Layout.fillWidth: true; height: 1; color: Theme.hairline }
+        CustomizerSlider { visible: (tab.ctx.g("chamferSize") || 0) > 0 && Ui.settingsAdvanced; Layout.fillWidth: true; label: "Corner angle"; from: 15; to: 75; step: 1; unit: "°"; displayScale: 1; value: tab.ctx.g("chamferAngle") || 45; onMoved: v => tab.ctx.setG("chamferAngle", v) }
     }
 
     CustomizerCard {
@@ -78,41 +68,12 @@ ColumnLayout {
         }
         CustomizerLabel { text: "SHELL BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Border colour")
             options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
                        { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
             current: (ShellState.geometry.global || {}).borderColor || ""
             onChose: v => ShellState.set("geometry", "global.borderColor", v)
         }
         CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.shellStyle.border || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1; onMoved: v => ShellState.set("geometry", "global.borderSize", v) }
-    }
-
-    CustomizerCard {
-        title: "Outputs"
-        advanced: true
-        description: "Show or hide the bar on a display. The choice is stored per output and kept across presets."
-        badge: Quickshell.screens.length + " OUTPUT" + (Quickshell.screens.length === 1 ? "" : "S")
-        Repeater {
-            model: Quickshell.screens
-            RowLayout {
-                id: outRow
-                required property var modelData
-                Layout.fillWidth: true
-                spacing: 6
-                CustomizerLabel {
-                    Layout.fillWidth: true
-                    text: outRow.modelData.name + " · " + outRow.modelData.width + "×" + outRow.modelData.height
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeRead
-                }
-                CustomizerChoice {
-                    readonly property bool on: ((ShellState.layout.screenProfiles || {})[outRow.modelData.name] || {}).barEnabled !== false
-                    Layout.preferredWidth: 96
-                    text: on ? "BAR ON" : "BAR OFF"
-                    active: on
-                    hint: (on ? "Hide" : "Show") + " the bar on " + outRow.modelData.name
-                    onPicked: ShellState.set("layout", "screenProfiles." + outRow.modelData.name + ".barEnabled", !on)
-                }
-            }
-        }
     }
 }

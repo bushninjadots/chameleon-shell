@@ -70,7 +70,7 @@ ColumnLayout {
         }
     }
 
-    CustomizerLabel { text: "Colour set"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+    CustomizerLabel { text: qsTr("Colour source"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
         options: [ { v: "wallpaper", t: "WALLPAPER" }, { v: "neon", t: "NEON" }, { v: "relay", t: "RELAY" } ]
         current: picker.current
@@ -80,9 +80,9 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
-        text: picker.current === "wallpaper" ? (ShellState.theme.source === "matugen" ? "Colours come from the wallpaper and change with it."
-                                                                                       : "Autogen is off: your own fixed colours, the wallpaper does not change them.")
-            : picker.current === "look" ? "The current look brings its own colours. Pick a set to replace them."
+        text: picker.current === "wallpaper" ? (ShellState.theme.source === "matugen" ? qsTr("Colours come from your wallpaper and change with it.")
+                                                                                       : qsTr("Wallpaper colours are off: these fixed colours stay put."))
+            : picker.current === "look" ? qsTr("This look brings its own colours. Pick a source to replace them.")
             : (picker.sets[picker.current] || {}).description || ""
     }
 }

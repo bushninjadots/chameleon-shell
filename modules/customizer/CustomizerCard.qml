@@ -1,13 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import "SettingsIndex.js" as SettingsIndex
 
-Item {
+Rectangle {
     id: card
     property string title: ""
     property string badge: ""
     property string description: ""
+    property bool collapsible: true
     property bool open: true
     // advanced cards hide until "ADVANCED" is on (search turns it on when it lands on one)
     property bool advanced: false
@@ -18,51 +20,20 @@ Item {
 
     visible: !card.advanced || Ui.settingsAdvanced
     Layout.fillWidth: true
-    implicitHeight: headerBar.height + (open ? cardBody.implicitHeight + 8 : 0)
-    Rectangle { width: parent.width; height: 1; color: Theme.hairline }
+    implicitHeight: cardCol.implicitHeight
+    radius: 8
+    color: Theme.surface
+    border.width: card.flashAmount > 0.02 ? 1.5 : 1
+    border.color: card.flashAmount > 0.02 ? Theme.signal : Theme.hairline
 
-    Rectangle {
-        id: headerBar
-        width: parent.width
-        height: 26
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: (card.open ? "Collapse " : "Expand ") + card.title
-        Accessible.onPressAction: card.open = !card.open
-        Keys.onEnterPressed: card.open = !card.open
-        Keys.onReturnPressed: card.open = !card.open
-        Keys.onSpacePressed: card.open = !card.open
-        border.width: activeFocus ? 1 : 0
-        border.color: Theme.signal
-        color: hm.pressed ? Theme.surface : hm.containsMouse ? Theme.elevated : "transparent"
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 4
-            anchors.rightMargin: 4
-            spacing: 6
-            // Theme.signal is focus/selection only: card titles stay in text, so the selected chip is the one orange thing
-            CustomizerLabel { text: card.open ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            CustomizerLabel { text: card.title; elide: Text.ElideRight; color: Theme.text; font.pixelSize: Theme.sizeMd; Layout.fillWidth: true }
-            CustomizerLabel { visible: card.badge.length > 0; text: card.badge; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        }
-        MouseArea {
-            id: hm
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: { headerBar.forceActiveFocus(Qt.MouseFocusReason); card.open = !card.open }
-        }
-    }
-
-    // search-jump highlight
+    // search-jump flash overlay
     Rectangle {
         anchors.fill: parent
-        radius: 3
-        color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06)
-        border.width: 1.5
-        border.color: Theme.signal
-        opacity: card.flashAmount
+        radius: 8
+        color: Theme.signal
+        opacity: card.flashAmount * 0.14
         visible: card.flashAmount > 0.01
+        enabled: false
         z: 40
     }
     SequentialAnimation {
@@ -70,6 +41,125 @@ Item {
         PropertyAction { target: card; property: "flashAmount"; value: 1 }
         PauseAnimation { duration: 1200 }
         NumberAnimation { target: card; property: "flashAmount"; to: 0; duration: Theme.animMs(700); easing.type: Easing.OutCubic }
+    }
+
+    ColumnLayout {
+        id: cardCol
+        anchors { left: parent.left; right: parent.right }
+        spacing: 0
+
+        Item {
+            id: headerBar
+            Layout.fillWidth: true
+            implicitHeight: 34
+            activeFocusOnTab: card.collapsible
+            Accessible.role: Accessible.Button
+            Accessible.name: (card.open ? "Collapse " : "Expand ") + card.title
+            Accessible.onPressAction: if (card.collapsible) card.open = !card.open
+            Keys.onEnterPressed:  if (card.collapsible) card.open = !card.open
+            Keys.onReturnPressed: if (card.collapsible) card.open = !card.open
+            Keys.onSpacePressed:  if (card.collapsible) card.open = !card.open
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: 7
+                color: hm.pressed ? Theme.base : hm.containsMouse && card.collapsible ? Theme.elevated : "transparent"
+                opacity: hm.containsMouse ? 0.65 : 1
+                border.width: headerBar.activeFocus ? 1 : 0
+                border.color: Theme.signal
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 8
+
+                Item {
+                    visible: card.collapsible
+                    Layout.preferredWidth: 12
+                    Layout.preferredHeight: 12
+                    LineIcon {
+                        anchors.centerIn: parent
+                        name: "chevron"
+                        width: 11
+                        height: 11
+                        color: card.open ? Theme.signal : Theme.textSecondary
+                        rotation: card.open ? 0 : -90
+                        Behavior on rotation { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                CustomizerLabel {
+                    text: card.title
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.pixelSize: Theme.sizeMd
+                    font.weight: Font.DemiBold
+                    Layout.fillWidth: true
+                }
+
+                Rectangle {
+                    visible: card.badge.length > 0
+                    radius: 4
+                    color: Theme.base
+                    border.width: 1
+                    border.color: Theme.hairline
+                    implicitHeight: 18
+                    implicitWidth: badgeText.implicitWidth + 10
+                    CustomizerLabel {
+                        id: badgeText
+                        anchors.centerIn: parent
+                        text: card.badge
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.sizeXs
+                    }
+                }
+            }
+
+            MouseArea {
+                id: hm
+                anchors.fill: parent
+                enabled: card.collapsible
+                hoverEnabled: true
+                cursorShape: card.collapsible ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: { headerBar.forceActiveFocus(Qt.MouseFocusReason); card.open = !card.open }
+            }
+        }
+
+        Rectangle {
+            visible: card.open
+            Layout.fillWidth: true
+            height: 1
+            color: Theme.hairline
+            opacity: 0.65
+        }
+
+        Item {
+            id: cardBody
+            visible: card.open
+            Layout.fillWidth: true
+            implicitHeight: card.open ? bodyCol.implicitHeight + 22 : 0
+
+            ColumnLayout {
+                id: bodyCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 12; topMargin: 10 }
+                spacing: 9
+
+                CustomizerLabel {
+                    visible: card.description.length > 0
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.sizeRead
+                    font.weight: Font.Normal
+                    color: Theme.textSecondary
+                    text: card.description
+                }
+
+                ColumnLayout { id: controls; Layout.fillWidth: true; spacing: 9 }
+            }
+        }
     }
 
     Component.onCompleted: {
@@ -95,23 +185,5 @@ Item {
             }
         }
         walk(card)
-    }
-
-    ColumnLayout {
-        id: cardBody
-        visible: card.open
-        y: headerBar.height + 8
-        width: parent.width
-        spacing: 8
-        CustomizerLabel {
-            visible: card.description.length > 0
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.sizeMd
-            font.weight: Font.Normal
-            color: Theme.textSecondary
-            text: card.description
-        }
-        ColumnLayout { id: controls; Layout.fillWidth: true; spacing: 8 }
     }
 }

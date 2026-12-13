@@ -14,8 +14,9 @@ Rectangle {
     required property var contentArea
     required property Item below
     property var highlightOverlay: null
+    property int rev: 0
 
-    readonly property var results: SettingsIndex.search(Ui.settingsQuery)
+    readonly property var results: { void(root.rev); return SettingsIndex.search(Ui.settingsQuery) }
     visible: Ui.settingsQuery.trim().length > 0
     anchors.top: root.below.bottom
     anchors.left: parent.left
@@ -24,6 +25,7 @@ Rectangle {
     anchors.topMargin: 6
     height: Math.min(7, Math.max(1, root.results.length)) * 26 + 10
     color: Theme.surface
+    radius: 8
     border.width: 1
     border.color: Theme.signal
     z: 60
@@ -83,6 +85,7 @@ Rectangle {
             required property int index
             width: resultsView.width
             height: 24
+            radius: 4
             color: row.index === Ui.settingsIndex ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                  : (hov.containsMouse ? Theme.base : "transparent")
             border.width: row.index === Ui.settingsIndex ? 1 : 0
@@ -107,7 +110,7 @@ Rectangle {
                     color: first ? Theme.textSecondary : Theme.muted
                     font.pixelSize: Theme.sizeRead
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 150
+                    Layout.maximumWidth: 190
                 }
             }
 

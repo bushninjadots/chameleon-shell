@@ -58,6 +58,7 @@ ColumnLayout {
     // ── workspaces / clock / overview ──
     Heading { visible: opts.key === "workspaces"; text: "WORKSPACE STYLE" }
     CustomizerPicker {
+        label: qsTr("Workspace style")
         visible: opts.key === "workspaces"
         options: [ { v: "squares", t: "SQUARES" }, { v: "pills", t: "PILLS" }, { v: "chevrons", t: "CHEVRONS" }, { v: "sectors", t: "SECTORS" } ]
         current: opts.ov.workspaceStyle || "squares"
@@ -65,6 +66,7 @@ ColumnLayout {
     }
     Heading { visible: opts.key === "clock"; text: "CLOCK STYLE" }
     CustomizerPicker {
+        label: qsTr("Clock style")
         visible: opts.key === "clock"
         options: [ { v: "plain", t: "PLAIN" }, { v: "glitch", t: "GLITCH" } ]
         current: opts.ov.clockStyle === "glitch" ? "glitch" : "plain"
@@ -72,6 +74,7 @@ ColumnLayout {
     }
     Heading { visible: opts.key === "overview"; text: "OVERVIEW LAYOUT" }
     CustomizerPicker {
+        label: qsTr("Overview layout")
         visible: opts.key === "overview"
         options: [ { v: "pins", t: "GRID" }, { v: "strip", t: "STRIP" } ]
         current: opts.ov.style === "strip" ? "strip" : "pins"
@@ -79,6 +82,7 @@ ColumnLayout {
     }
     Heading { visible: opts.key === "overview"; text: "NOTCH SWITCHER" }
     CustomizerPicker {
+        label: qsTr("Notch switcher")
         visible: opts.key === "overview"
         options: [ { v: "cells", t: "CELLS" }, { v: "pins", t: "PILLS" } ]
         current: opts.ov.notchStyle === "pins" ? "pins" : "cells"

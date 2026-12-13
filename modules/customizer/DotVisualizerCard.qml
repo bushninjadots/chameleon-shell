@@ -43,6 +43,7 @@ CustomizerCard {
         }
     }
     CustomizerSlider {
+        id: intensitySlider
         enabled: card.on
         Layout.fillWidth: true
         label: "Dot intensity"
@@ -50,4 +51,7 @@ CustomizerCard {
         value: card.config.dotIntensity ?? 0.65
         onMoved: value => card.write("dotIntensity", value)
     }
+    // the sliders adopt the path their last write touched; switching bars must drop that, or ↺
+    // would reset the other bar's dot intensity while this one is on screen
+    onEdgeChanged: { intensitySlider.settingFile = ""; intensitySlider.settingPath = "" }
 }

@@ -20,13 +20,12 @@ ColumnLayout {
 
     CustomizerLabel { text: qsTr("Frame fill"); color: Theme.text; font.pixelSize: Theme.sizeMd }
     CustomizerLabel { text: qsTr("Fill style"); color: Theme.textSecondary }
-    CustomizerPicker {
-        options: [{ v: "", t: qsTr("Auto") }, { v: "solid", t: qsTr("Solid") }, { v: "glass", t: qsTr("Glass") }]
-        current: root.cfg.fill || ""
-        onChose: v => root.setValue("fill", v || undefined)
-    }
-    CustomizerPicker {
-        options: [{ v: "tinted", t: qsTr("Tinted") }, { v: "gradient", t: qsTr("Gradient") }, { v: "none", t: qsTr("Clear") }]
+    // one picker for the one key: two half-pickers used to share geometry.bezel.fill, so the sibling row always
+    // looked unset and the panel could never show which of the five modes was active
+    CustomizerFlowPicker {
+        label: qsTr("Fill style")
+        options: [{ v: "", t: qsTr("Auto") }, { v: "solid", t: qsTr("Solid") }, { v: "glass", t: qsTr("Glass") },
+                  { v: "tinted", t: qsTr("Tinted") }, { v: "gradient", t: qsTr("Gradient") }, { v: "none", t: qsTr("Clear") }]
         current: root.cfg.fill || ""
         onChose: v => root.setValue("fill", v || undefined)
     }
@@ -38,6 +37,7 @@ ColumnLayout {
     }
     CustomizerLabel { text: qsTr("Fill color"); color: Theme.textSecondary }
     CustomizerPicker {
+        label: qsTr("Fill colour")
         options: [{ v: "", t: qsTr("Theme base") }, { v: "surface", t: qsTr("Surface") },
                   { v: "elevated", t: qsTr("Elevated") }]
         current: root.cfg.fillColor || ""
@@ -56,6 +56,7 @@ ColumnLayout {
     CustomizerLabel { text: qsTr("Border"); color: Theme.text; font.pixelSize: Theme.sizeMd }
     CustomizerLabel { text: qsTr("Border style"); color: Theme.textSecondary }
     CustomizerPicker {
+        label: qsTr("Border style")
         options: [{ v: "", t: qsTr("Auto") }, { v: "hairline", t: qsTr("Solid line") },
                   { v: "double-bevel", t: qsTr("Bevel") }, { v: "accent", t: qsTr("Accent") },
                   { v: "glow", t: qsTr("Glow") }, { v: "none", t: qsTr("Off") }]
@@ -83,6 +84,7 @@ ColumnLayout {
         }
     }
     CustomizerPicker {
+        label: qsTr("Border colour source")
         enabled: root.borderOn
         options: [{ v: "shell", t: qsTr("Match shell") }, { v: "theme", t: qsTr("Theme color") },
                   { v: "custom", t: qsTr("Custom color") }]
@@ -97,6 +99,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
     CustomizerPicker {
+        label: qsTr("Border colour")
         visible: root.colorMode === "theme"
         enabled: root.borderOn
         options: root.themeColors

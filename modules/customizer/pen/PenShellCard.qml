@@ -21,6 +21,7 @@ CustomizerCard {
     // the skin follows BAR › SURFACE; this override only matters when mixing a skin with another bar style
     CustomizerLabel { visible: Ui.settingsAdvanced; text: "SKIN OVERRIDE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        label: qsTr("Skin override")
         visible: Ui.settingsAdvanced
         options: [ { v: "none", t: "NONE" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
         current: card.lay.skin || "none"
@@ -34,6 +35,7 @@ CustomizerCard {
         onToggled: on => card.put(on ? "Corner reactor on" : "Corner reactor off", "reactor.enabled", on)
     }
     CustomizerPicker {
+        label: qsTr("Music dial corner")
         enabled: card.reactor.enabled === true
         opacity: enabled ? 1 : 0.5
         options: [ { v: "top-left", t: "TOP L" }, { v: "top-right", t: "TOP R" },

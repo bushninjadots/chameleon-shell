@@ -35,6 +35,7 @@ CustomizerCard {
 
     CustomizerLabel { text: "FORMAT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        label: qsTr("Clock format")
         options: [ { v: "hh:mm AP", t: "12H" }, { v: "HH:mm", t: "24H" }, { v: "HH:mm:ss", t: "24H + SEC" }, { v: "ddd hh:mm AP", t: "DAY 12H" } ]
         current: card.fmt
         onChose: v => card.apply("clockFormat", v)
@@ -43,6 +44,7 @@ CustomizerCard {
 
     CustomizerLabel { text: "TIMEZONE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        label: qsTr("Timezone")
         options: [ { v: "", t: "LOCAL" }, { v: "UTC", t: "UTC" } ]
         current: card.tz
         onChose: v => card.apply("clockTimezone", v === "" ? undefined : v)

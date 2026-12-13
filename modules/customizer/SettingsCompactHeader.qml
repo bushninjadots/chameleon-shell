@@ -1,0 +1,75 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import "../PenBar.js" as PenBar
+
+// SettingsCompactHeader — fallback top header + tab strip when SYS.CFG is resized narrower than 620 px.
+ColumnLayout {
+    id: compactNav
+    required property var host
+    required property var panel
+    required property var chassis
+    required property var posSave
+    required property var flick
+
+    property alias searchField: compactSearch
+    signal searchAccepted()
+
+    spacing: 7
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 5
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 40
+            spacing: 1
+            CustomizerLabel { text: ":: SYS.CFG"; font.pixelSize: Theme.sizeLg }
+            CustomizerLabel {
+                readonly property string style: ShellState.layout.barStyle || "classic"
+                readonly property var pen: PenBar.resolve(ShellState.layout, style)
+                text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
+                                           : (compactNav.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
+                color: Theme.muted
+                font.pixelSize: Theme.sizeRead
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            DragHandler {
+                target: null
+                property real startX: 0
+                property real startY: 0
+                onActiveChanged: {
+                    if (active) { startX = compactNav.chassis.x; startY = compactNav.chassis.y }
+                    else compactNav.posSave.restart()
+                }
+                onTranslationChanged: if (active) compactNav.panel.moveTo(startX + translation.x, startY + translation.y)
+            }
+            TapHandler { onDoubleTapped: compactNav.panel.resetPos() }
+            HoverHandler { cursorShape: Qt.SizeAllCursor }
+        }
+        CustomizerLabel { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0; text: compactNav.host.changedCount + " CHANGED"; color: Theme.signal; font.pixelSize: Theme.sizeSm }
+        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24; onPicked: compactNav.host.revertSession() }
+        CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 24; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+        CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 24; onPicked: Ui.editMode = !Ui.editMode }
+        CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 3
+        Repeater {
+            model: compactNav.panel.allTabs
+            CustomizerChoice {
+                required property var modelData
+                text: modelData.t
+                implicitHeight: 24
+                active: compactNav.host.activeTab === modelData.v
+                onPicked: { Ui.settingsTab = modelData.v; compactNav.flick.contentY = 0 }
+            }
+        }
+    }
+
+    SettingsSearchField { id: compactSearch; onAccepted: compactNav.searchAccepted() }
+}

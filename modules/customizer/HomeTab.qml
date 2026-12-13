@@ -17,12 +17,37 @@ ColumnLayout {
         const m = fc.activeFrameMode || wf.mode || "hairline"
         return m === "brackets" || m === "clamps" ? "hairline" : m
     }
-    readonly property bool visOn: ["top", "bottom"].some(bid => ["left", "center", "right", "top", "bottom"].some(sec => (ShellState.bar(bid)[sec] || []).indexOf("visualizer") !== -1))
+    readonly property string frameOnMode: {                        // keep a look preset's frame shape; only invent hairline when nothing is stored
+        const fc = (ShellState.geometry || {}).frame || {}, wf = (ShellState.geometry || {}).windowFocus || {}
+        return [fc.activeFrameMode, wf.mode, fc.unfocusedFrameMode].find(m => m && m !== "none") || "hairline"
+    }
+    // the switch writes "none" to all three when it goes off, so the shape has to be remembered here for the
+    // on → off → on cycle a user actually performs (session-scoped; applying the look again restores it for good)
+    property string frameMemory: "hairline"
+    readonly property bool visOn: ["top", "bottom"].some(bid => {   // a dormant bar's modules are not on screen
+        const bar = ShellState.bar(bid)
+        if (bar.enabled === false || (bid === "bottom" && (bar.mode || "off") === "off")) return false
+        return ["left", "center", "right"].some(sec => (bar[sec] || []).indexOf("visualizer") !== -1)
+    })
 
     Layout.fillWidth: true
     spacing: 16
 
+    // the visualiser lives in a bar section list; ON puts it in the top bar's centre, OFF clears it everywhere
+    function setVisualizer(on) {
+        for (const bid of ["top", "bottom"]) {
+            const bar = ShellState.bar(bid)
+            for (const sec of ["left", "center", "right"]) {
+                const arr = (bar[sec] || []).filter(k => k !== "visualizer")
+                if (on && bid === "top" && sec === "center") arr.push("visualizer")
+                if (JSON.stringify(arr) !== JSON.stringify(bar[sec] || [])) ShellState.set("layout", "bars." + bid + "." + sec, arr)
+            }
+        }
+    }
+
     LooksGallery { ctx: root.ctx }
+
+    ContextProfileCard {}
 
     CustomizerCard {
         title: "Wallpaper"
@@ -33,7 +58,6 @@ ColumnLayout {
             Layout.fillWidth: true; spacing: 4
             CustomizerChoice { text: "CHOOSE IMAGE"; hint: "Open the wallpaper picker (switch effects: FX, or E)"; onPicked: { Ui.settingsOpen = false; Ui.wallpaperOpen = true } }
             CustomizerChoice { text: "PROCEDURAL ›"; hint: "Style, seed, hue and bands in STYLE › DESKTOP"; active: root.procedural !== ""; onPicked: root.ctx.jumpTo("look", "desktop") }
-            CustomizerChoice { text: "EDIT BAR LAYOUT"; hint: "Drag modules between bar sections"; active: Ui.editMode; onPicked: Ui.editMode = !Ui.editMode }
         }
     }
 
@@ -42,7 +66,7 @@ ColumnLayout {
         description: "The things you change most. Each writes the same setting as its full control; long press one to open it."
         GridLayout {
             Layout.fillWidth: true; columns: 2; rowSpacing: 4; columnSpacing: 8
-            QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "look"; section: "glass"
+            QuickSwitch { ctx: root.ctx; label: "Desk pet"; tab: "look"; section: "desktop"
                 checked: (ShellState.hud.pet || {}).enabled === true
                 onToggled: on => ShellState.set("hud", "pet.enabled", on) }
             QuickSwitch { ctx: root.ctx; label: "Blur"; tab: "windows"; section: "effects"
@@ -50,27 +74,36 @@ ColumnLayout {
                 onToggled: on => Hypr.setBlur(on) }
             QuickSwitch { ctx: root.ctx; label: "Screen frame"; tab: "windows"; section: "frame"
                 checked: ShellState.bezelWidth > 0
-                onToggled: on => root.ctx.setScreenFrame(on) }
+                onToggled: on => root.ctx.setScreenFrame(on)
+                resetAction: () => root.ctx.setScreenFrame(false)
+                resetOffered: ShellState.bezelWidth > 0 }
             QuickSwitch { ctx: root.ctx; label: "Window frames"; tab: "windows"; section: "frame"
                 checked: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none")
                 onToggled: on => {
-                    ShellState.set("geometry", "frame.activeFrameMode", on ? "hairline" : "none")
-                    ShellState.set("geometry", "windowFocus.mode", on ? "hairline" : "none")
-                    ShellState.set("geometry", "frame.unfocusedFrameMode", on ? "hairline" : "none")
-                } }
-            QuickSwitch { ctx: root.ctx; label: "Visualiser"; tab: "bar"; section: "modules"
+                    if (!on) {
+                        if (root.frameOnMode !== "hairline") root.frameMemory = root.frameOnMode
+                        ShellState.set("geometry", "frame.activeFrameMode", "none")
+                        ShellState.set("geometry", "windowFocus.mode", "none")
+                        ShellState.set("geometry", "frame.unfocusedFrameMode", "none")
+                        return
+                    }
+                    const m = root.frameMode !== "none" ? root.frameOnMode : root.frameMemory
+                    ShellState.set("geometry", "frame.activeFrameMode", m)
+                    ShellState.set("geometry", "windowFocus.mode", m)
+                    ShellState.set("geometry", "frame.unfocusedFrameMode", m)
+                }
+                resetAction: () => {
+                    ShellState.set("geometry", "frame.activeFrameMode", "none")
+                    ShellState.set("geometry", "windowFocus.mode", "none")
+                    ShellState.set("geometry", "frame.unfocusedFrameMode", "none")
+                }
+                resetOffered: root.frameMode !== "none" || (((ShellState.geometry.frame || {}).unfocusedFrameMode || "none") !== "none") }
+            QuickSwitch { ctx: root.ctx; label: "Visualiser"; tab: "bar"; section: "appearance"
                 visible: root.classicBar                 // a module of the classic bar; themed bars have their own
                 checked: root.visOn
-                onToggled: on => {
-                    for (const bid of ["top", "bottom"]) {
-                        const bar = ShellState.bar(bid)
-                        for (const sec of ["left", "center", "right"]) {
-                            const arr = (bar[sec] || []).filter(k => k !== "visualizer")
-                            if (on && bid === "top" && sec === "center") arr.push("visualizer")
-                            if (JSON.stringify(arr) !== JSON.stringify(bar[sec] || [])) ShellState.set("layout", "bars." + bid + "." + sec, arr)
-                        }
-                    }
-                } }
+                onToggled: on => root.setVisualizer(on)
+                resetAction: () => root.setVisualizer(false)
+                resetOffered: root.visOn }
             QuickSwitch { ctx: root.ctx; label: "Reduced motion"; tab: "look"; section: "motion"
                 checked: Theme.reducedMotion
                 onToggled: on => ShellState.set("theme", "reducedMotion", on) }

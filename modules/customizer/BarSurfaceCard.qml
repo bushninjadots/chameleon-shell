@@ -34,13 +34,18 @@ CustomizerCard {
 
     CustomizerLabel { text: "BAR STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        label: qsTr("Bar style")
         settingFile: "layout"; settingPath: "barStyle"
         options: [ { v: "classic", t: "CLASSIC" }, { v: "relay", t: "RELAY" }, { v: "faultline", t: "FAULTLINE" } ]
         current: card.barStyle
         onChose: v => card.setStyle(v)
+        // the style is one unit (barStyle + skin + bars.top.enabled): reset through setStyle so the ↺ cannot leave a
+        // classic style with a themed skin and a hidden top bar
+        resetAction: () => card.setStyle("classic")
     }
     CustomizerLabel { visible: card.themedBar; text: "EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
     CustomizerPicker {
+        label: qsTr("Bar edge")
         visible: card.themedBar
         settingFile: "layout"; settingPath: "penBar.edge"
         options: PenBar.edgesFor(card.barStyle).map(e => ({ v: e, t: e.toUpperCase() }))

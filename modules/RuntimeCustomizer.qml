@@ -139,11 +139,17 @@ Scope {
 
     // four plain tabs; old names (and search entries from the sub-tabs) map onto them
     // section chips: the open section per tab (in memory; a tab with no entry opens its first section)
+    property bool sidebarSections: false
     property var sections: ({})
     function sectionOf(tab) { return root.sections[tab] || "" }
-    function showSection(tab, s) { const m = Object.assign({}, root.sections); m[tab] = s; root.sections = m }
+    function showSection(tab, s) {
+        const mapped = (tab === "bar" && s === "surface") ? "appearance"
+            : (tab === "look" && s === "glass") ? "shape" : s
+        const m = Object.assign({}, root.sections); m[tab] = mapped; root.sections = m
+    }
     // HOME quick switches: open a control's tab + section (search turns ADVANCED on only when it lands on an advanced card)
     function scrollTop() { if (panelLoader.item) panelLoader.item.scrollTop() }
+    function resetPanelPos() { if (panelLoader.item) panelLoader.item.resetPos() }
     function jumpTo(tab, s) {
         if (s) root.showSection(tab, s)
         Ui.settingsTab = tab

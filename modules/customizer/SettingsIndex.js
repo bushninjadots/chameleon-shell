@@ -54,14 +54,15 @@ function search(q) {
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
         var best = score(q, e.label)
-        // card names and keywords only count as substrings: fuzzy subsequence there is pure noise
+        // card names and keywords only count as substrings: fuzzy subsequence there is pure noise.
+        // Compare the discounted value: assigning it when it is lower than an already good label score sunk the row.
         if (e.card && String(e.card).toLowerCase().indexOf(q) >= 0) {
-            var byCard = score(q, e.card)
-            if (byCard > best) best = byCard * 0.8
+            var byCard = score(q, e.card) * 0.8
+            if (byCard > best) best = byCard
         }
         if (e.keywords && String(e.keywords).toLowerCase().indexOf(q) >= 0) {
-            var byKeys = score(q, e.keywords)
-            if (byKeys > best) best = byKeys * 0.7
+            var byKeys = score(q, e.keywords) * 0.7
+            if (byKeys > best) best = byKeys
         }
         if (best > 0) out.push({ entry: e, score: best })
     }

@@ -40,12 +40,13 @@ CustomizerCard {
         if (id === "dnd") return NotificationService.dnd
         if (id === "mute") return AudioService.muted
         if (id === "night") return NightLightService.enabled
-        if (id === "reactorPin") return ReactorState.pinned
+        if (id === "reactorPin") return ReactorState.pinned && (!ReactorState.screenName || ReactorState.screenName === (card.ctx.screenNow?.name || ""))
         return false
     }
 
     title: "Events"
     open: false
+    advanced: true
     badge: "WS " + card.wsId + " · VOL " + Math.round(AudioService.volume * 100) + "%" + (NotificationService.dnd ? " · DND" : "")
     description: "Fire real shell events to test how every surface reacts. Nothing here is simulated."
 

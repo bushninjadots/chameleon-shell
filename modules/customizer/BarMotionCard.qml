@@ -10,6 +10,10 @@ ColumnLayout {
     required property var tab
     Layout.fillWidth: true
     spacing: 16
+    readonly property bool hasNotches: {
+        const b = root.tab.motionBar(), isBot = root.tab.motionBarId === "bottom"
+        return isBot ? (b.mode === "notched") : (b.shape === "notch" || b.attach === "center-flush")
+    }
     function selectBar(id) {
         if (tab.motionBarId === id) return
         Ui.previewBarReveal = false
@@ -39,6 +43,7 @@ ColumnLayout {
         }
         CustomizerLabel { text: "VISIBLE AT REST"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Visible at rest")
             options: [ { v: "all", t: "ALL" }, { v: "center", t: "CENTER" }, { v: "left", t: "LEFT" }, { v: "right", t: "RIGHT" },
                        { v: "center-left", t: "C+L" }, { v: "center-right", t: "C+R" }, { v: "edges", t: "EDGES" } ]
             current: revCard.rev.mode || "all"
@@ -46,6 +51,7 @@ ColumnLayout {
         }
         CustomizerLabel { visible: (revCard.rev.mode || "all") !== "all"; text: "REVEAL TRIGGER & SLIDE ORIGIN"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Reveal trigger")
             visible: (revCard.rev.mode || "all") !== "all"
             options: [ { v: "pinned", t: "HOVER PINNED" }, { v: "module", t: "HOVER MODULE" }, { v: "edge", t: "SCREEN EDGE" } ]
             current: revCard.rev.trigger || "pinned"
@@ -66,25 +72,32 @@ ColumnLayout {
             }
         }
         CustomizerPicker {
+            label: qsTr("Slide origin")
             visible: (revCard.rev.mode || "all") !== "all"
             options: [ { v: "center", t: "FROM CENTER" }, { v: "edge", t: "FROM SIDES" }, { v: "slide-y", t: "TOP / BOT" } ]
             current: revCard.rev.origin || "center"
             onChose: v => root.tab.setMotionBar("reveal", "origin", v)
         }
-        CustomizerCard {
-            title: "Advanced timing"
-            open: false
-            visible: (revCard.rev.mode || "all") !== "all"
-            ColumnLayout {
-                visible: (revCard.rev.mode || "all") !== "all"
-                Layout.fillWidth: true; spacing: 8
-                CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
-                                   value: revCard.rev.openDelayMs !== undefined ? Number(revCard.rev.openDelayMs) : 60
-                                   onMoved: v => root.tab.setMotionBar("reveal", "openDelayMs", v) }
-                CustomizerSlider { Layout.fillWidth: true; label: "Close delay"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
-                                   value: revCard.rev.closeDelayMs !== undefined ? Number(revCard.rev.closeDelayMs) : 650
-                                   onMoved: v => root.tab.setMotionBar("reveal", "closeDelayMs", v) }
+        property bool showTiming: false
+        Rectangle { visible: (revCard.rev.mode || "all") !== "all"; Layout.fillWidth: true; height: 1; color: Theme.hairline }
+        Item {
+            visible: (revCard.rev.mode || "all") !== "all"; Layout.fillWidth: true; height: 22
+            RowLayout {
+                anchors.fill: parent; spacing: 6
+                CustomizerLabel { text: revCard.showTiming ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                CustomizerLabel { text: qsTr("DELAY TIMING"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
             }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Toggle delay timing"); onClicked: revCard.showTiming = !revCard.showTiming }
+        }
+        ColumnLayout {
+            visible: (revCard.rev.mode || "all") !== "all" && revCard.showTiming
+            Layout.fillWidth: true; spacing: 8
+            CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 800; step: 20; unit: "ms"; displayScale: 1
+                               value: revCard.rev.openDelayMs !== undefined ? Number(revCard.rev.openDelayMs) : 60
+                               onMoved: v => root.tab.setMotionBar("reveal", "openDelayMs", v) }
+            CustomizerSlider { Layout.fillWidth: true; label: "Close delay"; from: 150; to: 3000; step: 50; unit: "ms"; displayScale: 1
+                               value: revCard.rev.closeDelayMs !== undefined ? Number(revCard.rev.closeDelayMs) : 650
+                               onMoved: v => root.tab.setMotionBar("reveal", "closeDelayMs", v) }
         }
         RowLayout {
             visible: (revCard.rev.mode || "all") !== "all"
@@ -107,6 +120,7 @@ ColumnLayout {
         id: nmCard
         title: "Notch motion"
         advanced: true
+        visible: Ui.settingsAdvanced && root.hasNotches
         description: "Choose a notch shape or attachment first. Depth and width control how far a bay expands; peek events open it temporarily."
         badge: { const b = (root.tab.motionBar().notchMotion || {}).behavior || "static"
                  return ({ static: "ALWAYS", "fold-in": "FOLD-IN", extend: "EXTEND", "fold-away": "FOLD-AWAY" })[b] || b.toUpperCase() }
@@ -136,22 +150,33 @@ ColumnLayout {
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         CustomizerPicker {
+            label: qsTr("Notch behaviour")
             options: [ { v: "static", t: "ALWAYS" }, { v: "fold-in", t: "FOLD-IN" }, { v: "extend", t: "EXTEND" }, { v: "fold-away", t: "FOLD-AWAY" } ]
             current: nmCard.nm.behavior || "static"
             onChose: v => root.tab.setMotionBar("notchMotion", "behavior", v)
         }
         CustomizerPicker {
+            label: qsTr("Notch trigger")
             visible: (nmCard.nm.behavior || "static") !== "static"
             options: [ { v: "hover", t: "HOVER" }, { v: "click", t: "CLICK" }, { v: "hover+click", t: "HOV+PIN" }, { v: "event", t: "EVENTS" } ]
             current: nmCard.nm.trigger || "hover+click"
             onChose: v => root.tab.setMotionBar("notchMotion", "trigger", v)
         }
-        CustomizerCard {
-            title: "Advanced size and timing"
-            open: false
-            visible: (nmCard.nm.behavior || "static") !== "static"
+        property bool showNotchTiming: false
+        Rectangle { visible: (nmCard.nm.behavior || "static") !== "static"; Layout.fillWidth: true; height: 1; color: Theme.hairline }
+        Item {
+            visible: (nmCard.nm.behavior || "static") !== "static"; Layout.fillWidth: true; height: 22
             RowLayout {
-                visible: (nmCard.nm.behavior || "static") !== "static"
+                anchors.fill: parent; spacing: 6
+                CustomizerLabel { text: nmCard.showNotchTiming ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                CustomizerLabel { text: qsTr("SIZE & DELAY TIMING"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+            }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Toggle notch timing"); onClicked: nmCard.showNotchTiming = !nmCard.showNotchTiming }
+        }
+        ColumnLayout {
+            visible: (nmCard.nm.behavior || "static") !== "static" && nmCard.showNotchTiming
+            Layout.fillWidth: true; spacing: 8
+            RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 CustomizerSlider { Layout.fillWidth: true; label: "Extended depth"; from: 8; to: 48; step: 2; unit: "px"; displayScale: 1
                                    value: nmCard.nm.extendDepth !== undefined ? Number(nmCard.nm.extendDepth) : 22
@@ -161,7 +186,6 @@ ColumnLayout {
                                    onMoved: v => root.tab.setMotionBar("notchMotion", "extendWidth", v) }
             }
             RowLayout {
-                visible: (nmCard.nm.behavior || "static") !== "static"
                 Layout.fillWidth: true; spacing: 8
                 CustomizerSlider { Layout.fillWidth: true; label: "Open delay"; from: 0; to: 600; step: 20; unit: "ms"; displayScale: 1
                                    value: nmCard.nm.openDelayMs !== undefined ? Number(nmCard.nm.openDelayMs) : 60
@@ -211,6 +235,7 @@ ColumnLayout {
     CustomizerCard {
         id: textCard
         title: "Notch text"
+        visible: root.hasNotches
         description: "A small line in the first notch for new notifications, song changes and lyrics. The notch grows a few pixels instead of opening."
         readonly property var tk: (root.tab.motionBar().notchMotion || {}).ticker || ({})
         readonly property var shows: [tk.notifications !== false ? "NOTIF" : "", tk.music !== false ? "SONG" : "", tk.lyrics === true ? "LYRICS" : ""].filter(s => s)
@@ -242,6 +267,7 @@ ColumnLayout {
         }
         CustomizerLabel { text: "TEXT STYLE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerPicker {
+            label: qsTr("Notch text style")
             enabled: nmCard.canMorph
             options: [ { v: "fade", t: "FADE" }, { v: "type", t: "TYPEWRITER" }, { v: "roll", t: "TELEPROMPTER" } ]
             current: ["fade", "type", "roll"].indexOf(textCard.tk.style) >= 0 ? textCard.tk.style : "fade"

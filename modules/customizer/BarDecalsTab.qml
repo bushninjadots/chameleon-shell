@@ -49,7 +49,12 @@ ColumnLayout {
     readonly property var bottomConfig: ShellState.bar("bottom")
     readonly property bool bottomVisible: bottomConfig.enabled !== false && (bottomConfig.mode || "off") !== "off"
     function setBottomMode(mode) {
-        const apply = () => ShellState.set("layout", "bars.bottom", Object.assign({}, bottomConfig, { mode, enabled: mode !== "off" }))
+        // two leaves, not the assembled bars.bottom object: a whole-object write makes the picker's ↺ adopt
+        // "bars.bottom" and reset height / attach / notches / reveal along with the mode
+        const apply = () => {
+            ShellState.set("layout", "bars.bottom.mode", mode)
+            ShellState.set("layout", "bars.bottom.enabled", mode !== "off")
+        }
         if (mode === "off" && ctx.bar().enabled === false) ctx.risky("Both bars will be hidden", apply)
         else apply()
     }
@@ -58,6 +63,11 @@ ColumnLayout {
         const out = []
         for (const sec of ["left", "center", "right"]) {
             for (const k of (b[sec] || [])) out.push({ key: k, section: sec, mk: Catalog.keyOf(barTab.ctx.barId, sec, k) })
+        }
+        // notch bays: a module inside bar.notches[i].modules lives under "notch<i>" (Catalog.locate/keyOf)
+        const bays = b.notches || []
+        for (let i = 0; i < bays.length; i++) {
+            for (const k of (bays[i].modules || [])) out.push({ key: k, section: "notch" + i, mk: Catalog.keyOf(barTab.ctx.barId, "notch" + i, k) })
         }
         return out
     }
@@ -72,6 +82,14 @@ ColumnLayout {
         if (arr.indexOf(k) < 0) { arr.push(k); barTab.ctx.setBar(target, arr) }
     }
     function removeMod(k, sec) {
+        // a bay module lives in bar.notches[i].modules; bar["notch0"] would be a bogus section array
+        if (String(sec).indexOf("notch") === 0) {
+            const bay = Number(String(sec).slice(5))
+            const bays = ShellState.clone(barTab.ctx.bar().notches || [])
+            if (bays[bay]) bays[bay].modules = (bays[bay].modules || []).filter(x => x !== k)
+            barTab.ctx.setBar("notches", bays)
+            return
+        }
         const arr = (barTab.ctx.bar()[sec] || []).filter(x => x !== k)
         barTab.ctx.setBar(sec, arr)
     }
@@ -84,6 +102,13 @@ ColumnLayout {
     function moveModSection(k, fromSec, toSec) {
         if (fromSec === toSec) return
         const L = ShellState.clone(ShellState.layout)
+        // out of a notch bay: Catalog.removeFromBay also migrates the "notch<i>" override key to <toSec>
+        if (String(fromSec).indexOf("notch") === 0) {
+            Catalog.removeFromBay(L, barTab.ctx.barId, k, toSec)
+            ShellState.layout = L
+            ShellState.scheduleSave("layout")
+            return
+        }
         const b = L.bars[barTab.ctx.barId]
         b[fromSec] = (b[fromSec] || []).filter(x => x !== k)
         const dst = (b[toSec] || []).slice(); dst.push(k); b[toSec] = dst
@@ -96,30 +121,27 @@ ColumnLayout {
         ShellState.scheduleSave("layout")
     }
 
-    // BAR = SURFACE · APPEARANCE · MODULES · PRISM · CLOCK, one section at a time; a themed style only has SURFACE and CLOCK
+    // BAR = APPEARANCE · MODULES · PRISM · CLOCK, one section at a time; a themed style only has APPEARANCE and CLOCK
     SectionChips {
         id: chips
         ctx: barTab.ctx
         tabId: "bar"
         options: barTab.classicBar
-            ? [ { v: "surface", t: "SURFACE" }, { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" }, { v: "prism", t: "PRISM" }, { v: "clock", t: "CLOCK" } ]
-            : [ { v: "surface", t: "SURFACE" }, { v: "clock", t: "CLOCK" } ]
-    }
-
-    SettingsSection {
-        ctx: barTab.ctx; tabId: "bar"; settingsSection: "surface"; chips: chips
-        BarSurfaceCard { ctx: barTab.ctx }
+            ? [ { v: "appearance", t: "APPEARANCE" }, { v: "modules", t: "MODULES" }, { v: "prism", t: "PRISM" }, { v: "clock", t: "CLOCK" } ]
+            : [ { v: "appearance", t: "APPEARANCE" }, { v: "clock", t: "CLOCK" } ]
     }
 
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "appearance"; chips: chips
+        BarSurfaceCard { ctx: barTab.ctx }
         CustomizerCard {
             visible: barTab.classicBar
             title: "Top bar"
             description: "Frameless puts modules directly on the wallpaper. Choose Islands for separate groups or Pill for one rounded bar."
             badge: barTab.topMetrics.shape.toUpperCase() + " · " + ShellState.frameModeOf("top").toUpperCase()
             CustomizerLabel { text: "BAR SHAPE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            CustomizerPicker {
+            CustomizerFlowPicker {
+                label: qsTr("Bar shape")
                 options: [ { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "pill", t: "PILL" }, { v: "notch", t: "NOTCH" }, { v: "full", t: "FULL" }, { v: "cutout", t: "CUTOUT" }, { v: "pill-only", t: "PILL ONLY" } ]
                 current: barTab.topMetrics.shape
                 onChose: v => {
@@ -127,59 +149,13 @@ ColumnLayout {
                         barTab.ctx.setBar("notches", [Object.assign({ edge: "bottom" }, Catalog.newNotch)])
                     barTab.ctx.setBar("shape", v)
                 }
+                // the notch shape also seeds a notch; resetting the shape alone is the honest minimum
+                resetAction: () => barTab.ctx.setBar("shape", "islands")
             }
             BarAppearance { barId: "top"; frameless: barTab.topMetrics.shape === "frameless" }
-            ColumnLayout {
-                spacing: 4
-                visible: barTab.topMetrics.shape === "cutout" || barTab.topMetrics.shape === "pill-only"
-                Layout.fillWidth: true
-                TacticalToggle {
-                    settingsRow: true
-                    label: qsTr("Magnetic lean")
-                    checked: ActivityService.magneticLean
-                    onToggled: v => ShellState.set("layout", "activityPill.magneticLean", v)
-                }
-                TacticalToggle {
-                    settingsRow: true
-                    label: qsTr("Live lyrics")
-                    checked: ActivityService.lyricsEnabled
-                    onToggled: v => ShellState.set("layout", "activityPill.lyrics", v)
-                }
-                CustomizerLabel { text: qsTr("ACTIVITY EVENTS"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-                Flow {
-                    spacing: 4
-                    Layout.fillWidth: true
-                    Repeater {
-                        model: ["music", "notifications", "volume", "charging", "workspace"]
-                        delegate: CustomizerChoice {
-                            id: evChip
-                            required property string modelData
-                            Layout.fillWidth: false
-                            implicitWidth: Math.max(48, text.length * 7 + 14)
-                            implicitHeight: 24
-                            text: evChip.modelData.toUpperCase()
-                            active: ActivityService.hasEvent(evChip.modelData)
-                            onPicked: {
-                                const cur = Array.isArray(ActivityService.events) ? ActivityService.events.slice() : []
-                                const idx = cur.indexOf(evChip.modelData)
-                                if (idx >= 0) cur.splice(idx, 1)
-                                else cur.push(evChip.modelData)
-                                ShellState.set("layout", "activityPill.events", cur)
-                            }
-                        }
-                    }
-                }
-                CustomizerSlider {
-                    label: qsTr("Event hold time")
-                    from: 1000; to: 8000; step: 500
-                    displayScale: 1; unit: " ms"
-                    value: ActivityService.holdMs
-                    Layout.fillWidth: true
-                    onMoved: v => ShellState.set("layout", "activityPill.holdMs", Math.round(v))
-                }
-            }
             CustomizerLabel { text: ShellState.barInFrame("top") ? "EDGE PLACEMENT: FLUSH (" + ShellState.frameModeOf("top").toUpperCase() + ")" : "EDGE PLACEMENT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
+                label: qsTr("Bar edge placement")
                 enabled: !ShellState.barInFrame("top")
                 options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
                 current: barTab.topMetrics.attach
@@ -208,6 +184,8 @@ ColumnLayout {
             }
         }
 
+        ActivityPillCard { visible: barTab.classicBar; barShape: barTab.topMetrics.shape }
+        BarExtrasCard  { visible: barTab.classicBar; ctx: barTab.ctx }
         CustomizerCard {
             title: "Bottom bar"
             advanced: true
@@ -215,9 +193,13 @@ ColumnLayout {
             description: "Frameless puts modules directly on the wallpaper. Ruler shows a thin calibration strip, and Dock fills the edge."
             badge: barTab.bottomVisible ? barTab.bottomConfig.mode.toUpperCase() : "OFF"
             CustomizerPicker {
+                label: qsTr("Bottom bar mode")
+                settingFile: "layout"; settingPath: "bars.bottom.mode"
                 options: [ { v: "off", t: "OFF" }, { v: "ruler", t: "RULER" }, { v: "frameless", t: "FRAMELESS" }, { v: "islands", t: "ISLANDS" }, { v: "dock", t: "DOCK" }, { v: "notched", t: "NOTCH" } ]
                 current: barTab.bottomVisible ? barTab.bottomConfig.mode : "off"
                 onChose: v => barTab.setBottomMode(v)
+                // mode + enabled travel together ("off" also disables the bar)
+                resetAction: () => barTab.setBottomMode("off")
             }
             BarAppearance {
                 barId: "bottom"
@@ -225,6 +207,7 @@ ColumnLayout {
                 visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
             }
             CustomizerPicker {
+                label: qsTr("Bottom bar edge placement")
                 visible: barTab.bottomVisible && barTab.bottomConfig.mode !== "ruler"
                 enabled: !ShellState.barInFrame("bottom")
                 options: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
@@ -242,6 +225,7 @@ ColumnLayout {
         }
         BarMotionCard  { visible: barTab.classicBar; tab: barTab }
         NotchesCard    { ctx: barTab.ctx }
+        MonitorProfilePicker { visible: barTab.classicBar }
     }
 
     SettingsSection {

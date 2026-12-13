@@ -29,6 +29,7 @@ ColumnLayout {
         text: qsTr("Bar background · %1").arg(root.sourceLabel("fill", "solid"))
     }
     CustomizerPicker {
+        label: qsTr("Fill")
         visible: !root.frameless && !root.joined
         options: [{ v: "", t: qsTr("Inherit") }, { v: "none", t: qsTr("None") }, { v: "solid", t: qsTr("Solid") },
                   { v: "glass", t: qsTr("Glass") }, { v: "tinted", t: qsTr("Tinted") }, { v: "gradient", t: qsTr("Gradient") }]
@@ -39,7 +40,8 @@ ColumnLayout {
         visible: !root.frameless && !root.joined
         text: qsTr("Bar outline · %1").arg(root.sourceLabel("border", "hairline"))
     }
-    CustomizerPicker {
+    CustomizerFlowPicker {
+        label: qsTr("Outline")
         visible: !root.frameless && !root.joined
         options: [{ v: "", t: qsTr("Inherit") }, { v: "none", t: qsTr("None") }, { v: "hairline", t: qsTr("Thin line") },
                   { v: "double-bevel", t: qsTr("Bevel") },

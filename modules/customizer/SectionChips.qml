@@ -19,8 +19,8 @@ Item {
     function pick(v) { strip.ctx.showSection(strip.tabId, v); if (strip.ctx.scrollTop) strip.ctx.scrollTop() }
 
     Layout.fillWidth: true
-    implicitHeight: 26
-    visible: strip.options.length > 1
+    implicitHeight: visible ? 26 : 0
+    visible: strip.options.length > 1 && !(strip.ctx && strip.ctx.sidebarSections === true)
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Sections")
 

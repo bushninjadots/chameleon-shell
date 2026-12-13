@@ -39,6 +39,7 @@ ColumnLayout {
             badge: (tab.h.layout || "dwindle").toUpperCase() + (tab.h.layout === "scrolling" ? (" // " + Number(tab.sc.column_width || 0.65).toFixed(2)) : "")
 
             CustomizerPicker {
+                label: qsTr("Window layout")
                 options: [ { v: "scrolling", t: "SCROLLING" }, { v: "dwindle", t: "DWINDLE" }, { v: "master", t: "MASTER" } ]
                 enabled: !Hypr.layoutApplying
                 current: tab.h.layout || "dwindle"
@@ -64,6 +65,7 @@ ColumnLayout {
 
             CustomizerLabel { text: "TAPE DIRECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
+                label: qsTr("Tape direction")
                 options: [ { v: "right", t: "RIGHT →" }, { v: "left", t: "← LEFT" }, { v: "down", t: "DOWN ↓" }, { v: "up", t: "↑ UP" } ]
                 current: tab.sc.direction || "right"
                 onChose: v => Hypr.setHyprOption("scrolling.direction", v)
@@ -80,6 +82,7 @@ ColumnLayout {
                 CustomizerChoice { text: "FIT: EDGE"; active: Number(tab.sc.focus_fit_method || 0) === 1; onPicked: Hypr.setHyprOption("scrolling.focus_fit_method", 1) }
             }
             CustomizerPicker {
+                label: qsTr("Column step widths")
                 options: [
                     { v: "0.333, 0.5, 0.667, 1.0", t: "⅓ · ½ · ⅔ · 1" },
                     { v: "0.4, 0.6, 0.8, 1.0", t: ".4 · .6 · .8 · 1" },
@@ -114,6 +117,7 @@ ColumnLayout {
                 onMoved: v => Hypr.setHyprOption("master.mfact", Math.round(v * 100) / 100)
             }
             CustomizerPicker {
+                label: qsTr("Orientation")
                 options: [ { v: "left", t: "LEFT" }, { v: "right", t: "RIGHT" }, { v: "top", t: "TOP" }, { v: "bottom", t: "BOT" }, { v: "center", t: "CENTER" } ]
                 current: tab.ma.orientation || "left"
                 onChose: v => Hypr.setHyprOption("master.orientation", v)
@@ -147,6 +151,7 @@ ColumnLayout {
     SettingsSection {
         ctx: tab.ctx; tabId: "windows"; settingsSection: "effects"; chips: tab.chips
         CustomizerCard {
+            id: fxCard
             title: "Window effects"
             description: "Inner gaps separate tiled windows. The bezel manages outer gaps when active. Blur, dimming, and speed controls follow their corresponding toggles."
             badge: (tab.de.blur_enabled !== false ? "BLUR " : "FLAT ") + (tab.an.enabled !== false ? "ANIM" : "SNAP")
@@ -162,10 +167,10 @@ ColumnLayout {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                CustomizerSlider { Layout.fillWidth: true; label: "Rounding"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
+                CustomizerSlider { Layout.fillWidth: true; label: "Window rounding"; from: 0; to: 24; step: 1; unit: "px"; displayScale: 1
                                    value: Number(Hypr.decorationValue("rounding", 4))
                                    onMoved: v => Hypr.setHyprOption("decoration.rounding", v) }
-                CustomizerSlider { Layout.fillWidth: true; label: "Border"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
+                CustomizerSlider { Layout.fillWidth: true; label: "Window border"; from: 0; to: 6; step: 1; unit: "px"; displayScale: 1
                                    value: Number(Hypr.decorationValue("border_size", 1))
                                    onMoved: v => Hypr.setHyprOption("decoration.border_size", v) }
             }
@@ -193,9 +198,20 @@ ColumnLayout {
                 CustomizerChoice { text: "ALWAYS"; active: Number(tab.h.vrr || 0) === 1; onPicked: Hypr.setHyprOption("vrr", 1) }
                 CustomizerChoice { text: "FULLSCREEN"; active: Number(tab.h.vrr || 0) === 2; onPicked: Hypr.setHyprOption("vrr", 2) }
             }
-            CustomizerCard {
-                title: "Advanced effects"
-                open: false
+            property bool showAdvancedFx: false
+            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+            Item {
+                Layout.fillWidth: true; height: 22
+                RowLayout {
+                    anchors.fill: parent; spacing: 6
+                    CustomizerLabel { text: fxCard.showAdvancedFx ? "▾" : "▸"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                    CustomizerLabel { text: qsTr("OPACITY, DIM & SPEED"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Toggle opacity, dim and speed options"); onClicked: fxCard.showAdvancedFx = !fxCard.showAdvancedFx }
+            }
+            ColumnLayout {
+                visible: fxCard.showAdvancedFx
+                Layout.fillWidth: true; spacing: 8
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     CustomizerSlider { Layout.fillWidth: true; label: "Active opacity"; from: 0.6; to: 1.0; step: 0.02
@@ -231,6 +247,7 @@ ColumnLayout {
                                onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
             CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
+                label: qsTr("Active border colour")
                 options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
                            { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
                 current: tab.ctx.activeBorderRole
@@ -238,6 +255,7 @@ ColumnLayout {
             }
             CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             CustomizerPicker {
+                label: qsTr("Inactive border colour")
                 options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" }, { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
                 current: tab.ctx.inactiveBorderRole
                 onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)

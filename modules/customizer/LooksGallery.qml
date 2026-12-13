@@ -69,13 +69,6 @@ CustomizerCard {
         }
     }
     CustomizerLabel { text: "THEMED"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-    // hover a look for its measured cost; this line says when it was measured
-    CustomizerLabel {
-        visible: !!card.cost._meta
-        Layout.fillWidth: true; wrapMode: Text.WordWrap
-        color: Theme.muted; font.pixelSize: Theme.sizeRead
-        text: card.cost._meta ? qsTr("Idle cost measured %1 (hover a look). tools/perf-baseline.py refreshes it.").arg(String(card.cost._meta.generatedAt).slice(0, 10)) : ""
-    }
     Repeater {
         model: card.themed
         PenLookRow {
