@@ -23,7 +23,8 @@ FocusScope {
     property alias content: content
     property string trackedAddr: ""
     property var liveRect: null
-    property bool hyprReady: false
+    property bool hyprReady: false                // a snapshot came, or 400 ms passed without one
+    property bool snapshotSeen: false             // the first snapshot picks the window, even after the fallback
     property real crawlT: 0                       // the ink line, 0 = none, 1 = down the whole edge
     property real unfoldT: 0                      // the panel, 0 = folded into the line, 1 = open
     property string todayKey: TimeService.dayKey(new Date())
@@ -42,20 +43,21 @@ FocusScope {
     }
     function sync() {   // a fresh Hypr snapshot: pick the focused window once, then follow it by address
         const act = Hypr.activeWindow
-        if (trackedAddr === "" && !hyprReady && act && act.address && (monitorId < 0 || act.monitor === monitorId)) trackedAddr = act.address
+        if (trackedAddr === "" && !snapshotSeen && act && act.address && (monitorId < 0 || act.monitor === monitorId)) trackedAddr = act.address
         if (trackedAddr !== "") {
             const c = (Hypr.clients || []).find(x => x.address === trackedAddr) || (act && act.address === trackedAddr ? act : null)
             const r = rectOf(c)
             if (r) liveRect = r   // gone (closed): the panel stays where it was
         }
+        snapshotSeen = true
         hyprReady = true
     }
     function run() {
-        if (shown) { closeAnim.stop(); openAnim.start() }
+        if (open && ready) { closeAnim.stop(); openAnim.start() }   // not `shown`: it may not have caught up with `open` yet
         else if (!open) { openAnim.stop(); closeAnim.start() }
     }
-    onShownChanged: run()
-    onOpenChanged: run()
+    onShownChanged: if (shown) run()   // opening waits for ready; closing starts at once
+    onOpenChanged: if (!open) run()
 
     property bool _held: false
     function holdFeed(on) {

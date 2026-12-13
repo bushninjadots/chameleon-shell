@@ -29,7 +29,9 @@ PanelWindow {
     readonly property real topInset: ShellState.topBarReservedHeight + (bezel ? ShellState.bezelRimTop : 0) + 8
     readonly property real bottomInset: ShellState.bottomBarReservedHeight + (bezel ? ShellState.bezelRimBottom : 0) + 8
 
-    screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+    // locked at creation to the focused monitor (the focused window's): it never follows focus to another screen
+    property string screenName: ""
+    screen: Quickshell.screens.find(s => s.name === (win.screenName || Hyprland.focusedMonitor?.name)) ?? Quickshell.screens[0]
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -47,7 +49,7 @@ PanelWindow {
         target: Ui
         function onNotesSideOpenChanged() { if (Ui.notesSideOpen) win.openedAt = Date.now() }
     }
-    Component.onCompleted: Ui.notesSideAlive = true
+    Component.onCompleted: { win.screenName = win.screen?.name ?? ""; Ui.notesSideAlive = true }
     Component.onDestruction: Ui.notesSideAlive = false
 
     NotesSideFrame {

@@ -27,6 +27,8 @@ assert.match(win, /WlrLayershell\.namespace: "chameleon-notes-side"/)
 assert.match(win, /HyprlandFocusGrab \{[^}]*active: Ui\.notesSideOpen[^}]*Date\.now\(\) - win\.openedAt > 250\)[^}]*Ui\.notesSideOpen = false/, "focus grab with the 250 ms open guard")
 assert.match(win, /mask: Region \{ item: Ui\.notesSideOpen && frame\.ready \? frame\.panel : null \}/, "input only on the panel, none while it withdraws")
 assert.match(win, /keyboardFocus: Ui\.notesSideOpen \? win\.keyFocus : WlrKeyboardFocus\.None/, "the keyboard drops the moment it closes")
+assert.match(win, /screen: Quickshell\.screens\.find\(s => s\.name === \(win\.screenName \|\| Hyprland\.focusedMonitor\?\.name\)\)/, "the screen is locked once it opens")
+assert.match(win, /Component\.onCompleted: \{ win\.screenName = /, "the screen name is taken at creation")
 assert.match(win, /NotesSideFrame \{[^]*open: Ui\.notesSideOpen[^]*onClosed:[^\n]*Ui\.notesSideAlive = false/, "the window hosts the frame and goes after the withdraw")
 for (const [f, s] of [["NotesSideWindow", win], ["NotesSideFrame", frameSrc]]) assert.ok(s.split("\n").length <= 350, f + " over 350 lines")
 assert.ok(!/property: "(width|height)"|Behavior on (width|height)/.test(frameSrc), "the frame never animates width/height")
@@ -51,7 +53,7 @@ try {
     for (const d of [join(homeDir, ".config"), join(homeDir, ".cache"), binDir, runDir, join(shellDir, "tools"), stateDir]) mkdirSync(d, { recursive: true, mode: 0o700 })
     for (const d of ["services", "components", "presets", "modules"]) symlinkSync(join(root, d), join(shellDir, d))
     for (const [p, body] of [[join(binDir, "hyprctl"), "exit 0"],
-                             [join(shellDir, "tools/hypr-query.sh"), '[ "$1" = windows ] && cat "$CHAM_FAKE_HYPR"\nexit 0']]) { writeFileSync(p, "#!/bin/sh\n" + body + "\n"); chmodSync(p, 0o755) }
+                             [join(shellDir, "tools/hypr-query.sh"), '[ "$1" = windows ] || exit 0\nd=$(cat "$CHAM_FAKE_HYPR.delay" 2>/dev/null)\n[ -n "$d" ] && sleep "$d"\ncat "$CHAM_FAKE_HYPR"\nexit 0']]) { writeFileSync(p, "#!/bin/sh\n" + body + "\n"); chmodSync(p, 0o755) }
     writeFileSync(fake, "{}\n---\n{}\n---\n[]\n")
     writeFileSync(join(stateDir, "notes.json"), JSON.stringify({ version: 1, notes: [
         { id: "n_note", kind: "note", text: "Trip plan", body: "pack light", pinned: false, done: false, updatedAt: 20 }] }) + "\n")
@@ -83,6 +85,7 @@ ShellRoot {
     function at(n) { return root.ticks - root.mark >= n }
     function next() { root.mark = root.ticks; root.phase++ }
     FileView { id: fakeFile; path: "${fake}"; blockWrites: true }
+    FileView { id: delayFile; path: "${fake}.delay"; blockWrites: true }
     FloatingWindow {
         implicitWidth: 1920; implicitHeight: 1080; visible: true
         Loader { id: stageLoader; anchors.fill: parent; active: false; sourceComponent: NotesStage {} }
@@ -98,7 +101,7 @@ ShellRoot {
     Timer {
         interval: 50; repeat: true; running: true
         onTriggered: {
-            if (++root.ticks > 260) return root.fail("timed out in phase " + root.phase)
+            if (++root.ticks > 340) return root.fail("timed out in phase " + root.phase)
             const f = ovLoader.item, l = liveLoader.item
             switch (root.phase) {
             case 0:
@@ -189,6 +192,21 @@ ShellRoot {
                 break
             case 8:
                 if (Hypr.windowUsers !== 0) return root.fail("window feed not released: " + Hypr.windowUsers)
+                delayFile.setText("1.2\n")   // the first snapshot comes after the 400 ms fallback
+                root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600)])
+                liveLoader.active = true
+                root.next()
+                break
+            case 9:   // fallback first: no window yet, the panel centred on the right
+                if (!liveLoader.item.ready) { if (root.at(12)) root.fail("fallback did not fire"); return }
+                if (liveLoader.item.trackedAddr !== "" || liveLoader.item.placed.x !== 1564) return root.fail("snapshot arrived too early to test the late path")
+                root.next()
+                break
+            case 10:  // then the late snapshot still picks the window
+                if (liveLoader.item.trackedAddr !== "0xc") { if (root.at(60)) root.fail("a late snapshot did not pick the window"); return }
+                if (!root.same(liveLoader.item.placed, 652, 100, 340, 600, "left")) return root.fail("late placement " + JSON.stringify(liveLoader.item.placed))
+                delayFile.setText("")
+                liveLoader.active = false
                 console.log("CHECK_PASS")
                 Qt.quit()
             }
@@ -200,12 +218,12 @@ ShellRoot {
         XDG_STATE_HOME: join(homeDir, ".local/state"), XDG_RUNTIME_DIR: runDir, QT_QPA_PLATFORM: "offscreen",
         CHAMELEON_STATE_DIR: stateDir, CHAM_FAKE_HYPR: fake, PATH: binDir + ":" + (process.env.PATH || "") }
     for (const k of ["WAYLAND_DISPLAY", "DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "DBUS_SESSION_BUS_ADDRESS"]) delete env[k]
-    const r = spawnSync(qsBin, ["--no-color", "-p", shellDir], { env, encoding: "utf8", timeout: 25000, killSignal: "SIGKILL" })
+    const r = spawnSync(qsBin, ["--no-color", "-p", shellDir], { env, encoding: "utf8", timeout: 30000, killSignal: "SIGKILL" })
     const out = (r.stdout || "") + (r.stderr || "")
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, kept on close, feed released")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, kept on close, feed released; a late first snapshot still picks the window")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }
