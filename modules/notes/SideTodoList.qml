@@ -143,9 +143,10 @@ FocusScope {
             property alias tagItem: tag
             readonly property bool selected: root.listFocused && !modelData.empty && modelData.id === root.selectedId
             readonly property bool done: !!modelData.done || !!modelData.leaving
-            readonly property string when: !modelData.day ? ""
+            readonly property string when: ((!modelData.day ? ""
                 : (modelData.day === root.today ? qsTr("TODAY") : N.dayLabel(modelData.day).split(" ").slice(0, 2).join(" "))
-                  + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "")
+                  + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : ""))
+                  + " " + N.repeatLabel(modelData.repeat)).trim()   // "↻ DAILY": a repeating to-do
             width: list.width
             height: root.rowH + (tag.visible ? 14 : 0)
             Accessible.role: modelData.empty ? Accessible.StaticText : Accessible.ListItem

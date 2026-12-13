@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, reminderTitle, donePatch, snoozePatch, reminderAnswer, draftText, SNOOZE_MS, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, reminderTitle, donePatch, snoozePatch, reminderAnswer, draftText, SNOOZE_MS, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst, nextOccurrence, repeatLabel, REPEATS })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -535,6 +535,107 @@ check("src-survives-normalize-and-patch", () => {
     assert.equal(moved.src.addr, "0x2")
     assert.ok(!("src" in N.applyPatch(it, { src: null }, 9)), "src: null clears it")
     assert.equal(N.applyPatch(it, { src: { app: "kitty", title: "vim", addr: "0x1" } }, 9), null, "an equal src is no change")
+})
+
+// ── repeating to-dos (@daily, @weekdays, @weekly, @monthly, @every-mon..sun) ──
+const at = (y, m, d, h, mi) => new Date(y, m - 1, d, h, mi).getTime()
+const rep = (repeat, day, remindAt, extra) => N.normalize([Object.assign({ id: "r", kind: "todo", text: "x", repeat, day, remindAt: remindAt || 0 }, extra || {})])[0]
+
+check("repeat-grammar-first-due-day", () => {
+    let r = N.parseCapture("take meds @daily 9:00", "line", FRI)   // 9:00 has passed on Fri 10:00 -> tomorrow, never TIME HAS PASSED
+    assert.equal(r.ok, true); assert.equal(r.kind, "todo"); assert.equal(r.repeat, "daily"); assert.equal(r.text, "take meds")
+    assert.equal(r.day, "2026-12-12"); assert.equal(r.clock, "09:00"); assert.equal(r.remindAt, at(2026, 12, 12, 9, 0))
+    assert.equal(r.hint, "TODO \xb7 SAT 12 DEC 09:00 \xb7 \u{21bb} DAILY")
+    r = N.parseCapture("take meds @daily 11:00", "line", FRI)
+    assert.equal(r.day, "2026-12-11"); assert.equal(r.remindAt, at(2026, 12, 11, 11, 0))
+    assert.equal(N.parseCapture("water plants @Daily", "note", FRI).kind, "todo", "a repeat makes a to-do in any mode, any case")
+    assert.equal(N.parseCapture("[] x @daily", "line", FRI).repeat, "daily")
+    r = N.parseCapture("standup @weekdays 9:30", "line", FRI)
+    assert.equal(r.repeat, "weekdays"); assert.equal(r.day, "2026-12-14", "Fri 9:30 passed -> Mon, Sat/Sun skipped")
+    assert.equal(N.parseCapture("standup @weekdays", "line", FRI).day, "2026-12-11")
+    assert.equal(N.parseCapture("standup @weekdays", "line", at(2026, 12, 12, 10, 0)).day, "2026-12-14", "on a Saturday: Monday")
+    r = N.parseCapture("bins @every-tue", "line", FRI)
+    assert.equal(r.repeat, "tue"); assert.equal(r.day, "2026-12-15"); assert.equal(r.text, "bins"); assert.ok(r.hint.endsWith("\u{21bb} TUE"), r.hint)
+    assert.equal(N.parseCapture("x @every-fri", "line", FRI).day, "2026-12-11")
+    assert.equal(N.parseCapture("x @every-fri 9:00", "line", FRI).day, "2026-12-18")
+    assert.equal(N.parseCapture("x @every-sunday", "line", FRI).repeat, "", "only the three-letter form")
+    r = N.parseCapture("review @weekly", "line", FRI)
+    assert.equal(r.repeat, "weekly"); assert.equal(r.day, "2026-12-11")
+    assert.equal(N.parseCapture("review @weekly 9:00", "line", FRI).day, "2026-12-18")
+    r = N.parseCapture("rent @monthly", "line", FRI)
+    assert.equal(r.repeat, "monthly"); assert.equal(r.day, "2026-12-11")
+    assert.equal(N.parseCapture("rent @monthly 9:00", "line", FRI).day, "2027-01-11")
+    assert.equal(N.parseCapture("buy milk @fri", "line", FRI).repeat, "", "a one-off date: no repeat")
+    r = N.parseCapture("mail @every-xyz", "line", FRI)
+    assert.equal(r.ok, true); assert.equal(r.text, "mail @every-xyz"); assert.equal(r.repeat, "")
+})
+
+check("repeat-grammar-one-date-token-only", () => {
+    for (const t of ["x @daily @fri", "x @fri @daily", "x @daily @weekly", "x @every-mon 9:00 @tomorrow", "x @2026-12-20 @monthly"]) {
+        const r = N.parseCapture(t, "line", FRI)
+        assert.equal(r.ok, false, t); assert.ok(r.hint.startsWith("[!] "), r.hint); assert.equal(r.error, "ONE DATE PER LINE")
+    }
+    assert.equal(N.parseCapture("x @daily @bob", "line", FRI).ok, true, "an @word that is no date stays text")
+    assert.equal(N.parseCapture("x @daily @bob", "line", FRI).text, "x @bob")
+})
+
+check("repeat-normalize", () => {
+    assert.deepEqual(j(N.REPEATS), ["daily", "weekdays", "weekly", "monthly", "mon", "tue", "wed", "thu", "fri", "sat", "sun"])
+    assert.equal(rep("daily", "2026-12-11").repeat, "daily")
+    assert.ok(!("repeat" in rep("hourly", "2026-12-11")), "unknown values dropped")
+    assert.ok(!("repeat" in N.normalize([{ id: "o", text: "old" }])[0]), "old items unchanged: no repeat key")
+    assert.ok(!("repeatDom" in rep("daily", "2026-12-11")))
+    assert.equal(rep("monthly", "2027-01-31").repeatDom, 31, "monthly keeps its day of month")
+    assert.equal(rep("monthly", "2027-02-28", 0, { repeatDom: 31 }).repeatDom, 31)
+    assert.equal(rep("monthly", "2027-02-28", 0, { repeatDom: 40 }).repeatDom, 28, "a bad anchor falls back to the day")
+    assert.ok(!("repeatDom" in rep("weekly", "2026-12-11", 0, { repeatDom: 3 })))
+    const it = rep("daily", "2026-12-11")
+    assert.deepEqual(j(N.normalize([it])[0]), j(it), "idempotent")
+    assert.equal(N.applyPatch(it, N.editorPatch("new text", "body"), FRI).repeat, "daily", "an editor save keeps the repeat")
+    assert.equal(N.repeatLabel("daily"), "\u{21bb} DAILY"); assert.equal(N.repeatLabel("weekdays"), "\u{21bb} WEEKDAYS")
+    assert.equal(N.repeatLabel("monthly"), "\u{21bb} MONTHLY"); assert.equal(N.repeatLabel("tue"), "\u{21bb} TUE")
+    assert.equal(N.repeatLabel(""), ""); assert.equal(N.repeatLabel(undefined), "")
+})
+
+check("repeat-next-occurrence", () => {
+    const nx = (it, now) => j(N.nextOccurrence(it, now))
+    assert.deepEqual(nx(rep("daily", "2026-12-11"), FRI), { day: "2026-12-12", remindAt: 0 })
+    assert.deepEqual(nx(rep("daily", "2026-12-11", at(2026, 12, 11, 9, 0)), FRI), { day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0) })
+    assert.deepEqual(nx(rep("daily", "2026-12-11", at(2026, 12, 11, 11, 0)), FRI), { day: "2026-12-12", remindAt: at(2026, 12, 12, 11, 0) }, "strictly after the current one")
+    assert.equal(nx(rep("weekdays", "2026-12-11"), FRI).day, "2026-12-14", "Fri -> Mon")
+    assert.equal(nx(rep("weekdays", "2026-12-10"), at(2026, 12, 10, 8, 0)).day, "2026-12-11")
+    assert.equal(nx(rep("tue", "2026-12-15"), FRI).day, "2026-12-22")
+    assert.equal(nx(rep("weekly", "2026-12-11"), FRI).day, "2026-12-18")
+    // monthly: clamped to the month's last day, the anchor kept
+    assert.equal(nx(rep("monthly", "2027-01-31"), at(2027, 1, 31, 8, 0)).day, "2027-02-28")
+    assert.equal(nx(rep("monthly", "2027-02-28", 0, { repeatDom: 31 }), at(2027, 2, 28, 8, 0)).day, "2027-03-31")
+    assert.equal(nx(rep("monthly", "2028-01-31"), at(2028, 1, 31, 8, 0)).day, "2028-02-29", "leap year")
+    assert.equal(nx(rep("monthly", "2026-12-11"), FRI).day, "2027-01-11")
+    // missed occurrences are skipped, never stacked
+    assert.deepEqual(nx(rep("daily", "2026-12-01"), FRI), { day: "2026-12-11", remindAt: 0 })
+    assert.deepEqual(nx(rep("daily", "2026-12-01", at(2026, 12, 1, 9, 0)), FRI), { day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0) })
+    assert.deepEqual(nx(rep("daily", "2026-12-01", at(2026, 12, 1, 11, 0)), FRI), { day: "2026-12-11", remindAt: at(2026, 12, 11, 11, 0) })
+    assert.equal(nx(rep("weekly", "2026-11-13"), FRI).day, "2026-12-11")
+    assert.equal(nx(rep("monthly", "2026-10-31"), FRI).day, "2026-12-31")
+    assert.equal(nx(rep("weekdays", "2026-11-02", at(2026, 11, 2, 9, 30)), at(2026, 12, 12, 10, 0)).day, "2026-12-14", "a long weekend offline: Monday")
+    assert.equal(N.nextOccurrence(rep("", "2026-12-11"), FRI), null, "not repeating")
+    assert.equal(nx(rep("daily", ""), FRI).day, "2026-12-12", "no day: from today")
+})
+
+check("repeat-done-advances", () => {
+    const it = rep("daily", "2026-12-11", at(2026, 12, 11, 9, 0), { fired: true })
+    const p = j(N.donePatch(it, FRI))
+    assert.deepEqual(p, { done: false, day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0), fired: false })
+    const d = N.applyPatch(it, N.donePatch(it, FRI), FRI)
+    assert.equal(d.done, false); assert.equal(d.fired, false); assert.equal(d.day, "2026-12-12"); assert.equal(d.repeat, "daily"); assert.equal(d.doneAt, 0)
+    assert.deepEqual(ids(N.dueReminders([d], at(2026, 12, 12, 9, 0))), ["r"], "armed for the next one")
+    assert.deepEqual(j(N.donePatch(rep("", "", 0))), { done: true }, "one-off: ticked")
+    assert.equal(N.donePatch(Object.assign({}, it, { done: true }), FRI), null)
+    assert.equal(N.openTodoCount([d]), 1)
+    // a snooze moves only this occurrence: the next one is back at the repeat's own time
+    const s = N.applyPatch(it, N.snoozePatch(it, at(2026, 12, 11, 9, 0)), FRI)
+    assert.equal(s.remindAt, at(2026, 12, 11, 9, 10)); assert.equal(s.repeatClock, "09:00")
+    assert.deepEqual(j(N.nextOccurrence(s, at(2026, 12, 11, 9, 12))), { day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0) })
 })
 
 console.log("notes-check: " + passed + " passed")

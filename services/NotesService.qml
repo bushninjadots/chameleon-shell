@@ -101,7 +101,7 @@ Singleton {
     function capture(text, mode, src) {
         const p = N.parseCapture(text, mode, Date.now())
         if (!p.ok) return { ok: false, message: p.hint }
-        const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "")) : ""
+        const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "") + (p.repeat ? " · " + N.repeatLabel(p.repeat) : "")) : ""
         if (p.kind === "scratch" && p.day) {
             // time.json is capped: a new day note there would push the oldest out, so refuse instead
             if (N.dayNotesFull(TimeService.notes.length)) return { ok: false, message: "[!] " + qsTr("DAY NOTES FULL") }
@@ -109,16 +109,16 @@ Singleton {
                 return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
             return { ok: true, message: when }
         }
-        const id = add(p.kind, p.text, p.day, p.remindAt, src)
+        const id = add(p.kind, p.text, p.day, p.remindAt, src, p.repeat)
         if (id === "") return { ok: false, message: "[!] " + saveError }
         return { ok: true, id: id, message: when || qsTr("SAVED · %1").arg(p.kind.toUpperCase()) }
     }
 
     // -> the new id, or "" (empty text or the store is full)
-    // src: the window tag (NotesLogic.cleanSrc) or nothing
-    function add(kind, text, day, remindAt, src) {
+    // src: the window tag (NotesLogic.cleanSrc) or nothing; repeat: a NotesLogic.REPEATS value or nothing
+    function add(kind, text, day, remindAt, src, repeat) {
         const now = Date.now()
-        const item = N.normalize([{ id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, src: src, createdAt: now, updatedAt: now }])[0]
+        const item = N.normalize([{ id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, src: src, repeat: repeat, createdAt: now, updatedAt: now }])[0]
         if (!item) return ""
         return _commit(items.concat([item])) ? item.id : ""
     }
@@ -140,7 +140,7 @@ Singleton {
         return _commit(items.map(n => n.id === id ? clean : n))
     }
 
-    function toggleDone(id) { const n = items.find(x => x.id === id); return n ? update(id, { done: !n.done }) : false }
+    function toggleDone(id) { const n = items.find(x => x.id === id); return n ? update(id, n.done ? { done: false } : N.donePatch(n, Date.now())) : false }
     function togglePin(id) { const n = items.find(x => x.id === id); return n ? update(id, { pinned: !n.pinned }) : false }
     function setKind(id, kind) { return update(id, { kind: kind }) }
     function remove(id) { return items.some(n => n.id === id) ? _commit(items.filter(n => n.id !== id)) : false }
@@ -168,11 +168,11 @@ Singleton {
             doneLabel: qsTr("Done"), snoozeLabel: qsTr("Snooze 10 min") })
     }
 
-    // a toast button: Done ticks the item, Snooze re-arms it 10 min on (an item removed meanwhile: nothing happens);
+    // a toast button: Done ticks the item (a repeating one moves on), Snooze re-arms it 10 min on (an item removed meanwhile: nothing happens);
     // a change the store refuses is said so in a short toast, never silently
     function _answer(id, action, toast) {
         const n = items.find(x => x.id === id)
-        const patch = !n ? null : action === "done" ? N.donePatch(n) : action === "snooze" ? N.snoozePatch(n, Date.now()) : null
+        const patch = !n ? null : action === "done" ? N.donePatch(n, Date.now()) : action === "snooze" ? N.snoozePatch(n, Date.now()) : null
         if (patch && !update(id, patch)) toast.say("[!] " + (saveError || qsTr("NOT SAVED")))
     }
 

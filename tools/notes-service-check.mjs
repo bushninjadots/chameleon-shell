@@ -531,4 +531,17 @@ await check("pad-seed-waits-for-a-readable-notes-json", {
     verify: `if (NotesService.padText !== "") root.fail("padText=" + JSON.stringify(NotesService.padText))`
 }, res => { assert.equal(res.pad, null); assert.equal(res.notes, "{ not json") })
 
+// repeating to-dos: a tick (list or the toast's Done) moves it to the next occurrence instead of completing it
+const TOMORROW = `const t = new Date(); const key = Qt.formatDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1), "yyyy-MM-dd")`
+await check("repeat-toggle-done-advances", { notesJson: OLD, wait: 400,
+    start: `const r = NotesService.capture("water plants @daily", "line"); if (!r.ok) root.fail("capture: " + JSON.stringify(r)); NotesService.toggleDone(r.id)`,
+    verify: `${TOMORROW}; const n = NotesService.items.find(x => x.text === "water plants")
+        if (!n || n.done || n.repeat !== "daily" || n.kind !== "todo" || n.day !== key) root.fail("not advanced: " + JSON.stringify(n))` },
+    res => { const n = JSON.parse(res.notes).notes.find(x => x.text === "water plants"); assert.equal(n.repeat, "daily"); assert.equal(n.done, false) })
+await check("repeat-reminder-done-advances", { notesJson: OLD, notify: "done", wait: 1600,
+    start: `NotesService.add("todo", "take meds", Qt.formatDate(new Date(), "yyyy-MM-dd"), Date.now() + 300, null, "daily")`,
+    verify: `${TOMORROW}; const n = NotesService.items.find(x => x.text === "take meds"); const d = n ? n.remindAt - Date.now() : 0
+        if (!n || n.done || n.fired || n.day !== key || d < 82000000 || d > 90000000) root.fail("not advanced: " + JSON.stringify(n))` },
+    res => { const n = JSON.parse(res.notes).notes.find(x => x.text === "take meds"); assert.equal(n.done, false); assert.equal(n.fired, false); assert.equal(n.repeat, "daily") })
+
 console.log("notes-service-check: " + passed + " passed")

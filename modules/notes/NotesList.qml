@@ -155,7 +155,7 @@ FocusScope {
                     required property int index
                     readonly property bool selected: index === root.curIdx
                     readonly property bool done: !!modelData.done
-                    readonly property string when: modelData.day ? N.dayLabel(modelData.day) + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "") : ""
+                    readonly property string when: ((modelData.day ? N.dayLabel(modelData.day) + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "") : "") + " " + N.repeatLabel(modelData.repeat)).trim()
                     readonly property color mark: root.listFocused ? Theme.signal : Theme.textSecondary
                     width: list.width
                     height: root.rowH
