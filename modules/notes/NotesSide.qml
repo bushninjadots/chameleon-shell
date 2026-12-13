@@ -10,7 +10,11 @@ import "../../services/notes/NotesLogic.js" as N
 // field (Enter adds; "@fri 14:30" dates it; a refusal shows its [!] line and keeps the text) over SideTodoList.
 // The scratch has focus from creation, before the panel has unfolded, so keys typed while it opens land there.
 // Keys: Tab / Shift+Tab switch scratch ↔ field; Down in the field enters the list; Esc closes (dismissRequested);
-// Ctrl+E opens the full notes view. Nothing typed is lost: the pad is flushed and the field parked in
+// Ctrl+E opens the full notes view. Ctrl+Tab (or a click on the labels) switches the lower area between TO-DO and NOTES
+// (SideNoteList: "+ New note", the notes; a click or Enter opens one in SideNoteEditor, inside the panel; Esc or
+// "‹ back" returns). A note or to-do made here carries the tag of the window the panel sits beside (targetWin, the
+// frame's), and that window's items come first. Deleting a note (Delete, or "delete" in its editor) keeps an undo
+// ~5 s (Ctrl+Z or a click on the line restores it whole). Nothing typed is lost: the pad is flushed and the field parked in
 // Ui.noteSideTodoDraft when it closes or goes, and restored on the next open.
 // Ink (the frame's SideInk, motion only — the text is always the real TextEdit / Text): a key in the scratch sheds ≤ 6
 // grains off the caret; an added to-do flies from the field to its row as a cloud of its glyphs (SideTodoList.arrive).
@@ -24,6 +28,20 @@ FocusScope {
     property alias padWarning: padWarn
     property string message: ""               // the last refusal from NotesService.capture
     property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
+    property var targetWin: null              // the window the panel sits beside (the frame's targetWin): {address, class, title} or null
+    readonly property var winTag: N.cleanSrc(targetWin)   // its tag for new items, and what puts its items first
+    property string mode: "todo"              // the lower area: "todo" | "notes"
+    property string editingId: ""             // the note open in the editor ("" = the list)
+    property string noteTyped: ""             // the new-note field's text, kept on the root: children may be gone at destruction
+    property var undoItem: null               // the note just deleted, whole, for ~undoMs
+    property int undoMs: 5000
+    readonly property int noteCount: N.ofKind(NotesService.items, "note").length
+    readonly property bool todoShown: mode === "todo" && editingId === ""
+    readonly property bool notesShown: mode === "notes" && editingId === ""
+    property alias noteList: noteList
+    property alias editor: editor
+    property alias todoTab: todoTab
+    property alias notesTab: notesTab
     property SideInk ink: null                // the frame's ink layer (SideInk): caret shed, add-flight, tick burst; null = none
     property bool _sync: false                // the scratch's text set from the pad, not typed: no shed
     readonly property var parsed: N.parseCapture(field.text, "todo", Date.now())
@@ -34,11 +52,49 @@ FocusScope {
     signal dismissRequested()
 
     function focusScratch() { scratch.forceActiveFocus() }
-    function focusField() { field.forceActiveFocus() }
-    function park() { NotesService.flushPad(); Ui.noteSideTodoDraft = typed }
+    function focusField() { if (mode === "notes") noteList.focusField(); else field.forceActiveFocus() }
+    function setMode(m) {
+        if (editingId !== "") closeEditor()
+        mode = m
+        focusField()
+    }
+    function openNote(id) {
+        if (!editor.open(id)) return
+        editingId = id
+    }
+    function closeEditor() {
+        const id = editingId
+        editor.flush()
+        editingId = ""
+        noteList.selectedId = id
+        if (!noteList.enter()) noteList.focusField()
+    }
+    // delete a note (from the list or its editor): gone at once, kept whole for the undo
+    function deleteNote(id) {
+        if (editingId === id) editor.flush()
+        const n = NotesService.items.find(x => x.id === id)
+        if (!n) return
+        const copy = ShellState.clone(n)
+        if (!NotesService.remove(id)) return
+        undoItem = copy
+        undoTimer.interval = undoMs
+        undoTimer.restart()
+        if (editingId === id) { editor.dirty = false; editingId = ""; if (!noteList.enter()) noteList.focusField() }
+    }
+    function undoDelete() {
+        const n = undoItem
+        undoTimer.stop()
+        undoItem = null
+        if (n && NotesService.restore(n)) noteList.selectedId = n.id
+    }
+    function park() { NotesService.flushPad(); editor.flush(); Ui.noteSideTodoDraft = typed; Ui.noteSideNoteDraft = noteTyped }
     function restore() {
         if (Ui.noteSideTodoDraft !== "" && field.text === "") { field.text = Ui.noteSideTodoDraft; field.cursorPosition = field.length }
         Ui.noteSideTodoDraft = ""
+        if (Ui.noteSideNoteDraft !== "" && noteList.field.text === "") { noteList.field.text = Ui.noteSideNoteDraft; noteList.field.cursorPosition = noteList.field.length }
+        Ui.noteSideNoteDraft = ""
+        mode = "todo"
+        editingId = ""
         _sync = true
         if (scratch.text !== NotesService.padText) scratch.text = NotesService.padText
         _sync = false
@@ -50,7 +106,7 @@ FocusScope {
         // the cloud starts on the glyphs as typed and shown (the raw text, "@fri 14:30" too; a long line scrolled left)
         const raw = field.text, x0 = field.positionToRectangle(0).x, o = ink ? field.mapToItem(ink, x0, 0) : null
         const from = o ? { x: o.x, y: o.y, w: field.contentWidth, h: field.height } : null
-        const r = NotesService.capture(field.text, "todo")
+        const r = NotesService.capture(field.text, "todo", winTag)
         if (!r.ok) { message = r.message; return }   // keep the text: fix it or retry
         field.selectAll(); field.remove(0, field.length)
         if (from && r.id) todoList.arrive(r.id, from, field.font, raw)   // the typed line flies to its row as ink
@@ -64,14 +120,16 @@ FocusScope {
     function expand() { park(); Ui.notesOpen = true }
     // Esc and Ctrl+E from anywhere in the panel -> true when handled
     function sideKey(e) {
-        if (e.key === Qt.Key_Escape) { park(); dismissRequested() }
+        if (e.key === Qt.Key_Escape) { if (editingId !== "") editor.leave(); else { park(); dismissRequested() } }
         else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_E) expand()
+        else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_Tab) setMode(mode === "todo" ? "notes" : "todo")
         else return false
         return true
     }
     onOpenChanged: if (open) restore(); else park()
     Component.onCompleted: restore()
-    Component.onDestruction: { NotesService.flushPad(); if (typed !== "") Ui.noteSideTodoDraft = typed }
+    Component.onDestruction: { NotesService.flushPad(); if (typed !== "") Ui.noteSideTodoDraft = typed; if (noteTyped !== "") Ui.noteSideNoteDraft = noteTyped }
+    Timer { id: undoTimer; onTriggered: side.undoItem = null }
     Keys.onPressed: e => { if (side.sideKey(e)) e.accepted = true }
     Connections {   // the pad changed on disk (another shell) while shown: take it
         target: NotesService
@@ -156,14 +214,31 @@ FocusScope {
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; Accessible.ignored: true }
 
-        LauncherLabel {
-            text: NotesService.openTodos > 0 ? qsTr("TO-DO · %1").arg(NotesService.openTodos) : qsTr("TO-DO")
-            color: Theme.textSecondary
-            font.pixelSize: Theme.sizeSm
-            Accessible.role: Accessible.Heading
+        RowLayout {   // the switch: TO-DO · n   NOTES · n (Ctrl+Tab)
+            visible: side.editingId === ""
+            Layout.fillWidth: true
+            spacing: 18
+            LauncherLabel {
+                id: todoTab
+                text: NotesService.openTodos > 0 ? qsTr("TO-DO · %1").arg(NotesService.openTodos) : qsTr("TO-DO")
+                color: side.mode === "todo" ? Theme.text : Theme.textSecondary
+                font.pixelSize: Theme.sizeSm
+                Accessible.role: Accessible.Button
+                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.PointingHandCursor; onClicked: side.setMode("todo") }
+            }
+            LauncherLabel {
+                id: notesTab
+                text: side.noteCount > 0 ? qsTr("NOTES · %1").arg(side.noteCount) : qsTr("NOTES")
+                color: side.mode === "notes" ? Theme.text : Theme.textSecondary
+                font.pixelSize: Theme.sizeSm
+                Accessible.role: Accessible.Button
+                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.PointingHandCursor; onClicked: side.setMode("notes") }
+            }
+            Item { Layout.fillWidth: true }
         }
 
         Rectangle {   // the add-a-to-do field
+            visible: side.todoShown
             Layout.fillWidth: true
             Layout.preferredHeight: 38
             color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 1)
@@ -215,7 +290,7 @@ FocusScope {
         }
 
         LauncherLabel {   // what Enter will store, or why it can't
-            visible: side.status !== ""
+            visible: side.todoShown && side.status !== ""
             Layout.fillWidth: true
             text: side.status
             color: side.status.indexOf("[!]") === 0 ? Theme.warning : Theme.textSecondary
@@ -225,13 +300,40 @@ FocusScope {
 
         SideTodoList {
             id: todoList
+            visible: side.todoShown
             today: side.today
             ink: side.ink
+            winTag: side.winTag
             Layout.fillWidth: true
             Layout.fillHeight: true
             onBackToField: side.focusField()
             onToScratch: side.focusScratch()
             onTypeToField: text => field.insert(field.cursorPosition, text)
+        }
+
+        SideNoteList {
+            id: noteList
+            visible: side.notesShown
+            winTag: side.winTag
+            keyFilter: e => side.sideKey(e)
+            undoOffer: side.undoItem !== null
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            onTypedChanged: side.noteTyped = typed
+            onToScratch: side.focusScratch()
+            onOpenRequested: id => side.openNote(id)
+            onRemoveRequested: id => side.deleteNote(id)
+            onUndoRequested: side.undoDelete()
+        }
+
+        SideNoteEditor {
+            id: editor
+            visible: side.editingId !== ""
+            keyFilter: e => side.sideKey(e)
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            onBackRequested: side.closeEditor()
+            onDeleteRequested: side.deleteNote(editor.itemId)
         }
     }
 }

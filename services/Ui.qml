@@ -121,6 +121,7 @@ Singleton {
     property bool notesSideAlive: false      // NotesSideWindow exists (open, or still withdrawing into the edge): NotesHost keeps it
     property string noteOpenId: ""           // the full view opens this item in its editor on its next open, then clears it
     property string noteSideTodoDraft: ""    // the side panel's to-do field text at a close; the next open restores it
+    property string noteSideNoteDraft: ""    // the same for its "+ New note" field
     property real notesSideGrabClosedAt: 0   // NotesSideWindow focus-grab close time: the module's right click closes, not reopens
     function toggleNotesSide() {
         if (!notesSideOpen && Date.now() - notesSideGrabClosedAt < 400) return

@@ -23,11 +23,12 @@ FocusScope {
     property real strikeT: 1
     property int lastIdx: -1
     property SideInk ink: null                // the frame's ink layer (SideInk): add-flight and tick burst; null = none
+    property var winTag: null                 // N.cleanSrc of the window the panel sits beside: its to-dos come first
     property string arriving: ""              // the to-do just added: its text hidden while its ink cloud flies in
     readonly property int rowH: 38
     readonly property double todayNoon: { const p = today.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12).getTime() }
     readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && n.done ? Object.assign({}, n, { done: false, leaving: true }) : n), todayNoon)
-    readonly property var rows: build(groups, doneOpen)
+    readonly property var rows: build(groups, doneOpen, winTag)
     readonly property var picks: rows.filter(r => !r.empty)
     readonly property int curIdx: picks.findIndex(r => r.id === selectedId)
     readonly property bool listFocused: list.activeFocus
@@ -38,8 +39,8 @@ FocusScope {
     signal toScratch()
     signal typeToField(string text)
 
-    function build(d, expanded) {
-        const out = d.open.map(n => Object.assign({}, n, { done: false }))
+    function build(d, expanded, win) {
+        const out = N.windowFirst(d.open, win).map(n => Object.assign({}, n, { done: false }))
         if (!out.length) out.push({ id: "__empty", empty: true })
         if (d.doneToday.length) out.push({ id: "__done", head: true, count: d.doneToday.length })
         if (expanded) d.doneToday.forEach(n => out.push(Object.assign({}, n, { done: true })))
@@ -139,13 +140,14 @@ FocusScope {
             id: row
             required property var modelData
             property alias textItem: label
+            property alias tagItem: tag
             readonly property bool selected: root.listFocused && !modelData.empty && modelData.id === root.selectedId
             readonly property bool done: !!modelData.done || !!modelData.leaving
             readonly property string when: !modelData.day ? ""
                 : (modelData.day === root.today ? qsTr("TODAY") : N.dayLabel(modelData.day).split(" ").slice(0, 2).join(" "))
                   + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "")
             width: list.width
-            height: root.rowH
+            height: root.rowH + (tag.visible ? 14 : 0)
             Accessible.role: modelData.empty ? Accessible.StaticText : Accessible.ListItem
             Accessible.name: modelData.empty ? qsTr("Nothing to do") : modelData.head ? qsTr("%1 done today").arg(modelData.count)
                 : (done ? qsTr("done: %1") : qsTr("to do: %1")).arg(modelData.text)
@@ -187,25 +189,30 @@ FocusScope {
                     color: row.done ? Theme.nominal : Theme.text
                     font.pixelSize: Theme.sizeLg
                 }
-                Text {
-                    id: label
+                ColumnLayout {
                     Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                    text: row.modelData.text || ""
-                    color: row.modelData.done ? Theme.textSecondary : Theme.text
-                    font { family: Theme.font; pixelSize: Theme.sizeLg; weight: row.selected ? Font.DemiBold : Font.Normal }
-                    elide: Text.ElideRight
-                    opacity: row.modelData.id === root.arriving ? 0 : 1   // its ink cloud is still flying in
-                    Rectangle {   // the ink strike: drawn in from the left on a fresh tick, static on done rows
-                        visible: row.done
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: -2
-                        width: Math.min(label.width, label.contentWidth) + 4
-                        height: 2
-                        color: Theme.text
-                        transform: Scale { xScale: row.modelData.leaving ? root.strikeT : 1 }
-                        Accessible.ignored: true
+                    spacing: 0
+                    Text {
+                        id: label
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: row.modelData.text || ""
+                        color: row.modelData.done ? Theme.textSecondary : Theme.text
+                        font { family: Theme.font; pixelSize: Theme.sizeLg; weight: row.selected ? Font.DemiBold : Font.Normal }
+                        elide: Text.ElideRight
+                        opacity: row.modelData.id === root.arriving ? 0 : 1   // its ink cloud is still flying in
+                        Rectangle {   // the ink strike: drawn in from the left on a fresh tick, static on done rows
+                            visible: row.done
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: -2
+                            width: Math.min(label.width, label.contentWidth) + 4
+                            height: 2
+                            color: Theme.text
+                            transform: Scale { xScale: row.modelData.leaving ? root.strikeT : 1 }
+                            Accessible.ignored: true
+                        }
                     }
+                    SideTag { id: tag; Layout.fillWidth: true; src: row.modelData.src || null }   // the window it was taken on
                 }
                 LauncherLabel {
                     visible: row.when !== ""

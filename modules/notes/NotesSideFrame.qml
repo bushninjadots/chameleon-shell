@@ -30,6 +30,9 @@ FocusScope {
     default property alias contentData: content.data   // the notes content (NotesSide) goes into the panel
     property string trackedAddr: ""
     property var liveRect: null
+    property var trackedWin: null                 // {address, class, title} of the tracked window while it is known, else null (it may be lost)
+    property var targetWinOverride: undefined     // test hook: the window as NotesSide tags it; undefined = the tracked one
+    readonly property var targetWin: targetWinOverride !== undefined ? targetWinOverride : trackedWin   // read by NotesSide (tags, order)
     property int _misses: 0                       // snapshots in a row without the tracked window (one gap is ignored)
     property var monitorFeed: undefined           // test hook: [{ id, specialWorkspace }]; undefined = Quickshell.Hyprland's
     property bool hyprReady: false                // a snapshot came, or 400 ms passed without one
@@ -57,6 +60,7 @@ FocusScope {
         if (trackedAddr !== "") {
             const c = (Hypr.clients || []).find(x => x.address === trackedAddr) || (act && act.address === trackedAddr ? act : null)
             _misses = c ? 0 : _misses + 1
+            if (c) holdWin(c)
             // lost (closed, hidden, elsewhere): null, so the panel goes to the screen's right edge; a window missing from
             // one snapshot only (a gap in the feed) keeps its place, gone from two in a row it is lost
             if (c || _misses >= 2)
@@ -65,6 +69,12 @@ FocusScope {
         }
         snapshotSeen = true
         hyprReady = true
+    }
+    // the tracked window as a tag source; a new object only when its address, class or title changed (the lists rebuild on it)
+    function holdWin(c) {
+        const w = trackedWin
+        if (w && w.address === c.address && w.class === (c.class || "") && w.title === (c.title || "")) return
+        trackedWin = { address: c.address, class: c.class || c.initialClass || "", title: c.title || "" }
     }
     // which special workspace each monitor shows (drop-downs): Quickshell.Hyprland's monitors over the socket, refreshed
     // only while this frame follows Hyprland (open, on activespecial); monitors not yet read are left out ([] = focus rule)
@@ -93,6 +103,7 @@ FocusScope {
     onOpenChanged: if (!open) run(); else if (live) retarget()
     function retarget() {   // reopened while it withdraws: pick the window focused now, not the old one
         trackedAddr = ""
+        trackedWin = null
         _misses = 0
         snapshotSeen = false
         hyprReady = false

@@ -142,6 +142,13 @@ Singleton {
     function togglePin(id) { const n = items.find(x => x.id === id); return n ? update(id, { pinned: !n.pinned }) : false }
     function setKind(id, kind) { return update(id, { kind: kind }) }
     function remove(id) { return items.some(n => n.id === id) ? _commit(items.filter(n => n.id !== id)) : false }
+    // put a removed item back whole (its id, text, body, src and timestamps: the undo of remove) -> false when it is
+    // already there, has no usable id, or the store refuses
+    function restore(item) {
+        const n = item && N.normalize([item])[0]
+        if (!n || n.id !== item.id || items.some(x => x.id === n.id)) return false
+        return _commit(items.concat([n]))
+    }
 
     // ── reminders ──
     function _fireDue() {

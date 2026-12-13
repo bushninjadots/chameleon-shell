@@ -74,6 +74,7 @@ PanelWindow {
             anchors.fill: parent
             focus: true
             ink: frame.grains
+            targetWin: frame.targetWin
             today: frame.todayKey
             open: Ui.notesSideOpen
             onDismissRequested: Ui.notesSideOpen = false
