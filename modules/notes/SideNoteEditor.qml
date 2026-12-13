@@ -31,7 +31,7 @@ FocusScope {
 
     // load a note into the fields (the previous one is saved first); the keys go to the body
     function open(id) {
-        if (!flush() && id !== itemId) return false   // a refused save: stay on that note, its [!] showing, nothing overwritten
+        if (!flush()) return false   // a refused save: stay on that note, its [!] showing, nothing overwritten
         const n = NotesService.items.find(x => x.id === id)
         if (!n) return false
         _loading = true

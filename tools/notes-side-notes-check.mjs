@@ -241,7 +241,21 @@ ShellRoot {
             if (!root.byId("n_old") || root.byId("n_old").src.addr !== "0xaaa") return root.fail("clicking the undo line did not restore the note with its tag: " + JSON.stringify(root.byId("n_old")))
             root.next()
             break
-        case 10:   // teardown with text in the new-note field and an open editor: nothing is lost
+        case 10:   // a refused save (the store blocked): the text stays in view, also when the same note is opened again
+            root.pick("n_old"); s.noteList.enter(); root.key(Qt.Key_Return)
+            if (s.editingId !== "n_old") return root.fail("open n_old for the refusal")
+            s.editor.bodyField.insert(0, "R")
+            NotesService._blocked = true
+            if (s.editor.flush() || s.editor.fault === "") return root.fail("the blocked store accepted the save")
+            s.setMode("todo"); s.setMode("notes")
+            s.openNote("n_old")
+            if (s.editingId !== "n_old" || !s.editor.dirty || s.editor.bodyField.text.indexOf("R") !== 0 || s.editor.fault === "") return root.fail("refused text lost on reopen: " + s.editingId + " " + s.editor.dirty + " " + JSON.stringify(s.editor.bodyField.text))
+            NotesService._blocked = false
+            if (!s.editor.flush() || root.byId("n_old").body.indexOf("R") !== 0) return root.fail("the retried save did not land")
+            s.editor.leave()
+            root.next()
+            break
+        case 11:   // teardown with text in the new-note field and an open editor: nothing is lost
             s.noteList.field.text = "half a note"
             root.pick("n_old"); s.noteList.enter(); root.key(Qt.Key_Return)
             s.editor.titleField.text = "closing title"
@@ -250,7 +264,7 @@ ShellRoot {
             if (Ui.noteSideNoteDraft !== "half a note") return root.fail("note field not parked: " + Ui.noteSideNoteDraft)
             root.next()
             break
-        case 11:
+        case 12:
             if (!root.at(6)) return
             console.log("CHECK_PASS")
             Qt.quit()
