@@ -1,5 +1,6 @@
 .pragma library
 .import "../time/TimeLogic.js" as TL
+.import "NotesRepeat.js" as R
 
 // NotesLogic — pure helpers for the notes store (services/NotesService.qml): item kinds, the 500 cap, sorting and
 // filtering, the capture grammar ("[] call @fri 14:30"), date words and reminders. No Date.now(): callers pass `now` (ms).
@@ -9,9 +10,6 @@ var KINDS = ["scratch", "todo", "note"]
 var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 var DAY_RE = /^\d{4}-\d{2}-\d{2}$/
-var CLOCK_RE = /^([01]\d|2[0-3]):[0-5]\d$/
-// a repeating to-do's `repeat`: the first four are @words, the weekdays come as @every-mon .. @every-sun
-var REPEATS = ["daily", "weekdays", "weekly", "monthly", "mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 function pad(n) { return (n < 10 ? "0" : "") + n }
 function dayKeyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) }
@@ -53,23 +51,10 @@ function normalize(raw) {
         }
         var src = cleanTag(n.src)
         if (src) item.src = src   // additive: items without a window tag load and save as before
-        if (REPEATS.indexOf(n.repeat) >= 0) cleanRepeat(item, n)   // additive too: no repeat key on other items
+        R.cleanRepeat(item, n)   // a repeating to-do's repeat + anchors (NotesRepeat); additive: no key on other items
         out.push(item)
     })
     return out
-}
-
-// a repeating item's anchors, kept across advances and snoozes: repeatClock "HH:MM" (its reminder time; a snooze moves
-// only this occurrence's remindAt) and, for monthly, repeatDom 1..31 (Jan 31 -> Feb 28 -> Mar 31). Missing: taken from
-// remindAt / day the first time.
-function cleanRepeat(item, n) {
-    item.repeat = n.repeat
-    if (CLOCK_RE.test(str(n.repeatClock))) item.repeatClock = n.repeatClock
-    else if (item.remindAt > 0) { var t = new Date(item.remindAt); item.repeatClock = pad(t.getHours()) + ":" + pad(t.getMinutes()) }
-    if (n.repeat !== "monthly") return
-    var dom = num(n.repeatDom)
-    if (dom >= 1 && dom <= 31 && dom === Math.floor(dom)) item.repeatDom = dom
-    else if (item.day !== "") item.repeatDom = Number(item.day.slice(8))
 }
 
 // pinned first, then newest edit first
@@ -117,7 +102,7 @@ function applyPatch(old, patch, now) {
     if (!old || !patch) return null
     var merged = Object.assign({}, old, patch, { id: old.id, updatedAt: old.updatedAt })
     if (typeof patch.text === "string") merged.text = patch.text.trim()
-    if (patch.remindAt !== undefined && patch.remindAt !== old.remindAt) merged.fired = false
+    if (patch.remindAt !== undefined && patch.remindAt !== old.remindAt && patch.fired === undefined) merged.fired = false   // an undo restores it
     if (patch.done !== undefined && (patch.done === true) !== (old.done === true)) merged.doneAt = patch.done === true ? now : 0
     var clean = normalize([merged])[0]
     if (!clean) return null
@@ -266,9 +251,9 @@ function parseCapture(text, mode, now) {
     var day = "", clock = "", remindAt = 0, rolls = false
     var toks = [], re = /(^|\s)@([A-Za-z0-9-]+)(?=\s|$)/g, m
     while ((m = re.exec(s))) toks.push(m)
-    var reps = toks.filter(function (t) { return repeatToken(t[2]) !== "" })
-    var rep = reps.length ? repeatToken(reps[0][2]) : ""
-    if (rep && toks.filter(function (t) { return repeatToken(t[2]) !== "" || lookup(t[2], now, false).day !== "" }).length > 1) return fail("ONE DATE PER LINE")
+    var reps = toks.filter(function (t) { return R.repeatToken(t[2]) !== "" }), fields = null
+    var rep = reps.length ? R.repeatToken(reps[0][2]) : ""
+    if (rep && toks.filter(function (t) { return R.repeatToken(t[2]) !== "" || lookup(t[2], now, false).day !== "" }).length > 1) return fail("ONE DATE PER LINE")
     var tok = rep ? reps[0] : toks[0]
     if (tok) {
         var info = rep ? null : lookup(tok[2], now, false)
@@ -277,7 +262,7 @@ function parseCapture(text, mode, now) {
             var c = null
             var tail = s.slice(end).match(/^\s+(\d{1,2}[:.h]?\d{2})(?=\s|$)/)
             if (tail) { c = TL.parseClock(tail[1]); if (c) end += tail[0].length }
-            if (rep) { kind = "todo"; info = { day: dayKeyOf(seekRepeat(rep, anchorOf(dayStart(now), 0), dayStart(now), c, now)), rolls: true } }
+            if (rep) { kind = "todo"; var f = R.firstOccurrence(rep, c, now); info = { day: f.day, rolls: true }; fields = f.fields }
             else if (c && info.rolls && atClock(info.day, c) <= now) info = lookup(tok[2], now, true)
             day = info.day
             rolls = info.rolls
@@ -290,60 +275,9 @@ function parseCapture(text, mode, now) {
     if (remindAt > 0 && remindAt <= now) return fail("TIME HAS PASSED")
     var hint = kind.toUpperCase()
     if (day) hint += " \xb7 " + dayLabel(day) + (clock ? " " + clock : "")
-    if (rep) hint += " \xb7 " + repeatLabel(rep)
-    return { ok: true, kind: kind, text: s, day: day, clock: clock, remindAt: remindAt, repeat: rep, hint: hint, error: "" }
-}
-
-// ── repeating to-dos ──
-
-// "daily" | "every-tue" (any case) -> a REPEATS value; "" for anything else ("fri" alone is a one-off date)
-function repeatToken(token) {
-    var t = String(token || "").toLowerCase()
-    if (t.indexOf("every-") === 0) return REPEATS.indexOf(t.slice(6)) >= 4 ? t.slice(6) : ""
-    var i = REPEATS.indexOf(t)
-    return i >= 0 && i < 4 ? t : ""
-}
-
-// the list rows' marker: "\u{21bb} DAILY", "\u{21bb} TUE"; "" when not repeating
-function repeatLabel(r) { return REPEATS.indexOf(r) >= 0 ? "\u{21bb} " + r.toUpperCase() : "" }
-
-function anchorOf(d, dom) { return { wd: d.getDay(), dom: dom >= 1 ? dom : d.getDate() } }
-
-// does day d (a Date) match the repeat? anchor { wd, dom }: weekly's weekday, monthly's day (clamped to the month's end)
-function repeatHits(r, d, anchor) {
-    var wd = d.getDay()
-    if (r === "daily") return true
-    if (r === "weekdays") return wd >= 1 && wd <= 5
-    if (r === "weekly") return wd === anchor.wd
-    if (r === "monthly") return d.getDate() === Math.min(anchor.dom, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())
-    return WEEKDAYS[wd].slice(0, 3) === r
-}
-
-// the first day from `from` (a Date at midnight) that matches and, with a clock c {h, m}, whose time is still ahead -> Date | null
-function seekRepeat(r, anchor, from, c, now) {
-    for (var i = 0; i < 64; i++) {
-        var d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i)
-        if (repeatHits(r, d, anchor) && (!c || atClock(dayKeyOf(d), c) > now)) return d
-    }
-    return null
-}
-
-// a repeating item's next occurrence: strictly after its current day and not in the past (missed ones are skipped,
-// never stacked) -> { day, remindAt (0 = no reminder) } | null (not repeating)
-function nextOccurrence(item, now) {
-    if (!item || REPEATS.indexOf(item.repeat) < 0) return null
-    var p = DAY_RE.test(str(item.day)) ? item.day.split("-").map(Number) : null
-    var base = p ? new Date(p[0], p[1] - 1, p[2]) : dayStart(now)
-    var after = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1), today = dayStart(now)
-    var c = null
-    if (num(item.remindAt) > 0) {
-        var k = CLOCK_RE.test(str(item.repeatClock)) ? item.repeatClock.split(":").map(Number) : null, t = new Date(item.remindAt)
-        c = k ? { h: k[0], m: k[1] } : { h: t.getHours(), m: t.getMinutes() }
-    }
-    var d = seekRepeat(item.repeat, anchorOf(base, num(item.repeatDom)), after > today ? after : today, c, now)
-    if (!d) return null
-    var key = dayKeyOf(d)
-    return { day: key, remindAt: c ? atClock(key, c) : 0 }
+    if (rep) hint += " \xb7 " + R.repeatLabel(rep)
+    // repeatFields: what add() stores beside a repeating to-do (repeat, the typed clock, monthly's day of month) or null
+    return { ok: true, kind: kind, text: s, day: day, clock: clock, remindAt: remindAt, repeat: rep, repeatFields: fields, hint: hint, error: "" }
 }
 
 // ── reminders (items with remindAt; done items stay quiet) ──
@@ -371,9 +305,7 @@ function reminderTitle(item, base) {
 // the update() patch for each button: Done ticks the item (null when it is already done) or, when it repeats, moves it
 // on to its next occurrence (still open, re-armed); Snooze re-arms it 10 min on (this occurrence only)
 function donePatch(item, now) {
-    if (!item || item.done) return null
-    var next = nextOccurrence(item, now)
-    return next ? { done: false, day: next.day, remindAt: next.remindAt, fired: false } : { done: true }
+    return !item || item.done ? null : R.advancePatch(item, now) || { done: true }
 }
 function snoozePatch(item, now) { return item ? { remindAt: now + SNOOZE_MS, fired: false } : null }
 

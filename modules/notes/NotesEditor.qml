@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.launcher
 import "../../services/notes/NotesLogic.js" as N
+import "../../services/notes/NotesRepeat.js" as R
 
 // NotesEditor — the stage's editor pane (it takes NotesList's place while a note is open): a title line over a wrapped,
 // scrolling body. Autosaves 600 ms after typing stops (NotesService.update(id, { text, body })) and flushes on close,
@@ -100,7 +101,7 @@ FocusScope {
             Layout.preferredHeight: 24
             spacing: 10
             LauncherLabel { text: root.item ? (root.item.kind === "note" ? "¶ " + qsTr("NOTE") : root.item.kind === "todo" ? "[ ] " + qsTr("TO-DO") : "· " + qsTr("SCRATCH")) : ""; color: Theme.text; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold }
-            LauncherLabel { visible: !!root.item && root.item.day !== ""; text: root.item && root.item.day ? N.dayLabel(root.item.day) + (root.item.repeat ? " · " + N.repeatLabel(root.item.repeat) : "") : ""; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            LauncherLabel { visible: !!root.item && root.item.day !== ""; text: root.item && root.item.day ? N.dayLabel(root.item.day) + (root.item.repeat ? " · " + R.repeatLabel(root.item.repeat) : "") : ""; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             LauncherLabel {
                 text: root.fault !== "" ? root.fault : root.empty ? qsTr("EMPTY · NOT SAVED") : root._dirty ? qsTr("EDITING") : qsTr("SAVED")

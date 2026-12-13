@@ -12,10 +12,15 @@ const strip = src => src.replace(/^\.(pragma|import)\b.*$/gm, "")
 const TL = {}
 vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8"))
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
+// NotesLogic imports NotesRepeat as R the same way
+const R = {}
+vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesRepeat.js", "utf8"))
+    + "\n;Object.assign(R, { REPEATS, ADVANCE_MS, cleanRepeat, repeatToken, repeatLabel, firstOccurrence, nextOccurrence, advancePatch, staleAnswer, logAdvance, recentAdvance, undoPatch, dropAdvance })",
+    { R, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, reminderTitle, donePatch, snoozePatch, reminderAnswer, draftText, SNOOZE_MS, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst, nextOccurrence, repeatLabel, REPEATS })",
-    { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, reminderTitle, donePatch, snoozePatch, reminderAnswer, draftText, SNOOZE_MS, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
+    { N, TL, R, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
 let passed = 0
@@ -580,7 +585,7 @@ check("repeat-grammar-one-date-token-only", () => {
 })
 
 check("repeat-normalize", () => {
-    assert.deepEqual(j(N.REPEATS), ["daily", "weekdays", "weekly", "monthly", "mon", "tue", "wed", "thu", "fri", "sat", "sun"])
+    assert.deepEqual(j(R.REPEATS), ["daily", "weekdays", "weekly", "monthly", "mon", "tue", "wed", "thu", "fri", "sat", "sun"])
     assert.equal(rep("daily", "2026-12-11").repeat, "daily")
     assert.ok(!("repeat" in rep("hourly", "2026-12-11")), "unknown values dropped")
     assert.ok(!("repeat" in N.normalize([{ id: "o", text: "old" }])[0]), "old items unchanged: no repeat key")
@@ -592,13 +597,13 @@ check("repeat-normalize", () => {
     const it = rep("daily", "2026-12-11")
     assert.deepEqual(j(N.normalize([it])[0]), j(it), "idempotent")
     assert.equal(N.applyPatch(it, N.editorPatch("new text", "body"), FRI).repeat, "daily", "an editor save keeps the repeat")
-    assert.equal(N.repeatLabel("daily"), "\u{21bb} DAILY"); assert.equal(N.repeatLabel("weekdays"), "\u{21bb} WEEKDAYS")
-    assert.equal(N.repeatLabel("monthly"), "\u{21bb} MONTHLY"); assert.equal(N.repeatLabel("tue"), "\u{21bb} TUE")
-    assert.equal(N.repeatLabel(""), ""); assert.equal(N.repeatLabel(undefined), "")
+    assert.equal(R.repeatLabel("daily"), "\u{21bb} DAILY"); assert.equal(R.repeatLabel("weekdays"), "\u{21bb} WEEKDAYS")
+    assert.equal(R.repeatLabel("monthly"), "\u{21bb} MONTHLY"); assert.equal(R.repeatLabel("tue"), "\u{21bb} TUE")
+    assert.equal(R.repeatLabel(""), ""); assert.equal(R.repeatLabel(undefined), "")
 })
 
 check("repeat-next-occurrence", () => {
-    const nx = (it, now) => j(N.nextOccurrence(it, now))
+    const nx = (it, now) => j(R.nextOccurrence(it, now))
     assert.deepEqual(nx(rep("daily", "2026-12-11"), FRI), { day: "2026-12-12", remindAt: 0 })
     assert.deepEqual(nx(rep("daily", "2026-12-11", at(2026, 12, 11, 9, 0)), FRI), { day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0) })
     assert.deepEqual(nx(rep("daily", "2026-12-11", at(2026, 12, 11, 11, 0)), FRI), { day: "2026-12-12", remindAt: at(2026, 12, 12, 11, 0) }, "strictly after the current one")
@@ -618,7 +623,7 @@ check("repeat-next-occurrence", () => {
     assert.equal(nx(rep("weekly", "2026-11-13"), FRI).day, "2026-12-11")
     assert.equal(nx(rep("monthly", "2026-10-31"), FRI).day, "2026-12-31")
     assert.equal(nx(rep("weekdays", "2026-11-02", at(2026, 11, 2, 9, 30)), at(2026, 12, 12, 10, 0)).day, "2026-12-14", "a long weekend offline: Monday")
-    assert.equal(N.nextOccurrence(rep("", "2026-12-11"), FRI), null, "not repeating")
+    assert.equal(R.nextOccurrence(rep("", "2026-12-11"), FRI), null, "not repeating")
     assert.equal(nx(rep("daily", ""), FRI).day, "2026-12-12", "no day: from today")
 })
 
@@ -635,7 +640,57 @@ check("repeat-done-advances", () => {
     // a snooze moves only this occurrence: the next one is back at the repeat's own time
     const s = N.applyPatch(it, N.snoozePatch(it, at(2026, 12, 11, 9, 0)), FRI)
     assert.equal(s.remindAt, at(2026, 12, 11, 9, 10)); assert.equal(s.repeatClock, "09:00")
-    assert.deepEqual(j(N.nextOccurrence(s, at(2026, 12, 11, 9, 12))), { day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0) })
+    assert.deepEqual(j(R.nextOccurrence(s, at(2026, 12, 11, 9, 12))), { day: "2026-12-12", remindAt: at(2026, 12, 12, 9, 0) })
+})
+
+check("repeat-capture-carries-its-anchors", () => {
+    let p = N.parseCapture("rent @monthly 9:00", "line", at(2027, 1, 30, 10, 0))   // 9:00 passed on Jan 30 -> clamped Feb 28
+    assert.equal(p.day, "2027-02-28")
+    assert.deepEqual(j(p.repeatFields), { repeat: "monthly", repeatClock: "09:00", repeatDom: 30 })
+    const it = N.normalize([Object.assign({ id: "m", kind: "todo", text: p.text, day: p.day, remindAt: p.remindAt }, p.repeatFields)])[0]
+    assert.equal(it.repeatDom, 30, "the day asked for, not the clamped one")
+    assert.equal(R.nextOccurrence(it, at(2027, 2, 28, 9, 5)).day, "2027-03-30")
+    // the clock is the typed one, never read back from remindAt (a DST gap can shift remindAt)
+    assert.equal(N.parseCapture("x @daily 2:30", "line", FRI).repeatFields.repeatClock, "02:30")
+    assert.deepEqual(j(N.parseCapture("x @weekly", "line", FRI).repeatFields), { repeat: "weekly" }, "no clock: no repeatClock")
+    const shifted = N.normalize([{ id: "g", kind: "todo", text: "x", repeat: "daily", repeatClock: "02:30", day: "2026-12-11", remindAt: at(2026, 12, 11, 3, 30) }])[0]
+    assert.equal(shifted.repeatClock, "02:30")
+    assert.equal(R.nextOccurrence(shifted, at(2026, 12, 11, 3, 31)).remindAt, at(2026, 12, 12, 2, 30))
+    assert.equal(N.parseCapture("buy milk @fri", "line", FRI).repeatFields, null)
+})
+
+check("repeat-only-on-todos", () => {
+    const it = rep("daily", "2026-12-11", at(2026, 12, 11, 9, 0))
+    const asNote = N.applyPatch(it, { kind: "note" }, FRI)
+    assert.ok(!("repeat" in asNote) && !("repeatClock" in asNote), "a note does not repeat")
+    assert.deepEqual(j(N.donePatch(asNote, FRI)), { done: true })
+    assert.ok(!("repeat" in N.normalize([{ id: "s", text: "x", repeat: "daily" }])[0]), "a scratch line does not repeat")
+})
+
+check("repeat-stale-toast-and-second-press", () => {
+    const occ = at(2026, 12, 11, 9, 0), t = at(2026, 12, 11, 9, 5)
+    const it = rep("daily", "2026-12-11", occ, { fired: true })
+    assert.equal(R.staleAnswer(it, occ), false, "the toast's own occurrence")
+    const p = N.donePatch(it, t), moved = N.applyPatch(it, p, t)
+    assert.equal(R.staleAnswer(moved, occ), true, "ticked meanwhile: the toast's Done / Snooze is stale")
+    assert.equal(R.staleAnswer(rep("", "", occ), occ + 1), false, "a one-off is never stale")
+    assert.equal(R.staleAnswer(it, 0), false)
+    // the side panel's second press within ADVANCE_MS is ignored; after it, a tick is a tick
+    const log = R.logAdvance({}, it, p, t)
+    assert.equal(R.recentAdvance(log, moved, t + 1000), true)
+    assert.equal(R.recentAdvance(log, moved, t + R.ADVANCE_MS), false)
+    assert.equal(R.recentAdvance({}, moved, t), false)
+    // undo: back to the occurrence it left, fired as it was (no second toast for it)
+    const u = R.undoPatch(log, moved)
+    assert.deepEqual(j(u), { day: "2026-12-11", remindAt: occ, fired: true })
+    const back = N.applyPatch(moved, u, t + 2000)
+    assert.equal(back.day, "2026-12-11"); assert.equal(back.remindAt, occ); assert.equal(back.fired, true)
+    assert.deepEqual(j(N.dueReminders([back], t + 2000)), [], "an undone advance does not re-fire")
+    assert.equal(R.undoPatch(log, back), null, "only from the occurrence it moved to")
+    assert.equal(R.recentAdvance(log, back, t + 2000), false)
+    assert.deepEqual(j(R.dropAdvance(log, "r")), {})
+    const old = R.logAdvance({ z: { at: t - 120000, prev: {}, to: {} } }, it, p, t)
+    assert.deepEqual(Object.keys(old), ["r"], "old entries are pruned")
 })
 
 console.log("notes-check: " + passed + " passed")

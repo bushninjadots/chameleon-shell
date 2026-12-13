@@ -4,13 +4,15 @@ import QtQuick.Layouts
 import qs.services
 import qs.modules.launcher
 import "../../services/notes/NotesLogic.js" as N
+import "../../services/notes/NotesRepeat.js" as R
 
 // SideTodoList — the Notes Side's to-do list (NotesSide hosts it): the open to-dos newest first (NotesLogic.todoRows),
 // then a collapsed "N done today" row that expands on click / Space. Ticking (click or Space) draws a short ink strike
 // across the text, then the to-do moves into the done row (the tick is saved at once; only the row lingers for the
 // strike, then bursts into ink grains as it folds into the done row; reduced motion: no strike, no grains, it moves at
 // once). A to-do just added shows its text once its ink cloud has flown in from the field (arrive, ≤ 400 ms). Ticking a
-// done one brings it back. Keys act while the list has
+// done one brings it back. Ticking a repeating to-do strikes it the same way, then it stays with its next date, and an
+// undo line ("NEXT · SAT 12 DEC 09:00 · CTRL+Z UNDO", 5 s; Ctrl+Z or a click) takes it back. Keys act while the list has
 // focus (NotesSide.enterList): Up/Down move (Up on the first row → backToField), Space/Enter tick or fold the done row,
 // Delete removes the selected to-do, Tab → the scratch, Shift+Tab → the field, a printable key types into the field.
 // Esc and Ctrl+E bubble to NotesSide. Theme.signal marks the selection only; Theme.nominal marks done.
@@ -25,9 +27,10 @@ FocusScope {
     property SideInk ink: null                // the frame's ink layer (SideInk): add-flight and tick burst; null = none
     property var winTag: null                 // N.cleanSrc of the window the panel sits beside: its to-dos come first
     property string arriving: ""              // the to-do just added: its text hidden while its ink cloud flies in
+    property var advanced: null               // { id, text }: the repeating to-do just moved on, its undo offer (~5 s)
     readonly property int rowH: 38
     readonly property double todayNoon: { const p = today.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12).getTime() }
-    readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && n.done ? Object.assign({}, n, { done: false, leaving: true }) : n), todayNoon)
+    readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && (n.done || n.repeat) ? Object.assign({}, n, { done: false, leaving: true }) : n), todayNoon)
     readonly property var rows: build(groups, doneOpen, winTag)
     readonly property var picks: rows.filter(r => !r.empty)
     readonly property int curIdx: picks.findIndex(r => r.id === selectedId)
@@ -59,8 +62,10 @@ FocusScope {
     function tick(n) {
         if (!n || n.empty) return
         if (n.head) { doneOpen = !doneOpen; return }
-        if (!NotesService.toggleDone(n.id)) return
+        if (!NotesService.toggleDone(n.id)) return                  // a repeat's 2nd tick within 5 s is refused: no skip
         if (n.done || n.leaving) { finishStrike(); return }          // unticked: back in the open list
+        const m = NotesService.items.find(x => x.id === n.id)
+        if (m && m.repeat && !m.done) offerUndo(m)
         if (!shown || Theme.reducedMotion) return                  // it moves into the done row at once
         leaving = ({ [n.id]: true })
         strikeAnim.restart()
@@ -88,6 +93,17 @@ FocusScope {
         const t = d.textItem, w = Math.max(24, Math.min(t.width, t.contentWidth)), p = t.mapToItem(ink, 0, 0)
         ink.burst({ x: p.x, y: p.y, w: w, h: t.height }, Math.round(Math.min(96, Math.max(32, w * 0.32))))
     }
+    function offerUndo(m) {
+        const at = N.dayLabel(m.day) + (m.remindAt > 0 ? " " + Qt.formatTime(new Date(m.remindAt), "HH:mm") : "")
+        advanced = { id: m.id, text: qsTr("NEXT · %1 · CTRL+Z UNDO").arg(at) }
+        undoTimer.restart()
+    }
+    function undoAdvance() {
+        if (!advanced) return
+        if (NotesService.undoAdvance(advanced.id)) finishStrike()
+        advanced = null
+        undoTimer.stop()
+    }
     function finishStrike() { strikeAnim.stop(); strikeT = 1; leaving = ({}) }
     function removeCurrent() {
         const n = current()
@@ -101,13 +117,14 @@ FocusScope {
         else { lastIdx = curIdx; list.positionViewAtIndex(rows.indexOf(picks[curIdx]), ListView.Contain) }
     }
     onRowsChanged: Qt.callLater(keepSelection)
-    onShownChanged: if (!shown) { finishStrike(); arriving = "" }
+    onShownChanged: if (!shown) { finishStrike(); arriving = ""; advanced = null }
 
     // -> true when handled (the caller accepts the event)
     function listKey(e) {
         const ctrl = e.modifiers & (Qt.ControlModifier | Qt.AltModifier)
         if (e.key === Qt.Key_Up) { if (curIdx <= 0) backToField(); else select(curIdx - 1) }
         else if (e.key === Qt.Key_Down) select(curIdx + 1)
+        else if (e.key === Qt.Key_Z && (e.modifiers & Qt.ControlModifier) && advanced) undoAdvance()
         else if ((e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && !ctrl) tick(current())
         else if (e.key === Qt.Key_Delete) removeCurrent()
         else if (e.key === Qt.Key_Tab) toScratch()
@@ -123,11 +140,23 @@ FocusScope {
         PauseAnimation { duration: Theme.animMs(220) }
         ScriptAction { script: { root.burstLeaving(); root.leaving = ({}) } }
     }
+    Timer { id: undoTimer; interval: R.ADVANCE_MS; onTriggered: root.advanced = null }
     Timer { id: arriveTimer; interval: Math.min(400, Theme.animMs(360)); onTriggered: root.arriving = "" }
 
+    LauncherLabel {   // the undo offer of an advance: Ctrl+Z, or a click
+        id: undoLine
+        visible: root.advanced !== null
+        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 12; rightMargin: 6 }
+        text: root.advanced ? root.advanced.text : ""
+        color: Theme.textSecondary
+        font.pixelSize: Theme.sizeSm
+        elide: Text.ElideRight
+        Accessible.role: Accessible.Button
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.undoAdvance() }
+    }
     ListView {
         id: list
-        anchors.fill: parent
+        anchors { fill: parent; topMargin: undoLine.visible ? undoLine.height + 4 : 0 }
         clip: true
         focus: true
         boundsBehavior: Flickable.StopAtBounds
@@ -146,7 +175,7 @@ FocusScope {
             readonly property string when: ((!modelData.day ? ""
                 : (modelData.day === root.today ? qsTr("TODAY") : N.dayLabel(modelData.day).split(" ").slice(0, 2).join(" "))
                   + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : ""))
-                  + " " + N.repeatLabel(modelData.repeat)).trim()   // "↻ DAILY": a repeating to-do
+                  + " " + R.repeatLabel(modelData.repeat)).trim()   // "↻ DAILY": a repeating to-do
             width: list.width
             height: root.rowH + (tag.visible ? 14 : 0)
             Accessible.role: modelData.empty ? Accessible.StaticText : Accessible.ListItem

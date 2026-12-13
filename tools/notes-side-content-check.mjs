@@ -271,6 +271,19 @@ ShellRoot {
             if (!root.todo("quiet add") || s.list.arriving !== "" || f.grains._count !== 0) return root.fail("reduced motion: an add-flight or grains")
             s.field.text = keep
             ShellState.set("theme", "reducedMotion", false)
+            // a repeating to-do: Space strikes it and moves it on (still open), a 2nd Space never skips one, Ctrl+Z takes it back
+            const today = TimeService.dayKey(new Date()), rc = NotesService.capture("stretch @daily", "todo")
+            if (!rc.ok || !s.list.enter() || !root.pickRow(rc.id)) return root.fail("repeat row: " + JSON.stringify(rc))
+            root.key(Qt.Key_Space)
+            const r1 = NotesService.items.find(n => n.id === rc.id)
+            if (!r1 || r1.done || r1.day === today || !s.list.advanced || s.list.advanced.text.indexOf("NEXT \xb7 ") !== 0) return root.fail("repeat tick: " + JSON.stringify(r1) + " " + JSON.stringify(s.list.advanced))
+            if (!s.list.leaving[rc.id]) return root.fail("a repeat tick drew no strike")
+            root.key(Qt.Key_Space)
+            if (NotesService.items.find(n => n.id === rc.id).day !== r1.day) return root.fail("a second Space skipped an occurrence")
+            root.key(Qt.Key_Z, Qt.ControlModifier)
+            const r2 = NotesService.items.find(n => n.id === rc.id)
+            if (r2.day !== today || s.list.advanced !== null || Object.keys(s.list.leaving).length) return root.fail("Ctrl+Z did not undo the advance: " + JSON.stringify(r2))
+            s.focusScratch()
             // teardown without a close: the pad still lands, the field is parked
             root.key(Qt.Key_Z)
             if (NotesService.padText !== "first pad line\nhi!z") return root.fail("Z not typed into the scratch: " + JSON.stringify(NotesService.padText) + " focus " + s.scratch.activeFocus)

@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "notes"
 import "notes/NotesLogic.js" as N
+import "notes/NotesRepeat.js" as R
 
 // NotesService — the notes store (~/.local/state/chameleon/notes.json; CHAMELEON_STATE_DIR overrides the folder for QA
 // copies): scratch lines, to-dos and notes, capped at 500 (NotesLogic.withCap: never drops a to-do or note). Plain dated
@@ -43,6 +44,7 @@ Singleton {
     property bool _dirReady: false
     property bool _closing: false            // flushNow() ran: the shell is going, every write is synchronous
     property string _lastWritten: ""         // the text of our last write: its change echo is not an outside edit
+    property var _advanced: ({})             // each repeating to-do's last advance (NotesRepeat.logAdvance): undo + a 2nd tick ignored
 
     // the scratchpad text from the editor: shown at once, written ~600 ms after the last keystroke, on flushPad() and on teardown
     function setPad(text) {
@@ -64,9 +66,8 @@ Singleton {
         padFile.setText(padText)
     }
 
-    // first run of the scratchpad (notes-pad.txt missing at load): it starts with notes.json's scratch lines, oldest
-    // first, newest last (NotesLogic.padSeed; the items stay in notes.json), written at once. The file existing is the
-    // marker, so it never seeds again. Waits for both files; an unreadable notes.json, or no scratch lines, seeds nothing.
+    // first run of the scratchpad (notes-pad.txt missing): it starts with notes.json's scratch lines, oldest first (NotesLogic.
+    // padSeed), written at once; the file is the marker. Waits for both files; unreadable notes.json / no lines: no seed.
     function _seedPad() {
         if (!_padMissing || !_padLoaded || !_loaded || _blocked || _padBlocked) return
         _padMissing = false
@@ -82,9 +83,8 @@ Singleton {
 
     function _id() { return "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000) }
 
-    // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL).
-    // After an unreadable notes.json loaded, mutations are refused (false): nothing may look saved that never will be.
-    // A change that does not grow the list (remove, tick, edit) is never refused, even over the cap.
+    // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL); one
+    // that does not grow the list is never refused. An unreadable notes.json refuses all (false): nothing looks saved falsely.
     function _commit(next) {
         if (_loaded && _blocked) return false
         const capped = N.commitList(items, N.sortItems(next), cap)
@@ -101,7 +101,7 @@ Singleton {
     function capture(text, mode, src) {
         const p = N.parseCapture(text, mode, Date.now())
         if (!p.ok) return { ok: false, message: p.hint }
-        const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "") + (p.repeat ? " · " + N.repeatLabel(p.repeat) : "")) : ""
+        const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "") + (p.repeat ? " · " + R.repeatLabel(p.repeat) : "")) : ""
         if (p.kind === "scratch" && p.day) {
             // time.json is capped: a new day note there would push the oldest out, so refuse instead
             if (N.dayNotesFull(TimeService.notes.length)) return { ok: false, message: "[!] " + qsTr("DAY NOTES FULL") }
@@ -109,16 +109,15 @@ Singleton {
                 return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
             return { ok: true, message: when }
         }
-        const id = add(p.kind, p.text, p.day, p.remindAt, src, p.repeat)
+        const id = add(p.kind, p.text, p.day, p.remindAt, src, p.repeatFields)
         if (id === "") return { ok: false, message: "[!] " + saveError }
         return { ok: true, id: id, message: when || qsTr("SAVED · %1").arg(p.kind.toUpperCase()) }
     }
 
-    // -> the new id, or "" (empty text or the store is full)
-    // src: the window tag (NotesLogic.cleanSrc) or nothing; repeat: a NotesLogic.REPEATS value or nothing
-    function add(kind, text, day, remindAt, src, repeat) {
+    // -> the new id, or "" (empty or full). src: a window tag (NotesLogic.cleanSrc); extra: parseCapture's repeatFields
+    function add(kind, text, day, remindAt, src, extra) {
         const now = Date.now()
-        const item = N.normalize([{ id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, src: src, repeat: repeat, createdAt: now, updatedAt: now }])[0]
+        const item = N.normalize([Object.assign({}, extra, { id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, src: src, createdAt: now, updatedAt: now })])[0]
         if (!item) return ""
         return _commit(items.concat([item])) ? item.id : ""
     }
@@ -140,12 +139,14 @@ Singleton {
         return _commit(items.map(n => n.id === id ? clean : n))
     }
 
-    function toggleDone(id) { const n = items.find(x => x.id === id); return n ? update(id, n.done ? { done: false } : N.donePatch(n, Date.now())) : false }
+    // a repeating to-do moves on instead (NotesLogic.donePatch; undoAdvance takes it back); a 2nd tick within 5 s is ignored
+    function toggleDone(id) { const n = items.find(x => x.id === id), t = Date.now(); return !!n && !R.recentAdvance(_advanced, n, t) && _apply(n, n.done ? { done: false } : N.donePatch(n, t), t) }
+    function _apply(n, patch, t) { if (!patch || !update(n.id, patch)) return false; if (patch.day !== undefined) _advanced = R.logAdvance(_advanced, n, patch, t); return true }
+    function undoAdvance(id) { const n = items.find(x => x.id === id), p = R.undoPatch(_advanced, n); if (!p || !update(id, p)) return false; _advanced = R.dropAdvance(_advanced, id); return true }
     function togglePin(id) { const n = items.find(x => x.id === id); return n ? update(id, { pinned: !n.pinned }) : false }
     function setKind(id, kind) { return update(id, { kind: kind }) }
     function remove(id) { return items.some(n => n.id === id) ? _commit(items.filter(n => n.id !== id)) : false }
-    // put a removed item back whole (its id, text, body, src and timestamps: the undo of remove) -> false when it is
-    // already there, has no usable id, or the store refuses
+    // put a removed item back whole, id and timestamps (the undo of remove) -> false: already there, no usable id, refused
     function restore(item) {
         const n = item && N.normalize([item])[0]
         if (!n || n.id !== item.id || items.some(x => x.id === n.id)) return false
@@ -164,19 +165,20 @@ Singleton {
     }
 
     function _notify(n) {
-        toastComp.createObject(root, { itemId: n.id, itemText: n.text, title: N.reminderTitle(n, qsTr("Reminder")),
+        toastComp.createObject(root, { itemId: n.id, occAt: n.remindAt, itemText: n.text, title: N.reminderTitle(n, qsTr("Reminder")),
             doneLabel: qsTr("Done"), snoozeLabel: qsTr("Snooze 10 min") })
     }
 
-    // a toast button: Done ticks the item (a repeating one moves on), Snooze re-arms it 10 min on (an item removed meanwhile: nothing happens);
-    // a change the store refuses is said so in a short toast, never silently
+    // a toast button: Done ticks the item (a repeating one moves on), Snooze re-arms it 10 min on; a refusal says so in a
+    // short toast. Gone, or a repeating to-do moved on since the toast fired (occAt): nothing (no skip, no stale re-arm).
     function _answer(id, action, toast) {
-        const n = items.find(x => x.id === id)
-        const patch = !n ? null : action === "done" ? N.donePatch(n, Date.now()) : action === "snooze" ? N.snoozePatch(n, Date.now()) : null
-        if (patch && !update(id, patch)) toast.say("[!] " + (saveError || qsTr("NOT SAVED")))
+        const n = items.find(x => x.id === id), t = Date.now()
+        if (!n || R.staleAnswer(n, toast.occAt) || (action === "done" && R.recentAdvance(_advanced, n, t))) return
+        const patch = action === "done" ? N.donePatch(n, t) : action === "snooze" ? N.snoozePatch(n, t) : null
+        if (patch && !_apply(n, patch, t)) toast.say("[!] " + (saveError || qsTr("NOT SAVED")))
     }
 
-    Component { id: toastComp; ReminderToast { id: t; onAnswered: (iid, action) => root._answer(iid, action, t) } }
+    Component { id: toastComp; ReminderToast { id: t; property double occAt: 0; onAnswered: (iid, action) => root._answer(iid, action, t) } }
 
     function _aim() {
         const t = Date.now()
@@ -202,9 +204,8 @@ Singleton {
         notesFile.setText(_lastWritten)
     }
 
-    // teardown (quit, reload): shell.qml's root calls this from its Component.onDestruction (a Singleton's own never
-    // runs). Pending edits are written now, synchronously, and so is every later commit (an editor's park() while the
-    // windows are destroyed). A SIGKILL/SIGTERM skips this: at most the last 200 ms of edits are lost then.
+    // teardown (quit, reload): shell.qml's root calls this from its Component.onDestruction (a Singleton's own never runs).
+    // Pending edits are written now, synchronously, and every later commit too. A SIGKILL skips this: ≤ 200 ms of edits lost.
     function flushNow() {
         _closing = true
         notesFile.blockWrites = true

@@ -5,6 +5,7 @@ import qs.services
 import qs.components
 import qs.modules.launcher
 import "../../services/notes/NotesLogic.js" as N
+import "../../services/notes/NotesRepeat.js" as R
 
 // NotesList — the stage's right column: tabs SCRATCH / NOTES / TO-DO / DAYS (with counts) over a ListView of
 // NotesService items. Keys act only while the list has focus (spec "Stage focus"): Up/Down (Ctrl+K/J) move, Up on the
@@ -155,7 +156,7 @@ FocusScope {
                     required property int index
                     readonly property bool selected: index === root.curIdx
                     readonly property bool done: !!modelData.done
-                    readonly property string when: ((modelData.day ? N.dayLabel(modelData.day) + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "") : "") + " " + N.repeatLabel(modelData.repeat)).trim()
+                    readonly property string when: ((modelData.day ? N.dayLabel(modelData.day) + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "") : "") + " " + R.repeatLabel(modelData.repeat)).trim()
                     readonly property color mark: root.listFocused ? Theme.signal : Theme.textSecondary
                     width: list.width
                     height: root.rowH

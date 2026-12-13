@@ -18,7 +18,7 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 // ext.setText(s) writes notes.json from outside NotesService (another writer)
 // prep(stateDir): runs before the shell starts (make files unreadable, folders read-only)
 // notify: what the mock notify-send does when it gets -A actions: "dismiss" (default: prints nothing, exit 0), "done" / "snooze"
-// (prints that action name), "legacy" (an old notify-send without -A: exits 1 at once), "hang" (waits 30 s, then fails). Every call is logged to notify.log.
+// (prints that action name), "late-done" / "late-snooze" (the same after 1.2 s), "legacy" (an old notify-send without -A: exits 1 at once), "hang" (waits 30 s, then fails). Every call is logged to notify.log.
 function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, allow, notify = "dismiss" }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
@@ -30,7 +30,7 @@ function runShell(name, { notesJson, padText, start, verify, wait = 700, early =
         if (prep) prep(stateDir)
         mkdirSync(join(shellDir, "services"))
         for (const f of ["NotesService.qml", "TimeService.qml", "notes", "time"]) symlinkSync(join(root, "services", f), join(shellDir, "services", f))
-        const act = notify === "done" || notify === "snooze" ? "echo " + notify : notify === "legacy" ? "exit 1" : notify === "hang" ? "sleep 30; exit 1" : "true"
+        const act = notify === "done" || notify === "snooze" ? "echo " + notify : notify.startsWith("late-") ? "sleep 1.2; echo " + notify.slice(5) : notify === "legacy" ? "exit 1" : notify === "hang" ? "sleep 30; exit 1" : "true"
         writeFileSync(join(binDir, "notify-send"), "#!/usr/bin/env bash\nprintf '%s|' \"$@\" >> " + JSON.stringify(notifyLog) + "\necho >> " + JSON.stringify(notifyLog)
             + "\nfor a in \"$@\"; do [ \"$a\" = -A ] && { " + act + "; exit 0; }; done\n")
         chmodSync(join(binDir, "notify-send"), 0o755)
@@ -539,9 +539,30 @@ await check("repeat-toggle-done-advances", { notesJson: OLD, wait: 400,
         if (!n || n.done || n.repeat !== "daily" || n.kind !== "todo" || n.day !== key) root.fail("not advanced: " + JSON.stringify(n))` },
     res => { const n = JSON.parse(res.notes).notes.find(x => x.text === "water plants"); assert.equal(n.repeat, "daily"); assert.equal(n.done, false) })
 await check("repeat-reminder-done-advances", { notesJson: OLD, notify: "done", wait: 1600,
-    start: `NotesService.add("todo", "take meds", Qt.formatDate(new Date(), "yyyy-MM-dd"), Date.now() + 300, null, "daily")`,
+    start: `NotesService.add("todo", "take meds", Qt.formatDate(new Date(), "yyyy-MM-dd"), Date.now() + 300, null, { repeat: "daily" })`,
     verify: `${TOMORROW}; const n = NotesService.items.find(x => x.text === "take meds"); const d = n ? n.remindAt - Date.now() : 0
         if (!n || n.done || n.fired || n.day !== key || d < 82000000 || d > 90000000) root.fail("not advanced: " + JSON.stringify(n))` },
     res => { const n = JSON.parse(res.notes).notes.find(x => x.text === "take meds"); assert.equal(n.done, false); assert.equal(n.fired, false); assert.equal(n.repeat, "daily") })
+
+await check("repeat-second-tick-ignored-and-undo-restores", { notesJson: OLD, wait: 400,
+    start: `const r = NotesService.capture("stand up @daily", "line")
+        if (!NotesService.toggleDone(r.id)) root.fail("first tick refused")
+        if (NotesService.toggleDone(r.id)) root.fail("a second tick within 5 s moved it again")
+        mid.fn = r.id`,
+    verify: `${TOMORROW}; const today = Qt.formatDate(new Date(), "yyyy-MM-dd"); let n = NotesService.items.find(x => x.id === mid.fn)
+        if (!n || n.day !== key) root.fail("not one occurrence on: " + JSON.stringify(n))
+        if (!NotesService.undoAdvance(mid.fn)) root.fail("undo refused")
+        n = NotesService.items.find(x => x.id === mid.fn)
+        if (n.day !== today || n.done) root.fail("undo did not restore: " + JSON.stringify(n))
+        if (NotesService.undoAdvance(mid.fn)) root.fail("a second undo")` })
+// a toast still open while the item was ticked elsewhere: its late answer must not skip or re-arm a passed occurrence
+const STALE = `const id = NotesService.add("todo", "take meds", Qt.formatDate(new Date(), "yyyy-MM-dd"), Date.now() + 300, null, { repeat: "daily" })
+    mid.fn = () => { if (!NotesService.toggleDone(id)) root.fail("tick refused") }; mid.interval = 700; mid.start()`
+const STALE_OK = `${TOMORROW}; const n = NotesService.items.find(x => x.text === "take meds"); const d = n ? n.remindAt - Date.now() : 0
+    if (!n || n.done || n.fired || n.day !== key || d < 82000000 || d > 90000000) root.fail("stale answer acted: " + JSON.stringify(n))`
+await check("repeat-stale-toast-done-does-not-skip", { notesJson: OLD, notify: "late-done", wait: 2200, start: STALE, verify: STALE_OK },
+    res => assert.equal(res.notify.trim().split("\n").filter(Boolean).length, 1, "no refusal toast: " + res.notify))
+await check("repeat-stale-toast-snooze-does-not-rearm", { notesJson: OLD, notify: "late-snooze", wait: 2200, start: STALE, verify: STALE_OK },
+    res => assert.equal(res.notify.trim().split("\n").filter(Boolean).length, 1, "no refusal toast: " + res.notify))
 
 console.log("notes-service-check: " + passed + " passed")
