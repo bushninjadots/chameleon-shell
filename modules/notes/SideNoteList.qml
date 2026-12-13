@@ -35,6 +35,14 @@ FocusScope {
     signal undoRequested()
     signal toScratch()
 
+    // put text into the new-note field (a parked draft whose note is gone) -> false when the field has text of its own
+    function adopt(t) {
+        if (t === "" || field.text !== "") return false
+        field.text = t
+        field.cursorPosition = field.length
+        return true
+    }
+
     function focusField() { field.forceActiveFocus() }
     function select(i) {
         if (!rows.length) { selectedId = ""; lastIdx = -1; return }

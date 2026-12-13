@@ -19,7 +19,10 @@ const read = f => readFileSync(join(root, f), "utf8")
 
 // static wiring
 const cap = read("modules/notes/NotesCapture.qml"), capWin = read("modules/notes/NotesCaptureWindow.qml"), frameSrc = read("modules/notes/NotesSideFrame.qml")
-assert.match(read("modules/notes/NotesHost.qml"), /LazyLoader \{ active: Ui\.noteCaptureOpen \|\| Ui\.noteCaptureAlive; source: Qt\.resolvedUrl\("NotesCaptureWindow\.qml"\) \}/, "NotesHost keeps the capture while it folds")
+assert.match(read("modules/notes/NotesHost.qml"), /LazyLoader \{ active: Ui\.noteCaptureOpen \|\| Ui\.noteCaptureAlive \|\| Ui\.noteCaptureWarm; source: Qt\.resolvedUrl\("NotesCaptureWindow\.qml"\) \}/, "NotesHost builds the capture idle and keeps it")
+assert.match(capWin, /visible: win\.mapped/, "unmapped while closed")
+assert.match(capWin, /win\.mapped = false; Ui\.noteCaptureAlive = false/, "unmapped again after the fold")
+assert.match(read("modules/notes/NotesHost.qml"), /Timer \{ interval: host\.warmMs; running: true; onTriggered: Ui\.noteCaptureWarm = true \}/, "one idle timer builds it")
 assert.match(capWin, /WlrLayershell\.namespace: "chameleon-notes-capture"/, "the blur rule's namespace")
 assert.match(cap, /NotesSideFrame \{[^]*open: Ui\.noteCaptureOpen[^]*compactH: box\.implicitHeight \+ frame\.chromeH/, "the capture is the frame in compact mode")
 assert.match(capWin, /mask: Region \{ item: Ui\.noteCaptureOpen && capture\.frame\.ready \? capture\.frame\.panel : null \}/, "input only on the box, none while it folds")
@@ -202,6 +205,42 @@ ShellRoot {
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesCapture.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
     console.log("PASS offscreen: the box beside the focused window (compact, header CAPTURE → app · title), a to-do saved with the window's src, ~600 ms hold then fold, a refused save keeps its text, Esc parks and the next open restores the draft, Shift+Enter hands it to the stage, no window: the top-right corner")
+
+    // the warm window: NotesHost asks for it once, idle (warmMs), and holds no Hypr feed. (The window itself is a PanelWindow:
+    // no backend offscreen, so its build / reuse / unmapped-while-closed behaviour is checked statically above and by the
+    // compositor QA run noted in the task report.)
+    const shell2 = join(dir, "shell2")
+    mkdirSync(join(shell2, "tools"), { recursive: true })
+    for (const d of ["services", "components", "presets", "modules"]) symlinkSync(join(root, d), join(shell2, d))
+    symlinkSync(join(shellDir, "tools/hypr-query.sh"), join(shell2, "tools/hypr-query.sh"))
+    writeFileSync(join(shell2, "shell.qml"), `import QtQuick
+import Quickshell
+import qs.services
+import qs.modules.notes
+
+ShellRoot {
+    id: root
+    settings.watchFiles: false
+    property int ticks: 0
+    NotesHost { warmMs: 400 }
+    Timer {
+        interval: 50; repeat: true; running: true
+        onTriggered: {
+            if (++root.ticks === 4 && Ui.noteCaptureWarm) { console.log("CHECK_FAIL warm before the delay"); Qt.quit() }
+            if (root.ticks > 40) { console.log("CHECK_FAIL never warmed"); Qt.quit() }
+            if (!Ui.noteCaptureWarm) return
+            if (Ui.noteCaptureAlive || Ui.noteCaptureOpen || Hypr.windowUsers !== 0) { console.log("CHECK_FAIL not idle"); Qt.quit(); return }
+            console.log("CHECK_PASS")
+            Qt.quit()
+        }
+    }
+}
+`)
+    const r2 = spawnSync(qsBin, ["--no-color", "-p", shell2], { env, encoding: "utf8", timeout: 40000, killSignal: "SIGKILL" })
+    const out2 = (r2.stdout || "") + (r2.stderr || "")
+    if (process.env.DBG) console.log(out2)
+    assert.ok(r2.status === 0 && !/CHECK_FAIL|TypeError|ReferenceError|SyntaxError/.test(out2) && out2.includes("CHECK_PASS"), "warm-up: code=" + r2.status + " " + out2.slice(-1500))
+    console.log("PASS offscreen: NotesHost asks for the capture window once, idle, after warmMs, with no panel open and no Hypr feed held")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

@@ -8,19 +8,23 @@ import qs.services
 // NotesCaptureWindow — the quick capture's layer: full-screen on the anchor's (else the focused) screen, but input only
 // on the box (mask), so the rest of the screen stays live (NotesSideWindow's pattern). NotesCapture places the box beside
 // the focused window and does the work. Exclusive keyboard and a focus grab that closes it on an outside click (not in
-// the first 250 ms: the opening click). NotesHost keeps it loaded while Ui.noteCaptureOpen or Ui.noteCaptureAlive (the
-// fold after a close); keyboard, grab and mask drop the moment it closes.
+// the first 250 ms: the opening click). NotesHost builds it once, idle, a few seconds after the shell starts (Ui.noteCaptureWarm)
+// and keeps it: while closed the window is unmapped (visible: mapped) and nothing in it runs, so the first Super+Shift+T
+// only maps and unfolds it. mapped is true from an open until the fold after the close has finished; keyboard, grab and
+// mask drop the moment it closes.
 PanelWindow {
     id: win
     property int keyFocus: WlrKeyboardFocus.Exclusive   // QA copies pass WlrKeyboardFocus.None
     property alias capture: capture
     property double openedAt: Date.now()
+    property bool mapped: false                          // open, or still folding back into its edge line
     readonly property var mon: screen ? Hyprland.monitorFor(screen) : null
     NotesInsets { id: insets; screen: win.screen }
 
     // locked at creation (and each reopen): the module's screen, else the focused one
     property string screenName: ""
     function pickScreen() { return Ui.noteCaptureAnchor?.bar?.screen?.name || Hyprland.focusedMonitor?.name || "" }
+    visible: win.mapped
     screen: Quickshell.screens.find(s => s.name === win.screenName) ?? Quickshell.screens[0]
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
@@ -41,9 +45,15 @@ PanelWindow {
     }
     Connections {
         target: Ui
-        function onNoteCaptureOpenChanged() { if (Ui.noteCaptureOpen) { win.openedAt = Date.now(); win.screenName = win.pickScreen() } }
+        function onNoteCaptureOpenChanged() { if (Ui.noteCaptureOpen) win.show() }
     }
-    Component.onCompleted: { win.screenName = win.pickScreen(); Ui.noteCaptureAlive = true }
+    function show() {   // the screen first, then the map: the surface is not made on the old screen and moved
+        win.openedAt = Date.now()
+        win.screenName = win.pickScreen()
+        win.mapped = true
+        Ui.noteCaptureAlive = true
+    }
+    Component.onCompleted: { Ui.noteCaptureBuilds++; if (Ui.noteCaptureOpen) win.show() }   // built idle (warm): stays unmapped
     Component.onDestruction: Ui.noteCaptureAlive = false
 
     NotesCapture {
@@ -54,6 +64,6 @@ PanelWindow {
         originX: win.mon?.x ?? 0
         originY: win.mon?.y ?? 0
         monitorId: win.mon?.id ?? -1
-        onFolded: Qt.callLater(() => { if (!Ui.noteCaptureOpen) Ui.noteCaptureAlive = false })
+        onFolded: Qt.callLater(() => { if (!Ui.noteCaptureOpen) { win.mapped = false; Ui.noteCaptureAlive = false } })
     }
 }

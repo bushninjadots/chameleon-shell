@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, reminderTitle, donePatch, snoozePatch, reminderAnswer, draftText, SNOOZE_MS, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -181,6 +181,39 @@ check("parse-modes", () => {
     r = N.parseCapture("mail @bob about it", "line", FRI)
     assert.equal(r.ok, true); assert.equal(r.text, "mail @bob about it"); assert.equal(r.day, "")
     assert.equal(N.parseCapture("buy milk", "line", FRI).hint, "SCRATCH")
+})
+
+check("reminder-actions", () => {
+    const todo = N.normalize([{ id: "t", kind: "todo", text: "ring", remindAt: FRI - 1000, fired: true }])[0]
+    assert.equal(N.SNOOZE_MS, 600000)
+    assert.deepEqual(j(N.snoozePatch(todo, FRI)), { remindAt: FRI + 600000, fired: false })
+    assert.deepEqual(j(N.donePatch(todo)), { done: true })
+    assert.equal(N.donePatch(Object.assign({}, todo, { done: true })), null, "already done: nothing to patch")
+    assert.equal(N.snoozePatch(null, FRI), null)
+    // the patches go through applyPatch: a snooze re-arms (not fired, due 10 min on), a done tick sets doneAt
+    const s = N.applyPatch(todo, N.snoozePatch(todo, FRI), FRI)
+    assert.equal(s.fired, false); assert.equal(s.remindAt, FRI + 600000)
+    assert.deepEqual(j(N.dueReminders([s], FRI)), []); assert.deepEqual(ids(N.dueReminders([s], FRI + 600000)), ["t"])
+    const d = N.applyPatch(todo, N.donePatch(todo), FRI)
+    assert.equal(d.done, true); assert.equal(d.doneAt, FRI)
+    const note = N.normalize([{ id: "s", text: "a line", remindAt: FRI - 1 }])[0]
+    assert.equal(N.applyPatch(note, N.donePatch(note), FRI).done, true, "a scratch line is marked done too")
+    // what notify-send printed -> the action
+    assert.equal(N.reminderAnswer("done\n"), "done")
+    assert.equal(N.reminderAnswer(" snooze "), "snooze")
+    for (const out of ["", "\n", "default", "0", "DONE", undefined, null]) assert.equal(N.reminderAnswer(out), "", JSON.stringify(out))
+    // the toast summary: "Reminder", plus the window tag label when the item has one
+    assert.equal(N.reminderTitle(todo, "Reminder"), "Reminder")
+    const tagged = N.normalize([{ id: "g", kind: "todo", text: "x", src: { app: "Kitty", title: "build log", addr: "0xa" } }])[0]
+    assert.equal(N.reminderTitle(tagged, "Reminder"), "Reminder \xb7 kitty \xb7 build log")
+})
+
+check("draft-text", () => {   // a parked editor draft whose note vanished -> one line for the new-note field
+    assert.equal(N.draftText({ id: "x", title: "Trip", body: "pack light\nsecond line" }), "Trip pack light second line")
+    assert.equal(N.draftText({ id: "x", title: "", body: "only body" }), "only body")
+    assert.equal(N.draftText({ id: "x", title: "only title", body: "  " }), "only title")
+    assert.equal(N.draftText(null), "")
+    assert.equal(N.draftText({}), "")
 })
 
 check("reminders", () => {

@@ -43,6 +43,7 @@ FocusScope {
     property alias todoTab: todoTab
     property alias notesTab: notesTab
     property SideInk ink: null                // the frame's ink layer (SideInk): caret shed, add-flight, tick burst; null = none
+    property bool _rescued: false             // a vanished note's draft went to the new-note field this time open: show NOTES
     property bool _sync: false                // the scratch's text set from the pad, not typed: no shed
     readonly property var parsed: N.parseCapture(field.text, "todo", Date.now())
     readonly property string status: message !== "" ? message
@@ -89,16 +90,21 @@ FocusScope {
         undoItem = null
         noteList.selectedId = n.id
     }
-    function park() { NotesService.flushPad(); editor.park(); Ui.noteSideTodoDraft = typed; Ui.noteSideNoteDraft = noteTyped }
+    function park() { _rescued = false; NotesService.flushPad(); editor.park(); Ui.noteSideTodoDraft = typed; Ui.noteSideNoteDraft = noteTyped }
     function restore() {
         if (Ui.noteSideTodoDraft !== "" && field.text === "") { field.text = Ui.noteSideTodoDraft; field.cursorPosition = field.length }
         Ui.noteSideTodoDraft = ""
         if (Ui.noteSideNoteDraft !== "" && noteList.field.text === "") { noteList.field.text = Ui.noteSideNoteDraft; noteList.field.cursorPosition = noteList.field.length }
         Ui.noteSideNoteDraft = ""
-        const d = Ui.noteSideEditorDraft
-        if (d && !editor.dirty) { Ui.noteSideEditorDraft = null; editor.restoreDraft(d) }   // a save the store refused at the last close
+        const d = Ui.noteSideEditorDraft   // a save the store refused at the last close
+        if (d && !editor.dirty) {
+            const back = editor.restoreDraft(d)
+            const moved = !back && noteList.adopt(N.draftText(d))   // its note is gone: the text moves to the new-note field
+            if (moved) _rescued = true
+            if (back || moved || N.draftText(d) === "") Ui.noteSideEditorDraft = null   // a field with text of its own keeps it parked
+        }
         editingId = editor.dirty && editor.itemId !== "" ? editor.itemId : ""   // a refused save is not dropped on reopen
-        mode = editingId !== "" ? "notes" : "todo"
+        mode = editingId !== "" || _rescued ? "notes" : "todo"
         _sync = true
         if (scratch.text !== NotesService.padText) scratch.text = NotesService.padText
         _sync = false
@@ -133,7 +139,7 @@ FocusScope {
     onOpenChanged: if (open) restore(); else park()
     Component.onCompleted: restore()
     Component.onDestruction: { NotesService.flushPad(); if (typed !== "") Ui.noteSideTodoDraft = typed; if (noteTyped !== "") Ui.noteSideNoteDraft = noteTyped }
-    Timer { id: undoTimer; onTriggered: side.undoItem = null }
+    Timer { id: undoTimer; onTriggered: { if (noteList.message.indexOf("[!]") === 0 && side.undoItem) restart(); else side.undoItem = null } }   // a refused restore's [!] keeps the offer
     Keys.onPressed: e => { if (side.sideKey(e)) e.accepted = true }
     Connections {   // the pad changed on disk (another shell) while shown: take it
         target: NotesService

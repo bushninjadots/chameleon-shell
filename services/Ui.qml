@@ -112,7 +112,9 @@ Singleton {
     // Inkform Notes: the stage (Task 4) and the quick capture beside the focused window
     property bool notesOpen: false
     property bool noteCaptureOpen: false
-    property bool noteCaptureAlive: false    // NotesCapture exists (open, or still folding into its edge line): NotesHost keeps it
+    property bool noteCaptureAlive: false    // NotesCapture is mapped (open, or still folding into its edge line)
+    property bool noteCaptureWarm: false     // NotesHost's idle timer ran: the capture window is built (unmapped) and kept for the first open
+    property int noteCaptureBuilds: 0        // how many capture windows were built this session (a check: opening must not build another)
     property var noteCaptureAnchor: null     // the NotesModule that opened the capture (its screen and second-click toggle); null = the focused screen
     property string noteDraft: ""            // the stage field's unsaved text (closed without Enter), or Shift+Enter from quick capture
     property string noteCaptureDraft: ""     // quick capture's unsaved text when it closed without Enter; the next open restores it
@@ -122,8 +124,8 @@ Singleton {
     property bool notesSideAlive: false      // NotesSideWindow exists (open, or still withdrawing into the edge): NotesHost keeps it
     property string noteOpenId: ""           // the full view opens this item in its editor on its next open, then clears it
     property string noteSideTodoDraft: ""    // the side panel's to-do field text at a close; the next open restores it
-    property var noteSideEditorDraft: null   // the side note editor: { id, title, body } of a save the store refused at close; the next open restores it
     property string noteSideNoteDraft: ""    // the same for its "+ New note" field
+    property var noteSideEditorDraft: null   // the side note editor: { id, title, body } of a save the store refused at close; the next open restores it (its note gone: the text goes to the new-note field)
     property real notesSideGrabClosedAt: 0   // NotesSideWindow focus-grab close time: the module's right click closes, not reopens
     function toggleNotesSide() {
         if (!notesSideOpen && Date.now() - notesSideGrabClosedAt < 400) return

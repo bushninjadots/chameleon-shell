@@ -17,7 +17,9 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 // start: QML run once NotesService has loaded; then wait ms and run verify (QML; call root.fail(msg) on a problem)
 // ext.setText(s) writes notes.json from outside NotesService (another writer)
 // prep(stateDir): runs before the shell starts (make files unreadable, folders read-only)
-function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, allow }) {
+// notify: what the mock notify-send does when it gets -A actions: "dismiss" (default: prints nothing, exit 0), "done" / "snooze"
+// (prints that action name), "legacy" (an old notify-send without -A: exits 1 at once). Every call is logged to notify.log.
+function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, allow, notify = "dismiss" }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
         const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run")
@@ -28,7 +30,9 @@ function runShell(name, { notesJson, padText, start, verify, wait = 700, early =
         if (prep) prep(stateDir)
         mkdirSync(join(shellDir, "services"))
         for (const f of ["NotesService.qml", "TimeService.qml", "notes", "time"]) symlinkSync(join(root, "services", f), join(shellDir, "services", f))
-        writeFileSync(join(binDir, "notify-send"), "#!/usr/bin/env bash\nprintf '%s|' \"$@\" >> " + JSON.stringify(notifyLog) + "\necho >> " + JSON.stringify(notifyLog) + "\n")
+        const act = notify === "done" || notify === "snooze" ? "echo " + notify : notify === "legacy" ? "exit 1" : "true"
+        writeFileSync(join(binDir, "notify-send"), "#!/usr/bin/env bash\nprintf '%s|' \"$@\" >> " + JSON.stringify(notifyLog) + "\necho >> " + JSON.stringify(notifyLog)
+            + "\nfor a in \"$@\"; do [ \"$a\" = -A ] && { " + act + "; exit 0; }; done\n")
         chmodSync(join(binDir, "notify-send"), 0o755)
         writeFileSync(join(shellDir, "shell.qml"), `import QtQuick
 import Quickshell
@@ -208,6 +212,43 @@ await check("reminders-fire-once-and-skip-done", {
     assert.ok(lines[0].includes("ring the dentist"))
     assert.equal(JSON.parse(res.notes).notes.find(n => n.text === "ring the dentist").fired, true)
 })
+
+// actionable reminders: the toast carries Done and Snooze 10 min; the chosen action lands in notes.json
+const DUE = `NotesService.add("todo", "ring the dentist", "", Date.now() + 300)`
+const asked = res => {
+    const lines = res.notify.trim().split("\n").filter(Boolean)
+    assert.equal(lines.length, 1, "one notification per item: " + res.notify)
+    assert.ok(lines[0].startsWith("-u|critical|-a|Chameleon|-A|done=") && lines[0].includes("|-A|snooze="), "Done and Snooze actions: " + lines[0])
+    assert.ok(lines[0].includes("|Reminder|ring the dentist|"), "summary, then the item's text: " + lines[0])
+    return JSON.parse(res.notes).notes.find(n => n.text === "ring the dentist")
+}
+await check("reminder-done-ticks-the-todo", { notesJson: OLD, notify: "done", start: DUE, wait: 1600,
+    verify: `const n = NotesService.items.find(x => x.text === "ring the dentist"); if (!n || !n.done) root.fail("not ticked: " + JSON.stringify(n))` },
+    res => { const n = asked(res); assert.equal(n.done, true); assert.equal(n.fired, true) })
+await check("reminder-snooze-rearms-ten-minutes-on", { notesJson: OLD, notify: "snooze", start: DUE, wait: 1600,
+    verify: `const n = NotesService.items.find(x => x.text === "ring the dentist")
+        const d = n ? n.remindAt - Date.now() : 0
+        if (!n || n.fired || n.done || d < 590000 || d > 600000) root.fail("not snoozed: " + JSON.stringify(n))` },
+    res => { const n = asked(res); assert.equal(n.fired, false); assert.ok(!n.done) })
+await check("reminder-dismiss-changes-nothing", { notesJson: OLD, notify: "dismiss", start: DUE, wait: 1600,
+    verify: `const n = NotesService.items.find(x => x.text === "ring the dentist"); if (!n || !n.fired || n.done) root.fail("dismiss changed it: " + JSON.stringify(n))` },
+    res => { const n = asked(res); assert.equal(n.fired, true); assert.ok(!n.done); assert.equal(n.remindAt > 0, true) })
+await check("reminder-tagged-item-names-its-window", { notesJson: OLD, notify: "dismiss", wait: 1600,
+    start: `NotesService.add("todo", "ring the dentist", "", Date.now() + 300, { app: "kitty", title: "build log", addr: "0xa" })`,
+    verify: "" }, res => assert.ok(res.notify.includes("|Reminder \xb7 kitty \xb7 build log|ring the dentist|"), res.notify))
+await check("reminder-done-marks-a-scratch-line", { notesJson: OLD, notify: "done", wait: 1600,
+    start: `NotesService.add("scratch", "scratch ping", "", Date.now() + 300)`,
+    verify: `const n = NotesService.items.find(x => x.text === "scratch ping"); if (!n || !n.done) root.fail("scratch line not marked done")` },
+    () => {})
+// an old notify-send (no -A): the plain toast still goes out, once, and the item is just fired
+await check("reminder-degrades-to-a-plain-toast", { notesJson: OLD, notify: "legacy", start: DUE, wait: 1600,
+    verify: `const n = NotesService.items.find(x => x.text === "ring the dentist"); if (!n || !n.fired || n.done) root.fail("legacy: " + JSON.stringify(n))` },
+    res => {
+        const lines = res.notify.trim().split("\n").filter(Boolean)
+        assert.equal(lines.length, 2, "the action call, then the plain one: " + res.notify)
+        assert.ok(lines[0].includes("|-A|") && !lines[1].includes("|-A|"), res.notify)
+        assert.ok(lines[1].startsWith("-u|critical|-a|Chameleon|") && lines[1].includes("ring the dentist"), lines[1])
+    })
 
 await check("capture-routes-plain-dated-lines-to-time", {
     notesJson: OLD,

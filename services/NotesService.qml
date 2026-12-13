@@ -3,13 +3,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "notes"
 import "notes/NotesLogic.js" as N
 
 // NotesService — the notes store (~/.local/state/chameleon/notes.json; CHAMELEON_STATE_DIR overrides the folder for QA
 // copies): scratch lines, to-dos and notes, capped at 500 (NotesLogic.withCap: never drops a to-do or note). Plain dated
 // lines from capture() go to TimeService (time.json). Data safety: nothing is written before notes.json has loaded, and
 // a file that is unreadable or not valid JSON is never overwritten (saveError says so; edits stay in memory). Reminders:
-// one one-shot Timer aimed at the next due item, notifying like TimeService._notify. The Notes Side scratchpad
+// one one-shot Timer aimed at the next due item; its toast offers Done and Snooze 10 min (ReminderToast: notify-send -A,
+// one waiting process per reminder), falling back to the plain toast like TimeService._notify. The Notes Side scratchpad
 // (padText/setPad/flushPad) lives in notes-pad.txt beside it: its own file, so a corrupt notes.json never touches it;
 // a missing pad file is seeded once from the scratch lines (_seedPad).
 Singleton {
@@ -155,11 +157,29 @@ Singleton {
         if (!_loaded) return
         const due = N.dueReminders(items, Date.now())
         if (!due.length) return
-        due.forEach(n => Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Chameleon", qsTr("Reminder"), n.text]))
+        due.forEach(n => _notify(n))
         items = N.markFired(items, due.map(n => n.id))   // no new item: the cap cannot refuse this
         _dirty = true
         saveTimer.restart()
     }
+
+    // one toast per due item: "Reminder" (+ its window tag), the item's text, Done / Snooze 10 min
+    function _notify(n) {
+        const head = ["notify-send", "-u", "critical", "-a", "Chameleon"], tail = ["--", N.reminderTitle(n, qsTr("Reminder")), n.text]
+        const toast = toastComp.createObject(root, { itemId: n.id, fallback: head.concat(tail),
+            command: head.concat(["-A", "done=" + qsTr("Done"), "-A", "snooze=" + qsTr("Snooze 10 min")], tail) })
+        if (toast) toast.answered.connect(root._answer)
+        else Quickshell.execDetached(head.concat(tail))
+    }
+
+    // a toast button: Done ticks the item, Snooze re-arms it 10 min on (an item removed meanwhile: nothing happens)
+    function _answer(id, action) {
+        const n = items.find(x => x.id === id)
+        const patch = !n ? null : action === "done" ? N.donePatch(n) : action === "snooze" ? N.snoozePatch(n, Date.now()) : null
+        if (patch) update(id, patch)
+    }
+
+    Component { id: toastComp; ReminderToast {} }
 
     function _aim() {
         const t = Date.now()

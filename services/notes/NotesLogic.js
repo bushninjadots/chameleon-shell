@@ -280,6 +280,32 @@ function markFired(items, ids) {
     return (items || []).map(function (n) { return ids.indexOf(n.id) >= 0 ? Object.assign({}, n, { fired: true }) : n })
 }
 
+// ── reminder actions (the toast's Done / Snooze buttons) ──
+
+var SNOOZE_MS = 10 * 60 * 1000
+
+// the toast summary: "Reminder", plus " · app · title" when the item carries a window tag
+function reminderTitle(item, base) {
+    var l = srcLabel(item && item.src)
+    return l ? base + " \xb7 " + l : base
+}
+
+// the update() patch for each button: Done ticks the item (null when it is already done); Snooze re-arms it 10 min on
+function donePatch(item) { return item && !item.done ? { done: true } : null }
+function snoozePatch(item, now) { return item ? { remindAt: now + SNOOZE_MS, fired: false } : null }
+
+// what notify-send printed on stdout (the chosen action's name) -> "done" | "snooze" | "" (dismissed, or unreadable)
+function reminderAnswer(out) {
+    var a = String(out === undefined || out === null ? "" : out).trim()
+    return a === "done" || a === "snooze" ? a : ""
+}
+
+// a parked side-editor draft { title, body } -> one line (for the new-note field when its note is gone)
+function draftText(d) {
+    if (!d) return ""
+    return [d.title, d.body].map(oneLine).filter(function (s) { return s !== "" }).join(" ")
+}
+
 // the next reminder still to fire -> { id, at } | null
 function nextReminder(items, now) {
     var best = null

@@ -95,7 +95,7 @@ ShellRoot {
         interval: 50; repeat: true; running: true
         onTriggered: {
             if (root.busy) return
-            if (++root.ticks > 400) return root.fail("timed out in phase " + root.phase)
+            if (++root.ticks > 700) return root.fail("timed out in phase " + root.phase)
             root.busy = true
             try { root.step() } finally { root.busy = false }
         }
@@ -281,7 +281,82 @@ ShellRoot {
             root.next()
             break
         }
-        case 14:   // teardown with text in the new-note field and an open editor: nothing is lost
+        case 14:   // a parked draft whose note was deleted elsewhere: not dropped, its text lands in the new-note field
+            root.before = NotesService.add("note", "vanishing note", "", 0)
+            NotesService.update(root.before, { body: "keep this" })
+            s.setMode("notes")
+            root.pick(root.before); s.noteList.enter(); root.key(Qt.Key_Return)
+            if (s.editingId !== root.before) return root.fail("open the vanishing note")
+            s.editor.bodyField.insert(0, "V")
+            NotesService._blocked = true
+            root.open = false
+            loader.active = false
+            NotesService._blocked = false
+            if (!Ui.noteSideEditorDraft || Ui.noteSideEditorDraft.id !== root.before) return root.fail("no draft parked: " + JSON.stringify(Ui.noteSideEditorDraft))
+            NotesService.remove(root.before)   // gone while the panel is closed
+            root.next()
+            break
+        case 15:
+            if (!root.at(6)) return
+            loader.active = true
+            root.open = true
+            root.next()
+            break
+        case 16: {
+            if (!root.f || !root.f.ready || root.f.unfoldT < 1) return
+            const s3 = root.s, t = s3.noteList.field.text
+            if (Ui.noteSideEditorDraft) return root.fail("the draft stayed parked: " + JSON.stringify(Ui.noteSideEditorDraft))
+            if (s3.editingId !== "" || s3.mode !== "notes") return root.fail("state after the vanished note: " + s3.editingId + " " + s3.mode)
+            if (t.indexOf("vanishing note") !== 0 || t.indexOf("Vkeep this") < 0) return root.fail("the draft's text is not in the new-note field: " + JSON.stringify(t))
+            s3.noteList.field.text = ""
+            // a field with text of its own keeps the draft parked instead (nothing overwritten)
+            Ui.noteSideEditorDraft = { id: "gone_again", title: "parked", body: "text" }
+            s3.noteList.field.text = "typing"
+            s3.restore()
+            if (!Ui.noteSideEditorDraft || s3.noteList.field.text !== "typing") return root.fail("a typed field was overwritten or the draft dropped")
+            s3.noteList.field.text = ""
+            s3.restore()
+            if (Ui.noteSideEditorDraft || s3.noteList.field.text !== "parked text") return root.fail("the draft did not move once the field was free: " + JSON.stringify(s3.noteList.field.text))
+            s3.noteList.field.text = ""
+            root.next()
+            break
+        }
+        case 17: {   // a refused restore keeps the undo on offer while its [!] shows
+            const s4 = root.s
+            root.before = NotesService.add("note", "undo me", "", 0)
+            s4.setMode("notes")
+            root.key(Qt.Key_Down)
+            root.pick(root.before)
+            root.key(Qt.Key_Delete)
+            if (NotesService.items.some(n => n.id === root.before) || !s4.undoItem) return root.fail("Delete did not offer an undo")
+            NotesService._blocked = true
+            s4.undoDelete()
+            if (s4.noteList.message.indexOf("[!]") !== 0 || !s4.undoItem) return root.fail("a refused restore: " + JSON.stringify(s4.noteList.message))
+            root.next()
+            break
+        }
+        case 18:   // 1 s on (undoMs is 700): the offer is still there
+            if (!root.at(20)) return
+            if (!root.s.undoItem || !root.s.noteList.undoOffer) return root.fail("the undo offer lapsed under its [!]")
+            NotesService._blocked = false
+            root.s.undoDelete()
+            if (!NotesService.items.some(n => n.id === root.before) || root.s.undoItem) return root.fail("the retried undo did not restore")
+            root.s.undoItem = null
+            // an unrefused offer still lapses (case 8); and one whose [!] was cleared by typing lapses too
+            root.s.deleteNote(root.before)
+            NotesService._blocked = true
+            root.s.undoDelete()
+            root.s.noteList.field.text = "x"   // typing clears the message
+            NotesService._blocked = false
+            root.next()
+            break
+        case 19:
+            if (!root.at(20)) return
+            if (root.s.undoItem || root.s.noteList.undoOffer) return root.fail("the offer never lapsed once the [!] was gone")
+            root.s.noteList.field.text = ""
+            root.next()
+            break
+        case 20:   // teardown with text in the new-note field and an open editor: nothing is lost
             s.noteList.field.text = "half a note"
             root.pick("n_old"); s.noteList.enter(); root.key(Qt.Key_Return)
             s.editor.titleField.text = "closing title"
@@ -290,7 +365,7 @@ ShellRoot {
             if (Ui.noteSideNoteDraft !== "half a note") return root.fail("note field not parked: " + Ui.noteSideNoteDraft)
             root.next()
             break
-        case 15:
+        case 21:
             if (!root.at(6)) return
             console.log("CHECK_PASS")
             Qt.quit()
