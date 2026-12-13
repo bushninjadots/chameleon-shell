@@ -16,18 +16,7 @@ PanelWindow {
     property alias frame: frame
     property double openedAt: Date.now()
     readonly property var mon: screen ? Hyprland.monitorFor(screen) : null
-    // a side rail that reserves its strip (enabled, has modules or notches, zone on, not fused into the frame)
-    function railInset(id) {
-        const r = ShellState.bar(id)
-        const has = (r.top || []).length + (r.center || []).length + (r.bottom || []).length > 0 || (r.shape === "notch" && (r.notches || []).length > 0)
-        return r.enabled !== false && r.exclusiveZone !== false && ShellState.frameModeOf(id) !== "fused" && has
-            ? ShellState.barExclusiveExtent(id, win.screen?.name ?? "") : 0
-    }
-    readonly property bool bezel: ShellState.bezelWidth > 0
-    readonly property real leftInset: Math.max(ShellState.bezelWidth, railInset("left")) + 8
-    readonly property real rightInset: Math.max(ShellState.bezelWidth, railInset("right")) + 8
-    readonly property real topInset: ShellState.topBarReservedHeight + (bezel ? ShellState.bezelRimTop : 0) + 8
-    readonly property real bottomInset: ShellState.bottomBarReservedHeight + (bezel ? ShellState.bezelRimBottom : 0) + 8
+    NotesInsets { id: insets; screen: win.screen }
 
     // locked at creation to the focused monitor (the focused window's): it never follows focus to another screen
     property string screenName: ""
@@ -62,8 +51,8 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         open: Ui.notesSideOpen
-        screenRect: ({ x: win.leftInset, y: 0, w: Math.max(0, win.width - win.leftInset - win.rightInset),
-                       h: Math.max(0, win.height - win.bottomInset), top: win.topInset })
+        screenRect: ({ x: insets.left, y: 0, w: Math.max(0, win.width - insets.left - insets.right),
+                       h: Math.max(0, win.height - insets.bottom), top: insets.top })
         originX: win.mon?.x ?? 0
         originY: win.mon?.y ?? 0
         monitorId: win.mon?.id ?? -1

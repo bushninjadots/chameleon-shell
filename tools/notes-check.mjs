@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -304,6 +304,35 @@ check("side-placement-secondary-screen-offsets", () => {
     const ins = P({ x: 1920, y: 36, w: 1280, h: 988 }, s2)
     assert.equal(ins.side, "inside")
     assert.equal(ins.x, 3200 - 340)
+})
+
+// ── Notes Side: the window-clipped capture box ──
+const CP = (win, h = 120, scr = SCR) => j(N.capturePlacement(win, scr, { w: 340, h, gap: 8 }))
+
+check("capture-placement-at-window-top-edge-same-side-rule", () => {
+    assert.deepEqual(CP({ x: 100, y: 100, w: 800, h: 600 }), { x: 908, y: 100, w: 340, h: 120, side: "right" })
+    assert.deepEqual(CP({ x: 1000, y: 100, w: 700, h: 600 }), { x: 652, y: 100, w: 340, h: 120, side: "left" })
+    assert.deepEqual(CP({ x: 0, y: 40, w: 1920, h: 1040 }), { x: 1580, y: 40, w: 340, h: 120, side: "inside" })
+    assert.deepEqual(CP({ x: -600, y: 100, w: 500, h: 600 }), { x: 0, y: 100, w: 340, h: 120, side: "right" })
+})
+
+check("capture-placement-clamps-to-bar-and-screen", () => {
+    assert.equal(CP({ x: 100, y: 0, w: 500, h: 600 }).y, 40, "never under the bar")
+    assert.equal(CP({ x: 100, y: 1050, w: 500, h: 600 }).y, 1080 - 120, "pulled up to fit")
+    assert.equal(CP({ x: 100, y: 100, w: 500, h: 30 }).h, 120, "the box keeps its own height, not the window's")
+    assert.equal(CP({ x: 100, y: 100, w: 500, h: 600 }, 5000).h, 1040, "never taller than the free area")
+})
+
+check("capture-placement-no-window-top-right-under-the-bar", () => {
+    assert.deepEqual(CP(null), { x: 1920 - 340 - 8, y: 48, w: 340, h: 120, side: "right" })
+    assert.deepEqual(CP(undefined, 100, { x: 1920, y: 0, w: 1280, h: 1024, top: 36 }), { x: 1920 + 1280 - 340 - 8, y: 44, w: 340, h: 100, side: "right" })
+})
+
+check("capture-placement-matches-the-side-panel-x", () => {
+    for (const w of [{ x: 100, y: 100, w: 800, h: 600 }, { x: 1000, y: 100, w: 700, h: 600 }, { x: 0, y: 40, w: 1920, h: 1040 }, { x: 2400, y: 100, w: 400, h: 600 }]) {
+        const a = CP(w), b = P(w)
+        assert.equal(a.x, b.x); assert.equal(a.side, b.side)
+    }
 })
 
 // ── Notes Side: the tracked window, or none (the panel falls back to the screen's right edge) ──

@@ -330,11 +330,30 @@ function sidePlacement(win, screen, opts) {
     }
     var h = Math.min(free, Math.max(minH, num(win.h)))
     var y = Math.max(top, Math.min(num(win.y), bottom - h))
+    var c = sideColumn(win, sx, sw, w, gap)
+    return { x: c.x, y: y, w: w, h: h, side: c.side }
+}
+
+// the column a panel of width w takes beside win: right of it, else left, else inside its right edge. fitX: a window
+// partly off the screen must not take the panel with it
+function sideColumn(win, sx, sw, w, gap) {
     var wx = num(win.x), ww = num(win.w)
-    // fitX: a window partly off the screen must not take the panel with it
-    if (wx + ww + gap + w <= sx + sw) return { x: fitX(wx + ww + gap), y: y, w: w, h: h, side: "right" }
-    if (wx - gap - w >= sx) return { x: fitX(wx - gap - w), y: y, w: w, h: h, side: "left" }
-    return { x: fitX(wx + ww - w), y: y, w: w, h: h, side: "inside" }
+    function fitX(x) { return Math.max(sx, Math.min(x, sx + sw - w)) }
+    if (wx + ww + gap + w <= sx + sw) return { x: fitX(wx + ww + gap), side: "right" }
+    if (wx - gap - w >= sx) return { x: fitX(wx - gap - w), side: "left" }
+    return { x: fitX(wx + ww - w), side: "inside" }
+}
+
+// the quick-capture box's rect: a compact panel (opts.h high, not the window's height) at the window's top edge on the
+// same side the side panel would take; no window: the screen's top-right corner under the bar. Same args as sidePlacement.
+function capturePlacement(win, screen, opts) {
+    var w = num(opts && opts.w) || 340, gap = opts && opts.gap !== undefined ? num(opts.gap) : 8
+    var sx = num(screen.x), sw = num(screen.w)
+    var top = Math.max(num(screen.y), num(screen.top)), bottom = num(screen.y) + num(screen.h)
+    var h = Math.min(Math.max(0, bottom - top), Math.max(1, num(opts && opts.h)))
+    if (!win) return { x: Math.max(sx, sx + sw - w - gap), y: Math.min(top + gap, bottom - h), w: w, h: h, side: "right" }
+    var c = sideColumn(win, sx, sw, w, gap)
+    return { x: c.x, y: Math.max(top, Math.min(num(win.y), bottom - h)), w: w, h: h, side: c.side }
 }
 
 // the Notes Side's tracked window (a hyprctl client) as a rect in the frame's coordinates, or null when the panel has

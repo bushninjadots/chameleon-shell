@@ -13,7 +13,9 @@ import "../../services/notes/NotesLogic.js" as N
 // away, a drop-down toggled off: NotesLogic.sideTargetRect; missing from one snapshot only is a feed gap, not a loss) the
 // panel sits at the screen's right edge until it shows again.
 // targetRectOverride is the test hook: {x,y,w,h} in this item's coordinates, or null (no window); undefined = follow Hyprland.
-// The panel: opaque, hairline border, header "NOTES · SUN 13 DEC"; children go into `content` (NotesSide).
+// The panel: opaque, hairline border, header "NOTES · SUN 13 DEC" (headerText); children go into `content` (NotesSide).
+// compactH > 0 makes it the quick-capture box instead (NotesCapture): the same tracking, crawl, unfold and ink, but only
+// compactH high and at the window's top edge.
 // Ink grains (SideInk, `grains`): the crawling line sprays them into the panel as it opens, and the panel streams them
 // back into the line as it closes; only while shown (or withdrawing) and never with reduced motion. A close keeps the
 // grains already in flight: closed() waits until the last one has faded. NotesSide sheds its typing, add and tick ink here.
@@ -31,6 +33,9 @@ FocusScope {
     property string trackedAddr: ""
     property var liveRect: null
     property var trackedWin: null                 // {address, class, title} of the window tracked at open, kept when it is lost (its tag stays valid); null until one is known
+    property real compactH: 0                     // > 0: the quick-capture box — this high, at the window's top edge (N.capturePlacement), not the side panel
+    property string headerText: ""                // the header line; "" = "NOTES · SUN 13 DEC"
+    readonly property real chromeH: 12 + header.implicitHeight + 10 + 1 + 28   // header, rule and content margins: a compact panel is compactH = chromeH + its content
     property var targetWinOverride: undefined     // test hook: the window as NotesSide tags it; undefined = the tracked one
     readonly property var targetWin: targetWinOverride !== undefined ? targetWinOverride : trackedWin   // read by NotesSide (tags, order)
     property int _misses: 0                       // snapshots in a row without the tracked window (one gap is ignored)
@@ -43,7 +48,8 @@ FocusScope {
     readonly property bool live: targetRectOverride === undefined
     readonly property bool ready: !live || hyprReady
     readonly property var winRect: live ? liveRect : targetRectOverride
-    readonly property var placed: N.sidePlacement(winRect, screenRect, { w: 340, gap: 8, minH: 320 })
+    readonly property var placed: compactH > 0 ? N.capturePlacement(winRect, screenRect, { w: 340, h: compactH, gap: 8 })
+                                              : N.sidePlacement(winRect, screenRect, { w: 340, gap: 8, minH: 320 })
     readonly property bool growsRight: placed.side === "right"   // left / inside: the panel grows leftwards from the edge
     readonly property bool shown: open && ready
     readonly property bool inkLive: !Theme.reducedMotion && (shown || closeAnim.running || _fading)   // the close streams while it withdraws
@@ -177,7 +183,7 @@ FocusScope {
             LauncherLabel {
                 id: header
                 anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 12 }
-                text: qsTr("NOTES · %1").arg(N.dayLabel(frame.todayKey))
+                text: frame.headerText !== "" ? frame.headerText : qsTr("NOTES · %1").arg(N.dayLabel(frame.todayKey))
                 color: Theme.textSecondary
                 font.pixelSize: Theme.sizeSm
                 elide: Text.ElideRight
