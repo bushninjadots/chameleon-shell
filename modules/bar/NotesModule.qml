@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// NotesModule — pen glyph + the count of open to-dos (hidden at 0). Click: quick capture drops from here;
+// NotesModule — pen glyph + the count of open to-dos (hidden at 0). Click: the quick capture opens beside the focused window;
 // right click: the Notes Side panel; middle click: the full Inkform Notes view. Edit mode: inert (the editor owns clicks).
 Module {
     id: root

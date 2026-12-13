@@ -34,6 +34,7 @@ FocusScope {
 
     function close() { Ui.noteCaptureOpen = false }
     function begin() {   // a fresh open (or a reopen while it folds): nothing saved, the parked draft back
+        closeTimer.stop()
         saved = false; handedOff = false; fault = false; todo = false; message = ""
         field.text = Ui.noteCaptureDraft
         Ui.noteCaptureDraft = ""
