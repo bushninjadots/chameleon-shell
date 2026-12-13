@@ -29,6 +29,7 @@ assert.match(capWin, /mask: Region \{ item: Ui\.noteCaptureOpen && capture\.fram
 assert.match(capWin, /onFolded: [^\n]*Ui\.noteCaptureAlive = false/, "the window goes after the fold")
 assert.match(capWin, /keyboardFocus: Ui\.noteCaptureOpen \? win\.keyFocus : WlrKeyboardFocus\.None/, "the keyboard drops the moment it closes")
 assert.match(capWin, /Date\.now\(\) - win\.openedAt > 250/, "the grab's 250 ms open guard")
+assert.match(frameSrc, /Component\.onCompleted: \{[^\n]*if \(open\) run\(\) \}/, "a frame built closed starts no close animation (the warm capture)")
 assert.match(cap, /interval: 600/, "the answer holds ~600 ms")
 assert.match(cap, /NotesService\.capture\(field\.text, todo \? "todo" : "note", src\)/, "saved with the window tag")
 assert.match(cap, /g\.flight\(/, "the typed glyphs fly into the line")
@@ -75,7 +76,7 @@ ShellRoot {
     function find(t) { return NotesService.items.find(i => i.text === t) }
     Connections { target: Hypr; function onWindowsUpdated() { root.snaps++ } }
     property bool feedSeen: false   // a freshly built, closed capture must never turn the feed on
-    Connections { target: capLoader.item ? capLoader.item.frame : null; function onFeedOnChanged() { if (!Ui.noteCaptureOpen) root.feedSeen = true } }
+    Connections { target: Hypr; function onWindowUsersChanged() { if (!Ui.noteCaptureOpen) root.feedSeen = true } }
     FileView { id: fakeFile; path: "${fake}"; blockWrites: true }
     property int folds: 0
     property int base: 0    // folds before the first open: a frame that starts closed folds once at creation
