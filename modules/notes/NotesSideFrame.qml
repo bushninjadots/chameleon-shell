@@ -146,7 +146,7 @@ FocusScope {
         interval: N.msToMidnight(Date.now()) + 500
         onTriggered: { frame.todayKey = TimeService.dayKey(new Date()); interval = N.msToMidnight(Date.now()) + 500 }
     }
-    Component.onCompleted: { if (feedOn) { holdFeed(true); if (monitorFeed === undefined) Hyprland.refreshMonitors() } run() }
+    Component.onCompleted: { if (feedOn) { holdFeed(true); if (monitorFeed === undefined) Hyprland.refreshMonitors() } if (open) run() }   // built closed (the warm capture): nothing to withdraw, so no close animation, no feed
     Component.onDestruction: holdFeed(false)
     Keys.onEscapePressed: frame.dismissRequested()
 

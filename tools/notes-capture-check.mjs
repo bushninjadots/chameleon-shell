@@ -74,6 +74,8 @@ ShellRoot {
     function next() { root.mark = root.ticks; root.phase++ }
     function find(t) { return NotesService.items.find(i => i.text === t) }
     Connections { target: Hypr; function onWindowsUpdated() { root.snaps++ } }
+    property bool feedSeen: false   // a freshly built, closed capture must never turn the feed on
+    Connections { target: capLoader.item ? capLoader.item.frame : null; function onFeedOnChanged() { if (!Ui.noteCaptureOpen) root.feedSeen = true } }
     FileView { id: fakeFile; path: "${fake}"; blockWrites: true }
     property int folds: 0
     property int base: 0    // folds before the first open: a frame that starts closed folds once at creation
@@ -101,6 +103,7 @@ ShellRoot {
                 break
             case 1:   // the box opens beside the focused window
                 if (!root.at(4)) return
+                if (root.feedSeen || Hypr.windowUsers !== 0) return root.fail("a closed warm capture turned the feed on")
                 root.base = root.folds
                 Ui.noteCaptureOpen = true
                 root.next()
