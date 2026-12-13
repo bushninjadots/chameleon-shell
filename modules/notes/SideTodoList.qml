@@ -14,17 +14,20 @@ import "../../services/notes/NotesLogic.js" as N
 // Esc and Ctrl+E bubble to NotesSide. Theme.signal marks the selection only; Theme.nominal marks done.
 FocusScope {
     id: root
+    property string today: TimeService.dayKey(new Date())   // "yyyy-MM-dd": which ticks count as "done today", and TODAY labels
     property string selectedId: ""
     property bool doneOpen: false
     property var leaving: ({})                // the id just ticked: still in the open list, struck, until the strike ends
     property real strikeT: 1
     property int lastIdx: -1
     readonly property int rowH: 38
-    readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && n.done ? Object.assign({}, n, { done: false, leaving: true }) : n), Date.now())
+    readonly property double todayNoon: { const p = today.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12).getTime() }
+    readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && n.done ? Object.assign({}, n, { done: false, leaving: true }) : n), todayNoon)
     readonly property var rows: build(groups, doneOpen)
     readonly property var picks: rows.filter(r => !r.empty)
     readonly property int curIdx: picks.findIndex(r => r.id === selectedId)
     readonly property bool listFocused: list.activeFocus
+    property alias view: list
     readonly property bool shown: visible && !!Window.window && Window.window.visible
 
     signal backToField()
@@ -110,7 +113,7 @@ FocusScope {
             readonly property bool selected: root.listFocused && !modelData.empty && modelData.id === root.selectedId
             readonly property bool done: !!modelData.done || !!modelData.leaving
             readonly property string when: !modelData.day ? ""
-                : (modelData.day === TimeService.dayKey(new Date()) ? qsTr("TODAY") : N.dayLabel(modelData.day).split(" ").slice(0, 2).join(" "))
+                : (modelData.day === root.today ? qsTr("TODAY") : N.dayLabel(modelData.day).split(" ").slice(0, 2).join(" "))
                   + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "")
             width: list.width
             height: root.rowH
@@ -129,7 +132,7 @@ FocusScope {
                 anchors.fill: parent
                 enabled: !row.modelData.empty
                 cursorShape: Qt.PointingHandCursor
-                onClicked: { root.selectedId = row.modelData.id; root.lastIdx = root.curIdx; root.tick(row.modelData) }
+                onClicked: { list.forceActiveFocus(); root.selectedId = row.modelData.id; root.lastIdx = root.curIdx; root.tick(row.modelData) }   // Space / Delete then act here
             }
             LauncherLabel {
                 visible: !!row.modelData.empty

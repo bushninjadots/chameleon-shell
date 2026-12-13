@@ -229,7 +229,11 @@ Singleton {
                 return
             }
             root._padLoaded = true
-            if (root._padDirty) { padTimer.restart(); return }            // typed before the load: keep it, write it next
+            if (root._padDirty) {   // typed before the load: the file's text stays, the typed text goes after it
+                if (raw !== "") root.padText = raw + (raw.endsWith("\n") ? "" : "\n") + root.padText
+                padTimer.restart()
+                return
+            }
             root._padLastWritten = raw
             root.padText = raw
         }

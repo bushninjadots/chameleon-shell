@@ -37,7 +37,11 @@ const mod = read("modules/bar/NotesModule.qml")
 assert.match(mod, /Qt\.RightButton\) Ui\.toggleNotesSide\(\)/, "right click toggles the side panel")
 assert.match(mod, /else Ui\.notesOpen = true/, "middle click opens the full view")
 const hypr = read("services/Hypr.qml")
-assert.equal((hypr.match(/notes\(-capture\|-side\)\?/g) || []).length, 3, "blur regex names notes-side in all three places")
+assert.equal((hypr.match(/notes\(-capture\)\?/g) || []).length, 3, "blur regex: notes and notes-capture in all three places")
+assert.ok(!hypr.includes("-side)?"), "the opaque side panel is not blurred")
+assert.match(win, /active: Ui\.notesSideOpen && win\.keyFocus !== WlrKeyboardFocus\.None && win\.grabOn/, "the grab can be re-armed")
+assert.match(win, /else if \(Ui\.notesSideOpen\) \{ win\.grabOn = false; Qt\.callLater\(\(\) => win\.grabOn = true\) \}/, "a grab cleared in the first 250 ms is re-armed")
+assert.match(win, /if \(Ui\.notesSideOpen\) \{ win\.openedAt = Date\.now\(\); win\.screenName = Hyprland\.focusedMonitor/, "a reopen takes the focused screen again")
 assert.ok(!hypr.includes("-margin)?"), "old blur regex left behind")
 for (const f of ["NotesMarginWindow", "NotesMargin", "MarginList", "MarginWeek"]) assert.ok(!existsSync(join(root, "modules/notes", f + ".qml")), f + ".qml still there")
 assert.ok(!/notesMargin|noteMargin/.test(read("services/Ui.qml")), "margin members left in Ui")
@@ -205,7 +209,21 @@ ShellRoot {
             case 10:  // then the late snapshot still picks the window
                 if (liveLoader.item.trackedAddr !== "0xc") { if (root.at(60)) root.fail("a late snapshot did not pick the window"); return }
                 if (!root.same(liveLoader.item.placed, 652, 100, 340, 600, "left")) return root.fail("late placement " + JSON.stringify(liveLoader.item.placed))
+                if (liveLoader.item.unfoldT < 1) return
                 delayFile.setText("")
+                root.feed(root.win("0xd", 100, 100, 800, 600), [root.win("0xc", 1000, 100, 700, 600), root.win("0xd", 100, 100, 800, 600)])   // focus moves to 0xd
+                root.liveOpen = false
+                root.next()
+                break
+            case 11:  // reopened while it withdraws: the window focused now, not the old one
+                if (!root.at(2)) return
+                if (liveLoader.item.unfoldT <= 0 && liveLoader.item.crawlT <= 0) return root.fail("withdraw ended before the reopen: nothing tested")
+                root.liveOpen = true
+                root.next()
+                break
+            case 12:
+                if (liveLoader.item.trackedAddr !== "0xd" || liveLoader.item.unfoldT < 1) { if (root.at(60)) root.fail("reopen kept the old window: " + liveLoader.item.trackedAddr); return }
+                if (!root.same(liveLoader.item.placed, 908, 100, 340, 600, "right")) return root.fail("reopen placement " + JSON.stringify(liveLoader.item.placed))
                 liveLoader.active = false
                 console.log("CHECK_PASS")
                 Qt.quit()
@@ -223,7 +241,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, kept on close, feed released; a late first snapshot still picks the window")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, kept on close, feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

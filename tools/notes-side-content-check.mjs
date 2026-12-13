@@ -119,6 +119,14 @@ ShellRoot {
             if (!s.scratch.activeFocus) return root.fail("scratch lost focus when the panel showed")
             if (l.groups.open.map(n => n.id).join(",") !== "t_milk,t_ink") return root.fail("open rows " + l.groups.open.map(n => n.id))
             if (!l.rows.some(r => r.head && r.count === 1)) return root.fail("no '1 done today' row")
+            // "done today" follows the frame's day (midnight), not the clock at bind time
+            s.today = "2000-01-01"
+            if (l.rows.some(r => r.head)) return root.fail("done row kept on another day")
+            s.today = TimeService.dayKey(new Date())
+            // notes.json faults show as the [!] line
+            NotesService.saveError = "NOTES NOT SAVED · EDIT TO RETRY"
+            if (s.status !== "[!] NOTES NOT SAVED · EDIT TO RETRY") return root.fail("saveError not shown: " + s.status)
+            NotesService.saveError = ""
             // Tab / Shift+Tab switch scratch and field; Tab is not typed into the scratch
             root.key(Qt.Key_Tab)
             if (!s.field.activeFocus || NotesService.padText.indexOf("\t") >= 0) return root.fail("Tab did not move to the field")
@@ -171,8 +179,16 @@ ShellRoot {
             if (!back || !back.done) return root.fail("Down did not reach a done row")
             root.key(Qt.Key_Space)
             if (NotesService.items.find(n => n.id === back.id).done) return root.fail("Space on a done row did not untick")
-            // Delete removes the selected to-do
-            if (!root.pickRow("t_milk")) return root.fail("buy milk not in the list")
+            // a click on a row ticks it and moves the keys to the list: Space / Delete act on the to-do, not the pad
+            s.focusScratch()
+            const pad0 = NotesService.padText
+            const mi = l.rows.findIndex(r => r.id === "t_milk")
+            const md = l.view.itemAtIndex(mi)
+            if (!md) return root.fail("no delegate for buy milk")
+            keys.mouseClick(md, 60, md.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
+            if (!l.listFocused || l.selectedId !== "t_milk" || !root.todo("buy milk").done) return root.fail("click: focus " + l.listFocused + " sel " + l.selectedId)
+            root.key(Qt.Key_Space)
+            if (root.todo("buy milk").done || NotesService.padText !== pad0) return root.fail("Space after a click went to the pad or did not untick")
             root.key(Qt.Key_Delete)
             if (NotesService.items.some(n => n.id === "t_milk")) return root.fail("Delete did not remove")
             // a printable key in the list types into the field
@@ -181,8 +197,10 @@ ShellRoot {
             // Ctrl+E (from the list) parks the field and opens the full view
             s.field.text = "half a thought"
             root.key(Qt.Key_Down)
+            Ui.notesSideOpen = true
             root.key(Qt.Key_E, Qt.ControlModifier)
             if (!Ui.notesOpen || Ui.noteSideTodoDraft !== "half a thought") return root.fail("Ctrl+E: " + Ui.notesOpen + " " + Ui.noteSideTodoDraft)
+            if (Ui.notesSideOpen) return root.fail("Ctrl+E left the side panel open")
             Ui.notesOpen = false
             Ui.noteSideTodoDraft = ""
             // the [!] line when the pad cannot be saved

@@ -40,14 +40,19 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: Ui.notesSideOpen ? win.keyFocus : WlrKeyboardFocus.None
 
+    property bool grabOn: true   // dropped for one turn to re-arm a grab cleared in the first 250 ms
     HyprlandFocusGrab {
         windows: [win]
-        active: Ui.notesSideOpen && win.keyFocus !== WlrKeyboardFocus.None
-        onCleared: if (Date.now() - win.openedAt > 250) { Ui.notesSideGrabClosedAt = Date.now(); Ui.notesSideOpen = false }
+        active: Ui.notesSideOpen && win.keyFocus !== WlrKeyboardFocus.None && win.grabOn
+        onCleared: {
+            if (Date.now() - win.openedAt > 250) { Ui.notesSideGrabClosedAt = Date.now(); Ui.notesSideOpen = false }
+            else if (Ui.notesSideOpen) { win.grabOn = false; Qt.callLater(() => win.grabOn = true) }   // the opening click: grab again
+        }
     }
     Connections {
         target: Ui
-        function onNotesSideOpenChanged() { if (Ui.notesSideOpen) win.openedAt = Date.now() }
+        // reopened while it withdraws: start fresh on the focused screen (the frame picks the focused window again)
+        function onNotesSideOpenChanged() { if (Ui.notesSideOpen) { win.openedAt = Date.now(); win.screenName = Hyprland.focusedMonitor?.name ?? win.screenName } }
     }
     Component.onCompleted: { win.screenName = win.screen?.name ?? ""; Ui.notesSideAlive = true }
     Component.onDestruction: Ui.notesSideAlive = false
@@ -68,6 +73,7 @@ PanelWindow {
         NotesSide {
             anchors.fill: parent
             focus: true
+            today: frame.todayKey
             open: Ui.notesSideOpen
             onDismissRequested: Ui.notesSideOpen = false
         }

@@ -58,7 +58,13 @@ FocusScope {
         else if (!open) { openAnim.stop(); closeAnim.start() }
     }
     onShownChanged: if (shown) run()   // opening waits for ready; closing starts at once
-    onOpenChanged: if (!open) run()
+    onOpenChanged: if (!open) run(); else if (live) retarget()
+    function retarget() {   // reopened while it withdraws: pick the window focused now, not the old one
+        trackedAddr = ""
+        snapshotSeen = false
+        hyprReady = false
+        Hypr.refreshWindows()
+    }
 
     property bool _held: false
     function holdFeed(on) {

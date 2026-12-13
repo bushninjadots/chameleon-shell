@@ -15,6 +15,7 @@ import "../../services/notes/NotesLogic.js" as N
 FocusScope {
     id: side
     property bool open: true
+    property string today: TimeService.dayKey(new Date())   // the frame's todayKey (refreshed at midnight)
     property alias scratch: scratch
     property alias field: field
     property alias list: todoList
@@ -23,6 +24,7 @@ FocusScope {
     property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
     readonly property var parsed: N.parseCapture(field.text, "todo", Date.now())
     readonly property string status: message !== "" ? message
+        : NotesService.saveError !== "" ? "[!] " + NotesService.saveError   // notes.json faults: a tick or Delete refused, writes failing
         : field.text.trim() === "" ? ""
         : parsed.hint.indexOf("[!]") === 0 || parsed.day !== "" ? parsed.hint : ""
     signal dismissRequested()
@@ -200,11 +202,12 @@ FocusScope {
             text: side.status
             color: side.status.indexOf("[!]") === 0 ? Theme.warning : Theme.textSecondary
             font.pixelSize: Theme.sizeSm
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
         }
 
         SideTodoList {
             id: todoList
+            today: side.today
             Layout.fillWidth: true
             Layout.fillHeight: true
             onBackToField: side.focusField()

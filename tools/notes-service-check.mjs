@@ -372,12 +372,20 @@ await check("pad-teardown-flushes-pending-text", {
     verify: `root.fail("did not quit")`
 }, res => assert.equal(res.pad, "typed right before quit"))
 
+// typed before notes-pad.txt loaded: the file's text stays, the typed text goes after it on a new line
 await check("pad-typed-before-load-is-kept", {
     padText: "from the file",
     early: `NotesService.setPad("typed early");`,
     start: "", wait: 1400,
-    verify: `if (NotesService.padText !== "typed early") root.fail("padText=" + NotesService.padText)`
-}, res => assert.equal(res.pad, "typed early"))
+    verify: `if (NotesService.padText !== "from the file\\ntyped early") root.fail("padText=" + JSON.stringify(NotesService.padText))`
+}, res => assert.equal(res.pad, "from the file\ntyped early"))
+
+await check("pad-typed-before-load-joins-file-ending-in-newline", {
+    padText: "line one\n",
+    early: `NotesService.setPad("typed early");`,
+    start: "", wait: 1400,
+    verify: ""
+}, res => assert.equal(res.pad, "line one\ntyped early"))
 
 await check("pad-works-with-corrupt-notes-json", {
     notesJson: "{ not json", padText: "still here",
