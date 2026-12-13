@@ -126,7 +126,7 @@ Item {
             Rectangle { Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9; color: Theme.prismPrimary }
             LauncherLabel { text: qsTr("INKFORM NOTES"); color: Theme.text; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true }
-            LauncherLabel { text: qsTr("%1 OPEN").arg(String(NotesService.openTodos).padStart(2, "0")); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
+            LauncherLabel { text: qsTr("%1 OPEN").arg(String(NotesService.openTodos).padStart(2, "0")); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         }
 
         Item {
@@ -208,7 +208,7 @@ Item {
                             e.accepted = true
                         }
 
-                        Text { visible: field.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Jot"); color: Theme.hudMuted; font: field.font }
+                        Text { visible: field.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Jot"); color: Theme.textSecondary; font: field.font }
                     }
 
                     Rectangle {
@@ -233,7 +233,7 @@ Item {
                 LauncherLabel {
                     width: parent.width - 40
                     text: stage.status
-                    color: text.indexOf("[!]") === 0 ? Theme.warning : stage.message !== "" ? Theme.text : Theme.hudMuted
+                    color: text.indexOf("[!]") === 0 ? Theme.warning : stage.message !== "" ? Theme.text : Theme.textSecondary
                     font.pixelSize: Theme.sizeRead
                     elide: Text.ElideRight
                 }

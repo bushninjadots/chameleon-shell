@@ -29,7 +29,7 @@ FocusScope {
     property bool saved: false
     property bool handedOff: false                     // Shift+Enter gave the text to the stage
     property int _len: 0
-    readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "line", Date.now())
+    readonly property var parsed: N.parseCapture(field.text, todo ? "todo" : "note", Date.now())
     readonly property var src: N.cleanSrc(frame.targetWin)
     signal folded()                                    // the box has folded back into the line: its window may go
 
@@ -44,7 +44,7 @@ FocusScope {
     }
     function submit() {
         if (saved || !frame.ready || field.text.trim() === "") return   // not ready: the window's first snapshot has not come, so no tag yet; the text stays
-        const r = NotesService.capture(field.text, todo ? "todo" : "line", src)
+        const r = NotesService.capture(field.text, todo ? "todo" : "note", src)
         message = r.message
         fault = !r.ok
         if (!r.ok) return                       // keep the text: the user can fix it or retry

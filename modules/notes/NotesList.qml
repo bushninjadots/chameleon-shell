@@ -94,11 +94,11 @@ FocusScope {
                         id: tabRow
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 5
-                        LauncherLabel { text: tabItem.modelData.t; color: tabItem.on ? Theme.text : Theme.hudMuted; font.pixelSize: Theme.sizeRead; font.weight: tabItem.on ? Font.DemiBold : Font.Normal }
+                        LauncherLabel { text: tabItem.modelData.t; color: tabItem.on ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: tabItem.on ? Font.DemiBold : Font.Normal }
                         LauncherLabel {
                             id: countLbl
                             text: String(root.countFor(tabItem.modelData.k)).padStart(2, "0")
-                            color: tabItem.on ? Theme.text : Theme.hudMuted
+                            color: tabItem.on ? Theme.text : Theme.textSecondary
                             font.pixelSize: Theme.sizeRead
                             OpacityAnimator { id: flashAnim; target: countLbl; from: 0.15; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
                         }
@@ -108,7 +108,7 @@ FocusScope {
                 }
             }
             Item { Layout.fillWidth: true }
-            LauncherLabel { visible: root.tab === "days"; text: N.dayLabel(root.day); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
+            LauncherLabel { visible: root.tab === "days"; text: N.dayLabel(root.day); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         }
 
         Item {
@@ -121,7 +121,7 @@ FocusScope {
                 visible: root.rows.length === 0
                 anchors.centerIn: parent
                 text: root.tab === "days" ? qsTr("NOTHING ON THIS DAY · @FRI DATES A LINE") : qsTr("EMPTY · TYPE AND ⏎")
-                color: Theme.hudMuted
+                color: Theme.textSecondary
                 font.pixelSize: Theme.sizeRead
             }
 
@@ -156,7 +156,7 @@ FocusScope {
                     readonly property bool selected: index === root.curIdx
                     readonly property bool done: !!modelData.done
                     readonly property string when: modelData.day ? N.dayLabel(modelData.day) + (modelData.remindAt > 0 ? " " + Qt.formatTime(new Date(modelData.remindAt), "HH:mm") : "") : ""
-                    readonly property color mark: root.listFocused ? Theme.signal : Theme.hudMuted
+                    readonly property color mark: root.listFocused ? Theme.signal : Theme.textSecondary
                     width: list.width
                     height: root.rowH
                     Accessible.role: Accessible.ListItem
@@ -180,20 +180,20 @@ FocusScope {
                         LauncherLabel {   // to-do box (done = nominal), a ticked scratch line, or the kind's mark
                             Layout.preferredWidth: 22
                             text: row.modelData.kind === "todo" ? (row.done ? "[x]" : "[ ]") : row.done ? "x" : row.modelData.kind === "note" ? "¶" : row.modelData.time ? "@" : "·"
-                            color: row.done ? Theme.nominal : row.selected ? Theme.text : Theme.hudMuted
+                            color: row.done ? Theme.nominal : row.selected ? Theme.text : Theme.textSecondary
                             font.pixelSize: Theme.sizeRead
                         }
                         Text {
                             Layout.fillWidth: true
                             textFormat: Text.PlainText
                             text: row.modelData.text || ""
-                            color: row.selected && !row.done ? Theme.text : Theme.hudMuted
+                            color: row.selected && !row.done ? Theme.text : Theme.textSecondary
                             font { family: Theme.font; pixelSize: Theme.sizeLg; weight: row.selected ? Font.DemiBold : Font.Normal; strikeout: row.done }
                             elide: Text.ElideRight
                         }
-                        LauncherLabel { visible: !!row.modelData.pinned; text: qsTr("PIN"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
-                        LauncherLabel { visible: row.when !== "" && root.tab !== "days"; text: row.when; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
-                        LauncherLabel { visible: root.tab === "days" && row.modelData.remindAt > 0; text: Qt.formatTime(new Date(row.modelData.remindAt), "HH:mm"); color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
+                        LauncherLabel { visible: !!row.modelData.pinned; text: qsTr("PIN"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                        LauncherLabel { visible: row.when !== "" && root.tab !== "days"; text: row.when; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+                        LauncherLabel { visible: root.tab === "days" && row.modelData.remindAt > 0; text: Qt.formatTime(new Date(row.modelData.remindAt), "HH:mm"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
                     }
                 }
             }

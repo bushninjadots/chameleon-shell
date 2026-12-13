@@ -27,7 +27,7 @@ assert.match(capWin, /onFolded: [^\n]*Ui\.noteCaptureAlive = false/, "the window
 assert.match(capWin, /keyboardFocus: Ui\.noteCaptureOpen \? win\.keyFocus : WlrKeyboardFocus\.None/, "the keyboard drops the moment it closes")
 assert.match(capWin, /Date\.now\(\) - win\.openedAt > 250/, "the grab's 250 ms open guard")
 assert.match(cap, /interval: 600/, "the answer holds ~600 ms")
-assert.match(cap, /NotesService\.capture\(field\.text, todo \? "todo" : "line", src\)/, "saved with the window tag")
+assert.match(cap, /NotesService\.capture\(field\.text, todo \? "todo" : "note", src\)/, "saved with the window tag")
 assert.match(cap, /g\.flight\(/, "the typed glyphs fly into the line")
 assert.match(frameSrc, /N\.capturePlacement\(winRect, screenRect, \{ w: 340, h: compactH, gap: 8 \}\)/, "compact placement")
 for (const [f, s] of [["NotesCapture", cap], ["NotesCaptureWindow", capWin], ["NotesSideFrame", frameSrc]]) assert.ok(s.split("\n").length <= 350, f + " over 350 lines")

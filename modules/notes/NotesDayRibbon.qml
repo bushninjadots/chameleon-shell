@@ -32,7 +32,7 @@ Item {
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: prevMa.containsMouse ? Theme.text : Theme.hudMuted
+            color: prevMa.containsMouse ? Theme.text : Theme.textSecondary
             font.pixelSize: Theme.sizeLg
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Earlier week")
@@ -69,11 +69,11 @@ Item {
                 Column {
                     anchors.centerIn: parent
                     spacing: 1
-                    LauncherLabel { anchors.horizontalCenter: parent.horizontalCenter; text: root.weekdays[cell.date.getDay()]; color: Theme.hudMuted; font.pixelSize: Theme.sizeXs }
+                    LauncherLabel { anchors.horizontalCenter: parent.horizontalCenter; text: root.weekdays[cell.date.getDay()]; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                     LauncherLabel {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: String(cell.date.getDate()).padStart(2, "0")
-                        color: cell.isSel || cell.isToday || dayMa.containsMouse ? Theme.text : Theme.hudMuted
+                        color: cell.isSel || cell.isToday || dayMa.containsMouse ? Theme.text : Theme.textSecondary
                         font.pixelSize: Theme.sizeRead
                         font.weight: cell.isSel || cell.isToday ? Font.DemiBold : Font.Normal
                     }
@@ -90,7 +90,7 @@ Item {
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: nextMa.containsMouse ? Theme.text : Theme.hudMuted
+            color: nextMa.containsMouse ? Theme.text : Theme.textSecondary
             font.pixelSize: Theme.sizeLg
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Later week")

@@ -100,11 +100,11 @@ FocusScope {
             Layout.preferredHeight: 24
             spacing: 10
             LauncherLabel { text: root.item ? (root.item.kind === "note" ? "¶ " + qsTr("NOTE") : root.item.kind === "todo" ? "[ ] " + qsTr("TO-DO") : "· " + qsTr("SCRATCH")) : ""; color: Theme.text; font.pixelSize: Theme.sizeRead; font.weight: Font.DemiBold }
-            LauncherLabel { visible: !!root.item && root.item.day !== ""; text: root.item && root.item.day ? N.dayLabel(root.item.day) : ""; color: Theme.hudMuted; font.pixelSize: Theme.sizeRead }
+            LauncherLabel { visible: !!root.item && root.item.day !== ""; text: root.item && root.item.day ? N.dayLabel(root.item.day) : ""; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
             Item { Layout.fillWidth: true }
             LauncherLabel {
                 text: root.fault !== "" ? root.fault : root.empty ? qsTr("EMPTY · NOT SAVED") : root._dirty ? qsTr("EDITING") : qsTr("SAVED")
-                color: root.fault !== "" ? Theme.warning : Theme.hudMuted
+                color: root.fault !== "" ? Theme.warning : Theme.textSecondary
                 font.pixelSize: Theme.sizeRead
             }
         }
@@ -129,7 +129,7 @@ FocusScope {
                 else return
                 e.accepted = true
             }
-            Text { visible: title.text.length === 0; text: qsTr("Title (empty = the first line)"); color: Theme.hudMuted; font: title.font }
+            Text { visible: title.text.length === 0; text: qsTr("Title (empty = the first line)"); color: Theme.textSecondary; font: title.font }
         }
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: title.activeFocus ? Theme.signal : Theme.hairline; opacity: title.activeFocus ? 1 : 0.55 }
@@ -169,7 +169,7 @@ FocusScope {
                     else return
                     e.accepted = true
                 }
-                Text { visible: body.text.length === 0; text: qsTr("Write…"); color: Theme.hudMuted; font: body.font }
+                Text { visible: body.text.length === 0; text: qsTr("Write…"); color: Theme.textSecondary; font: body.font }
             }
         }
     }
