@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import "notes/NotesLogic.js" as N
 
 // NotesService — the notes store (~/.local/state/chameleon/notes.json; CHAMELEON_STATE_DIR overrides the folder for QA
@@ -95,7 +96,7 @@ Singleton {
     }
 
     // "text @fri 14:30" etc. (NotesLogic.parseCapture) -> { ok, message }; mode "line" | "todo" | "note"
-    function capture(text, mode) {
+    function capture(text, mode, src) {
         const p = N.parseCapture(text, mode, Date.now())
         if (!p.ok) return { ok: false, message: p.hint }
         const when = p.day ? qsTr("SAVED FOR %1").arg(N.dayLabel(p.day) + (p.clock ? " " + p.clock : "")) : ""
@@ -106,17 +107,27 @@ Singleton {
                 return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
             return { ok: true, message: when }
         }
-        const id = add(p.kind, p.text, p.day, p.remindAt)
+        const id = add(p.kind, p.text, p.day, p.remindAt, src)
         if (id === "") return { ok: false, message: "[!] " + saveError }
         return { ok: true, id: id, message: when || qsTr("SAVED · %1").arg(p.kind.toUpperCase()) }
     }
 
     // -> the new id, or "" (empty text or the store is full)
-    function add(kind, text, day, remindAt) {
+    // src: the window tag (NotesLogic.cleanSrc) or nothing
+    function add(kind, text, day, remindAt, src) {
         const now = Date.now()
-        const item = N.normalize([{ id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, createdAt: now, updatedAt: now }])[0]
+        const item = N.normalize([{ id: _id(), kind: kind, text: String(text || "").trim(), day: day, remindAt: remindAt, src: src, createdAt: now, updatedAt: now }])[0]
         if (!item) return ""
         return _commit(items.concat([item])) ? item.id : ""
+    }
+
+    // focus the window a tag points at, if it is still in Hypr.clients -> true; false (nothing dispatched) when it is gone
+    function focusSrc(src) {
+        const s = N.cleanSrc({ address: src && src.addr, class: src && src.app, title: src && src.title })
+        if (!s || !(Hypr.clients || []).some(c => c.address === s.addr)) return false
+        const sel = "address:" + s.addr
+        Hyprland.dispatch(Hypr.lua ? "hl.dsp.focus({ window = " + JSON.stringify(sel) + " })" : "focuswindow " + sel)
+        return true
     }
 
     // patch: any of text, body, kind, day, remindAt, done, pinned; an edit that empties both text and body is ignored.

@@ -41,25 +41,25 @@ Item {
     }
     // the edge line sprays sideways (dir +1 right, -1 left) along len px from (x, y)
     function line(x, y, len, dir, n) {
-        if (live) _add(L.spawnLine({ x: x, y: y, len: len, dir: dir }, n === undefined ? Math.round(Math.abs(len) * 0.22) : n, _seed++, _k))
+        if (live) _add(L.spawnLine({ x: x, y: y, len: len, dir: dir }, n === undefined ? Math.round(Math.abs(len) * 0.44) : n, _seed++, _k))
     }
     // a puff out of a rect {x, y, w, h}
-    function burst(rect, n) { if (live) _add(L.spawnBurst(rect, n === undefined ? 24 : n, _seed++, _k)) }
-    // a few grains shed from a caret at (x, y), h px tall (≤ 6 per key)
-    function caret(x, y, h) { if (live) _add(L.spawnBurst({ x: x - 1, y: y, w: 2, h: h || Theme.sizeMd }, 6, _seed++, _k)) }
+    function burst(rect, n) { if (live) _add(L.spawnBurst(rect, n === undefined ? 48 : n, _seed++, _k)) }
+    // grains shed from a caret at (x, y), h px tall (≤ 12 per key)
+    function caret(x, y, h) { if (live) _add(L.spawnBurst({ x: x - 1, y: y, w: 2, h: h || Theme.sizeMd }, 12, _seed++, _k)) }
     // grains from all over a rect streaming back into the edge line at edgeX
-    function stream(rect, edgeX, n) { if (live) _add(L.spawnStream(rect, edgeX, n === undefined ? 90 : n, _seed++, _k)) }
+    function stream(rect, edgeX, n) { if (live) _add(L.spawnStream(rect, edgeX, n === undefined ? 180 : n, _seed++, _k)) }
     // a cloud made of a line of text drawn in rect {x, y, w, h}; font: a QML font or a CSS font string
     function fromText(rect, text, font) {
         if (!live) return
         const mask = _mask(rect, String(text || ""), font)
-        _add(L.spawnFromText(rect, mask, Math.min(140, Math.max(16, mask.length >> 1)), _seed++, _k))
+        _add(L.spawnFromText(rect, mask, Math.min(280, Math.max(32, mask.length)), _seed++, _k))
     }
     // that cloud flying by (dx, dy) and landing on the same glyphs there, fading as it lands (the add-flight, ≤ 0.38 s)
     function flight(rect, text, font, dx, dy) {
         if (!live) return
         const mask = _mask(rect, String(text || ""), font)
-        _add(L.spawnFlight(rect, mask, { dx: dx, dy: dy }, Math.min(140, Math.max(16, mask.length >> 1)), _seed++, _k))
+        _add(L.spawnFlight(rect, mask, { dx: dx, dy: dy }, Math.min(280, Math.max(32, mask.length)), _seed++, _k))
     }
     function _mask(rect, text, font) {
         if (!text || !sampler.available) return []

@@ -15,6 +15,13 @@ function dayKeyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-
 function num(v) { var n = Number(v); return isFinite(n) ? n : 0 }
 function str(v) { return typeof v === "string" ? v : "" }
 
+// a window tag { app (≤64), title (≤200), addr } or null: the address is what the tag focuses, so one without it is no tag
+function cleanTag(s) {
+    if (!s || typeof s !== "object" || typeof s.addr !== "string" || s.addr === "") return null
+    var app = str(s.app).slice(0, 64), title = str(s.title).slice(0, 200)
+    return app === "" && title === "" ? null : { app: app, title: title, addr: s.addr }
+}
+
 // ── store ──
 
 // any file content -> clean items; old items without `kind` are scratch lines, `done` is kept. An item without a
@@ -29,14 +36,17 @@ function normalize(raw) {
         var id = typeof n.id === "string" && n.id !== "" && !seen[n.id] ? n.id : ""
         for (var k = 0; id === ""; k++) { var c = "n_" + num(n.createdAt) + "_r" + i + (k ? "_" + k : ""); if (!seen[c]) id = c }
         seen[id] = true
-        out.push({
+        var item = {
             id: id, text: text,
             kind: KINDS.indexOf(n.kind) >= 0 ? n.kind : "scratch",
             done: n.done === true, pinned: n.pinned === true, body: body,
             day: DAY_RE.test(str(n.day)) ? n.day : "",
             remindAt: Math.max(0, num(n.remindAt)), fired: n.fired === true,
             createdAt: num(n.createdAt), updatedAt: num(n.updatedAt), doneAt: Math.max(0, num(n.doneAt))
-        })
+        }
+        var src = cleanTag(n.src)
+        if (src) item.src = src   // additive: items without a window tag load and save as before
+        out.push(item)
     })
     return out
 }
@@ -90,10 +100,48 @@ function applyPatch(old, patch, now) {
     if (patch.done !== undefined && (patch.done === true) !== (old.done === true)) merged.doneAt = patch.done === true ? now : 0
     var clean = normalize([merged])[0]
     if (!clean) return null
-    var changed = Object.keys(patch).filter(function (k) { return k !== "updatedAt" && k !== "id" && clean[k] !== old[k] })
+    var changed = Object.keys(patch).filter(function (k) { return k !== "updatedAt" && k !== "id" && (k === "src" ? JSON.stringify(clean.src || null) !== JSON.stringify(old.src || null) : clean[k] !== old[k]) })
     if (!changed.length) return null
     if (changed.indexOf("text") >= 0 || changed.indexOf("body") >= 0) clean.updatedAt = now
     return clean
+}
+
+// ── window tags ──
+
+// a hyprctl client (or the focused window) -> the tag stored on a note / to-do, or null
+function cleanSrc(win) {
+    if (!win || typeof win !== "object") return null
+    return cleanTag({ app: str(win.class) || str(win.initialClass), title: win.title, addr: win.address })
+}
+
+// "app · short title": the title loses a trailing " — App" / " - App", is cut at 28 chars with "…"; app is lower-case; "" for none
+function srcLabel(src) {
+    var s = cleanTag(src)
+    if (!s) return ""
+    var app = s.app.toLowerCase(), title = s.title
+    if (app !== "") [" \u{2014} ", " - "].forEach(function (sep) {
+        var cut = title.length - sep.length - app.length
+        if (cut > 0 && title.slice(cut).toLowerCase() === sep + app) title = title.slice(0, cut)
+    })
+    if (title.length > 28) title = title.slice(0, 28) + "\u{2026}"
+    return app === "" ? title : title === "" ? app : app + " \xb7 " + title
+}
+
+// the items with the ones tagged to `win` (a tag, e.g. cleanSrc of the focused window) first: the same window address,
+// then the same app + title, then the rest; each group keeps its order (stable)
+function windowFirst(items, win) {
+    var list = Array.isArray(items) ? items : []
+    var w = cleanTag(win)
+    if (!w) return list.slice()
+    function rank(n) {
+        var s = n && n.src
+        if (!s) return 2
+        if (s.addr === w.addr) return 0
+        return s.app === w.app && s.title === w.title ? 1 : 2
+    }
+    return list.map(function (n, i) { return { n: n, r: rank(n), i: i } })
+        .sort(function (a, b) { return a.r - b.r || a.i - b.i })
+        .map(function (e) { return e.n })
 }
 
 // a reload from disk: `fired` reminders we already sent stay fired (an outside writer's older copy can't re-arm them)

@@ -126,7 +126,7 @@ ShellRoot {
         case 2:   // typing in the scratch sheds a few grains off the caret; a paste-speed flood holds the cap
             if (!f.ready || f.unfoldT < 1 || f.grains.running) { if (root.at(60)) root.fail("the open spray never settled"); return }
             if (!root.typedA) { root.maxInk = 0; root.typedA = true; root.key(Qt.Key_A); return }
-            if (root.maxInk < 1 || root.maxInk > 6) return root.fail("caret shed for one key: " + root.maxInk)
+            if (root.maxInk < 1 || root.maxInk > 12) return root.fail("caret shed for one key: " + root.maxInk)
             if (NotesService.padText !== "first pad line\\nhia") return root.fail("the key was not typed: " + JSON.stringify(NotesService.padText))
             root.key(Qt.Key_Backspace)
             for (let i = 0; i < 100; i++) root.key(Qt.Key_B)
@@ -299,7 +299,7 @@ ShellRoot {
     const notes = JSON.parse(readFileSync(join(stateDir, "notes.json"), "utf8")).notes
     assert.ok(notes.some(n => n.text === "dentist" && n.kind === "todo") && !notes.some(n => n.id === "t_milk"), "notes.json on disk")
     assert.equal(readFileSync(join(stateDir, "notes-pad.txt"), "utf8"), "first pad line\nhi!z")
-    console.log("PASS offscreen (real key events): early keys into the scratch, Tab switching, add / refuse / date a to-do, Up/Down, Space strike → done row, untick, Delete, type-through, Ctrl+E, Esc and teardown keep every text, [!] pad line, reduced motion; ink: caret shed ≤ 6 a key, a 200-key flood under the cap, the add-flight hides the new row's text until it lands, the tick burst, none with reduced motion")
+    console.log("PASS offscreen (real key events): early keys into the scratch, Tab switching, add / refuse / date a to-do, Up/Down, Space strike → done row, untick, Delete, type-through, Ctrl+E, Esc and teardown keep every text, [!] pad line, reduced motion; ink: caret shed ≤ 12 a key, a 200-key flood under the cap, the add-flight hides the new row's text until it lands, the tick burst, none with reduced motion")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

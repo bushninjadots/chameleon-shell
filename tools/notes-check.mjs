@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, sideTargetRect, padSeed, todoRows })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -404,6 +404,59 @@ check("done-at-set-on-tick-cleared-on-untick", () => {
     assert.equal(t.doneAt, 5000)
     assert.equal(t.updatedAt, 1, "a tick still keeps its place")
     assert.equal(N.applyPatch(t, { done: false }, 6000).doneAt, 0)
+})
+
+check("clean-src-from-a-hypr-client", () => {
+    assert.deepEqual(j(N.cleanSrc({ address: "0xabc", class: "kitty", title: "vim notes.md" })), { app: "kitty", title: "vim notes.md", addr: "0xabc" })
+    assert.equal(N.cleanSrc({ address: "0xabc", initialClass: "foot", title: "t" }).app, "foot", "falls back to initialClass")
+    const long = N.cleanSrc({ address: "0x1", class: "a".repeat(100), title: "t".repeat(300) })
+    assert.equal(long.app.length, 64)
+    assert.equal(long.title.length, 200)
+    assert.equal(N.cleanSrc(null), null)
+    assert.equal(N.cleanSrc({ class: "kitty", title: "x" }), null, "no address: nothing to focus")
+    assert.equal(N.cleanSrc({ address: "0x1", class: "", title: "" }), null, "no app and no title")
+    assert.equal(N.cleanSrc({ address: 5, class: "k", title: "x" }), null)
+})
+
+check("src-label", () => {
+    assert.equal(N.srcLabel(null), "")
+    assert.equal(N.srcLabel(undefined), "")
+    assert.equal(N.srcLabel({ app: "Kitty", title: "vim", addr: "0x1" }), "kitty \xb7 vim")
+    assert.equal(N.srcLabel({ app: "firefox", title: "Docs \u{2014} Firefox", addr: "0x1" }), "firefox \xb7 Docs", "em-dash app suffix stripped")
+    assert.equal(N.srcLabel({ app: "firefox", title: "Docs - Firefox", addr: "0x1" }), "firefox \xb7 Docs", "hyphen app suffix stripped")
+    const l = N.srcLabel({ app: "kitty", title: "x".repeat(60), addr: "0x1" })
+    assert.equal(l, "kitty \xb7 " + "x".repeat(28) + "\u{2026}")
+    assert.equal(N.srcLabel({ app: "kitty", title: "x".repeat(28), addr: "0x1" }), "kitty \xb7 " + "x".repeat(28), "exactly 28 stays")
+    assert.equal(N.srcLabel({ app: "Kitty", title: "", addr: "0x1" }), "kitty")
+})
+
+check("window-first-stable", () => {
+    const mk = (id, src) => src ? { id, src } : { id }
+    const a = { app: "kitty", title: "one", addr: "0x1" }, b = { app: "kitty", title: "one", addr: "0x2" }, c = { app: "kitty", title: "two", addr: "0x3" }
+    const items = [mk("z"), mk("c", c), mk("b", b), mk("y"), mk("a", a)]
+    const r = ids(N.windowFirst(items, { app: "kitty", title: "one", addr: "0x1" }))
+    assert.deepEqual(r, ["a", "b", "z", "c", "y"], "same addr, then same app+title, then the rest in order")
+    assert.deepEqual(ids(N.windowFirst(items, null)), ["z", "c", "b", "y", "a"])
+    assert.deepEqual(ids(N.windowFirst(items, { app: "x", title: "y", addr: "0x9" })), ["z", "c", "b", "y", "a"])
+    assert.deepEqual(ids(N.windowFirst(null, a)), [])
+    assert.equal(items.length, 5, "input untouched")
+})
+
+check("src-survives-normalize-and-patch", () => {
+    const src = { app: "kitty", title: "vim", addr: "0x1" }
+    const it = N.normalize([{ id: "a", kind: "note", text: "x", src, createdAt: 1, updatedAt: 1 }])[0]
+    assert.deepEqual(j(it.src), src, "round-trip")
+    assert.deepEqual(j(N.normalize([it])[0]), j(it), "normalize is idempotent")
+    assert.ok(!("src" in N.normalize([{ id: "b", text: "x" }])[0]), "no src key without one: old files save unchanged")
+    assert.ok(!("src" in N.normalize([{ id: "b", text: "x", src: "junk" }])[0]), "garbage src dropped")
+    assert.ok(!("src" in N.normalize([{ id: "b", text: "x", src: { app: "k" } }])[0]), "src without addr dropped")
+    assert.equal(N.normalize([{ id: "b", text: "x", src: { app: "k".repeat(90), title: "t".repeat(300), addr: "0x1" } }])[0].src.app.length, 64)
+    const kept = N.applyPatch(it, { text: "y" }, 9)
+    assert.deepEqual(j(kept.src), src, "an edit keeps src")
+    const moved = N.applyPatch(it, { src: { app: "foot", title: "t", addr: "0x2" } }, 9)
+    assert.equal(moved.src.addr, "0x2")
+    assert.ok(!("src" in N.applyPatch(it, { src: null }, 9)), "src: null clears it")
+    assert.equal(N.applyPatch(it, { src: { app: "kitty", title: "vim", addr: "0x1" } }, 9), null, "an equal src is no change")
 })
 
 console.log("notes-check: " + passed + " passed")

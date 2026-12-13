@@ -51,7 +51,8 @@ check("spawn-places-grains-where-asked", () => {
         assert.ok(mask.some(m => Math.abs(m[0] - p.x) <= 1 && Math.abs(m[1] - p.y) <= 1), "from the glyph mask " + p.x + "," + p.y)
     for (const p of L.spawnFromText({ x: 0, y: 0, w: 40, h: 12 }, [], 12, 5)) assert.ok(p.x >= 0 && p.x <= 40 && p.y >= 0 && p.y <= 12, "no mask: the rect")
     for (const p of [...L.spawnBurst({ x: 0, y: 0, w: 9, h: 9 }, 40, 6), ...L.spawnLine({ x: 0, y: 0, len: 9, dir: 1 }, 40, 6)]) {
-        assert.ok(p.size >= 1 && p.size <= 2.4, "grain size like Inkform's " + p.size)
+        assert.ok(p.size >= 1.6 && p.size <= 3.0, "stronger grains, 1.6-3.0 px: " + p.size)
+        assert.ok(p.a0 >= 0.7 && p.a0 <= 1.0, "strong ink, alpha 0.7-1.0: " + p.a0)
         assert.ok(p.life > 0 && p.life <= 0.7, "short-lived " + p.life)
     }
 })
@@ -146,6 +147,11 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 const frameSrc = read("modules/notes/NotesSideFrame.qml"), inkSrc = read("modules/notes/SideInk.qml")
 for (const [f, src, max] of [["NotesSideFrame.qml", frameSrc, 350], ["SideInk.qml", inkSrc, 350], ["SideInkLogic.js", read("modules/notes/SideInkLogic.js"), 480]])
     assert.ok(src.split("\n").length <= max, f + " over " + max + " lines")
+assert.match(inkSrc, /spawnBurst\(\{ x: x - 1, y: y, w: 2, h: h \|\| Theme\.sizeMd \}, 12,/, "typing sheds 12 grains per key (the cap)")
+assert.match(inkSrc, /Math\.abs\(len\) \* 0\.44/, "the open spray is twice as dense")
+assert.match(inkSrc, /n === undefined \? 48 : n/, "bursts default to 48 grains")
+assert.match(inkSrc, /n === undefined \? 180 : n/, "the close stream defaults to 180 grains")
+assert.match(inkSrc, /Math\.min\(280, Math\.max\(32, mask\.length\)\)/, "text clouds and flights are twice as dense")
 assert.match(inkSrc, /FrameAnimation \{\s*id: clock\s*running: ink\.running && ink\.live/, "the frame clock runs only while grains live")
 assert.match(frameSrc, /inkLive: !Theme\.reducedMotion && \(shown \|\| closeAnim\.running \|\| _fading\)/, "ink gated on shown (or the withdraw) and reduced motion")
 const dir = mkdtempSync(join(tmpdir(), "cham-notes-ink-"))
@@ -215,7 +221,7 @@ ShellRoot {
                 g.fromText({ x: 60, y: 80, w: 300, h: 28 }, "buy milk", Qt.font({ family: Theme.fontBody, pixelSize: Theme.sizeMd })); const c4 = g.count
                 if (g._mask({ x: 60, y: 80, w: 300, h: 28 }, "buy milk", Qt.font({ family: Theme.fontBody, pixelSize: Theme.sizeMd })).length < 20) return root.fail("fromText sampled no glyphs")
                 if (!g.clock.running || !g.canvas.visible) return root.fail("grains alive but the clock / canvas are off")
-                if (c1 !== 6 || c2 !== 36 || c3 <= c2 || c4 < c3 + 16) return root.fail("API counts " + [c1, c2, c3, c4])
+                if (c1 !== 12 || c2 !== 42 || c3 <= c2 || c4 < c3 + 32) return root.fail("API counts " + [c1, c2, c3, c4])
                 if (!g.running) return root.fail("not running with grains alive")
                 root.next()
                 break
