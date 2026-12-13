@@ -19,7 +19,8 @@ Text {
     Accessible.name: qsTr("window: %1").arg(label)
 
     MouseArea {
-        anchors.fill: parent
+        width: Math.min(parent.width, root.contentWidth)   // only the text itself: a click beside a short tag hits the row
+        height: parent.height
         enabled: root.visible
         cursorShape: Qt.PointingHandCursor
         onClicked: NotesService.focusSrc(root.src)

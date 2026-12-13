@@ -30,7 +30,7 @@ FocusScope {
     default property alias contentData: content.data   // the notes content (NotesSide) goes into the panel
     property string trackedAddr: ""
     property var liveRect: null
-    property var trackedWin: null                 // {address, class, title} of the tracked window while it is known, else null (it may be lost)
+    property var trackedWin: null                 // {address, class, title} of the window tracked at open, kept when it is lost (its tag stays valid); null until one is known
     property var targetWinOverride: undefined     // test hook: the window as NotesSide tags it; undefined = the tracked one
     readonly property var targetWin: targetWinOverride !== undefined ? targetWinOverride : trackedWin   // read by NotesSide (tags, order)
     property int _misses: 0                       // snapshots in a row without the tracked window (one gap is ignored)
@@ -73,7 +73,7 @@ FocusScope {
     // the tracked window as a tag source; a new object only when its address, class or title changed (the lists rebuild on it)
     function holdWin(c) {
         const w = trackedWin
-        if (w && w.address === c.address && w.class === (c.class || "") && w.title === (c.title || "")) return
+        if (w && w.address === c.address && w.class === (c.class || c.initialClass || "") && w.title === (c.title || "")) return
         trackedWin = { address: c.address, class: c.class || c.initialClass || "", title: c.title || "" }
     }
     // which special workspace each monitor shows (drop-downs): Quickshell.Hyprland's monitors over the socket, refreshed

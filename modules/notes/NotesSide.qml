@@ -59,7 +59,7 @@ FocusScope {
         focusField()
     }
     function openNote(id) {
-        if (!editor.open(id)) return
+        if (!editor.open(id)) { if (editor.dirty) editingId = editor.itemId; return }   // unsaved text stays in view
         editingId = id
     }
     function closeEditor() {
@@ -93,8 +93,8 @@ FocusScope {
         Ui.noteSideTodoDraft = ""
         if (Ui.noteSideNoteDraft !== "" && noteList.field.text === "") { noteList.field.text = Ui.noteSideNoteDraft; noteList.field.cursorPosition = noteList.field.length }
         Ui.noteSideNoteDraft = ""
-        mode = "todo"
-        editingId = ""
+        editingId = editor.dirty && editor.itemId !== "" ? editor.itemId : ""   // a refused save is not dropped on reopen
+        mode = editingId !== "" ? "notes" : "todo"
         _sync = true
         if (scratch.text !== NotesService.padText) scratch.text = NotesService.padText
         _sync = false

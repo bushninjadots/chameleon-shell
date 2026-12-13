@@ -147,7 +147,7 @@ ShellRoot {
             const n = root.byText("note", "meeting plan")
             if (!n || !n.src || n.src.addr !== "0xaaa" || s.noteList.field.text !== "") return root.fail("new note " + JSON.stringify(n))
             if (s.notesTab.text !== "NOTES · 3") return root.fail("note count " + s.notesTab.text)
-            if (s.noteList.rows[0].id !== n.id && s.noteList.rows[1].id !== n.id) return root.fail("the new note is not in the window group")
+            if (root.ids(s.noteList.rows) !== n.id + ",n_old,n_new") return root.fail("window group order " + root.ids(s.noteList.rows))
             // click on the NOTES / TO-DO labels switches too
             keys.mouseClick(s.todoTab, 4, 4, Qt.LeftButton, Qt.NoModifier, -1)
             if (s.mode !== "todo") return root.fail("clicking TO-DO")
