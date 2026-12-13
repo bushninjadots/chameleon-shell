@@ -309,14 +309,11 @@ ShellRoot {
             if (s3.editingId !== "" || s3.mode !== "notes") return root.fail("state after the vanished note: " + s3.editingId + " " + s3.mode)
             if (t.indexOf("vanishing note") !== 0 || t.indexOf("Vkeep this") < 0) return root.fail("the draft's text is not in the new-note field: " + JSON.stringify(t))
             s3.noteList.field.text = ""
-            // a field with text of its own keeps the draft parked instead (nothing overwritten)
+            // a field with text of its own gets the draft after it: both kept, nothing hidden or overwritten
             Ui.noteSideEditorDraft = { id: "gone_again", title: "parked", body: "text" }
             s3.noteList.field.text = "typing"
             s3.restore()
-            if (!Ui.noteSideEditorDraft || s3.noteList.field.text !== "typing") return root.fail("a typed field was overwritten or the draft dropped")
-            s3.noteList.field.text = ""
-            s3.restore()
-            if (Ui.noteSideEditorDraft || s3.noteList.field.text !== "parked text") return root.fail("the draft did not move once the field was free: " + JSON.stringify(s3.noteList.field.text))
+            if (Ui.noteSideEditorDraft || s3.noteList.field.text !== "typing parked text") return root.fail("the draft was dropped or overwrote the field: " + JSON.stringify(s3.noteList.field.text) + " " + JSON.stringify(Ui.noteSideEditorDraft))
             s3.noteList.field.text = ""
             root.next()
             break

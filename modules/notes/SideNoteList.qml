@@ -35,10 +35,10 @@ FocusScope {
     signal undoRequested()
     signal toScratch()
 
-    // put text into the new-note field (a parked draft whose note is gone) -> false when the field has text of its own
+    // put text into the new-note field (a parked draft whose note is gone): after what is already typed there, never over it
     function adopt(t) {
-        if (t === "" || field.text !== "") return false
-        field.text = t
+        if (t === "") return false
+        field.text = field.text === "" ? t : field.text + " " + t
         field.cursorPosition = field.length
         return true
     }

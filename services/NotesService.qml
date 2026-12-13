@@ -163,23 +163,20 @@ Singleton {
         saveTimer.restart()
     }
 
-    // one toast per due item: "Reminder" (+ its window tag), the item's text, Done / Snooze 10 min
     function _notify(n) {
-        const head = ["notify-send", "-u", "critical", "-a", "Chameleon"], tail = ["--", N.reminderTitle(n, qsTr("Reminder")), n.text]
-        const toast = toastComp.createObject(root, { itemId: n.id, fallback: head.concat(tail),
-            command: head.concat(["-A", "done=" + qsTr("Done"), "-A", "snooze=" + qsTr("Snooze 10 min")], tail) })
-        if (toast) toast.answered.connect(root._answer)
-        else Quickshell.execDetached(head.concat(tail))
+        toastComp.createObject(root, { itemId: n.id, itemText: n.text, title: N.reminderTitle(n, qsTr("Reminder")),
+            doneLabel: qsTr("Done"), snoozeLabel: qsTr("Snooze 10 min") })
     }
 
-    // a toast button: Done ticks the item, Snooze re-arms it 10 min on (an item removed meanwhile: nothing happens)
-    function _answer(id, action) {
+    // a toast button: Done ticks the item, Snooze re-arms it 10 min on (an item removed meanwhile: nothing happens);
+    // a change the store refuses is said so in a short toast, never silently
+    function _answer(id, action, toast) {
         const n = items.find(x => x.id === id)
         const patch = !n ? null : action === "done" ? N.donePatch(n) : action === "snooze" ? N.snoozePatch(n, Date.now()) : null
-        if (patch) update(id, patch)
+        if (patch && !update(id, patch)) toast.say("[!] " + (saveError || qsTr("NOT SAVED")))
     }
 
-    Component { id: toastComp; ReminderToast {} }
+    Component { id: toastComp; ReminderToast { id: t; onAnswered: (iid, action) => root._answer(iid, action, t) } }
 
     function _aim() {
         const t = Date.now()

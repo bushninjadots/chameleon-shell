@@ -189,6 +189,8 @@ Singleton {
             if (filtered.length > root.maxEntries) {
                 const dropped = filtered.splice(root.maxEntries)
                 for (let i = 0; i < dropped.length; i++) {
+                    const gone = root._liveMap[String(dropped[i].id)]
+                    if (gone) { try { gone.dismiss() } catch (e) {} }   // closes it for its sender too (notify-send --wait returns)
                     delete root._liveMap[String(dropped[i].id)]
                 }
             }

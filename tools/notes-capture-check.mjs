@@ -93,6 +93,8 @@ ShellRoot {
             switch (root.phase) {
             case 0:
                 if (!NotesService._loaded) return
+                // built and closed (as the warm window is): idle — no Hypr feed, no ink, nothing animating
+                if (Hypr.windowUsers !== 0 || c.frame.feedOn || c.frame._held || c.frame.grains.live || c.frame.inkLive) return root.fail("a closed capture is not idle: " + JSON.stringify([Hypr.windowUsers, c.frame.feedOn, c.frame._held, c.frame.grains.live]))
                 root.feed([root.client("0xa", "kitty", "notes - kitty", 10, 100, 200, 220)])
                 Hypr.refreshWindows()
                 root.next()
@@ -112,7 +114,7 @@ ShellRoot {
                 if (c.frame.crawlT !== 1 || !c.frame.panel.visible) return root.fail("ink did not crawl / panel hidden")
                 if (c.frame.headerText !== "CAPTURE → kitty · notes") return root.fail("header " + c.frame.headerText)
                 if (!c.frame.grains.canvas) return root.fail("no ink")
-                if (Hypr.windowUsers < 1) return root.fail("the feed is not held")
+                if (Hypr.windowUsers !== 1) return root.fail("the open capture holds the feed once: " + Hypr.windowUsers)
                 c.text = "buy milk"
                 c.todo = true
                 if (c.parsed.kind !== "todo") return root.fail("parsed " + JSON.stringify(c.parsed))
@@ -134,6 +136,7 @@ ShellRoot {
                 root.next()
                 break
             case 5:   // a refused save keeps the text; a later Esc parks it for the next open
+                if (Hypr.windowUsers !== 0 || c.frame.feedOn || c.frame.grains.live) return root.fail("a folded capture still follows Hyprland: " + JSON.stringify([Hypr.windowUsers, c.frame.feedOn, c.frame.grains.live]))
                 if (Ui.noteCaptureDraft !== "") return root.fail("a saved text was parked: " + Ui.noteCaptureDraft)
                 Ui.noteCaptureOpen = true
                 root.next()

@@ -18,7 +18,7 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 // ext.setText(s) writes notes.json from outside NotesService (another writer)
 // prep(stateDir): runs before the shell starts (make files unreadable, folders read-only)
 // notify: what the mock notify-send does when it gets -A actions: "dismiss" (default: prints nothing, exit 0), "done" / "snooze"
-// (prints that action name), "legacy" (an old notify-send without -A: exits 1 at once). Every call is logged to notify.log.
+// (prints that action name), "legacy" (an old notify-send without -A: exits 1 at once), "hang" (waits 30 s, then fails). Every call is logged to notify.log.
 function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "", prep, allow, notify = "dismiss" }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
@@ -30,7 +30,7 @@ function runShell(name, { notesJson, padText, start, verify, wait = 700, early =
         if (prep) prep(stateDir)
         mkdirSync(join(shellDir, "services"))
         for (const f of ["NotesService.qml", "TimeService.qml", "notes", "time"]) symlinkSync(join(root, "services", f), join(shellDir, "services", f))
-        const act = notify === "done" || notify === "snooze" ? "echo " + notify : notify === "legacy" ? "exit 1" : "true"
+        const act = notify === "done" || notify === "snooze" ? "echo " + notify : notify === "legacy" ? "exit 1" : notify === "hang" ? "sleep 30; exit 1" : "true"
         writeFileSync(join(binDir, "notify-send"), "#!/usr/bin/env bash\nprintf '%s|' \"$@\" >> " + JSON.stringify(notifyLog) + "\necho >> " + JSON.stringify(notifyLog)
             + "\nfor a in \"$@\"; do [ \"$a\" = -A ] && { " + act + "; exit 0; }; done\n")
         chmodSync(join(binDir, "notify-send"), 0o755)
@@ -249,6 +249,22 @@ await check("reminder-degrades-to-a-plain-toast", { notesJson: OLD, notify: "leg
         assert.ok(lines[0].includes("|-A|") && !lines[1].includes("|-A|"), res.notify)
         assert.ok(lines[1].startsWith("-u|critical|-a|Chameleon|") && lines[1].includes("ring the dentist"), lines[1])
     })
+
+// a refused change is said so, not silent: the store goes unreadable between the toast and the button
+await check("reminder-refused-answer-says-so", { notesJson: OLD, notify: "done", wait: 1600,
+    start: `${DUE}
+        mid.fn = () => { NotesService._blocked = true }; mid.interval = 100; mid.start()`,
+    verify: "" }, res => {
+    const lines = res.notify.trim().split("\n").filter(Boolean)
+    assert.equal(lines.length, 2, "the toast, then the refusal: " + res.notify)
+    assert.ok(lines[1].includes("|[!] ") && lines[1].includes("Reminder"), lines[1])
+})
+// the watchdog: a toast nobody answers does not keep its process for ever, and the kill does not send the plain toast
+await check("reminder-watchdog-ends-the-wait-without-a-second-toast", { notesJson: OLD, notify: "hang", wait: 1500,
+    start: `const w = Qt.createQmlObject('import "services/notes"; ReminderToast { itemId: "w"; itemText: "wait"; title: "T"; watchdogMs: 300 }', root, Qt.resolvedUrl("shell.qml"))
+        w.answered.connect(() => root.fail("a watchdog kill was answered"))
+        mid.fn = w   // read back below: a toast that ended has destroyed itself (null)`,
+    verify: `if (mid.fn) root.fail("the watchdog did not end the wait")` }, res => assert.equal(res.notify.trim().split("\n").filter(Boolean).length, 1, "one call, no fallback: " + res.notify))
 
 await check("capture-routes-plain-dated-lines-to-time", {
     notesJson: OLD,

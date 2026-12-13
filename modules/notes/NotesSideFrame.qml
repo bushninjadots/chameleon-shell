@@ -52,6 +52,7 @@ FocusScope {
                                               : N.sidePlacement(winRect, screenRect, { w: 340, gap: 8, minH: 320 })
     readonly property bool growsRight: placed.side === "right"   // left / inside: the panel grows leftwards from the edge
     readonly property bool shown: open && ready
+    readonly property bool feedOn: live && (open || closeAnim.running || _fading)   // follows Hyprland only while open or withdrawing: a warm, closed frame is idle
     readonly property bool inkLive: !Theme.reducedMotion && (shown || closeAnim.running || _fading)   // the close streams while it withdraws
     readonly property real edgeX: Math.round(growsRight ? placed.x : placed.x + placed.w - 2)   // the ink line's x
     property alias grains: grains
@@ -116,6 +117,10 @@ FocusScope {
         Hypr.refreshWindows()
     }
 
+    onFeedOnChanged: {
+        holdFeed(feedOn)
+        if (feedOn && monitorFeed === undefined) Hyprland.refreshMonitors()
+    }
     property bool _held: false
     function holdFeed(on) {
         if (on && !_held) { Hypr.windowUsers++; _held = true; Hypr.refreshWindows() }
@@ -123,16 +128,16 @@ FocusScope {
     }
     Connections {
         target: Hypr
-        enabled: frame.live
+        enabled: frame.feedOn
         function onWindowsUpdated() { frame.sync() }
     }
-    Timer { interval: 400; running: frame.live && !frame.hyprReady; onTriggered: frame.hyprReady = true }   // no feed: no window
+    Timer { interval: 400; running: frame.feedOn && !frame.hyprReady; onTriggered: frame.hyprReady = true }   // no feed: no window
     // the tracked window missing from one snapshot: ask again soon, so a real close moves the panel without waiting for
     // an unrelated event (closewindow + activewindow arrive together and make one snapshot)
-    Timer { interval: 200; running: frame.live && frame._misses === 1; onTriggered: Hypr.refreshWindows() }
+    Timer { interval: 200; running: frame.feedOn && frame._misses === 1; onTriggered: Hypr.refreshWindows() }
     Connections {   // a drop-down toggled: re-read the monitors (socket, no process) before the window snapshot lands
         target: Hyprland
-        enabled: frame.live && frame.monitorFeed === undefined
+        enabled: frame.feedOn && frame.monitorFeed === undefined
         function onRawEvent(e) { if (e.name.indexOf("activespecial") === 0) Hyprland.refreshMonitors() }
     }
     Timer {   // a clock for the header's date, not motion
@@ -141,7 +146,7 @@ FocusScope {
         interval: N.msToMidnight(Date.now()) + 500
         onTriggered: { frame.todayKey = TimeService.dayKey(new Date()); interval = N.msToMidnight(Date.now()) + 500 }
     }
-    Component.onCompleted: { if (live) { holdFeed(true); if (monitorFeed === undefined) Hyprland.refreshMonitors() } run() }
+    Component.onCompleted: { if (feedOn) { holdFeed(true); if (monitorFeed === undefined) Hyprland.refreshMonitors() } run() }
     Component.onDestruction: holdFeed(false)
     Keys.onEscapePressed: frame.dismissRequested()
 

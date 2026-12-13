@@ -101,7 +101,7 @@ FocusScope {
             const back = editor.restoreDraft(d)
             const moved = !back && noteList.adopt(N.draftText(d))   // its note is gone: the text moves to the new-note field
             if (moved) _rescued = true
-            if (back || moved || N.draftText(d) === "") Ui.noteSideEditorDraft = null   // a field with text of its own keeps it parked
+            if (back || moved || N.draftText(d) === "") Ui.noteSideEditorDraft = null   // an empty draft has nothing to keep
         }
         editingId = editor.dirty && editor.itemId !== "" ? editor.itemId : ""   // a refused save is not dropped on reopen
         mode = editingId !== "" || _rescued ? "notes" : "todo"
