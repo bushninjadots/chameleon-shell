@@ -8,7 +8,8 @@ import "notes/NotesLogic.js" as N
 // copies): scratch lines, to-dos and notes, capped at 500 (NotesLogic.withCap: never drops a to-do or note). Plain dated
 // lines from capture() go to TimeService (time.json). Data safety: nothing is written before notes.json has loaded, and
 // a file that is unreadable or not valid JSON is never overwritten (saveError says so; edits stay in memory). Reminders:
-// one one-shot Timer aimed at the next due item, notifying like TimeService._notify.
+// one one-shot Timer aimed at the next due item, notifying like TimeService._notify. The Notes Side scratchpad
+// (padText/setPad/flushPad) lives in notes-pad.txt beside it: its own file, so a corrupt notes.json never touches it.
 Singleton {
     id: root
 
@@ -23,6 +24,12 @@ Singleton {
         N.itemDays(items).forEach(d => out[d] = true)
         return out
     }
+    // the Notes Side scratchpad: one plain-text area in its own file (notes-pad.txt), independent of notes.json
+    property string padText: ""
+    property bool _padLoaded: false
+    property bool _padDirty: false           // text not yet written (typed before the load, or a write that failed)
+    property bool _padBlocked: false         // notes-pad.txt exists but could not be read: never overwrite it
+    property string _padLastWritten: ""      // our last write: its change echo is not an outside edit
     property bool _loaded: false
     property bool _blocked: false            // notes.json exists but could not be read or parsed: never overwrite it
     property bool _full: false               // the last mutation was refused by the cap (saveError = NOTES FULL)
@@ -30,6 +37,26 @@ Singleton {
     property bool _dirReady: false
     property bool _closing: false            // flushNow() ran: the shell is going, every write is synchronous
     property string _lastWritten: ""         // the text of our last write: its change echo is not an outside edit
+
+    // the scratchpad text from the editor: shown at once, written ~600 ms after the last keystroke, on flushPad() and on teardown
+    function setPad(text) {
+        const t = String(text === undefined || text === null ? "" : text)
+        if (t === padText) return
+        padText = t
+        _padDirty = true
+        if (_closing) _savePad()
+        else if (_padLoaded) padTimer.restart()
+    }
+
+    function flushPad() { padTimer.stop(); _savePad() }
+
+    function _savePad() {
+        if (!_padLoaded || !_padDirty || _padBlocked) return
+        if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
+        _padDirty = false
+        _padLastWritten = padText
+        padFile.setText(padText)
+    }
 
     function ofKind(kind) { return N.ofKind(items, kind) }
     function onDay(day) { return N.onDay(items, day) }
@@ -129,8 +156,10 @@ Singleton {
     function flushNow() {
         _closing = true
         notesFile.blockWrites = true
+        padFile.blockWrites = true
         saveTimer.stop()
         _save()
+        flushPad()
     }
 
     // notes.json -> items | null (not valid: never overwrite it)
@@ -172,9 +201,42 @@ Singleton {
         id: mkdirProc
         command: ["mkdir", "-p", root.stateDir]
         onExited: code => {
-            if (code === 0) { root._dirReady = true; root._save() }
+            if (code === 0) { root._dirReady = true; root._save(); root._savePad() }
             else root.saveError = qsTr("NOTES FOLDER COULD NOT BE CREATED")
         }
+    }
+
+    Timer { id: padTimer; interval: 600; onTriggered: root._savePad() }
+
+    FileView {
+        id: padFile
+        path: root.stateDir + "/notes-pad.txt"
+        preload: true
+        printErrors: false
+        atomicWrites: true
+        watchChanges: true
+        onFileChanged: if (root._padLoaded) reload()
+        onLoaded: {
+            const raw = text()
+            if (root._padLoaded) {
+                if (raw === root._padLastWritten) return                  // our own write echoing back
+                if (root._padDirty) { padTimer.restart(); return }        // ours win until written
+                root._padLastWritten = raw
+                root.padText = raw
+                return
+            }
+            root._padLoaded = true
+            if (root._padDirty) { padTimer.restart(); return }            // typed before the load: keep it, write it next
+            root._padLastWritten = raw
+            root.padText = raw
+        }
+        onLoadFailed: error => {
+            // a missing file is an empty pad; anything else (permissions, not a file) must not be overwritten
+            if (error !== FileViewError.FileNotFound) root._padBlocked = true
+            root._padLoaded = true
+            if (root._padDirty) padTimer.restart()
+        }
+        onSaveFailed: root._padDirty = true
     }
 
     FileView {

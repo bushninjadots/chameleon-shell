@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, matchScore, marginRows, weekDays, marginHeader, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, searchItems, matchScore, marginRows, weekDays, marginHeader, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, todoRows })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -284,6 +284,94 @@ check("week-days", () => {
 check("margin-header", () => {
     assert.deepEqual(j(N.marginHeader("2026-12-12")), { day: "SAT 12", month: "DECEMBER", spoken: "Saturday 12 December" })
     assert.deepEqual(j(N.marginHeader("2027-01-04")), { day: "MON 4", month: "JANUARY", spoken: "Monday 4 January" })
+})
+
+// ── Notes Side: placement ──
+const SCR = { x: 0, y: 0, w: 1920, h: 1080, top: 40 } // free area y 40..1080 (1040 high)
+const OPT = { w: 340, gap: 8, minH: 320 }
+const P = (win, scr = SCR) => j(N.sidePlacement(win, scr, OPT))
+
+check("side-placement-right-of-window", () => {
+    assert.deepEqual(P({ x: 100, y: 100, w: 800, h: 600 }), { x: 908, y: 100, w: 340, h: 600, side: "right" })
+})
+
+check("side-placement-left-when-no-room-right", () => {
+    // right edge 1700 + 8 + 340 > 1920; left room 1000 - 348 >= 0
+    assert.deepEqual(P({ x: 1000, y: 100, w: 700, h: 600 }), { x: 652, y: 100, w: 340, h: 600, side: "left" })
+})
+
+check("side-placement-inside-when-no-room-either-side", () => {
+    // maximised-ish: no room on either side -> inside the window's right edge
+    assert.deepEqual(P({ x: 0, y: 40, w: 1920, h: 1040 }), { x: 1580, y: 40, w: 340, h: 1040, side: "inside" })
+    assert.deepEqual(P({ x: 100, y: 100, w: 1700, h: 500 }), { x: 1460, y: 100, w: 340, h: 500, side: "inside" })
+})
+
+check("side-placement-null-window-centres-on-right-edge", () => {
+    const r = P(null)
+    assert.equal(r.side, "right")
+    assert.equal(r.x, 1920 - 340 - 8)
+    assert.equal(r.w, 340)
+    assert.ok(r.h >= 320 && r.h <= 1040)
+    assert.equal(r.y, 40 + Math.round((1040 - r.h) / 2), "vertically centred in the free area")
+})
+
+check("side-placement-clamps-to-bar-and-screen", () => {
+    assert.equal(P({ x: 100, y: 0, w: 500, h: 600 }).y, 40, "never under the bar")
+    assert.equal(P({ x: 100, y: 900, w: 500, h: 600 }).y, 480, "pulled up to fit")
+    const tall = P({ x: 100, y: 40, w: 500, h: 5000 })
+    assert.equal(tall.h, 1040)
+    assert.equal(tall.y, 40)
+})
+
+check("side-placement-min-height", () => {
+    const r = P({ x: 100, y: 100, w: 500, h: 120 })
+    assert.equal(r.h, 320)
+    assert.equal(r.y, 100)
+    assert.equal(P({ x: 100, y: 1000, w: 500, h: 50 }).y, 1080 - 320, "min-height panel still fits the screen")
+})
+
+check("side-placement-secondary-screen-offsets", () => {
+    const s2 = { x: 1920, y: 0, w: 1280, h: 1024, top: 36 }
+    assert.deepEqual(P({ x: 1950, y: 80, w: 500, h: 400 }, s2), { x: 2458, y: 80, w: 340, h: 400, side: "right" })
+    const l = P({ x: 2700, y: 80, w: 500, h: 400 }, s2)
+    assert.equal(l.side, "left")
+    assert.equal(l.x, 2700 - 8 - 340)
+    const ins = P({ x: 1920, y: 36, w: 1280, h: 988 }, s2)
+    assert.equal(ins.side, "inside")
+    assert.equal(ins.x, 3200 - 340)
+})
+
+// ── Notes Side: to-do rows ──
+const todo = (id, createdAt, extra = {}) => Object.assign({ id, kind: "todo", text: id, done: false, createdAt, updatedAt: createdAt, doneAt: 0 }, extra)
+
+check("todo-rows-open-newest-first-done-today", () => {
+    const now = new Date(2026, 11, 13, 15, 0).getTime()
+    const todayAm = new Date(2026, 11, 13, 9, 0).getTime()
+    const yest = new Date(2026, 11, 12, 22, 0).getTime()
+    const items = [
+        todo("old", 100), todo("new", 300), todo("mid", 200),
+        todo("d_today", 50, { done: true, doneAt: todayAm }), todo("d_later", 60, { done: true, doneAt: now - 1000 }),
+        todo("d_yest", 70, { done: true, doneAt: yest }),
+        todo("d_legacy_today", 80, { done: true, updatedAt: todayAm + 3600000 }),
+        { id: "s1", kind: "scratch", text: "s", done: false, createdAt: 999, updatedAt: 999 },
+        { id: "nt", kind: "note", text: "n", done: false, createdAt: 998, updatedAt: 998 }]
+    const r = j(N.todoRows(items, now))
+    assert.deepEqual(r.open.map(x => x.id), ["new", "mid", "old"])
+    assert.deepEqual(r.doneToday.map(x => x.id), ["d_later", "d_legacy_today", "d_today"])
+})
+
+check("todo-rows-empty-and-garbage", () => {
+    assert.deepEqual(j(N.todoRows(null, 5)), { open: [], doneToday: [] })
+    assert.deepEqual(j(N.todoRows([], 5)), { open: [], doneToday: [] })
+})
+
+check("done-at-set-on-tick-cleared-on-untick", () => {
+    const it = N.normalize([{ id: "a", kind: "todo", text: "x", createdAt: 1, updatedAt: 1 }])[0]
+    assert.equal(it.doneAt, 0)
+    const t = N.applyPatch(it, { done: true }, 5000)
+    assert.equal(t.doneAt, 5000)
+    assert.equal(t.updatedAt, 1, "a tick still keeps its place")
+    assert.equal(N.applyPatch(t, { done: false }, 6000).doneAt, 0)
 })
 
 console.log("notes-check: " + passed + " passed")

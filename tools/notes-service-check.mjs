@@ -16,13 +16,14 @@ if (!qsBin) { console.error("[!] quickshell/qs not found"); process.exit(3) }
 
 // start: QML run once NotesService has loaded; then wait ms and run verify (QML; call root.fail(msg) on a problem)
 // ext.setText(s) writes notes.json from outside NotesService (another writer)
-function runShell(name, { notesJson, start, verify, wait = 700, early = "" }) {
+function runShell(name, { notesJson, padText, start, verify, wait = 700, early = "" }) {
     return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "cham-notes-svc-"))
         const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run")
         const shellDir = join(dir, "shell"), stateDir = join(dir, "state"), notifyLog = join(dir, "notify.log")
         for (const d of [join(homeDir, ".config"), join(homeDir, ".cache"), binDir, runDir, shellDir]) mkdirSync(d, { recursive: true })
         if (notesJson !== undefined) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, "notes.json"), notesJson) }
+        if (padText !== undefined) { mkdirSync(stateDir, { recursive: true }); writeFileSync(join(stateDir, "notes-pad.txt"), padText) }
         mkdirSync(join(shellDir, "services"))
         for (const f of ["NotesService.qml", "TimeService.qml", "notes", "time"]) symlinkSync(join(root, "services", f), join(shellDir, "services", f))
         writeFileSync(join(binDir, "notify-send"), "#!/usr/bin/env bash\nprintf '%s|' \"$@\" >> " + JSON.stringify(notifyLog) + "\necho >> " + JSON.stringify(notifyLog) + "\n")
@@ -39,6 +40,7 @@ ShellRoot {
     Component.onDestruction: NotesService.flushNow()   // as shell.qml does
     Timer { id: mid; interval: 800; property var fn: null; onTriggered: if (fn) fn() }
     FileView { id: ext; path: Quickshell.env("CHAMELEON_STATE_DIR") + "/notes.json"; blockLoading: true; preload: false; printErrors: false }
+    FileView { id: extPad; path: Quickshell.env("CHAMELEON_STATE_DIR") + "/notes-pad.txt"; blockLoading: true; preload: false; printErrors: false }
     Component.onCompleted: { ${early} poll.start() }
     Timer {
         id: poll
@@ -71,7 +73,7 @@ ShellRoot {
             const lines = out.split(/\r?\n/); if (process.env.DBG) console.log(out)
             const bad = lines.filter(l => /\b(ERROR|WARN|FATAL)\b|TypeError|ReferenceError|SyntaxError|CHECK_FAIL/.test(l))
             const read = f => existsSync(join(stateDir, f)) ? readFileSync(join(stateDir, f), "utf8") : null
-            const res = { notes: read("notes.json"), time: existsSync(join(homeDir, ".local/state/chameleon/time.json")) ? readFileSync(join(homeDir, ".local/state/chameleon/time.json"), "utf8") : null,
+            const res = { notes: read("notes.json"), pad: read("notes-pad.txt"), time: existsSync(join(homeDir, ".local/state/chameleon/time.json")) ? readFileSync(join(homeDir, ".local/state/chameleon/time.json"), "utf8") : null,
                 notify: existsSync(notifyLog) ? readFileSync(notifyLog, "utf8") : "" }
             rmSync(dir, { recursive: true, force: true })
             if (code !== 0 || bad.length || !lines.some(l => l.includes("CHECK_PASS"))) reject(new Error(name + ": code=" + code + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000))))
@@ -329,5 +331,65 @@ await check("day-notes-full-is-named", {
         if (TimeService.notes.length !== 200) root.fail("time notes=" + TimeService.notes.length)`,
     verify: ""
 })
+
+// ── scratchpad (notes-pad.txt) ──
+await check("pad-loads-existing-file", {
+    notesJson: OLD, padText: "line one\nline two\n",
+    start: "", wait: 400,
+    verify: `if (NotesService.padText !== "line one\\nline two\\n") root.fail("padText=" + JSON.stringify(NotesService.padText))`
+}, res => assert.equal(res.pad, "line one\nline two\n"))
+
+await check("pad-missing-file-is-empty-and-saves-debounced", {
+    start: `
+        if (NotesService.padText !== "") root.fail("padText not empty")
+        NotesService.setPad("a")
+        NotesService.setPad("abc")
+        NotesService.setPad("abc typed\\nsecond line")
+        mid.fn = () => { if (extPad.text() !== "") root.fail("pad written before the debounce: " + extPad.text()) }
+        mid.interval = 300; mid.start()`,
+    wait: 1800,
+    verify: `extPad.reload(); if (extPad.text() !== "abc typed\\nsecond line") root.fail("pad not written: " + JSON.stringify(extPad.text()))`
+}, res => assert.equal(res.pad, "abc typed\nsecond line"))
+
+await check("pad-flushPad-writes-now", {
+    notesJson: OLD,
+    start: `
+        NotesService.setPad("saved by flush")
+        NotesService.flushPad()`,
+    wait: 350,
+    verify: `extPad.reload(); if (extPad.text() !== "saved by flush") root.fail("flushPad did not write: " + JSON.stringify(extPad.text()))`
+}, res => assert.equal(res.pad, "saved by flush"))
+
+await check("pad-teardown-flushes-pending-text", {
+    notesJson: OLD,
+    start: `
+        NotesService.setPad("typed right before quit")
+        console.log("CHECK_PASS"); Qt.quit(); return`,
+    wait: 5000,
+    verify: `root.fail("did not quit")`
+}, res => assert.equal(res.pad, "typed right before quit"))
+
+await check("pad-typed-before-load-is-kept", {
+    padText: "from the file",
+    early: `NotesService.setPad("typed early");`,
+    start: "", wait: 1400,
+    verify: `if (NotesService.padText !== "typed early") root.fail("padText=" + NotesService.padText)`
+}, res => assert.equal(res.pad, "typed early"))
+
+await check("pad-works-with-corrupt-notes-json", {
+    notesJson: "{ not json", padText: "still here",
+    start: `
+        NotesService.setPad("pad edit")
+        NotesService.flushPad()`,
+    wait: 400,
+    verify: `if (NotesService.padText !== "pad edit") root.fail("padText=" + NotesService.padText)`
+}, res => { assert.equal(res.notes, "{ not json"); assert.equal(res.pad, "pad edit") })
+
+await check("pad-external-change-reloads-when-clean", {
+    padText: "before",
+    start: `mid.fn = () => extPad.setText("from outside"); mid.start()`,
+    wait: 1600,
+    verify: `if (NotesService.padText !== "from outside") root.fail("padText=" + NotesService.padText)`
+}, res => assert.equal(res.pad, "from outside"))
 
 console.log("notes-service-check: " + passed + " passed")

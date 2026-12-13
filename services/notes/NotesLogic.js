@@ -35,7 +35,7 @@ function normalize(raw) {
             done: n.done === true, pinned: n.pinned === true, body: body,
             day: DAY_RE.test(str(n.day)) ? n.day : "",
             remindAt: Math.max(0, num(n.remindAt)), fired: n.fired === true,
-            createdAt: num(n.createdAt), updatedAt: num(n.updatedAt)
+            createdAt: num(n.createdAt), updatedAt: num(n.updatedAt), doneAt: Math.max(0, num(n.doneAt))
         })
     })
     return out
@@ -87,6 +87,7 @@ function applyPatch(old, patch, now) {
     var merged = Object.assign({}, old, patch, { id: old.id, updatedAt: old.updatedAt })
     if (typeof patch.text === "string") merged.text = patch.text.trim()
     if (patch.remindAt !== undefined && patch.remindAt !== old.remindAt) merged.fired = false
+    if (patch.done !== undefined && (patch.done === true) !== (old.done === true)) merged.doneAt = patch.done === true ? now : 0
     var clean = normalize([merged])[0]
     if (!clean) return null
     var changed = Object.keys(patch).filter(function (k) { return k !== "updatedAt" && k !== "id" && clean[k] !== old[k] })
@@ -328,4 +329,41 @@ function msToMidnight(now) {
 function leaveAction(state, allowDiscard, armed) {
     if (state !== "refused") return "close"
     return allowDiscard && armed ? "discard" : "stay"
+}
+
+// ── Notes Side ──
+
+// the side panel's rect, in screen coordinates. win {x,y,w,h} (the focused window) or null; screen {x,y,w,h,top}
+// (top = where the free area starts, below the bar); opts {w, gap, minH}. Beside the window on the right, else the
+// left, else inside its right edge; height follows the window within [minH, free height]; never under the bar.
+function sidePlacement(win, screen, opts) {
+    var w = num(opts && opts.w) || 340, gap = opts && opts.gap !== undefined ? num(opts.gap) : 8, minH = num(opts && opts.minH) || 320
+    var sx = num(screen.x), sw = num(screen.w)
+    var top = Math.max(num(screen.y), num(screen.top)), bottom = num(screen.y) + num(screen.h)
+    var free = Math.max(0, bottom - top)
+    function fitX(x) { return Math.max(sx, Math.min(x, sx + sw - w)) }
+    if (!win) {
+        var h0 = Math.min(free, Math.max(minH, Math.round(free * 0.7)))
+        return { x: fitX(sx + sw - w - gap), y: top + Math.round((free - h0) / 2), w: w, h: h0, side: "right" }
+    }
+    var h = Math.min(free, Math.max(minH, num(win.h)))
+    var y = Math.max(top, Math.min(num(win.y), bottom - h))
+    var wx = num(win.x), ww = num(win.w)
+    if (wx + ww + gap + w <= sx + sw) return { x: wx + ww + gap, y: y, w: w, h: h, side: "right" }
+    if (wx - gap - w >= sx) return { x: wx - gap - w, y: y, w: w, h: h, side: "left" }
+    return { x: fitX(wx + ww - w), y: y, w: w, h: h, side: "inside" }
+}
+
+// the to-do list the panel shows: open to-dos newest first, and the ones ticked today (latest tick first). Items from
+// before doneAt existed fall back to updatedAt.
+function todoRows(items, now) {
+    var list = (Array.isArray(items) ? items : []).filter(function (n) { return n && n.kind === "todo" })
+    var from = dayStart(now).getTime()
+    var d0 = dayStart(now)
+    var to = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1).getTime()
+    function ticked(n) { return n.doneAt > 0 ? n.doneAt : num(n.updatedAt) }
+    var open = list.filter(function (n) { return !n.done }).sort(function (a, b) { return num(b.createdAt) - num(a.createdAt) || num(b.updatedAt) - num(a.updatedAt) })
+    var doneToday = list.filter(function (n) { return n.done && ticked(n) >= from && ticked(n) < to })
+        .sort(function (a, b) { return ticked(b) - ticked(a) })
+    return { open: open, doneToday: doneToday }
 }
