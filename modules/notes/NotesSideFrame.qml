@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell.Hyprland
 import qs.services
 import qs.modules.launcher
 import "../../services/notes/NotesLogic.js" as N
@@ -30,6 +31,7 @@ FocusScope {
     property string trackedAddr: ""
     property var liveRect: null
     property int _misses: 0                       // snapshots in a row without the tracked window (one gap is ignored)
+    property var monitorFeed: undefined           // test hook: [{ id, specialWorkspace }]; undefined = Quickshell.Hyprland's
     property bool hyprReady: false                // a snapshot came, or 400 ms passed without one
     property bool snapshotSeen: false             // the first snapshot picks the window, even after the fallback
     property real crawlT: 0                       // the ink line, 0 = none, 1 = down the whole edge
@@ -59,10 +61,17 @@ FocusScope {
             // one snapshot only (a gap in the feed) keeps its place, gone from two in a row it is lost
             if (c || _misses >= 2)
                 liveRect = N.sideTargetRect(c, { originX: originX, originY: originY, screen: screenRect, monitorId: monitorId,
-                                                 active: act, activeWs: Hypr.activeWorkspace, monitors: Hypr.monitors })
+                                                 active: act, activeWs: Hypr.activeWorkspace, monitors: monitorList() })
         }
         snapshotSeen = true
         hyprReady = true
+    }
+    // which special workspace each monitor shows (drop-downs): Quickshell.Hyprland's monitors over the socket, refreshed
+    // only while this frame follows Hyprland (open, on activespecial); monitors not yet read are left out ([] = focus rule)
+    function monitorList() {
+        if (monitorFeed !== undefined) return monitorFeed
+        return Hyprland.monitors.values.filter(m => m.lastIpcObject && m.lastIpcObject.specialWorkspace)
+            .map(m => ({ id: m.id, specialWorkspace: m.lastIpcObject.specialWorkspace }))
     }
     function run() {
         if (open && ready) { closeAnim.stop(); _fading = false; _sprayY = crawlT * placed.h; openAnim.start() }   // not `shown`: it may not have caught up with `open` yet
@@ -101,13 +110,21 @@ FocusScope {
         function onWindowsUpdated() { frame.sync() }
     }
     Timer { interval: 400; running: frame.live && !frame.hyprReady; onTriggered: frame.hyprReady = true }   // no feed: no window
+    // the tracked window missing from one snapshot: ask again soon, so a real close moves the panel without waiting for
+    // an unrelated event (closewindow + activewindow arrive together and make one snapshot)
+    Timer { interval: 200; running: frame.live && frame._misses === 1; onTriggered: Hypr.refreshWindows() }
+    Connections {   // a drop-down toggled: re-read the monitors (socket, no process) before the window snapshot lands
+        target: Hyprland
+        enabled: frame.live && frame.monitorFeed === undefined
+        function onRawEvent(e) { if (e.name.indexOf("activespecial") === 0) Hyprland.refreshMonitors() }
+    }
     Timer {   // a clock for the header's date, not motion
         id: midnight
         running: frame.open
         interval: N.msToMidnight(Date.now()) + 500
         onTriggered: { frame.todayKey = TimeService.dayKey(new Date()); interval = N.msToMidnight(Date.now()) + 500 }
     }
-    Component.onCompleted: { if (live) holdFeed(true); run() }
+    Component.onCompleted: { if (live) { holdFeed(true); if (monitorFeed === undefined) Hyprland.refreshMonitors() } run() }
     Component.onDestruction: holdFeed(false)
     Keys.onEscapePressed: frame.dismissRequested()
 

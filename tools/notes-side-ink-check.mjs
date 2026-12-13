@@ -87,8 +87,13 @@ check("text-effects-under-500ms-at-any-speed", () => {
         assert.ok(ps.every(p => p.life <= 0.5), "k=" + k + ": a life over 0.5 s")
         assert.equal(run(ps, 0.5).length, 0, "k=" + k)
     }
-    // the open spray and the close stream still follow the speed preset
-    assert.ok(L.spawnLine({ x: 0, y: 0, len: 300, dir: 1 }, 50, 5, 1.4).some(p => p.life > 0.6))
+    // the open spray and the close stream drift over the unfolding content too: the same cap
+    for (const k of [1, 1.4, 3]) {
+        const ps = L.merge(L.spawnLine({ x: 0, y: 0, len: 300, dir: 1 }, 120, 5, k), L.spawnStream({ x: 0, y: 0, w: 300, h: 600 }, 0, 90, 5, k))
+        assert.ok(ps.every(p => p.life <= 0.5), "open/close k=" + k + ": a life over 0.5 s")
+        assert.equal(run(ps, 0.5).length, 0)
+    }
+    assert.ok(L.spawnLine({ x: 0, y: 0, len: 300, dir: 1 }, 50, 5, 0.5).every(p => p.life <= 0.25), "a fast preset still shortens them")
 })
 
 check("flight-lands-on-the-row", () => {

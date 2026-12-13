@@ -8,7 +8,6 @@ Process {
     property var workspace: ({ id: 1, name: "1" })
     property var window: null
     property var clients: []
-    property var monitors: []                 // each monitor's specialWorkspace: which drop-down shows where
     property var previousSections: []
     property bool pending: false
     signal snapshotReady()
@@ -48,12 +47,6 @@ Process {
             try {
                 const next = JSON.parse(parts[2] || "[]")
                 clients = Array.isArray(next) ? next : []
-            } catch (error) {}
-        }
-        if (parts[3] !== previousSections[3] || !previousSections.length) {
-            try {
-                const next = JSON.parse(parts[3] || "[]")
-                monitors = Array.isArray(next) ? next : []
             } catch (error) {}
         }
         previousSections = parts

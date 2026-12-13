@@ -4,8 +4,8 @@
 // with a seed. Grains are Inkform's (InkformField.paintBursts): 1-2 px squares of Theme.text through an alpha ramp.
 // A grain is { x, y, vx, vy, age, life, size, a0 } in px, px/s and seconds; a homing grain (spawnStream, spawnFlight)
 // also carries ox, oy, tx, ty (and io: ease in-out) and moves from (ox, oy) to (tx, ty) over its life instead of drifting.
-// All spawns take k, the motion scale (Theme.animMs(1000) / 1000): lives scale with it (capped at 1 for effects over
-// text: textScale), and k = 0 (reduced motion) spawns nothing.
+// All spawns take k, the motion scale (Theme.animMs(1000) / 1000): lives scale with it (capped at 1: textScale, so
+// no grain lives past 0.5 s), and k = 0 (reduced motion) spawns nothing.
 
 var CAP = 300          // grains alive at once per panel: holds 120 fps on a Canvas
 var GRAVITY = 70       // px/s²: ink settles a little as it fades
@@ -24,7 +24,7 @@ function rng(seed) {
 }
 function count(n, k) { return k === 0 || !(n > 0) ? 0 : Math.min(CAP, Math.floor(n)) }
 function scale(k) { return k === undefined || k === null ? 1 : Math.max(0, Number(k) || 0) }
-// effects over text (caret shed, tick burst, text clouds, flights) never outlive ~0.5 s, whatever the speed preset
+// every effect drifts over the panel's text: no grain outlives 0.5 s, whatever the speed preset (k capped at 1)
 function textScale(k) { return Math.min(1, scale(k)) }
 function grain(r, x, y, vx, vy, life) {
     return { x: x, y: y, vx: vx, vy: vy, age: 0, life: life, size: 1.2 + r() * 1.0, a0: 0.55 + r() * 0.4 }
@@ -32,11 +32,11 @@ function grain(r, x, y, vx, vy, life) {
 
 // the edge line sprays into the panel: edge { x, y, len, dir } (dir +1 = rightwards, -1 = leftwards)
 function spawnLine(edge, n, seed, k) {
-    k = scale(k); n = count(n, k)
+    k = textScale(k); n = count(n, k)
     var r = rng(seed), out = [], dir = edge.dir < 0 ? -1 : 1
     for (var i = 0; i < n; i++)
         out.push(grain(r, edge.x + (r() - 0.5) * 2, edge.y + r() * edge.len, dir * (40 + r() * 140), (r() - 0.5) * 50,
-                       (0.32 + r() * 0.28) * k))
+                       (0.30 + r() * 0.20) * k))
     return out
 }
 
@@ -66,7 +66,7 @@ function spawnFromText(rect, mask, n, seed, k) {
 
 // the close: grains from all over the rect stream back into the edge line at x = edgeX
 function spawnStream(rect, edgeX, n, seed, k) {
-    k = scale(k); n = count(n, k)
+    k = textScale(k); n = count(n, k)
     var r = rng(seed), out = []
     for (var i = 0; i < n; i++) {
         var g = grain(r, rect.x + r() * rect.w, rect.y + r() * rect.h, 0, 0, (0.22 + r() * 0.12) * k)

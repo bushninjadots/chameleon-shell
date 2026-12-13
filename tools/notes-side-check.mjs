@@ -46,6 +46,7 @@ assert.match(win, /if \(Ui\.notesSideOpen\) \{ win\.openedAt = Date\.now\(\); wi
 assert.ok(!hypr.includes("-margin)?"), "old blur regex left behind")
 for (const f of ["NotesMarginWindow", "NotesMargin", "MarginList", "MarginWeek"]) assert.ok(!existsSync(join(root, "modules/notes", f + ".qml")), f + ".qml still there")
 assert.ok(!/notesMargin|noteMargin/.test(read("services/Ui.qml")), "margin members left in Ui")
+assert.ok(!read("tools/hypr-query.sh").includes("monitors"), "the shared window query stays as it was: no monitors section")
 console.log("PASS static wiring (IPC, host, window, bar module, blur, Margin gone)")
 
 // offscreen
@@ -87,9 +88,10 @@ ShellRoot {
         const open = ["notesOpen", "notesSideOpen", "noteCaptureOpen"].filter(k => Ui[k])
         return open.length === 1 && open[0] === name
     }
-    function win(addr, x, y, w, h, ws) { return { address: addr, at: [x, y], size: [w, h], monitor: 0, mapped: true, hidden: false, workspace: { id: ws || 1 } } }
-    function feed(active, clients, ws) { fakeFile.setText('{"id":' + (ws || 1) + ',"monitorID":0}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients)
-        + "\\n---\\n" + JSON.stringify([{ id: 0, specialWorkspace: { id: root.special, name: root.special ? "special:term" : "" } }]) + "\\n") }
+    function win(addr, x, y, w, h, ws) { return { address: addr, at: [x, y], size: [w, h], monitor: 0, mapped: true, hidden: false, workspace: { id: ws || 1, name: (ws || 1) < 0 ? "special:term" : String(ws || 1) } } }
+    function feed(active, clients, ws) { fakeFile.setText('{"id":' + (ws || 1) + ',"monitorID":0}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients) + "\\n") }
+    // monitor 0 as Hyprland's socket reports it (lastIpcObject): a shown special by name, an empty one without an id
+    readonly property var monFeed: [{ id: 0, specialWorkspace: root.special ? { address: "0x1", type: "special", name: "special:term" } : { address: "", type: "", name: "" } }]
     function same(p, x, y, w, h, side) { return p.x === x && p.y === y && p.w === w && p.h === h && p.side === side }
     function at(n) { return root.ticks - root.mark >= n }
     function next() { root.mark = root.ticks; root.phase++ }
@@ -105,7 +107,7 @@ ShellRoot {
         }
         Loader {
             id: liveLoader; anchors.fill: parent; active: false
-            sourceComponent: NotesSideFrame { screenRect: root.scr; open: root.liveOpen }
+            sourceComponent: NotesSideFrame { screenRect: root.scr; open: root.liveOpen; monitorFeed: root.monFeed }
         }
     }
     Timer {
@@ -212,11 +214,11 @@ ShellRoot {
             case 9:   // missing from one snapshot only (a gap in the feed): it keeps its place
                 if (root.snaps === root.snapMark) { if (root.at(40)) root.fail("no snapshot came"); return }
                 if (!root.same(l.placed, 908, 100, 340, 600, "right")) return root.fail("one missing snapshot moved the panel " + JSON.stringify(l.placed))
-                Hypr.refreshWindows()
-                root.next()
+                root.next()   // no manual refresh: the frame asks again by itself
                 break
             case 10:   // closed: never left mid-screen where the window was, the right edge instead (not the newly focused one)
                 if (l.placed.x !== 1564) { if (root.at(40)) root.fail("not at the right edge after the close " + JSON.stringify(l.placed)); return }
+                if (root.snaps < root.snapMark + 2) return root.fail("moved without a second snapshot")
                 if (l.trackedAddr !== "0xa") return root.fail("re-targeted after the close: " + l.trackedAddr)
                 liveLoader.active = false
                 root.next()
@@ -293,7 +295,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots, one gap ignored) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots: one gap ignored, the second asked for by the frame) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace from Quickshell.Hyprland, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

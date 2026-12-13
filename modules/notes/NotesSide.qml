@@ -47,12 +47,13 @@ FocusScope {
     }
     function submit() {
         if (field.text.trim() === "") return
-        const o = ink ? field.mapToItem(ink, 0, 0) : null
-        const from = o ? { x: o.x, y: o.y, w: Math.min(field.width, field.contentWidth), h: field.height } : null
+        // the cloud starts on the glyphs as typed and shown (the raw text, "@fri 14:30" too; a long line scrolled left)
+        const raw = field.text, x0 = field.positionToRectangle(0).x, o = ink ? field.mapToItem(ink, x0, 0) : null
+        const from = o ? { x: o.x, y: o.y, w: field.contentWidth, h: field.height } : null
         const r = NotesService.capture(field.text, "todo")
         if (!r.ok) { message = r.message; return }   // keep the text: fix it or retry
         field.selectAll(); field.remove(0, field.length)
-        if (from && r.id) todoList.arrive(r.id, from, field.font)   // the typed line flies to its row as ink
+        if (from && r.id) todoList.arrive(r.id, from, field.font, raw)   // the typed line flies to its row as ink
     }
     // a few grains off the caret, where the scratch's text just changed (≤ 6 a key; gone within ~0.5 s)
     function shed() {

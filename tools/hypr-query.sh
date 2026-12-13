@@ -33,8 +33,6 @@ case "${1:-state}" in
     hyprctl activewindow -j 2>/dev/null || echo '{}'
     sep
     hyprctl clients -j 2>/dev/null || echo '[]'
-    sep
-    hyprctl monitors -j 2>/dev/null || echo '[]'
     ;;
   *)
     exit 2

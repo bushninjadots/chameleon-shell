@@ -64,9 +64,11 @@ FocusScope {
         leaving = ({ [n.id]: true })
         strikeAnim.restart()
     }
-    // the to-do just added (id) flies in from the field (from: a rect in ink coordinates) as an ink cloud; its row shows
-    // its text once the cloud lands (≤ 400 ms). No ink (closed, reduced motion): the row shows at once.
-    function arrive(id, from, font) {
+    // the to-do just added (id) flies in from the field as an ink cloud of the text typed there (from: where it was drawn,
+    // in ink coordinates); its row shows its text once the cloud lands (≤ 400 ms). No ink (closed, reduced motion): at once.
+    // rows is a fresh JS array on every change, so the ListView has just rebuilt its delegates: forceLayout makes the new
+    // row's delegate now (a ListModel would keep delegates and need another way to find the row).
+    function arrive(id, from, font, typed) {
         const i = rows.findIndex(r => r.id === id), n = NotesService.items.find(x => x.id === id)
         if (!ink || !ink.live || i < 0 || !n) return
         arriving = id                         // before the row is laid out: it is made with its text hidden
@@ -75,7 +77,7 @@ FocusScope {
         const d = list.itemAtIndex(i)
         if (!d) { arriving = ""; return }
         const to = d.textItem.mapToItem(ink, 0, d.textItem.height / 2)
-        ink.flight(from, n.text, font, to.x - from.x, to.y - (from.y + from.h / 2))
+        ink.flight(from, typed || n.text, font, to.x - from.x, to.y - (from.y + from.h / 2))
         arriveTimer.restart()
     }
     // after the strike: the ticked row bursts into grains as it folds into "N done today"

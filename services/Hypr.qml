@@ -11,7 +11,6 @@ Singleton {
     readonly property var activeWorkspace: winQuery.workspace
     readonly property var activeWindow: winQuery.window
     readonly property var clients: winQuery.clients
-    readonly property var monitors: winQuery.monitors
     signal windowsUpdated()
     property bool lua: false
     property bool _backendReady: false

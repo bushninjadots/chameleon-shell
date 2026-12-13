@@ -5,8 +5,8 @@ import "SideInkLogic.js" as L
 
 // SideInk — the Notes Side's ink grains: one Canvas over the panel, Inkform's look (1-2 px squares of Theme.text through
 // an alpha ramp, InkformField.paintBursts). Effects call line / burst / fromText / caret / stream in this item's
-// coordinates; each returns at once and the grains fade by themselves (SideInkLogic: ≤ 300 alive, ≤ 0.6 s each; the
-// effects over text — caret, burst, fromText, flight — ≤ 0.5 s at any speed preset).
+// coordinates; each returns at once and the grains fade by themselves (SideInkLogic: ≤ 300 alive, ≤ 0.5 s each
+// at any speed preset, so no grain sits over the panel's text longer than that).
 // The FrameAnimation and the Canvas run only while grains are alive: zero frames at rest and when closed. Nothing spawns
 // unless `live` (the host's shown && !Theme.reducedMotion); dropping `live` clears every grain at once.
 // Grains are motion only: the panel's text is always the real Text/TextEdit underneath.
