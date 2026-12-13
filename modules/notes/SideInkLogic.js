@@ -2,9 +2,10 @@
 
 // SideInkLogic — the Notes Side's ink grains (SideInk draws them on one Canvas): pure spawn / step / paint, deterministic
 // with a seed. Grains are Inkform's (InkformField.paintBursts): 1-2 px squares of Theme.text through an alpha ramp.
-// A grain is { x, y, vx, vy, age, life, size, a0 } in px, px/s and seconds; a homing grain (spawnStream) also carries
-// ox, oy, tx, ty and eases in from (ox, oy) to (tx, ty) over its life instead of drifting. All spawns take k, the motion
-// scale (Theme.animMs(1000) / 1000): lives scale with it, and k = 0 (reduced motion) spawns nothing.
+// A grain is { x, y, vx, vy, age, life, size, a0 } in px, px/s and seconds; a homing grain (spawnStream, spawnFlight)
+// also carries ox, oy, tx, ty (and io: ease in-out) and moves from (ox, oy) to (tx, ty) over its life instead of drifting.
+// All spawns take k, the motion scale (Theme.animMs(1000) / 1000): lives scale with it (capped at 1 for effects over
+// text: textScale), and k = 0 (reduced motion) spawns nothing.
 
 var CAP = 300          // grains alive at once per panel: holds 120 fps on a Canvas
 var GRAVITY = 70       // px/s²: ink settles a little as it fades
@@ -23,6 +24,8 @@ function rng(seed) {
 }
 function count(n, k) { return k === 0 || !(n > 0) ? 0 : Math.min(CAP, Math.floor(n)) }
 function scale(k) { return k === undefined || k === null ? 1 : Math.max(0, Number(k) || 0) }
+// effects over text (caret shed, tick burst, text clouds, flights) never outlive ~0.5 s, whatever the speed preset
+function textScale(k) { return Math.min(1, scale(k)) }
 function grain(r, x, y, vx, vy, life) {
     return { x: x, y: y, vx: vx, vy: vy, age: 0, life: life, size: 1.2 + r() * 1.0, a0: 0.55 + r() * 0.4 }
 }
@@ -39,7 +42,7 @@ function spawnLine(edge, n, seed, k) {
 
 // a puff out of a rect (a caret, a ticked row): { x, y, w, h }, outward from its centre
 function spawnBurst(rect, n, seed, k) {
-    k = scale(k); n = count(n, k)
+    k = textScale(k); n = count(n, k)
     var r = rng(seed), out = [], cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2
     for (var i = 0; i < n; i++) {
         var x = rect.x + r() * rect.w, y = rect.y + r() * rect.h, ang = Math.atan2(y - cy, x - cx) + (r() - 0.5) * 1.2
@@ -51,7 +54,7 @@ function spawnBurst(rect, n, seed, k) {
 
 // a cloud made of text: mask = [[x, y], ...] (glyph pixels, same coordinates) or nothing (the rect then); a gentle lift
 function spawnFromText(rect, mask, n, seed, k) {
-    k = scale(k); n = count(n, k)
+    k = textScale(k); n = count(n, k)
     var r = rng(seed), out = [], has = mask && mask.length > 0
     for (var i = 0; i < n; i++) {
         var m = has ? mask[Math.floor((i + r()) * mask.length / n) % mask.length] : null
@@ -73,6 +76,21 @@ function spawnStream(rect, edgeX, n, seed, k) {
     return out
 }
 
+// a line of text flying as a cloud: grains from its glyphs (mask, or the rect) ease in and out by to { dx, dy } onto the
+// same glyphs in their new place, fading as they land (≤ 0.38 s: the crisp text shows when they are down)
+function spawnFlight(rect, mask, to, n, seed, k) {
+    k = textScale(k); n = count(n, k)
+    var r = rng(seed), out = [], has = mask && mask.length > 0, dx = Number(to && to.dx) || 0, dy = Number(to && to.dy) || 0
+    for (var i = 0; i < n; i++) {
+        var m = has ? mask[Math.floor((i + r()) * mask.length / n) % mask.length] : null
+        var x = m ? m[0] + (r() - 0.5) : rect.x + r() * rect.w, y = m ? m[1] + (r() - 0.5) : rect.y + r() * rect.h
+        var g = grain(r, x, y, 0, 0, (0.30 + r() * 0.08) * k)
+        g.ox = x; g.oy = y; g.tx = x + dx; g.ty = y + dy; g.io = true
+        out.push(g)
+    }
+    return out
+}
+
 // advance every grain by dt seconds; the dead are dropped (in place: the same array comes back)
 function step(ps, dt) {
     if (!ps) return []
@@ -82,7 +100,8 @@ function step(ps, dt) {
         p.age += dt
         if (p.age >= p.life) continue
         if (p.tx !== undefined) {
-            var u = p.age / p.life, e = u * u * u   // ease in: it gathers, then rushes into the line
+            var u = p.age / p.life, e = !p.io ? u * u * u   // ease in: it gathers, then rushes into the line
+                : u < 0.5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2   // a flight eases in and out
             p.x = p.ox + (p.tx - p.ox) * e
             p.y = p.oy + (p.ty - p.oy) * e
         } else {

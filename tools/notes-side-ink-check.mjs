@@ -17,7 +17,7 @@ const read = f => readFileSync(join(root, f), "utf8")
 const strip = src => src.replace(/^\.(pragma|import)\b.*$/gm, "")
 const L = {}
 vm.runInNewContext(strip(read("modules/notes/SideInkLogic.js"))
-    + "\n;Object.assign(L, { CAP, spawnLine, spawnBurst, spawnFromText, spawnStream, step, alive, merge, alpha, paint })", { L, Math })
+    + "\n;Object.assign(L, { CAP, spawnLine, spawnBurst, spawnFromText, spawnStream, spawnFlight, step, alive, merge, alpha, paint })", { L, Math })
 const j = v => JSON.parse(JSON.stringify(v))
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log("PASS " + name) }
@@ -77,6 +77,37 @@ check("text-cover-under-500ms", () => {
     assert.equal(run(ps, 0.5).length, 0)
 })
 
+check("text-effects-under-500ms-at-any-speed", () => {
+    // caret shed, text clouds, flights and tick bursts sit over text: their lives stay short even on the slowest speed preset
+    for (const k of [1, 1.4, 3]) {
+        const mask = [[0, 0], [20, 4], [40, 8]]
+        let ps = L.merge(L.spawnBurst({ x: 0, y: 0, w: 2, h: 16 }, 6, 2, k), L.spawnFromText({ x: 0, y: 0, w: 80, h: 16 }, null, 60, 2, k))
+        ps = L.merge(ps, L.spawnFlight({ x: 0, y: 0, w: 80, h: 16 }, mask, { dx: 10, dy: 200 }, 60, 3, k))
+        ps = L.merge(ps, L.spawnBurst({ x: 0, y: 0, w: 200, h: 38 }, 40, 4, k))
+        assert.ok(ps.every(p => p.life <= 0.5), "k=" + k + ": a life over 0.5 s")
+        assert.equal(run(ps, 0.5).length, 0, "k=" + k)
+    }
+    // the open spray and the close stream still follow the speed preset
+    assert.ok(L.spawnLine({ x: 0, y: 0, len: 300, dir: 1 }, 50, 5, 1.4).some(p => p.life > 0.6))
+})
+
+check("flight-lands-on-the-row", () => {
+    const mask = [[10, 20], [14, 22], [30, 24], [52, 21]], to = { dx: 6, dy: 140 }
+    const ps = L.spawnFlight({ x: 0, y: 10, w: 80, h: 20 }, mask, to, 40, 8)
+    assert.equal(ps.length, 40)
+    assert.equal(L.spawnFlight({ x: 0, y: 10, w: 80, h: 20 }, mask, to, 40, 8, 0).length, 0, "reduced motion: none")
+    for (const p of ps) {
+        assert.ok(p.life <= 0.4, "lands within ~400 ms: " + p.life)
+        assert.ok(mask.some(m => Math.abs(m[0] - p.x) <= 1 && Math.abs(m[1] - p.y) <= 1), "starts on a glyph")
+        const [mid] = L.step([Object.assign({}, p)], p.life * 0.5), [end] = L.step([Object.assign({}, p)], p.life * 0.98)
+        assert.ok(Math.abs(mid.y - (p.y + to.dy / 2)) <= to.dy * 0.1, "eases in and out: halfway at half-life " + mid.y)
+        assert.ok(Math.abs(end.x - (p.x + to.dx)) <= 1.5 && Math.abs(end.y - (p.y + to.dy)) <= 1.5, "lands on its glyph in the row")
+        assert.ok(L.alpha(end) < 0.1 * p.a0, "and has faded into the crisp text")
+    }
+    // no mask: the rect flies
+    for (const p of L.spawnFlight({ x: 0, y: 10, w: 80, h: 20 }, [], to, 10, 8)) assert.ok(p.x >= 0 && p.x <= 80 && p.y >= 10 && p.y <= 30)
+})
+
 check("deterministic-with-seed", () => {
     const a = j(run(L.spawnLine({ x: 0, y: 0, len: 300, dir: 1 }, 50, 42), 0.2))
     const b = j(run(L.spawnLine({ x: 0, y: 0, len: 300, dir: 1 }, 50, 42), 0.2))
@@ -111,7 +142,7 @@ const frameSrc = read("modules/notes/NotesSideFrame.qml"), inkSrc = read("module
 for (const [f, src, max] of [["NotesSideFrame.qml", frameSrc, 350], ["SideInk.qml", inkSrc, 350], ["SideInkLogic.js", read("modules/notes/SideInkLogic.js"), 480]])
     assert.ok(src.split("\n").length <= max, f + " over " + max + " lines")
 assert.match(inkSrc, /FrameAnimation \{\s*id: clock\s*running: ink\.running && ink\.live/, "the frame clock runs only while grains live")
-assert.match(frameSrc, /inkLive: !Theme\.reducedMotion && \(shown \|\| closeAnim\.running\)/, "ink gated on shown (or the withdraw) and reduced motion")
+assert.match(frameSrc, /inkLive: !Theme\.reducedMotion && \(shown \|\| closeAnim\.running \|\| _fading\)/, "ink gated on shown (or the withdraw) and reduced motion")
 const dir = mkdtempSync(join(tmpdir(), "cham-notes-ink-"))
 try {
     const homeDir = join(dir, "home"), binDir = join(dir, "bin"), runDir = join(dir, "run"), shellDir = join(dir, "shell"), stateDir = join(dir, "state")
@@ -132,6 +163,7 @@ ShellRoot {
     property bool ovOpen: false
     property int maxCount: 0
     property int closedCount: 0
+    property int countAtClose: -1
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     function at(n) { return root.ticks - root.mark >= n }
     function next() { root.mark = root.ticks; root.phase++ }
@@ -144,7 +176,7 @@ ShellRoot {
             screenRect: ({ x: 8, y: 0, w: 1904, h: 1072, top: 48 })
             targetRectOverride: ({ x: 100, y: 100, w: 800, h: 600 })
             open: root.ovOpen
-            onClosed: root.closedCount++
+            onClosed: { root.closedCount++; root.countAtClose = f.grains._count }
         }
     }
     Timer {
@@ -192,34 +224,50 @@ ShellRoot {
                 if (root.closedCount < 1) return
                 if (root.maxCount < 30) return root.fail("close streamed too few grains: " + root.maxCount)
                 if (!root.idle(g)) { if (root.at(40)) root.fail("still running after the close: " + g.count); return }
+                root.ovOpen = true
+                root.next()
+                break
+            case 5: {   // closing mid-open keeps the grains in flight (they stream and fade), and closed() waits for them
+                if (f.crawlT < 0.3 || g.count < 10) { if (root.at(40)) root.fail("mid-open spray never came: " + g.count); return }
+                const before = g.count
+                root.ovOpen = false
+                if (g.count < before) return root.fail("closing mid-open cleared the grains: " + before + " -> " + g.count)
+                root.next()
+                break
+            }
+            case 6:
+                if (root.at(1) && root.ticks - root.mark === 1 && g.count === 0) return root.fail("the grains were dropped right after the close")
+                if (root.closedCount < 2) { if (root.at(60)) root.fail("the mid-open close never finished"); return }
+                if (root.countAtClose !== 0) return root.fail("closed() while grains were alive: " + root.countAtClose)
+                if (!root.idle(g)) { if (root.at(40)) root.fail("not idle after the mid-open close"); return }
                 // rapid toggling mid-effect: no stuck grains
                 root.ovOpen = true
                 root.next()
                 break
-            case 5:
+            case 7:
                 if (!root.at(4)) return
                 root.ovOpen = false
                 root.next()
                 break
-            case 6:
+            case 8:
                 if (!root.at(3)) return
                 root.ovOpen = true
                 root.next()
                 break
-            case 7:
+            case 9:
                 if (f.unfoldT < 1 || !root.idle(g)) { if (root.at(80)) root.fail("toggling left grains: " + g.count + " " + f.unfoldT); return }
                 ShellState.set("theme", "reducedMotion", true)
                 root.ovOpen = false
                 root.next()
                 break
-            case 8:   // reduced motion: no grains on close or open, none from the API
+            case 10:   // reduced motion: no grains on close or open, none from the API
                 if (g.count !== 0 || g.live) return root.fail("grains with reduced motion: " + g.count)
-                if (root.closedCount < 2) return
+                if (root.closedCount < 3) return
                 root.maxCount = 0
                 root.ovOpen = true
                 root.next()
                 break
-            case 9:
+            case 11:
                 g.burst({ x: 0, y: 0, w: 10, h: 10 }, 20)
                 if (root.maxCount !== 0 || g.count !== 0) return root.fail("grains with reduced motion: " + root.maxCount)
                 if (f.unfoldT < 1) return
@@ -240,7 +288,7 @@ ShellRoot {
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|(SideInk|NotesSide).*(Error|error|WARN)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
     passed++
-    console.log("PASS offscreen: idle while closed and at rest (no frame clock, no canvas), the open sprays and the close streams then idle, the API (caret / burst / line / fromText) returns at once and its grains die, rapid toggling leaves none, reduced motion spawns none, never over the cap")
+    console.log("PASS offscreen: idle while closed and at rest (no frame clock, no canvas), the open sprays and the close streams then idle, a close mid-open keeps its grains and closed() waits for them, the API (caret / burst / line / fromText) returns at once and its grains die, rapid toggling leaves none, reduced motion spawns none, never over the cap")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

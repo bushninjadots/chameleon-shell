@@ -5,7 +5,8 @@ import "SideInkLogic.js" as L
 
 // SideInk — the Notes Side's ink grains: one Canvas over the panel, Inkform's look (1-2 px squares of Theme.text through
 // an alpha ramp, InkformField.paintBursts). Effects call line / burst / fromText / caret / stream in this item's
-// coordinates; each returns at once and the grains fade by themselves (SideInkLogic: ≤ 300 alive, ≤ 0.6 s each).
+// coordinates; each returns at once and the grains fade by themselves (SideInkLogic: ≤ 300 alive, ≤ 0.6 s each; the
+// effects over text — caret, burst, fromText, flight — ≤ 0.5 s at any speed preset).
 // The FrameAnimation and the Canvas run only while grains are alive: zero frames at rest and when closed. Nothing spawns
 // unless `live` (the host's shown && !Theme.reducedMotion); dropping `live` clears every grain at once.
 // Grains are motion only: the panel's text is always the real Text/TextEdit underneath.
@@ -53,6 +54,12 @@ Item {
         if (!live) return
         const mask = _mask(rect, String(text || ""), font)
         _add(L.spawnFromText(rect, mask, Math.min(140, Math.max(16, mask.length >> 1)), _seed++, _k))
+    }
+    // that cloud flying by (dx, dy) and landing on the same glyphs there, fading as it lands (the add-flight, ≤ 0.38 s)
+    function flight(rect, text, font, dx, dy) {
+        if (!live) return
+        const mask = _mask(rect, String(text || ""), font)
+        _add(L.spawnFlight(rect, mask, { dx: dx, dy: dy }, Math.min(140, Math.max(16, mask.length >> 1)), _seed++, _k))
     }
     function _mask(rect, text, font) {
         if (!text || !sampler.available) return []

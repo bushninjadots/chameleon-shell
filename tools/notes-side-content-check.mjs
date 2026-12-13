@@ -8,6 +8,8 @@
 // then into "N done today"), the done row folds open, a done one unticks; Delete; a printable key in the list types into
 // the field; Ctrl+E parks and opens the full view; Esc closes and loses nothing (pad on disk, field parked and restored);
 // teardown without a close still writes the pad; the [!] SCRATCH NOT SAVING line; reduced motion ticks without a strike.
+// Ink (Inkform motion plan, Task 2): a key sheds 1..6 grains off the caret, a paste-speed flood stays under the cap, an
+// added to-do flies in (its row's text hidden until the cloud lands), a tick bursts, reduced motion spawns nothing.
 // Run: node tools/notes-side-content-check.mjs   (DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -28,6 +30,7 @@ for (const [f, s] of [["NotesSide", side], ["SideTodoList", list]]) {
     assert.ok(!/property: "(width|height)"|Behavior on (width|height)/.test(s), f + " animates width/height")
 }
 assert.match(read("modules/notes/NotesSideWindow.qml"), /NotesSide \{[^}]*open: Ui\.notesSideOpen[^}]*onDismissRequested: Ui\.notesSideOpen = false/, "the window hosts NotesSide")
+assert.match(read("modules/notes/NotesSideWindow.qml"), /NotesSide \{[^}]*ink: frame\.grains/, "the window hands NotesSide the frame's ink layer")
 console.log("PASS static (line caps, tokens, window hosts NotesSide)")
 
 const qsBin = ["quickshell", "qs"].find(cmd => spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0)
@@ -62,6 +65,8 @@ ShellRoot {
     property int mark: 0
     property bool open: false
     property bool busy: false   // TestEvent's keyClick spins the event loop: the Timer must not re-enter itself
+    property int maxInk: 0      // the most grains alive at once since it was reset
+    property bool typedA: false
     readonly property var scr: ({ x: 8, y: 0, w: 1904, h: 1072, top: 48 })
     readonly property var f: loader.item
     readonly property var s: loader.item ? loader.item.side : null
@@ -78,12 +83,17 @@ ShellRoot {
         Loader {
             id: loader; anchors.fill: parent; active: false; focus: true
             sourceComponent: NotesSideFrame {
+                id: fr
                 property alias side: notesSide
                 screenRect: root.scr; open: root.open; focus: true
                 onDismissRequested: root.open = false
-                NotesSide { id: notesSide; anchors.fill: parent; focus: true; open: root.open; onDismissRequested: root.open = false }
+                NotesSide { id: notesSide; anchors.fill: parent; focus: true; open: root.open; ink: fr.grains; onDismissRequested: root.open = false }
             }
         }
+    }
+    Connections {
+        target: root.f ? root.f.grains : null
+        function on_CountChanged() { root.maxInk = Math.max(root.maxInk, root.f.grains._count) }
     }
     Timer {
         id: ticker
@@ -113,8 +123,21 @@ ShellRoot {
             if (NotesService.padText !== "first pad line\nhi") return root.fail("early keys: " + JSON.stringify(NotesService.padText))
             root.next()
             break
-        case 2: {
+        case 2:   // typing in the scratch sheds a few grains off the caret; a paste-speed flood holds the cap
+            if (!f.ready || f.unfoldT < 1 || f.grains.running) { if (root.at(60)) root.fail("the open spray never settled"); return }
+            if (!root.typedA) { root.maxInk = 0; root.typedA = true; root.key(Qt.Key_A); return }
+            if (root.maxInk < 1 || root.maxInk > 6) return root.fail("caret shed for one key: " + root.maxInk)
+            if (NotesService.padText !== "first pad line\\nhia") return root.fail("the key was not typed: " + JSON.stringify(NotesService.padText))
+            root.key(Qt.Key_Backspace)
+            for (let i = 0; i < 100; i++) root.key(Qt.Key_B)
+            for (let i = 0; i < 100; i++) root.key(Qt.Key_Backspace)
+            if (NotesService.padText !== "first pad line\\nhi") return root.fail("the flood lost or kept keys: " + JSON.stringify(NotesService.padText))
+            if (root.maxInk > 300 || !f.grains.running) return root.fail("flood: " + root.maxInk + " grains at most, running " + f.grains.running)
+            root.next()
+            break
+        case 3: {
             if (!f.ready || f.unfoldT < 1) return
+            if (f.grains.running) { if (root.at(60)) root.fail("the typing grains never died"); return }
             const l = s.list
             if (!s.scratch.activeFocus) return root.fail("scratch lost focus when the panel showed")
             if (l.groups.open.map(n => n.id).join(",") !== "t_milk,t_ink") return root.fail("open rows " + l.groups.open.map(n => n.id))
@@ -138,6 +161,10 @@ ShellRoot {
             root.key(Qt.Key_Return)
             if (!root.todo("water plants") || s.field.text !== "") return root.fail("Enter did not add: " + s.field.text)
             if (l.groups.open[0].text !== "water plants") return root.fail("new to-do not first")
+            // it flew in as an ink cloud: its row's text hidden until the cloud lands
+            const wid = root.todo("water plants").id, wd = l.view.itemAtIndex(l.rows.findIndex(r => r.id === wid))
+            if (l.arriving !== wid || f.grains._count < 16) return root.fail("no add-flight: " + l.arriving + " / " + f.grains._count)
+            if (!wd || wd.textItem.opacity !== 0) return root.fail("the new row's text showed before its cloud landed " + (wd && wd.textItem.opacity) + " " + (wd && wd.modelData.id) + " " + wid)
             // a past time is refused, the text kept
             s.field.text = "late thing @today 00:01"
             root.key(Qt.Key_Return)
@@ -164,9 +191,12 @@ ShellRoot {
             root.next()
             break
         }
-        case 3: {   // the strike done: the to-do is in the done row
+        case 4: {   // the strike done: the to-do is in the done row
             const l = s.list
             if (Object.keys(l.leaving).length) { if (root.at(40)) root.fail("strike never ended"); return }
+            // the ticked row burst into grains as it folded away; the add-flights have landed
+            if (f.grains._count < 16) return root.fail("no tick burst: " + f.grains._count)
+            if (l.arriving !== "") return root.fail("a new row's text still hidden: " + l.arriving)
             if (l.groups.open.some(n => n.text === "water plants")) return root.fail("ticked row still open")
             if (!l.rows.some(r => r.head && r.count === 2)) return root.fail("done row count")
             if (l.selectedId === "" || !l.listFocused) return root.fail("selection lost after the tick")
@@ -217,7 +247,7 @@ ShellRoot {
             root.next()
             break
         }
-        case 4:
+        case 5:
             if (f.unfoldT > 0 || !root.at(6)) return
             extPad.reload()
             if (extPad.text() !== "first pad line\nhi!") return root.fail("pad on disk after Esc: " + JSON.stringify(extPad.text()))
@@ -226,7 +256,7 @@ ShellRoot {
             loader.active = true
             root.next()
             break
-        case 5: {   // reopened: the parked field and the pad are back, the scratch has the keys
+        case 6: {   // reopened: the parked field and the pad are back, the scratch has the keys
             if (!f.ready || f.unfoldT < 1) return
             if (s.field.text !== "keep me" || Ui.noteSideTodoDraft !== "") return root.fail("draft not restored: " + s.field.text)
             if (s.scratch.text !== "first pad line\nhi!" || !s.scratch.activeFocus) return root.fail("scratch after reopen: " + s.scratch.text)
@@ -235,6 +265,11 @@ ShellRoot {
             const ink = s.list.groups.open.find(n => n.id === "t_ink")
             s.list.tick(ink)
             if (!root.todo("call the ink shop").done || Object.keys(s.list.leaving).length) return root.fail("reduced-motion tick")
+            const keep = s.field.text
+            s.field.text = "quiet add"
+            s.submit()
+            if (!root.todo("quiet add") || s.list.arriving !== "" || f.grains._count !== 0) return root.fail("reduced motion: an add-flight or grains")
+            s.field.text = keep
             ShellState.set("theme", "reducedMotion", false)
             // teardown without a close: the pad still lands, the field is parked
             root.key(Qt.Key_Z)
@@ -244,7 +279,7 @@ ShellRoot {
             root.next()
             break
         }
-        case 6:
+        case 7:
             if (!root.at(6)) return   // the pad on disk is read by node after the shell quits
             console.log("CHECK_PASS")
             Qt.quit()
@@ -264,7 +299,7 @@ ShellRoot {
     const notes = JSON.parse(readFileSync(join(stateDir, "notes.json"), "utf8")).notes
     assert.ok(notes.some(n => n.text === "dentist" && n.kind === "todo") && !notes.some(n => n.id === "t_milk"), "notes.json on disk")
     assert.equal(readFileSync(join(stateDir, "notes-pad.txt"), "utf8"), "first pad line\nhi!z")
-    console.log("PASS offscreen (real key events): early keys into the scratch, Tab switching, add / refuse / date a to-do, Up/Down, Space strike → done row, untick, Delete, type-through, Ctrl+E, Esc and teardown keep every text, [!] pad line, reduced motion")
+    console.log("PASS offscreen (real key events): early keys into the scratch, Tab switching, add / refuse / date a to-do, Up/Down, Space strike → done row, untick, Delete, type-through, Ctrl+E, Esc and teardown keep every text, [!] pad line, reduced motion; ink: caret shed ≤ 6 a key, a 200-key flood under the cap, the add-flight hides the new row's text until it lands, the tick burst, none with reduced motion")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

@@ -78,6 +78,9 @@ ShellRoot {
     property var ovRect: ({ x: 100, y: 100, w: 800, h: 600 })
     property bool liveOpen: true
     property int closedCount: 0
+    property int snaps: 0
+    property int snapMark: 0
+    property int special: 0     // the special workspace monitor 0 shows (0 = none)
     readonly property var scr: ({ x: 8, y: 0, w: 1904, h: 1072, top: 48 })
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     function only(name) {   // exactly this one of the three notes overlays is open
@@ -85,10 +88,12 @@ ShellRoot {
         return open.length === 1 && open[0] === name
     }
     function win(addr, x, y, w, h, ws) { return { address: addr, at: [x, y], size: [w, h], monitor: 0, mapped: true, hidden: false, workspace: { id: ws || 1 } } }
-    function feed(active, clients, ws) { fakeFile.setText('{"id":' + (ws || 1) + ',"monitorID":0}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients) + "\\n") }
+    function feed(active, clients, ws) { fakeFile.setText('{"id":' + (ws || 1) + ',"monitorID":0}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients)
+        + "\\n---\\n" + JSON.stringify([{ id: 0, specialWorkspace: { id: root.special, name: root.special ? "special:term" : "" } }]) + "\\n") }
     function same(p, x, y, w, h, side) { return p.x === x && p.y === y && p.w === w && p.h === h && p.side === side }
     function at(n) { return root.ticks - root.mark >= n }
     function next() { root.mark = root.ticks; root.phase++ }
+    Connections { target: Hypr; function onWindowsUpdated() { root.snaps++ } }
     FileView { id: fakeFile; path: "${fake}"; blockWrites: true }
     FileView { id: delayFile; path: "${fake}.delay"; blockWrites: true }
     FloatingWindow {
@@ -200,28 +205,35 @@ ShellRoot {
             case 8:
                 if (!root.same(l.placed, 908, 100, 340, 600, "right")) { if (root.at(40)) root.fail("did not come back beside the window " + JSON.stringify(l.placed)); return }
                 root.feed(root.win("0xb", 1200, 300, 500, 500), [root.win("0xb", 1200, 300, 500, 500)])   // it closes; another takes focus
+                root.snapMark = root.snaps
                 Hypr.refreshWindows()
                 root.next()
                 break
-            case 9:   // closed: never left mid-screen where the window was, the right edge instead (not the newly focused one)
+            case 9:   // missing from one snapshot only (a gap in the feed): it keeps its place
+                if (root.snaps === root.snapMark) { if (root.at(40)) root.fail("no snapshot came"); return }
+                if (!root.same(l.placed, 908, 100, 340, 600, "right")) return root.fail("one missing snapshot moved the panel " + JSON.stringify(l.placed))
+                Hypr.refreshWindows()
+                root.next()
+                break
+            case 10:   // closed: never left mid-screen where the window was, the right edge instead (not the newly focused one)
                 if (l.placed.x !== 1564) { if (root.at(40)) root.fail("not at the right edge after the close " + JSON.stringify(l.placed)); return }
                 if (l.trackedAddr !== "0xa") return root.fail("re-targeted after the close: " + l.trackedAddr)
                 liveLoader.active = false
                 root.next()
                 break
-            case 10:
+            case 11:
                 if (Hypr.windowUsers !== 0) return root.fail("window feed not released: " + Hypr.windowUsers)
                 delayFile.setText("1.2\n")   // the first snapshot comes after the 400 ms fallback
                 root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600)])
                 liveLoader.active = true
                 root.next()
                 break
-            case 11:   // fallback first: no window yet, the panel centred on the right
+            case 12:   // fallback first: no window yet, the panel centred on the right
                 if (!liveLoader.item.ready) { if (root.at(12)) root.fail("fallback did not fire"); return }
                 if (liveLoader.item.trackedAddr !== "" || liveLoader.item.placed.x !== 1564) return root.fail("snapshot arrived too early to test the late path")
                 root.next()
                 break
-            case 12:  // then the late snapshot still picks the window
+            case 13:  // then the late snapshot still picks the window
                 if (liveLoader.item.trackedAddr !== "0xc") { if (root.at(60)) root.fail("a late snapshot did not pick the window"); return }
                 if (!root.same(liveLoader.item.placed, 652, 100, 340, 600, "left")) return root.fail("late placement " + JSON.stringify(liveLoader.item.placed))
                 if (liveLoader.item.unfoldT < 1) return
@@ -230,28 +242,39 @@ ShellRoot {
                 root.liveOpen = false
                 root.next()
                 break
-            case 13:  // reopened while it withdraws: the window focused now, not the old one
+            case 14:  // reopened while it withdraws: the window focused now, not the old one
                 if (!root.at(2)) return
                 if (liveLoader.item.unfoldT <= 0 && liveLoader.item.crawlT <= 0) return root.fail("withdraw ended before the reopen: nothing tested")
                 root.liveOpen = true
                 root.next()
                 break
-            case 14:
+            case 15:
                 if (liveLoader.item.trackedAddr !== "0xd" || liveLoader.item.unfoldT < 1) { if (root.at(60)) root.fail("reopen kept the old window: " + liveLoader.item.trackedAddr); return }
                 if (!root.same(liveLoader.item.placed, 908, 100, 340, 600, "right")) return root.fail("reopen placement " + JSON.stringify(liveLoader.item.placed))
                 liveLoader.active = false
+                root.special = -98   // monitor 0 shows the drop-down
                 root.feed(root.win("0xs", 100, 100, 800, 600, -98), [root.win("0xc", 1000, 100, 700, 600), root.win("0xs", 100, 100, 800, 600, -98)])
                 liveLoader.active = true
                 root.next()
                 break
-            case 15:  // a special-workspace drop-down focused at open: beside it while it shows
+            case 16:  // a special-workspace drop-down focused at open: beside it while it shows
                 if (liveLoader.item.trackedAddr !== "0xs" || liveLoader.item.unfoldT < 1) { if (root.at(60)) root.fail("drop-down not picked: " + liveLoader.item.trackedAddr); return }
                 if (!root.same(liveLoader.item.placed, 908, 100, 340, 600, "right")) return root.fail("drop-down placement " + JSON.stringify(liveLoader.item.placed))
-                root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600), root.win("0xs", 100, 100, 800, 600, -98)])   // toggled away
+                // focus moves to a regular window while the drop-down stays shown on the monitor: still beside it
+                root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600), root.win("0xs", 100, 100, 800, 600, -98)])
+                root.snapMark = root.snaps
                 Hypr.refreshWindows()
                 root.next()
                 break
-            case 16:
+            case 17:
+                if (root.snaps === root.snapMark) { if (root.at(40)) root.fail("no snapshot came"); return }
+                if (!root.same(liveLoader.item.placed, 908, 100, 340, 600, "right")) return root.fail("drop-down still shown, but the panel left it " + JSON.stringify(liveLoader.item.placed))
+                root.special = 0   // toggled away
+                root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600), root.win("0xs", 100, 100, 800, 600, -98)])
+                Hypr.refreshWindows()
+                root.next()
+                break
+            case 18:
                 if (liveLoader.item.placed.x !== 1564) { if (root.at(40)) root.fail("drop-down hidden, not at the right edge " + JSON.stringify(liveLoader.item.placed)); return }
                 liveLoader.active = false
                 console.log("CHECK_PASS")
@@ -270,7 +293,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes / its workspace is switched away / a drop-down is hidden, feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes (missing from two snapshots, one gap ignored) / its workspace is switched away / a drop-down is hidden (the monitor's specialWorkspace, not focus), feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

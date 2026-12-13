@@ -339,6 +339,25 @@ check("side-target-lost", () => {
     assert.equal(N.sideTargetRect(drop, CTX({ active: null })), null)
 })
 
+check("side-target-special-workspace-from-monitors", () => {
+    const drop = CL({ workspace: { id: -98, name: "special:term" } })
+    const MON = sid => [{ id: 0, specialWorkspace: { id: sid, name: sid ? "special:term" : "" } }, { id: 1, specialWorkspace: { id: 0, name: "" } }]
+    // shown on its monitor while a regular window holds focus: still shown
+    assert.ok(N.sideTargetRect(drop, CTX({ active: { address: "0xb", workspace: { id: 1 } }, monitors: MON(-98) })))
+    assert.ok(N.sideTargetRect(drop, CTX({ active: null, monitors: MON(-98) })))
+    // toggled away: lost, even while a stale active window still points at it
+    assert.equal(N.sideTargetRect(drop, CTX({ active: { address: "0xa", workspace: { id: -98 } }, monitors: MON(0) })), null)
+    // another drop-down shown on its monitor
+    assert.equal(N.sideTargetRect(drop, CTX({ monitors: MON(-97) })), null)
+    // shown on another monitor, not the window's
+    assert.equal(N.sideTargetRect(drop, CTX({ monitors: [{ id: 0, specialWorkspace: { id: 0 } }, { id: 1, specialWorkspace: { id: -98 } }] })), null)
+    // feeds whose specialWorkspace has no id (an empty one is { address: "", type: "", name: "" }): by name
+    assert.ok(N.sideTargetRect(drop, CTX({ active: null, monitors: [{ id: 0, specialWorkspace: { address: "0x1", type: "special", name: "special:term" } }] })))
+    assert.equal(N.sideTargetRect(drop, CTX({ monitors: [{ id: 0, specialWorkspace: { address: "", type: "", name: "" } }] })), null)
+    // an empty monitor list (older feeds): the focus rule
+    assert.ok(N.sideTargetRect(drop, CTX({ active: { address: "0xa", workspace: { id: -98 } }, monitors: [] })))
+})
+
 // ── Notes Side: the one-time pad seed from scratch notes ──
 check("pad-seed-scratch-oldest-first-newest-last", () => {
     const items = [

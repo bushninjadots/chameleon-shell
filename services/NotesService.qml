@@ -106,8 +106,9 @@ Singleton {
                 return { ok: false, message: "[!] " + (p.clock ? qsTr("DAY NOTE NOT SAVED") : qsTr("NOT SAVED: CHECK THE TIME (HH:MM)")) }
             return { ok: true, message: when }
         }
-        if (add(p.kind, p.text, p.day, p.remindAt) === "") return { ok: false, message: "[!] " + saveError }
-        return { ok: true, message: when || qsTr("SAVED · %1").arg(p.kind.toUpperCase()) }
+        const id = add(p.kind, p.text, p.day, p.remindAt)
+        if (id === "") return { ok: false, message: "[!] " + saveError }
+        return { ok: true, id: id, message: when || qsTr("SAVED · %1").arg(p.kind.toUpperCase()) }
     }
 
     // -> the new id, or "" (empty text or the store is full)

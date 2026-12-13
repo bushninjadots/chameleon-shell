@@ -290,10 +290,10 @@ function sidePlacement(win, screen, opts) {
 
 // the Notes Side's tracked window (a hyprctl client) as a rect in the frame's coordinates, or null when the panel has
 // lost it: closed (null), unmapped or hidden, off this screen, or on a workspace not shown — another workspace now active
-// on this monitor, or a special workspace (a drop-down terminal) that no longer holds focus. The panel then sits at the
-// screen's right edge (sidePlacement(null, ...)), never mid-screen over another window.
+// on this monitor, or a special workspace (a drop-down terminal) its monitor no longer shows (specialShown). The panel
+// then sits at the screen's right edge (sidePlacement(null, ...)), never mid-screen over another window.
 // ctx: { originX, originY (the monitor's origin), screen {x,y,w,h}, monitorId (-1 = any), active (activewindow),
-//        activeWs (activeworkspace: the focused monitor's) }
+//        activeWs (activeworkspace: the focused monitor's), monitors (hyprctl monitors, same snapshot; optional) }
 function sideTargetRect(c, ctx) {
     if (!c || !c.at || !c.size || c.mapped === false || c.hidden) return null
     var r = { x: num(c.at[0]) - num(ctx.originX), y: num(c.at[1]) - num(ctx.originY), w: num(c.size[0]), h: num(c.size[1]) }
@@ -302,14 +302,29 @@ function sideTargetRect(c, ctx) {
     var ws = c.workspace
     if (ws && ws.id !== undefined) {
         if (num(ws.id) < 0) {
-            var aw = ctx.active && ctx.active.workspace
-            if (!aw || num(aw.id) !== num(ws.id)) return null
+            if (!specialShown(c, ws, ctx)) return null
         } else {
             var a = ctx.activeWs, mine = a && a.id !== undefined && (!(num(ctx.monitorId) >= 0) || num(a.monitorID) === num(ctx.monitorId))
             if (mine && num(a.id) > 0 && num(a.id) !== num(ws.id)) return null
         }
     }
     return r
+}
+
+// a special-workspace (drop-down) window shows while its monitor shows that special workspace (the snapshot's monitors);
+// a feed without monitors falls back to "the focused window is on it"
+function specialShown(c, ws, ctx) {
+    var mons = Array.isArray(ctx.monitors) ? ctx.monitors : []
+    if (!mons.length) {
+        var aw = ctx.active && ctx.active.workspace
+        return !!aw && num(aw.id) === num(ws.id)
+    }
+    var mid = c.monitor !== undefined && num(c.monitor) >= 0 ? num(c.monitor) : -1
+    return mons.some(function (m) {
+        var sw = m && m.specialWorkspace
+        if (!sw || !(mid < 0 || num(m.id) === mid)) return false
+        return sw.id !== undefined ? num(sw.id) === num(ws.id) : !!sw.name && sw.name === ws.name   // newer feeds: name only
+    })
 }
 
 // the scratchpad's one-time seed (notes-pad.txt missing): every scratch line's text, oldest first, newest last

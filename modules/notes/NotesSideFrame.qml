@@ -9,11 +9,13 @@ import "../../services/notes/NotesLogic.js" as N
 // that unfolds sideways out of the line (reverse on close; reduced motion: no crawl, no travel, Theme.animMs gives 0).
 // The window tracked is the one focused when the panel opened (Hypr's window feed, held only while this exists); it
 // follows that window's moves and resizes; once the window is lost (closed, hidden, off this screen, its workspace switched
-// away, a drop-down toggled off: NotesLogic.sideTargetRect) the panel sits at the screen's right edge until it shows again.
+// away, a drop-down toggled off: NotesLogic.sideTargetRect; missing from one snapshot only is a feed gap, not a loss) the
+// panel sits at the screen's right edge until it shows again.
 // targetRectOverride is the test hook: {x,y,w,h} in this item's coordinates, or null (no window); undefined = follow Hyprland.
 // The panel: opaque, hairline border, header "NOTES · SUN 13 DEC"; children go into `content` (NotesSide).
 // Ink grains (SideInk, `grains`): the crawling line sprays them into the panel as it opens, and the panel streams them
-// back into the line as it closes; only while shown (or withdrawing) and never with reduced motion.
+// back into the line as it closes; only while shown (or withdrawing) and never with reduced motion. A close keeps the
+// grains already in flight: closed() waits until the last one has faded. NotesSide sheds its typing, add and tick ink here.
 FocusScope {
     id: frame
     required property var screenRect              // {x, y, w, h, top}: the free area, in this item's coordinates
@@ -27,6 +29,7 @@ FocusScope {
     default property alias contentData: content.data   // the notes content (NotesSide) goes into the panel
     property string trackedAddr: ""
     property var liveRect: null
+    property int _misses: 0                       // snapshots in a row without the tracked window (one gap is ignored)
     property bool hyprReady: false                // a snapshot came, or 400 ms passed without one
     property bool snapshotSeen: false             // the first snapshot picks the window, even after the fallback
     property real crawlT: 0                       // the ink line, 0 = none, 1 = down the whole edge
@@ -38,10 +41,11 @@ FocusScope {
     readonly property var placed: N.sidePlacement(winRect, screenRect, { w: 340, gap: 8, minH: 320 })
     readonly property bool growsRight: placed.side === "right"   // left / inside: the panel grows leftwards from the edge
     readonly property bool shown: open && ready
-    readonly property bool inkLive: !Theme.reducedMotion && (shown || closeAnim.running)   // the close streams while it withdraws
+    readonly property bool inkLive: !Theme.reducedMotion && (shown || closeAnim.running || _fading)   // the close streams while it withdraws
     readonly property real edgeX: Math.round(growsRight ? placed.x : placed.x + placed.w - 2)   // the ink line's x
     property alias grains: grains
     property real _sprayY: 0                      // how far down the edge the open has sprayed
+    property bool _fading: false                  // withdrawn, grains still in flight: closed() waits for them
     signal closed()                               // the close finished: the window may go
     signal dismissRequested()
 
@@ -50,15 +54,18 @@ FocusScope {
         if (trackedAddr === "" && !snapshotSeen && act && act.address && (monitorId < 0 || act.monitor === monitorId)) trackedAddr = act.address
         if (trackedAddr !== "") {
             const c = (Hypr.clients || []).find(x => x.address === trackedAddr) || (act && act.address === trackedAddr ? act : null)
-            // lost (closed, hidden, elsewhere): null, so the panel goes to the screen's right edge
-            liveRect = N.sideTargetRect(c, { originX: originX, originY: originY, screen: screenRect, monitorId: monitorId,
-                                             active: act, activeWs: Hypr.activeWorkspace })
+            _misses = c ? 0 : _misses + 1
+            // lost (closed, hidden, elsewhere): null, so the panel goes to the screen's right edge; a window missing from
+            // one snapshot only (a gap in the feed) keeps its place, gone from two in a row it is lost
+            if (c || _misses >= 2)
+                liveRect = N.sideTargetRect(c, { originX: originX, originY: originY, screen: screenRect, monitorId: monitorId,
+                                                 active: act, activeWs: Hypr.activeWorkspace, monitors: Hypr.monitors })
         }
         snapshotSeen = true
         hyprReady = true
     }
     function run() {
-        if (open && ready) { closeAnim.stop(); _sprayY = crawlT * placed.h; openAnim.start() }   // not `shown`: it may not have caught up with `open` yet
+        if (open && ready) { closeAnim.stop(); _fading = false; _sprayY = crawlT * placed.h; openAnim.start() }   // not `shown`: it may not have caught up with `open` yet
         else if (!open) {
             openAnim.stop()
             closeAnim.start()
@@ -77,6 +84,7 @@ FocusScope {
     onOpenChanged: if (!open) run(); else if (live) retarget()
     function retarget() {   // reopened while it withdraws: pick the window focused now, not the old one
         trackedAddr = ""
+        _misses = 0
         snapshotSeen = false
         hyprReady = false
         Hypr.refreshWindows()
@@ -112,7 +120,8 @@ FocusScope {
         id: closeAnim
         NumberAnimation { target: frame; property: "unfoldT"; to: 0; duration: Theme.animMs(160); easing.type: Easing.InCubic }
         NumberAnimation { target: frame; property: "crawlT"; to: 0; duration: Theme.animMs(180); easing.type: Easing.InCubic }
-        ScriptAction { script: frame.closed() }
+        ScriptAction { script: frame._fading = frame.grains.running }   // grains still in flight: let them fade first
+        ScriptAction { script: if (!frame._fading) frame.closed() }
     }
 
     Item {   // the panel's rect; clips the panel only while it unfolds out of the line
@@ -157,6 +166,12 @@ FocusScope {
                 anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: parent.bottom; margins: 14 }
             }
         }
+    }
+
+    Connections {   // the last grain of a close faded: now the window may go
+        target: grains
+        enabled: frame._fading
+        function onRunningChanged() { if (!grains.running) { frame._fading = false; if (!frame.open) frame.closed() } }
     }
 
     SideInk {   // the grains: the panel plus room to fly, over it; idle (no frames, no canvas) when none are alive

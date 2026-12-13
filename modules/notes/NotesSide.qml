@@ -12,6 +12,8 @@ import "../../services/notes/NotesLogic.js" as N
 // Keys: Tab / Shift+Tab switch scratch ↔ field; Down in the field enters the list; Esc closes (dismissRequested);
 // Ctrl+E opens the full notes view. Nothing typed is lost: the pad is flushed and the field parked in
 // Ui.noteSideTodoDraft when it closes or goes, and restored on the next open.
+// Ink (the frame's SideInk, motion only — the text is always the real TextEdit / Text): a key in the scratch sheds ≤ 6
+// grains off the caret; an added to-do flies from the field to its row as a cloud of its glyphs (SideTodoList.arrive).
 FocusScope {
     id: side
     property bool open: true
@@ -22,6 +24,8 @@ FocusScope {
     property alias padWarning: padWarn
     property string message: ""               // the last refusal from NotesService.capture
     property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
+    property SideInk ink: null                // the frame's ink layer (SideInk): caret shed, add-flight, tick burst; null = none
+    property bool _sync: false                // the scratch's text set from the pad, not typed: no shed
     readonly property var parsed: N.parseCapture(field.text, "todo", Date.now())
     readonly property string status: message !== "" ? message
         : NotesService.saveError !== "" ? "[!] " + NotesService.saveError   // notes.json faults: a tick or Delete refused, writes failing
@@ -35,15 +39,26 @@ FocusScope {
     function restore() {
         if (Ui.noteSideTodoDraft !== "" && field.text === "") { field.text = Ui.noteSideTodoDraft; field.cursorPosition = field.length }
         Ui.noteSideTodoDraft = ""
+        _sync = true
         if (scratch.text !== NotesService.padText) scratch.text = NotesService.padText
+        _sync = false
         scratch.cursorPosition = scratch.length   // carry on where the pad ends
         focusScratch()
     }
     function submit() {
         if (field.text.trim() === "") return
+        const o = ink ? field.mapToItem(ink, 0, 0) : null
+        const from = o ? { x: o.x, y: o.y, w: Math.min(field.width, field.contentWidth), h: field.height } : null
         const r = NotesService.capture(field.text, "todo")
         if (!r.ok) { message = r.message; return }   // keep the text: fix it or retry
         field.selectAll(); field.remove(0, field.length)
+        if (from && r.id) todoList.arrive(r.id, from, field.font)   // the typed line flies to its row as ink
+    }
+    // a few grains off the caret, where the scratch's text just changed (≤ 6 a key; gone within ~0.5 s)
+    function shed() {
+        if (!ink || !scratch.activeFocus) return
+        const r = scratch.cursorRectangle, p = scratch.mapToItem(ink, r.x, r.y)
+        ink.caret(p.x, p.y, r.height)
     }
     function expand() { park(); Ui.notesOpen = true }
     // Esc and Ctrl+E from anywhere in the panel -> true when handled
@@ -62,7 +77,9 @@ FocusScope {
         function onPadTextChanged() {
             if (scratch.text === NotesService.padText) return
             const c = scratch.cursorPosition
+            side._sync = true
             scratch.text = NotesService.padText
+            side._sync = false
             scratch.cursorPosition = Math.min(c, scratch.length)
         }
     }
@@ -114,7 +131,7 @@ FocusScope {
                     font { family: Theme.font; pixelSize: Theme.sizeLg }
                     Accessible.role: Accessible.EditableText
                     Accessible.name: qsTr("Scratchpad")
-                    onTextChanged: NotesService.setPad(text)
+                    onTextChanged: { NotesService.setPad(scratch.text); if (scratch.activeFocus && !side._sync) Qt.callLater(side.shed) }
                     onCursorRectangleChanged: flick.follow(cursorRectangle)
                     Keys.onPressed: e => {
                         if (side.sideKey(e)) e.accepted = true
@@ -208,6 +225,7 @@ FocusScope {
         SideTodoList {
             id: todoList
             today: side.today
+            ink: side.ink
             Layout.fillWidth: true
             Layout.fillHeight: true
             onBackToField: side.focusField()

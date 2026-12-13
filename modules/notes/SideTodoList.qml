@@ -8,7 +8,9 @@ import "../../services/notes/NotesLogic.js" as N
 // SideTodoList — the Notes Side's to-do list (NotesSide hosts it): the open to-dos newest first (NotesLogic.todoRows),
 // then a collapsed "N done today" row that expands on click / Space. Ticking (click or Space) draws a short ink strike
 // across the text, then the to-do moves into the done row (the tick is saved at once; only the row lingers for the
-// strike; reduced motion: no strike, it moves at once). Ticking a done one brings it back. Keys act while the list has
+// strike, then bursts into ink grains as it folds into the done row; reduced motion: no strike, no grains, it moves at
+// once). A to-do just added shows its text once its ink cloud has flown in from the field (arrive, ≤ 400 ms). Ticking a
+// done one brings it back. Keys act while the list has
 // focus (NotesSide.enterList): Up/Down move (Up on the first row → backToField), Space/Enter tick or fold the done row,
 // Delete removes the selected to-do, Tab → the scratch, Shift+Tab → the field, a printable key types into the field.
 // Esc and Ctrl+E bubble to NotesSide. Theme.signal marks the selection only; Theme.nominal marks done.
@@ -20,6 +22,8 @@ FocusScope {
     property var leaving: ({})                // the id just ticked: still in the open list, struck, until the strike ends
     property real strikeT: 1
     property int lastIdx: -1
+    property SideInk ink: null                // the frame's ink layer (SideInk): add-flight and tick burst; null = none
+    property string arriving: ""              // the to-do just added: its text hidden while its ink cloud flies in
     readonly property int rowH: 38
     readonly property double todayNoon: { const p = today.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12).getTime() }
     readonly property var groups: N.todoRows(NotesService.items.map(n => root.leaving[n.id] && n.done ? Object.assign({}, n, { done: false, leaving: true }) : n), todayNoon)
@@ -60,6 +64,27 @@ FocusScope {
         leaving = ({ [n.id]: true })
         strikeAnim.restart()
     }
+    // the to-do just added (id) flies in from the field (from: a rect in ink coordinates) as an ink cloud; its row shows
+    // its text once the cloud lands (≤ 400 ms). No ink (closed, reduced motion): the row shows at once.
+    function arrive(id, from, font) {
+        const i = rows.findIndex(r => r.id === id), n = NotesService.items.find(x => x.id === id)
+        if (!ink || !ink.live || i < 0 || !n) return
+        arriving = id                         // before the row is laid out: it is made with its text hidden
+        list.positionViewAtIndex(i, ListView.Contain)
+        list.forceLayout()
+        const d = list.itemAtIndex(i)
+        if (!d) { arriving = ""; return }
+        const to = d.textItem.mapToItem(ink, 0, d.textItem.height / 2)
+        ink.flight(from, n.text, font, to.x - from.x, to.y - (from.y + from.h / 2))
+        arriveTimer.restart()
+    }
+    // after the strike: the ticked row bursts into grains as it folds into "N done today"
+    function burstLeaving() {
+        const id = Object.keys(leaving)[0], i = id ? rows.findIndex(r => r.id === id) : -1, d = i >= 0 ? list.itemAtIndex(i) : null
+        if (!ink || !d) return
+        const t = d.textItem, w = Math.max(24, Math.min(t.width, t.contentWidth)), p = t.mapToItem(ink, 0, 0)
+        ink.burst({ x: p.x, y: p.y, w: w, h: t.height }, Math.round(Math.min(48, Math.max(16, w * 0.16))))
+    }
     function finishStrike() { strikeAnim.stop(); strikeT = 1; leaving = ({}) }
     function removeCurrent() {
         const n = current()
@@ -73,7 +98,7 @@ FocusScope {
         else { lastIdx = curIdx; list.positionViewAtIndex(rows.indexOf(picks[curIdx]), ListView.Contain) }
     }
     onRowsChanged: Qt.callLater(keepSelection)
-    onShownChanged: if (!shown) finishStrike()
+    onShownChanged: if (!shown) { finishStrike(); arriving = "" }
 
     // -> true when handled (the caller accepts the event)
     function listKey(e) {
@@ -93,8 +118,9 @@ FocusScope {
         id: strikeAnim
         NumberAnimation { target: root; property: "strikeT"; from: 0; to: 1; duration: Theme.animMs(260); easing.type: Easing.OutCubic }
         PauseAnimation { duration: Theme.animMs(220) }
-        ScriptAction { script: root.leaving = ({}) }
+        ScriptAction { script: { root.burstLeaving(); root.leaving = ({}) } }
     }
+    Timer { id: arriveTimer; interval: Math.min(400, Theme.animMs(360)); onTriggered: root.arriving = "" }
 
     ListView {
         id: list
@@ -110,6 +136,7 @@ FocusScope {
         delegate: Item {
             id: row
             required property var modelData
+            property alias textItem: label
             readonly property bool selected: root.listFocused && !modelData.empty && modelData.id === root.selectedId
             readonly property bool done: !!modelData.done || !!modelData.leaving
             readonly property string when: !modelData.day ? ""
@@ -166,6 +193,7 @@ FocusScope {
                     color: row.modelData.done ? Theme.textSecondary : Theme.text
                     font { family: Theme.font; pixelSize: Theme.sizeLg; weight: row.selected ? Font.DemiBold : Font.Normal }
                     elide: Text.ElideRight
+                    opacity: row.modelData.id === root.arriving ? 0 : 1   // its ink cloud is still flying in
                     Rectangle {   // the ink strike: drawn in from the left on a fresh tick, static on done rows
                         visible: row.done
                         anchors.verticalCenter: parent.verticalCenter
