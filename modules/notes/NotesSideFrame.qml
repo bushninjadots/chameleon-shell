@@ -8,9 +8,12 @@ import "../../services/notes/NotesLogic.js" as N
 // placed by NotesLogic.sidePlacement beside the tracked window, the ink line that crawls down that edge, and the panel
 // that unfolds sideways out of the line (reverse on close; reduced motion: no crawl, no travel, Theme.animMs gives 0).
 // The window tracked is the one focused when the panel opened (Hypr's window feed, held only while this exists); it
-// follows that window's moves and resizes, and stays where it was if the window closes. targetRectOverride is the test
-// hook: {x,y,w,h} in this item's coordinates, or null (no window); undefined = follow Hyprland.
+// follows that window's moves and resizes; once the window is lost (closed, hidden, off this screen, its workspace switched
+// away, a drop-down toggled off: NotesLogic.sideTargetRect) the panel sits at the screen's right edge until it shows again.
+// targetRectOverride is the test hook: {x,y,w,h} in this item's coordinates, or null (no window); undefined = follow Hyprland.
 // The panel: opaque, hairline border, header "NOTES · SUN 13 DEC"; children go into `content` (NotesSide).
+// Ink grains (SideInk, `grains`): the crawling line sprays them into the panel as it opens, and the panel streams them
+// back into the line as it closes; only while shown (or withdrawing) and never with reduced motion.
 FocusScope {
     id: frame
     required property var screenRect              // {x, y, w, h, top}: the free area, in this item's coordinates
@@ -35,27 +38,40 @@ FocusScope {
     readonly property var placed: N.sidePlacement(winRect, screenRect, { w: 340, gap: 8, minH: 320 })
     readonly property bool growsRight: placed.side === "right"   // left / inside: the panel grows leftwards from the edge
     readonly property bool shown: open && ready
+    readonly property bool inkLive: !Theme.reducedMotion && (shown || closeAnim.running)   // the close streams while it withdraws
+    readonly property real edgeX: Math.round(growsRight ? placed.x : placed.x + placed.w - 2)   // the ink line's x
+    property alias grains: grains
+    property real _sprayY: 0                      // how far down the edge the open has sprayed
     signal closed()                               // the close finished: the window may go
     signal dismissRequested()
 
-    function rectOf(c) {
-        return c && c.at && c.size && c.mapped !== false && !c.hidden
-            ? { x: c.at[0] - originX, y: c.at[1] - originY, w: c.size[0], h: c.size[1] } : null
-    }
     function sync() {   // a fresh Hypr snapshot: pick the focused window once, then follow it by address
         const act = Hypr.activeWindow
         if (trackedAddr === "" && !snapshotSeen && act && act.address && (monitorId < 0 || act.monitor === monitorId)) trackedAddr = act.address
         if (trackedAddr !== "") {
             const c = (Hypr.clients || []).find(x => x.address === trackedAddr) || (act && act.address === trackedAddr ? act : null)
-            const r = rectOf(c)
-            if (r) liveRect = r   // gone (closed): the panel stays where it was
+            // lost (closed, hidden, elsewhere): null, so the panel goes to the screen's right edge
+            liveRect = N.sideTargetRect(c, { originX: originX, originY: originY, screen: screenRect, monitorId: monitorId,
+                                             active: act, activeWs: Hypr.activeWorkspace })
         }
         snapshotSeen = true
         hyprReady = true
     }
     function run() {
-        if (open && ready) { closeAnim.stop(); openAnim.start() }   // not `shown`: it may not have caught up with `open` yet
-        else if (!open) { openAnim.stop(); closeAnim.start() }
+        if (open && ready) { closeAnim.stop(); _sprayY = crawlT * placed.h; openAnim.start() }   // not `shown`: it may not have caught up with `open` yet
+        else if (!open) {
+            openAnim.stop()
+            closeAnim.start()
+            if (unfoldT > 0)   // the panel's ink streams back into the line
+                grains.stream({ x: placed.x - grains.x, y: placed.y - grains.y, w: placed.w, h: placed.h }, edgeX + 1 - grains.x, Math.round(90 * unfoldT))
+        }
+    }
+    onCrawlTChanged: {   // opening: the nib sprays grains into the panel as it crawls down
+        if (!openAnim.running || !grains.live) return
+        const y = crawlT * placed.h
+        if (y - _sprayY < 6) return
+        grains.line(edgeX + 1 - grains.x, placed.y + _sprayY - grains.y, y - _sprayY, growsRight ? 1 : -1)
+        _sprayY = y
     }
     onShownChanged: if (shown) run()   // opening waits for ready; closing starts at once
     onOpenChanged: if (!open) run(); else if (live) retarget()
@@ -143,11 +159,20 @@ FocusScope {
         }
     }
 
+    SideInk {   // the grains: the panel plus room to fly, over it; idle (no frames, no canvas) when none are alive
+        id: grains
+        x: frame.placed.x - 48
+        y: frame.placed.y - 24
+        width: frame.placed.w + 96
+        height: frame.placed.h + 48
+        live: frame.inkLive
+    }
+
     // the ink: a line down the edge the panel grows from (the window's side), with a nib at its tip while it crawls
     Rectangle {
         id: ink
         visible: !Theme.reducedMotion && frame.crawlT > 0
-        x: Math.round(frame.growsRight ? frame.placed.x : frame.placed.x + frame.placed.w - 2)
+        x: frame.edgeX
         y: frame.placed.y
         width: 2
         height: frame.placed.h

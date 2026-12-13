@@ -9,7 +9,8 @@ import "notes/NotesLogic.js" as N
 // lines from capture() go to TimeService (time.json). Data safety: nothing is written before notes.json has loaded, and
 // a file that is unreadable or not valid JSON is never overwritten (saveError says so; edits stay in memory). Reminders:
 // one one-shot Timer aimed at the next due item, notifying like TimeService._notify. The Notes Side scratchpad
-// (padText/setPad/flushPad) lives in notes-pad.txt beside it: its own file, so a corrupt notes.json never touches it.
+// (padText/setPad/flushPad) lives in notes-pad.txt beside it: its own file, so a corrupt notes.json never touches it;
+// a missing pad file is seeded once from the scratch lines (_seedPad).
 Singleton {
     id: root
 
@@ -31,6 +32,7 @@ Singleton {
     property bool _padDirty: false           // text not yet written (typed before the load, or a write that failed)
     property bool _padBlocked: false         // notes-pad.txt exists but could not be read: never overwrite it
     property string _padLastWritten: ""      // our last write: its change echo is not an outside edit
+    property bool _padMissing: false         // notes-pad.txt did not exist at load: seed it once (_seedPad)
     property bool _loaded: false
     property bool _blocked: false            // notes.json exists but could not be read or parsed: never overwrite it
     property bool _full: false               // the last mutation was refused by the cap (saveError = NOTES FULL)
@@ -57,6 +59,19 @@ Singleton {
         _padDirty = false
         _padLastWritten = padText
         padFile.setText(padText)
+    }
+
+    // first run of the scratchpad (notes-pad.txt missing at load): it starts with notes.json's scratch lines, oldest
+    // first, newest last (NotesLogic.padSeed; the items stay in notes.json), written at once. The file existing is the
+    // marker, so it never seeds again. Waits for both files; an unreadable notes.json, or no scratch lines, seeds nothing.
+    function _seedPad() {
+        if (!_padMissing || !_padLoaded || !_loaded || _blocked || _padBlocked) return
+        _padMissing = false
+        const seed = N.padSeed(items)
+        if (seed === "") return
+        padText = padText === "" ? seed : seed + "\n" + padText   // typed before the load goes after it
+        _padDirty = true
+        Qt.callLater(_savePad)   // not inside padFile's own load callback: FileView would drop the write's echo
     }
 
     function ofKind(kind) { return N.ofKind(items, kind) }
@@ -196,6 +211,7 @@ Singleton {
         _loaded = true
         _aim()
         if (_dirty) saveTimer.restart()
+        _seedPad()
     }
 
     Process {
@@ -240,8 +256,10 @@ Singleton {
         onLoadFailed: error => {
             // a missing file is an empty pad; anything else (permissions, not a file) must not be overwritten
             if (error !== FileViewError.FileNotFound) { root._padBlocked = true; root.padError = qsTr("SCRATCH NOT SAVING") }
+            else root._padMissing = true
             root._padLoaded = true
             if (root._padDirty) padTimer.restart()
+            root._seedPad()
         }
         onSaved: if (!root._padBlocked) root.padError = ""
         onSaveFailed: { root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }

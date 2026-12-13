@@ -14,7 +14,7 @@ vm.runInNewContext(strip(readFileSync(root + "services/time/TimeLogic.js", "utf8
     + "\n;Object.assign(TL, { parseClock, MAX_NOTES })", { TL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
-    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, todoRows })",
+    + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, sideTargetRect, padSeed, todoRows })",
     { N, TL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
@@ -304,6 +304,54 @@ check("side-placement-secondary-screen-offsets", () => {
     const ins = P({ x: 1920, y: 36, w: 1280, h: 988 }, s2)
     assert.equal(ins.side, "inside")
     assert.equal(ins.x, 3200 - 340)
+})
+
+// ── Notes Side: the tracked window, or none (the panel falls back to the screen's right edge) ──
+const CL = (extra = {}) => Object.assign({ address: "0xa", at: [1100, 140], size: [800, 600], mapped: true, hidden: false, monitor: 0, workspace: { id: 1, name: "1" } }, extra)
+const CTX = (extra = {}) => Object.assign({ originX: 1000, originY: 40, screen: { x: 8, y: 0, w: 1904, h: 1040 }, monitorId: 0,
+    active: { address: "0xa", workspace: { id: 1 } }, activeWs: { id: 1, monitorID: 0 } }, extra)
+
+check("side-target-rect-in-frame-coordinates", () => {
+    assert.deepEqual(j(N.sideTargetRect(CL(), CTX())), { x: 100, y: 100, w: 800, h: 600 })
+    // focus moved to another window on the same workspace: still tracked
+    assert.deepEqual(j(N.sideTargetRect(CL(), CTX({ active: { address: "0xb", workspace: { id: 1 } } }))), { x: 100, y: 100, w: 800, h: 600 })
+    // no workspace info (older feeds): rect only
+    assert.deepEqual(j(N.sideTargetRect(CL({ workspace: undefined }), CTX({ activeWs: null }))), { x: 100, y: 100, w: 800, h: 600 })
+    // partly off the screen still counts
+    assert.ok(N.sideTargetRect(CL({ at: [500, 140] }), CTX()))
+})
+
+check("side-target-lost", () => {
+    assert.equal(N.sideTargetRect(null, CTX()), null, "closed: gone from the clients")
+    assert.equal(N.sideTargetRect(CL({ hidden: true }), CTX()), null, "hidden")
+    assert.equal(N.sideTargetRect(CL({ mapped: false }), CTX()), null, "unmapped")
+    assert.equal(N.sideTargetRect(CL({ at: [3000, 140] }), CTX()), null, "moved off this screen (right)")
+    assert.equal(N.sideTargetRect(CL({ at: [100, 140] }), CTX()), null, "moved off this screen (left)")
+    assert.equal(N.sideTargetRect(CL({ at: [1100, 1200] }), CTX()), null, "moved off this screen (below)")
+    // the workspace switched on this monitor: the window is not shown
+    assert.equal(N.sideTargetRect(CL(), CTX({ activeWs: { id: 2, monitorID: 0 }, active: { address: "0xc", workspace: { id: 2 } } })), null)
+    // the active workspace reported is another monitor's (focus went there): this one still shows the window
+    assert.ok(N.sideTargetRect(CL(), CTX({ activeWs: { id: 5, monitorID: 1 }, active: { address: "0xz", workspace: { id: 5 } } })))
+    // a special-workspace drop-down: shown while it holds focus, lost once it is toggled away
+    const drop = CL({ workspace: { id: -98, name: "special:term" } })
+    assert.ok(N.sideTargetRect(drop, CTX({ active: { address: "0xa", workspace: { id: -98 } } })))
+    assert.equal(N.sideTargetRect(drop, CTX({ active: { address: "0xb", workspace: { id: 1 } } })), null)
+    assert.equal(N.sideTargetRect(drop, CTX({ active: null })), null)
+})
+
+// ── Notes Side: the one-time pad seed from scratch notes ──
+check("pad-seed-scratch-oldest-first-newest-last", () => {
+    const items = [
+        { id: "c", kind: "scratch", text: "third", createdAt: 30, updatedAt: 31 },
+        { id: "t", kind: "todo", text: "a to-do", createdAt: 15, updatedAt: 15 },
+        { id: "a", kind: "scratch", text: "first", createdAt: 10, updatedAt: 50 },
+        { id: "n", kind: "note", text: "a note", body: "x", createdAt: 5, updatedAt: 5 },
+        { id: "b", kind: "scratch", text: "second", done: true, createdAt: 20, updatedAt: 20 },
+        { id: "d", kind: "scratch", text: "legacy", updatedAt: 25 }]
+    assert.equal(N.padSeed(items), "first\nsecond\nlegacy\nthird")
+    assert.equal(N.padSeed([]), "")
+    assert.equal(N.padSeed(null), "")
+    assert.equal(N.padSeed([{ id: "t", kind: "todo", text: "x", createdAt: 1 }]), "")
 })
 
 // ── Notes Side: to-do rows ──

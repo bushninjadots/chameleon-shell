@@ -5,7 +5,8 @@
 // CHAMELEON_STATE_DIR in a temp dir, a fake tools/hypr-query.sh fed from a file) for: Ui's one-overlay rule and the grab
 // reopen guard, Ui.noteOpenId handed to a fresh NotesStage, NotesSideFrame's placement wiring through targetRectOverride
 // (right, left, no window, open/close with the ink), and the live path (the focused window from Hypr, followed when it
-// moves, kept when it closes, the window feed held only while the frame exists).
+// moves; when it closes, hides on another workspace or is a special-workspace drop-down toggled away, the panel goes to
+// the screen's right edge; the window feed held only while the frame exists).
 // Run: node tools/notes-side-check.mjs   (DBG=1 prints the shell's log)
 import assert from "node:assert/strict"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -83,8 +84,8 @@ ShellRoot {
         const open = ["notesOpen", "notesSideOpen", "noteCaptureOpen"].filter(k => Ui[k])
         return open.length === 1 && open[0] === name
     }
-    function win(addr, x, y, w, h) { return { address: addr, at: [x, y], size: [w, h], monitor: 0, mapped: true, hidden: false } }
-    function feed(active, clients) { fakeFile.setText('{"id":1}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients) + "\\n") }
+    function win(addr, x, y, w, h, ws) { return { address: addr, at: [x, y], size: [w, h], monitor: 0, mapped: true, hidden: false, workspace: { id: ws || 1 } } }
+    function feed(active, clients, ws) { fakeFile.setText('{"id":' + (ws || 1) + ',"monitorID":0}\\n---\\n' + JSON.stringify(active) + "\\n---\\n" + JSON.stringify(clients) + "\\n") }
     function same(p, x, y, w, h, side) { return p.x === x && p.y === y && p.w === w && p.h === h && p.side === side }
     function at(n) { return root.ticks - root.mark >= n }
     function next() { root.mark = root.ticks; root.phase++ }
@@ -105,7 +106,7 @@ ShellRoot {
     Timer {
         interval: 50; repeat: true; running: true
         onTriggered: {
-            if (++root.ticks > 340) return root.fail("timed out in phase " + root.phase)
+            if (++root.ticks > 500) return root.fail("timed out in phase " + root.phase)
             const f = ovLoader.item, l = liveLoader.item
             switch (root.phase) {
             case 0:
@@ -184,29 +185,43 @@ ShellRoot {
                 break
             case 6:
                 if (!root.same(l.placed, 908, 100, 340, 600, "right")) { if (root.at(40)) root.fail("did not follow the move " + JSON.stringify(l.placed)); return }
-                root.feed(root.win("0xb", 1200, 300, 500, 500), [root.win("0xb", 1200, 300, 500, 500)])   // it closes; another takes focus
+                // another workspace on this monitor: the window is not shown, the panel goes to the screen's right edge
+                root.feed(root.win("0xe", 300, 300, 500, 500, 2), [root.win("0xa", 100, 100, 800, 600), root.win("0xe", 300, 300, 500, 500, 2)], 2)
                 Hypr.refreshWindows()
                 root.next()
                 break
             case 7:
-                if (!root.at(20)) return
-                if (l.trackedAddr !== "0xa" || !root.same(l.placed, 908, 100, 340, 600, "right")) return root.fail("did not stay after the close " + JSON.stringify(l.placed))
-                liveLoader.active = false
+                if (l.placed.x !== 1564 || l.placed.side !== "right") { if (root.at(40)) root.fail("hidden by a workspace switch, not at the right edge " + JSON.stringify(l.placed)); return }
+                if (l.trackedAddr !== "0xa") return root.fail("lost the tracked address: " + l.trackedAddr)
+                root.feed(root.win("0xa", 100, 100, 800, 600), [root.win("0xa", 100, 100, 800, 600), root.win("0xe", 300, 300, 500, 500, 2)])   // back
+                Hypr.refreshWindows()
                 root.next()
                 break
             case 8:
+                if (!root.same(l.placed, 908, 100, 340, 600, "right")) { if (root.at(40)) root.fail("did not come back beside the window " + JSON.stringify(l.placed)); return }
+                root.feed(root.win("0xb", 1200, 300, 500, 500), [root.win("0xb", 1200, 300, 500, 500)])   // it closes; another takes focus
+                Hypr.refreshWindows()
+                root.next()
+                break
+            case 9:   // closed: never left mid-screen where the window was, the right edge instead (not the newly focused one)
+                if (l.placed.x !== 1564) { if (root.at(40)) root.fail("not at the right edge after the close " + JSON.stringify(l.placed)); return }
+                if (l.trackedAddr !== "0xa") return root.fail("re-targeted after the close: " + l.trackedAddr)
+                liveLoader.active = false
+                root.next()
+                break
+            case 10:
                 if (Hypr.windowUsers !== 0) return root.fail("window feed not released: " + Hypr.windowUsers)
                 delayFile.setText("1.2\n")   // the first snapshot comes after the 400 ms fallback
                 root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600)])
                 liveLoader.active = true
                 root.next()
                 break
-            case 9:   // fallback first: no window yet, the panel centred on the right
+            case 11:   // fallback first: no window yet, the panel centred on the right
                 if (!liveLoader.item.ready) { if (root.at(12)) root.fail("fallback did not fire"); return }
                 if (liveLoader.item.trackedAddr !== "" || liveLoader.item.placed.x !== 1564) return root.fail("snapshot arrived too early to test the late path")
                 root.next()
                 break
-            case 10:  // then the late snapshot still picks the window
+            case 12:  // then the late snapshot still picks the window
                 if (liveLoader.item.trackedAddr !== "0xc") { if (root.at(60)) root.fail("a late snapshot did not pick the window"); return }
                 if (!root.same(liveLoader.item.placed, 652, 100, 340, 600, "left")) return root.fail("late placement " + JSON.stringify(liveLoader.item.placed))
                 if (liveLoader.item.unfoldT < 1) return
@@ -215,15 +230,29 @@ ShellRoot {
                 root.liveOpen = false
                 root.next()
                 break
-            case 11:  // reopened while it withdraws: the window focused now, not the old one
+            case 13:  // reopened while it withdraws: the window focused now, not the old one
                 if (!root.at(2)) return
                 if (liveLoader.item.unfoldT <= 0 && liveLoader.item.crawlT <= 0) return root.fail("withdraw ended before the reopen: nothing tested")
                 root.liveOpen = true
                 root.next()
                 break
-            case 12:
+            case 14:
                 if (liveLoader.item.trackedAddr !== "0xd" || liveLoader.item.unfoldT < 1) { if (root.at(60)) root.fail("reopen kept the old window: " + liveLoader.item.trackedAddr); return }
                 if (!root.same(liveLoader.item.placed, 908, 100, 340, 600, "right")) return root.fail("reopen placement " + JSON.stringify(liveLoader.item.placed))
+                liveLoader.active = false
+                root.feed(root.win("0xs", 100, 100, 800, 600, -98), [root.win("0xc", 1000, 100, 700, 600), root.win("0xs", 100, 100, 800, 600, -98)])
+                liveLoader.active = true
+                root.next()
+                break
+            case 15:  // a special-workspace drop-down focused at open: beside it while it shows
+                if (liveLoader.item.trackedAddr !== "0xs" || liveLoader.item.unfoldT < 1) { if (root.at(60)) root.fail("drop-down not picked: " + liveLoader.item.trackedAddr); return }
+                if (!root.same(liveLoader.item.placed, 908, 100, 340, 600, "right")) return root.fail("drop-down placement " + JSON.stringify(liveLoader.item.placed))
+                root.feed(root.win("0xc", 1000, 100, 700, 600), [root.win("0xc", 1000, 100, 700, 600), root.win("0xs", 100, 100, 800, 600, -98)])   // toggled away
+                Hypr.refreshWindows()
+                root.next()
+                break
+            case 16:
+                if (liveLoader.item.placed.x !== 1564) { if (root.at(40)) root.fail("drop-down hidden, not at the right edge " + JSON.stringify(liveLoader.item.placed)); return }
                 liveLoader.active = false
                 console.log("CHECK_PASS")
                 Qt.quit()
@@ -241,7 +270,7 @@ ShellRoot {
     if (process.env.DBG) console.log(out)
     const bad = out.split(/\r?\n/).filter(l => /TypeError|ReferenceError|SyntaxError|is not a type|Binding loop|Cannot assign|Unable to assign|CHECK_FAIL|NotesSide.*(Error|error)/.test(l))
     assert.ok(r.status === 0 && !bad.length && out.includes("CHECK_PASS"), "offscreen: code=" + r.status + " " + ([...new Set(bad)].slice(0, 8).join(" ; ") || out.slice(-2000)))
-    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, kept on close, feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
+    console.log("PASS offscreen: one notes overlay at a time + grab guard; noteOpenId opens the stage; side placement wiring (right, left, inside, none), ink open/close; live window followed, right edge when it closes / its workspace is switched away / a drop-down is hidden, feed released; a late first snapshot still picks the window; a reopen during the withdraw picks the window focused now")
 } finally {
     rmSync(dir, { recursive: true, force: true })
 }

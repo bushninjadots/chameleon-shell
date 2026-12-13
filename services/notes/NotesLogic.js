@@ -288,6 +288,40 @@ function sidePlacement(win, screen, opts) {
     return { x: fitX(wx + ww - w), y: y, w: w, h: h, side: "inside" }
 }
 
+// the Notes Side's tracked window (a hyprctl client) as a rect in the frame's coordinates, or null when the panel has
+// lost it: closed (null), unmapped or hidden, off this screen, or on a workspace not shown — another workspace now active
+// on this monitor, or a special workspace (a drop-down terminal) that no longer holds focus. The panel then sits at the
+// screen's right edge (sidePlacement(null, ...)), never mid-screen over another window.
+// ctx: { originX, originY (the monitor's origin), screen {x,y,w,h}, monitorId (-1 = any), active (activewindow),
+//        activeWs (activeworkspace: the focused monitor's) }
+function sideTargetRect(c, ctx) {
+    if (!c || !c.at || !c.size || c.mapped === false || c.hidden) return null
+    var r = { x: num(c.at[0]) - num(ctx.originX), y: num(c.at[1]) - num(ctx.originY), w: num(c.size[0]), h: num(c.size[1]) }
+    var s = ctx.screen
+    if (s && (r.x + r.w <= num(s.x) || r.x >= num(s.x) + num(s.w) || r.y + r.h <= num(s.y) || r.y >= num(s.y) + num(s.h))) return null
+    var ws = c.workspace
+    if (ws && ws.id !== undefined) {
+        if (num(ws.id) < 0) {
+            var aw = ctx.active && ctx.active.workspace
+            if (!aw || num(aw.id) !== num(ws.id)) return null
+        } else {
+            var a = ctx.activeWs, mine = a && a.id !== undefined && (!(num(ctx.monitorId) >= 0) || num(a.monitorID) === num(ctx.monitorId))
+            if (mine && num(a.id) > 0 && num(a.id) !== num(ws.id)) return null
+        }
+    }
+    return r
+}
+
+// the scratchpad's one-time seed (notes-pad.txt missing): every scratch line's text, oldest first, newest last
+function padSeed(items) {
+    return (Array.isArray(items) ? items : [])
+        .filter(function (n) { return n && n.kind === "scratch" && String(n.text || "") !== "" })
+        .map(function (n, i) { return { t: String(n.text), at: num(n.createdAt) || num(n.updatedAt), i: i } })
+        .sort(function (a, b) { return a.at - b.at || a.i - b.i })
+        .map(function (n) { return n.t })
+        .join("\n")
+}
+
 // the to-do list the panel shows: open to-dos newest first, and the ones ticked today (latest tick first). Items from
 // before doneAt existed fall back to updatedAt.
 function todoRows(items, now) {

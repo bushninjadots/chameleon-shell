@@ -355,7 +355,7 @@ await check("pad-missing-file-is-empty-and-saves-debounced", {
 }, res => assert.equal(res.pad, "abc typed\nsecond line"))
 
 await check("pad-flushPad-writes-now", {
-    notesJson: OLD,
+    notesJson: OLD, padText: "",
     start: `
         NotesService.setPad("saved by flush")
         NotesService.flushPad()`,
@@ -364,7 +364,7 @@ await check("pad-flushPad-writes-now", {
 }, res => assert.equal(res.pad, "saved by flush"))
 
 await check("pad-teardown-flushes-pending-text", {
-    notesJson: OLD,
+    notesJson: OLD, padText: "",
     start: `
         NotesService.setPad("typed right before quit")
         console.log("CHECK_PASS"); Qt.quit(); return`,
@@ -432,5 +432,46 @@ await check("pad-save-failed-sets-padError", {
     wait: 400,
     verify: `if (NotesService.padError !== "SCRATCH NOT SAVING") root.fail("padError after a failed save=" + JSON.stringify(NotesService.padError))`
 }, res => assert.equal(res.pad, "old"))
+
+// ── the one-time pad seed: notes-pad.txt missing at load -> the scratch lines' text, oldest first, newest last ──
+const SCRATCHES = JSON.stringify({ version: 1, notes: [
+    { id: "s_3", kind: "scratch", text: "third thought", createdAt: 300, updatedAt: 300 },
+    { id: "t_1", kind: "todo", text: "a to-do", createdAt: 150, updatedAt: 150 },
+    { id: "s_1", kind: "scratch", text: "first thought", createdAt: 100, updatedAt: 400 },
+    { id: "s_2", kind: "scratch", text: "second thought", done: true, createdAt: 200, updatedAt: 200 }] }, null, 2) + "\n"
+const SEED = "first thought\nsecond thought\nthird thought"
+
+await check("pad-seed-from-scratch-notes-once", {
+    notesJson: SCRATCHES, wait: 900, start: "",
+    verify: `if (NotesService.padText !== ${JSON.stringify(SEED)}) root.fail("padText=" + JSON.stringify(NotesService.padText))
+        extPad.reload(); if (extPad.text() !== ${JSON.stringify(SEED)}) root.fail("seed not written: " + JSON.stringify(extPad.text()))`
+}, res => {
+    assert.equal(res.pad, SEED)
+    assert.equal(res.notes, SCRATCHES, "the scratch items in notes.json stay untouched")
+})
+
+await check("pad-seed-never-again-when-the-file-exists", {
+    notesJson: SCRATCHES, padText: "", wait: 900, start: "",
+    verify: `if (NotesService.padText !== "") root.fail("re-seeded: " + JSON.stringify(NotesService.padText))`
+}, res => assert.equal(res.pad, ""))
+
+await check("pad-seed-keeps-text-typed-before-the-load", {
+    notesJson: SCRATCHES,
+    early: `NotesService.setPad("typed early");`,
+    start: "", wait: 1400,
+    verify: `if (NotesService.padText !== ${JSON.stringify(SEED + "\ntyped early")}) root.fail("padText=" + JSON.stringify(NotesService.padText))`
+}, res => assert.equal(res.pad, SEED + "\ntyped early"))
+
+// no scratch lines: nothing to seed, no file written
+await check("pad-seed-nothing-writes-nothing", {
+    notesJson: JSON.stringify({ version: 1, notes: [{ id: "t_1", kind: "todo", text: "a to-do", createdAt: 1, updatedAt: 1 }] }), start: "", wait: 900,
+    verify: `if (NotesService.padText !== "") root.fail("padText=" + JSON.stringify(NotesService.padText))`
+}, res => assert.equal(res.pad, null))
+
+// notes.json unreadable: its scratch lines are unknown, so no seed and no marker (a later start, once it is fixed, seeds)
+await check("pad-seed-waits-for-a-readable-notes-json", {
+    notesJson: "{ not json", start: "", wait: 700,
+    verify: `if (NotesService.padText !== "") root.fail("padText=" + JSON.stringify(NotesService.padText))`
+}, res => { assert.equal(res.pad, null); assert.equal(res.notes, "{ not json") })
 
 console.log("notes-service-check: " + passed + " passed")

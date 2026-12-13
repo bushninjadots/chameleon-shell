@@ -405,7 +405,7 @@ Singleton {
         function onRawEvent(e) {
             if (e.name === "configreloaded") { root._appliedGapsKey = ""; gapApply.requestKey = ""; root.syncBezelGaps(); root.ensureLayerRules() }
             if (["activewindowv2", "movewindowv2", "windowtitlev2", "closewindow", "openwindow", "fullscreen",
-                 "workspacev2", "focusedmonv2", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
+                 "workspacev2", "focusedmonv2", "activespecial", "changefloatingmode", "resizewindow", "configreloaded"].indexOf(e.name) !== -1
                 && root.windowsWanted) {
                 winDebounce.restart()
             }
