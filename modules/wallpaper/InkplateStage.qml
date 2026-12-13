@@ -18,7 +18,7 @@ Item {
     property var filteredList: []; property int curIdx: 0; property string selectedPath: WallpaperService.current || ""; property int browseDir: 0
     property real applyPulse: 0; property var stars: []; property var outputs: ({})
     property string outputTarget: "All outputs"; property string fitMode: "Fill"; property string speedMode: "Normal"; property string statusMsg: ""
-    property string _origWallpaper: WallpaperService.current || ""; property bool _previewDirty: false; property var _previewOutputs: []; property bool _openedOnce: false; property bool _rebuilding: false; property var pendingApply: null
+    property string _origWallpaper: WallpaperService.current || ""; property bool _previewDirty: false; property var _previewOutputs: []; property bool _openedOnce: false; property bool _rebuilding: false; property bool _pendingColorReselect: false; property var pendingApply: null
     property real _time: 0; property real _idleAcc: 0; property real _clock: 0; property real _lastInput: -9; property real _mx: -999; property real _my: -999; property real _mouseStrength: 0; property real openT: 0
 
     signal dismissRequested()
@@ -73,12 +73,14 @@ Item {
     }
 
     function _syncSelection(i, dir) {
+        root._pendingColorReselect = false
         if (i !== root.curIdx && dir) silk.kick(dir)
         root.browseDir = dir || 0; root.curIdx = i; root.selectedPath = filteredList[i].path
         if (!filteredList[i].isRemote) WallpaperService.requestSwatch(filteredList[i].path)
         if (whActive && i >= filteredList.length - 4 && WallhavenService.hasMore && !WallhavenService.loading) WallhavenService.loadMore()
         if (root.livePreview) previewTimer.restart()
     }
+    function chooseColor(index) { root.selectedPath = ""; WallpaperService.colorChoice = index; if (WallpaperService.indexing) root._pendingColorReselect = true; else root.rebuildList() }
     function selectIndex(idx, dir) {
         if (!filteredList.length) return
         const i = ((idx % filteredList.length) + filteredList.length) % filteredList.length
@@ -122,14 +124,13 @@ Item {
         target: WallpaperService
         function onStudioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult) { const pending = root.pendingApply; if (!pending || pending.requestId !== requestId) return; root.pendingApply = null; if (wallpaperOk) root._finishApplied(path, pending.title); else root.statusMsg = matugenResult === "superseded" ? qsTr("Wallpaper apply was replaced before it finished.") : qsTr("Could not apply %1.").arg(pending.title) }
         function onFilesChanged() { if (!root.whActive) Qt.callLater(() => { if (!root.whActive) root.rebuildList() }) }
+        function onIndexingChanged() { if (!WallpaperService.indexing && root._pendingColorReselect && !root.whActive) { root._pendingColorReselect = false; root.selectedPath = ""; root.rebuildList() } }
     }
     Connections {
-        target: WallhavenService
-        function onActiveChanged() { root.rebuildList() }
+        target: WallhavenService; function onActiveChanged() { root.rebuildList() }
         function onItemsChanged() { if (root.whActive) root.rebuildList() }
         function onItemApplied(path, title) { root._finishApplied(path, title) }
     }
-
     Timer { id: previewTimer; interval: 140; onTriggered: root._runLivePreview() }
     function _writePrefs() { prefsFile.setText(JSON.stringify({ stars: root.stars, outputs: root.outputs, output: root.outputTarget, fit: root.fitMode, speed: root.speedMode, livePreview: root.livePreview }, null, 2) + "\n") }
     Timer { id: prefsSave; interval: 220; onTriggered: root._writePrefs() }
@@ -140,11 +141,8 @@ Item {
     }
     Process {
         id: importProc; command: [Quickshell.shellDir + "/tools/wall-import.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.refresh(); root.statusMsg = qsTr("%1 imported").arg(lines.length) } }
-        }
+        stdout: StdioCollector { onStreamFinished: { const lines = text.trim().split("\n").filter(s => s.length > 0); if (lines.length) { root.showStars = false; root.searchQuery = ""; WallhavenService.active = false; root.selectedPath = lines[0]; WallpaperService.refresh(); root.statusMsg = qsTr("%1 imported").arg(lines.length) } } }
     }
-
     FrameAnimation {
         running: root.visible && !Theme.reducedMotion
         // full rate only while something moves (pointer in the last 1.5 s, a kick/glide, the reel); otherwise the
@@ -161,11 +159,7 @@ Item {
             if (busy || root._idleAcc >= 1 / 15) { root._time += root._idleAcc; root._idleAcc = 0 }
         }
     }
-    SequentialAnimation {
-        id: bracketAnim
-        NumberAnimation { target: root; property: "applyPulse"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "applyPulse"; to: 0.0; duration: Theme.animMs(360); easing.type: Easing.OutCubic }
-    }
+    SequentialAnimation { id: bracketAnim; NumberAnimation { target: root; property: "applyPulse"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic } NumberAnimation { target: root; property: "applyPulse"; to: 0.0; duration: Theme.animMs(360); easing.type: Easing.OutCubic } }
 
     focus: true
     Keys.onPressed: e => {
@@ -194,7 +188,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent; enabled: false
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.16, Math.min(0.42, Theme.glassFloor * 0.52)))
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.74, Theme.hudScrimAlpha))
     }
 
     component PillChip: Rectangle {
@@ -223,34 +217,34 @@ Item {
 
     Item {
         id: card
-        width: root.expandedPreview ? Math.min(1360, parent.width - 36) : Math.min(1100, Math.max(700, parent.width - 110))
-        height: root.expandedPreview ? Math.min(760, parent.height - 48) : Math.min(585, Math.max(440, parent.height - 135))
+        width: root.expandedPreview ? Math.min(1360, parent.width - 36) : Math.min(1120, Math.max(700, parent.width - 110))
+        height: root.expandedPreview ? Math.min(760, parent.height - 48) : Math.min(620, Math.max(468, parent.height - 110))
         anchors.centerIn: parent; opacity: root.openT
         scale: Theme.reducedMotion ? 1.0 : (0.975 + 0.025 * root.openT)
 
         MouseArea { anchors.fill: parent; z: -2 }
+        Rectangle {
+            anchors.fill: parent; z: -1; radius: 10
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.84)
+            border.width: 1; border.color: Theme.hairline
+        }
 
         ColumnLayout {
-            anchors.fill: parent; spacing: 10
+            anchors { fill: parent; margins: 14 }
+            spacing: 8
 
+            // Row 1: Identity · Source · Search · Studio · Close
             RowLayout {
-                Layout.fillWidth: true; Layout.preferredHeight: 28; spacing: 6
+                Layout.fillWidth: true; Layout.preferredHeight: 26; spacing: 6
                 Rectangle { Layout.preferredWidth: 16; Layout.preferredHeight: 16; radius: 8; color: "transparent"; border.width: 2; border.color: Theme.signal; Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: Theme.signal } }
                 Text { text: qsTr("INKPLATE"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeLg; weight: Font.DemiBold } }
                 PillChip { text: qsTr("All"); active: !root.whActive && !root.showStars; onClicked: { WallhavenService.active = false; root.showStars = false } }
                 PillChip { text: qsTr("★ %1").arg(root.stars.length); active: !root.whActive && root.showStars; onClicked: { WallhavenService.active = false; root.showStars = true } }
                 PillChip { text: qsTr("Wallhaven"); active: root.whActive; onClicked: { WallhavenService.active = !WallhavenService.active; if (WallhavenService.active && !WallhavenService.items.length) WallhavenService.activate() } }
-                Rectangle { visible: !root.whActive; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline; opacity: 0.65 }
-                PillChip { visible: !root.whActive; text: qsTr("Newest"); active: WallpaperService.sortMode === "newest"; onClicked: root.setLocalSort("newest") }
-                PillChip { visible: !root.whActive; text: qsTr("Name"); active: WallpaperService.sortMode === "name"; onClicked: root.setLocalSort("name") }
-                PillChip { visible: !root.whActive; text: qsTr("Color"); active: WallpaperService.sortMode === "color"; onClicked: root.setLocalSort("color") }
-                PillChip { visible: !root.whActive; text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH"); labelName: qsTr("Refresh wallpaper folder"); active: WallpaperService.scanning; onClicked: root.refreshLocal() }
-                PillChip { text: qsTr("Live"); labelName: qsTr("Toggle live wallpaper preview"); active: root.livePreview; onClicked: root.toggleLivePreview() }
-                WallEffectBar { id: fxBar; inlineDrawer: false; Layout.alignment: Qt.AlignVCenter }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    Layout.preferredWidth: 148; Layout.preferredHeight: 24; radius: 3
-                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
+                    Layout.preferredWidth: 184; Layout.preferredHeight: 24; radius: 3
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
                     border.width: 1; border.color: searchField.activeFocus ? Theme.signal : Theme.hairline
                     TextInput {
                         id: searchField; anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; clip: true
@@ -261,14 +255,28 @@ Item {
                         Text { anchors.verticalCenter: parent.verticalCenter; visible: searchField.text.length === 0; text: qsTr("Search…"); color: Theme.muted; font: searchField.font }
                     }
                 }
-                PillChip { text: "↝"; labelName: qsTr("Random wallpaper"); onClicked: root.selectRandom() }
-                PillChip { text: qsTr("+ Import"); onClicked: if (!importProc.running) importProc.running = true }
                 PillChip { text: qsTr("Studio"); onClicked: { const p = root.curItem && !root.curItem.isRemote ? root.curItem.path : ""; root.dismissRequested(); WallpaperStudioService.openWith("", p) } }
                 PillChip { text: "✕"; labelName: qsTr("Close wallpaper switcher"); onClicked: root.dismissRequested() }
             }
 
+            // Row 2: Sort · Refresh · Live · FX · Random · Import
+            RowLayout {
+                visible: !root.expandedPreview
+                Layout.fillWidth: true; Layout.preferredHeight: 24; spacing: 6
+                PillChip { visible: !root.whActive; text: qsTr("Newest"); active: WallpaperService.sortMode === "newest"; onClicked: root.setLocalSort("newest") }
+                PillChip { visible: !root.whActive; text: qsTr("Name"); active: WallpaperService.sortMode === "name"; onClicked: root.setLocalSort("name") }
+                PillChip { visible: !root.whActive; text: qsTr("Color"); active: WallpaperService.sortMode === "color"; onClicked: root.setLocalSort("color") }
+                Rectangle { visible: !root.whActive; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline; opacity: 0.65 }
+                PillChip { visible: !root.whActive; text: WallpaperService.scanning ? qsTr("SYNCING…") : qsTr("REFRESH"); labelName: qsTr("Refresh wallpaper folder"); active: WallpaperService.scanning; onClicked: root.refreshLocal() }
+                PillChip { text: qsTr("Live"); labelName: qsTr("Toggle live wallpaper preview"); active: root.livePreview; onClicked: root.toggleLivePreview() }
+                WallEffectBar { id: fxBar; inlineDrawer: false; chipHeight: 24; chipRadius: 3; Layout.preferredWidth: implicitWidth; Layout.alignment: Qt.AlignVCenter }
+                Item { Layout.fillWidth: true }
+                PillChip { text: qsTr("↝ Random"); labelName: qsTr("Random wallpaper"); onClicked: root.selectRandom() }
+                PillChip { text: qsTr("+ Import"); onClicked: if (!importProc.running) importProc.running = true }
+            }
+
             Flow { visible: fxBar.open && !root.expandedPreview; Layout.fillWidth: true; spacing: 4; Repeater { model: WT.ALL; PillChip { required property string modelData; text: WT.LABELS[modelData]; active: WallpaperService.transition === modelData; onClicked: fxBar.choose(modelData) } } }
-            WallColorRow { visible: !root.whActive && WallpaperService.sortMode === "color" && !root.expandedPreview; onPicked: c => WallpaperService.colorChoice = c; onEscapePressed: root.forceActiveFocus() }
+            WallColorRow { visible: !root.whActive && WallpaperService.sortMode === "color" && !root.expandedPreview; onPicked: c => root.chooseColor(c); onEscapePressed: root.forceActiveFocus() }
             WallhavenBar { id: whBar; visible: root.whActive && !root.expandedPreview; onReturnFocus: root.forceActiveFocus() }
 
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; opacity: 0.45; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } } }

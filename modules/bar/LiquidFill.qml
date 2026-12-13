@@ -43,20 +43,20 @@ Item {
             strokeWidth: 0
             strokeColor: "transparent"
             fillColor: Qt.rgba(liq.tint.r, liq.tint.g, liq.tint.b, liq.alpha)
-            startX: 0; startY: Math.min(liq.height - liq.r, liq.y0 - liq.tiltPx)
-            PathQuad { x: liq.width; y: Math.min(liq.height - liq.r, liq.y0 + liq.tiltPx); controlX: liq.width / 2; controlY: liq.y0 + Math.abs(liq.tiltPx) * 0.6 }
-            PathLine { x: liq.width; y: liq.height - liq.r }
-            PathArc { x: liq.width - liq.r; y: liq.height; radiusX: liq.r; radiusY: liq.r }
-            PathLine { x: liq.r; y: liq.height }
-            PathArc { x: 0; y: liq.height - liq.r; radiusX: liq.r; radiusY: liq.r }
+            startX: 1; startY: Math.min(liq.height - liq.r, liq.y0 - liq.tiltPx)
+            PathQuad { x: Math.max(1, liq.width - 1); y: Math.min(liq.height - liq.r, liq.y0 + liq.tiltPx); controlX: liq.width / 2; controlY: liq.y0 + Math.abs(liq.tiltPx) * 0.6 }
+            PathLine { x: Math.max(1, liq.width - 1); y: liq.height - liq.r }
+            PathArc { x: Math.max(1, liq.width - Math.max(1, liq.r)); y: liq.height; radiusX: liq.r; radiusY: liq.r }
+            PathLine { x: Math.max(1, liq.r); y: liq.height }
+            PathArc { x: 1; y: liq.height - liq.r; radiusX: liq.r; radiusY: liq.r }
         }
-        // a lit meniscus line on the surface
+        // soft meniscus crest layered behind foreground labels via BarWell.underlay
         ShapePath {
             strokeWidth: 1
-            strokeColor: Qt.rgba(liq.tint.r, liq.tint.g, liq.tint.b, Math.min(1, liq.alpha * 2.6))
+            strokeColor: Qt.rgba(liq.tint.r, liq.tint.g, liq.tint.b, Math.min(0.45, liq.alpha * 1.45))
             fillColor: "transparent"
-            startX: 0; startY: Math.min(liq.height - liq.r, liq.y0 - liq.tiltPx)
-            PathQuad { x: liq.width; y: Math.min(liq.height - liq.r, liq.y0 + liq.tiltPx); controlX: liq.width / 2; controlY: liq.y0 + Math.abs(liq.tiltPx) * 0.6 }
+            startX: 1; startY: Math.min(liq.height - liq.r, liq.y0 - liq.tiltPx)
+            PathQuad { x: Math.max(1, liq.width - 1); y: Math.min(liq.height - liq.r, liq.y0 + liq.tiltPx); controlX: liq.width / 2; controlY: liq.y0 + Math.abs(liq.tiltPx) * 0.6 }
         }
     }
 }

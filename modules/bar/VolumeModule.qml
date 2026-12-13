@@ -8,6 +8,7 @@ import qs.modules.island
 Module {
     id: root
     readonly property bool hasOutput: Boolean(AudioService.sink && AudioService.sink.audio)
+    readonly property bool silent: !root.hasOutput || AudioService.muted || AudioService.volume <= 0.005
     readonly property bool open: popupHost.open
     readonly property bool liquid: !root.vertical && ShellState.barValue(root.barId, "liquidGauges") === true
     implicitWidth: well.implicitWidth
@@ -30,6 +31,16 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
+        underlay: LiquidFill {   // geometry "liquidGauges": behind icon & text
+            id: volLiq
+            anchors.fill: parent
+            shown: root.liquid && root.hasOutput && !AudioService.muted
+            level: AudioService.volume
+            tint: Theme.text
+            radius: well.radius
+            watch: root
+        }
+
         Grid {
             columns: root.vertical ? 1 : 2
             rowSpacing: 3
@@ -37,33 +48,25 @@ Module {
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             LineIcon {
-                name: (!root.hasOutput || AudioService.muted) ? "volMute" : "vol"
+                name: root.silent ? "volMute" : "vol"
                 width: 13; height: 13
-                color: (!root.hasOutput || AudioService.muted) ? Theme.textSecondary : Theme.text
+                color: root.silent ? Theme.textSecondary : Theme.text
             }
             RollingLabel {
                 visible: root.density !== "icon"
                 text: !root.hasOutput ? (root.vertical ? "--" : "NO OUT")
                       : AudioService.muted ? "MUTE" : Math.round(AudioService.volume * 100) + "%"
-                baseColor: (!root.hasOutput || AudioService.muted) ? Theme.textSecondary : Theme.text
+                baseColor: root.silent ? Theme.textSecondary : Theme.text
                 pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeMd
                 strong: true
             }
         }
     }
-    LiquidFill {   // geometry "liquidGauges": the volume as liquid in the chip
-        anchors.fill: well
-        shown: root.liquid && root.hasOutput && !AudioService.muted
-        level: AudioService.volume
-        tint: Theme.text
-        radius: well.radius
-        watch: root
-        HoverHandler { onHoveredChanged: if (hovered) parent.kick(0.35) }
-    }
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
+        onContainsMouseChanged: if (containsMouse) volLiq.kick(0.35)
         acceptedButtons: root.hasOutput ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
         cursorShape: Qt.PointingHandCursor
         enabled: !Ui.editMode

@@ -51,6 +51,16 @@ Module {
         pressed: mouse.pressed
         focused: root.activeFocus
 
+        underlay: LiquidFill {   // geometry "liquidGauges": behind icon & text so meniscus never cuts across digits
+            id: batLiq
+            anchors.fill: parent
+            shown: root.liquid && root.present
+            level: root.pct
+            tint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.text
+            radius: well.radius
+            watch: root
+        }
+
         Row {
             spacing: 5
             BarLabel {
@@ -98,19 +108,11 @@ Module {
             }
         }
     }
-    LiquidFill {   // geometry "liquidGauges": the charge as liquid in the chip (warning tint when low, nominal while charging)
-        anchors.fill: well
-        shown: root.liquid && root.present
-        level: root.pct
-        tint: root.low ? Theme.warning : root.charging ? Theme.nominal : Theme.text
-        radius: well.radius
-        watch: root
-        HoverHandler { onHoveredChanged: if (hovered) parent.kick(0.35) }
-    }
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
+        onContainsMouseChanged: if (containsMouse) batLiq.kick(0.35)
         cursorShape: Qt.PointingHandCursor
         enabled: !Ui.editMode
         onClicked: root.openPanel()

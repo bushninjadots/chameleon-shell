@@ -15,6 +15,7 @@ Rectangle {
     property bool focused: false
     property real padX: 8
     default property alias content: inner.data
+    property alias underlay: bgSlot.data
 
     readonly property bool vertical: root.mod ? root.mod.vertical : false
     readonly property bool frameless: root.mod?.bar?.shape === "frameless"
@@ -22,7 +23,7 @@ Rectangle {
     readonly property real effectivePadX: root.mod && root.mod.surfaceOwned && !root.mod.splitIsland ? 0
         : root.mod && !root.mod.splitIsland && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
     readonly property bool inIsland: root.mod && root.mod.bar
-        ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill") : false
+        ? (root.mod.bar.shape === "islands" || root.mod.bar.shape === "pill" || root.mod.bar.shape === "cutout") : false
     readonly property color accent: root.mod && root.mod.accentName ? root.mod.accentColor : Theme.signal
     readonly property Item _child: {
         for (let i = 0; i < inner.children.length; i++) {
@@ -54,7 +55,15 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
 
     Item {
+        id: bgSlot
+        anchors.fill: parent
+        z: 0
+        clip: true
+    }
+
+    Item {
         id: inner
+        z: 1
         x: Math.round((root.width - width) / 2)
         y: Math.round((root.height - height) / 2)
         width: root.contentW
