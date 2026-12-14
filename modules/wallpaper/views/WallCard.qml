@@ -34,15 +34,13 @@ Item {
     readonly property string thumbUrl: itemData ? String(itemData.thumb || "") : ""
     readonly property string resolvedUrl: thumbMissing || !thumbUrl ? directUrl : thumbUrl
     readonly property string titleText: itemData ? String(itemData.title || "") : ""
-    readonly property bool useShader: GraphicsInfo.api !== GraphicsInfo.Software && itemData !== null
+    readonly property bool useShader: GraphicsInfo.api !== GraphicsInfo.Software
 
     Item {
         id: texWrap
         anchors.fill: parent
-        visible: !root.useShader
+        visible: true
         clip: !root.useShader
-        layer.enabled: root.useShader
-        layer.smooth: true
 
         Rectangle {
             anchors.fill: parent
@@ -63,11 +61,21 @@ Item {
         }
     }
 
+    ShaderEffectSource {
+        id: texSrc
+        anchors.fill: parent
+        visible: false
+        sourceItem: root.useShader ? texWrap : null
+        hideSource: root.useShader
+        live: true
+        smooth: true
+    }
+
     ShaderEffect {
         id: cardFx
         anchors.fill: parent
         visible: root.useShader
-        property variant source: texWrap
+        property variant source: texSrc
         property vector2d itemSize: Qt.vector2d(Math.max(4, width), Math.max(4, height))
         property real shapeKind: root.shapeKind
         property real cornerRadius: root.cornerRadius
@@ -90,7 +98,7 @@ Item {
     }
 
     CornerBrackets {
-        visible: root.selected && root.shapeKind !== 2
+        visible: root.selected && root.shapeKind < 2
         anchors.fill: parent
         anchors.margins: 2 - root.applyPulse * 3
         bracketSize: 11

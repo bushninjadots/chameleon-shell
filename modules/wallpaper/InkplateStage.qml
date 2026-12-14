@@ -62,12 +62,9 @@ Item {
         const i = WVS.MODES.indexOf(viewMode)
         setViewMode(WVS.MODES[WVS.wrapIndex((i < 0 ? 0 : i) + (dir || 1), WVS.MODES.length)])
     }
-    function updateViewSetting(m, k, v) {
-        const next = WVS.mergeConfig(root.viewCfg); next[m][k] = v; root.viewCfg = next; savePrefs()
-    }
-    function resetViewSetting(m) {
-        const next = WVS.mergeConfig(root.viewCfg); next[m] = WVS.defaultFor(m); root.viewCfg = next; savePrefs()
-    }
+    function updateViewSetting(m, k, v) { const next = WVS.mergeConfig(root.viewCfg); next[m][k] = v; root.viewCfg = next; savePrefs() }
+    function resetViewSetting(m) { const next = WVS.mergeConfig(root.viewCfg); next[m] = WVS.defaultFor(m); root.viewCfg = next; savePrefs() }
+    function applyPremade(p) { if (!p) return; const next = WVS.mergeConfig(root.viewCfg); Object.assign(next[p.mode], p.values || {}); root.viewCfg = next; savePrefs(); setViewMode(p.mode) }
 
     function rebuildList() {
         const list = sourceList || []
@@ -98,7 +95,7 @@ Item {
         root._pendingColorReselect = false
         if (i !== root.curIdx && dir && silk.visible) silk.kick(dir)
         root.browseDir = dir || 0; root.curIdx = i; root.selectedPath = filteredList[i].path
-        if (!filteredList[i].isRemote) WallpaperService.requestSwatch(filteredList[i].path)
+        if (!filteredList[i].isRemote) swatchTimer.restart()
         if (whActive && i >= filteredList.length - 4 && WallhavenService.hasMore && !WallhavenService.loading) WallhavenService.loadMore()
         if (root.livePreview) previewTimer.restart()
     }
@@ -154,6 +151,7 @@ Item {
         function onItemApplied(path, title) { root._finishApplied(path, title) }
     }
     Timer { id: previewTimer; interval: 140; onTriggered: root._runLivePreview() }
+    Timer { id: swatchTimer; interval: 180; onTriggered: if (root.curItem && !root.curItem.isRemote) WallpaperService.requestSwatch(root.curItem.path) }
     function _writePrefs() { prefsFile.setText(JSON.stringify({ stars: root.stars, outputs: root.outputs, output: root.outputTarget, fit: root.fitMode, speed: root.speedMode, livePreview: root.livePreview, viewCfg: root.viewCfg }, null, 2) + "\n") }
     Timer { id: prefsSave; interval: 220; onTriggered: root._writePrefs() }
     FileView {
@@ -289,13 +287,13 @@ Item {
                 anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
                 height: spHdr.implicitHeight + 16; radius: 8; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.84, Theme.glassFloor)); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16); z: 10
                 MouseArea { anchors.fill: parent }
-                WallHeaderBar { id: spHdr; viewMode: root.viewMode; whActive: root.whActive; showStars: root.showStars; starCount: root.stars.length; searchQuery: root.searchQuery; livePreview: root.livePreview; settingsOpen: root.settingsOpen; expandedPreview: false
+                WallHeaderBar { id: spHdr; viewMode: root.viewMode; viewCfg: root.viewCfg; whActive: root.whActive; showStars: root.showStars; starCount: root.stars.length; searchQuery: root.searchQuery; livePreview: root.livePreview; settingsOpen: root.settingsOpen; expandedPreview: false
                     anchors { fill: parent; margins: 10; topMargin: 8; bottomMargin: 8 }
                     onShowAllClicked: { WallhavenService.active = false; root.showStars = false }
                     onShowStarsClicked: { WallhavenService.active = false; root.showStars = true }
                     onToggleWallhavenClicked: { WallhavenService.active = !WallhavenService.active; if (WallhavenService.active && !WallhavenService.items.length) WallhavenService.activate() }
                     onSearchEdited: t => { if (root.searchQuery !== t) root.searchQuery = t }
-                    onSearchAccepted: root.forceActiveFocus(); onSearchDown: root.forceActiveFocus(); onViewSelected: m => root.setViewMode(m); onToggleSettingsClicked: root.settingsOpen = !root.settingsOpen
+                    onSearchAccepted: root.forceActiveFocus(); onSearchDown: root.forceActiveFocus(); onViewSelected: m => root.setViewMode(m); onViewSettingChanged: (m, k, v) => root.updateViewSetting(m, k, v); onToggleSettingsClicked: root.settingsOpen = !root.settingsOpen
                     onStudioClicked: { const p = root.curItem && !root.curItem.isRemote ? root.curItem.path : ""; root.dismissRequested(); WallpaperStudioService.openWith("", p) }
                     onCloseClicked: root.dismissRequested(); onSortSelected: m => root.setLocalSort(m); onRefreshClicked: root.refreshLocal(); onToggleLiveClicked: root.toggleLivePreview(); onRandomClicked: root.selectRandom()
                     onImportClicked: if (!importProc.running) importProc.running = true
@@ -309,7 +307,7 @@ Item {
             }
             WallViewSettings { id: drawer; z: 12; viewMode: root.viewMode; viewCfg: root.viewCfg; open: root.settingsOpen
                 anchors { right: parent.right; rightMargin: 12; verticalCenter: viewHost.verticalCenter }
-                onSettingChanged: (m, k, v) => root.updateViewSetting(m, k, v); onResetRequested: m => root.resetViewSetting(m)
+                onSettingChanged: (m, k, v) => root.updateViewSetting(m, k, v); onResetRequested: m => root.resetViewSetting(m); onPremadeSelected: p => root.applyPremade(p)
                 onImportedSkwd: (cfg, am) => { root.viewCfg = cfg; root.savePrefs(); if (am && am !== "darkroom") root.setViewMode(am) }
                 onCloseRequested: root.settingsOpen = false
             }

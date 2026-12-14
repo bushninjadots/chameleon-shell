@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import "WallViewSchema.js" as WVS
+import "WallViewLayout.js" as WVL
 
-// SlicesDepthView — continuous coverflow ("depth") and diagonal blade ribbon ("slices").
+// SlicesDepthView — zero-allocation recycled card pool + continuous ScrollSpring wheel/drag physics.
 Item {
     id: root
     required property var modelList
@@ -16,89 +17,113 @@ Item {
     signal selected(int index, int dir)
     signal applied(int index)
 
-    property real animPos: Math.max(0, curIdx)
-    property real wheelAccum: 0
-    readonly property bool moving: glide.running
     readonly property int count: modelList ? modelList.length : 0
+    readonly property int poolSize: 17
+    readonly property bool moving: spring.moving
+    property bool _syncingIdx: false
+    property real _dragLastX: 0
+    property double _dragLastMs: 0
 
     function step(dx, dy) {
         if (count < 2) return
         const delta = (dx || dy || 0)
         if (!delta) return
-        const next = WVS.wrapIndex(curIdx + delta, count)
-        selected(next, delta > 0 ? 1 : -1)
-    }
-
-    function snapTo(idx) {
-        glide.stop()
-        animPos = Math.max(0, idx)
+        spring.aim(Math.round(spring.target) + delta, false)
     }
 
     onCurIdxChanged: {
-        if (count <= 0) { snapTo(0); return }
-        if (Theme.reducedMotion || count === 1) { snapTo(curIdx); return }
-        const curW = WVS.wrapIndex(Math.round(animPos), count)
-        let d = curIdx - curW
+        if (_syncingIdx || count <= 0) return
+        if (count === 1) { spring.snap(0); return }
+        const tWrapped = WVS.wrapIndex(Math.round(spring.target), count)
+        if (tWrapped === curIdx) return
+        let d = curIdx - tWrapped
         if (d > count / 2) d -= count
         else if (d < -count / 2) d += count
-        if (Math.abs(d) > 12) { snapTo(curIdx); return }
-        glide.to = animPos + d
-        glide.restart()
-    }
-    onModelListChanged: snapTo(Math.max(0, curIdx))
-
-    NumberAnimation {
-        id: glide
-        target: root
-        property: "animPos"
-        duration: Theme.animMs(260)
-        easing.type: Easing.OutCubic
+        if (Math.abs(d) > 12 || Theme.reducedMotion) spring.snap(curIdx)
+        else spring.aim(spring.target + d, false)
     }
 
-    readonly property var slots: root.mode === "slices"
-        ? WVS.slicesLayout(root.count, root.animPos, root.width, root.height, root.viewCfg || WVS.DEFAULTS.slices)
-        : WVS.depthLayout(root.count, root.animPos, root.width, root.height, root.viewCfg || WVS.DEFAULTS.depth)
+    onModelListChanged: if (count > 0) spring.snap(Math.max(0, curIdx))
 
-    WheelHandler {
-        orientation: Qt.Vertical | Qt.Horizontal
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: e => {
-            const d = e.pixelDelta.x ? -e.pixelDelta.x : e.pixelDelta.y ? -e.pixelDelta.y : -(e.angleDelta.y || e.angleDelta.x)
-            root.wheelAccum += d
-            if (Math.abs(root.wheelAccum) >= 48) {
-                const s = root.wheelAccum > 0 ? 1 : -1
-                root.wheelAccum = 0
-                root.step(s, 0)
+    ScrollSpring {
+        id: spring
+        snapToInt: true
+        onPositionChanged: p => {
+            if (root.count <= 0) return
+            const wi = WVS.wrapIndex(Math.round(p), root.count)
+            if (wi >= 0 && wi !== root.curIdx) {
+                root._syncingIdx = true
+                root.selected(wi, spring.velocity >= 0 ? 1 : -1)
+                root._syncingIdx = false
             }
         }
     }
 
+    readonly property var rawSlots: root.mode === "slices"
+        ? WVL.slicesLayout(root.count, spring.pos, root.width, root.height, root.viewCfg || WVS.DEFAULTS.slices)
+        : WVL.depthLayout(root.count, spring.pos, root.width, root.height, root.viewCfg || WVS.DEFAULTS.depth)
+    readonly property var poolSlots: WVL.toPoolSlots(rawSlots, root.poolSize)
+
+    WheelHandler {
+        orientation: Qt.Vertical | Qt.Horizontal
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: e => spring.wheel(e.pixelDelta.x || e.pixelDelta.y, e.angleDelta.y || e.angleDelta.x, 1.0)
+    }
+
+    DragHandler {
+        id: dragH
+        target: null
+        yAxis.enabled: false
+        dragThreshold: 8
+        onActiveChanged: {
+            if (active) {
+                root._dragLastX = activeTranslation.x
+                root._dragLastMs = Date.now()
+                spring.dragStart()
+            } else {
+                spring.dragEnd()
+            }
+        }
+        onActiveTranslationChanged: {
+            if (!active) return
+            const now = Date.now()
+            const dt = (now - root._dragLastMs) / 1000.0
+            const dx = activeTranslation.x - root._dragLastX
+            root._dragLastX = activeTranslation.x
+            root._dragLastMs = now
+            const pxPerCard = Math.max(70, Number((root.viewCfg && root.viewCfg.spacing) || 120))
+            spring.dragDelta(-dx / pxPerCard, dt)
+        }
+    }
+
     Repeater {
-        model: root.slots
+        model: root.poolSize
 
         Item {
             id: cardHost
-            required property var modelData
-            readonly property var entry: root.modelList[modelData.dataIdx] || null
+            required property int index
+            readonly property var slotData: root.poolSlots[index] || null
+            readonly property var entry: slotData && root.modelList ? (root.modelList[slotData.dataIdx] || null) : null
             readonly property bool isStar: Boolean(entry && !entry.isRemote && root.stars.indexOf(entry.path) >= 0)
-            x: modelData.x
-            y: modelData.y
-            width: modelData.w
-            height: modelData.h
-            z: modelData.z
-            opacity: modelData.opacity
+            visible: slotData !== null
+            x: slotData ? slotData.x : 0
+            y: slotData ? slotData.y : 0
+            width: slotData ? slotData.w : 10
+            height: slotData ? slotData.h : 10
+            z: slotData ? slotData.z : 0
+            opacity: slotData ? slotData.opacity : 0
 
             transform: [
                 Rotation {
                     origin.x: cardHost.width / 2
                     origin.y: cardHost.height / 2
                     axis { x: 0; y: 1; z: 0 }
-                    angle: cardHost.modelData.rotY || 0
+                    angle: cardHost.slotData ? (cardHost.slotData.rotY || 0) : 0
                 },
                 Scale {
                     origin.x: cardHost.width / 2
                     origin.y: cardHost.height / 2
-                    xScale: cardHost.modelData.scale || 1
+                    xScale: cardHost.slotData ? (cardHost.slotData.scale || 1) : 1
                     yScale: xScale
                 }
             ]
@@ -106,22 +131,28 @@ Item {
             WallCard {
                 anchors.fill: parent
                 itemData: cardHost.entry
-                selected: cardHost.modelData.selected
+                selected: Boolean(cardHost.slotData && cardHost.slotData.selected)
                 starred: cardHost.isStar
-                shapeKind: root.mode === "slices" ? 3 : (cardHost.modelData.chamfer ? 1 : 0)
-                cornerRadius: cardHost.modelData.radius || 8
-                skewPx: cardHost.modelData.skewPx || 0
-                dimFactor: cardHost.modelData.dim || 0
+                shapeKind: cardHost.slotData ? cardHost.slotData.shapeKind : 0
+                cornerRadius: cardHost.slotData ? (cardHost.slotData.radius || 8) : 8
+                skewPx: cardHost.slotData ? (cardHost.slotData.skewPx || 0) : 0
+                dimFactor: cardHost.slotData ? (cardHost.slotData.dim || 0) : 0
                 applyPulse: root.applyPulse
-                showTitle: root.mode === "depth" && cardHost.modelData.selected
+                showTitle: root.mode === "depth" && Boolean(cardHost.slotData && cardHost.slotData.selected)
                 sourceSizeW: root.mode === "slices" ? 420 : 480
                 sourceSizeH: 360
                 onClicked: {
-                    const idx = cardHost.modelData.dataIdx
+                    if (!cardHost.slotData) return
+                    const idx = cardHost.slotData.dataIdx
                     if (idx === root.curIdx && !root.moving) root.applied(idx)
-                    else root.selected(idx, idx >= root.curIdx ? 1 : -1)
+                    else {
+                        let d = idx - WVS.wrapIndex(Math.round(spring.target), root.count)
+                        if (d > root.count / 2) d -= root.count
+                        else if (d < -root.count / 2) d += root.count
+                        spring.aim(Math.round(spring.target) + d, false)
+                    }
                 }
-                onDoubleClicked: root.applied(cardHost.modelData.dataIdx)
+                onDoubleClicked: if (cardHost.slotData) root.applied(cardHost.slotData.dataIdx)
             }
         }
     }

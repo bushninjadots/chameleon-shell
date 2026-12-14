@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
 import "WallViewSchema.js" as WVS
+import "WallViewLayout.js" as WVL
 
-// HexWallView — virtualized 2D honeycomb ("hex") and cylindrical wall ("wall") views.
+// HexWallView — fixed recycled pool + fractional ScrollSpring for Geometric (hex/diamond/rhombus/triangle) & Wall (6 layouts).
 Item {
     id: root
     required property var modelList
@@ -17,34 +18,56 @@ Item {
     signal applied(int index)
 
     readonly property int count: modelList ? modelList.length : 0
-    readonly property bool moving: false
+    readonly property int poolSize: 88
+    readonly property bool moving: rowSpring.moving
     readonly property int cols: Math.max(2, Math.round((viewCfg && viewCfg.cols) || (mode === "hex" ? 7 : 5)))
     readonly property int rows: Math.max(1, Math.round((viewCfg && viewCfg.rows) || 3))
-    property int rowOffset: 0
-    property real wheelAccum: 0
+    readonly property bool editorialWall: mode === "wall" && Boolean(viewCfg && viewCfg.gridLayout === "editorial")
+    readonly property int edPerBand: 1 + Math.max(1, cols - 2) * 2
+    readonly property real maxRow: editorialWall ? Math.max(0, (Math.ceil(count / edPerBand) - 1) * 2) : Math.max(0, Math.ceil(count / cols) - rows)
+    property real _dragLastY: 0
+    property double _dragLastMs: 0
 
-    function syncRowWindow() {
-        if (count <= 0 || curIdx < 0) { rowOffset = 0; return }
-        const maxOff = Math.max(0, Math.ceil(count / cols) - rows)
-        const curRow = Math.floor(curIdx / cols)
-        let next = rowOffset
-        if (curRow < next) next = curRow
-        else if (curRow >= next + rows) next = curRow - rows + 1
-        rowOffset = Math.max(0, Math.min(maxOff, next))
+    function rowOf(idx) {
+        return editorialWall ? Math.floor(idx / edPerBand) * 2 : Math.floor(idx / cols)
     }
 
-    onCurIdxChanged: syncRowWindow()
-    onColsChanged: syncRowWindow()
-    onRowsChanged: syncRowWindow()
-    onCountChanged: syncRowWindow()
-    Component.onCompleted: syncRowWindow()
+    function syncRowWindow(instant) {
+        if (count <= 0 || curIdx < 0) { rowSpring.snap(0); return }
+        const curRow = rowOf(curIdx)
+        let next = rowSpring.target
+        if (editorialWall) next = curRow
+        else if (curRow < Math.floor(next + 0.01)) next = curRow
+        else if (curRow >= Math.floor(next) + rows) next = curRow - rows + 1
+        next = Math.max(0, Math.min(maxRow, next))
+        if (Math.abs(next - rowSpring.target) > 0.01) rowSpring.aim(next, Boolean(instant))
+    }
+
+    onCurIdxChanged: {
+        const curRow = rowOf(Math.max(0, curIdx))
+        syncRowWindow(Math.abs(curRow - rowSpring.pos) > rows + 2)
+    }
+    onColsChanged: syncRowWindow(true)
+    onRowsChanged: syncRowWindow(true)
+    onEditorialWallChanged: syncRowWindow(true)
+    onCountChanged: syncRowWindow(true)
+    Component.onCompleted: syncRowWindow(true)
 
     function step(dx, dy) {
         if (count <= 0) return
-        const d = (dx || 0) + (dy || 0) * cols
+        const rowJump = editorialWall ? edPerBand : cols
+        const d = (dx || 0) + (dy || 0) * rowJump
         if (!d) return
         const next = Math.max(0, Math.min(count - 1, curIdx + d))
         if (next !== curIdx) selected(next, d > 0 ? 1 : -1)
+    }
+
+    ScrollSpring {
+        id: rowSpring
+        clamped: true
+        snapToInt: false
+        minPos: 0
+        maxPos: root.maxRow
     }
 
     HoverHandler {
@@ -56,64 +79,66 @@ Item {
     WheelHandler {
         orientation: Qt.Vertical | Qt.Horizontal
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: e => {
-            const d = e.pixelDelta.y ? -e.pixelDelta.y : e.pixelDelta.x ? -e.pixelDelta.x : -(e.angleDelta.y || e.angleDelta.x)
-            root.wheelAccum += d
-            if (Math.abs(root.wheelAccum) >= 52) {
-                const dir = root.wheelAccum > 0 ? 1 : -1
-                root.wheelAccum = 0
-                const maxOff = Math.max(0, Math.ceil(root.count / root.cols) - root.rows)
-                const nextOff = Math.max(0, Math.min(maxOff, root.rowOffset + dir))
-                if (nextOff !== root.rowOffset) {
-                    root.rowOffset = nextOff
-                    const targetIdx = Math.max(0, Math.min(root.count - 1, root.curIdx + dir * root.cols))
-                    if (targetIdx !== root.curIdx) root.selected(targetIdx, dir)
-                } else {
-                    root.step(dir, 0)
-                }
-            }
+        onWheel: e => rowSpring.wheel(e.pixelDelta.y || e.pixelDelta.x, e.angleDelta.y || e.angleDelta.x, 0.75)
+    }
+
+    DragHandler {
+        target: null
+        xAxis.enabled: false
+        dragThreshold: 8
+        onActiveChanged: {
+            if (active) { root._dragLastY = activeTranslation.y; root._dragLastMs = Date.now(); rowSpring.dragStart() }
+            else rowSpring.dragEnd()
+        }
+        onActiveTranslationChanged: {
+            if (!active) return
+            const now = Date.now(), dt = (now - root._dragLastMs) / 1000.0
+            const dy = activeTranslation.y - root._dragLastY
+            root._dragLastY = activeTranslation.y; root._dragLastMs = now
+            const rowPx = Math.max(90, (root.height - 20) / Math.max(1, root.rows))
+            rowSpring.dragDelta(-dy / rowPx, dt)
         }
     }
 
-    readonly property var slots: root.mode === "hex"
-        ? WVS.hexLayout(root.count, root.curIdx, root.rowOffset, root.width, root.height, root.viewCfg || WVS.DEFAULTS.hex, lensHover.point.position.x, lensHover.point.position.y, lensHover.hovered)
-        : WVS.wallLayout(root.count, root.curIdx, root.rowOffset, root.width, root.height, root.viewCfg || WVS.DEFAULTS.wall)
+    readonly property var rawSlots: root.mode === "hex"
+        ? WVL.hexLayout(root.count, root.curIdx, rowSpring.pos, root.width, root.height, root.viewCfg || WVS.DEFAULTS.hex, lensHover.point.position.x, lensHover.point.position.y, lensHover.hovered)
+        : WVL.wallLayout(root.count, root.curIdx, rowSpring.pos, root.width, root.height, root.viewCfg || WVS.DEFAULTS.wall)
+    readonly property var poolSlots: WVL.toPoolSlots(rawSlots, root.poolSize)
 
     Repeater {
-        model: root.slots
+        model: root.poolSize
 
         Item {
             id: cellHost
-            required property var modelData
-            readonly property var entry: root.modelList[modelData.dataIdx] || null
+            required property int index
+            readonly property var slotData: root.poolSlots[index] || null
+            readonly property var entry: slotData && root.modelList ? (root.modelList[slotData.dataIdx] || null) : null
             readonly property bool isStar: Boolean(entry && !entry.isRemote && root.stars.indexOf(entry.path) >= 0)
-            x: modelData.x
-            y: modelData.y
-            width: modelData.w
-            height: modelData.h
-            z: modelData.z
-            opacity: modelData.opacity
-
-            Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+            visible: slotData !== null
+            x: slotData ? slotData.x : 0
+            y: slotData ? slotData.y : 0
+            width: slotData ? slotData.w : 10
+            height: slotData ? slotData.h : 10
+            z: slotData ? slotData.z : 0
+            opacity: slotData ? slotData.opacity : 0
 
             transform: [
                 Rotation {
                     origin.x: cellHost.width / 2
                     origin.y: cellHost.height / 2
                     axis { x: 0; y: 1; z: 0 }
-                    angle: cellHost.modelData.rotY || 0
+                    angle: cellHost.slotData ? (cellHost.slotData.rotY || 0) : 0
                 },
                 Rotation {
                     origin.x: cellHost.width / 2
                     origin.y: cellHost.height / 2
                     axis { x: 0; y: 0; z: 1 }
-                    angle: cellHost.modelData.rotZ || 0
+                    angle: cellHost.slotData ? (cellHost.slotData.rotZ || 0) : 0
                 },
                 Scale {
                     origin.x: cellHost.width / 2
                     origin.y: cellHost.height / 2
-                    xScale: cellHost.modelData.scale || 1
+                    xScale: cellHost.slotData ? (cellHost.slotData.scale || 1) : 1
                     yScale: xScale
                     Behavior on xScale { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
                 }
@@ -122,20 +147,22 @@ Item {
             WallCard {
                 anchors.fill: parent
                 itemData: cellHost.entry
-                selected: cellHost.modelData.selected
-                starred: cellHost.isStar
-                shapeKind: root.mode === "hex" ? 2 : 0
-                cornerRadius: cellHost.modelData.radius || 8
-                dimFactor: cellHost.modelData.dim || 0
+                selected: Boolean(cellHost.slotData && cellHost.slotData.selected)
+                starred: cardStar
+                readonly property bool cardStar: cellHost.isStar
+                shapeKind: cellHost.slotData ? cellHost.slotData.shapeKind : 0
+                cornerRadius: cellHost.slotData ? (cellHost.slotData.radius || 8) : 8
+                dimFactor: cellHost.slotData ? (cellHost.slotData.dim || 0) : 0
                 applyPulse: root.applyPulse
-                sourceSizeW: 300
+                sourceSizeW: 320
                 sourceSizeH: 220
                 onClicked: {
-                    const idx = cellHost.modelData.dataIdx
+                    if (!cellHost.slotData) return
+                    const idx = cellHost.slotData.dataIdx
                     if (idx === root.curIdx) root.applied(idx)
                     else root.selected(idx, idx >= root.curIdx ? 1 : -1)
                 }
-                onDoubleClicked: root.applied(cellHost.modelData.dataIdx)
+                onDoubleClicked: if (cellHost.slotData) root.applied(cellHost.slotData.dataIdx)
             }
         }
     }

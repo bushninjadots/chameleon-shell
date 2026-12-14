@@ -17,6 +17,7 @@ Rectangle {
 
     signal settingChanged(string viewKey, string propKey, var value)
     signal resetRequested(string viewKey)
+    signal premadeSelected(var premade)
     signal importedSkwd(var nextCfg, string activeMode)
     signal closeRequested()
 
@@ -92,6 +93,25 @@ Rectangle {
 
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }
 
+            Text { text: qsTr("PREMADES"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+            Flow {
+                Layout.fillWidth: true; spacing: 4
+                Repeater {
+                    model: WVS.PREMADES
+                    Rectangle {
+                        id: prChip
+                        required property var modelData
+                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: 3
+                        color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
+                        border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
+                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.premadeSelected(prChip.modelData) }
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }
+
             Repeater {
                 model: root.controls
 
@@ -140,6 +160,25 @@ Rectangle {
                                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
                             }
                         }
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }
+
+            Text { text: qsTr("PREMADES"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+            Flow {
+                Layout.fillWidth: true; spacing: 4
+                Repeater {
+                    model: WVS.PREMADES
+                    Rectangle {
+                        id: prChip
+                        required property var modelData
+                        implicitWidth: prLbl.implicitWidth + 10; implicitHeight: 20; radius: 3
+                        color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
+                        border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
+                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
             }

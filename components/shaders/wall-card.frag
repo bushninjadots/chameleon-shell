@@ -1,6 +1,6 @@
 #version 440
 // wall-card — SDF card mask shader for Inkplate spatial views:
-// shapeKind: 0 = rounded rect, 1 = chamfered rect, 2 = pointy-top hexagon, 3 = skewed blade.
+// 0=round rect, 1=chamfer, 2=pointy hex, 3=skew blade, 4=diamond, 5=rhombus, 6=tri-up, 7=tri-down.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
@@ -41,6 +41,28 @@ float sdPointyHex(vec2 p, vec2 b, float r) {
     return length(q) * sign(q.y) - r;
 }
 
+float sdDiamond(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p);
+    vec2 hb = max(b - r, vec2(2.0));
+    float nd1 = q.x * hb.x - q.y * hb.y;
+    float nd2 = hb.x * hb.x - hb.y * hb.y;
+    float h = clamp((-2.0 * nd1 + nd2) / max(dot(hb, hb), 1e-4), -1.0, 1.0);
+    float d = length(q - 0.5 * hb * vec2(1.0 - h, 1.0 + h));
+    return d * sign(q.x * hb.y + q.y * hb.x - hb.x * hb.y) - r;
+}
+
+float sdTri(vec2 p, vec2 b, float flip, float r) {
+    vec2 hb = max(b - r, vec2(2.0));
+    vec2 pt = vec2(abs(p.x), p.y * flip);
+    vec2 q = pt - vec2(0.0, -hb.y);
+    vec2 e = vec2(hb.x, 2.0 * hb.y);
+    vec2 w1 = q - e * clamp(dot(q, e) / max(dot(e, e), 1e-4), 0.0, 1.0);
+    vec2 w2 = vec2(max(q.x - hb.x, 0.0), q.y - 2.0 * hb.y);
+    float s = max(q.x * e.y - q.y * e.x, q.y - 2.0 * hb.y);
+    float d = sqrt(min(dot(w1, w1), dot(w2, w2)));
+    return (s > 0.0 ? d : -min(length(w1), abs(q.y - 2.0 * hb.y))) - r;
+}
+
 void main() {
     vec2 sz = max(itemSize, vec2(4.0));
     vec2 halfSz = sz * 0.5;
@@ -53,11 +75,19 @@ void main() {
         d = sdChamferRect(p, halfSz - 0.5, r);
     } else if (shapeKind < 2.5) {
         d = sdPointyHex(p, halfSz - 0.5, min(r, 8.0));
-    } else {
+    } else if (shapeKind < 3.5) {
         float sk = clamp(skewPx, -halfSz.x * 0.55, halfSz.x * 0.55);
         vec2 sp = vec2(p.x + (p.y / max(halfSz.y, 1.0)) * sk, p.y);
         vec2 bh = vec2(max(4.0, halfSz.x - abs(sk) - 0.5), halfSz.y - 0.5);
         d = sdRoundRect(sp, bh, min(r, bh.x * 0.5));
+    } else if (shapeKind < 4.5) {
+        d = sdDiamond(p, halfSz - 0.5, min(r, 6.0));
+    } else if (shapeKind < 5.5) {
+        d = sdDiamond(p, vec2(halfSz.x, halfSz.y * 0.84) - 0.5, min(r, 6.0));
+    } else if (shapeKind < 6.5) {
+        d = sdTri(p, halfSz - 0.5, 1.0, min(r, 4.0));
+    } else {
+        d = sdTri(p, halfSz - 0.5, -1.0, min(r, 4.0));
     }
 
     float aa = max(1.0, fwidth(d));

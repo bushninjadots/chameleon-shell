@@ -5,6 +5,7 @@ import qs.services
 // WallViewHost — lazy spatial switcher mounting one of the 7 skwd-style views inside InkplateStage.
 Item {
     id: root
+    clip: true
     required property string viewMode
     required property var modelList
     required property int curIdx

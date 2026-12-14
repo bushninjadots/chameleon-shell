@@ -18,6 +18,7 @@ ColumnLayout {
     required property bool livePreview
     required property bool settingsOpen
     required property bool expandedPreview
+    property var viewCfg: ({})
 
     readonly property alias searchField: searchField
     readonly property alias whBar: whBar
@@ -38,6 +39,7 @@ ColumnLayout {
     signal toggleLiveClicked()
     signal randomClicked()
     signal importClicked()
+    signal viewSettingChanged(string viewKey, string propKey, var value)
     signal colorPicked(int colorIdx)
     signal returnFocusRequested()
 
@@ -107,6 +109,45 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         Chip { text: qsTr("↝ Random"); onClicked: root.randomClicked() }
         Chip { text: qsTr("+ Import"); onClicked: root.importClicked() }
+    }
+
+    RowLayout {
+        visible: !root.expandedPreview && (root.viewMode === "wall" || root.viewMode === "hex" || root.viewMode === "hand")
+        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
+        Text {
+            text: root.viewMode === "wall" ? "GRID:" : root.viewMode === "hex" ? "TILE:" : "CUT:"
+            color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold }
+        }
+        Repeater {
+            model: root.viewMode === "wall"
+                 ? [{ v: "uniform", t: "UNIFORM" }, { v: "brick", t: "BRICK" }, { v: "masonry", t: "MASONRY" }, { v: "justified", t: "JUSTIFIED" }, { v: "editorial", t: "EDITORIAL" }, { v: "cylinder", t: "CYLINDER" }]
+                 : root.viewMode === "hex"
+                 ? [{ v: "hexagon", t: "HEX" }, { v: "diamond", t: "DIAMOND" }, { v: "rhombus", t: "RHOMBUS" }, { v: "triangle", t: "TRIANGLE" }]
+                 : [{ v: "straight", t: "STRAIGHT" }, { v: "slant", t: "SLANT" }, { v: "steep", t: "STEEP" }]
+            Chip {
+                id: sc
+                required property var modelData
+                readonly property string propName: root.viewMode === "wall" ? "gridLayout" : root.viewMode === "hex" ? "hexShape" : "handCut"
+                readonly property string curVal: String((root.viewCfg && root.viewCfg[root.viewMode] && root.viewCfg[root.viewMode][propName]) || (root.viewMode === "wall" ? "uniform" : root.viewMode === "hex" ? "hexagon" : "straight"))
+                text: modelData.t
+                active: curVal === modelData.v
+                onClicked: root.viewSettingChanged(root.viewMode, propName, modelData.v)
+            }
+        }
+        Rectangle { visible: root.viewMode === "hex"; Layout.preferredWidth: 1; Layout.preferredHeight: 14; color: Theme.hairline; opacity: 0.65 }
+        Text { visible: root.viewMode === "hex"; text: "CURVE:"; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+        Repeater {
+            model: root.viewMode === "hex" ? [{ v: "flat", t: "FLAT" }, { v: "arc", t: "ARC" }, { v: "wave", t: "WAVE" }, { v: "s", t: "S" }, { v: "cylinder", t: "CYL" }] : []
+            Chip {
+                id: cc
+                required property var modelData
+                readonly property string curVal: String((root.viewCfg && root.viewCfg.hex && root.viewCfg.hex.curve) || "flat")
+                text: modelData.t
+                active: curVal === modelData.v
+                onClicked: root.viewSettingChanged("hex", "curve", modelData.v)
+            }
+        }
+        Item { Layout.fillWidth: true }
     }
 
     Flow {

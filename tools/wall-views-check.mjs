@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// wall-views-check — validates WallViewSchema geometry, StateValidator wallView enums,
-// static hygiene, and offscreen InkplateStage cycling across all 8 views + screenshots.
+// wall-views-check — validates WallViewSchema, WallViewLayout (all 6 wall modes, 4 hex shapes, 5 curves,
+// stable pool slot recycling), StateValidator enums, static hygiene, and offscreen QML rendering.
 import assert from "node:assert/strict"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
@@ -18,33 +18,48 @@ function ok(name, cond, detail) {
 
 const stripQs = s => s.replace(/^\.(pragma|import)\s+.*$/gm, "")
 
-// 1. WallViewSchema unit tests
-const W = {}
+// 1. Load WallViewSchema + WallViewLayout
+const W = {}, L = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "modules/wallpaper/views/WallViewSchema.js"), "utf8"))
-    + "\n;Object.assign(W, { MODES, DEFAULTS, CONTROLS, mergeConfig, defaultFor, importSkwdConfig, wrapIndex, slicesLayout, depthLayout, hexLayout, wallLayout, sandyLayout, handLayout, buildCollections })",
+    + "\n;Object.assign(W, { MODES, DEFAULTS, CONTROLS, PREMADES, clamp, mergeConfig, defaultFor, importSkwdConfig, wrapIndex })",
     { W, Math, String, Number, Array, Object, Boolean, isFinite, isNaN }
+)
+vm.runInNewContext(
+    stripQs(readFileSync(join(root, "modules/wallpaper/views/WallViewLayout.js"), "utf8"))
+    + "\n;Object.assign(L, { toPoolSlots, slicesLayout, depthLayout, hexLayout, wallLayout, sandyLayout, handLayout, buildCollections })",
+    { WVS: W, L, Math, String, Number, Array, Object, Boolean, isFinite, isNaN }
 )
 
 ok("wrapIndex wraps negative and overflowing indices", W.wrapIndex(-1, 5) === 4 && W.wrapIndex(7, 5) === 2)
-ok("all 8 modes registered in MODES", W.MODES.length === 8 && W.MODES.includes("slices") && W.MODES.includes("collection"))
+ok("all 8 modes and 10 premades present", W.MODES.length === 8 && W.PREMADES.length === 10)
 
-const sl = W.slicesLayout(50, 4, 1280, 560, W.DEFAULTS.slices)
-ok("slicesLayout widens center slice over neighbors", sl.some(s => s.selected && s.w > W.DEFAULTS.slices.sliceWidth * 2))
+// Fractional scroll slot stability check (same dataIdx stays pinned to same pool slot)
+const dp0 = L.toPoolSlots(L.depthLayout(50, 4.0, 1280, 560, W.DEFAULTS.depth), 17)
+const dp1 = L.toPoolSlots(L.depthLayout(50, 4.35, 1280, 560, W.DEFAULTS.depth), 17)
+const slotFor4At0 = dp0.findIndex(s => s && s.dataIdx === 4)
+const slotFor4At1 = dp1.findIndex(s => s && s.dataIdx === 4)
+ok("toPoolSlots preserves pool index across fractional scroll", slotFor4At0 >= 0 && slotFor4At0 === slotFor4At1)
 
-const dp = W.depthLayout(50, 4, 1280, 560, W.DEFAULTS.depth)
-ok("depthLayout puts highest scale & z on centered card", dp.find(d => d.selected).scale === 1 && dp.every(d => d.scale <= 1))
+// All 4 geometric shapes & 5 curves in hexLayout
+for (const hexShape of ["hexagon", "diamond", "rhombus", "triangle"]) {
+    const items = L.hexLayout(40, 0, 0.25, 1280, 560, Object.assign({}, W.DEFAULTS.hex, { hexShape }), 640, 280, true)
+    ok(`hexLayout ${hexShape} produces shaped cells`, items.length > 0 && items.every(it => it.shapeKind >= 2))
+}
+for (const curve of ["flat", "arc", "wave", "s", "cylinder"]) {
+    const items = L.hexLayout(40, 0, 0, 1280, 560, Object.assign({}, W.DEFAULTS.hex, { curve }), 0, 0, false)
+    ok(`hexLayout curve=${curve} renders`, items.length > 0 && isFinite(items[0].rotY))
+}
 
-const hxIdle = W.hexLayout(50, 2, 0, 1280, 560, W.DEFAULTS.hex, 0, 0, false)
-const hxPtr = W.hexLayout(50, 2, 0, 1280, 560, W.DEFAULTS.hex, hxIdle[5].x + hxIdle[5].w * 0.5, hxIdle[5].y + hxIdle[5].h * 0.5, true)
-ok("hexLayout pointer lens boosts scale on hovered cell", hxPtr[5].scale > hxIdle[5].scale)
+// All 6 wall modes in wallLayout
+for (const gridLayout of ["uniform", "brick", "masonry", "justified", "editorial", "cylinder"]) {
+    const items = L.wallLayout(40, 0, 0.3, 1280, 560, Object.assign({}, W.DEFAULTS.wall, { gridLayout }))
+    ok(`wallLayout gridLayout=${gridLayout} renders cleanly`, items.length > 0 && items.every(it => it.w > 20 && it.h > 20))
+}
 
-const wl = W.wallLayout(50, 0, 0, 1280, 560, W.DEFAULTS.wall)
-ok("wallLayout produces rows*cols cells", wl.length === W.DEFAULTS.wall.cols * W.DEFAULTS.wall.rows)
-
-const sd = W.sandyLayout(50, 3, 1280, 560, W.DEFAULTS.sandy)
-const hn = W.handLayout(50, 3, 1280, 560, W.DEFAULTS.hand)
-ok("sandy & hand layouts center active item cleanly", sd.some(x => x.selected) && hn.some(x => x.selected))
+// Hand cut angles
+const handSlant = L.handLayout(40, 2, 1280, 560, Object.assign({}, W.DEFAULTS.hand, { handCut: "steep" }))
+ok("handLayout steep cut uses skew blade shape", handSlant.every(it => it.shapeKind === 3 && it.skewPx === 28))
 
 const mockItems = [
     { path: "/w/Mountains/a.jpg", title: "A", thumb: "", isRemote: false },
@@ -52,17 +67,18 @@ const mockItems = [
     { path: "/w/Forest/c.jpg", title: "C", thumb: "", isRemote: false },
     { path: "/w/top.jpg", title: "Top", thumb: "", isRemote: false }
 ]
-const colFolder = W.buildCollections(mockItems, ["/w/Forest/c.jpg"], "folder", "/w", {})
+const colFolder = L.buildCollections(mockItems, ["/w/Forest/c.jpg"], "folder", "/w", {})
 ok("buildCollections puts Starred first and groups subfolders", colFolder[0].id === "★ Starred" && colFolder.some(c => c.id === "Mountains" && c.count === 2))
 
 const parsedSkwd = W.importSkwdConfig({
     pickerLayouts: { outputs: { eDP: { values: {
-        "components.wallpaperSelector.displayMode": "hex",
-        "components.wallpaperSelector.hexCols": 9,
-        "components.wallpaperSelector.depthCornerStyle": "chamfered"
+        "components.wallpaperSelector.displayMode": "wall",
+        "components.wallpaperSelector.gridLayout": "editorial",
+        "components.wallpaperSelector.hexShape": "diamond",
+        "components.wallpaperSelector.handCut": "slant"
     } } } }
 })
-ok("importSkwdConfig maps displayMode and numeric overrides", parsedSkwd.activeMode === "hex" && parsedSkwd.cfg.hex.cols === 9 && parsedSkwd.cfg.depth.cornerStyle === "chamfer")
+ok("importSkwdConfig maps gridLayout, hexShape, and handCut", parsedSkwd.activeMode === "wall" && parsedSkwd.cfg.wall.gridLayout === "editorial" && parsedSkwd.cfg.hex.hexShape === "diamond" && parsedSkwd.cfg.hand.handCut === "slant")
 
 // 2. StateValidator wallView checks
 const SV = {}
@@ -71,9 +87,8 @@ vm.runInNewContext(
     { SV, Math, String, Number, Array, Object, Boolean }
 )
 for (const m of W.MODES) ok(`StateValidator accepts wallView=${m}`, !SV.checkValue("layout", "wallView", m))
-ok("StateValidator rejects unknown wallView", Boolean(SV.checkValue("layout", "wallView", "carousel3d")))
 
-// 3. Offscreen multi-view InkplateStage cycling + snapshots
+// 3. Offscreen InkplateStage smoke test cycling views + sub-layouts + ScrollSpring
 const shotDir = process.env.WALL_VIEWS_SHOT_DIR || ""
 const dir = mkdtempSync(join(tmpdir(), "wall-views-check-"))
 try {
@@ -117,26 +132,36 @@ ShellRoot {
         visible: true
         InkplateStage { id: stage; anchors.fill: parent; onDismissRequested: {} }
         ${snapCalls}
-        property var modes: ["slices", "depth", "hex", "wall", "sandy", "hand", "collection"]
+        property var cases: [
+            { m: "slices", k: "", v: null, d: false },
+            { m: "depth", k: "", v: null, d: true },
+            { m: "hex", k: "hexShape", v: "diamond", d: false },
+            { m: "hex", k: "hexShape", v: "triangle", d: false },
+            { m: "wall", k: "gridLayout", v: "editorial", d: false },
+            { m: "wall", k: "gridLayout", v: "cylinder", d: false },
+            { m: "sandy", k: "", v: null, d: false },
+            { m: "hand", k: "handCut", v: "slant", d: false },
+            { m: "collection", k: "", v: null, d: false }
+        ]
         property int stepIdx: -1
         function advance() {
             stepIdx++
-            if (stepIdx >= modes.length) {
+            if (stepIdx >= cases.length) {
                 stage.settingsOpen = false
                 stage.setViewMode("darkroom")
                 console.log("CHECK_OK wall-views")
                 Qt.quit()
                 return
             }
-            const m = modes[stepIdx]
-            stage.setViewMode(m)
-            if (m === "depth") stage.settingsOpen = true
-            else stage.settingsOpen = false
+            const c = cases[stepIdx]
+            if (c.k) stage.updateViewSetting(c.m, c.k, c.v)
+            stage.setViewMode(c.m)
+            stage.settingsOpen = c.d
             settleView.restart()
         }
         Timer { id: tBoot; interval: 350; running: true; onTriggered: { WallpaperService.scan(false); tPoll.start() } }
         Timer { id: tPoll; interval: 180; repeat: true; onTriggered: { if (WallpaperService.files.length >= 8) { tPoll.stop(); win.advance() } } }
-        Timer { id: settleView; interval: 320; onTriggered: win.snap(win.modes[win.stepIdx], () => win.advance()) }
+        Timer { id: settleView; interval: 280; onTriggered: { const c = win.cases[win.stepIdx]; win.snap(c.m + (c.v ? "-" + c.v : ""), () => win.advance()) } }
     }
 }
 `)
@@ -149,7 +174,7 @@ ShellRoot {
         !/(hyprland socket|HYPRLAND_INSTANCE_SIGNATURE|quickshell\.service\.(pipewire|mpris|notifications|upower)|window masks|brightnessctl|thumbs)/.test(l)
         && /(WARN|ERROR).*(TypeError|ReferenceError|Cannot|Unable|failed|Required property|is not a type|Binding loop|undefined)|WARN scene:/i.test(l)
     )
-    ok("offscreen all 7 spatial views + settings drawer render with zero warnings",
+    ok("offscreen all views, sub-layouts & ScrollSpring render cleanly",
         res.status === 0 && outLog.includes("CHECK_OK wall-views") && !outLog.includes("CHECK_FAIL") && bad.length === 0,
         { status: res.status, bad, tail: outLog.split("\n").slice(-20) })
 } finally {

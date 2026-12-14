@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.services
 import qs.components
 import "WallViewSchema.js" as WVS
+import "WallViewLayout.js" as WVL
 
 // CollectionView — fanned stack cards grouped by folder or hue, drilling cleanly into an opened stack.
 Item {
@@ -24,7 +25,7 @@ Item {
     property int innerIdx: 0
     readonly property bool moving: false
 
-    readonly property var groups: WVS.buildCollections(modelList, stars, (viewCfg && viewCfg.groupBy) || "folder", wallRootDir, hslMap)
+    readonly property var groups: WVL.buildCollections(modelList, stars, (viewCfg && viewCfg.groupBy) || "folder", wallRootDir, hslMap)
     readonly property var activeGroup: openedId ? (groups.find(g => g.id === openedId) || null) : null
     readonly property real cardSz: Math.max(150, Math.min(290, Number((viewCfg && viewCfg.cardSize) || 210)))
     readonly property real stackGap: Math.max(10, Number((viewCfg && viewCfg.spacing) || 26))
