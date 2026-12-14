@@ -311,4 +311,5 @@ PanelWindow {
     RailIsland { id: colTop; secName: "top"; y: 4 }
     RailIsland { id: colMid; secName: "center"; y: Math.round((win.height - height) / 2) }
     RailIsland { id: colBot; secName: "bottom"; y: Math.max(0, win.height - height - 4) }
+    PointerInkLayer { anchors.fill: parent; z: 55; barMode: true; vertical: true; active: win.visible && !Ui.editMode }   // pointer ink wake (layout.pointerInk)
 }

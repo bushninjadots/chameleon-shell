@@ -51,6 +51,9 @@ PanelWindow {
 
         BentoInkBackdrop {
             id: inkBg
+            useExternalPointer: true
+            extMousePos: ptrInk.pointerPos
+            extMouseStrength: ptrInk.pointerStrength
             anchors.fill: parent
             anchors.margins: 2
             shown: root.visible
@@ -58,6 +61,7 @@ PanelWindow {
         }
     }
 
+    PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: root.visible }
     Component.onCompleted: {
         if (Ui.timelineQuery) searchField.text = Ui.timelineQuery
         Qt.callLater(() => searchField.forceActiveFocus())

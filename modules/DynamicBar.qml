@@ -461,6 +461,7 @@ PanelWindow {
     BarPopoutStage { id: barPopouts; bar: win; anchors.fill: parent; z: -1 }
     BarRulerOverlay { id: rulerBar; barWin: win }
     BarWheel { bar: win }   // wheel over an empty stretch: brightness (left half) / volume (right half)
+    PointerInkLayer { x: 0; y: win.isBottom ? win.height - win.barSurfaceH : 0; width: win.width; height: win.barSurfaceH; z: 55; barMode: true; active: win.visible && !win.isRuler && !Ui.editMode }
 
     // ── islands / frameless / split-module clusters ─────────────────────────────────────────────
     // clear the end chamfer's diagonal, and a pill's rounded end caps (cornerRadius 999 → barH / 2)

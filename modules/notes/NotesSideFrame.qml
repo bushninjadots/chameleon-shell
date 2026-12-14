@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.modules.launcher
 import qs.modules.bento
 import "../inkfx"
@@ -192,8 +193,12 @@ FocusScope {
             Accessible.name: qsTr("Notes")
             MouseArea { anchors.fill: parent }   // clicks on the panel stay in it
 
+            PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: frame.shown }
             NotesInkBackdrop {
                 id: backdrop
+                useExternalPointer: true
+                extMousePos: ptrInk.pointerPos
+                extMouseStrength: ptrInk.pointerStrength
                 anchors.fill: parent
                 cornerRadius: 10
                 baseAlpha: 0.94

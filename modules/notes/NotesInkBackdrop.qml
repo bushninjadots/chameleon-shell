@@ -8,6 +8,12 @@ import qs.components
 Item {
     id: root
     property bool active: false
+    property bool useExternalPointer: false
+    property vector2d extMousePos: Qt.vector2d(-999, -999)
+    property real extMouseStrength: 0
+    property real _internalStrength: 0
+    onUseExternalPointerChanged: _internalStrength = 0
+    readonly property bool livelyMode: ((ShellState.layout || {}).pointerInk || "subtle") === "lively"
     property real cornerRadius: 10
     property real baseAlpha: 0.94
     property real silkOpacity: 0.30
@@ -44,7 +50,7 @@ Item {
 
     HoverHandler {
         id: hover
-        enabled: silk.visible
+        enabled: silk.visible && !root.useExternalPointer
         blocking: false
     }
 
@@ -57,15 +63,17 @@ Item {
         chroma: 0.85
         pulse: root.pulseVal
         avoidHue: -1
-        mousePos: Qt.vector2d(hover.point.position.x, hover.point.position.y)
+        mousePos: root.useExternalPointer ? root.extMousePos : Qt.vector2d(hover.point.position.x, hover.point.position.y)
+        mouseStrength: Math.min(1, (root.useExternalPointer ? root.extMouseStrength : root._internalStrength) * (root.livelyMode ? 1.25 : 1.0))
     }
 
     FrameAnimation {
         running: silk.visible
         onTriggered: {
-            const k = Math.min(3, frameTime * 60)
             silk.time += frameTime
-            silk.mouseStrength += ((hover.hovered ? 1 : 0) - silk.mouseStrength) * (1 - Math.pow(0.9, k))
+            if (root.useExternalPointer) return
+            const k = Math.min(3, frameTime * 60)
+            root._internalStrength += ((hover.hovered ? 1 : 0) - root._internalStrength) * (1 - Math.pow(0.9, k))
         }
     }
 

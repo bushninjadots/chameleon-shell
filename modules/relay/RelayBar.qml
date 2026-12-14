@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.components
 import "../PenBar.js" as PenBar
 
 // RelayBar — Overcast Relay console bar (pen.dev sandbox, layout.barStyle = "relay") on any edge:
@@ -46,4 +47,5 @@ PanelWindow {
         width: win.pb.vertical ? Math.max(0, win.width - win.inset) : win.len
         height: win.pb.vertical ? win.len : Math.max(0, win.height - win.inset)
     }
+    PointerInkLayer { anchors.fill: content; z: 55; barMode: true; vertical: win.pb.vertical; active: win.visible }   // pointer ink wake (layout.pointerInk)
 }

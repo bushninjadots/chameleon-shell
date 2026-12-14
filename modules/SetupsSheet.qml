@@ -5,6 +5,7 @@ import QtQuick.Shapes
 import qs.components
 import qs.services
 import qs.modules.inkfx
+import qs.modules.bento
 import "../components/KeyNav.js" as KeyNav
 
 // Super+U. Workspace launches and profile changes are independent actions.
@@ -103,6 +104,20 @@ Rectangle {
         e.accepted = true
     }
 
+    BentoInkBackdrop {
+        anchors.fill: parent
+        anchors.margins: 1
+        clip: true
+        shown: root.visible
+        showAmbientOrb: false
+        cornerRadius: root.radius
+        silkOpacity: 0.28
+        useExternalPointer: true
+        extMousePos: ptrInk.pointerPos
+        extMouseStrength: ptrInk.pointerStrength
+    }
+    PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: root.visible }
+
     Column {
         id: body
         x: 12; y: 10
@@ -111,10 +126,6 @@ Rectangle {
 
         Item {
             width: parent.width; height: 54
-            SilkField {
-                anchors.fill: parent; opacity: 0.29; wallpaperTint: false
-                visible: ((ShellState.layout || {}).inkBackdrop || "ribbons") !== "off" && !Theme.reducedMotion
-            }
             Shape {
                 x: 8; y: 9; width: 36; height: 36
                 visible: GraphicsInfo.api === GraphicsInfo.Software

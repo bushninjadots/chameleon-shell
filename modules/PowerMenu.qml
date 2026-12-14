@@ -138,8 +138,12 @@ Scope {
                 opacity: Theme.reducedMotion ? 1.0 : root.openT
                 scale: Theme.reducedMotion ? 1.0 : (0.96 + 0.04 * root.openT)
 
+                PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: win.visible }
                 BentoInkBackdrop {
                     id: inkBg
+                    useExternalPointer: true
+                    extMousePos: ptrInk.pointerPos
+                    extMouseStrength: ptrInk.pointerStrength
                     anchors.fill: parent
                     anchors.margins: 2
                     shown: win.visible

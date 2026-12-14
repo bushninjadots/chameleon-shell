@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.components
 import qs.modules.daybreak
 import "../PenBar.js" as PenBar
 
@@ -48,4 +49,5 @@ PanelWindow {
     }
 
     DaybreakPeek { host: content }
+    PointerInkLayer { anchors.fill: content; z: 55; barMode: true; vertical: win.geo.vertical; active: win.visible }   // pointer ink wake (layout.pointerInk)
 }

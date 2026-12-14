@@ -41,8 +41,12 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: Ui.notificationsOpen = false
 
+        PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: drawerWin.visible }
         BentoInkBackdrop {
             id: inkBg
+            useExternalPointer: true
+            extMousePos: ptrInk.pointerPos
+            extMouseStrength: ptrInk.pointerStrength
             anchors.fill: parent
             anchors.margins: 2
             shown: drawerWin.visible

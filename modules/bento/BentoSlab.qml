@@ -189,9 +189,11 @@ AdaptiveContainer {
         id: inkBg; anchors.fill: parent; anchors.margins: 2
         shown: root.visible && root.panel.visible !== false; cornerRadius: root.radius
         showAmbientOrb: !root.monolithActive; silkOpacity: root.monolithActive ? 0.24 : 0.56
+        useExternalPointer: true; extMousePos: ptrInk.pointerPos; extMouseStrength: ptrInk.pointerStrength
     }
 
     SideInk { id: inkFx; anchors.fill: parent; z: 60; live: root.visible && root.panel.visible !== false && !Theme.reducedMotion }
+    PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 61; active: root.visible && root.panel.visible !== false }
 
     ColumnLayout {
         id: col; x: 12; y: 11; width: parent.width - 24; spacing: 8

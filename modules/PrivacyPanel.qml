@@ -116,6 +116,7 @@ Scope {
             // a fresh window each open: take key focus once it is mapped (Exclusive focus alone can race the grab)
             onVisibleChanged: if (visible) Qt.callLater(() => { if (keyBox) keyBox.forceActiveFocus() })
 
+            PointerInkLayer { anchors.fill: parent; z: 55; active: win.visible }
             HudFrame {
                 id: frame
                 width: win.implicitWidth

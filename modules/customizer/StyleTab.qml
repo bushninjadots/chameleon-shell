@@ -103,6 +103,18 @@ ColumnLayout {
                 current: (ShellState.layout || {}).inkBackdrop || "ribbons"
                 onChose: v => ShellState.set("layout", "inkBackdrop", v)
             }
+            CustomizerPicker {
+                label: qsTr("Pointer particles")
+                settingFile: "layout"
+                settingPath: "pointerInk"
+                options: [
+                    { v: "off", t: "OFF", hint: "No trailing pointer dust" },
+                    { v: "subtle", t: "SUBTLE", hint: "Delicate whisper trail on hover & sweeps" },
+                    { v: "lively", t: "LIVELY", hint: "Richer calligraphy wake & stronger shader parting" }
+                ]
+                current: (ShellState.layout || {}).pointerInk || "subtle"
+                onChose: v => ShellState.set("layout", "pointerInk", v)
+            }
         }
         CustomizerCard {
             title: "Control center"

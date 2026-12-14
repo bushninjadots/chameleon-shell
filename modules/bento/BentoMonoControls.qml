@@ -41,6 +41,9 @@ ColumnLayout {
         { v: "off", t: qsTr("OFF") }
     ])
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
+    readonly property string wakeMode: (ShellState.layout || {}).pointerInk || "subtle"
+    readonly property var wakeModes: (["off", "subtle", "lively"])
+    function cycleWake() { ShellState.set("layout", "pointerInk", wakeModes[(wakeModes.indexOf(wakeMode) + 1) % wakeModes.length]) }
 
     spacing: 13
 
@@ -257,6 +260,19 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+        }
+        Rectangle {
+            id: wakeChip
+            readonly property bool on: root.wakeMode !== "off"
+            implicitWidth: wakeLbl.implicitWidth + 10; implicitHeight: 18; radius: 4
+            color: on ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65)
+            border.width: 1; border.color: wakeAct.activeFocus ? Theme.signal : (on ? Theme.prismPrimary : Theme.hairline)
+            BentoLabel { id: wakeLbl; anchors.centerIn: parent; text: "WAKE · " + root.wakeMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: wakeChip.on ? Theme.text : Theme.textSecondary }
+            PanelAction {
+                id: wakeAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                label: qsTr("Pointer ink wake: %1 — click to cycle").arg(root.wakeMode)
+                onActivated: { root.cycleWake(); root.slab.burstAt(wakeChip, 22); root.panel.changed() }
             }
         }
     }

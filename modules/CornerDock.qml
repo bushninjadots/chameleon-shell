@@ -295,6 +295,7 @@ Scope {
                 BarModuleSlot { required property string modelData; barWin: pod; key: modelData; section: pod.cornerId; forceVertical: true; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined }
             }
         }
+        PointerInkLayer { anchors.fill: parent; z: 55; barMode: true; active: pod.visible }   // pointer ink wake (layout.pointerInk)
     }
 
     CornerPod { cornerId: "tl" }

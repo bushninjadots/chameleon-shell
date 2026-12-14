@@ -12,7 +12,11 @@ Item {
     property real cornerRadius: 8
     property bool showAmbientOrb: true
     property real silkOpacity: 0.56
+    property bool useExternalPointer: false
+    property vector2d extMousePos: Qt.vector2d(-999, -999)
+    property real extMouseStrength: 0
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
+    readonly property bool livelyMode: ((ShellState.layout || {}).pointerInk || "subtle") === "lively"
     readonly property alias time: silk.time
     readonly property alias wallTex: wallTex
 
@@ -44,9 +48,13 @@ Item {
 
     HoverHandler {
         id: hover
-        enabled: root.shown && !Theme.reducedMotion
+        enabled: !root.useExternalPointer && root.shown && !Theme.reducedMotion
         blocking: false
     }
+
+    property real _intMouseStrength: 0
+    readonly property vector2d activePointerPos: root.useExternalPointer ? root.extMousePos : Qt.vector2d(hover.point.position.x, hover.point.position.y)
+    readonly property real activePointerStrength: Math.min(1, (root.useExternalPointer ? root.extMouseStrength : root._intMouseStrength) * (root.livelyMode ? 1.25 : 1.0))
 
     SilkField {
         id: silk
@@ -57,6 +65,7 @@ Item {
         pulse: root.pulseVal
         avoidHue: -1
         wallpaperTint: false
+        mouseStrength: root.activePointerStrength
         colors: root.wallColor("prismPrimary") ? ({
             crest: root.wallColor("prismPrimary"),
             body: root.wallColor("prismSecondary", "prismPrimary"),
@@ -68,7 +77,7 @@ Item {
             glow: Theme.prismTertiary,
             base: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.04)
         })
-        mousePos: Qt.vector2d(hover.point.position.x, hover.point.position.y)
+        mousePos: root.activePointerPos
     }
 
     // Signature Inkform ambient GPU C-ring glowing cleanly across the Bento mosaic
@@ -88,8 +97,8 @@ Item {
         readonly property real ringRadius: 108.0 + root.pulseVal * 8.0
         readonly property real time: silk.time
         readonly property real ringAlpha: 0.92
-        readonly property real mouseStrength: silk.mouseStrength
-        readonly property vector2d mousePos: Qt.vector2d(hover.point.position.x - x, hover.point.position.y - y)
+        readonly property real mouseStrength: root.activePointerStrength
+        readonly property vector2d mousePos: Qt.vector2d(root.activePointerPos.x - x, root.activePointerPos.y - y)
         readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)
         readonly property color inkColor: Theme.text
         readonly property color primaryColor: Theme.prismPrimary
@@ -104,7 +113,8 @@ Item {
         onTriggered: {
             const k = Math.min(3, frameTime * 60)
             silk.time += frameTime
-            silk.mouseStrength += ((hover.hovered ? 1 : 0) - silk.mouseStrength) * (1 - Math.pow(0.9, k))
+            if (!root.useExternalPointer)
+                root._intMouseStrength += ((hover.hovered ? 1 : 0) - root._intMouseStrength) * (1 - Math.pow(0.9, k))
         }
     }
 

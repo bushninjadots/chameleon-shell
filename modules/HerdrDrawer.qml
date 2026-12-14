@@ -108,6 +108,7 @@ PopupWindow {
         id: body
         width: pop.implicitWidth
         height: pop.totalH
+        PointerInkLayer { anchors.fill: parent; z: 55; active: pop.visible && pop.module.isOpen }
 
         Item {   // primary outline, fused with the host
             x: pop.ox; y: pop.oy

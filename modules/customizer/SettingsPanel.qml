@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 import qs.components
+import qs.modules.bento
 
 // SettingsPanel — the SYS.CFG desktop settings window. Wide (>= 620 px) uses a two-pane split
 // with SettingsSidebar on the left and a spacious scrollable canvas on the right; narrow falls back
@@ -127,6 +128,13 @@ PanelWindow {
         fillMode: Hypr.blurEnabled ? "glass" : "solid"
         focus: true
         onVisibleChanged: if (visible) forceActiveFocus()
+
+        BentoInkBackdrop {
+            anchors.fill: parent; anchors.margins: 2; z: -1
+            shown: panel.visible; showAmbientOrb: false; cornerRadius: chassis.radius; silkOpacity: 0.22
+            useExternalPointer: true; extMousePos: cfgPtrInk.pointerPos; extMouseStrength: cfgPtrInk.pointerStrength
+        }
+        PointerInkLayer { id: cfgPtrInk; anchors.fill: parent; z: 60; active: panel.visible }
         Keys.onEscapePressed: Ui.settingsOpen = false
         Keys.onPressed: (event) => {
             if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_K || event.key === Qt.Key_F)) { panel.focusSearch(); event.accepted = true }
