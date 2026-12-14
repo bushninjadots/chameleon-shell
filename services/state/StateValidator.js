@@ -27,6 +27,7 @@ var enums = {
     barShape: ["islands", "frameless", "pill", "notch", "full", "cutout", "pill-only"],
     attach: ["inherit", "floating", "flush", "center-flush", "notch"],
     density: ["icon", "compact", "full"],
+    dayRibbonStyle: ["prism", "rail", "solar"],
     workspaceStyle: ["pills", "chevrons", "sectors"],
     notchStyle: ["cells", "pins"],
     shapeOverride: ["inherit", "pill", "chamfer", "square", "parallelogram"],

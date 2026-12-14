@@ -77,7 +77,7 @@ PanelWindow {
     property real dayFrac: 0
     Timer { running: win.dayRibbonOn; repeat: true; triggeredOnStart: true; interval: 60000
             onTriggered: {   // midnight to midnight, so 23 h / 25 h daylight-saving days still line up with the hour ticks
-                const d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+                const d = ChronoService.zoned(new Date()), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
                 win.dayFrac = (d - a) / Math.max(1, b - a) } }
     readonly property bool anyPanelOpen: bentoView !== ""
     onAnyPanelOpenChanged: if (anyPanelOpen) barGlint.trigger()          // panel open

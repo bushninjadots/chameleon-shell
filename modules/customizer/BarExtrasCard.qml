@@ -39,6 +39,13 @@ ColumnLayout {
             TacticalToggle { settingsRow: true; label: qsTr("Liquid gauges"); checked: root.ctx.g("liquidGauges") === true; onToggled: on => root.ctx.setG("liquidGauges", on) }
             TacticalToggle { settingsRow: true; label: qsTr("Day ribbon"); checked: root.ctx.g("dayRibbon") === true; onToggled: on => root.ctx.setG("dayRibbon", on) }
         }
+        CustomizerPicker {
+            visible: root.ctx.g("dayRibbon") === true
+            label: qsTr("Day ribbon style")
+            options: [ { v: "prism", t: "PRISM" }, { v: "rail", t: "RAIL" }, { v: "solar", t: "SOLAR" } ]
+            current: root.ctx.g("dayRibbonStyle") || "prism"
+            onChose: v => root.ctx.setG("dayRibbonStyle", v)
+        }
         TacticalToggle {
             settingsRow: true
             label: qsTr("Focus folds the bar")
