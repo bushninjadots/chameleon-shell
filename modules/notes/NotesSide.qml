@@ -40,11 +40,29 @@ FocusScope {
     readonly property bool notesShown: mode === "notes" && editingId === ""
     property alias noteList: noteList
     property alias editor: editor
-    property alias todoTab: todoTab
-    property alias notesTab: notesTab
+    property alias todoTab: todoBtn.lbl
+    property alias notesTab: notesBtn.lbl
     property SideInk ink: null                // the frame's ink layer (SideInk): caret shed, add-flight, tick burst; null = none
+
+    component LensTab: Rectangle {
+        id: lt
+        required property string modeKey
+        required property string title
+        property alias lbl: lbl
+        readonly property bool on: side.mode === modeKey
+        Layout.fillWidth: true; Layout.fillHeight: true; radius: 5
+        color: on ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.88) : "transparent"
+        LauncherLabel {
+            id: lbl; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            text: lt.title; color: lt.on ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeSm
+            Accessible.role: Accessible.Button
+        }
+        Rectangle { visible: lt.on; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 12; rightMargin: 12 } height: 2; radius: 1; color: Theme.prismPrimary }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: side.setMode(lt.modeKey) }
+    }
     property bool _rescued: false             // a vanished note's draft went to the new-note field this time open: show NOTES
     property bool _sync: false                // the scratch's text set from the pad, not typed: no shed
+    property int _fieldLen: 0
     property double parseNow: Date.now()
     readonly property var parsed: N.parseCapture(field.text, "todo", parseNow)
     readonly property string status: message !== "" ? message
@@ -57,6 +75,10 @@ FocusScope {
     function focusField() { if (mode === "notes") noteList.focusField(); else field.forceActiveFocus() }
     function setMode(m) {
         if (editingId !== "") closeEditor()
+        if (mode !== m && ink && ink.live) {
+            const tab = m === "todo" ? todoTab : notesTab, p = tab.mapToItem(ink, 0, 0)
+            ink.burst({ x: p.x, y: p.y, w: tab.width, h: tab.height }, 26)
+        }
         mode = m
         focusField()
     }
@@ -158,154 +180,88 @@ FocusScope {
         anchors.fill: parent
         spacing: 10
         LauncherLabel {   // the pad cannot be saved: say so, in plain words
-            id: padWarn
-            visible: NotesService.padError !== ""
-            Layout.fillWidth: true
-            text: "[!] " + NotesService.padError
-            color: Theme.warning
-            font.pixelSize: Theme.sizeMd
-            wrapMode: Text.WordWrap
+            id: padWarn; visible: NotesService.padError !== ""; Layout.fillWidth: true
+            text: "[!] " + NotesService.padError; color: Theme.warning; font.pixelSize: Theme.sizeMd; wrapMode: Text.WordWrap
         }
 
-        Rectangle {   // the scratchpad
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.round(side.height * 0.45)
-            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 1)
-            border.width: 1
-            border.color: scratch.activeFocus ? Theme.signal : Theme.hairline
-            radius: 4
+        Rectangle {   // the scratchpad: Monolith smoked editorial surface + left ink rail
+            Layout.fillWidth: true; Layout.preferredHeight: Math.round(side.height * 0.45); radius: 8
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46); border.width: 1
+            border.color: scratch.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.prismPrimary; opacity: 0.45; visible: !scratch.activeFocus }
+            Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.signal; visible: scratch.activeFocus }
 
             Flickable {
-                id: flick
-                anchors { fill: parent; margins: 10 }
+                id: flick; anchors { fill: parent; margins: 10 }
                 clip: true
-                contentWidth: width
-                contentHeight: Math.max(height, scratch.contentHeight)
-                boundsBehavior: Flickable.StopAtBounds
-                function follow(r) {   // keep the caret in view
-                    if (r.y < contentY) contentY = r.y
-                    else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height
-                }
+                contentWidth: width; contentHeight: Math.max(height, scratch.contentHeight); boundsBehavior: Flickable.StopAtBounds
+                function follow(r) { if (r.y < contentY) contentY = r.y; else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height }
                 TextEdit {
-                    id: scratch
-                    width: flick.width
-                    height: Math.max(flick.height, contentHeight)
-                    focus: true
-                    wrapMode: TextEdit.Wrap
-                    textFormat: TextEdit.PlainText
-                    color: Theme.text
-                    selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30)
-                    selectedTextColor: Theme.text
-                    selectByMouse: true
+                    id: scratch; width: flick.width; height: Math.max(flick.height, contentHeight); focus: true
+                    wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; color: Theme.text; selectByMouse: true
+                    selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30); selectedTextColor: Theme.text
                     font { family: Theme.font; pixelSize: Theme.sizeLg }
-                    Accessible.role: Accessible.EditableText
-                    Accessible.name: qsTr("Scratchpad")
+                    Accessible.role: Accessible.EditableText; Accessible.name: qsTr("Scratchpad")
                     onTextChanged: { NotesService.setPad(scratch.text); if (scratch.activeFocus && !side._sync) Qt.callLater(side.shed) }
                     onCursorRectangleChanged: flick.follow(cursorRectangle)
                     Keys.onPressed: e => {
                         if (side.sideKey(e)) e.accepted = true
                         else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { side.focusField(); e.accepted = true }
                     }
-                    Text {
-                        visible: scratch.text.length === 0
-                        text: qsTr("Scratch — always here")
-                        color: Theme.textSecondary
-                        font: scratch.font
-                        Accessible.ignored: true
-                    }
+                    Text { visible: scratch.text.length === 0; text: qsTr("Scratch — always here"); color: Theme.textSecondary; font: scratch.font; Accessible.ignored: true }
                 }
             }
-            MouseArea {   // a click in the empty part of the pad puts the caret at the end
-                anchors.fill: parent
-                z: -1
-                onClicked: { side.focusScratch(); scratch.cursorPosition = scratch.length }
+            MouseArea { anchors.fill: parent; z: -1; onClicked: { side.focusScratch(); scratch.cursorPosition = scratch.length } }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true; Layout.preferredHeight: 1; opacity: 0.55; Accessible.ignored: true
+            gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.2; color: Theme.hairline } GradientStop { position: 0.8; color: Theme.hairline } GradientStop { position: 1.0; color: "transparent" } }
+        }
+
+        Rectangle {   // segmented lens switch: TO-DO · n  |  NOTES · n (Ctrl+Tab)
+            visible: side.editingId === ""; Layout.fillWidth: true; Layout.preferredHeight: 28; radius: 7
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.50); border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            RowLayout {
+                anchors { fill: parent; margins: 2 }
+                spacing: 4
+                LensTab { id: todoBtn; modeKey: "todo"; title: NotesService.openTodos > 0 ? qsTr("TO-DO · %1").arg(NotesService.openTodos) : qsTr("TO-DO") }
+                LensTab { id: notesBtn; modeKey: "notes"; title: side.noteCount > 0 ? qsTr("NOTES · %1").arg(side.noteCount) : qsTr("NOTES") }
             }
         }
 
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline; Accessible.ignored: true }
+        Rectangle {   // the add-a-to-do capsule
+            visible: side.todoShown; Layout.fillWidth: true; Layout.preferredHeight: 38; radius: 8
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.50); border.width: 1
+            border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
-        RowLayout {   // the switch: TO-DO · n   NOTES · n (Ctrl+Tab)
-            visible: side.editingId === ""
-            Layout.fillWidth: true
-            spacing: 18
-            LauncherLabel {
-                id: todoTab
-                text: NotesService.openTodos > 0 ? qsTr("TO-DO · %1").arg(NotesService.openTodos) : qsTr("TO-DO")
-                color: side.mode === "todo" ? Theme.text : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
-                Accessible.role: Accessible.Button
-                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.PointingHandCursor; onClicked: side.setMode("todo") }
-            }
-            LauncherLabel {
-                id: notesTab
-                text: side.noteCount > 0 ? qsTr("NOTES · %1").arg(side.noteCount) : qsTr("NOTES")
-                color: side.mode === "notes" ? Theme.text : Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
-                Accessible.role: Accessible.Button
-                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.PointingHandCursor; onClicked: side.setMode("notes") }
-            }
-            Item { Layout.fillWidth: true }
-        }
-
-        Rectangle {   // the add-a-to-do field
-            visible: side.todoShown
-            Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 1)
-            border.width: 1
-            border.color: field.activeFocus ? Theme.signal : Theme.hairline
-            radius: 4
-
-            LauncherLabel {
-                id: plus
-                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                text: "+"
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sizeLg
-                Accessible.ignored: true
-            }
+            LauncherLabel { id: plus; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } text: "+"; color: Theme.textSecondary; font.pixelSize: Theme.sizeLg; Accessible.ignored: true }
             TextInput {
-                id: field
-                anchors { left: plus.right; right: parent.right; leftMargin: 10; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                color: Theme.text
-                selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30)
-                selectedTextColor: Theme.text
-                selectByMouse: true
-                clip: true
-                activeFocusOnTab: false
-                font { family: Theme.font; pixelSize: Theme.sizeLg }
-                Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Add a to-do")
-                Accessible.description: side.status
-                onTextChanged: { side.typed = text; side.message = "" }
+                id: field; anchors { left: plus.right; right: parent.right; leftMargin: 10; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                color: Theme.text; selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30); selectedTextColor: Theme.text
+                selectByMouse: true; clip: true; activeFocusOnTab: false; font { family: Theme.font; pixelSize: Theme.sizeLg }
+                Accessible.role: Accessible.EditableText; Accessible.name: qsTr("Add a to-do"); Accessible.description: side.status
+                onTextChanged: {
+                    side.typed = text; side.message = ""
+                    if (text.length > side._fieldLen && activeFocus && side.ink && side.ink.live) {
+                        const r = cursorRectangle, p = mapToItem(side.ink, r.x, r.y)
+                        side.ink.caret(p.x, p.y, r.height)
+                    }
+                    side._fieldLen = text.length
+                }
                 Keys.onPressed: e => {
                     const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter
-                    if (side.sideKey(e)) {}
-                    else if (enter) side.submit()
+                    if (side.sideKey(e)) {} else if (enter) side.submit()
                     else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) side.focusScratch()
-                    else if (e.key === Qt.Key_Down) todoList.enter()
-                    else return
-                    e.accepted = true
+                    else if (e.key === Qt.Key_Down) todoList.enter(); else return; e.accepted = true
                 }
-                Text {
-                    visible: field.text.length === 0
-                    text: qsTr("Add a to-do · @fri 14:30 dates it")
-                    color: Theme.textSecondary
-                    font: field.font
-                    elide: Text.ElideRight
-                    width: field.width
-                    Accessible.ignored: true
-                }
+                Text { visible: field.text.length === 0; text: qsTr("Add a to-do · @fri 14:30 dates it"); color: Theme.textSecondary; font: field.font; elide: Text.ElideRight; width: field.width; Accessible.ignored: true }
             }
         }
 
         LauncherLabel {   // what Enter will store, or why it can't
-            visible: side.todoShown && side.status !== ""
-            Layout.fillWidth: true
-            text: side.status
-            color: side.status.indexOf("[!]") === 0 ? Theme.warning : Theme.textSecondary
-            font.pixelSize: Theme.sizeSm
-            wrapMode: Text.WordWrap
+            visible: side.todoShown && side.status !== ""; Layout.fillWidth: true; text: side.status
+            color: side.status.indexOf("[!]") === 0 ? Theme.warning : Theme.textSecondary; font.pixelSize: Theme.sizeSm; wrapMode: Text.WordWrap
         }
 
         SideTodoList {
@@ -339,6 +295,7 @@ FocusScope {
         SideNoteEditor {
             id: editor
             visible: side.editingId !== ""
+            ink: side.ink
             keyFilter: e => side.sideKey(e)
             Layout.fillWidth: true
             Layout.fillHeight: true

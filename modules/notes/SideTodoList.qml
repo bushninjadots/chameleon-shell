@@ -167,15 +167,17 @@ FocusScope {
                 : (done ? qsTr("done: %1") : qsTr("to do: %1")).arg(modelData.text)
             Accessible.selected: selected
 
-            Rectangle {   // the selection marker
-                visible: row.selected
-                width: 3; height: parent.height - 12; y: 6
-                color: Theme.signal
-                Accessible.ignored: true
+            NotesInkRow {
+                anchors.fill: parent
+                selected: row.selected
+                hovered: rowMouse.containsMouse
+                focused: root.listFocused
             }
             MouseArea {
+                id: rowMouse
                 anchors.fill: parent
                 enabled: !row.modelData.empty
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: { list.forceActiveFocus(); root.selectedId = row.modelData.id; root.lastIdx = root.curIdx; root.tick(row.modelData) }   // Space / Delete then act here
             }
@@ -228,15 +230,23 @@ FocusScope {
                     }
                     SideTag { id: tag; Layout.fillWidth: true; src: row.modelData.src || null }   // the window it was taken on
                 }
-                LauncherLabel {
+                Rectangle {
                     visible: row.when !== ""
-                    text: row.when
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.sizeSm
-                    font.weight: Font.Normal
+                    Layout.preferredWidth: whenLbl.implicitWidth + 10
+                    Layout.preferredHeight: 18
+                    radius: 4
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                    border.width: 1; border.color: Theme.hairline
+                    LauncherLabel {
+                        id: whenLbl
+                        anchors.centerIn: parent
+                        text: row.when
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.sizeXs
+                        font.weight: Font.Normal
+                    }
                 }
             }
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline; Accessible.ignored: true }
         }
     }
 }

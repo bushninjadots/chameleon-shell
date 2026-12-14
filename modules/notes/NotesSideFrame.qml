@@ -1,8 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import Quickshell.Hyprland
 import qs.services
 import qs.modules.launcher
+import qs.modules.bento
+import "../inkfx"
 import "../../services/notes/NotesLogic.js" as N
 
 // NotesSideFrame — what the Notes Side window draws (NotesSideWindow hosts it; offscreen checks load it bare): the panel
@@ -35,7 +38,7 @@ FocusScope {
     property var trackedWin: null                 // {address, class, title} of the window tracked at open, kept when it is lost (its tag stays valid); null until one is known
     property real compactH: 0                     // > 0: the quick-capture box — this high, at the window's top edge (N.capturePlacement), not the side panel
     property string headerText: ""                // the header line; "" = "NOTES · SUN 13 DEC"
-    readonly property real chromeH: 12 + header.implicitHeight + 10 + 1 + 28   // header, rule and content margins: a compact panel is compactH = chromeH + its content
+    readonly property real chromeH: 12 + headerRow.implicitHeight + 10 + 1 + 28   // header, rule and content margins: a compact panel is compactH = chromeH + its content
     property var targetWinOverride: undefined     // test hook: the window as NotesSide tags it; undefined = the tracked one
     readonly property var targetWin: targetWinOverride !== undefined ? targetWinOverride : trackedWin   // read by NotesSide (tags, order)
     property int _misses: 0                       // snapshots in a row without the tracked window (one gap is ignored)
@@ -56,10 +59,12 @@ FocusScope {
     readonly property bool inkLive: !Theme.reducedMotion && (shown || closeAnim.running || _fading)   // the close streams while it withdraws
     readonly property real edgeX: Math.round(growsRight ? placed.x : placed.x + placed.w - 2)   // the ink line's x
     property alias grains: grains
+    property alias backdrop: backdrop
     property real _sprayY: 0                      // how far down the edge the open has sprayed
     property bool _fading: false                  // withdrawn, grains still in flight: closed() waits for them
     signal closed()                               // the close finished: the window may go
     signal dismissRequested()
+    signal expandRequested()
 
     function sync() {   // a fresh Hypr snapshot: pick the focused window once, then follow it by address
         const act = Hypr.activeWindow
@@ -176,29 +181,84 @@ FocusScope {
             id: panelBody
             width: sheet.width
             height: sheet.height
-            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 1)   // opaque: readable over anything
+            radius: 10
+            clip: true
+            color: "transparent"
             border.width: 1
-            border.color: Theme.hairline
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
             opacity: frame.unfoldT
             transform: Translate { x: Theme.reducedMotion ? 0 : Math.round((1 - frame.unfoldT) * (frame.growsRight ? -sheet.width : sheet.width)) }
             Accessible.role: Accessible.Dialog
             Accessible.name: qsTr("Notes")
             MouseArea { anchors.fill: parent }   // clicks on the panel stay in it
 
-            LauncherLabel {
-                id: header
-                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 16; rightMargin: 16; topMargin: 12 }
-                text: frame.headerText !== "" ? frame.headerText : qsTr("NOTES · %1").arg(N.dayLabel(frame.todayKey))
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sizeSm
-                elide: Text.ElideRight
-                Accessible.role: Accessible.Heading
+            NotesInkBackdrop {
+                id: backdrop
+                anchors.fill: parent
+                cornerRadius: 10
+                baseAlpha: 0.94
+                silkOpacity: frame.compactH > 0 ? 0.28 : 0.34
+                active: frame.shown
+            }
+
+            RowLayout {
+                id: headerRow
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 12; topMargin: 12 }
+                spacing: 8
+                Item {
+                    Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                    InkOrb {
+                        cx: 9; cy: 9; orbR: 8.5
+                        visible: frame.shown && !Theme.reducedMotion
+                        time: backdrop.time
+                        wallTex: backdrop.wallTex
+                    }
+                    Rectangle {
+                        visible: !frame.shown || Theme.reducedMotion
+                        anchors.centerIn: parent; width: 12; height: 12; radius: 6
+                        color: "transparent"; border.width: 1.5; border.color: Theme.prismPrimary
+                        Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: Theme.signal }
+                    }
+                }
+                LauncherLabel {
+                    id: header
+                    Layout.fillWidth: true
+                    text: frame.headerText !== "" ? frame.headerText : qsTr("NOTES · %1").arg(N.dayLabel(frame.todayKey))
+                    color: Theme.textSecondary
+                    font.family: Theme.fontDisplay
+                    font.pixelSize: Theme.sizeSm
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.8
+                    elide: Text.ElideRight
+                    Accessible.role: Accessible.Heading
+                }
+                BentoPillChip {
+                    visible: frame.compactH <= 0
+                    text: qsTr("FULL")
+                    compact: true
+                    label: qsTr("Open full Inkform Notes")
+                    onActivated: frame.expandRequested()
+                }
+                BentoPillChip {
+                    visible: frame.compactH <= 0
+                    iconName: "close"
+                    compact: true
+                    label: qsTr("Close notes")
+                    onActivated: frame.dismissRequested()
+                }
             }
             Rectangle {
                 id: rule
-                anchors { left: parent.left; right: parent.right; top: header.bottom; topMargin: 10 }
+                anchors { left: parent.left; right: parent.right; top: headerRow.bottom; topMargin: 10; leftMargin: 10; rightMargin: 10 }
                 height: 1
-                color: Theme.hairline
+                opacity: 0.65
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.25; color: Theme.hairline }
+                    GradientStop { position: 0.75; color: Theme.hairline }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
             }
             Item {   // the scratchpad and to-do list go here
                 id: content
@@ -222,7 +282,7 @@ FocusScope {
         live: frame.inkLive
     }
 
-    // the ink: a line down the edge the panel grows from (the window's side), with a nib at its tip while it crawls
+    // the ink: a line down the edge the panel grows from (the window's side), with a prism-haloed nib while it crawls
     Rectangle {
         id: ink
         visible: !Theme.reducedMotion && frame.crawlT > 0
@@ -230,18 +290,28 @@ FocusScope {
         y: frame.placed.y
         width: 2
         height: frame.placed.h
-        color: Theme.text
-        opacity: 1 - 0.6 * frame.unfoldT
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Theme.prismPrimary }
+            GradientStop { position: 0.5; color: Theme.text }
+            GradientStop { position: 1.0; color: Theme.prismPrimary }
+        }
+        opacity: 1 - 0.55 * frame.unfoldT
         transform: Scale { yScale: frame.crawlT }
+        Accessible.ignored: true
+    }
+    Rectangle {
+        visible: ink.visible && frame.crawlT < 1
+        x: ink.x - 5
+        y: ink.y + frame.crawlT * ink.height - 6
+        width: 12; height: 12; radius: 6
+        color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
         Accessible.ignored: true
     }
     Rectangle {
         visible: ink.visible && frame.crawlT < 1
         x: ink.x - 2
         y: ink.y + frame.crawlT * ink.height - 3
-        width: 6
-        height: 6
-        radius: 3
+        width: 6; height: 6; radius: 3
         color: Theme.text
         Accessible.ignored: true
     }

@@ -109,67 +109,78 @@ FocusScope {
             }
         }
 
-        TextInput {   // the title (the item's text)
-            id: title
-            Layout.fillWidth: true
-            color: Theme.text
-            selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30)
-            selectedTextColor: Theme.text
-            clip: true
-            selectByMouse: true
-            font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl; weight: Font.DemiBold }
-            Accessible.role: Accessible.EditableText
-            Accessible.name: qsTr("Note title")
-            onTextChanged: root.edited()
-            Keys.onPressed: e => {
-                if (root.keyFilter && root.keyFilter(e)) return
-                const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter
-                if (e.key === Qt.Key_Escape) root.leave(true)
-                else if ((enter || e.key === Qt.Key_Down || e.key === Qt.Key_Tab) && !(e.modifiers & Qt.ControlModifier)) root.focusBody()
-                else return
-                e.accepted = true
-            }
-            Text { visible: title.text.length === 0; text: qsTr("Title (empty = the first line)"); color: Theme.textSecondary; font: title.font }
-        }
-
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: title.activeFocus ? Theme.signal : Theme.hairline; opacity: title.activeFocus ? 1 : 0.55 }
-
-        Flickable {
-            id: flick
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            contentWidth: width
-            contentHeight: Math.max(height, body.contentHeight + 8)
-            boundsBehavior: Flickable.StopAtBounds
-            function follow(r) {   // keep the caret in view
-                if (r.y < contentY) contentY = r.y
-                else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height
-            }
-
-            TextEdit {
-                id: body
-                width: flick.width
-                height: Math.max(flick.height, contentHeight + 8)
-                wrapMode: TextEdit.Wrap
-                textFormat: TextEdit.PlainText
+        Rectangle {   // the title well
+            Layout.fillWidth: true; Layout.preferredHeight: 40; radius: 8
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
+            border.width: 1; border.color: title.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            Rectangle { x: 0; y: 7; width: 2; height: parent.height - 14; radius: 1; color: title.activeFocus ? Theme.signal : Theme.prismPrimary; opacity: title.activeFocus ? 1 : 0.45 }
+            TextInput {
+                id: title
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                verticalAlignment: TextInput.AlignVCenter
                 color: Theme.text
                 selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30)
                 selectedTextColor: Theme.text
+                clip: true
                 selectByMouse: true
-                font { family: Theme.font; pixelSize: Theme.sizeMd }
+                font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl; weight: Font.DemiBold }
                 Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Note body")
+                Accessible.name: qsTr("Note title")
                 onTextChanged: root.edited()
-                onCursorRectangleChanged: flick.follow(cursorRectangle)
                 Keys.onPressed: e => {
                     if (root.keyFilter && root.keyFilter(e)) return
+                    const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter
                     if (e.key === Qt.Key_Escape) root.leave(true)
-                    else if (e.key === Qt.Key_Backtab) title.forceActiveFocus()
+                    else if ((enter || e.key === Qt.Key_Down || e.key === Qt.Key_Tab) && !(e.modifiers & Qt.ControlModifier)) root.focusBody()
                     else return
                     e.accepted = true
                 }
-                Text { visible: body.text.length === 0; text: qsTr("Write…"); color: Theme.textSecondary; font: body.font }
+                Text { visible: title.text.length === 0; text: qsTr("Title (empty = the first line)"); color: Theme.textSecondary; font: title.font }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true; Layout.fillHeight: true; radius: 8
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
+            border.width: 1; border.color: body.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: body.activeFocus ? Theme.signal : Theme.prismPrimary; opacity: body.activeFocus ? 1 : 0.45 }
+
+            Flickable {
+                id: flick
+                anchors { fill: parent; margins: 10 }
+                clip: true
+                contentWidth: width
+                contentHeight: Math.max(height, body.contentHeight + 8)
+                boundsBehavior: Flickable.StopAtBounds
+                function follow(r) {   // keep the caret in view
+                    if (r.y < contentY) contentY = r.y
+                    else if (r.y + r.height > contentY + height) contentY = r.y + r.height - height
+                }
+
+                TextEdit {
+                    id: body
+                    width: flick.width
+                    height: Math.max(flick.height, contentHeight + 8)
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    color: Theme.text
+                    selectionColor: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.30)
+                    selectedTextColor: Theme.text
+                    selectByMouse: true
+                    font { family: Theme.font; pixelSize: Theme.sizeMd }
+                    Accessible.role: Accessible.EditableText
+                    Accessible.name: qsTr("Note body")
+                    onTextChanged: root.edited()
+                    onCursorRectangleChanged: flick.follow(cursorRectangle)
+                    Keys.onPressed: e => {
+                        if (root.keyFilter && root.keyFilter(e)) return
+                        if (e.key === Qt.Key_Escape) root.leave(true)
+                        else if (e.key === Qt.Key_Backtab) title.forceActiveFocus()
+                        else return
+                        e.accepted = true
+                    }
+                    Text { visible: body.text.length === 0; text: qsTr("Write…"); color: Theme.textSecondary; font: body.font }
+                }
             }
         }
     }

@@ -27,7 +27,8 @@ function scale(k) { return k === undefined || k === null ? 1 : Math.max(0, Numbe
 // every effect drifts over the panel's text: no grain outlives 0.5 s, whatever the speed preset (k capped at 1)
 function textScale(k) { return Math.min(1, scale(k)) }
 function grain(r, x, y, vx, vy, life) {
-    return { x: x, y: y, vx: vx, vy: vy, age: 0, life: life, size: 1.6 + r() * 1.4, a0: 0.7 + r() * 0.3 }
+    var sz = 1.6 + r() * 1.4, a = 0.7 + r() * 0.3
+    return { x: x, y: y, vx: vx, vy: vy, age: 0, life: life, size: sz, a0: a, prism: a > 0.91 }
 }
 
 // the edge line sprays into the panel: edge { x, y, len, dir } (dir +1 = rightwards, -1 = leftwards)
@@ -132,13 +133,14 @@ function alpha(p) {
     return p.tx !== undefined ? p.a0 * (1 - u * u * u) : p.a0 * Math.pow(1 - u, 1.5)
 }
 
-// draw every grain: ramp[i] is the ink colour at alpha i / 100 (built once per theme, like InkformCanvas._textRamp)
-function paint(c, ps, ramp) {
+// draw every grain: ramp[i] / prismRamp[i] is the ink or Matugen accent colour at alpha i / 100
+function paint(c, ps, ramp, prismRamp) {
     if (!ps) return
     for (var i = 0; i < ps.length; i++) {
         var p = ps[i], a = Math.round(alpha(p) * 100)
         if (a <= 0) continue
-        c.fillStyle = ramp[a > 100 ? 100 : a]
+        var pal = (prismRamp && p.prism) ? prismRamp : ramp
+        c.fillStyle = pal[a > 100 ? 100 : a]
         c.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
     }
 }

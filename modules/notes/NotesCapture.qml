@@ -103,58 +103,86 @@ FocusScope {
         ColumnLayout {
             id: box
             anchors { left: parent.left; right: parent.right; top: parent.top }
-            spacing: 6
+            spacing: 8
 
-            RowLayout {
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: 8
-                Text {   // the to-do box: lit while Tab has armed it
-                    visible: win.todo || win.parsed.kind === "todo"
-                    text: "[ ]"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.sizeLg
-                }
-                TextInput {
-                    id: field
-                    Layout.fillWidth: true
-                    focus: true
-                    activeFocusOnTab: false
-                    readOnly: win.saved
-                    clip: true
-                    color: Theme.text
-                    selectionColor: Theme.signal
-                    selectedTextColor: Theme.base
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: Theme.sizeXl
-                    opacity: win.saved && !Theme.reducedMotion ? 0 : 1   // the glyphs left as ink; the answer below stays
-                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
-                    Accessible.role: Accessible.EditableText
-                    Accessible.name: qsTr("Quick note")
-                    onTextChanged: {
-                        win.parseNow = Date.now()
-                        if (text.trim() === "") win.todo = false
-                        if (win.fault) { win.fault = false; win.message = "" }
-                        if (text.length > win._len && activeFocus && !win.saved && frame.grains.live) {   // a few grains per key
-                            const r = cursorRectangle, p = mapToItem(frame.grains, r.x, r.y)
-                            frame.grains.caret(p.x, p.y, r.height)
+                Layout.preferredHeight: 42
+                radius: 8
+                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.48)
+                border.width: 1
+                border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    spacing: 8
+                    Rectangle {   // NOTE / TO-DO pill toggled with Tab
+                        readonly property bool asTodo: win.todo || win.parsed.kind === "todo"
+                        Layout.preferredWidth: modeTxt.implicitWidth + 12
+                        Layout.preferredHeight: 20
+                        radius: 5
+                        color: asTodo ? Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                        border.width: 1; border.color: asTodo ? Theme.prismPrimary : Theme.hairline
+                        Text { id: modeTxt; anchors.centerIn: parent; text: parent.asTodo ? qsTr("[ ] TO-DO") : qsTr("NOTE"); color: parent.asTodo ? Theme.text : Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.DemiBold }
+                    }
+                    Item {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        TextInput {
+                            id: field
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
+                            focus: true
+                            activeFocusOnTab: false
+                            readOnly: win.saved
+                            clip: true
+                            cursorVisible: false
+                            color: Theme.text
+                            selectionColor: Theme.signal
+                            selectedTextColor: Theme.base
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: Theme.sizeXl
+                            opacity: win.saved && !Theme.reducedMotion ? 0 : 1   // the glyphs left as ink; the answer below stays
+                            Behavior on opacity { NumberAnimation { duration: Theme.animMs(160) } }
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: qsTr("Quick note")
+                            onTextChanged: {
+                                win.parseNow = Date.now()
+                                if (text.trim() === "") win.todo = false
+                                if (win.fault) { win.fault = false; win.message = "" }
+                                if (text.length > win._len && activeFocus && !win.saved && frame.grains.live) {   // a few grains per key
+                                    const r = cursorRectangle, p = mapToItem(frame.grains, r.x, r.y)
+                                    frame.grains.caret(p.x, p.y, r.height)
+                                }
+                                win._len = text.length
+                            }
+                            Keys.onPressed: event => {
+                                const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                if (enter && (event.modifiers & Qt.ShiftModifier)) win.toStage()
+                                else if (enter) win.submit()
+                                else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                                    if (text.trim() !== "" && !win.saved) {
+                                        win.todo = !win.todo
+                                        if (frame.grains.live) { const p = field.mapToItem(frame.grains, 0, 0); frame.grains.burst({ x: p.x, y: p.y, w: 48, h: field.height }, 20) }
+                                    }
+                                }
+                                else if (event.key === Qt.Key_Escape) win.close()
+                                else return
+                                event.accepted = true
+                            }
+                            Text {
+                                visible: !field.text && !win.saved
+                                text: qsTr("jot a line…")
+                                color: Theme.muted
+                                font: field.font
+                            }
                         }
-                        win._len = text.length
-                    }
-                    Keys.onPressed: event => {
-                        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                        if (enter && (event.modifiers & Qt.ShiftModifier)) win.toStage()
-                        else if (enter) win.submit()
-                        else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) { if (text.trim() !== "" && !win.saved) win.todo = !win.todo }
-                        else if (event.key === Qt.Key_Escape) win.close()
-                        else return
-                        event.accepted = true
-                    }
-                    Text {
-                        visible: !field.text && !win.saved
-                        text: qsTr("jot a line…")
-                        color: Theme.muted
-                        font: field.font
+                        Rectangle {
+                            width: 2; height: Math.round(Theme.sizeXl * 1.15)
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: Math.min(parent.width - 2, Math.max(0, field.cursorRectangle.x))
+                            color: Theme.signal
+                            visible: field.activeFocus && !win.saved && field.selectedText.length === 0
+                        }
                     }
                 }
             }

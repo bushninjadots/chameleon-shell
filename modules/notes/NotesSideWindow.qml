@@ -57,9 +57,11 @@ PanelWindow {
         originY: win.mon?.y ?? 0
         monitorId: win.mon?.id ?? -1
         onDismissRequested: Ui.notesSideOpen = false
+        onExpandRequested: side.expand()
         onClosed: Qt.callLater(() => { if (!Ui.notesSideOpen) Ui.notesSideAlive = false })
 
         NotesSide {
+            id: side
             anchors.fill: parent
             focus: true
             ink: frame.grains

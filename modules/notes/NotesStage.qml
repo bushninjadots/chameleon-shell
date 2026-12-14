@@ -3,7 +3,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import qs.modules.bento
 import qs.modules.launcher
+import "../inkfx"
 import "../../services/notes/NotesLogic.js" as N
 
 // NotesStage — the Inkform Notes stage (InkformStage's sibling): blurred translucent backdrop, faint InkformSilk, the
@@ -111,6 +113,7 @@ Item {
         TapHandler { onTapped: stage.dismissRequested() }
     }
     InkformSilk { id: silk; anchors.fill: parent; shown: stage.shown; openT: stage.openT; query: field.text }
+    WallpaperTex { id: orbWallTex; wallpaperPath: stage.shown && !Theme.reducedMotion ? WallpaperService.current : "" }
 
     Item {
         width: Math.min(1160, Math.max(680, parent.width - 72))
@@ -125,10 +128,36 @@ Item {
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 36
             spacing: 10
-            Rectangle { Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9; color: Theme.prismPrimary }
-            LauncherLabel { text: qsTr("INKFORM NOTES"); color: Theme.text; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold }
+            Item {
+                Layout.preferredWidth: 22; Layout.preferredHeight: 22
+                InkOrb {
+                    cx: 11; cy: 11; orbR: 10.5
+                    visible: stage.shown && !Theme.reducedMotion
+                    time: silk.time
+                    wallTex: orbWallTex
+                }
+                Rectangle {
+                    visible: !stage.shown || Theme.reducedMotion
+                    anchors.centerIn: parent; width: 14; height: 14; radius: 7
+                    color: "transparent"; border.width: 1.5; border.color: Theme.prismPrimary
+                    Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: Theme.signal }
+                }
+            }
+            LauncherLabel { text: qsTr("INKFORM NOTES"); color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
             Item { Layout.fillWidth: true }
             LauncherLabel { text: qsTr("%1 OPEN").arg(String(NotesService.openTodos).padStart(2, "0")); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+            BentoPillChip {
+                text: qsTr("SIDE")
+                compact: true
+                label: qsTr("Switch to Notes Side panel")
+                onActivated: { Ui.notesOpen = false; Ui.notesSideOpen = true }
+            }
+            BentoPillChip {
+                iconName: "close"
+                compact: true
+                label: qsTr("Close notes")
+                onActivated: stage.dismissRequested()
+            }
         }
 
         Item {
@@ -240,6 +269,22 @@ Item {
                     color: text.indexOf("[!]") === 0 ? Theme.warning : stage.message !== "" ? Theme.text : Theme.textSecondary
                     font.pixelSize: Theme.sizeRead
                     elide: Text.ElideRight
+                }
+            }
+
+            Rectangle {
+                x: notesList.x - 12
+                y: 8
+                width: notesList.width + 24
+                height: stageBox.height - 16
+                radius: 10
+                color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.56)
+                border.width: 1
+                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10 }
+                    height: 1
+                    gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 0.5; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) } GradientStop { position: 1.0; color: "transparent" } }
                 }
             }
 

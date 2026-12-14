@@ -90,15 +90,15 @@ FocusScope {
                 Accessible.selected: isSel
                 Accessible.onPressAction: root.pick(cell.modelData)
 
-                Rectangle {   // today: a neutral frame; keyboard focus: signal frame
-                    visible: cell.isToday || cell.isKeyFocus
+                Rectangle {   // Monolith rounded day pill: hover wash, signal wash on selection, hairline today
                     anchors.centerIn: parent
-                    width: Math.min(parent.width - 4, 34)
+                    width: Math.min(parent.width - 4, 38)
                     height: parent.height - 4
-                    color: "transparent"
-                    border.width: 1
+                    radius: 6
+                    color: cell.isSel ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                         : (dayMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.55) : "transparent")
+                    border.width: cell.isToday || cell.isKeyFocus ? 1 : 0
                     border.color: cell.isKeyFocus ? Theme.signal : Theme.hairline
-                    radius: 2
                 }
                 Column {
                     anchors.centerIn: parent
@@ -111,9 +111,9 @@ FocusScope {
                         font.pixelSize: Theme.sizeRead
                         font.weight: cell.isSel || cell.isToday ? Font.DemiBold : Font.Normal
                     }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 4; height: 4; radius: 2; color: Theme.text; opacity: cell.marked ? 1 : 0 }
+                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 4; height: 4; radius: 2; color: Theme.prismPrimary; opacity: cell.marked ? 1 : 0 }
                 }
-                Rectangle { visible: cell.isSel; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } width: 18; height: 1.5; color: Theme.signal }
+                Rectangle { visible: cell.isSel; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 } width: 18; height: 2; radius: 1; color: Theme.signal }
                 MouseArea { id: dayMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.focusIdx = cell.index; root.pick(cell.modelData) } }
             }
         }

@@ -82,13 +82,13 @@ FocusScope {
         anchors.fill: parent
         spacing: 10
 
-        Rectangle {   // the new-note field
+        Rectangle {   // the new-note capsule
             Layout.fillWidth: true
             Layout.preferredHeight: 38
-            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 1)
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.50)
             border.width: 1
-            border.color: field.activeFocus ? Theme.signal : Theme.hairline
-            radius: 4
+            border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            radius: 8
 
             LauncherLabel {
                 id: plus
@@ -177,14 +177,16 @@ FocusScope {
                 Accessible.name: modelData.text
                 Accessible.selected: selected
 
-                Rectangle {   // the selection marker
-                    visible: row.selected
-                    width: 3; height: parent.height - 12; y: 6
-                    color: Theme.signal
-                    Accessible.ignored: true
+                NotesInkRow {
+                    anchors.fill: parent
+                    selected: row.selected
+                    hovered: rowMa.containsMouse
+                    focused: root.listFocused
                 }
                 MouseArea {
+                    id: rowMa
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { list.forceActiveFocus(); root.selectedId = row.modelData.id; root.lastIdx = root.curIdx; root.openRequested(row.modelData.id) }
                 }
@@ -210,7 +212,6 @@ FocusScope {
                     }
                     SideTag { id: tag; width: parent.width; src: row.modelData.src || null }
                 }
-                Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline; Accessible.ignored: true }
             }
 
             LauncherLabel {

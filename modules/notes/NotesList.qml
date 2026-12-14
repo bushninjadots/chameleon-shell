@@ -123,14 +123,19 @@ FocusScope {
                     readonly property bool on: root.tab === modelData.k
                     readonly property int cnt: root.countFor(modelData.k)
                     function flash() { flashAnim.restart() }
-                    Layout.preferredWidth: tabRow.implicitWidth
+                    Layout.preferredWidth: tabRow.implicitWidth + 14
                     Layout.preferredHeight: 24
                     Accessible.role: Accessible.PageTab
                     Accessible.name: modelData.t + ", " + cnt
                     Accessible.onPressAction: root.tab = tabItem.modelData.k
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 5
+                        color: tabItem.on ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72) : "transparent"
+                    }
                     Row {
                         id: tabRow
-                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.centerIn: parent
                         spacing: 5
                         LauncherLabel { text: tabItem.modelData.t; color: tabItem.on ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeRead; font.weight: tabItem.on ? Font.DemiBold : Font.Normal }
                         LauncherLabel {
@@ -141,7 +146,7 @@ FocusScope {
                             OpacityAnimator { id: flashAnim; target: countLbl; from: 0.15; to: 1; duration: Theme.animMs(220); easing.type: Easing.OutCubic }
                         }
                     }
-                    Rectangle { visible: tabItem.on; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1.5; color: root.listFocused ? Theme.signal : Theme.text }
+                    Rectangle { visible: tabItem.on; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 4; rightMargin: 4 } height: 2; radius: 1; color: root.listFocused ? Theme.signal : Theme.prismPrimary }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.tab = tabItem.modelData.k }
                 }
             }
@@ -210,12 +215,17 @@ FocusScope {
                     Accessible.name: (modelData.kind === "todo" ? (done ? qsTr("done: ") : qsTr("to do: ")) : "") + modelData.text
                     Accessible.selected: selected
 
-                    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.hairline; opacity: 0.45 }
-                    RowBracket { visible: row.selected; mark: row.mark; rightEdge: false }
-                    RowBracket { visible: row.selected; mark: row.mark; rightEdge: true }
+                    NotesInkRow {
+                        anchors.fill: parent
+                        selected: row.selected
+                        hovered: stageRowMa.containsMouse
+                        focused: root.listFocused
+                    }
 
                     MouseArea {
+                        id: stageRowMa
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: { root.selectedId = row.modelData.id; list.forceActiveFocus() }
                         onDoubleClicked: if (!row.modelData.time) root.openItem(row.modelData.id)

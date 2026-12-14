@@ -20,6 +20,8 @@ FocusScope {
     property bool dirty: false
     property bool _loading: false
     property bool _armed: false               // back pressed on a refused save: back again discards
+    property SideInk ink: null
+    property int _bodyLen: 0
     readonly property var item: NotesService.items.find(n => n.id === root.itemId) ?? null
     property alias titleField: title
     property alias bodyField: body
@@ -44,6 +46,7 @@ FocusScope {
         dirty = false
         fault = ""
         _armed = false
+        _bodyLen = body.text.length
         body.forceActiveFocus()
         body.cursorPosition = body.length
         return true
@@ -105,36 +108,50 @@ FocusScope {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
-            LauncherLabel {
-                id: back
-                text: "‹ " + qsTr("back")
-                color: Theme.text
-                font.pixelSize: Theme.sizeMd
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Back to the notes")
-                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.PointingHandCursor; onClicked: root.leave() }
+            spacing: 10
+            Rectangle {
+                Layout.preferredWidth: back.implicitWidth + 14; Layout.preferredHeight: 22; radius: 5
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                border.width: 1; border.color: Theme.hairline
+                LauncherLabel {
+                    id: back
+                    anchors.centerIn: parent
+                    text: "‹ " + qsTr("back")
+                    color: Theme.text
+                    font.pixelSize: Theme.sizeSm
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Back to the notes")
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.leave() }
             }
             SideTag { Layout.fillWidth: true; src: root.item ? root.item.src || null : null }
             Item { Layout.fillWidth: true; visible: !root.item || !root.item.src }
-            LauncherLabel {
-                id: del
-                text: qsTr("delete")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.sizeMd
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Delete this note")
-                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.PointingHandCursor; onClicked: root.deleteRequested() }
+            Rectangle {
+                Layout.preferredWidth: del.implicitWidth + 14; Layout.preferredHeight: 22; radius: 5
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                border.width: 1; border.color: Theme.hairline
+                LauncherLabel {
+                    id: del
+                    anchors.centerIn: parent
+                    text: qsTr("delete")
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.sizeSm
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Delete this note")
+                }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.deleteRequested() }
             }
         }
 
         Rectangle {   // the title
             Layout.fillWidth: true
             Layout.preferredHeight: 38
-            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 1)
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
             border.width: 1
-            border.color: title.activeFocus ? Theme.signal : Theme.hairline
-            radius: 4
+            border.color: title.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            radius: 8
+            Rectangle { x: 0; y: 6; width: 2; height: parent.height - 12; radius: 1; color: Theme.prismPrimary; opacity: 0.45; visible: !title.activeFocus }
+            Rectangle { x: 0; y: 6; width: 2; height: parent.height - 12; radius: 1; color: Theme.signal; visible: title.activeFocus }
             TextInput {
                 id: title
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -168,10 +185,12 @@ FocusScope {
         Rectangle {   // the body
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: Qt.rgba(Theme.elevated.r, Theme.elevated.g, Theme.elevated.b, 1)
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.46)
             border.width: 1
-            border.color: body.activeFocus ? Theme.signal : Theme.hairline
-            radius: 4
+            border.color: body.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            radius: 8
+            Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.prismPrimary; opacity: 0.45; visible: !body.activeFocus }
+            Rectangle { x: 0; y: 8; width: 2; height: parent.height - 16; radius: 1; color: Theme.signal; visible: body.activeFocus }
             Flickable {
                 id: flick
                 anchors { fill: parent; margins: 10 }
@@ -196,7 +215,14 @@ FocusScope {
                     font { family: Theme.font; pixelSize: Theme.sizeLg }
                     Accessible.role: Accessible.EditableText
                     Accessible.name: qsTr("Note body")
-                    onTextChanged: root.edited()
+                    onTextChanged: {
+                        root.edited()
+                        if (text.length > root._bodyLen && activeFocus && !root._loading && root.ink && root.ink.live) {
+                            const r = cursorRectangle, p = mapToItem(root.ink, r.x, r.y)
+                            root.ink.caret(p.x, p.y, r.height)
+                        }
+                        root._bodyLen = text.length
+                    }
                     onCursorRectangleChanged: flick.follow(cursorRectangle)
                     Keys.onPressed: e => {
                         if (root.keyFilter && root.keyFilter(e)) e.accepted = true

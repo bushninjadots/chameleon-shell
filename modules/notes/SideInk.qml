@@ -27,6 +27,12 @@ Item {
         for (let i = 0; i <= 100; i++) out.push(pre + (i / 100) + ")")
         return out
     }
+    readonly property var _prismRamp: {                         // Matugen prism accent sparks laced into grains
+        const c = Theme.prismPrimary, pre = "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ","
+        const out = []
+        for (let i = 0; i <= 100; i++) out.push(pre + (i / 100) + ")")
+        return out
+    }
     Accessible.ignored: true
 
     function _add(fresh) {
@@ -98,7 +104,7 @@ Item {
             const c = getContext("2d")
             if (!c) return
             c.clearRect(0, 0, width, height)
-            L.paint(c, ink._ps, ink._ramp)
+            L.paint(c, ink._ps, ink._ramp, ink._prismRamp)
             stale = ink._ps.length > 0
         }
     }
