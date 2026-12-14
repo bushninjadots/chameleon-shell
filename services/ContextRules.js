@@ -8,6 +8,8 @@ function effects(profile) {
     var lowMotion = p === "gaming" || p === "battery"
     return {
         lowMotion: lowMotion,
+        suspendInkBackdrop: lowMotion,
+        pointerInkOverride: lowMotion ? "off" : "",
         suspendHyprFx: p === "gaming" || p === "battery",
         suspendOverlays: p === "gaming" || p === "presentation",
         pollScale: lowMotion ? 2.0 : 1.0,

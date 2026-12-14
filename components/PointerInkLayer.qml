@@ -15,7 +15,7 @@ Item {
     property bool barMode: false
     property bool vertical: false
     property string intensityOverride: ""
-    readonly property string mode: intensityOverride || (ShellState.layout || {}).pointerInk || "subtle"
+    readonly property string mode: intensityOverride || (ContextProfile.pointerInkOverride !== "" ? ContextProfile.pointerInkOverride : ((ShellState.layout || {}).pointerInk || "subtle"))
     readonly property bool enabledMode: mode !== "off" && !Theme.reducedMotion
     readonly property bool live: active && visible && !!Window.window && Window.window.visible
     readonly property bool particlesOn: live && enabledMode

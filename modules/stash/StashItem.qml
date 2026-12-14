@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import qs.modules.island
 import qs.modules.bento
 
@@ -25,6 +26,7 @@ RowLayout {
             : { "text/uri-list": root.modelData.value + "\r\n" }
         Drag.active: drag.active
 
+        InkPointerReaction { radius: 6 }
         RowLayout {
             anchors.fill: parent
             Image {

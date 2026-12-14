@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.deck
+import qs.modules.bento
 
 // CommandDeck — the Inkform deck (docs/superpowers/specs/2026-12-10-inkform-deck-design.md). Super+H opens it on
 // KEYS, Super+Shift+T on TOOLS, Tab cycles to COMMANDS. One centred stage: header (ink orb + display prompt + tabs),
@@ -141,6 +142,20 @@ Scope {
                     border.width: 1
                     border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.28)
                 }
+
+                BentoInkBackdrop {   // global layout.inkBackdrop silk behind the deck ink, driven by deckPtrInk
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    clip: true
+                    shown: win.visible
+                    showAmbientOrb: false
+                    cornerRadius: 12
+                    silkOpacity: 0.24
+                    useExternalPointer: true
+                    extMousePos: deckPtrInk.pointerPos
+                    extMouseStrength: deckPtrInk.pointerStrength
+                }
+                PointerInkLayer { id: deckPtrInk; anchors.fill: parent; z: 55; active: win.visible }   // pointer ink wake (layout.pointerInk)
 
                 DeckInk {
                     id: ink

@@ -112,6 +112,7 @@ ListView {
             visible: hover.hovered && !row.on
             color: Theme.surface
         }
+        InkPointerReaction { anchors.leftMargin: 30; active: hover.hovered; selected: row.on; radius: 6 }
         Connections {
             target: list
             function onCascadeChanged() { if (row.index < 8) { row.opacity = 0; cascadeIn.restart() } }

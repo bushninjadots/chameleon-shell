@@ -65,16 +65,19 @@ void main() {
     vec2 size = max(res, vec2(1.0));
     vec2 px = qt_TexCoord0 * size;
 
-    // Soft pointer wake displacement so GPU mist parts gently under the cursor
+    float R = max(ringRadius, 36.0);
+
+    // Pointer wake displacement: orb-scaled parting + subtle tangential curl under cursor
     vec2 md = px - mousePos;
     float mDist = length(md);
-    float wake = exp(-pow(mDist / 112.0, 2.0)) * clamp(mouseStrength, 0.0, 1.0);
-    vec2 samplePx = px - md * (0.22 * wake);
+    float wakeR = clamp(R * 0.95, 28.0, 118.0);
+    float wake = exp(-pow(mDist / wakeR, 2.0)) * clamp(mouseStrength, 0.0, 1.0);
+    vec2 tang = mDist > 0.5 ? vec2(-md.y, md.x) / mDist : vec2(0.0, 1.0);
+    vec2 samplePx = px - md * (0.42 * wake) + tang * (10.0 * wake * sin(time * 1.4 + mDist * 0.06));
 
     vec2 rel = samplePx - ringCenter;
     vec2 erel = vec2(rel.x, rel.y / 0.94);
     float r = length(erel);
-    float R = max(ringRadius, 36.0);
     float a = atan(erel.y, erel.x);
     if (a < 0.0) a += 6.28318530718;
 
@@ -105,13 +108,14 @@ void main() {
     float outerBand = exp(-pow((distR - halfW * 0.72) / max(halfW * 0.98, 1.0), 2.0));
     float droplets = step(0.958, speckA) * outerBand * 0.64;
 
-    float ringInk = gap * clamp(mist * 0.44 + coreStroke * 0.94 + filament * 0.60 + outerPull + radialStrands + droplets, 0.0, 1.0) * clamp(ringAlpha, 0.0, 1.0);
+    float ringInk = gap * clamp(mist * 0.44 + coreStroke * 0.94 + filament * 0.60 + outerPull + radialStrands + droplets + wake * mist * 0.24, 0.0, 1.0) * clamp(ringAlpha, 0.0, 1.0);
 
     // Calm Matugen prismatic blend + outward radial background pigment suction
     float pMix = 0.5 + 0.5 * sin(a * 2.0 + time * 0.28 + swirl * 2.0);
     float tMix = 0.5 + 0.5 * cos(a * 3.0 - time * 0.22);
     vec3 prism = mix(mix(primaryColor.rgb, secondaryColor.rgb, pMix), tertiaryColor.rgb, tMix * 0.48);
     vec3 ringTone = mix(inkColor.rgb, prism, 0.48 + 0.28 * smoothstep(0.32, 0.78, swirl));
+    ringTone = mix(ringTone, mix(inkColor.rgb, primaryColor.rgb, 0.65), wake * 0.42);
 
     float bgMix = clamp(hasBgTex, 0.0, 1.0);
     vec3 bgPigment = prism;

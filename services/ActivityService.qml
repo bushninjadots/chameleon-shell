@@ -28,6 +28,8 @@ Singleton {
     readonly property string activeTimerText: activeTimer ? TimeService.fmtLeft(TimeService.timerLeft(activeTimer)) : ""
     readonly property int herdrWaiting: active && hasEvent("herdr") ? HerdrService.needsYouCount : 0
 
+    readonly property var topHerdrAgent: HerdrService.queue[0] || null
+
     property var transferState: null         // { id, title, progress }
     property string transientKind: ""
     property string transientTitle: ""
@@ -73,6 +75,25 @@ Singleton {
 
     readonly property string profile: ContextProfile.current
     onProfileChanged: if (transientKind && !ContextProfile.allows(transientKind, transientUrgency)) clearTransient()
+
+    Connections {
+        target: ContextProfile
+        enabled: root.active && root._armed
+        function onProfileTransitioned(fromProfile, toProfile) {
+            // Let the profile effects settle and discard superseded transitions in the same event turn.
+            Qt.callLater(root.showProfile, toProfile)
+        }
+    }
+
+    function showProfile(toProfile) {
+        if (!active || !_armed || ContextProfile.hideAllToasts || toProfile !== ContextProfile.current) return
+        const hints = { battery: qsTr("Eco FX active"), gaming: qsTr("FX suspended · Quiet alerts"),
+            coding: qsTr("Herdr elevated"), music: qsTr("Media focus"), focus: qsTr("Quiet alerts") }
+        flash("context", {
+            title: (ContextProfile.automatic ? qsTr("AUTO · ") : "") + toProfile.toUpperCase(),
+            body: hints[toProfile] || qsTr("Standard FX"), force: true
+        }, 2200)
+    }
 
     function flash(kind, payload, durationMs) {
         if (!active && !payload?.force) return
@@ -182,14 +203,7 @@ Singleton {
         }
     }
 
-    Connections {
-        target: Hyprland
-        enabled: root.active && root._armed
-        function onFocusedWorkspaceChanged() {
-            const id = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : (Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1)
-            if (id > 0) root.flash("workspace", { ws: id }, 1400)
-        }
-    }
+    // workspace switches no longer flash the pill (removed 2026-12-14: the user found the "WORKSPACE IV" popup noisy)
 
     Connections {
         target: HerdrService

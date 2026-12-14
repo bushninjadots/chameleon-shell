@@ -163,8 +163,6 @@ FocusScope {
         RowLayout {
             z: 1; anchors.centerIn: parent; spacing: 8; visible: root.mode === "idle" && centerSec.shown === 0
             Text { text: root.clockNow; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
-            Rectangle { Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 1; rotation: 45; color: Theme.signal }
-            Text { text: AL.toRoman(Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold; font.features: Theme.fontFeatures }
         }
 
         // Compact activity click overlay (active only on transient overlays)
@@ -263,6 +261,14 @@ FocusScope {
             }
         }
 
+        // 6f. CONTEXT
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "context"
+            Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.nominal }
+            Text { text: ActivityService.transientTitle; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold }
+            Text { Layout.fillWidth: true; text: ActivityService.transientBody; color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight }
+        }
+
         // 7. EXPANDED card
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 14; spacing: 10; visible: root.mode === "expanded"
@@ -276,7 +282,7 @@ FocusScope {
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 3
                     Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.title || qsTr("Unknown Track")) : (ActivityService.transientTitle || root.clockNow); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeLg; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No Artist")) : (ActivityService.transientBody || qsTr("WORKSPACE %1").arg(AL.toRoman(Hypr.activeWorkspace ? Hypr.activeWorkspace.id : 1))); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: text !== ""; text: MprisService.hasPlayer ? (MprisService.artist || qsTr("No Artist")) : (ActivityService.transientBody || ""); color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                     Text { Layout.fillWidth: true; visible: ActivityService.lyricsEnabled && LyricsService.current !== ""; text: LyricsService.current; color: Theme.signal; font.family: Theme.font; font.pixelSize: Theme.sizeRead; elide: Text.ElideRight }
                 }
                 Rectangle {

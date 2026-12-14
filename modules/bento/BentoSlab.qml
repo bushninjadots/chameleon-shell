@@ -26,6 +26,7 @@ AdaptiveContainer {
     readonly property alias bay2: bay2
     readonly property alias inkTime: inkBg.time
     readonly property alias inkWallTex: inkBg.wallTex
+    readonly property alias ptrInk: ptrInk
     property var resetSnapshot: null
 
     chassisProfile: "panel"

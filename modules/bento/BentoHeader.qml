@@ -125,7 +125,17 @@ RowLayout {
         compact: true
         active: ContextProfile.selection !== "off"
         nominal: ContextProfile.automatic
-        label: qsTr("Context profile: %1 — open setups").arg(ContextProfile.current)
+        label: qsTr("Context profile: %1 — open setups, middle-click to toggle Auto").arg(ContextProfile.current)
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            // Pass primary presses through to the chip's existing keyboard-accessible PanelAction.
+            onPressed: mouse => { mouse.accepted = mouse.button === Qt.MiddleButton }
+            onClicked: mouse => {
+                if (mouse.button === Qt.MiddleButton)
+                    ShellState.set("layout", "contextProfile", ContextProfile.automatic ? "off" : "auto")
+            }
+        }
         onActivated: {
             hdr.panel.requestClose()
             Ui.setupsOpen = true

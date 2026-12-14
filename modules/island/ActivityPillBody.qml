@@ -81,11 +81,36 @@ Item {
             IslandButton { text: ">>"; onActivated: MprisService.next() }
         }
 
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8; visible: root.mode === "context"
+            Rectangle { Layout.preferredWidth: 7; Layout.preferredHeight: 7; radius: 3.5; color: Theme.nominal }
+            ChamLabel { text: ActivityService.transientTitle; font.pixelSize: Theme.sizeMd }
+            ChamLabel {
+                Layout.fillWidth: true; text: ActivityService.transientBody
+                font.pixelSize: Theme.sizeRead; font.weight: Font.Normal; color: Theme.textSecondary
+                horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
+            }
+        }
+
         // Herdr waiting alert
         RowLayout {
             Layout.fillWidth: true; spacing: 8; visible: root.mode === "herdr"
             Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.signal }
-            Text { Layout.fillWidth: true; text: ActivityService.transientTitle || qsTr("Herdr agent needs input"); color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.sizeMd; elide: Text.ElideRight }
+            ChamLabel {
+                Layout.fillWidth: true; font.pixelSize: Theme.sizeMd; font.weight: Font.Normal; elide: Text.ElideRight
+                text: ActivityService.topHerdrAgent?.summary || ActivityService.transientTitle || qsTr("Herdr agent needs input")
+            }
+            IslandButton {
+                text: qsTr("JUMP")
+                visible: !!ActivityService.topHerdrAgent?.address
+                label: qsTr("Jump to %1").arg(ActivityService.topHerdrAgent?.address || "")
+                onActivated: {
+                    const top = ActivityService.topHerdrAgent
+                    if (!top?.address) return
+                    HerdrService.jumpToAgent(top.address, true)
+                    root.popouts.close()
+                }
+            }
             IslandButton { text: qsTr("Open"); onActivated: { root.popouts.close(); ActivityService.activateCurrent() } }
         }
 

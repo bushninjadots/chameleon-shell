@@ -25,6 +25,19 @@ Item {
     readonly property real bw: popouts.line.on ? Math.max(1.25, popouts.line.width) : 0
     readonly property point dotPt: bar && bar.dotPointer !== undefined ? bar.dotPointer : Qt.point(-1, -1)
     readonly property bool dotsActive: Boolean(showDots && bar && bar.dotEnabled && dotCfg.dotFlip !== true && popouts.reveal > 0 && panel.width > 0)
+    // the panel rect in this item's coordinates (the chrome box starts at boxX/minY)
+    readonly property real panelLX: panel.x - boxX
+    readonly property real panelLY: panel.y - minY
+    // the foreground pass (showDots: false) owns the one PointerInkLayer; the background pass reads it through this peer
+    readonly property Item inkLayer: inkLoader.item
+    readonly property var peer: {
+        const kids = parent ? parent.children : []
+        for (let i = 0; i < kids.length; i++) {
+            const c = kids[i]
+            if (c !== root && c.inkLayer !== undefined && c.showDots === false && c.popouts === root.popouts) return c
+        }
+        return null
+    }
     readonly property bool rimActive: Boolean(showRim && bar && bar.prismRimOn && popouts.reveal > 0 && popouts.line.on && panel.width > 0)
 
     x: boxX
@@ -50,6 +63,28 @@ Item {
         cascadeH: root.popouts.hostCoversPanel && !root.popouts.isBottom ? Math.min(104, Math.max(48, root.panel.height * 0.38)) : 0
     }
 
+    // background pass: the global layout.inkBackdrop silk inside the panel, under the page. Loaded by URL: qs.modules.bento
+    // already imports qs.modules.island, so a module import here would be circular.
+    Loader {
+        id: silkLoader
+        x: root.panelLX + 1; y: root.panelLY + 1
+        width: Math.max(0, root.panel.width - 2); height: Math.max(0, root.panel.height - 2)
+        clip: true
+        readonly property bool want: root.showDots && root.popouts.open
+        onWantChanged: want ? setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
+        Component.onCompleted: if (want) setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false })
+        onLoaded: {
+            const it = item
+            it.showAmbientOrb = false
+            it.silkOpacity = 0.18
+            it.useExternalPointer = true
+            it.shown = Qt.binding(() => root.popouts.open && root.popouts.reveal > 0.05)
+            it.cornerRadius = Qt.binding(() => root.popouts.corner || 8)
+            it.extMousePos = Qt.binding(() => root.peer && root.peer.inkLayer ? Qt.vector2d(root.peer.inkLayer.pointerPos.x - 1, root.peer.inkLayer.pointerPos.y - 1) : Qt.vector2d(-999, -999))
+            it.extMouseStrength = Qt.binding(() => root.peer && root.peer.inkLayer ? root.peer.inkLayer.pointerStrength : 0)
+        }
+    }
+
     PrismRim {
         anchors.fill: parent
         visible: root.rimActive
@@ -57,5 +92,15 @@ Item {
         path: root.localSvg.stroke
         rimWidth: root.bw
         windowOrigin: root.bar && root.bar.windowOrigin !== undefined ? root.bar.windowOrigin : Qt.point(0, 0)
+    }
+
+    // foreground pass: the one pointer ink wake over the panel (layout.pointerInk)
+    Loader {
+        id: inkLoader
+        active: !root.showDots
+        x: root.panelLX; y: root.panelLY
+        width: root.panel.width; height: root.panel.height
+        z: 55
+        sourceComponent: PointerInkLayer { active: root.popouts.open && root.popouts.reveal > 0.1 }
     }
 }

@@ -35,12 +35,27 @@ Singleton {
     readonly property bool quiet: fx.quietToasts
     readonly property bool hideAllToasts: fx.hideAllToasts
     readonly property bool lowMotion: fx.lowMotion
+    readonly property bool suspendInkBackdrop: Boolean(fx.suspendInkBackdrop)
+    readonly property string pointerInkOverride: fx.pointerInkOverride || ""
     readonly property real pollScale: fx.pollScale
     readonly property bool suspendOverlays: fx.suspendOverlays
     readonly property bool elevateHerdr: fx.elevateHerdr
     readonly property bool expandMedia: fx.expandMedia
     readonly property bool externalMonitor: Quickshell.screens.length > 1
     function allows(kind, urgency) { return Logic.allows(current, kind, urgency) }
+
+    property bool _ready: false
+    property string _prevCurrent: "normal"
+    signal profileTransitioned(string fromProfile, string toProfile)
+    Timer {
+        interval: 1500; running: true
+        onTriggered: { root._prevCurrent = root.current; root._ready = true }
+    }
+    onCurrentChanged: {
+        const previous = _prevCurrent
+        _prevCurrent = current
+        if (_ready && previous !== current) profileTransitioned(previous, current)
+    }
 
     ContextOverrides { suspendFx: root.fx.suspendHyprFx }
 

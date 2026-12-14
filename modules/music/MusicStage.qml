@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.services
+import qs.components
 import "InkMath.js" as IM
 
 // MusicStage — Inkform Music's content (design/inkform-music/HANDOVER.md): the disc, Now Playing and the library
@@ -145,6 +146,17 @@ Item {
     }
 
     Rectangle { anchors.fill: parent; color: stage.chassis }
+    SilkField {   // the global layout.inkBackdrop shader, audio-reactive, behind the ink field
+        anchors.fill: parent
+        visible: stage.live && !stage.reduce && ((ShellState.layout || {}).inkBackdrop || "ribbons") !== "off"
+        opacity: 0.26
+        wallpaperTint: false
+        time: stage.clock
+        audio: Qt.vector4d(stage.bass, stage.mid, stage.high, 0)
+        pulse: stage.boost
+        mousePos: musicPtrInk.pointerPos
+        mouseStrength: musicPtrInk.pointerStrength
+    }
     InkField { id: ink; host: stage }
     MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
@@ -210,4 +222,5 @@ Item {
             Slot { id: s4; index: 4; Loader { anchors.fill: parent; active: s4.seen; sourceComponent: ArtistView { host: stage } } }
         }
     }
+    PointerInkLayer { id: musicPtrInk; anchors.fill: parent; z: 55; active: stage.live }   // pointer ink wake (layout.pointerInk)
 }

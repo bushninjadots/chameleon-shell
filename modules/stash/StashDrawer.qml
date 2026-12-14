@@ -46,7 +46,20 @@ PanelWindow {
         anchors.fill: parent
         barId: root.bar?.barId ?? ""
         frameStyle: "hairline"
+        BentoInkBackdrop {   // global layout.inkBackdrop silk inside the chassis, driven by stashPtrInk
+            anchors.fill: parent
+            anchors.margins: 2
+            clip: true
+            shown: root.visible
+            showAmbientOrb: false
+            cornerRadius: 8
+            silkOpacity: 0.24
+            useExternalPointer: true
+            extMousePos: stashPtrInk.pointerPos
+            extMouseStrength: stashPtrInk.pointerStrength
+        }
     }
+    PointerInkLayer { id: stashPtrInk; anchors.fill: parent; z: 55; active: root.visible }   // pointer ink wake (layout.pointerInk)
 
     // A click anywhere outside the drawer clears this grab and closes it, like the other floating panels.
     HyprlandFocusGrab {
@@ -103,6 +116,7 @@ PanelWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 55
+            radius: 6
             color: Theme.surface
             border.width: 1
             border.color: drop.containsDrag ? Theme.signal : Theme.hairline

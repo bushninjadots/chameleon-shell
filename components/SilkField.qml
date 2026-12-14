@@ -9,6 +9,17 @@ import qs.services
 ShaderEffect {
     id: root
 
+    // Hosts supply their own visible bindings. Restore those bindings when the profile releases the field.
+    readonly property bool suspended: ContextProfile.suspendInkBackdrop
+    Binding { target: root; property: "visible"; when: root.suspended; value: false }
+    onSuspendedChanged: if (suspended) {
+        kickAnim.stop()
+        kickT = 0
+        _flowTarget = flow
+        _flowVel = 0
+        _lastStep = 0
+    }
+
     property real time: 0
     property real mouseStrength: 0
     property vector2d mousePos: Qt.vector2d(-999, -999)
@@ -81,7 +92,7 @@ ShaderEffect {
     // the sea's dots and the aurora's curtains are soft, so they render at 70% and scale up (about half the GPU
     // cost); the stippled and line looks need native pixels
     readonly property real renderScale: (root.look === "sea" || root.look === "aurora") ? 0.7 : 1
-    layer.enabled: root.renderScale < 1
+    layer.enabled: !root.suspended && root.renderScale < 1
     layer.smooth: true
     layer.textureSize: Qt.size(Math.max(1, Math.round(root.width * root.renderScale)), Math.max(1, Math.round(root.height * root.renderScale)))
     readonly property var _shaders: ({ sea: "shaders/silk-sea.frag.qsb", threads: "shaders/silk-threads.frag.qsb", aurora: "shaders/silk-aurora.frag.qsb",
@@ -97,6 +108,7 @@ ShaderEffect {
     readonly property color glowColor: _glowTw.value
 
     onTimeChanged: {
+        if (root.suspended) return
         const m = root.mousePos, l = root._lastMouse
         const fresh = l.x > -500 && m.x > -500 && root.mouseStrength > 0.01
         const dx = fresh ? m.x - l.x : 0, dy = fresh ? m.y - l.y : 0
@@ -119,5 +131,5 @@ ShaderEffect {
 
     NumberAnimation { id: kickAnim; target: root; property: "kickT"; from: 1; to: 0; duration: Theme.animMs(2800); easing.type: Easing.InOutSine }
 
-    WallpaperTex { id: wallTex; wallpaperPath: root.wallpaperTint ? WallpaperService.current : "" }
+    WallpaperTex { id: wallTex; wallpaperPath: !root.suspended && root.wallpaperTint ? WallpaperService.current : "" }
 }

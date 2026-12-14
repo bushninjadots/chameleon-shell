@@ -98,7 +98,12 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 228; Layout.preferredHeight: 228
 
-            HoverHandler { id: orbHover; enabled: root.visible && root.panel.visible !== false && !Theme.reducedMotion; blocking: false }
+            readonly property point _slabPtr: root.slab && root.slab.ptrInk
+                ? root.slab.mapToItem(orbStage, root.slab.ptrInk.pointerPos.x, root.slab.ptrInk.pointerPos.y)
+                : Qt.point(-999, -999)
+            readonly property real _orbMouseStr: root.slab && root.slab.ptrInk
+                ? Math.min(1.0, root.slab.ptrInk.pointerStrength * (((ShellState.layout || {}).pointerInk || "subtle") === "lively" ? 1.25 : 1.0))
+                : 0.0
 
             ShaderEffect {
                 id: ringShader; anchors.fill: parent
@@ -110,8 +115,8 @@ Item {
                 readonly property real ringRadius: 82.0 + (root.showingMedia && root.playing ? 2.5 : 0.0)
                 readonly property real time: root.slab ? root.slab.inkTime : 0
                 readonly property real ringAlpha: 0.96
-                readonly property real mouseStrength: orbHover.hovered ? 0.85 : 0.0
-                readonly property vector2d mousePos: Qt.vector2d(orbHover.point.position.x, orbHover.point.position.y)
+                readonly property real mouseStrength: orbStage._orbMouseStr
+                readonly property vector2d mousePos: Qt.vector2d(orbStage._slabPtr.x, orbStage._slabPtr.y)
                 readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.0)
                 readonly property color inkColor: Theme.text; readonly property color primaryColor: Theme.prismPrimary
                 readonly property color secondaryColor: Theme.prismSecondary; readonly property color tertiaryColor: Theme.prismTertiary

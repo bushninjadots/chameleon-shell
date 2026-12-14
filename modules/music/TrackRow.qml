@@ -33,6 +33,7 @@ Item {
         radius: 6
         color: row.hovered || row.activeFocus ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04) : "transparent"
     }
+    InkPointerReaction { active: row.hovered || row.activeFocus; selected: row.current; showRail: true; radius: 6 }
     RowLayout {
         anchors { fill: parent; leftMargin: 6; rightMargin: 8 }
         spacing: 12

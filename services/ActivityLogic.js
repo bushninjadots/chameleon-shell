@@ -7,6 +7,7 @@ var ALL_EVENTS = ["music", "notifications", "volume", "charging", "workspace", "
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
 function eventKeyForKind(kind) {
+    // Forced context transitions pass through unchanged, independent of the event checklist.
     return kind === "notify" ? "notifications" : kind
 }
 
@@ -34,6 +35,7 @@ function resolveState(input) {
     const tk = inp.transientKind || ""
     if (tk === "notify" && inp.transientUrgency === "critical" && has("notifications")) return "notify"
     if (tk && (inp.isFocused !== false || inp.hovered)) {
+        if (tk === "context") return "context"
         if (tk === "notify" && has("notifications")) return "notify"
         if (tk === "herdr" && has("herdr")) return "herdr"
         if (tk === "timer" && has("timer")) return "timer"
@@ -57,6 +59,7 @@ function pillSize(mode, barH, hasLyric, lyricsEnabled) {
     if (mode === "expanded") return { w: 410, h: 152 }
     if (mode === "notify") return { w: 390, h: 66 }
     if (mode === "media") return { w: (lyricsEnabled && hasLyric) ? 400 : 340, h: bh }
+    if (mode === "context") return { w: 340, h: bh }
     if (mode === "herdr") return { w: 360, h: bh }
     if (mode === "transfer") return { w: 300, h: bh }
     if (mode === "volume") return { w: 280, h: bh }
