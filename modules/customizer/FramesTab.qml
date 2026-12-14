@@ -194,13 +194,7 @@ ColumnLayout {
             current: { const m = ((ShellState.geometry || {}).frame || {}).unfocusedFrameMode || "none"; return m === "ticks" ? "hairline" : m }
             onChose: v => ShellState.set("geometry", "frame.unfocusedFrameMode", v)
         }
-        CustomizerLabel { text: "OVERLAY COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker {
-            label: qsTr("Overlay colour")
-            options: [ { v: "", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" }, { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" } ]
-            current: (ShellState.geometry.windowFocus || {}).color || ""
-            onChose: v => ShellState.set("geometry", "windowFocus.color", v)
-        }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: STYLE › COLOUR › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         TacticalToggle { settingsRow: true;
             label: "Link frame geometry"
             checked: ((ShellState.geometry || {}).frame || {}).linkFrameGeometry !== false

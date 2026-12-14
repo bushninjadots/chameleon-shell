@@ -55,7 +55,7 @@ Item {
     property string borderMode: _bezelOn ? ShellState.bezelFinish.border : inh("border", "hairline")
     property string accentName: _bezelOn ? ShellState.bezelFinish.accent : inh("accent", "")
     property string borderColorName: _bezelOn ? ShellState.bezelFinish.borderColor : inh("borderColor", "")
-    readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.decor)
+    readonly property color resolvedAccent: Theme.namedColor(accentName, Theme.rim)   // unset: the wallpaper prism
     readonly property color _fillBase: _bezelOn ? Theme.namedColor(ShellState.bezelFinish.fillColor, Theme.base) : Theme.base
     property real panelOpacity: _bezelOn ? ShellState.bezelFinish.opacity : inh("opacity", 0.92)
     property real borderSize: _bezelOn ? ShellState.bezelFinish.borderWidth : inh("borderSize", 1)
@@ -71,7 +71,7 @@ Item {
         ? Qt.rgba(_fillBase.r * 0.86 + resolvedAccent.r * 0.14, _fillBase.g * 0.86 + resolvedAccent.g * 0.14, _fillBase.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
         : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(Math.min(panelOpacity, 0.92), _glassFloor))
         : Theme.fill(fillMode, panelOpacity, _fillBase)
-    property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.hairline) : Theme.hairline
+    property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.rimLine) : Theme.rimLine
     property bool selected: false
     // Prismatic rim (design/master-spec.md §2.2): off unless the host turns it on and gives the window's global origin.
     property bool prismRim: false

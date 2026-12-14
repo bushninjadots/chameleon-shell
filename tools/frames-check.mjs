@@ -179,7 +179,7 @@ ok("not floating: no offsets", JSON.stringify(BG.floatOffset("fused", 14, 26)) =
     const th = src("services/Theme.qml")
     ok("decor token exists", /readonly property color decor:/.test(th))
     ok("decor is a named colour", /name === "decor"\) return decor/.test(th))
-    ok("accent/glow borders default to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/AdaptiveContainer.qml")))
+    ok("accent/glow borders default to wallpaper rim (not signal)", /namedColor\(accentName, Theme\.rim\)/.test(src("components/AdaptiveContainer.qml")))
     ok("panel header tab defaults to decor", /namedColor\(accentName, Theme\.decor\)/.test(src("components/HudFrame.qml")))
     ok("corner brackets are gone", !/CornerBrackets/.test(src("components/HudFrame.qml") + src("components/AdaptiveContainer.qml") + src("modules/WindowFocusOverlay.qml")))
     ok("bezel corner caps are not signal", !/Theme\.signal/.test(src("modules/ScreenBezelLayer.qml")))

@@ -66,14 +66,7 @@ ColumnLayout {
                 }
             }
         }
-        CustomizerLabel { text: "SHELL BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-        CustomizerPicker {
-            label: qsTr("Border colour")
-            options: [ { v: "", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "signal", t: "SIG" },
-                       { v: "nominal", t: "NOM" }, { v: "warning", t: "WARN" }, { v: "text", t: "TEXT" }, { v: "muted", t: "MUTE" } ]
-            current: (ShellState.geometry.global || {}).borderColor || ""
-            onChose: v => ShellState.set("geometry", "global.borderColor", v)
-        }
+        CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: STYLE › COLOUR › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         CustomizerSlider { Layout.fillWidth: true; label: "Border size"; enabled: (tab.shellStyle.border || "hairline") !== "none"; from: 0; to: 4; step: 1; unit: "px"; displayScale: 1; value: tab.shellStyle.borderSize !== undefined ? tab.shellStyle.borderSize : 1; onMoved: v => ShellState.set("geometry", "global.borderSize", v) }
     }
 }

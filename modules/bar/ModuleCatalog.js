@@ -30,7 +30,7 @@ var styleOptions = {
         v: o.v, t: borderTitles[o.v] || o.t
     })),
     accent: choices(["signal", "nominal", "text", "muted"]),
-    borderColor: choices(["hairline", "signal", "nominal", "text", "muted"]),
+    borderColor: choices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
     textColor: choices(["text", "secondary", "muted", "signal", "nominal"]),
     density: choices(["icon", "compact", "full"]),
     shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])

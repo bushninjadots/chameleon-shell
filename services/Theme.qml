@@ -107,6 +107,9 @@ Singleton {
     property color nominal: _nominal
     property color warning: _warning
     property color prismPrimary: _prismPrimary
+    // chassis outlines follow the wallpaper (Matugen prism): rim = accent/glow border ink, rimLine = the plain hairline outline
+    readonly property color rim: prismPrimary
+    readonly property color rimLine: Qt.rgba(prismPrimary.r, prismPrimary.g, prismPrimary.b, 0.45)
     property color prismTertiary: _prismTertiary
     property color prismSecondary: _prismSecondary
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
@@ -125,6 +128,7 @@ Singleton {
         if (name === "secondary") return textSecondary
         if (name === "muted") return muted
         if (name === "decor") return decor
+        if (name === "prism" || name === "rim") return rim
         if (name === "base") return base
         if (name === "surface") return surface
         if (name === "elevated") return elevated
@@ -189,10 +193,10 @@ Singleton {
         const mode = finish ? finish.border : (prop("border") || (dock ? "double-bevel" : "hairline"))
         const size = finish ? Number(finish.borderWidth) : Number(prop("borderSize") ?? 1)
         if (mode === "none" || !(size > 0)) return { on: false, mode: "none", color: "transparent", width: 0, dashed: false, doubleBevel: false, innerColor: "transparent", halo: "transparent", halo2: "transparent", bleed: 2 }
-        const accentInk = namedColor(finish ? finish.accent : prop("accent"), decor)
+        const accentInk = namedColor(finish ? finish.accent : prop("accent"), rim)
         const colorName = finish ? finish.borderColor : prop("borderColor")
         const color = colorName ? namedColor(colorName, finish ? hairline : accentInk)
-            : (mode === "accent" || mode === "glow") ? accentInk : hairline
+            : (mode === "accent" || mode === "glow") ? accentInk : rimLine
         return { on: true, mode: mode, color: color, width: size, dashed: mode === "dashed",
                  doubleBevel: mode === "double-bevel", innerColor: Qt.rgba(color.r, color.g, color.b, 0.68),
                  halo: mode === "glow" ? Qt.rgba(color.r, color.g, color.b, finish ? 0.18 : 0.22) : "transparent",   // +3px: the bezel's / bar's inner glow

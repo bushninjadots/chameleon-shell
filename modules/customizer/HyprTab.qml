@@ -245,21 +245,7 @@ ColumnLayout {
                              onToggled: on => ShellState.set("geometry", "hyprBorder", Object.assign({}, (ShellState.geometry || {}).hyprBorder || {}, { followLight: on })) }
             CustomizerSlider { Layout.fillWidth: true; label: "Border angle"; enabled: tab.ctx.borderSize > 0 && !["auto", "none"].includes(tab.ctx.activeBorderRole) && ((ShellState.geometry || {}).hyprBorder || {}).followLight !== true; from: 0; to: 360; step: 5; unit: "°"; displayScale: 1; value: tab.ctx.borderAngle
                                onMoved: v => tab.ctx.applyHyprBorder("angle", tab.ctx.activeBorderRole, v) }
-            CustomizerLabel { text: "ACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            CustomizerPicker {
-                label: qsTr("Active border colour")
-                options: [ { v: "auto", t: "AUTO" }, { v: "signal", t: "SIG" }, { v: "nominal", t: "NOM" },
-                           { v: "text", t: "TEXT" }, { v: "hairline", t: "HAIR" }, { v: "none", t: "NONE" } ]
-                current: tab.ctx.activeBorderRole
-                onChose: v => tab.ctx.applyHyprBorder("active", v, tab.ctx.borderAngle)
-            }
-            CustomizerLabel { text: "INACTIVE BORDER COLOR"; color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
-            CustomizerPicker {
-                label: qsTr("Inactive border colour")
-                options: [ { v: "auto", t: "AUTO" }, { v: "hairline", t: "HAIR" }, { v: "muted", t: "MUTE" }, { v: "base", t: "BASE" }, { v: "none", t: "NONE" } ]
-                current: tab.ctx.inactiveBorderRole
-                onChose: v => tab.ctx.applyHyprBorder("inactive", v, tab.ctx.borderAngle)
-            }
+            CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Colour: STYLE › COLOUR › Borders & outlines"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
         }
     }
 }
