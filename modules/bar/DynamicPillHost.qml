@@ -143,6 +143,8 @@ FocusScope {
         radius: barCh > 0 ? 0 : barCr
         chamfer: barCh > 0 ? Math.min(barCh, 10) : 0
         fillMode: inh("fill", "solid")
+        // smoked-glass floor: a low bar opacity never lets a light or dark wallpaper wash out the pill's text
+        panelOpacity: Math.max(Number(inh("opacity", 0.92)) || 0.92, root.mode === "idle" && !root.expanded ? 0.78 : 0.88)
         borderMode: (root.expanded || (root.mode === "notify" && ActivityService.transientUrgency === "critical")) ? "accent" : inh("border", "hairline")
         accentName: (root.mode === "notify" && ActivityService.transientUrgency === "critical") ? "warning" : inh("accent", "")
         textFloor: 0.85
@@ -179,12 +181,12 @@ FocusScope {
         // 3. VOLUME
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8; visible: root.mode === "volume"
-            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: ActivityService.transientMuted ? "volMute" : "vol"; color: ActivityService.transientMuted ? Theme.muted : Theme.signal } }
+            Item { Layout.preferredWidth: 13; Layout.preferredHeight: 13; LineIcon { width: 13; height: 13; name: ActivityService.transientMuted ? "volMute" : "vol"; color: ActivityService.transientMuted ? Theme.textSecondary : Theme.signal } }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Theme.hairline
                 Rectangle { width: Math.round(parent.width * AL.clamp(ActivityService.transientValue, 0, 1)); height: parent.height; radius: 2; color: ActivityService.transientMuted ? Theme.muted : Theme.signal }
             }
-            Text { text: ActivityService.transientMuted ? "MUTE" : (Math.round(ActivityService.transientValue * 100) + "%"); color: ActivityService.transientMuted ? Theme.muted : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
+            Text { text: ActivityService.transientMuted ? "MUTE" : (Math.round(ActivityService.transientValue * 100) + "%"); color: ActivityService.transientMuted ? Theme.textSecondary : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures }
         }
 
         // 4. CHARGING

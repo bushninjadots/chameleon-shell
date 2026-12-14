@@ -82,7 +82,6 @@ Singleton {
 
     function ofKind(kind) { return N.ofKind(items, kind) }
     function onDay(day) { return N.onDay(items, day) }
-
     function _id() { return "n_" + Date.now() + "_" + Math.floor(Math.random() * 1000) }
 
     // every mutation lands here: sorted, capped; over the cap with nothing prunable the old list stays (NOTES FULL); one
@@ -189,9 +188,7 @@ Singleton {
         reminderShot.interval = Math.max(200, Math.min(86400000, next.at - t))   // far dates re-check daily
         reminderShot.restart()
     }
-
     onItemsChanged: _aim()
-
     Timer { id: reminderShot; repeat: false; onTriggered: { root._fireDue(); root._aim() } }
 
     // ── persistence ──
@@ -211,13 +208,11 @@ Singleton {
     // Pending edits are written now, synchronously, and every later commit too. A SIGKILL skips this: ≤ 200 ms of edits lost.
     function flushNow() {
         _closing = true
-        notesFile.blockWrites = true
-        padFile.blockWrites = true
+        notesFile.blockWrites = true; padFile.blockWrites = true
         saveTimer.stop()
         _save()
         flushPad()
     }
-
     // notes.json -> items | null (not valid: never overwrite it)
     function _parse(raw) {
         try {
@@ -265,7 +260,6 @@ Singleton {
             else { root.saveError = qsTr("NOTES FOLDER COULD NOT BE CREATED"); root.padError = qsTr("SCRATCH NOT SAVING") }
         }
     }
-
     Timer { id: padTimer; interval: 600; onTriggered: root._savePad() }
     // the folder is made at start (first run): a teardown write is synchronous and has no time to wait for a mkdir
     Component.onCompleted: mkdirProc.running = true
@@ -310,7 +304,6 @@ Singleton {
         }
         onSaveFailed: { root._padPendingWritten = ""; root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }
     }
-
     FileView {
         id: notesFile
         path: root.stateDir + "/notes.json"
@@ -324,12 +317,7 @@ Singleton {
             root._dirReady = true
             const raw = text()
             const p = root._parse(raw)
-            if (p === null) {
-                root._blocked = true
-                root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING")
-                root._finishLoad()
-                return
-            }
+            if (p === null) { root._blocked = true; root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); root._finishLoad(); return }
             // items added before the file loaded are kept beside it (still dirty, written next); over the cap only done
             // scratch lines are pruned, never a to-do or note. An id the file lacked is repaired and written back.
             const ids = {}
@@ -344,20 +332,13 @@ Singleton {
         }
         onLoadFailed: error => {
             // a missing file is an empty store; anything else (permissions, not a file) must not be overwritten
-            if (error !== FileViewError.FileNotFound) {
-                root._blocked = true
-                root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING")
-            }
+            if (error !== FileViewError.FileNotFound) { root._blocked = true; root.saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING") }
             root._finishLoad()
         }
         onSaved: {
             if (root._pendingWritten !== "") { root._lastWritten = root._pendingWritten; root._pendingWritten = "" }
             if (!root._full) root.saveError = ""
         }
-        onSaveFailed: {
-            root._pendingWritten = ""
-            root._dirty = true
-            root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY")
-        }
+        onSaveFailed: { root._pendingWritten = ""; root._dirty = true; root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY") }
     }
 }

@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -59,7 +59,7 @@ var registry = {
     bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml", player: "bar/PlayerModule.qml", stash: "bar/StashModule.qml", pinned: "bar/PinnedAppsModule.qml",
     launcher: "bar/LauncherModule.qml", battery: "bar/BatteryModule.qml", title: "bar/TitleModule.qml",
     overview: "bar/OverviewModule.qml", privacy: "bar/PrivacyModule.qml",
-    notes: "bar/NotesModule.qml", lofi: "bar/LofiModule.qml"
+    notes: "bar/NotesModule.qml", lofi: "bar/LofiModule.qml", context: "bar/ContextModule.qml"
 }
 
 // Default launchers shown by the pinned module until the person edits the list in the customizer.

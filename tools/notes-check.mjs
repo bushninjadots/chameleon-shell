@@ -17,10 +17,15 @@ const R = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesRepeat.js", "utf8"))
     + "\n;Object.assign(R, { REPEATS, ADVANCE_MS, cleanRepeat, repeatToken, repeatLabel, firstOccurrence, nextOccurrence, advancePatch, staleAnswer, logAdvance, recentAdvance, undoPatch, dropAdvance })",
     { R, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
+// NotesLogic imports NotesPlacement as P (placement, ribbon, side rows) the same way
+const PL = {}
+vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesPlacement.js", "utf8"))
+    + "\n;Object.assign(P, { ribbonDays, msToMidnight, leaveAction, sidePlacement, sideColumn, capturePlacement, sideTargetRect, specialShown, padSeed, todoRows })",
+    { P: PL, Date, Math, Number, String, Object, Array, isFinite, Infinity })
 const N = {}
 vm.runInNewContext(strip(readFileSync(root + "services/notes/NotesLogic.js", "utf8"))
     + "\n;Object.assign(N, { normalize, sortItems, withCap, openTodoCount, ofKind, onDay, itemDays, resolveDay, parseCapture, dueReminders, markFired, nextReminder, reminderTitle, donePatch, snoozePatch, reminderAnswer, draftText, SNOOZE_MS, editorPatch, ribbonDays, msToMidnight, leaveAction, pruneToCap, commitList, applyPatch, keepFired, dayNotesFull, sidePlacement, capturePlacement, sideTargetRect, padSeed, todoRows, cleanSrc, srcLabel, windowFirst })",
-    { N, TL, R, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
+    { N, TL, R, P: PL, Date, Math, Number, String, Object, Array, isFinite, Infinity, RegExp })
 const j = v => JSON.parse(JSON.stringify(v)) // also lifts values out of the vm realm for deepEqual
 const ids = a => j(a).map(x => x.id)
 let passed = 0

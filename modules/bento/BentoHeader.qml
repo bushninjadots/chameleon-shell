@@ -14,6 +14,12 @@ RowLayout {
     required property var slab
     required property var panel
     readonly property alias editButton: editChip.action
+    readonly property var ctxCodes: ({ coding: "CODE", gaming: "GAME", battery: "BATT", focus: "FOCUS", music: "MUSIC", presentation: "PRES", normal: "NORM" })
+    readonly property string ctxText: {
+        if (ContextProfile.selection === "off") return "CTX"
+        const code = ctxCodes[ContextProfile.current] || ContextProfile.current.toUpperCase()
+        return ContextProfile.automatic ? "AUTO · " + code : code
+    }
 
     spacing: 6
     Layout.fillWidth: true
@@ -109,6 +115,20 @@ RowLayout {
             hdr.slab.showSystemDrawer = !hdr.slab.showSystemDrawer
             hdr.slab.burstAt(sysChip, 34)
             hdr.panel.changed()
+        }
+    }
+
+    BentoPillChip {
+        id: ctxChip
+        visible: !hdr.panel.editLayout
+        text: hdr.ctxText
+        compact: true
+        active: ContextProfile.selection !== "off"
+        nominal: ContextProfile.automatic
+        label: qsTr("Context profile: %1 — open setups").arg(ContextProfile.current)
+        onActivated: {
+            hdr.panel.requestClose()
+            Ui.setupsOpen = true
         }
     }
 

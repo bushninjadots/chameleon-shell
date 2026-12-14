@@ -501,7 +501,7 @@ ok(wipeRun.out.includes("CHECK_LOCK_WIPE_OK") && !/\b(ERROR|FATAL)\b|TypeError|R
 const shellSrc = readFileSync(join(root, "shell.qml"), "utf8")
 const shellLines = shellSrc.split(/\r?\n/).length - 1
 ok(shellLines <= 200, `shell.qml within 200-line ceiling (${shellLines}/200)`)
-ok(/LazyLoader\s*\{\s*active:\s*shell\.frameModes\.active\s*!==\s*"none"/.test(shellSrc) && /LazyLoader\s*\{\s*active:\s*ShellState\.bezelWidth\s*>\s*0/.test(shellSrc),
+ok(/LazyLoader\s*\{\s*active:\s*\(?\s*shell\.frameModes\.active\s*!==\s*"none"(\s*\|\|\s*shell\.frameModes\.showUnfocused\s*\))?(\s*&&\s*!ContextProfile\.suspendOverlays)?\s*;/.test(shellSrc) && /LazyLoader\s*\{\s*active:\s*ShellState\.bezelWidth\s*>\s*0/.test(shellSrc),
    "shell.qml LazyLoader-gates WindowFocusOverlay and ScreenBezelLayer")
 
 const lazyRun = await runQuickshell({}, `import QtQuick
