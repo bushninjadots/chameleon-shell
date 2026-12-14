@@ -45,9 +45,16 @@ Rectangle {
     signal dismiss()
     implicitWidth: 424
     implicitHeight: body.implicitHeight + 20
-    color: Theme.base
-    border.color: Theme.hairline
-    radius: 4
+    // smoked glass: near-opaque base so text never depends on the wallpaper; the edge comes from the ink (not the
+    // surface ramp) so it reads on bright light schemes and deep dark ones alike
+    readonly property color edge: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.94, Theme.glassFloor))
+    border.color: edge
+    radius: 8
+    Rectangle {   // glass sheen along the top edge
+        x: root.radius; y: 1; width: root.width - root.radius * 2; height: 1
+        color: Theme.glassSheenTop
+    }
 
     function reset() {
         profiles = false
@@ -159,7 +166,7 @@ Rectangle {
                     }
                     Rectangle {
                         anchors.bottom: parent.bottom; width: parent.width
-                        height: tab.active ? 2 : 1; color: tab.active ? Theme.signal : Theme.hairline
+                        height: tab.active ? 2 : 1; color: tab.active ? Theme.signal : root.edge
                     }
                     MouseArea {
                         id: tabMouse
@@ -194,13 +201,24 @@ Rectangle {
                 readonly property string title: String(modelData.name || modelData.id)
                 width: list.width; height: 44
                 radius: 4
-                color: picked ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12) : "transparent"
+                color: "transparent"
+                Rectangle {   // ink bleed from the focus rail, left to right
+                    anchors.fill: parent; radius: parent.radius
+                    opacity: row.picked ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) }
+                        GradientStop { position: 0.5; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.06) }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                }
                 Accessible.role: Accessible.Button
                 Accessible.name: (root.profiles ? qsTr("Apply %1") : qsTr("Launch %1")).arg(title)
                 Accessible.description: root.profiles ? ContextProfile.hints[modelData.id] || "" : modelData.desc || ""
                 Accessible.selected: picked
                 Accessible.onPressAction: { root.point(index); root.accept() }
-                Rectangle { visible: row.picked; width: 2; height: 28; y: 8; color: Theme.signal }
+                Rectangle { visible: row.picked; width: 2; height: 28; y: 8; radius: 1; color: Theme.signal }
                 ChamLabel {
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     text: String(row.index + 1).padStart(2, "0")
@@ -238,11 +256,11 @@ Rectangle {
             width: parent.width
             height: Math.max(0, (7 - root.setups.length) * 44 - body.spacing)
             spacing: 5
-            Rectangle { width: parent.width; height: 1; color: Theme.hairline }
+            Rectangle { width: parent.width; height: 1; color: root.edge }
             ChamLabel {
                 height: 24; verticalAlignment: Text.AlignVCenter
                 text: qsTr("WINDOW LAYOUT")
-                font.letterSpacing: 1.4; color: Theme.textSecondary
+                font.pixelSize: Theme.sizeXs; font.letterSpacing: 1.4; color: Theme.textSecondary
             }
             Repeater {
                 model: preview.groups.slice(0, Math.max(0, Math.floor((preview.height - 35) / 26)))
@@ -265,7 +283,7 @@ Rectangle {
                 }
             }
         }
-        Rectangle { width: parent.width; height: 1; color: Theme.hairline }
+        Rectangle { width: parent.width; height: 1; color: root.edge }
         RowLayout {
             width: parent.width; spacing: 8
             KeyHints {
@@ -279,7 +297,7 @@ Rectangle {
                 Layout.preferredHeight: 22
                 radius: 3
                 color: saveMouse.containsMouse ? Theme.elevated : Theme.surface
-                border.width: 1; border.color: saveMouse.containsMouse ? Theme.signal : Theme.hairline
+                border.width: 1; border.color: saveMouse.containsMouse ? Theme.signal : root.edge
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Save current workspace session")
                 Accessible.onPressAction: root.saveSessionRequested()

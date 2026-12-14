@@ -106,7 +106,9 @@ vec2 pushAt(vec2 q, vec2 m, float str, float a, float withVel) {
     float u = 1.0 - dist / 118.0, f = u * u;
     vec2 n = dist > 0.5 ? d / dist : vec2(cos(a * 2.0 * PI), sin(a * 2.0 * PI));
     float sw = (a - 0.5) * 0.45;
-    return ((vec2(n.x - n.y * sw, n.y + n.x * sw) * 40.0) + clamp(mvel, -28.0, 28.0) * 1.6 * withVel) * f * str;
+    float vl = length(mvel);                                   // clamp the shove by speed, not per axis (no diagonal bias)
+    vec2 v = vl > 28.0 ? mvel * (28.0 / vl) : mvel;
+    return ((vec2(n.x - n.y * sw, n.y + n.x * sw) * 40.0) + v * 1.6 * withVel) * f * str;
 }
 vec2 repel(vec2 q, float a) { return pushAt(q, mouse, mStr, a, 1.0) + pushAt(q, wake, wakeStr, a, 0.0) * 0.55; }
 vec2 arcPoint(P p, float k, float j) {

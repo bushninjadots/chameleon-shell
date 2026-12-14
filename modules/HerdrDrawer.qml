@@ -76,6 +76,10 @@ PopupWindow {
     readonly property var fillSpec: Theme.barPopoutFill(bar, host.T, module)
     readonly property var line: Theme.barPopoutStroke(bar, module)
     readonly property color fillColor: fillSpec.start
+    // dividers from the ink, not the surface ramp: crisp on light and dark schemes over any wallpaper
+    readonly property color edge: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+    // glass / frameless fills can sit thin over a bright wallpaper: deepen the smoke behind the content only
+    readonly property real scrimDepth: Math.max(0, Math.min(0.4, Math.max(0.8, Theme.glassFloor) - fillColor.a))
 
     function close() { module.pinned = false; module.isOpen = false }
 
@@ -147,6 +151,15 @@ PopupWindow {
             }
         }
 
+        Rectangle {   // smoked-glass backing under the content (0 when the host fill is already dense enough)
+            visible: pop.scrimDepth > 0.01
+            x: pop.ox + pop.margin + 4; width: pop.dw - 8
+            y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 4 : pop.topPad + pop.gapY + 2)
+            height: pop.dd - 6
+            radius: pop.st.bst === "round" ? Math.min(pop.st.br, 10) : 2
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, pop.scrimDepth)
+        }
+
         GridLayout {
             columns: 1
             rowSpacing: 0
@@ -168,7 +181,7 @@ PopupWindow {
                 onPinToggled: pop.module.pinned = !pop.module.pinned
                 onCloseRequested: pop.close()
             }
-            Rectangle { Layout.row: 1; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            Rectangle { Layout.row: 1; Layout.fillWidth: true; Layout.preferredHeight: 1; color: pop.edge }
             StackLayout {
                 Layout.row: 2
                 Layout.fillWidth: true
@@ -185,7 +198,7 @@ PopupWindow {
                 }
                 HerdrQueueView { id: queueView }
             }
-            Rectangle { Layout.row: 3; Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            Rectangle { Layout.row: 3; Layout.fillWidth: true; Layout.preferredHeight: 1; color: pop.edge }
             RowLayout {   // footer: idle toggle · layout chips
                 Layout.row: pop.flip ? 0 : 4
                 Layout.fillWidth: true
@@ -208,7 +221,7 @@ PopupWindow {
                 Item { Layout.fillWidth: true }
                 HerdrLabel {
                     visible: HerdrService.jumpError !== ""
-                    text: HerdrService.jumpError
+                    text: "[!] " + HerdrService.jumpError   // warning always carries [!]
                     size: "xs"
                     color: Theme.warning
                 }
@@ -221,7 +234,7 @@ PopupWindow {
                         Layout.preferredHeight: 14
                         Layout.preferredWidth: chipLabel.implicitWidth + 10
                         color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
-                        border { width: 1; color: on ? Theme.signal : Theme.hairline }
+                        border { width: 1; color: on ? Theme.signal : pop.edge }
                         HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
                         HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
                         PanelAction { anchors.fill: parent; label: chip.modelData; onActivated: ShellState.setModule(pop.module.moduleKey, "herdrDrawerLayout", chip.modelData) }

@@ -65,7 +65,6 @@ Scope {
             root.st = null                       // never show the previous visit's sample as live
             root.readError = ""
             stater.running = true
-            keyBox.forceActiveFocus()
         }
     }
     Process {
@@ -94,132 +93,163 @@ Scope {
 
     component Label: ChamLabel {}
 
-    PanelWindow {
-        id: win
-        visible: Ui.privacyOpen
-        screen: root.screenNow
-        anchors.top: true
-        anchors.right: true
-        margins.top: Math.max(12, ShellState.topBarReservedHeight + 8)
-        margins.right: 8
-        implicitWidth: 340
-        implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
-        exclusiveZone: 0
-        color: "transparent"
-        WlrLayershell.namespace: "chameleon-privacy"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    // built only while open: zero items, bindings or layer surface when the panel is closed
+    LazyLoader {
+        active: Ui.privacyOpen
+        PanelWindow {
+            id: win
+            visible: true
+            screen: root.screenNow
+            anchors.top: true
+            anchors.right: true
+            margins.top: Math.max(12, ShellState.topBarReservedHeight + 8)
+            margins.right: 8
+            implicitWidth: 340
+            implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
+            exclusiveZone: 0
+            color: "transparent"
+            WlrLayershell.namespace: "chameleon-privacy"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-        HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.privacyOpen = false }
+            HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.privacyOpen = false }
+            // a fresh window each open: take key focus once it is mapped (Exclusive focus alone can race the grab)
+            onVisibleChanged: if (visible) Qt.callLater(() => { if (keyBox) keyBox.forceActiveFocus() })
 
-        HudFrame {
-            id: frame
-            width: win.implicitWidth
-            frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
-
-            ColumnLayout {
-                width: frame.width - frame.padding * 2
-                spacing: 6
-                PanelHeader {
-                    Layout.fillWidth: true
-                    eyebrow: "SYS.PRIVACY"
-                    title: qsTr("Privacy")
-                    onCloseRequested: Ui.privacyOpen = false
-                }
-                Item {
-                    id: keyBox
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: col.implicitHeight
-                    focus: true
-                Keys.onUpPressed: root.move(-1)
-                Keys.onDownPressed: root.move(1)
-                Keys.onTabPressed: root.move(1)
-                Keys.onBacktabPressed: root.move(-1)
-                Keys.onReturnPressed: root.toggle(root.currentIndex)
-                Keys.onEnterPressed: root.toggle(root.currentIndex)
-                Keys.onSpacePressed: root.toggle(root.currentIndex)
-                Keys.onEscapePressed: Ui.privacyOpen = false
-                Keys.onPressed: e => {
-                    if (e.key === Qt.Key_K) { root.move(-1); e.accepted = true }
-                    else if (e.key === Qt.Key_J) { root.move(1); e.accepted = true }
-                }
+            HudFrame {
+                id: frame
+                width: win.implicitWidth
+                frameStyle: (ShellState.bar("top").shape || "") === "notch" ? "cockpit" : "hairline"
 
                 ColumnLayout {
-                    id: col
-                    width: parent.width
-                    spacing: 4
-
-                    Label {
-                        visible: root.readError.length > 0 || root.st === null
-                        text: root.readError ? "[!] " + root.readError : "READING SENSORS…"
-                        color: root.readError ? Theme.warning : Theme.muted
+                    width: frame.width - frame.padding * 2
+                    spacing: 6
+                    PanelHeader {
+                        Layout.fillWidth: true
+                        eyebrow: "SYS.PRIVACY"
+                        title: qsTr("Privacy")
+                        onCloseRequested: Ui.privacyOpen = false
+                    }
+                    Item {
+                        id: keyBox
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: col.implicitHeight
+                        focus: true
+                        Component.onCompleted: forceActiveFocus()
+                    Keys.onUpPressed: root.move(-1)
+                    Keys.onDownPressed: root.move(1)
+                    Keys.onTabPressed: root.move(1)
+                    Keys.onBacktabPressed: root.move(-1)
+                    Keys.onReturnPressed: root.toggle(root.currentIndex)
+                    Keys.onEnterPressed: root.toggle(root.currentIndex)
+                    Keys.onSpacePressed: root.toggle(root.currentIndex)
+                    Keys.onEscapePressed: Ui.privacyOpen = false
+                    Keys.onPressed: e => {
+                        if (e.key === Qt.Key_K) { root.move(-1); e.accepted = true }
+                        else if (e.key === Qt.Key_J) { root.move(1); e.accepted = true }
                     }
 
-                    Repeater {
-                        model: root.st === null ? [] : root.rows
-                        Rectangle {
-                            id: row
-                            required property var modelData
-                            required property int index
-                            readonly property bool selected: index === root.currentIndex
-                            readonly property bool usable: !!(modelData.args || modelData.run)
-                            // a live mic/camera that something is using reads as signal; off states stay muted
-                            readonly property color stateColor: modelData.id === "panic" ? Theme.warning
-                                                              : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted
-                            Layout.fillWidth: true
-                            implicitHeight: 32
-                            color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
-                                 : (rowMouse.containsMouse ? Theme.surface : Theme.base)
-                            border.width: 1
-                            border.color: selected ? Theme.signal : Theme.hairline
-                            opacity: root.readError.length > 0 ? 0.55 : usable ? 1 : 0.6
-                            Rectangle { visible: row.selected; width: 2; height: parent.height; color: Theme.signal }
+                    ColumnLayout {
+                        id: col
+                        width: parent.width
+                        spacing: 4
 
-                            Column {
-                                x: 10; anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - stateTag.width - 30
-                                spacing: 2
-                                Label { text: row.modelData.label; color: row.selected ? Theme.text : Theme.textSecondary }
-                                Label {
-                                    width: parent.width; elide: Text.ElideRight
-                                    text: row.modelData.detail
-                                    color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Normal
-                                }
-                            }
+                        Label {
+                            visible: root.readError.length > 0 || root.st === null
+                            text: root.readError ? "[!] " + root.readError : "READING SENSORS…"
+                            color: root.readError ? Theme.warning : Theme.muted
+                        }
+
+                        Repeater {
+                            model: root.st === null ? [] : root.rows
                             Rectangle {
-                                id: stateTag
-                                anchors.right: parent.right; anchors.rightMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: tagText.implicitWidth + 12; height: 16
-                                color: "transparent"
+                                id: row
+                                required property var modelData
+                                required property int index
+                                readonly property bool selected: index === root.currentIndex
+                                readonly property bool usable: !!(modelData.args || modelData.run)
+                                // a live mic/camera that something is using reads as signal; off states stay muted
+                                readonly property color stateColor: modelData.id === "panic" ? Theme.warning
+                                                                  : !usable ? Theme.muted : modelData.on ? Theme.nominal : Theme.muted
+                                Layout.fillWidth: true
+                                implicitHeight: 36
+                                radius: 6
+                                // smoked-glass row: a translucent surface over the HudFrame, hairline edge from the ink so it
+                                // holds on light and dark Matugen schemes alike
+                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, rowMouse.containsMouse ? 0.78 : 0.5)
                                 border.width: 1
-                                border.color: row.stateColor
-                                Label {
-                                    id: tagText
-                                    anchors.centerIn: parent
-                                    text: root.busy === row.modelData.id ? "…" : (row.modelData.on ? row.modelData.onText : row.modelData.offText)
-                                    color: row.stateColor
-                                    font.pixelSize: Theme.sizeXs
+                                border.color: selected ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.55)
+                                                       : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                                opacity: root.readError.length > 0 ? 0.55 : usable ? 1 : 0.6
+                                clip: true
+                                Rectangle {   // ink bleed: the focus colour soaking in from the rail, left to right
+                                    anchors.fill: parent; anchors.margins: 1; radius: parent.radius - 1
+                                    opacity: row.selected ? 1 : 0
+                                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.26) }
+                                        GradientStop { position: 0.45; color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08) }
+                                        GradientStop { position: 1.0; color: "transparent" }
+                                    }
                                 }
+                                Rectangle {   // the 2 px focus rail
+                                    x: 1; y: 6; width: 2; height: parent.height - 12; radius: 1
+                                    color: Theme.signal
+                                    opacity: row.selected ? 1 : 0
+                                    Behavior on opacity { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                                }
+
+                                Column {
+                                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - stateTag.width - 30
+                                    spacing: 2
+                                    Label { text: row.modelData.label; color: row.selected ? Theme.text : Theme.textSecondary }
+                                    Label {
+                                        width: parent.width; elide: Text.ElideRight
+                                        text: row.modelData.detail
+                                        color: Theme.muted; font.pixelSize: Theme.sizeXs; font.weight: Font.Normal
+                                    }
+                                }
+                                Rectangle {
+                                    id: stateTag
+                                    anchors.right: parent.right; anchors.rightMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: tagText.implicitWidth + 16; height: 18; radius: height / 2
+                                    // pill: tinted fill + crisp edge; nominal = on/healthy, warning = panic (always with [!])
+                                    color: Qt.rgba(row.stateColor.r, row.stateColor.g, row.stateColor.b, row.modelData.on && row.usable ? 0.16 : 0.06)
+                                    border.width: 1
+                                    border.color: row.stateColor
+                                    Label {
+                                        id: tagText
+                                        anchors.centerIn: parent
+                                        text: root.busy === row.modelData.id ? "…"
+                                            : (row.modelData.id === "panic" ? "[!] " : "") + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
+                                        color: row.stateColor
+                                        font.pixelSize: Theme.sizeXs
+                                    }
+                                }
+                                MouseArea {
+                                    id: rowMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: row.usable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onEntered: root.currentIndex = row.index
+                                    onClicked: root.toggle(row.index)
+                                }
+                                Accessible.role: Accessible.Button
+                                Accessible.name: row.modelData.label + ": " + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
+                                Accessible.description: row.modelData.detail
+                                Accessible.selected: row.selected
+                                Accessible.onPressAction: root.toggle(row.index)
                             }
-                            MouseArea {
-                                id: rowMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: row.usable ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onEntered: root.currentIndex = row.index
-                                onClicked: root.toggle(row.index)
-                            }
-                            Accessible.role: Accessible.Button
-                            Accessible.name: row.modelData.label + ": " + (row.modelData.on ? row.modelData.onText : row.modelData.offText)
-                            Accessible.onPressAction: root.toggle(row.index)
                         }
                     }
-                }
-                }
-                KeyHints {
-                    Layout.fillWidth: true
-                    hints: [{ k: "↑↓/JK", t: qsTr("choose") }, { k: "⏎", t: qsTr("toggle") }, { k: "Esc", t: qsTr("close") }]
+                    }
+                    KeyHints {
+                        Layout.fillWidth: true
+                        hints: [{ k: "↑↓/JK", t: qsTr("choose") }, { k: "⏎", t: qsTr("toggle") }, { k: "Esc", t: qsTr("close") }]
+                    }
                 }
             }
         }

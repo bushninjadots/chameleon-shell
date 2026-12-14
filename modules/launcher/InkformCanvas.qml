@@ -47,6 +47,7 @@ Item {
     property real _wx: -999                 // the wake: a slower follower of the pointer
     property real _wy: -999
     property real _wakeStrength: 0
+    property bool _ptrIn: false             // the pointer was over the field last frame (re-entry must not read as a fling)
     property var _wordPoints: []
     property var _iconMask: []
     property string _iconAccent: "rgb(" + Math.round(Theme.prismPrimary.r * 255) + "," + Math.round(Theme.prismPrimary.g * 255) + "," + Math.round(Theme.prismPrimary.b * 255) + ")"
@@ -187,7 +188,7 @@ Item {
     onClipModeChanged: Qt.callLater(syncAll)
     onWidthChanged: Qt.callLater(syncAll)
     onHeightChanged: Qt.callLater(syncAll)
-    onShownChanged: if (shown) { _resolveActiveMask(); _syncBgSampler(); _remorph() } else { _forming = []; _mouseStrength = 0; _wakeStrength = 0 }
+    onShownChanged: if (shown) { _resolveActiveMask(); _syncBgSampler(); _remorph() } else { _forming = []; _mouseStrength = 0; _wakeStrength = 0; _ptrIn = false }
     Connections { target: WallpaperService; function onCurrentChanged() { root._syncBgSampler() } }
 
     HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
@@ -199,19 +200,30 @@ Item {
             const dt = Math.min(0.05, frameTime), k = dt * 60
             root._time += dt
             root._now = Date.now()
+            // pointer: exponential approach everywhere (frame-rate independent, no linear-ramp kinks). Velocity is
+            // low-passed over ~3 frames so 125 Hz mouse events on a 60/144 Hz panel don't alternate 0 / 2x shoves (jitter)
             if (ptrHover.hovered) {
                 const px = ptrHover.point.position.x, py = ptrHover.point.position.y
-                const vx = root._mx > -500 ? (px - root._mx) * 0.65 / Math.max(0.25, k) : 0, vy = root._my > -500 ? (py - root._my) * 0.65 / Math.max(0.25, k) : 0
-                const sm = 1 - Math.pow(0.45, k)
+                if (!root._ptrIn) {   // (re-)entry: start at the pointer, no velocity spike from where it left
+                    root._mx = px; root._my = py; root._mvx = 0; root._mvy = 0
+                    if (root._wakeStrength < 0.05) { root._wx = px; root._wy = py }
+                }
+                const vx = (px - root._mx) * 0.65 / Math.max(0.25, k), vy = (py - root._my) * 0.65 / Math.max(0.25, k)
+                const sm = 1 - Math.pow(0.72, k)
                 root._mvx += (vx - root._mvx) * sm; root._mvy += (vy - root._mvy) * sm
-                root._mx = px; root._my = py; root._mouseStrength = Math.min(1, root._mouseStrength + 0.16 * k)
+                root._mx = px; root._my = py
+                root._mouseStrength += (1 - root._mouseStrength) * (1 - Math.pow(0.8, k))
             } else {
-                const dk = Math.pow(0.7, k)
-                root._mvx *= dk; root._mvy *= dk; root._mouseStrength = Math.max(0, root._mouseStrength - 0.08 * k)
+                const dk = Math.pow(0.78, k)
+                root._mvx *= dk; root._mvy *= dk
+                root._mouseStrength = root._mouseStrength < 0.004 ? 0 : root._mouseStrength * Math.pow(0.87, k)
             }
+            root._ptrIn = ptrHover.hovered
+            // the wake trails ~110 ms behind and fades ~160 ms after the push: a parting that closes, never a lag
             if (root._wx < -500) { root._wx = root._mx; root._wy = root._my }
-            else { const wk = 1 - Math.pow(0.9, k); root._wx += (root._mx - root._wx) * wk; root._wy += (root._my - root._wy) * wk }
-            root._wakeStrength += (root._mouseStrength - root._wakeStrength) * (1 - Math.pow(0.95, k))
+            else { const wk = 1 - Math.pow(0.86, k); root._wx += (root._mx - root._wx) * wk; root._wy += (root._my - root._wy) * wk }
+            root._wakeStrength += (root._mouseStrength - root._wakeStrength) * (1 - Math.pow(0.9, k))
+            if (root._wakeStrength < 0.004 && root._mouseStrength === 0) root._wakeStrength = 0
             const targetY = (root.rowYs && root.rowYs.length > root.selectedRowIndex) ? root.rowYs[root.selectedRowIndex] : root.ringCy
             root._focusY = root._focusY <= 0 ? targetY : root._focusY + (targetY - root._focusY) * (1 - Math.pow(0.76, k))
             if (root._forming.length || burstCanvas.dirty) burstCanvas.requestPaint()
