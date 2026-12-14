@@ -15,7 +15,7 @@ PanelWindow {
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
     margins { top: toastWin.drawer.topClearance; right: 14 }
-    implicitWidth: 320
+    implicitWidth: 332
     // the surface keeps its old height until the cards below a dismissed one have glided up: shrinking it at once
     // makes Hyprland squash the buffer mid-move (R8)
     property real _hold: 0
@@ -86,7 +86,7 @@ PanelWindow {
         Repeater {
             model: toastModel
 
-            HudFrame {
+            Item {
                 id: toastCard
                 required property int nid
                 required property bool leaving
@@ -102,13 +102,10 @@ PanelWindow {
                 readonly property bool isCritical: modelData.urgency === "critical"
                 readonly property int durationMs: isCritical ? 8000 : 5000
                 property real remainingMs: durationMs
-                property bool hovered: hoverArea.containsMouse
+                readonly property bool hovered: cardHover.hovered || hoverArea.containsMouse
 
                 width: toastCol.width
-                tagText: "SYS.ALERT // " + modelData.appName.toUpperCase()
-                frameStyle: isCritical ? "cockpit" : (toastWin.drawer.cockpit ? "cockpit" : "hairline")
-                isAlert: isCritical
-                showFooter: false
+                height: Math.max(52, bodyCol.implicitHeight + 22)
 
                 // a sender replacing the notification (new snapshot timestamp) restarts its countdown
                 onStampChanged: if (stamp > 0) countdown.restart()
@@ -123,152 +120,131 @@ PanelWindow {
                     onFinished: if (toastCard.remainingMs <= 0) NotificationService.dismissToast(toastCard.modelData.id)
                 }
 
-                Item {
-                    width: toastCard.width - toastCard.padding * 2
-                    height: bodyCol.implicitHeight
+                HoverHandler { id: cardHover; enabled: toastWin.visible; blocking: false }
+
+                AdaptiveContainer {
+                    id: cardFrame
+                    anchors.fill: parent
+                    barId: "top"; edge: "none"; fillMode: "glass"
+                    panelOpacity: Math.max(0.90, Theme.glassFloor)
+                    radius: 10; chamfer: 0; borderMode: "hairline"
+                    strokeColor: toastCard.isCritical ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.58)
+                                                      : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+
+                    Rectangle {
+                        anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 }
+                        height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true
+                    }
+
+                    Rectangle {
+                        x: 2; y: 10; width: 2; height: Math.max(12, parent.height - 20); radius: 1; Accessible.ignored: true
+                        color: toastCard.isCritical ? Theme.warning
+                             : (toastCard.hovered ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14))
+                        Behavior on color { ColorAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+                    }
+
+                    InkPointerReaction {
+                        anchors.fill: parent; active: toastCard.hovered; showRail: false; radius: 10
+                        accent: toastCard.isCritical ? Theme.warning : Theme.signal
+                    }
 
                     PanelAction {
-                        label: qsTr("Hide notification toast")
-                        id: hoverArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                        id: hoverArea; label: qsTr("Hide notification toast")
+                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onActivated: NotificationService.dismissToast(toastCard.modelData.id)
                     }
 
                     ColumnLayout {
                         id: bodyCol
-                        width: parent.width
-                        spacing: 4
+                        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 12; topMargin: 10 }
+                        spacing: 6
 
                         RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
+                            Layout.fillWidth: true; spacing: 6
 
-                            NotifLabel {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: toastCard.modelData.summary || toastCard.modelData.appName
-                                color: toastCard.isCritical ? Theme.warning : Theme.text
-                                font.pixelSize: Theme.sizeMd
+                            Rectangle {
+                                visible: toastCard.isCritical; width: critTag.implicitWidth + 8; height: 15; radius: 4
+                                color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.18)
+                                border.width: 1; border.color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55)
+                                NotifLabel { id: critTag; anchors.centerIn: parent; text: "[!]"; color: Theme.warning; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                             }
 
+                            HazardBar { visible: toastCard.isCritical; variant: "warning"; Layout.preferredWidth: 34; Layout.preferredHeight: 6; Accessible.ignored: true }
+
                             NotifLabel {
-                                text: "✕"
-                                color: Theme.textSecondary
-                                font.pixelSize: Theme.sizeXs
+                                Layout.fillWidth: true; elide: Text.ElideRight
+                                text: (toastCard.modelData.appName || qsTr("System")).toUpperCase()
+                                color: toastCard.isCritical ? Theme.warning : Theme.textSecondary
+                                font.pixelSize: Theme.sizeXs; font.weight: Font.DemiBold; font.letterSpacing: 0.7
+                            }
+
+                            Rectangle {
+                                width: 18; height: 18; radius: 5
+                                color: closeAct.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
+                                NotifLabel { anchors.centerIn: parent; text: "✕"; color: closeAct.containsMouse ? Theme.text : Theme.textSecondary; font.pixelSize: Theme.sizeXs }
                                 PanelAction {
-                                    label: qsTr("Dismiss notification")
-                                    anchors.fill: parent
-                                    anchors.margins: -4
-                                    cursorShape: Qt.PointingHandCursor
+                                    id: closeAct; label: qsTr("Dismiss notification")
+                                    anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onActivated: NotificationService.dismiss(toastCard.modelData.id)
                                 }
                             }
                         }
 
-                        Text {
-                            visible: toastCard.modelData.body.length > 0
-                            Layout.fillWidth: true
-                            text: toastCard.modelData.body
-                            color: Theme.textSecondary
-                            font.family: Theme.font
-                            font.features: Theme.fontFeatures
-                            font.pixelSize: Theme.sizeSm
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 3
-                            elide: Text.ElideRight
+                        NotifLabel {
+                            Layout.fillWidth: true; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
+                            text: toastCard.modelData.summary || toastCard.modelData.appName
+                            color: toastCard.isCritical ? Theme.warning : Theme.text
+                            font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold
                         }
 
-                        // Clickable notification action buttons
-                        Flow {
-                            visible: (toastCard.modelData.actions || []).length > 0
-                            Layout.fillWidth: true
-                            spacing: 4
+                        Text {
+                            visible: toastCard.modelData.body.length > 0; Layout.fillWidth: true
+                            text: toastCard.modelData.body; color: Theme.textSecondary
+                            font.family: Theme.font; font.features: Theme.fontFeatures; font.pixelSize: Theme.sizeSm
+                            wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                        }
 
+                        Flow {
+                            visible: (toastCard.modelData.actions || []).length > 0; Layout.fillWidth: true; spacing: 5
                             Repeater {
                                 model: toastCard.modelData.actions || []
                                 Rectangle {
-                                    id: actBtn
-                                    required property var modelData
-                                    width: actLbl.implicitWidth + 12
-                                    height: 18
-                                    color: actMouse.containsMouse ? Theme.signal : Theme.base
-                                    border.width: 1
-                                    border.color: actMouse.containsMouse ? Theme.signal : Theme.hairline
-
-                                    NotifLabel {
-                                        id: actLbl
-                                        anchors.centerIn: parent
-                                        text: actBtn.modelData.label.toUpperCase()
-                                        color: actMouse.containsMouse ? Theme.base : Theme.text
-                                        font.pixelSize: Theme.sizeXs
-                                    }
-
+                                    id: actBtn; required property var modelData
+                                    width: actLbl.implicitWidth + 14; height: 20; radius: 6
+                                    color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                                    border.width: 1; border.color: actMouse.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                    NotifLabel { id: actLbl; anchors.centerIn: parent; text: actBtn.modelData.label.toUpperCase(); color: actMouse.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
                                     PanelAction {
-                                        label: qsTr("Run notification action")
-                                        id: actMouse
-                                        anchors.fill: parent
-                                        anchors.topMargin: -3
-                                        anchors.bottomMargin: -3
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
+                                        id: actMouse; label: qsTr("Run notification action")
+                                        anchors.fill: parent; anchors.topMargin: -3; anchors.bottomMargin: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onActivated: NotificationService.invokeAction(toastCard.modelData.id, actBtn.modelData.id)
                                     }
                                 }
                             }
                         }
 
-                        // Inline reply input (when app supports freedesktop inline-reply)
                         Rectangle {
-                            visible: toastCard.modelData.hasInlineReply === true
-                            Layout.fillWidth: true
-                            implicitHeight: 22
-                            color: Theme.base
-                            border.width: 1
-                            border.color: replyInput.activeFocus ? Theme.signal : Theme.hairline
-
+                            visible: toastCard.modelData.hasInlineReply === true; Layout.fillWidth: true; implicitHeight: 24; radius: 6
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                            border.width: 1; border.color: replyInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                             TextInput {
                                 id: replyInput
-                                anchors.fill: parent
-                                anchors.leftMargin: 6
-                                anchors.rightMargin: 6
-                                verticalAlignment: Text.AlignVCenter
-                                color: Theme.text
-                                selectionColor: Theme.signal
-                                selectedTextColor: Theme.base
-                                font.family: Theme.font
-                                font.pixelSize: Theme.sizeXs
-                                clip: true
-                                Keys.onReturnPressed: {
-                                    if (replyInput.text.trim().length > 0) {
-                                        NotificationService.sendInlineReply(toastCard.modelData.id, replyInput.text)
-                                        replyInput.clear()
-                                    }
-                                }
-
+                                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                verticalAlignment: Text.AlignVCenter; color: Theme.text
+                                selectionColor: Theme.signal; selectedTextColor: Theme.base
+                                font.family: Theme.font; font.pixelSize: Theme.sizeXs; clip: true
+                                Keys.onReturnPressed: if (replyInput.text.trim().length > 0) { NotificationService.sendInlineReply(toastCard.modelData.id, replyInput.text); replyInput.clear() }
                                 Text {
-                                    visible: replyInput.text.length === 0
-                                    text: toastCard.modelData.inlineReplyPlaceholder || "REPLY..."
-                                    color: Theme.textSecondary
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.sizeXs
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: replyInput.text.length === 0; anchors.verticalCenter: parent.verticalCenter
+                                    text: toastCard.modelData.inlineReplyPlaceholder || qsTr("Reply…")
+                                    color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeXs
                                 }
                             }
                         }
 
-                        // 1px countdown decay bar (pauses on hover)
                         Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 1
-                            color: Theme.elevated
-
-                            Rectangle {
-                                width: Math.max(0, Math.round(parent.width * (toastCard.remainingMs / toastCard.durationMs)))
-                                height: 1
-                                color: toastCard.isCritical ? Theme.warning : Theme.signal
-                            }
+                            Layout.fillWidth: true; implicitHeight: 2; radius: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+                            Rectangle { width: Math.max(0, Math.round(parent.width * (toastCard.remainingMs / toastCard.durationMs))); height: 2; radius: 1; color: toastCard.isCritical ? Theme.warning : Theme.signal }
                         }
                     }
                 }

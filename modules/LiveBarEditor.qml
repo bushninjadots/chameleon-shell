@@ -114,10 +114,10 @@ Scope {
             AdaptiveContainer {
                 barId: "top"
                 anchors.fill: parent
-                panelOpacity: 0.97
-                fillMode: "solid"
+                panelOpacity: Math.max(0.92, Theme.glassFloor)
+                fillMode: "glass"
                 shapeOverride: "inherit"
-                radius: Math.min(inh("cornerRadius", 8), 8)
+                radius: 10
                 chamfer: Math.min(inh("chamferSize", 0), 8)
                 focus: true
                 Keys.onEscapePressed: {
@@ -129,6 +129,21 @@ Scope {
                     else if (Ui.selected) Ui.selected = null
                     else Ui.editMode = false
                 }
+                Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
+                // global layout.inkBackdrop silk, loaded by URL so no module import can turn circular
+                Loader {
+                    anchors.fill: parent; z: -1
+                    readonly property bool want: Ui.editMode
+                    onWantChanged: want ? setSource(Qt.resolvedUrl("bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
+                    Component.onCompleted: if (want) setSource(Qt.resolvedUrl("bento/BentoInkBackdrop.qml"), { shown: false })
+                    onLoaded: {
+                        item.showAmbientOrb = false; item.silkOpacity = 0.14; item.useExternalPointer = true
+                        item.shown = Qt.binding(() => Ui.editMode)
+                        item.extMousePos = Qt.binding(() => dockInk.pointerPos)
+                        item.extMouseStrength = Qt.binding(() => dockInk.pointerStrength)
+                    }
+                }
+                PointerInkLayer { id: dockInk; anchors.fill: parent; z: 55; active: Ui.editMode }   // pointer ink wake (layout.pointerInk)
                 ColumnLayout {
                     id: dock
                     anchors.fill: parent; anchors.margins: 8; spacing: 6
@@ -175,7 +190,7 @@ Scope {
                         Item { Layout.fillWidth: true }
                         EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
                     }
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
                     RowLayout {
                         Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 8
                         EditorLabel { text: "EDIT MODE"; color: Theme.text; font.pixelSize: Theme.sizeMd }

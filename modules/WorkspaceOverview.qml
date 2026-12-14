@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.modules.overview.canvas
 
 // WorkspaceOverview — Super+Tab spatial workspace canvas (IPC `workspaces` toggles Ui.workspaceOverviewOpen).
@@ -129,6 +130,12 @@ Scope {
                 if (kind === "lens") LensService.openLens()
                 else CaptureService.shot(kind === "output" ? "output" : "region", 150)
             }
+        }
+
+        PointerInkLayer {
+            anchors.fill: parent
+            z: 55
+            active: Ui.workspaceOverviewOpen
         }
     }
 }

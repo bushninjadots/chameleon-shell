@@ -16,7 +16,7 @@ function ok(name, cond, detail) { assert.ok(cond, name + (detail !== undefined ?
 const CP = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "modules/launcher/CommandPalette.js"), "utf8"))
-    + "\n;Object.assign(CP, { fuzzyScore, parsePrefix, shellActions, rankActions, rankSettings, rankNotes, rankWindows, rankAgents })",
+    + "\n;Object.assign(CP, { fuzzyScore, parsePrefix, parseTimerAction, shellActions, rankActions, rankSettings, rankNotes, rankWindows, rankAgents })",
     { CP, Math, String, Number, Array, Object, Boolean, RegExp }
 )
 
@@ -31,6 +31,26 @@ ok("fuzzyScore exact > prefix > substring > subseq",
     && CP.fuzzyScore("zb", "zen-browser") > 0)
 
 ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
+const actions = CP.shellActions()
+ok("all 43 actions have unique IDs", actions.length === 43 && new Set(actions.map(a => a.id)).size === 43)
+for (const [query, action, arg, kind = "CMD"] of [
+    ["flow aurora", "backdrop", "aurora"],
+    ["flow currents", "backdrop", "vortex"],
+    ["wake lively", "pointerInk", "lively"],
+    ["focus 12m tea", "timer", "12:tea", "TIMER"],
+    ["timer 5", "timer", "5", "TIMER"],
+    ["widget clock", "widgetAdd", "clock"],
+    ["bento monolith", "bentoStyle", "monolith"],
+    ["lock screen", "lock", ""]
+]) {
+    const top = CP.rankActions(query)[0]
+    ok("top action for " + query, top?.action === action && top.arg === arg && top.kind === kind, top)
+}
+ok("reject out-of-range durations", CP.parseTimerAction("timer 0") === null && CP.parseTimerAction("timer 999") === null
+    && CP.parseTimerAction("focus 241m") === null)
+ok("duration limits and original label", CP.parseTimerAction("timer 1 min").arg === "1"
+    && CP.rankActions("FOCUS 240 minutes Tea: Earl Grey")[0].arg === "240:Tea: Earl Grey")
+ok("timer rejects partial input", CP.parseTimerAction("timer") === null && CP.parseTimerAction("timer 10ms") === null)
 ok("rankSettings finds matching control", CP.rankSettings("opacity", [{ tab: "bar", card: "Appearance", label: "Panel opacity", keywords: "alpha" }])[0].kind === "SET")
 ok("rankNotes finds matching note", CP.rankNotes("dentist", [{ id: "1", kind: "todo", text: "call dentist", day: "2026-12-14", done: false }])[0].kind === "TODO")
 ok("rankWindows filters mapped windows", CP.rankWindows("kitty", [{ title: "kitty ~", class: "kitty", mapped: true, hidden: false, workspace: { id: 2 } }, { title: "hidden", class: "kitty", mapped: false, workspace: { id: 2 } }]).length === 1)
@@ -87,6 +107,12 @@ ShellRoot {
             if (prov.rows("") !== null || prov.rows("firefox") !== null) { root.fail("prov.rows should return null for empty/normal queries"); return }
             const actRows = prov.rows("> gaming")
             if (!actRows || actRows.length === 0) { root.fail("prov.rows > gaming empty"); return }
+            const flow = prov.rows("> flow currents")[0]
+            if (flow?.action !== "backdrop" || flow.arg !== "vortex") return root.fail("flow currents")
+            const timer = prov.rows("> focus 12m tea")[0]
+            if (timer?.kind !== "TIMER" || timer.action !== "timer" || timer.arg !== "12:tea") return root.fail("focus 12m tea")
+            const clock = prov.rows("> widget clock")[0]
+            if (clock?.action !== "widgetAdd" || clock.arg !== "clock") return root.fail("widget clock")
             const addRows = prov.rows("n+ hello")
             if (!addRows || addRows[0]?.palette !== "noteAdd") { root.fail("prov.rows n+ hello"); return }
             const tlRows = prov.rows("t shot")

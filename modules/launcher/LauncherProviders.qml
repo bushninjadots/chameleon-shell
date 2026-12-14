@@ -107,6 +107,25 @@ Scope {
         if (item.palette === "action") {
             const act = item.action, arg = item.arg
             if (act === "context") ShellState.set("layout", "contextProfile", arg)
+            else if (act === "backdrop") ShellState.set("layout", "inkBackdrop", arg)
+            else if (act === "pointerInk") ShellState.set("layout", "pointerInk", arg)
+            else if (act === "timer") {
+                const parts = String(arg || "").split(":")
+                const mins = parseInt(parts[0], 10)
+                const label = parts.slice(1).join(":").trim() || ("Focus " + mins + "m")
+                if (mins >= 1 && mins <= 240) TimeService.addTimer(mins, label)
+            } else if (act === "widgetsEdit") WidgetLayoutService.editMode = !WidgetLayoutService.editMode
+            else if (act === "widgetAdd" || act === "widgetsClear") {
+                const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+                if (!m) return
+                if (act === "widgetsClear") WidgetLayoutService.clear(m.name)
+                else WidgetLayoutService.add(m.name, arg || "clock", {
+                    x: 24, y: 56, w: (m.width || 1920) - 48, h: (m.height || 1080) - 80
+                })
+            } else if (act === "bentoStyle") ControlCenterService.setStyle(arg)
+            else if (act === "music") Ui.musicOpen = true
+            else if (act === "wallStudio") Ui.wallStudioOpen = true
+            else if (act === "lock") Quickshell.execDetached([Quickshell.shellDir + "/tools/lock.sh"])
             else if (act === "dnd") NotificationService.setDnd(!NotificationService.dnd)
             else if (act === "timeline") { Ui.timelineQuery = ""; Ui.timelineOpen = true }
             else if (act === "notesSide") Ui.toggleNotesSide()

@@ -59,13 +59,51 @@ function shellActions() {
         { id: "act-setups", name: "Workspace Setups & Sessions", sub: "Launch setups or save/restore window sessions", keywords: "setups sessions workspace layout", action: "setups", arg: "" },
         { id: "act-herdr", name: "Open Herdr Agent Hub", sub: "Inspect active coding agents & jump to pane", keywords: "herdr agents terminal claude", action: "herdr", arg: "" },
         { id: "act-deck", name: "Open Command Deck", sub: "Keys, tools & curated terminal commands", keywords: "deck shortcuts keys commands", action: "deck", arg: "" },
-        { id: "act-power", name: "Open Power Menu", sub: "Lock, suspend, reboot or shutdown", keywords: "power lock sleep reboot", action: "power", arg: "" }
+        { id: "act-power", name: "Open Power Menu", sub: "Lock, suspend, reboot or shutdown", keywords: "power lock sleep reboot", action: "power", arg: "" },
+        { id: "act-backdrop-ribbons", name: "Flow: Ribbons", sub: "Change the ink backdrop", keywords: "flow silk backdrop ribbons ink background", action: "backdrop", arg: "ribbons" },
+        { id: "act-backdrop-sea", name: "Flow: Silk Sea", sub: "Change the ink backdrop", keywords: "flow silk backdrop sea ocean waves", action: "backdrop", arg: "sea" },
+        { id: "act-backdrop-threads", name: "Flow: Fine Threads", sub: "Change the ink backdrop", keywords: "flow silk backdrop threads hairlines", action: "backdrop", arg: "threads" },
+        { id: "act-backdrop-aurora", name: "Flow: Aurora Curtains", sub: "Change the ink backdrop", keywords: "flow silk backdrop aurora curtains", action: "backdrop", arg: "aurora" },
+        { id: "act-backdrop-contours", name: "Flow: Ink Contours", sub: "Change the ink backdrop", keywords: "flow silk backdrop contours topo isolines", action: "backdrop", arg: "contours" },
+        { id: "act-backdrop-vortex", name: "Flow: Currents", sub: "Change the ink backdrop", keywords: "flow silk backdrop currents vortex swirl", action: "backdrop", arg: "vortex" },
+        { id: "act-backdrop-off", name: "Flow: Off", sub: "Change the ink backdrop", keywords: "flow silk backdrop off none disable", action: "backdrop", arg: "off" },
+        { id: "act-pointerInk-off", name: "Pointer Wake: Off", sub: "Change pointer particles", keywords: "pointer wake particles ink off disable", action: "pointerInk", arg: "off" },
+        { id: "act-pointerInk-subtle", name: "Pointer Wake: Subtle", sub: "Change pointer particles", keywords: "pointer wake particles ink subtle", action: "pointerInk", arg: "subtle" },
+        { id: "act-pointerInk-lively", name: "Pointer Wake: Lively", sub: "Change pointer particles", keywords: "pointer wake particles ink lively", action: "pointerInk", arg: "lively" },
+        { id: "act-timer-15", name: "Focus Timer: 15m", sub: "Start a focus countdown", keywords: "focus timer pomodoro 15m 15 minutes", action: "timer", arg: "15:Focus 15m" },
+        { id: "act-timer-25", name: "Focus Timer: 25m", sub: "Start a focus countdown", keywords: "focus timer pomodoro 25m 25 minutes", action: "timer", arg: "25:Focus 25m" },
+        { id: "act-timer-45", name: "Focus Timer: 45m", sub: "Start a focus countdown", keywords: "focus timer pomodoro 45m 45 minutes", action: "timer", arg: "45:Focus 45m" },
+        { id: "act-widgetsEdit", name: "Widgets: Toggle Edit Mode", sub: "Move and resize desktop widgets", keywords: "widgets desktop edit move resize", action: "widgetsEdit", arg: "" },
+        { id: "act-widgetAdd-clock", name: "Widget: Add Clock Orb", sub: "Add to the focused monitor", keywords: "widget desktop add clock orb monolith", action: "widgetAdd", arg: "clock" },
+        { id: "act-widgetAdd-media", name: "Widget: Add Media Orb", sub: "Add to the focused monitor", keywords: "widget desktop add media music orb", action: "widgetAdd", arg: "media" },
+        { id: "act-widgetAdd-telemetry", name: "Widget: Add Vitals Arc", sub: "Add to the focused monitor", keywords: "widget desktop add vitals cpu ram telemetry", action: "widgetAdd", arg: "telemetry" },
+        { id: "act-widgetsClear", name: "Widgets: Clear Monitor", sub: "Remove all widgets on the focused monitor", keywords: "widgets desktop clear remove all", action: "widgetsClear", arg: "" },
+        { id: "act-bentoStyle-monolith", name: "Control Center: Monolith", sub: "Change the Control Center layout", keywords: "bento control center monolith style", action: "bentoStyle", arg: "monolith" },
+        { id: "act-bentoStyle-grid", name: "Control Center: Classic Grid", sub: "Change the Control Center layout", keywords: "bento control center grid cards style", action: "bentoStyle", arg: "grid" },
+        { id: "act-music", name: "Open Inkform Music", sub: "Open the full-screen player", keywords: "music player audio inkform", action: "music", arg: "" },
+        { id: "act-wallStudio", name: "Open Wallpaper Studio", sub: "Browse and upscale wallpapers", keywords: "wallpaper studio upscale gallery", action: "wallStudio", arg: "" },
+        { id: "act-lock", name: "Lock Screen", sub: "Lock this session", keywords: "lock screen lockscreen arrival", action: "lock", arg: "" }
     ]
+}
+
+function parseTimerAction(term) {
+    var match = /^(?:focus|timer)\s+(\d{1,3})\s*(?:m|min|mins|minutes)?(?:\s+(.+))?$/i.exec(String(term || "").trim())
+    if (!match) return null
+    var mins = parseInt(match[1], 10)
+    if (mins < 1 || mins > 240) return null
+    var label = (match[2] || "").trim()
+    return {
+        smart: true, palette: "action", kind: "TIMER",
+        name: "Start Timer: " + mins + "m" + (label ? " · " + label : ""),
+        sub: "COUNTDOWN IN DYNAMIC ACTIVITY ISLAND", action: "timer",
+        arg: label ? mins + ":" + label : String(mins), score: 1200
+    }
 }
 
 function rankActions(term) {
     var q = String(term || "").trim().toLowerCase()
-    var list = shellActions(), out = []
+    var timer = parseTimerAction(term)
+    var list = shellActions(), out = timer ? [timer] : []
     for (var i = 0; i < list.length; i++) {
         var a = list[i]
         var sc = q ? Math.max(fuzzyScore(q, a.name), fuzzyScore(q, a.keywords) * 0.85, fuzzyScore(q, a.sub) * 0.7) : (100 - i)

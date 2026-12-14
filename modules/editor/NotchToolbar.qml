@@ -94,12 +94,14 @@ PanelWindow {
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: 0.97
-        fillMode: "solid"
-        radius: 6
-        chamfer: 0
+        panelOpacity: Math.max(0.92, Theme.glassFloor)
+        fillMode: "glass"
+        radius: 10
+        chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: tb.visible
         Keys.onEscapePressed: Ui.selectedNotch = null
+        Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
+        PointerInkLayer { anchors.fill: parent; z: 55; active: tb.visible }   // pointer ink wake (layout.pointerInk)
         ColumnLayout {
             id: row
             anchors.fill: parent; anchors.margins: 8; spacing: 5
@@ -133,7 +135,7 @@ PanelWindow {
                 EditorChip { text: "DUP"; onPicked: tb.duplicateNotch() }
                 EditorChip { text: "DEL"; onPicked: tb.removeNotch() }
             }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
             RowLayout {
                 visible: tb.hiddenByTabs
                 Layout.fillWidth: true; spacing: 6

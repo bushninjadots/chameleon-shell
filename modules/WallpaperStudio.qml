@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.components
+import qs.modules.bento
 import qs.modules.wallpaper
 
 // WallpaperStudio — visual studio for folder triage, drag-and-drop panels, Real-ESRGAN 4x, gallery-dl, and matugen.
@@ -54,6 +55,9 @@ FloatingWindow {
         focus: true
         Keys.onEscapePressed: viewerController.handleEscape()
         Keys.onPressed: event => viewerController.handleKey(event)
+
+        BentoInkBackdrop { anchors.fill: parent; shown: win.visible && !win.viewerFullscreen; showAmbientOrb: false; silkOpacity: 0.16; useExternalPointer: true; extMousePos: studioInk.pointerPos; extMouseStrength: studioInk.pointerStrength; z: -1 }
+        PointerInkLayer { id: studioInk; anchors.fill: parent; z: 55; active: win.visible && !win.viewerFullscreen }
 
         ColumnLayout {
             anchors { fill: parent; margins: win.viewerFullscreen ? 0 : 12 }

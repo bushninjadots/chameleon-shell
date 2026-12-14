@@ -59,13 +59,28 @@ PanelWindow {
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: 0.98
-        fillMode: "solid"
+        panelOpacity: Math.max(0.92, Theme.glassFloor)
+        fillMode: "glass"
         shapeOverride: "inherit"
-        radius: Math.min(inh("cornerRadius", 8), 8)
+        radius: 10
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: true
         Keys.onEscapePressed: Ui.selected = null
+        Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
+        // global layout.inkBackdrop silk, loaded by URL so no module import can turn circular
+        Loader {
+            anchors.fill: parent; z: -1
+            readonly property bool want: insp.visible
+            onWantChanged: want ? setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
+            Component.onCompleted: if (want) setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false })
+            onLoaded: {
+                item.showAmbientOrb = false; item.silkOpacity = 0.14; item.useExternalPointer = true
+                item.shown = Qt.binding(() => insp.visible)
+                item.extMousePos = Qt.binding(() => inspInk.pointerPos)
+                item.extMouseStrength = Qt.binding(() => inspInk.pointerStrength)
+            }
+        }
+        PointerInkLayer { id: inspInk; anchors.fill: parent; z: 55; active: insp.visible }   // pointer ink wake (layout.pointerInk)
         Flickable {
             id: inspFlick
             anchors.fill: parent
@@ -150,7 +165,7 @@ PanelWindow {
                         }
                     }
                 }
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
 
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
@@ -288,7 +303,7 @@ PanelWindow {
                         options: insp.styleChoices("borderColor")
                     }
                 }
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 4
                     EditorLabel { text: "SECTION"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }

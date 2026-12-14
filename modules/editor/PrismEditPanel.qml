@@ -41,12 +41,14 @@ PanelWindow {
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: 0.97
-        fillMode: "solid"
-        radius: 6
-        chamfer: 0
+        panelOpacity: Math.max(0.92, Theme.glassFloor)
+        fillMode: "glass"
+        radius: 10
+        chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: panel.visible
         Keys.onEscapePressed: Ui.prismEditOpen = false
+        Rectangle { anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 } height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10); Accessible.ignored: true }   // glass sheen
+        PointerInkLayer { anchors.fill: parent; z: 55; active: panel.visible }   // pointer ink wake (layout.pointerInk)
 
         Flickable {
             anchors.fill: parent
