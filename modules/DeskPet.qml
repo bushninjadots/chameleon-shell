@@ -19,7 +19,7 @@ PanelWindow {
     id: root
 
     readonly property real floorH: 120
-    property bool reducedMotion: Theme.reducedMotion
+    property bool reducedMotion: Theme.reducedMotion || ContextProfile.lowMotion
     property var mood: PB.mood(new Date().getHours())
     readonly property var opts: ({ reducedMotion: root.reducedMotion, mood: root.mood })
     readonly property var bounds: ({ w: Math.max(120, root.width), h: root.floorH, r: 30 })
@@ -42,7 +42,8 @@ PanelWindow {
     property int layer: WlrLayer.Bottom            // QA screenshots raise it; the shell keeps it behind windows
     readonly property point origin: root.screen ? Qt.point(root.screen.x + root.margins.left,
                                                            root.screen.y + root.screen.height - root.margins.bottom - root.floorH) : Qt.point(0, 0)
-    property bool blocked: (Hyprland.monitorFor(root.screen)?.activeWorkspace?.hasFullscreen ?? false) === true
+    visible: Ui.petPreview || !ContextProfile.suspendOverlays
+    property bool blocked: !root.visible || (Hyprland.monitorFor(root.screen)?.activeWorkspace?.hasFullscreen ?? false) === true
     readonly property bool readyToEat: StashService.feedMode || food.containsDrag || gulp.running
     readonly property bool framesRunning: root.visible && PB.wantsFrames(root.brain, root.opts)
     readonly property bool timersIdle: !wake.running || root.brain.state === "sleep"

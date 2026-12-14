@@ -190,7 +190,7 @@ Item {
                     Rectangle { anchors.fill: parent; color: Theme.surface }
                     Image {
                         id: coverImg; anchors.fill: parent; source: root.loaded ? MprisService.artUrl : ""
-                        cache: true; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(192, 192)
+                        cache: true; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(320, 320)
                         opacity: status === Image.Ready ? 1.0 : 0.0
                         Behavior on opacity { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                     }

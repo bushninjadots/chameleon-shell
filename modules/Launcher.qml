@@ -199,6 +199,8 @@ Scope {
     Connections {
         target: Ui
         function onLauncherOpenChanged() {
+            if (Ui.launcherOpen) { imprintRelease.stop(); root._imprintAlive = true }
+            else imprintRelease.restart()
             if (!Ui.launcherOpen) {
                 if (root.launcherStyle === "inkform" && !root.clipMode && root.query.trim() && !Ui.launcherLensPending)
                     root.resumeSearch = { query: root.query, key: root.resultKey(root.results[root.currentIndex]), at: Date.now() }
@@ -306,7 +308,7 @@ Scope {
             return
         }
         if (!item.entry) return
-        if (win?.beginImprint) win.beginImprint()
+        if (win?.beginImprint) { root._imprintAlive = true; imprintRelease.restart(); win.beginImprint() }
         Ui.launcherOpen = false
         root.bumpUsage(item.id)
         // chameleon-e9o: apps start in their own scope (tools/app-run.sh), not inside chameleon.service; terminal
@@ -322,11 +324,24 @@ Scope {
         } catch (e) { console.warn("chameleon: launcher execute failed:", item.id, e) }
     }
 
+    // Arm while open so a close cannot unload the window before the imprint snapshot is drawn.
+    property bool _imprintAlive: false
+    Timer {
+        id: imprintRelease
+        interval: Math.max(220, Theme.animMs(240))
+        onTriggered: if (!Ui.launcherOpen) root._imprintAlive = false
+    }
     readonly property var win: winLoader.item
     Loader {
         id: winLoader
+        active: Ui.launcherOpen || root._imprintAlive
         sourceComponent: root.launcherStyle === "inkform" ? inkformComp : classicComp
-        onLoaded: if (Ui.launcherOpen && item && item.searchField) item.searchField.forceActiveFocus()
+        onLoaded: if (Ui.launcherOpen && item?.searchField) {
+            root._imprintAlive = true
+            item.searchField.forceActiveFocus()
+            item.searchField.cursorPosition = root.query.length
+            if (item.resultList) item.resultList.positionViewAtIndex(root.currentIndex, ListView.Contain)
+        }
     }
     Component { id: classicComp; LauncherWindow { launcher: root } }
     Component { id: inkformComp; InkformLauncherWindow { launcher: root } }

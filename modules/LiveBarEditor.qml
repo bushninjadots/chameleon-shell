@@ -96,95 +96,98 @@ Scope {
     }
 
     // ── dock ───────────────────────────────────────────────────────────────────────────────────────
-    PanelWindow {
-        visible: Ui.editMode
-        screen: root.screenNow
-        anchors.bottom: true
-        margins.bottom: ShellState.bottomBarReservedHeight + 16
-        implicitWidth: 560
-        implicitHeight: dock.implicitHeight + 16
-        exclusiveZone: 0
-        color: "transparent"
-        WlrLayershell.namespace: "chameleon-edit"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    LazyLoader {
+        active: Ui.editMode
+        PanelWindow {
+            visible: Ui.editMode
+            screen: root.screenNow
+            anchors.bottom: true
+            margins.bottom: ShellState.bottomBarReservedHeight + 16
+            implicitWidth: 560
+            implicitHeight: dock.implicitHeight + 16
+            exclusiveZone: 0
+            color: "transparent"
+            WlrLayershell.namespace: "chameleon-edit"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
-        AdaptiveContainer {
-            barId: "top"
-            anchors.fill: parent
-            panelOpacity: 0.97
-            fillMode: "solid"
-            shapeOverride: "inherit"
-            radius: Math.min(inh("cornerRadius", 8), 8)
-            chamfer: Math.min(inh("chamferSize", 0), 8)
-            focus: true
-            Keys.onEscapePressed: {
-                if (Ui.drag) Ui.clearDrag()
-                else if (Ui.notchDrag) Ui.notchDrag = null
-                else if (Ui.addOpen) Ui.addOpen = false
-                else if (Ui.selectedNotch) Ui.selectedNotch = null
-                else if (Ui.selectedCorner) Ui.selectedCorner = null
-                else if (Ui.selected) Ui.selected = null
-                else Ui.editMode = false
-            }
-            ColumnLayout {
-                id: dock
-                anchors.fill: parent; anchors.margins: 8; spacing: 6
-                Flow {
-                    visible: Ui.addOpen
-                    Layout.fillWidth: true; spacing: 4
-                    EditorChip {
-                        text: "+ EXPANDER"
-                        Layout.fillWidth: false; implicitWidth: 88
-                        onPicked: root.addExpander()
-                    }
-                    Repeater {
-                        model: root.unused
+            AdaptiveContainer {
+                barId: "top"
+                anchors.fill: parent
+                panelOpacity: 0.97
+                fillMode: "solid"
+                shapeOverride: "inherit"
+                radius: Math.min(inh("cornerRadius", 8), 8)
+                chamfer: Math.min(inh("chamferSize", 0), 8)
+                focus: true
+                Keys.onEscapePressed: {
+                    if (Ui.drag) Ui.clearDrag()
+                    else if (Ui.notchDrag) Ui.notchDrag = null
+                    else if (Ui.addOpen) Ui.addOpen = false
+                    else if (Ui.selectedNotch) Ui.selectedNotch = null
+                    else if (Ui.selectedCorner) Ui.selectedCorner = null
+                    else if (Ui.selected) Ui.selected = null
+                    else Ui.editMode = false
+                }
+                ColumnLayout {
+                    id: dock
+                    anchors.fill: parent; anchors.margins: 8; spacing: 6
+                    Flow {
+                        visible: Ui.addOpen
+                        Layout.fillWidth: true; spacing: 4
                         EditorChip {
-                            required property string modelData
-                            text: "+ " + root.labelOf(modelData)
-                            width: text.length * 7 + 12; height: implicitHeight
-                            onPicked: root.addModule(modelData)
+                            text: "+ EXPANDER"
+                            Layout.fillWidth: false; implicitWidth: 88
+                            onPicked: root.addExpander()
+                        }
+                        Repeater {
+                            model: root.unused
+                            EditorChip {
+                                required property string modelData
+                                text: "+ " + root.labelOf(modelData)
+                                width: text.length * 7 + 12; height: implicitHeight
+                                onPicked: root.addModule(modelData)
+                            }
+                        }
+                        EditorLabel { visible: root.unused.length === 0; text: "ALL STANDARD MODULES PLACED"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
+                        EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
+                        Repeater {
+                            model: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                            EditorChip {
+                                required property var modelData
+                                readonly property string curAttach: root.bar.attach || (root.bar.shape === "full" ? "flush" : "floating")
+                                text: modelData.t
+                                active: curAttach === modelData.v
+                                onPicked: ShellState.set("layout", "bars." + root.barId + ".attach", modelData.v)
+                            }
                         }
                     }
-                    EditorLabel { visible: root.unused.length === 0; text: "ALL STANDARD MODULES PLACED"; color: Theme.muted; font.pixelSize: Theme.sizeXs }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
-                    EditorLabel { text: "BAR EDGE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.rightMargin: 2 }
-                    Repeater {
-                        model: [ { v: "floating", t: "FLOATING" }, { v: "flush", t: "FLUSH EDGE" }, { v: "center-flush", t: "CENTER NOTCH" } ]
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
+                        EditorLabel { text: "LAYOUT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
+                        EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
+                        EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
+                        EditorChip { text: "+ NOTCH"; onPicked: root.addNotch() }
+                        EditorChip { text: "PRISM"; active: Ui.prismEditOpen; visible: root.barId === "top"; onPicked: { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen } }
+                        Item { Layout.fillWidth: true }
+                        EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 8
+                        EditorLabel { text: "EDIT MODE"; color: Theme.text; font.pixelSize: Theme.sizeMd }
+                        Item { Layout.fillWidth: true }
                         EditorChip {
-                            required property var modelData
-                            readonly property string curAttach: root.bar.attach || (root.bar.shape === "full" ? "flush" : "floating")
-                            text: modelData.t
-                            active: curAttach === modelData.v
-                            onPicked: ShellState.set("layout", "bars." + root.barId + ".attach", modelData.v)
+                            text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"
+                            active: Ui.addOpen; Layout.fillWidth: false; implicitWidth: 106
+                            onPicked: Ui.addOpen = !Ui.addOpen
                         }
+                        EditorLabel { text: "DRAG MODULES OR NOTCH EDGES · CLICK TO CONFIGURE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
+                        EditorChip { text: "DONE"; Layout.fillWidth: false; implicitWidth: 56; onPicked: Ui.editMode = false }
                     }
-                }
-                RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 4
-                    EditorLabel { text: "LAYOUT"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs }
-                    EditorChip { text: "SPLIT ALL"; onPicked: ShellState.splitAllModules(root.barId, true) }
-                    EditorChip { text: "MERGE ALL"; onPicked: ShellState.splitAllModules(root.barId, false) }
-                    EditorChip { text: "+ NOTCH"; onPicked: root.addNotch() }
-                    EditorChip { text: "PRISM"; active: Ui.prismEditOpen; visible: root.barId === "top"; onPicked: { Ui.selected = null; Ui.selectedCorner = null; Ui.prismEditOpen = !Ui.prismEditOpen } }
-                    Item { Layout.fillWidth: true }
-                    EditorChip { text: "SYS.CFG"; active: Ui.settingsOpen; onPicked: { Ui.settingsTab = "modules"; Ui.settingsOpen = !Ui.settingsOpen } }
-                }
-                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
-                RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 22; spacing: 8
-                    EditorLabel { text: "EDIT MODE"; color: Theme.text; font.pixelSize: Theme.sizeMd }
-                    Item { Layout.fillWidth: true }
-                    EditorChip {
-                        text: (Ui.addOpen ? "− " : "+ ") + "ADD MODULE"
-                        active: Ui.addOpen; Layout.fillWidth: false; implicitWidth: 106
-                        onPicked: Ui.addOpen = !Ui.addOpen
-                    }
-                    EditorLabel { text: "DRAG MODULES OR NOTCH EDGES · CLICK TO CONFIGURE"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs; Layout.fillWidth: true; elide: Text.ElideRight }
-                    EditorChip { text: "DONE"; Layout.fillWidth: false; implicitWidth: 56; onPicked: Ui.editMode = false }
                 }
             }
         }

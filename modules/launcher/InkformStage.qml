@@ -110,7 +110,7 @@ Item {
                 x: inkCanvas.iconX - width / 2; y: inkCanvas.iconY - height / 2
                 width: inkCanvas.iconSize; height: width
                 source: stage.launcher.clipMode ? "" : stage.iconUrl(stage.activeItem)
-                sourceSize: Qt.size(width, height)
+                sourceSize: Qt.size(160, 160)
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit
                 visible: stage.imprinting && status === Image.Ready

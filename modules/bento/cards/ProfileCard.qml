@@ -69,7 +69,7 @@ Item {
             visible: status === Image.Ready
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            sourceSize: root.wide ? Qt.size(840, 320) : Qt.size(300, 320)
+            sourceSize: Qt.size(320, 160)
         }
         Rectangle {
             anchors.fill: parent
@@ -113,7 +113,7 @@ Item {
                     visible: status === Image.Ready
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    sourceSize: Qt.size(144, 144)
+                    sourceSize: Qt.size(96, 96)
                 }
                 BentoLabel {
                     anchors.centerIn: parent

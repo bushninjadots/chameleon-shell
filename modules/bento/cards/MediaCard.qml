@@ -58,7 +58,7 @@ ColumnLayout {
                 visible: status === Image.Ready
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                sourceSize: Qt.size(112, 112)
+                sourceSize: Qt.size(160, 160)
             }
             LineIcon {
                 anchors.centerIn: parent

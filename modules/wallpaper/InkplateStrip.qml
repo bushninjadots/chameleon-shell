@@ -102,7 +102,7 @@ Item {
 
             Image {
                 anchors.fill: parent; anchors.margins: tile.sel ? 2 : 4
-                fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true; sourceSize: Qt.size(220, 124)
+                fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true; sourceSize: Qt.size(240, 160)
                 source: tile.thumbMissing ? tile.directUrl : (tile.modelData.thumb || tile.directUrl)
                 onStatusChanged: if (status === Image.Error && !tile.thumbMissing && tile.directUrl) tile.thumbMissing = true
             }

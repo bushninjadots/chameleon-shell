@@ -227,6 +227,7 @@ Item {
                             Layout.fillWidth: true; Layout.preferredHeight: 82; clip: true
                             Image {
                                 anchors.fill: parent; source: parent.parent.bannerUrl
+                                sourceSize: Qt.size(320, 180)
                                 visible: status === Image.Ready; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: 0.48
                             }
                             Rectangle {
@@ -242,7 +243,7 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 44; Layout.preferredHeight: 44; Layout.alignment: Qt.AlignBottom
                                     radius: 6; color: Theme.surface; border.width: 1; border.color: Theme.hairline; clip: true
-                                    Image { anchors.fill: parent; source: ControlCenterService.effectiveAvatarUrl; visible: status === Image.Ready; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                    Image { anchors.fill: parent; source: ControlCenterService.effectiveAvatarUrl; sourceSize: Qt.size(96, 96); visible: status === Image.Ready; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                                     PanelAction { anchors.fill: parent; label: qsTr("Choose profile picture"); cursorShape: Qt.PointingHandCursor; onActivated: ControlCenterService.pickImage("avatar") }
                                 }
                                 ColumnLayout {

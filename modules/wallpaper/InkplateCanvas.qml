@@ -124,7 +124,7 @@ Item {
         anchors.fill: parent
         source: (root._photoFallback && root.sampleUrl) ? root.sampleUrl : root.sourceUrl
         fillMode: root.fitMode === "Fit" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-        sourceSize: Qt.size(Math.max(1280, Math.min(2560, Math.round(root.width * 2))), Math.max(720, Math.min(1440, Math.round(root.height * 2))))
+        sourceSize: Qt.size(Math.max(1280, Math.min(1920, Math.round(root.width * 2))), Math.max(720, Math.min(1080, Math.round(root.height * 2))))
         smooth: true
         asynchronous: true
         cache: false

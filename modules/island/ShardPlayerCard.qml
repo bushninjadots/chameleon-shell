@@ -42,7 +42,7 @@ ColumnLayout {
                 source: root.loaded ? MprisService.artUrl : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                sourceSize: Qt.size(208, 208)
+                sourceSize: Qt.size(160, 160)
                 width: art.width; height: art.height
             }
             Shape {

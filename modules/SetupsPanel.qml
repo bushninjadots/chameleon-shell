@@ -38,10 +38,8 @@ Scope {
         target: Ui
         function onSetupsOpenChanged() {
             if (!Ui.setupsOpen) return
-            sheet.reset()
             lister.running = true
             SessionService.refresh()
-            sheet.forceActiveFocus()
         }
     }
     Process {
@@ -61,36 +59,40 @@ Scope {
         onExited: code => { if (code !== 0) root.error = "setup.py failed (" + code + ")" }
     }
 
-    PanelWindow {
-        id: win
-        visible: Ui.setupsOpen
-        screen: root.screenNow
-        implicitWidth: sheet.implicitWidth
-        implicitHeight: sheet.implicitHeight
-        exclusiveZone: 0
-        color: "transparent"
-        WlrLayershell.namespace: "chameleon-setups"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    LazyLoader {
+        active: Ui.setupsOpen
+        PanelWindow {
+            id: win
+            visible: Ui.setupsOpen
+            Component.onCompleted: { sheet.reset(); sheet.forceActiveFocus() }
+            screen: root.screenNow
+            implicitWidth: sheet.implicitWidth
+            implicitHeight: sheet.implicitHeight
+            exclusiveZone: 0
+            color: "transparent"
+            WlrLayershell.namespace: "chameleon-setups"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-        HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.setupsOpen = false }
+            HyprlandFocusGrab { windows: [win]; active: win.visible; onCleared: Ui.setupsOpen = false }
 
-        SetupsSheet {
-            id: sheet
-            anchors.fill: parent
-            focus: true
-            setups: root.mergedSetups
-            status: root.error ? "[!] " + root.error : lister.running ? qsTr("Loading…") : qsTr("No workspace setups configured")
-            onDismiss: Ui.setupsOpen = false
-            onLaunch: index => root.launch(index)
-            onSaveSessionRequested: {
-                const name = "Session " + Qt.formatDateTime(new Date(), "HH:mm")
-                SessionService.saveCurrent(name, ContextProfile.current)
-            }
-            onChoose: mode => {
-                const error = ShellState.set("layout", "contextProfile", mode)
-                if (!error) Ui.setupsOpen = false
-                else console.warn(error)
+            SetupsSheet {
+                id: sheet
+                anchors.fill: parent
+                focus: true
+                setups: root.mergedSetups
+                status: root.error ? "[!] " + root.error : lister.running ? qsTr("Loading…") : qsTr("No workspace setups configured")
+                onDismiss: Ui.setupsOpen = false
+                onLaunch: index => root.launch(index)
+                onSaveSessionRequested: {
+                    const name = "Session " + Qt.formatDateTime(new Date(), "HH:mm")
+                    SessionService.saveCurrent(name, ContextProfile.current)
+                }
+                onChoose: mode => {
+                    const error = ShellState.set("layout", "contextProfile", mode)
+                    if (!error) Ui.setupsOpen = false
+                    else console.warn(error)
+                }
             }
         }
     }
