@@ -39,6 +39,7 @@ var enums = {
     launcherSilk: ["off", "on", "music"],
     wallpaperPicker: ["skwd", "chameleon"],
     wallpaperStyle: ["classic", "inkplate"],
+    wallView: ["darkroom", "slices", "depth", "hex", "wall", "sandy", "hand", "collection"],
     overviewInk: ["off", "subtle", "full"],
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],
     switcherStyle: ["overview", "index"],

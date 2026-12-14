@@ -128,6 +128,7 @@ QtObject {
         launcherSilk: "on",             // off | on | music: SilkField under the Inkform launcher (modules/launcher/InkformSilk.qml)
         wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)
+        wallView: "darkroom",           // darkroom | slices | depth | hex | wall | sandy | hand | collection
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)

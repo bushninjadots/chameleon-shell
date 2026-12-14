@@ -30,7 +30,7 @@ PanelWindow {
     readonly property real innerHeight: height - ShellState.bezelRimTop - ShellState.bezelRimBottom
     readonly property var cutoutInsets: ShellState.bezelFocusInsets(innerWidth, innerHeight)
     readonly property string focusColorName: wf.color || ""
-    readonly property color focusColor: Theme.namedColor(focusColorName, activeMode === "hairline" ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.5) : Theme.signal)
+    readonly property color focusColor: Theme.namedColor(focusColorName, activeMode === "hairline" ? Qt.rgba(Theme.rim.r, Theme.rim.g, Theme.rim.b, 0.6) : Theme.rim)   // unset: the wallpaper colour
     // a pill bar (cornerRadius 999) must not round a window frame into an ellipse: inherited radius caps at 14, like the chamfer
     readonly property real focusRadius: linkGeo ? (bezelActive ? ShellState.bezelEffectiveRadius(innerWidth, innerHeight) : Math.min(ShellState.barValue("top", "cornerRadius") || 0, 14)) : (fc.frameRadius !== undefined ? Number(fc.frameRadius) : 0)
     readonly property real focusChamfer: linkGeo ? (bezelActive ? ShellState.bezelEffectiveChamfer(innerWidth, innerHeight) : Math.min(ShellState.barValue("top", "chamferSize") || 0, 14)) : (fc.frameChamfer !== undefined ? Number(fc.frameChamfer) : 8)

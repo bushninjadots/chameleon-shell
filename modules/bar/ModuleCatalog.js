@@ -24,14 +24,17 @@ function choices(values) {
 }
 
 var borderTitles = { hairline: "HAIR", "double-bevel": "BEVEL", stepped: "STEP" }
+// colour names in plain words (prism = the wallpaper colour; signal = the accent; nominal = the OK green)
+var colorTitles = { prism: "WALLPAPER", signal: "ACCENT", nominal: "OK", hairline: "GREY", muted: "DIM", secondary: "SOFT", text: "TEXT", warning: "WARN" }
+function colorChoices(values) { return choices(values).map(o => ({ v: o.v, t: colorTitles[o.v] || o.t })) }
 var styleOptions = {
     fill: choices(["solid", "glass", "gradient", "tinted", "none"]),
     border: choices(["hairline", "double-bevel", "stepped", "accent", "glow", "dashed", "none"]).map(o => ({
         v: o.v, t: borderTitles[o.v] || o.t
     })),
-    accent: choices(["signal", "nominal", "text", "muted"]),
-    borderColor: choices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
-    textColor: choices(["text", "secondary", "muted", "signal", "nominal"]),
+    accent: colorChoices(["prism", "signal", "nominal", "text", "muted"]),
+    borderColor: colorChoices(["prism", "hairline", "signal", "nominal", "text", "muted"]),
+    textColor: colorChoices(["text", "secondary", "muted", "signal", "nominal"]),
     density: choices(["icon", "compact", "full"]),
     shapeOverride: choices(["pill", "chamfer", "square", "parallelogram"])
 }

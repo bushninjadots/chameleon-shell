@@ -82,6 +82,20 @@ ColumnLayout {
                 current: (ShellState.layout || {}).wallpaperStyle || "inkplate"
                 onChose: v => ShellState.set("layout", "wallpaperStyle", v)
             }
+            CustomizerPicker {
+                visible: wpCard.pickerNow === "chameleon" && ((ShellState.layout || {}).wallpaperStyle || "inkplate") === "inkplate"
+                label: qsTr("Browser layout")
+                settingFile: "layout"
+                settingPath: "wallView"
+                options: [
+                    { v: "darkroom", t: "DARKROOM" }, { v: "slices", t: "SLICES" },
+                    { v: "depth", t: "DEPTH" }, { v: "hex", t: "HEX" },
+                    { v: "wall", t: "WALL" }, { v: "sandy", t: "SANDY" },
+                    { v: "hand", t: "HAND" }, { v: "collection", t: "COLLECTION" }
+                ]
+                current: (ShellState.layout || {}).wallView || "darkroom"
+                onChose: v => ShellState.set("layout", "wallView", v)
+            }
         }
         CustomizerCard {
             title: "Flowy ink backdrop"
