@@ -55,6 +55,10 @@ function maxDepth(span, notches, edge, invert) {
     return normalizeNotches(span, notches, edge, invert).reduce((m, n) => Math.max(m, n.depth), 0)
 }
 
+function concaveRun(n) {
+    return clamp(Math.max(n.slope, Math.min(n.radius || 0, n.depth * 2.2)), n.slope, (n.x1 - n.x0) * 0.45)
+}
+
 // Build polygon vertices (clockwise) with a rounding radius per vertex, then emit a path with
 // quadratic fillets at each vertex.
 function path(w, h, opts) {
@@ -125,10 +129,11 @@ function path(w, h, opts) {
     if (top.length > 0) {
         for (const n of top) {
             if (n.curve === "concave" && n.slope >= 2) {
+                const run = concaveRun(n)
                 pts.push(
-                    { x: xLeft + n.x0 + s, y: y0, r: 0, cubic: { c1x: xLeft + n.x0 + s + n.slope * 0.45, c1y: y0, c2x: xLeft + n.x0 + s + n.slope * 0.55, c2y: y0 - n.depth } },
-                    { x: xLeft + n.x0 + s + n.slope, y: y0 - n.depth, r: 0, skipStart: true },
-                    { x: xLeft + n.x1 - s - n.slope, y: y0 - n.depth, r: 0, cubic: { c1x: xLeft + n.x1 - s - n.slope * 0.55, c1y: y0 - n.depth, c2x: xLeft + n.x1 - s - n.slope * 0.45, c2y: y0 } },
+                    { x: xLeft + n.x0 + s, y: y0, r: 0, cubic: { c1x: xLeft + n.x0 + s + run * 0.5, c1y: y0, c2x: xLeft + n.x0 + s + run * 0.5, c2y: y0 - n.depth } },
+                    { x: xLeft + n.x0 + s + run, y: y0 - n.depth, r: 0, skipStart: true },
+                    { x: xLeft + n.x1 - s - run, y: y0 - n.depth, r: 0, cubic: { c1x: xLeft + n.x1 - s - run * 0.5, c1y: y0 - n.depth, c2x: xLeft + n.x1 - s - run * 0.5, c2y: y0 } },
                     { x: xLeft + n.x1 - s, y: y0, r: 0, skipStart: true }
                 )
             } else {
@@ -150,10 +155,11 @@ function path(w, h, opts) {
         for (const n of rightN) {
             const ny0 = y0 + n.x0, ny1 = y0 + n.x1
             if (n.curve === "concave" && n.slope >= 2) {
+                const run = concaveRun(n)
                 pts.push(
-                    { x: x1, y: ny0, r: 0, cubic: { c1x: x1, c1y: ny0 + n.slope * 0.45, c2x: x1 + n.depth, c2y: ny0 + n.slope * 0.55 } },
-                    { x: x1 + n.depth, y: ny0 + n.slope, r: 0, skipStart: true },
-                    { x: x1 + n.depth, y: ny1 - n.slope, r: 0, cubic: { c1x: x1 + n.depth, c1y: ny1 - n.slope * 0.55, c2x: x1, c2y: ny1 - n.slope * 0.45 } },
+                    { x: x1, y: ny0, r: 0, cubic: { c1x: x1, c1y: ny0 + run * 0.5, c2x: x1 + n.depth, c2y: ny0 + run * 0.5 } },
+                    { x: x1 + n.depth, y: ny0 + run, r: 0, skipStart: true },
+                    { x: x1 + n.depth, y: ny1 - run, r: 0, cubic: { c1x: x1 + n.depth, c1y: ny1 - run * 0.5, c2x: x1, c2y: ny1 - run * 0.5 } },
                     { x: x1, y: ny1, r: 0, skipStart: true }
                 )
             } else {
@@ -167,10 +173,11 @@ function path(w, h, opts) {
         for (let i = bottom.length - 1; i >= 0; i--) {
             const n = bottom[i]
             if (n.curve === "concave" && n.slope >= 2) {
+                const run = concaveRun(n)
                 pts.push(
-                    { x: xLeft + n.x1 - s, y: y1, r: 0, cubic: { c1x: xLeft + n.x1 - s - n.slope * 0.45, c1y: y1, c2x: xLeft + n.x1 - s - n.slope * 0.55, c2y: y1 + n.depth } },
-                    { x: xLeft + n.x1 - s - n.slope, y: y1 + n.depth, r: 0, skipStart: true },
-                    { x: xLeft + n.x0 + s + n.slope, y: y1 + n.depth, r: 0, cubic: { c1x: xLeft + n.x0 + s + n.slope * 0.55, c1y: y1 + n.depth, c2x: xLeft + n.x0 + s + n.slope * 0.45, c2y: y1 } },
+                    { x: xLeft + n.x1 - s, y: y1, r: 0, cubic: { c1x: xLeft + n.x1 - s - run * 0.5, c1y: y1, c2x: xLeft + n.x1 - s - run * 0.5, c2y: y1 + n.depth } },
+                    { x: xLeft + n.x1 - s - run, y: y1 + n.depth, r: 0, skipStart: true },
+                    { x: xLeft + n.x0 + s + run, y: y1 + n.depth, r: 0, cubic: { c1x: xLeft + n.x0 + s + run * 0.5, c1y: y1 + n.depth, c2x: xLeft + n.x0 + s + run * 0.5, c2y: y1 } },
                     { x: xLeft + n.x0 + s, y: y1, r: 0, skipStart: true }
                 )
             } else {
@@ -192,10 +199,11 @@ function path(w, h, opts) {
         for (let i = leftN.length - 1; i >= 0; i--) {
             const n = leftN[i], ny0 = y0 + n.x0, ny1 = y0 + n.x1
             if (n.curve === "concave" && n.slope >= 2) {
+                const run = concaveRun(n)
                 pts.push(
-                    { x: x0, y: ny1, r: 0, cubic: { c1x: x0, c1y: ny1 - n.slope * 0.45, c2x: x0 - n.depth, c2y: ny1 - n.slope * 0.55 } },
-                    { x: x0 - n.depth, y: ny1 - n.slope, r: 0, skipStart: true },
-                    { x: x0 - n.depth, y: ny0 + n.slope, r: 0, cubic: { c1x: x0 - n.depth, c1y: ny0 + n.slope * 0.55, c2x: x0, c2y: ny0 + n.slope * 0.45 } },
+                    { x: x0, y: ny1, r: 0, cubic: { c1x: x0, c1y: ny1 - run * 0.5, c2x: x0 - n.depth, c2y: ny1 - run * 0.5 } },
+                    { x: x0 - n.depth, y: ny1 - run, r: 0, skipStart: true },
+                    { x: x0 - n.depth, y: ny0 + run, r: 0, cubic: { c1x: x0 - n.depth, c1y: ny0 + run * 0.5, c2x: x0, c2y: ny0 + run * 0.5 } },
                     { x: x0, y: ny0, r: 0, skipStart: true }
                 )
             } else {

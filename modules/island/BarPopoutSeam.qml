@@ -39,8 +39,8 @@ Item {
     readonly property var cutValue: {
         if (seam.islandHost) {
             const o = seam.islandHost.mapToItem(seam.p.bar.contentItem, 0, 0), fl0 = seam.p.flares
-            const s = Math.max(1.5, fl0.leftShoulder ? fl0.leftShoulder.s : 0, fl0.rightShoulder ? fl0.rightShoulder.s : 0)
-            const top = Math.floor(seam.p.barEdge - o.y - s), px = seam.panel.x - o.x
+            const s = Math.max(1.5, fl0.leftShoulder ? Math.max(fl0.leftShoulder.s, fl0.leftShoulder.rise || 0) : 0, fl0.rightShoulder ? Math.max(fl0.rightShoulder.s, fl0.rightShoulder.rise || 0) : 0)
+            const top = Math.floor(seam.p.edgeLine - o.y - s), px = seam.panel.x - o.x
             const L = fl0.leftShoulder ? -24 : px - Math.max(0, fl0.left), R = fl0.rightShoulder ? seam.islandHost.width + 24 : px + seam.panel.width + Math.max(0, fl0.right)
             return { x1: L, x2: R, fillTop: seam.islandHost.height + 24, edgeTop: top, ix1: L, ix2: R, lineTop: top }
         }
@@ -68,7 +68,7 @@ Item {
     width: p.width
     x: chassis ? -chassis.x : 0
     y: (p.isBottom ? p.barEdge - dip : p.barEdge - lift) - (chassis ? chassis.y : 0)
-    height: lift + dip
+    height: lift + Math.max(dip, 2)
     clip: true
     opacity: slideMode ? Math.min(1, Math.max(0, (p.reveal - 0.06) * 3.5)) * stageOpacity : stageOpacity
 
@@ -94,10 +94,10 @@ Item {
             fillPath: seam.cutOpen ? "" : seam.p.outlineSvg.fill
             strokePath: seam.bw > 0 ? seam.p.outlineSvg.stroke : ""
             innerX1: seam.panel.x; innerX2: seam.panel.x + seam.panel.width
-            innerNear: seam.p.isBottom ? seam.p.barEdge + seam.p.barBevel : seam.p.barEdge - seam.p.barBevel
+            innerNear: seam.p.isBottom ? seam.p.edgeLine + seam.p.barBevel : seam.p.edgeLine - seam.p.barBevel
             innerFar: seam.p.isBottom ? seam.panel.y : seam.panel.y + seam.panel.height
             innerCorner: seam.p.corner; innerChamfer: seam.p.chamfered; innerInset: seam.p.barBevel
-            gradTop: seam.p.barEdge; gradBottom: seam.p.isBottom ? seam.panel.y : (seam.panel.y + seam.panel.height)
+            gradTop: seam.p.edgeLine; gradBottom: seam.p.isBottom ? seam.panel.y : (seam.panel.y + seam.panel.height)
         }
         BarPopoutChrome { popouts: seam.p; panel: seam.panel; showDots: false }
     }

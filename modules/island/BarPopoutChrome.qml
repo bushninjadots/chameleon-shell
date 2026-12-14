@@ -18,9 +18,9 @@ Item {
     readonly property real padR: fl && fl.right > 0 ? fl.right : 0
     readonly property real boxX: Math.max(0, Math.floor(panel.x - padL) - 2)
     readonly property real boxRight: Math.min(popouts.width, Math.ceil(panel.x + panel.width + padR) + 2)
-    readonly property real minY: Math.max(0, Math.floor(popouts.isBottom ? panel.y : (popouts.barEdge - popouts.effOverlap)) - 2)
-    readonly property real maxY: Math.min(popouts.height, Math.ceil(popouts.isBottom ? (popouts.barEdge + popouts.effOverlap) : (panel.y + panel.height)) + 2)
-    readonly property var localSvg: M.panelSvg(panel.x - boxX, panel.y - minY, panel.width, panel.height, popouts.barEdge - minY, popouts.effOverlap, fl ? fl.left : 0, fl ? fl.right : 0, popouts.corner, popouts.isBottom, fl, popouts.chamfered)
+    readonly property real minY: Math.max(0, Math.floor(popouts.isBottom ? panel.y : (popouts.edgeLine - popouts.effOverlap)) - 2)
+    readonly property real maxY: Math.min(popouts.height, Math.ceil(popouts.isBottom ? (popouts.edgeLine + popouts.effOverlap) : (panel.y + panel.height)) + 2)
+    readonly property var localSvg: M.panelSvg(panel.x - boxX, panel.y - minY, panel.width, panel.height, popouts.edgeLine - minY, popouts.effOverlap, fl ? fl.left : 0, fl ? fl.right : 0, popouts.corner, popouts.isBottom, fl, popouts.chamfered)
     readonly property var dotCfg: bar && bar.dotSettings ? bar.dotSettings : ({})
     readonly property real bw: popouts.line.on ? Math.max(1.25, popouts.line.width) : 0
     readonly property point dotPt: bar && bar.dotPointer !== undefined ? bar.dotPointer : Qt.point(-1, -1)

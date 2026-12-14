@@ -62,10 +62,8 @@ PopupWindow {
         return Math.round(Math.max(left, Math.min(pop.bar.width - pop.margin - pop.panelW, a)))
     }
     readonly property real x0: pop.dx1 - pop.margin
-    readonly property var outline: pop.morph
-        ? Geom.paths({ hx1: pop.hostX1 - pop.x0, hx2: pop.hostX2 - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad,
-                       d: slab.height, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
-    // the slab grows out of the bar's chassis, so it wears the chassis' own fill (a module's well opacity would differ)
+    readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
+    readonly property var outline: pop.morph ? Geom.paths({ hx1: pop.hostX1 + (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, hx2: pop.hostX2 - (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad - pop.strokeHalf, d: slab.height + pop.strokeHalf, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
     readonly property var fillSpec: pop.bar.chassis && pop.bar.chassis.fillMode !== "gradient" && pop.bar.chassis.fillMode !== "none"
         ? ({ gradient: false, start: pop.bar.chassis.fillColor, end: pop.bar.chassis.fillColor })
         : Theme.barPopoutFill(pop.bar, pop.host ? pop.host.T : 36, pop.bar.bentoOpener || pop.host)
@@ -265,7 +263,7 @@ PopupWindow {
             width: pop.implicitWidth; height: pop.implicitHeight
             Item {
                 id: finishClip
-                y: pop.morph && !pop.opensUp && pop.bar && pop.bar.chassis ? pop.topPad + 1 : 0   // module wells sit 1px over the bar edge
+                y: pop.morph && !pop.opensUp && pop.bar && pop.bar.chassis ? pop.topPad + 1 : 0
                 width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
                 PopoutOutline {                                     // the fused island + slab outline (morph; shared popout finish)
                     visible: pop.morph
@@ -275,9 +273,9 @@ PopupWindow {
                     fillPath: pop.outline ? pop.outline.fill : ""
                     strokePath: pop.outline ? pop.outline.stroke : ""
                     innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
-                    innerNear: pop.topPad; innerFar: pop.topPad + slab.height
+                    innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + slab.height
                     innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
-                    gradTop: pop.topPad; gradBottom: pop.topPad + slab.height
+                    gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + slab.height
                     transform: [
                         Scale { origin.y: pop.implicitHeight / 2; yScale: pop.opensUp ? -1 : 1 },
                         Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }

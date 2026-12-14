@@ -31,7 +31,7 @@ function flareRadius(flare, panelY, panelH, corner, edgeY, isBottom) {
     return Math.max(0, Math.min(f, span))
 }
 
-function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR) {
+function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR, hostCorner) {
     const r = Math.min(Math.max(0, Number(flare) || 0), Math.max(0, Number(maxR) || 0))
     const none = { left: 0, right: 0, leftShoulder: null, rightShoulder: null }
     if (r <= 0) return none
@@ -46,11 +46,14 @@ function sideFlares(flare, panelX, panelW, hostX1, hostX2, continuous, maxR) {
     const rightFit = isFinite(hx2) ? Math.max(0, hx2 - x1) : r
     const leftOver = isFinite(hx1) ? hx1 - x0 : 0
     const rightOver = isFinite(hx2) ? x1 - hx2 : 0
+    const ls = leftOver > 2 ? Math.min(r, leftOver / 2) : 0
+    const rs = rightOver > 2 ? Math.min(r, rightOver / 2) : 0
+    const cr = Math.min(Math.max(0, Number(hostCorner) || 0), 20)
     return {
         left: Math.min(r, leftFit),
         right: Math.min(r, rightFit),
-        leftShoulder: leftOver > 2 ? { hx: hx1, s: Math.min(r, leftOver / 2) } : null,
-        rightShoulder: rightOver > 2 ? { hx: hx2, s: Math.min(r, rightOver / 2) } : null
+        leftShoulder: ls > 0 ? { hx: hx1, s: ls, rise: Math.max(ls, cr) } : null,
+        rightShoulder: rs > 0 ? { hx: hx2, s: rs, rise: Math.max(rs, cr) } : null
     }
 }
 
@@ -74,10 +77,11 @@ function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corn
     const ls = shoulders && shoulders.leftShoulder, rs = shoulders && shoulders.rightShoulder
     let start, arch
     if (ls) {
+        const lRise = Math.max(ls.s, Number(ls.rise) || 0)
         const tr = Math.max(0, Math.min(c, ls.hx - x0 - ls.s))
-        start = [ls.hx, e - ls.s]
+        start = [ls.hx, e - lRise]
         pen = start
-        arch = J(ls.s, 1, ls.hx - ls.s, e) + " L" + P(x0 + tr, e) + (tr > 0.5 ? J(tr, 0, x0, e + tr) : "")
+        arch = (lRise > ls.s + 0.5 ? " L" + P(ls.hx, e - ls.s) : "") + J(ls.s, 1, ls.hx - ls.s, e) + " L" + P(x0 + tr, e) + (tr > 0.5 ? J(tr, 0, x0, e + tr) : "")
     } else {
         start = [x0 - rL, e]
         pen = start
@@ -88,9 +92,11 @@ function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corn
         + " L" + P(x1 - c, far) + cut(x1, far - c)
     let end
     if (rs) {
+        const rRise = Math.max(rs.s, Number(rs.rise) || 0)
         const tr = Math.max(0, Math.min(c, x1 - rs.hx - rs.s))
         arch += " L" + P(x1, e + tr) + (tr > 0.5 ? J(tr, 0, x1 - tr, e) : "") + " L" + P(rs.hx + rs.s, e) + J(rs.s, 1, rs.hx, e - rs.s)
-        end = [rs.hx, e - rs.s]
+            + (rRise > rs.s + 0.5 ? " L" + P(rs.hx, e - rRise) : "")
+        end = [rs.hx, e - rRise]
     } else {
         arch += " L" + P(x1, e + rR) + (rR > 0.5 ? J(rR, 1, x1 + rR, e) : "")
         end = [x1 + rR, e]
@@ -98,7 +104,7 @@ function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corn
     // close under the bar: the overlap band (or a 1.5px seam strip) so no wallpaper shows at the join
     // stepped shoulders (a panel wider than its floating island): rise to the shoulder tops behind the island, so its
     // cut-away lower corners show the panel, not the wallpaper
-    const rise = Math.max(ls ? ls.s : 0, rs ? rs.s : 0)
+    const rise = Math.max(ls ? Math.max(ls.s, Number(ls.rise) || 0) : 0, rs ? Math.max(rs.s, Number(rs.rise) || 0) : 0)
     const cap = Math.min(near, e) - Math.max(overlap > 0 ? overlap : 1.5, rise)
     const stroke = "M" + P(start[0], start[1]) + arch
     const fill = stroke + " L" + P(end[0], Math.min(end[1], cap)) + " L" + P(end[0], cap)

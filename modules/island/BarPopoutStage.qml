@@ -87,17 +87,20 @@ Item {
         return { T: fallbackEdge, x1: 0, x2: root.width }
     }
     readonly property real barEdge: hostBounds.T
+    readonly property real strokeHalf: line.on ? line.width / 2 : 0
+    readonly property real edgeLine: isBottom ? (barEdge + strokeHalf) : (barEdge - strokeHalf)
     readonly property bool hostCoversPanel: continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2)
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
-    readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, barEdge, isBottom)
-    readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1, hostBounds.x2, continuousBar, maxR)
+    readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
+    readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1 + (continuousBar ? 0 : strokeHalf),
+        hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, maxR, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left)
     readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
     function overlapsBay(bx, bw) {
         if (!(reveal > 0.01 && panel.width > 0 && bw > 0)) return false
         return mouthX2 > bx + 2 && mouthX1 < bx + bw - 2
     }
-    readonly property var outlineSvg: M.panelSvg(panel.x, panel.y, panel.width, panel.height, barEdge, effOverlap, flares.left, flares.right, corner, isBottom, flares, chamfered)
+    readonly property var outlineSvg: M.panelSvg(panel.x, panel.y, panel.width, panel.height, edgeLine, effOverlap, flares.left, flares.right, corner, isBottom, flares, chamfered)
     function registerTrigger(name, item, host) {
         if (!name || !item) return
         const next = triggers.filter(t => t.item !== item)
@@ -281,12 +284,10 @@ Item {
         visible: root.reveal > 0
         x: 0
         width: root.width
-        // nothing shows past the bar edge: slide pushes the whole panel out from behind the bar, corners whole
-        readonly property real clipEdge: root.isBottom ? Math.min(root.height, root.barEdge + root.effOverlap) : Math.max(0, root.barEdge - root.effOverlap)
+        readonly property real clipEdge: root.isBottom ? Math.min(root.height, root.edgeLine + root.effOverlap) : Math.max(0, root.edgeLine - root.effOverlap)
         y: root.isBottom ? 0 : clipEdge
         height: root.isBottom ? clipEdge : Math.max(0, root.height - y)
         clip: true
-
         Item {
             id: stage
             x: 0; y: -revealClip.y
@@ -296,21 +297,20 @@ Item {
                 Translate { y: root.slideReveal ? (root.isBottom ? 1 : -1) * (1 - root.reveal) * (panel.height + root.flare + root.effOverlap + 2) : 0 },
                 Scale {
                     origin.x: panel.x + panel.width / 2
-                    origin.y: root.barEdge
+                    origin.y: root.edgeLine
                     xScale: M.revealScale(root.revealRaw, Theme.motionStyle, Theme.reducedMotion)
                     yScale: xScale
                 }
             ]
-
             PopoutOutline {   // shared popout finish (fill, glow, double-bevel, line)
                 anchors.fill: parent
                 line: root.line; fillSpec: root.panelSpec; solidFill: root.panelSpec.start
                 fillPath: root.outlineSvg.fill
                 strokePath: root.outlineSvg.stroke
                 innerX1: panel.x; innerX2: panel.x + panel.width; innerStepL: root.flares.leftShoulder ? root.flares.leftShoulder.hx - root.flares.leftShoulder.s : NaN; innerStepR: root.flares.rightShoulder ? root.flares.rightShoulder.hx + root.flares.rightShoulder.s : NaN
-                innerNear: root.barEdge; innerFar: root.isBottom ? panel.y : panel.y + panel.height
+                innerNear: root.edgeLine; innerFar: root.isBottom ? panel.y : panel.y + panel.height
                 innerCorner: root.corner; innerChamfer: root.chamfered; innerInset: root.barBevel
-                gradTop: root.barEdge; gradBottom: root.isBottom ? panel.y : (panel.y + panel.height)
+                gradTop: root.edgeLine; gradBottom: root.isBottom ? panel.y : (panel.y + panel.height)
             }
             BarPopoutChrome { popouts: root; panel: panel; showRim: false }
 

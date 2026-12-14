@@ -50,7 +50,7 @@ Item {
     readonly property real winY: Math.round(pop.host ? pop.host.T : 0) - lift
     readonly property var seamSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); return s ? { gradient: s.gradient, start: f(s.start), end: f(s.end) } : null }
     x: winX - (chassis ? chassis.x : 0); y: winY - (chassis ? chassis.y : 0)
-    width: pop.implicitWidth; height: lift + dip; clip: true; opacity: pop.revealAlpha
+    width: pop.implicitWidth; height: seam.cutOpen ? (lift + 1) : (lift + Math.max(dip, 2)); clip: true; opacity: pop.revealAlpha
     Item {
         y: pop.anchor.rect.y - seam.winY; width: pop.implicitWidth; height: pop.implicitHeight
         transform: Scale { origin.x: pop.growAnchorX; origin.y: pop.growAnchorY; xScale: pop.growXScale; yScale: pop.growYScale }
@@ -63,13 +63,13 @@ Item {
         Rectangle {   // the bar's fill ends half a pixel short of its edge: top that row up to the bar's own opacity
             readonly property color c: seam.chassis ? seam.chassis.fillColor : "transparent"
             visible: seam.cutOpen && seam.chassis !== null
-            x: pop.margin - pop.st.s; width: pop.panelW + 2 * pop.st.s
+            x: pop.margin; width: pop.panelW
             y: pop.topPad - 1; height: 1
             color: Qt.rgba(c.r, c.g, c.b, Math.max(0, 1 - (1 - c.a) / Math.max(0.001, 1 - c.a / 2)))
         }
         Rectangle {   // the one row between the bar edge and the slab window's clip (module wells overhang it): slab fill, exact
             visible: seam.cutOpen && seam.pop.fillSpec !== null
-            x: pop.margin - pop.st.s; width: pop.panelW + 2 * pop.st.s
+            x: pop.margin; width: pop.panelW
             y: pop.topPad; height: 1
             color: seam.pop.fillSpec ? seam.pop.fillSpec.start : "transparent"
         }
@@ -81,7 +81,7 @@ Item {
             innerX1: seam.bevel > 0 ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
             innerNear: pop.topPad - seam.bevel; innerFar: pop.topPad + slab.height
             innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"; innerInset: seam.bevel
-            gradTop: pop.topPad; gradBottom: pop.topPad + slab.height
+            gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + slab.height
         }
         PrismRim {
             visible: Boolean(pop.bar && pop.bar.prismRimOn && seam.bw > 0); active: seam.visible && visible

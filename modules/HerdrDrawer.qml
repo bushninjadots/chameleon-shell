@@ -44,9 +44,11 @@ PopupWindow {
     readonly property real margin: st.s + line.bleed
     readonly property real topPad: st.s + st.hr + 3
     readonly property real x0: dx1 - margin
+    readonly property real strokeHalf: line.on ? line.width / 2 : 0
     readonly property real ph: topPad + gapY + dd + line.bleed   // room for the glow past the far edge
     readonly property var outline: frameless ? null
-        : Geom.paths({ hx1: host.x1 - x0, hx2: host.x2 - x0, dx1: margin, dx2: margin + dw, T: topPad, d: dd,
+        : Geom.paths({ hx1: host.x1 + (kind === "island" ? strokeHalf : 0) - x0, hx2: host.x2 - (kind === "island" ? strokeHalf : 0) - x0,
+                       dx1: margin, dx2: margin + dw, T: topPad - strokeHalf, d: dd + strokeHalf,
                        s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst })
 
     // side DetailCard (flyout / trace layouts): right of the panel when it fits, else left
@@ -134,9 +136,9 @@ PopupWindow {
                 fillPath: pop.frameless ? "" : pop.outline.fill
                 strokePath: pop.frameless ? "" : pop.outline.stroke
                 innerX1: pop.frameless ? NaN : pop.margin; innerX2: pop.margin + pop.dw
-                innerNear: pop.topPad; innerFar: pop.topPad + pop.dd
+                innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + pop.dd
                 innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
-                gradTop: pop.topPad; gradBottom: pop.topPad + pop.dd
+                gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + pop.dd
                 LinearGradient { id: herdrGrad; x1: 0; y1: pop.topPad; x2: 0; y2: pop.topPad + pop.dd; GradientStop { position: 0; color: pop.fillSpec.start } GradientStop { position: 1; color: pop.fillSpec.end } }
                 ShapePath { fillColor: "transparent"; strokeColor: pop.line.halo; strokeWidth: pop.frameless && pop.line.on ? pop.line.width + 3 : -1; PathSvg { path: pop.frameless ? Geom.panel(pop.margin, pop.topPad + pop.gapY, pop.dw, pop.dd, 6) : "" } }
                 ShapePath {   // frameless: a standalone chamfered panel below a short connector
