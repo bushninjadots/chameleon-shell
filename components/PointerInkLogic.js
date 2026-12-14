@@ -109,7 +109,15 @@ function paint(c, ps, ramp, prismRamp) {
         var p = ps[i], a = Math.round(alpha(p) * 100)
         if (a <= 0) continue
         var pal = (prismRamp && p.prism) ? prismRamp : ramp
-        c.fillStyle = pal[a > 100 ? 100 : a]
-        c.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+        var col = pal[a > 100 ? 100 : a]
+        var sp = Math.hypot(p.vx, p.vy)
+        if (sp > 95) {
+            var ux = p.vx / sp, uy = p.vy / sp, len = Math.min(7.5, sp * 0.028) + p.size * 0.6
+            c.strokeStyle = col; c.lineWidth = Math.max(1, p.size * 0.82); c.lineCap = "round"
+            c.beginPath(); c.moveTo(p.x - ux * len * 0.5, p.y - uy * len * 0.5); c.lineTo(p.x + ux * len * 0.5, p.y + uy * len * 0.5); c.stroke()
+        } else {
+            c.fillStyle = col
+            c.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+        }
     }
 }

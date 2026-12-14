@@ -21,6 +21,9 @@ Item {
     y: dial.host.cy - dial.s + dial.host.leanY
     scale: dial.host.rr / dial.r0
     Accessible.ignored: true
+    // the C-ring parts toward the pointer and eases back (an animation, not another frame loop)
+    property real _hoverStr: dial.host.dialHover ? 1.0 : 0.0
+    Behavior on _hoverStr { NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
 
     component Ring: Rectangle {
         property real r: 0
@@ -51,7 +54,8 @@ Item {
         interactive: false
         useExternalPointer: true
         extMousePos: Qt.vector2d(48 + (dial.host.mouseX - dial.host.cx) / k, 48 + (dial.host.mouseY - dial.host.cy) / k)
-        extMouseStrength: dial.host.dialHover ? 1.0 : 0.0
+        extMouseVel: Qt.vector2d((dial.host.mouseVX || 0) / 45.0 / k, (dial.host.mouseVY || 0) / 45.0 / k)
+        extMouseStrength: dial._hoverStr
     }
 
     // progress: hairline track, quantised arc (0.25 deg steps: a few re-tessellations a second), crisp knob

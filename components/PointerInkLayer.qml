@@ -21,6 +21,7 @@ Item {
     readonly property bool particlesOn: live && enabledMode
     readonly property bool hovered: hh.hovered
     readonly property vector2d pointerPos: hh.hovered ? Qt.vector2d(hh.point.position.x, hh.point.position.y) : _lastPos
+    property vector2d pointerVel: Qt.vector2d(0, 0)
     property real pointerStrength: 0
     readonly property bool running: _count > 0
     readonly property int count: _count
@@ -33,6 +34,7 @@ Item {
     property vector2d _lastPos: Qt.vector2d(-999, -999)
     property vector2d _lastSpawn: Qt.vector2d(-999, -999)
     property double _lastT: 0
+    property double _lastPtrT: 0
     readonly property real _k: Theme.animMs(1000) / 1000       // lives follow the motion speed; 0 = reduced motion
     function _rampOf(c) {
         const pre = "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ","
@@ -60,7 +62,14 @@ Item {
     function _moved() {
         if (!hh.hovered) return
         const p = hh.point.position, now = Date.now()
+        if (_lastPos.x > -500 && _lastPtrT > 0) {
+            const kDt = 0.016 / Math.max(0.008, (now - _lastPtrT) / 1000)
+            const vx = Math.max(-28, Math.min(28, (p.x - _lastPos.x) * kDt))
+            const vy = Math.max(-28, Math.min(28, (p.y - _lastPos.y) * kDt))
+            pointerVel = Qt.vector2d(pointerVel.x * 0.55 + vx * 0.45, pointerVel.y * 0.55 + vy * 0.45)
+        }
         _lastPos = Qt.vector2d(p.x, p.y)
+        _lastPtrT = now
         if (!particlesOn) return
         const dx = p.x - _lastSpawn.x, dy = p.y - _lastSpawn.y
         if (Math.hypot(dx, dy) < (barMode ? 10 : (mode === "lively" ? 6 : 9))) return
@@ -70,7 +79,7 @@ Item {
         _lastT = now
     }
     onParticlesOnChanged: if (!particlesOn) clear()
-    onLiveChanged: if (!live) { clear(); pointerStrength = 0 }
+    onLiveChanged: if (!live) { clear(); pointerStrength = 0; pointerVel = Qt.vector2d(0, 0) }
 
     HoverHandler {
         id: hh
@@ -80,17 +89,21 @@ Item {
             root._lastSpawn = Qt.vector2d(point.position.x, point.position.y)
             root._lastPos = root._lastSpawn
             root._lastT = Date.now()
+            root._lastPtrT = root._lastT
         }
         onPointChanged: root._moved()
     }
 
     FrameAnimation {
         id: clock
-        running: root.live && (root._count > 0 || (hh.hovered && root.pointerStrength < 0.995) || (!hh.hovered && root.pointerStrength > 0.005))
+        running: root.live && (root._count > 0 || (hh.hovered && root.pointerStrength < 0.995) || (!hh.hovered && root.pointerStrength > 0.005) || Math.hypot(root.pointerVel.x, root.pointerVel.y) > 0.08)
         onTriggered: {
             const dt = Math.min(0.05, frameTime), target = hh.hovered ? 1 : 0
             const s = root.pointerStrength + (target - root.pointerStrength) * Math.min(1, dt * 8)
             root.pointerStrength = Math.abs(target - s) < 0.004 ? target : s
+            const dk = Math.pow(0.82, dt * 60)
+            const nvx = root.pointerVel.x * dk, nvy = root.pointerVel.y * dk
+            root.pointerVel = Math.hypot(nvx, nvy) < 0.08 ? Qt.vector2d(0, 0) : Qt.vector2d(nvx, nvy)
             if (root._count > 0 || canvas.stale) {
                 L.step(root._ps, dt)
                 root._count = root._ps.length

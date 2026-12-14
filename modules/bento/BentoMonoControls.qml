@@ -44,6 +44,12 @@ ColumnLayout {
     readonly property string wakeMode: (ShellState.layout || {}).pointerInk || "subtle"
     readonly property var wakeModes: (["off", "subtle", "lively"])
     function cycleWake() { ShellState.set("layout", "pointerInk", wakeModes[(wakeModes.indexOf(wakeMode) + 1) % wakeModes.length]) }
+    readonly property var glyphModes: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"]
+    readonly property string glyphMode: (ShellState.layout || {}).inkGlyph || "morph"
+    function cycleGlyph() {
+        const i = glyphModes.indexOf(glyphMode)
+        ShellState.set("layout", "inkGlyph", glyphModes[(i + 1) % glyphModes.length])
+    }
 
     spacing: 13
 
@@ -215,17 +221,27 @@ ColumnLayout {
     // Flowy GPU backdrop live switcher (applies across Control Center, Notes, Search & Overview)
     RowLayout {
         Layout.fillWidth: true
+        id: inkRow
         spacing: 6
+        readonly property bool compact: width < flowOptions.implicitWidth + wakeChip.implicitWidth + glyphChip.implicitWidth + 52
         BentoLabel {
-            text: qsTr("FLOW")
+            Layout.fillWidth: inkRow.compact
+            Layout.preferredWidth: inkRow.compact ? implicitWidth : 28
+            text: inkRow.compact ? "FLOW · " + root.flowModes.find(m => m.v === root.inkLook)?.t : qsTr("FLOW")
             font.pixelSize: Theme.sizeXs
             font.weight: Font.Bold
-            color: Theme.muted
-            Layout.preferredWidth: 32
+            color: flowCycle.activeFocus ? Theme.signal : inkRow.compact ? Theme.text : Theme.muted
+            PanelAction {
+                id: flowCycle; anchors.fill: parent; visible: inkRow.compact; cursorShape: Qt.PointingHandCursor
+                label: qsTr("Ink backdrop: %1 — click to cycle").arg(root.inkLook)
+                onActivated: { root.cycleInk(); root.slab.burstAt(flowCycle, 22); root.panel.changed() }
+            }
         }
-        Flow {
+        Row {
+            id: flowOptions
+            visible: !inkRow.compact
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
             Repeater {
                 model: root.flowModes
                 Item {
@@ -273,6 +289,18 @@ ColumnLayout {
                 id: wakeAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 label: qsTr("Pointer ink wake: %1 — click to cycle").arg(root.wakeMode)
                 onActivated: { root.cycleWake(); root.slab.burstAt(wakeChip, 22); root.panel.changed() }
+            }
+        }
+        Rectangle {
+            id: glyphChip
+            implicitWidth: glyphLbl.implicitWidth + 10; implicitHeight: 18; radius: 4
+            color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.16)
+            border.width: 1; border.color: glyphAct.activeFocus ? Theme.signal : Theme.prismPrimary
+            BentoLabel { id: glyphLbl; anchors.centerIn: parent; text: "GLYPH · " + root.glyphMode.toUpperCase(); font.pixelSize: Theme.sizeXs; font.weight: Font.Bold; color: Theme.text }
+            PanelAction {
+                id: glyphAct; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                label: qsTr("Arrival glyph shape: %1 — click to cycle").arg(root.glyphMode)
+                onActivated: { root.cycleGlyph(); root.slab.burstAt(glyphChip, 22); root.panel.changed() }
             }
         }
     }

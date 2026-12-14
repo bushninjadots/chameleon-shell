@@ -115,6 +115,21 @@ ColumnLayout {
                 current: (ShellState.layout || {}).pointerInk || "subtle"
                 onChose: v => ShellState.set("layout", "pointerInk", v)
             }
+            CustomizerPicker {
+                label: qsTr("Living glyph shape")
+                settingFile: "layout"
+                settingPath: "inkGlyph"
+                options: [
+                    { v: "morph",    t: "MORPH",    hint: "Continuously morphs across all Arrival forms" },
+                    { v: "crescent", t: "CRESCENT", hint: "Classic open Arrival C-arc" },
+                    { v: "halo",     t: "HALO",     hint: "Closed Ouroboros living-ink ring" },
+                    { v: "eclipse",  t: "ECLIPSE",  hint: "Twin counter-rotating arcs" },
+                    { v: "trilobe",  t: "TRILOBE",  hint: "Three-fold organic logogram contour" },
+                    { v: "spiral",   t: "SPIRAL",   hint: "Coiled calligraphic brushstroke" }
+                ]
+                current: (ShellState.layout || {}).inkGlyph || "morph"
+                onChose: v => ShellState.set("layout", "inkGlyph", v)
+            }
         }
         CustomizerCard {
             title: "Control center"

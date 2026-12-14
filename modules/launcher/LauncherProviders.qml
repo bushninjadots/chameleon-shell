@@ -109,6 +109,7 @@ Scope {
             if (act === "context") ShellState.set("layout", "contextProfile", arg)
             else if (act === "backdrop") ShellState.set("layout", "inkBackdrop", arg)
             else if (act === "pointerInk") ShellState.set("layout", "pointerInk", arg)
+            else if (act === "inkGlyph") ShellState.set("layout", "inkGlyph", arg)
             else if (act === "timer") {
                 const parts = String(arg || "").split(":")
                 const mins = parseInt(parts[0], 10)

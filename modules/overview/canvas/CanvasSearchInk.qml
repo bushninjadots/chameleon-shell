@@ -173,6 +173,8 @@ Item {
         fragmentShader: Qt.resolvedUrl("../../../components/shaders/inkform-ring.frag.qsb")
         readonly property vector2d res: Qt.vector2d(width, height)
         readonly property vector2d ringCenter: Qt.vector2d(48, 48)
+        readonly property vector2d mouseVel: Qt.vector2d(root._mvx / Math.max(0.2, scale), root._mvy / Math.max(0.2, scale))
+        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf((ShellState.layout || {}).inkGlyph || "morph"))
         readonly property real ringRadius: 36.0
         readonly property real time: root._time
         readonly property real ringAlpha: root.hasIcon ? 0.56 : 0.95

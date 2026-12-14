@@ -32,6 +32,7 @@ Item {
     property real _ms: 0
     property real _t: 1.8
     property vector2d _mp: Qt.vector2d(-999, -999)
+    property vector2d _mv: Qt.vector2d(0, 0)
     property vector2d _lastPtrGrain: Qt.vector2d(-999, -999)
     readonly property bool gpu: GraphicsInfo.api !== GraphicsInfo.Software
 
@@ -66,7 +67,7 @@ Item {
         }
         _ps = ps; _count = ps.length; grains.requestPaint()
     }
-    onVisibleChanged: if (!visible) { _ms = 0; _mp = Qt.vector2d(-999, -999); _ps = []; _count = 0 }
+    onVisibleChanged: if (!visible) { _ms = 0; _mp = Qt.vector2d(-999, -999); _mv = Qt.vector2d(0, 0); _ps = []; _count = 0 }
     Item {
         anchors.fill: parent; anchors.margins: -36
         HoverHandler {
@@ -74,9 +75,13 @@ Item {
             onHoveredChanged: if (hovered) {
                 orb._mp = Qt.vector2d(point.position.x - 36, point.position.y - 36)
                 orb._lastPtrGrain = orb._mp
-            }
+            } else { orb._mv = Qt.vector2d(0, 0) }
             onPointChanged: if (hovered) {
                 const p = Qt.vector2d(point.position.x - 36, point.position.y - 36)
+                if (orb._mp.x > -500) {
+                    const vx = Math.max(-24, Math.min(24, p.x - orb._mp.x)), vy = Math.max(-24, Math.min(24, p.y - orb._mp.y))
+                    orb._mv = Qt.vector2d(orb._mv.x * 0.5 + vx * 0.5, orb._mv.y * 0.5 + vy * 0.5)
+                }
                 orb._mp = p
                 if (Math.hypot(p.x - orb._lastPtrGrain.x, p.y - orb._lastPtrGrain.y) > 14
                     && Math.abs(Math.hypot(p.x - orb.size / 2, p.y - orb.size / 2) - orb.ringR) < 34) {
@@ -91,11 +96,13 @@ Item {
         NumberAnimation { target: orb; property: "pulse"; to: 0; duration: 150; easing.type: Easing.OutQuad }
     }
     FrameAnimation {
-        running: orb.visible && !orb.reducedMotion && (orb._count > 0 || hh.hovered || orb._ms > 0.005)
+        running: orb.visible && !orb.reducedMotion && (orb._count > 0 || hh.hovered || orb._ms > 0.005 || Math.hypot(orb._mv.x, orb._mv.y) > 0.05)
         onTriggered: {
             const dt = Math.min(0.05, frameTime), target = hh.hovered ? 1.0 : 0.0
             const s = orb._ms + (target - orb._ms) * Math.min(1, dt * 10)
             orb._ms = Math.abs(target - s) < 0.004 ? target : s
+            const dk = Math.pow(0.84, dt * 60), nvx = orb._mv.x * dk, nvy = orb._mv.y * dk
+            orb._mv = Math.hypot(nvx, nvy) < 0.05 ? Qt.vector2d(0, 0) : Qt.vector2d(nvx, nvy)
             if (hh.hovered || orb._ms > 0.005) orb._t += dt
             if (orb._count > 0 || grains.stale) {
                 const out = []
@@ -135,6 +142,8 @@ Item {
         readonly property color tertiaryColor: orb.cTextSecondary
         readonly property real hasBgTex: 0
         readonly property var bgTex: noTex
+        readonly property vector2d mouseVel: orb._mv
+        readonly property real glyphMode: 0.0
     }
     Shape {   // software renderer: a clean C arc, open on the right like the shader's
         visible: !orb.gpu

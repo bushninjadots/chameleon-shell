@@ -32,11 +32,13 @@ ok("fuzzyScore exact > prefix > substring > subseq",
 
 ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
 const actions = CP.shellActions()
-ok("all 43 actions have unique IDs", actions.length === 43 && new Set(actions.map(a => a.id)).size === 43)
+ok("all 49 actions have unique IDs", actions.length === 49 && new Set(actions.map(a => a.id)).size === 49)
 for (const [query, action, arg, kind = "CMD"] of [
     ["flow aurora", "backdrop", "aurora"],
     ["flow currents", "backdrop", "vortex"],
     ["wake lively", "pointerInk", "lively"],
+    ["glyph trilobe", "inkGlyph", "trilobe"],
+    ["glyph morph", "inkGlyph", "morph"],
     ["focus 12m tea", "timer", "12:tea", "TIMER"],
     ["timer 5", "timer", "5", "TIMER"],
     ["widget clock", "widgetAdd", "clock"],
@@ -108,6 +110,8 @@ ShellRoot {
             const actRows = prov.rows("> gaming")
             if (!actRows || actRows.length === 0) { root.fail("prov.rows > gaming empty"); return }
             const flow = prov.rows("> flow currents")[0]
+            const glyph = prov.rows("> glyph spiral")[0]
+            if (glyph?.action !== "inkGlyph" || glyph.arg !== "spiral") return root.fail("glyph spiral")
             if (flow?.action !== "backdrop" || flow.arg !== "vortex") return root.fail("flow currents")
             const timer = prov.rows("> focus 12m tea")[0]
             if (timer?.kind !== "TIMER" || timer.action !== "timer" || timer.arg !== "12:tea") return root.fail("focus 12m tea")

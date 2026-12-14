@@ -59,5 +59,17 @@ Item {
             }
             Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
         }
+        Rectangle {
+            width: Math.min(120, parent.width * 0.45); height: 1
+            x: Math.round(Math.max(-width * 0.25, Math.min(parent.width - width * 0.75, hh.point.position.x - width / 2)))
+            opacity: hh.hovered ? 0.52 : 0
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0) }
+                GradientStop { position: 0.5; color: Theme.prismPrimary }
+                GradientStop { position: 1; color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0) }
+            }
+            Behavior on opacity { NumberAnimation { duration: Theme.animMs(140); easing.type: Easing.OutCubic } }
+        }
     }
 }

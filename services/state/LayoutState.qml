@@ -124,6 +124,7 @@ QtObject {
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
         inkBackdrop: "ribbons",
         pointerInk: "subtle",
+        inkGlyph: "morph",
         launcherSilk: "on",             // off | on | music: SilkField under the Inkform launcher (modules/launcher/InkformSilk.qml)
         wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)

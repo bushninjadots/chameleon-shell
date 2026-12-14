@@ -53,6 +53,9 @@ Item {
     }
 
     property real _intMouseStrength: 0
+    property vector2d _vel: Qt.vector2d(0, 0)
+    property vector2d _lastPtr: Qt.vector2d(-999, -999)
+    onShownChanged: if (!shown) { _vel = Qt.vector2d(0, 0); _lastPtr = Qt.vector2d(-999, -999) }
     readonly property vector2d activePointerPos: root.useExternalPointer ? root.extMousePos : Qt.vector2d(hover.point.position.x, hover.point.position.y)
     readonly property real activePointerStrength: Math.min(1, (root.useExternalPointer ? root.extMouseStrength : root._intMouseStrength) * (root.livelyMode ? 1.25 : 1.0))
 
@@ -99,6 +102,8 @@ Item {
         readonly property real ringAlpha: 0.92
         readonly property real mouseStrength: root.activePointerStrength
         readonly property vector2d mousePos: Qt.vector2d(root.activePointerPos.x - x, root.activePointerPos.y - y)
+        readonly property vector2d mouseVel: root._vel
+        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf((ShellState.layout || {}).inkGlyph || "morph"))
         readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)
         readonly property color inkColor: Theme.text
         readonly property color primaryColor: Theme.prismPrimary
@@ -113,6 +118,13 @@ Item {
         onTriggered: {
             const k = Math.min(3, frameTime * 60)
             silk.time += frameTime
+            const mp = root.activePointerPos
+            if (mp.x > -500 && root._lastPtr.x > -500 && root.activePointerStrength > 0.01) {
+                const vx = Math.max(-28, Math.min(28, (mp.x - root._lastPtr.x) / Math.max(0.25, k)))
+                const vy = Math.max(-28, Math.min(28, (mp.y - root._lastPtr.y) / Math.max(0.25, k)))
+                root._vel = Qt.vector2d(root._vel.x * 0.72 + vx * 0.28, root._vel.y * 0.72 + vy * 0.28)
+            } else { root._vel = Qt.vector2d(root._vel.x * 0.85, root._vel.y * 0.85) }
+            root._lastPtr = mp
             if (!root.useExternalPointer)
                 root._intMouseStrength += ((hover.hovered ? 1 : 0) - root._intMouseStrength) * (1 - Math.pow(0.9, k))
         }

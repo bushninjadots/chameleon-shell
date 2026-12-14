@@ -34,6 +34,7 @@ var enums = {
     launcherStyle: ["classic", "inkform"],
     inkBackdrop: ["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"],
     pointerInk: ["off", "subtle", "lively"],
+    inkGlyph: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"],
     launcherSilk: ["off", "on", "music"],
     wallpaperPicker: ["skwd", "chameleon"],
     wallpaperStyle: ["classic", "inkplate"],
