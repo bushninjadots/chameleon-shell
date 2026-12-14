@@ -70,6 +70,10 @@ function checkKey(file, key, value, where) {
                 return "ERR: " + where + " contains unsupported event " + JSON.stringify(value[j])
         }
     }
+    if (file === "layout" && where === "reactor.dial" && ["monolith", "hud", "vinyl"].indexOf(value) < 0)
+        return "ERR: " + where + " must be one of monolith|hud|vinyl, got " + JSON.stringify(value)
+    if (file === "layout" && where === "reactor.trigger" && ["click", "hover+click"].indexOf(value) < 0)   // not in enums: bar/notch triggers differ
+        return "ERR: " + where + " must be one of click|hover+click, got " + JSON.stringify(value)
     if (key === "clockFormat" && !(typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)))
         return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))

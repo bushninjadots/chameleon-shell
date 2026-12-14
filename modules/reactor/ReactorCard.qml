@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import qs.services
+import qs.components
 
 // ReactorCard — one compact row (the bar's tabs and the shelf lists): an optional index, a 30 px cover (or the title's
 // first letter on a tint when there is none), a title and a sub line. Plain rows: hover lays a soft tint, only the
@@ -22,8 +24,15 @@ Rectangle {
     Layout.minimumWidth: 60
     Layout.maximumWidth: 260          // two cards don't stretch across the whole bar (R-3); the row left-aligns them
     implicitHeight: 40
-    radius: 3
-    color: card.hot ? Qt.rgba(card.host.accent.r, card.host.accent.g, card.host.accent.b, 0.09) : "transparent"
+    radius: 7
+    color: "transparent"
+    InkPointerReaction {
+        anchors.fill: parent
+        active: card.hot
+        selected: card.current
+        radius: 7
+        accent: card.current ? Theme.signal : card.host.accent
+    }
     border.width: card.activeFocus || card.current ? 1 : 0
     border.color: Theme.signal
     activeFocusOnTab: true
@@ -71,7 +80,17 @@ Rectangle {
         Rectangle {
             implicitWidth: 30
             implicitHeight: 30
-            radius: 2
+            radius: 6
+            border.width: 1
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+            Rectangle {
+                id: artMask
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
+                visible: false
+                layer.enabled: cover.status === Image.Ready
+            }
             color: Qt.rgba(card.host.accent.r, card.host.accent.g, card.host.accent.b, 0.16)
             Text {                                       // no cover: the title's first letter
                 anchors.centerIn: parent
@@ -87,6 +106,10 @@ Rectangle {
                 anchors.fill: parent
                 source: card.art
                 sourceSize: Qt.size(60, 60)
+                anchors.margins: 1
+                clip: true
+                layer.enabled: status === Image.Ready
+                layer.effect: MultiEffect { maskEnabled: true; maskSource: artMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 opacity: status === Image.Ready ? 1 : 0

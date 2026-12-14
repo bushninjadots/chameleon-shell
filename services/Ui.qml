@@ -17,6 +17,8 @@ Singleton {
     property string settingsFocusModule: ""     // a module key the BAR tab opens expanded (right-click on pinned apps)
     property string settingsTab: "home"         // home | bar | look | windows (old names still map: modules, geometry, theme, hud, frames, hypr)
     property bool editMode: false
+    property int notchTickerNotifUsers: 0
+    readonly property bool notchOwnsNotifications: notchTickerNotifUsers > 0
     // the one open island popup (modules/island): "<output>/<barId>/<moduleKey>", "" = none
     property string islandPopup: ""
     // bar keyboard mode (chameleon-4ss): the bar that holds the keyboard, "" = none: the output name for the top bar,

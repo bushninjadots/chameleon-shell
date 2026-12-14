@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import "ReactorGeom.js" as G
 
 // ReactorShelf — the content of the island that grows out of the tendril bar above the tab block (below it for top
@@ -111,6 +112,14 @@ Item {
         opacity: Math.max(0, Math.min(1, (shelf.s - 0.55) / 0.4))
         Keys.onEscapePressed: shelf.host.closeShelf()
 
+        Rectangle {
+            x: 16; width: Math.max(0, parent.width - 32)
+            y: 1; height: 1
+            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+            Accessible.ignored: true
+        }
+        PointerInkLayer { anchors.fill: parent; z: 55; active: shelf.visible && shelf.s > 0.5 }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
@@ -126,10 +135,10 @@ Item {
                     visible: !shelf.page
                     Layout.fillWidth: true
                     implicitHeight: 24
-                    radius: 3
-                    color: "transparent"
+                    radius: 7
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1
-                    border.color: field.activeFocus ? Theme.signal : Theme.hairline
+                    border.color: field.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                     TextInput {
                         id: field
                         anchors.fill: parent
@@ -166,6 +175,12 @@ Item {
                     font.pixelSize: Theme.sizeMd
                 }
                 ReactorCloseChip { host: shelf.host; onPicked: shelf.host.closeShelf() }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                Accessible.ignored: true
             }
             ReactorArtistPage {
                 visible: shelf.artist
@@ -246,7 +261,7 @@ Item {
                     y: list.visibleArea.yPosition * list.height
                     width: 2
                     height: Math.max(16, list.visibleArea.heightRatio * list.height)
-                    color: Theme.hairline
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                 }
             }
         }

@@ -374,6 +374,17 @@ ShellRoot {
                 if (root.rep().day === today || !u.advanced) return root.fail("no advance (delete)")
                 root.key(Qt.Key_Delete)
                 if (root.rep() || u.advanced !== null) return root.fail("deleting the offered to-do kept the offer " + !!root.rep() + " " + JSON.stringify(u.advanced) + " sel " + nl.selectedId + " focus " + nl.listFocused)
+                // tab-aware capture in full view: todo -> todo, note -> note, days -> dated, scratch -> scratch, Tab on todo -> scratch
+                nl.tab = "todo"; st.captureField.text = "buy milk"; st.submit(false)
+                if (!nl.rows.some(r => r.text === "buy milk" && r.kind === "todo")) return root.fail("todo tab captured into wrong kind: " + JSON.stringify(nl.rows))
+                nl.tab = "todo"; st.captureField.text = "scratch flip"; st.todo = true; st.submit(false)
+                if (!NotesService.ofKind("scratch").some(r => r.text === "scratch flip")) return root.fail("todo tab + Tab did not flip to scratch")
+                nl.tab = "note"; st.captureField.text = "design doc"; st.submit(false)
+                if (!nl.rows.some(r => r.text === "design doc" && r.kind === "note")) return root.fail("note tab captured into wrong kind: " + JSON.stringify(nl.rows))
+                nl.tab = "days"; st.captureField.text = "dentist"; st.submit(false)
+                if (!nl.rows.some(r => r.text === "dentist" && r.day === nl.day)) return root.fail("days tab did not date capture: " + JSON.stringify(nl.rows))
+                nl.tab = "scratch"; st.captureField.text = "quick line"; st.submit(false)
+                if (!nl.rows.some(r => r.text === "quick line" && r.kind === "scratch")) return root.fail("scratch tab captured into wrong kind")
                 stageLoader.active = false
                 console.log("CHECK_PASS")
                 Qt.quit()

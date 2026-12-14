@@ -25,7 +25,8 @@ Item {
     readonly property bool atLeft: root.side.left
     readonly property bool atTop: root.side.top
     readonly property real r0: Math.max(50, Math.min(150, (Number(root.cfg.size) || 150) / 2))
-    readonly property string dialStyle: root.cfg.dial === "vinyl" ? "vinyl" : "hud"     // the corner dial or a record
+    readonly property string dialStyle: root.cfg.dial === "vinyl" ? "vinyl" : root.cfg.dial === "hud" ? "hud" : "monolith"   // Monolith C-ring | HUD dial | record
+    readonly property string triggerMode: root.cfg.trigger === "hover+click" ? "hover+click" : "click"   // hover peeks only in hover+click
     readonly property string visStyle: root.cfg.visStyle || "dots"                          // dots | bars | mirror | wave
     readonly property var sections: G.normSections(root.cfg.sections)                       // the bar's blocks, in order
     function slotV(i) { return [root.c0, root.c1, root.c2, root.c3][Math.max(0, Math.min(3, i))] }
@@ -48,23 +49,17 @@ Item {
     readonly property real segW: root.relay ? 2 : root.neon ? 7 : 4
     readonly property real segWOpen: root.relay ? 1 : root.neon ? 3 : 2
 
-    // ── open / close ── want: pinned (click, IPC) or hovered (peek)
+    // ── open / close ── want: pinned (click, IPC) or hovered (peek, hover+click only)
     property bool hovered: false
+    onTriggerModeChanged: if (triggerMode === "click") hovered = false
     readonly property bool pinned: ReactorState.pinned && (!ReactorState.screenName || ReactorState.screenName === root.screenName)
-    readonly property bool want: root.pinned || root.hovered
+    readonly property bool want: root.pinned || (root.triggerMode === "hover+click" && root.hovered)
     readonly property bool animate: root.active && root.visible && !Theme.reducedMotion
     property real tOpen: 9                   // seconds since want last changed
-    property real reach: 0
-    property real reachV: 0
-    property real bar: 0
-    property real barV: 0
-    property real press: 0
-    property real pressV: 0
-    property real c0: 0
-    property real c1: 0
-    property real c2: 0
-    property real c3: 0
-    property real c4: 0
+    property real reach: 0; property real reachV: 0
+    property real bar: 0; property real barV: 0
+    property real press: 0; property real pressV: 0
+    property real c0: 0; property real c1: 0; property real c2: 0; property real c3: 0; property real c4: 0
     property real ringK: -1                  // rest pulse 0..1 after closing, -1 idle
     // the shelf: a scrollable list (ReactorShelf) that rises out of the bar above the tabs: next | playlists | songs | favs | search
     property string shelfKind: ""
@@ -216,13 +211,13 @@ Item {
         root.tOpen += dt
         root.clock = (root.clock + dt) % 1000
         const ms = s => Theme.animMs(s) / 1000
-        const r = Spring.step(root.reach, root.reachV, G.lagTarget(want, root.tOpen, ms(30), ms(140)), 130, 17, ds)
+        const r = Spring.step(root.reach, root.reachV, G.lagTarget(want, root.tOpen, ms(10), ms(110)), 155, 18, ds)
         root.reach = r.x; root.reachV = Math.abs(r.v) < 0.0005 && Math.abs(r.x - Math.round(r.x)) < 0.0005 ? 0 : r.v
-        const b = Spring.step(root.bar, root.barV, G.lagTarget(want, root.tOpen, ms(90), ms(100)), 150, 15, ds)
+        const b = Spring.step(root.bar, root.barV, G.lagTarget(want, root.tOpen, ms(40), ms(70)), 185, 19, ds)
         root.bar = b.x; root.barV = Math.abs(b.v) < 0.0005 && Math.abs(b.x - Math.round(b.x)) < 0.0005 ? 0 : b.v
         const p = Spring.step(root.press, root.pressV, 0, 520, 22, ds)
         root.press = Math.abs(p.x) < 0.0005 && Math.abs(p.v) < 0.005 ? 0 : p.x; root.pressV = root.press === 0 ? 0 : p.v
-        const rate = want ? 11 : 22, slot0 = ms(300), slot = ms(45)
+        const rate = want ? 15 : 24, slot0 = ms(180), slot = ms(35)
         root.c0 = G.approach(root.c0, G.contentTarget(want, root.bar, root.tOpen, 0, slot0, slot), rate, ds)
         root.c1 = G.approach(root.c1, G.contentTarget(want, root.bar, root.tOpen, 1, slot0, slot), rate, ds)
         root.c2 = G.approach(root.c2, G.contentTarget(want, root.bar, root.tOpen, 2, slot0, slot), rate, ds)
@@ -272,7 +267,7 @@ Item {
         onTriggered: root.step(Math.min(0.05, frameTime))
     }
 
-    // ── hover ── peek after 160 ms, let go 420 ms after the pointer leaves the dial and the bar
+    // ── hover ── always on (it leans the dial and parts the C-ring); in hover+click it also peeks after 320 ms
     property bool hoverEnabled: true
     HoverHandler {
         id: hover
@@ -284,7 +279,7 @@ Item {
             root.mouseVX = v.x; root.mouseVY = v.y
         }
     }
-    Timer { id: hoverTimer; interval: hover.hovered ? 160 : 420; onTriggered: root.hovered = root.hoverEnabled && hover.hovered }
+    Timer { id: hoverTimer; interval: hover.hovered ? 320 : 500; onTriggered: root.hovered = root.hoverEnabled && root.triggerMode === "hover+click" && hover.hovered && (root.dialHover || root.bar > 0.25) }
     Keys.onEscapePressed: if (root.shelfKind) root.closeShelf(); else if (root.pinned) ReactorState.unpin()
 
     function togglePin() { ReactorState.toggle(root.screenName) }
@@ -324,7 +319,8 @@ Item {
         y: root.atTop ? root.by + root.bh - 6 : root.by - root.shelfH
     }
     ReactorDialHit { id: dialHit; host: root }
-    ReactorDial { host: root; visible: root.dialStyle !== "vinyl" }
+    ReactorMonolithDial { host: root; visible: root.dialStyle === "monolith" }
+    ReactorDial { host: root; visible: root.dialStyle === "hud" }
     ReactorVinyl { host: root; visible: root.dialStyle === "vinyl" }
 
     Rectangle {                                      // the pill the two rim buttons sit in
@@ -340,9 +336,9 @@ Item {
         rotation: Math.atan2(by - ay, bx - ax) * 180 / Math.PI
         visible: dialSwitch.visible
         opacity: root.c0
-        color: Theme.base
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.88)
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
     }
     ReactorDialSwitch { id: dialSwitch; host: root }
     ReactorDialSwitch { id: gear; host: root; settings: true }

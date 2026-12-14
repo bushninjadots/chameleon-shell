@@ -7,7 +7,7 @@ import "ReactorGeom.js" as G
 
 // ReactorCustomize — the shelf's CUSTOMIZE page, opened by the ⚙ beside the dial: the same keys as SYS.CFG › Style
 // (Music dial & skin, Music bar), right where they act. Left: the bar's blocks, on/off and their order (the first sits
-// by the dial). Right: length (fit / fixed), the dial (HUD / record), the visualiser style and the corner. Every
+// by the dial). Right: length (fit / fixed), the dial (Monolith / HUD / record), how it opens, the visualiser style and the corner. Every
 // change applies live; "ALL SETTINGS" opens SYS.CFG searched to the music cards.
 RowLayout {
     id: cz
@@ -83,7 +83,8 @@ RowLayout {
         Head { text: qsTr("DIAL · VISUALISER") }
         RowLayout {
             spacing: 6
-            Chip { text: qsTr("HUD"); active: cz.host.dialStyle !== "vinyl"; onPicked: cz.put("dial", "hud") }
+            Chip { text: qsTr("MONOLITH"); active: cz.host.dialStyle === "monolith"; onPicked: cz.put("dial", "monolith") }
+            Chip { text: qsTr("HUD"); active: cz.host.dialStyle === "hud"; onPicked: cz.put("dial", "hud") }
             Chip { text: qsTr("RECORD"); active: cz.host.dialStyle === "vinyl"; onPicked: cz.put("dial", "vinyl") }
             Item { implicitWidth: 10 }
             Repeater {
@@ -95,6 +96,14 @@ RowLayout {
                     onPicked: cz.put("visStyle", modelData)
                 }
             }
+        }
+        Head { text: qsTr("TRIGGER") }
+        RowLayout {
+            id: trigRow
+            spacing: 6
+            readonly property string cur: cz.reactor.trigger === "hover+click" ? "hover+click" : "click"
+            Chip { text: qsTr("CLICK"); active: trigRow.cur === "click"; hint: qsTr("Open the bar on a click only"); onPicked: cz.put("trigger", "click") }
+            Chip { text: qsTr("HOVER+CLICK"); active: trigRow.cur === "hover+click"; hint: qsTr("Hovering the dial peeks the bar; a click pins it"); onPicked: cz.put("trigger", "hover+click") }
         }
         Head { text: qsTr("CORNER") }
         RowLayout {

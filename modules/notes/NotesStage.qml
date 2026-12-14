@@ -21,20 +21,33 @@ Item {
     id: stage
     property alias captureField: field
     property alias list: notesList
-    property bool todo: false                 // Tab armed: Enter stores a to-do
+    property bool todo: false                 // Tab flips between the tab's default capture kind and to-do/scratch
     property string message: ""               // NotesService.capture's last answer
     property bool fault: false
     property string openId: ""                // the item open in the editor ("" = the list shows)
     property string typed: ""                 // field.text, kept on the root: children may be gone at destruction
     property string todayKey: TimeService.dayKey(new Date())   // refreshed at midnight while shown (Days tab, ribbon)
     property double parseNow: Date.now()
-    readonly property string mode: todo ? "todo" : "line"
-    readonly property var parsed: N.parseCapture(field.text, mode, parseNow)
+    readonly property string baseMode: notesList.tab === "todo" ? "todo" : notesList.tab === "note" ? "note" : "line"
+    readonly property string mode: todo ? (baseMode === "todo" ? "line" : "todo") : baseMode
+    readonly property string placeholder: notesList.tab === "todo" ? qsTr("To-do")
+        : notesList.tab === "note" ? qsTr("Note")
+        : notesList.tab === "days" ? qsTr("Day") : qsTr("Jot")
+    function captureInput(raw, m, now) {
+        if (notesList.tab !== "days" || raw.trim() === "") return raw
+        const p = N.parseCapture(raw, m, now)
+        return p.ok && !p.day ? (raw.trim() + " @" + notesList.day) : raw
+    }
+    readonly property var parsed: N.parseCapture(captureInput(field.text, mode, parseNow), mode, parseNow)
     // a fault first, then a "[!]" in the typing, then a store fault (a refused toggle / remove), then the saved answer
     readonly property string status: fault ? message
         : parsed.hint.indexOf("[!]") === 0 ? parsed.hint
         : NotesService.saveError ? "[!] " + NotesService.saveError
-        : message || parsed.hint || qsTr("⏎ SAVES · TAB TO-DO · ⇧⏎ NOTE · @FRI 14:30 DATES IT")
+        : message || parsed.hint
+        || (notesList.tab === "todo" ? qsTr("⏎ ADDS TO-DO · TAB SCRATCH · ⇧⏎ NOTE · @FRI 14:30 DATES IT")
+          : notesList.tab === "note" ? qsTr("⏎ ADDS NOTE · ⇧⏎ NOTE + EDIT · TAB TO-DO · @FRI 14:30 DATES IT")
+          : notesList.tab === "days" ? qsTr("⏎ ADDS TO %1 · TAB TO-DO · ⇧⏎ NOTE").arg(N.dayLabel(notesList.day))
+          : qsTr("⏎ SAVES · TAB TO-DO · ⇧⏎ NOTE · @FRI 14:30 DATES IT"))
     signal dismissRequested()
 
     function focusField() { field.forceActiveFocus() }
@@ -76,14 +89,12 @@ Item {
     function submit(asNote) {
         const text = field.text
         if (text.trim() === "") return
-        const m = asNote ? "note" : mode
-        const p = N.parseCapture(text, m, Date.now())
-        const r = NotesService.capture(text, m)
+        const now = Date.now(), m = asNote ? "note" : mode
+        const raw = asNote ? text : captureInput(text, m, now)
+        const p = N.parseCapture(raw, m, now), r = NotesService.capture(raw, m)
         if (!r.ok) { message = r.message; fault = true; return }   // keep the text: fix it or retry
-        field.text = ""
-        todo = false
-        message = r.message
-        notesList.flashCount(p.kind === "scratch" && p.day ? "days" : p.kind)
+        field.text = ""; todo = false; message = r.message
+        notesList.flashCount(notesList.tab === "days" && p.day ? "days" : (p.kind === "scratch" && p.day ? "days" : p.kind))
         silk.kick(1)
         if (asNote && r.id) { notesList.tab = "note"; notesList.selectedId = r.id; openEditor(r.id) }
     }
@@ -206,7 +217,7 @@ Item {
                     TextMetrics {
                         id: fieldMeasure
                         font: field.font
-                        text: field.text.length > 0 ? field.text : qsTr("Jot")
+                        text: field.text.length > 0 ? field.text : stage.placeholder
                     }
 
                     TextInput {
@@ -241,7 +252,7 @@ Item {
                             e.accepted = true
                         }
 
-                        Text { visible: field.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Jot"); color: Theme.textSecondary; font: field.font }
+                        Text { visible: field.text.length === 0; anchors.verticalCenter: parent.verticalCenter; text: stage.placeholder; color: Theme.textSecondary; font: field.font }
                     }
 
                     Rectangle {
@@ -299,6 +310,7 @@ Item {
                 onBackToField: stage.focusField()
                 onOpenItem: itemId => stage.openEditor(itemId)
                 onRibbonRequested: ribbonSlot.enter()
+                onTabChanged: stage.todo = false
             }
 
             NotesEditor {

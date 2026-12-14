@@ -17,9 +17,9 @@ Item {
     anchors.fill: parent
 
     readonly property var cfg: (bar && bar.nmCfg && bar.nmCfg.ticker) || ({})
-    readonly property bool onNotif: cfg.notifications !== false && !ActivityService.ownsNotifications
-    readonly property bool onMusic: cfg.music !== false && ContextProfile.allows("music", "") && !(ActivityService.active && ActivityService.hasEvent("music"))
-    readonly property bool onLyrics: cfg.lyrics === true && !ContextProfile.lowMotion && ContextProfile.allows("music", "") && !ActivityService.lyricsEnabled
+    readonly property bool onNotif: cfg.notifications !== false
+    readonly property bool onMusic: cfg.music !== false && ContextProfile.allows("music", "")
+    readonly property bool onLyrics: cfg.lyrics === true && !ContextProfile.lowMotion && ContextProfile.allows("music", "")
     readonly property string style: ["fade", "type", "roll"].indexOf(cfg.style) >= 0 ? cfg.style : "fade"
     readonly property bool hasBay: Boolean(bar && bar.baseNotches && bar.baseNotches.length > 0)
     readonly property bool armed: hasBay && (onNotif || onMusic || onLyrics)
@@ -29,6 +29,7 @@ Item {
     property string kind: ""
     property string lead: ""
     property string line: ""
+    property bool urgent: false
     property bool eventShown: false        // a notification / song note is up (timed)
     property bool session: false           // the steady lyrics strip is up
     readonly property bool open: eventShown || session
@@ -39,19 +40,25 @@ Item {
     readonly property bool hasBayMods: Boolean(bar && (bar.nmModules.length > 0
         || (hasBay && Array.isArray(bar.baseNotches[0].modules) && bar.baseNotches[0].modules.length > 0)))
     readonly property var restBay: hasBay ? NotchFit.bay(bar.baseNotches[0], hostBox.width) : null
+    readonly property var motionBay: hasBay && bar.motionNotchList && bar.motionNotchList.length > 0
+        ? NotchFit.bay(bar.motionNotchList[0], hostBox.width) : restBay
+    readonly property real curBaseDepth: motionBay ? motionBay.depth : (restBay ? restBay.depth : 0)
     readonly property bool restOccupied: restBay !== null && (hasBayMods ? restBay.depth >= 12 : restBay.depth >= 4)
-    readonly property real occDepth: restOccupied && restBay ? (hasBayMods ? restBay.depth : Math.min(restBay.depth, Math.max(4, Math.round(restBay.depth * 0.42)))) : 0
+    readonly property bool bayShowsMods: hasBayMods && curBaseDepth >= 12
+    readonly property real occDepth: bayShowsMods ? curBaseDepth
+        : (restOccupied && restBay ? Math.min(restBay.depth, Math.max(4, Math.round(restBay.depth * 0.42))) : 0)
     readonly property real lineH: Math.ceil(Math.max(lineMetrics.height, lineText.implicitHeight)) + 2
     readonly property real bandPad: 4
     readonly property real extraDepth: lineH + 2 * bandPad                 // the line's own band, not a sliver
     readonly property real wantTotalDepth: occDepth + extraDepth
-    readonly property real maxExtraDepth: Math.max(0, wantTotalDepth - (restBay ? restBay.depth : 0))
+    readonly property real maxExtraDepth: extraDepth
     readonly property real sidePad: 12
     readonly property real restInnerW: restBay ? Math.max(0, restBay.width - 2 * (restBay.slope + restBay.radius + sidePad)) : 0
     readonly property real maxW: Math.min(Math.max(360, restInnerW), Math.max(160, hostBox.width * 0.38))
     readonly property real leadW: lead !== "" ? Math.min(leadMetrics.advanceWidth, 140) + 8 : 0
+    readonly property real badgeExtra: (kind === "notifications" && urgent) ? 14 : (kind === "music" || kind === "lyrics") ? 8 : 0
     readonly property real measuredLineW: Math.ceil(Math.max(lineMetrics.advanceWidth, lineMetrics.boundingRect.width)) + (kind === "lyrics" ? 4 : 0)
-    readonly property real textW: 12 + leadW + measuredLineW + (style === "type" ? 4 : 0)
+    readonly property real textW: 12 + badgeExtra + leadW + measuredLineW + (style === "type" ? 4 : 0)
     // lyrics (and songs while lyrics are on) use the full strip width so the bay never resizes per line
     readonly property bool wide: session || kind === "lyrics" || (wantLyrics && MprisService.playing)
     property real stickyW: 0               // grows while open, resets when folded
@@ -76,19 +83,19 @@ Item {
         }
     }
 
-    function present(k, lead, line) {
+    function present(k, lead, line, isUrgent) {
         prevLine = open ? tk.line : ""
-        kind = k; tk.lead = lead || ""; tk.line = line
+        kind = k; tk.lead = lead || ""; tk.line = line; urgent = Boolean(isUrgent)
         stickyW = Math.max(open ? stickyW : 0, Math.min(maxW, textW))
         restartStyle()
     }
-    function show(k, lead, line) {
+    function show(k, lead, line, isUrgent) {
         if (!handles(k) || !_ready || Ui.editMode || !line) return
-        present(k, lead, line)
+        present(k, lead, line, isUrgent)
         eventShown = true
         hold.restart()
     }
-    function presentLyric() { present("lyrics", "", LyricsService.current || "♪") }
+    function presentLyric() { present("lyrics", "", LyricsService.current || "♪", false) }
 
     // TYPE: one character per keystroke tick; ROLL: the old line leaves upward as the new one rises. Reduced motion: whole line.
     property string prevLine: ""
@@ -114,6 +121,14 @@ Item {
     onArmedChanged: if (!armed) { eventShown = false; session = false }
 
     // ── lyrics strip ─────────────────────────────────────────────────────
+    property bool _notifOwned: false
+    readonly property bool wantNotifOwner: hasBay && onNotif
+    function syncNotifOwner() {
+        if (wantNotifOwner === _notifOwned) return
+        _notifOwned = wantNotifOwner
+        Ui.notchTickerNotifUsers = Math.max(0, Ui.notchTickerNotifUsers + (wantNotifOwner ? 1 : -1))
+    }
+    onWantNotifOwnerChanged: syncNotifOwner()
     property bool _lyricsHeld: false
     readonly property bool wantLyrics: armed && onLyrics
     function syncLyrics() {
@@ -122,8 +137,11 @@ Item {
         LyricsService.users = Math.max(0, LyricsService.users + (wantLyrics ? 1 : -1))
     }
     onWantLyricsChanged: syncLyrics()
-    Component.onCompleted: syncLyrics()
-    Component.onDestruction: if (_lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
+    Component.onCompleted: { syncLyrics(); syncNotifOwner() }
+    Component.onDestruction: {
+        if (_lyricsHeld) LyricsService.users = Math.max(0, LyricsService.users - 1)
+        if (_notifOwned) Ui.notchTickerNotifUsers = Math.max(0, Ui.notchTickerNotifUsers - 1)
+    }
 
     readonly property bool lyricsLive: wantLyrics && MprisService.playing && LyricsService.synced.length > 0 && !Ui.editMode
     onLyricsLiveChanged: sessionGate.restart()
@@ -150,7 +168,7 @@ Item {
             if (!n || n.id === tk._lastNotif) return
             tk._lastNotif = n.id
             if (!n.toastActive || n.dismissed || NotificationService.dnd || Ui.notificationsOpen) return
-            tk.show("notifications", n.appName, n.summary || String(n.body || "").replace(/<[^>]*>/g, ""))
+            tk.show("notifications", n.appName, n.summary || String(n.body || "").replace(/<[^>]*>/g, ""), n.urgency === "critical")
         }
     }
     // song change: title and artist arrive as separate property updates, so settle them before showing
@@ -176,11 +194,12 @@ Item {
     // ── the line, in its own band inside the bay (shoulder-safe) ─────────
     readonly property var liveBay: hasBay && bar.notchList.length > 0 ? NotchFit.bay(bar.notchList[0], hostBox.width) : null
     readonly property var band: NotchFit.tickerBand(liveBay, occDepth, lineH, bar ? bar.barH : 34, sidePad, Boolean(bar && bar.isBottom))
-    readonly property real coverFade: hasBayMods ? Math.max(0, 1 - (bar ? bar.notchProgress : 0) * 3.0) : 1
-    readonly property bool covered: coverFade <= 0.01
+    readonly property real coverFade: 1
+    readonly property bool covered: false
 
     function activateBox() {
         if (tk.kind === "notifications") Ui.notificationsOpen = true
+        else if (tk.kind === "music" || tk.kind === "lyrics") Ui.musicOpen = true
         if (tk.eventShown) { tk.eventShown = false; if (tk.session) tk.presentLyric() }
     }
 
@@ -193,8 +212,8 @@ Item {
         height: tk.band.height
         y: tk.band.y
         opacity: Math.max(0, Math.min(1, (tk.p - 0.35) / 0.65)) * tk.coverFade
-        activeFocusOnTab: tk.kind === "notifications" && visible
-        Accessible.role: tk.kind === "notifications" ? Accessible.Button : Accessible.StaticText
+        activeFocusOnTab: (tk.kind === "notifications" || tk.kind === "music" || tk.kind === "lyrics") && visible
+        Accessible.role: (tk.kind === "notifications" || tk.kind === "music" || tk.kind === "lyrics") ? Accessible.Button : Accessible.StaticText
         Accessible.name: (tk.kind === "music" ? "Now playing: " : tk.kind === "lyrics" ? "Lyric: " : "Notification: ")
                          + (tk.lead ? tk.lead + ", " : "") + tk.line
         Accessible.onPressAction: tk.activateBox()
@@ -216,11 +235,25 @@ Item {
             id: row
             anchors.centerIn: parent
             spacing: 8
-            Rectangle {
+            Text {
+                visible: tk.kind === "notifications" && tk.urgent
                 anchors.verticalCenter: parent.verticalCenter
-                width: 4; height: 4
-                radius: tk.kind === "notifications" ? 0 : 2
-                color: Theme.textSecondary
+                text: "[!]"
+                color: Theme.warning
+                font.family: Theme.font; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            }
+            Text {
+                visible: tk.kind === "music" || tk.kind === "lyrics"
+                anchors.verticalCenter: parent.verticalCenter
+                text: "\u266a"
+                color: tk.kind === "lyrics" ? Theme.prismPrimary : Theme.signal
+                font.family: Theme.font; font.pixelSize: Theme.sizeSm
+            }
+            Rectangle {
+                visible: !(tk.kind === "notifications" && tk.urgent) && tk.kind !== "music" && tk.kind !== "lyrics"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 4; height: 4; radius: 2
+                color: tk.kind === "notifications" ? Theme.signal : Theme.textSecondary
             }
             Text {
                 id: leadText
@@ -230,7 +263,7 @@ Item {
                 text: tk.lead
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: Theme.textSecondary
+                color: (tk.kind === "notifications" && tk.urgent) ? Theme.warning : Theme.textSecondary
                 font.family: Theme.font
                 font.pixelSize: Theme.sizeSm
             }
@@ -239,7 +272,7 @@ Item {
                 id: lineBox
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, Math.min(tk.measuredLineW + (tk.style === "type" ? 4 : 0),
-                                            box.width - 12 - (leadText.visible ? leadText.width + 8 : 0)))
+                                            box.width - 12 - tk.badgeExtra - (leadText.visible ? leadText.width + 8 : 0)))
                 height: tk.lineH
                 clip: true
                 Text {

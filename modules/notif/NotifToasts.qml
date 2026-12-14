@@ -9,9 +9,12 @@ import qs.components
 PanelWindow {
     required property var drawer
     id: toastWin
-    visible: !NotificationService.dnd && !Ui.notificationsOpen && !ActivityService.ownsNotifications
-             && !ContextProfile.hideAllToasts && NotificationService.activeToasts.length > 0
-             && (!ContextProfile.quiet || NotificationService.activeToasts.some(t => t.urgency === "critical"))
+    readonly property var visibleToasts: (ContextProfile.quiet || Ui.notchOwnsNotifications)
+        ? NotificationService.activeToasts.filter(t => t.urgency === "critical")
+        : NotificationService.activeToasts
+    visible: !NotificationService.dnd && !Ui.notificationsOpen
+             && (!ActivityService.ownsNotifications || Ui.notchOwnsNotifications)
+             && !ContextProfile.hideAllToasts && visibleToasts.length > 0
     screen: toastWin.drawer.screenNow
     anchors { top: true; right: true }
     margins { top: toastWin.drawer.topClearance; right: 14 }
@@ -40,7 +43,7 @@ PanelWindow {
         return toastModel.count
     }
     function syncToasts() {
-        const ids = NotificationService.activeToasts.map(t => t.id)
+        const ids = toastWin.visibleToasts.map(t => t.id)
         let marked = false
         for (let i = 0; i < toastModel.count; i++)
             if (!toastModel.get(i).leaving && ids.indexOf(toastModel.get(i).nid) < 0) { toastModel.setProperty(i, "leaving", true); marked = true }
@@ -68,6 +71,14 @@ PanelWindow {
     Connections {
         target: NotificationService
         function onActiveToastsChanged() { toastWin.syncToasts() }
+    }
+    Connections {
+        target: Ui
+        function onNotchOwnsNotificationsChanged() { toastWin.syncToasts() }
+    }
+    Connections {
+        target: ContextProfile
+        function onQuietChanged() { toastWin.syncToasts() }
     }
     Component.onCompleted: syncToasts()
 

@@ -2,18 +2,19 @@ import QtQuick
 import qs.services
 import qs.components
 
-// ReactorDialSwitch — a round button on the dial's rim while the bar is out: HUD dial ⇄ the album as a record
-// (layout.reactor.dial), or (settings: true) ⚙ CUSTOMIZE, which opens the shelf's settings page. Both fade with the
+// ReactorDialSwitch — a round button on the dial's rim while the bar is out: Monolith C-ring → HUD dial → the album as
+// a record → Monolith (layout.reactor.dial), or (settings: true) ⚙ CUSTOMIZE, which opens the shelf's settings page. Both fade with the
 // first content slot.
 Rectangle {
     id: sw
     required property var host
     property bool settings: false
-    readonly property bool vinyl: sw.host.dialStyle === "vinyl"
+    readonly property string style: sw.host.dialStyle
+    readonly property string next: sw.style === "monolith" ? "hud" : sw.style === "hud" ? "vinyl" : "monolith"
     readonly property bool lit: sw.settings && sw.host.shelfKind === "customize"
     function flip() {
         if (sw.settings) sw.host.shelfKind === "customize" ? sw.host.closeShelf() : sw.host.openShelf("customize")
-        else ShellState.set("layout", "reactor.dial", sw.vinyl ? "hud" : "vinyl")
+        else ShellState.set("layout", "reactor.dial", sw.next)
     }
     // on the rim, on the side away from the screen edge: the two sit side by side around 60° in one pill (R-2), spread
     // by whatever angle puts their centres 30 px apart at this rim radius
@@ -32,7 +33,7 @@ Rectangle {
     border.color: sw.activeFocus ? Theme.signal : Theme.hairline
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: sw.settings ? qsTr("Customize the music bar") : sw.vinyl ? qsTr("Show the reactor dial") : qsTr("Show the album as a record")
+    Accessible.name: sw.settings ? qsTr("Customize the music bar") : sw.next === "hud" ? qsTr("Show the HUD dial") : sw.next === "vinyl" ? qsTr("Show the album as a record") : qsTr("Show the Monolith ring")
     Accessible.onPressAction: sw.flip()
     Keys.onSpacePressed: sw.flip()
     Keys.onReturnPressed: sw.flip()
@@ -43,14 +44,20 @@ Rectangle {
         color: sw.lit ? Theme.base : switchArea.containsMouse ? Theme.text : Theme.textSecondary
         font.pixelSize: Theme.sizeLg
     }
-    Rectangle {                                      // icon: a record (or the dial's ring when the record is up)
+    // icon: the face the next click shows: Monolith = an open ring with a dot, HUD = a ring, record = a filled disc
+    Rectangle {
         visible: !sw.settings
         anchors.centerIn: parent
         width: 14; height: 14; radius: 7
-        color: sw.vinyl ? "transparent" : Theme.textSecondary
-        border.width: sw.vinyl ? 1.5 : 0
+        color: sw.next === "vinyl" ? Theme.textSecondary : "transparent"
+        border.width: sw.next === "vinyl" ? 0 : 1.5
         border.color: sw.host.accent
-        Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 2.5; color: sw.vinyl ? sw.host.accent : sw.host.accent }
+        Rectangle {   // the Monolith ring's opening
+            visible: sw.next === "monolith"
+            x: parent.width - 5; y: parent.height / 2 - 3; width: 6; height: 6
+            color: sw.color
+        }
+        Rectangle { anchors.centerIn: parent; visible: sw.next !== "hud"; width: 5; height: 5; radius: 2.5; color: sw.host.accent }
     }
     ChameleonTooltip { visible: switchArea.containsMouse; delay: 400; text: sw.Accessible.name }
     MouseArea { id: switchArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sw.flip() }

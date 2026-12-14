@@ -142,7 +142,7 @@ QtObject {
         profile: { name: "" },          // Control Hub display name (the banner image is ControlCenterService.bannerPath, shared with Bento)
         deskWidgets: { enabled: false, x: 64, y: 120 },   // plain desktop clock/date/sparklines on the wallpaper (sandbox widgets.js)
         deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
-        reactor: { enabled: false, corner: "bottom-left", size: 150, barLength: 1400, fit: false, dial: "hud", visStyle: "dots", sections: ["meta", "transport", "vis", "tabs"] },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right; barLength: the tendril bar's cap (px)
+        reactor: { enabled: false, corner: "bottom-left", size: 150, barLength: 1400, fit: false, dial: "monolith", trigger: "click", visStyle: "dots", sections: ["meta", "transport", "vis", "tabs"] },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right; barLength: the tendril bar's cap (px)
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk (old names resolve to null)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)

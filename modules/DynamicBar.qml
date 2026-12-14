@@ -226,9 +226,11 @@ PanelWindow {
     readonly property var plateBays: (frameMode === "fused" && (notchMotionHost.anyDynamic || dragTargetsHere || notchMotionHost.tick !== null))
         ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
-    readonly property real maxNotchDepth: baseNotches.reduce((m, n, i) => Math.max(m, Number(n.depth) || 0, (i === 0 && notchMotionHost.tickerArmed ? (Number(n.depth) || 0) + notchMotionHost.tickerDepth : 0),
-        ((n.behavior || nmBehavior) === "extend" ? ((Number(n.depth) || 0) + (n.extendDepth !== undefined ? Number(n.extendDepth) : nmExtDepth)) : 0),
-        (Array.isArray(n.modules) && n.modules.length > 0 && (n.behavior || nmBehavior) === "fold-in" ? Math.max(Number(n.depth) || 0, 32) : 0)), 0)
+    readonly property real maxNotchDepth: baseNotches.reduce((m, n, i) => {
+        const baseD = Number(n.depth) || 0, beh = n.behavior || nmBehavior
+        const openD = Math.max(baseD, beh === "extend" ? baseD + (n.extendDepth !== undefined ? Number(n.extendDepth) : nmExtDepth) : 0, Array.isArray(n.modules) && n.modules.length > 0 && beh === "fold-in" ? Math.max(baseD, 32) : 0)
+        return Math.max(m, openD + (i === 0 && notchMotionHost.tickerArmed ? notchMotionHost.tickerDepth : 0))
+    }, 0)
     readonly property var flatEdgeCorners: isBottom
         ? ({ bl: { radius: 0, chamfer: 0 }, br: { radius: 0, chamfer: 0 } })
         : ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } })

@@ -52,8 +52,8 @@ ColumnLayout {
         property string kind: ""
         implicitWidth: Math.max(56, moreCol.implicitWidth + 16)
         implicitHeight: 40
-        radius: 3
-        color: moreArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : "transparent"
+        radius: 7
+        color: moreArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.64)
         border.width: 1
         border.color: more.activeFocus ? Theme.signal : moreArea.containsMouse ? tabs.host.accent : Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.45)
         activeFocusOnTab: true
@@ -99,7 +99,21 @@ ColumnLayout {
                 Keys.onReturnPressed: tabs.pick(tb.index)
                 Keys.onRightPressed: tabs.tab = (tabs.tab + 1) % 5
                 Keys.onLeftPressed: tabs.tab = (tabs.tab + 4) % 5
-                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.bottom } height: 1; color: Theme.signal; visible: tb.on || tb.activeFocus }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    z: -1
+                    visible: tb.on
+                    radius: 6
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                }
+                Rectangle {
+                    anchors { left: parent.left; right: parent.right; top: parent.bottom; topMargin: 2 }
+                    height: 2
+                    radius: 1
+                    color: tb.activeFocus ? Theme.prismPrimary : Theme.signal
+                    visible: tb.on || tb.activeFocus
+                }
                 ChameleonTooltip { visible: tbArea.containsMouse && tb.on; delay: 500; text: tabs.host.shelfKind === tabs.kinds[tb.index] ? qsTr("Close") : qsTr("Open the whole list") }
                 MouseArea { id: tbArea; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.pick(tb.index) }
             }
@@ -109,9 +123,9 @@ ColumnLayout {
             implicitWidth: srch.implicitWidth + 14
             implicitHeight: 20
             radius: 10
-            color: srchArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : "transparent"
+            color: srchArea.containsMouse ? Qt.rgba(tabs.host.accent.r, tabs.host.accent.g, tabs.host.accent.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68)
             border.width: 1
-            border.color: activeFocus ? Theme.signal : srchArea.containsMouse ? tabs.host.accent : Theme.hairline
+            border.color: activeFocus ? Theme.signal : srchArea.containsMouse ? tabs.host.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Search your music library")

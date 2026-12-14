@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Services.Mpris
 import qs.services
+import qs.components
 import "ReactorGeom.js" as G
 
 // ReactorBar — the content row laid over the tendril bar (the shader in ReactorFlow draws the body). Its blocks come
@@ -20,6 +21,14 @@ Item {
     readonly property rect tabsRect: bar.tabsSlot ? Qt.rect(bar.x + row.x + bar.tabsSlot.x, bar.y + row.y + bar.tabsSlot.y, bar.tabsSlot.width, bar.tabsSlot.height) : Qt.rect(0, 0, 0, 0)
     visible: bar.host.c0 > 0.005 || bar.host.c3 > 0.005
     enabled: bar.host.bar > 0.9
+
+    Rectangle {
+        x: row.x; width: row.width
+        y: 1; height: 1
+        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10)
+        Accessible.ignored: true
+    }
+    PointerInkLayer { anchors.fill: parent; z: 55; active: bar.visible && bar.host.bar > 0.5 }
 
     component Seg: Item {
         id: seg
@@ -40,12 +49,13 @@ Item {
         signal activated()
         implicitWidth: btn.primary ? 34 : 26
         implicitHeight: btn.implicitWidth
-        radius: btn.primary ? 17 : 3
+        radius: btn.primary ? 17 : 7
         color: btn.primary ? (btnArea.containsMouse ? bar.host.accent2 : Theme.signal)
+            : btnArea.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
             : btn.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : "transparent"
         border.width: btn.primary ? 0 : 1
         border.color: btn.activeFocus ? Theme.signal : btn.on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.55)
-            : btnArea.containsMouse ? Theme.hairline : "transparent"
+            : btnArea.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : "transparent"
         scale: btnArea.pressed ? 0.9 : 1
         Behavior on scale { NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
         activeFocusOnTab: true
@@ -92,12 +102,27 @@ Item {
                         implicitHeight: 72
                         scale: 0.9 + 0.1 * metaRow.k
                         opacity: 0.35 + 0.65 * metaRow.k
-                        radius: 2
+                        radius: 8
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                        Rectangle {
+                            id: artMask
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            radius: parent.radius - 1
+                            visible: false
+                            layer.enabled: albumArt.status === Image.Ready
+                        }
                         color: Qt.rgba(bar.host.accent.r, bar.host.accent.g, bar.host.accent.b, 0.2)
                         Image {
+                            id: albumArt
                             anchors.fill: parent
                             source: MprisService.artUrl
                             sourceSize: Qt.size(144, 144)
+                            anchors.margins: 1
+                            clip: true
+                            layer.enabled: status === Image.Ready
+                            layer.effect: MultiEffect { maskEnabled: true; maskSource: artMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             visible: status === Image.Ready

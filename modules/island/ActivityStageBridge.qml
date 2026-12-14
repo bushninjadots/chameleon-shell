@@ -17,17 +17,25 @@ Item {
     readonly property bool onFocusedScreen: !bar || !bar.screen || !Hyprland.focusedMonitor || bar.screen.name === Hyprland.focusedMonitor.name
     readonly property bool enabledHere: eligibleBar && ActivityService.enabled && onFocusedScreen
 
+    readonly property bool hasNotchBay: Boolean(bar && bar.baseNotches && bar.baseNotches.length > 0)
+    readonly property var tkCfg: (bar && bar.nmCfg && bar.nmCfg.ticker) || ({})
+    readonly property bool notchHandlesNotif: hasNotchBay && tkCfg.notifications !== false
+    readonly property bool notchHandlesMusic: hasNotchBay && tkCfg.music !== false
+    readonly property bool notchHandlesLyrics: hasNotchBay && (tkCfg.lyrics === true || tkCfg.music !== false)
+    readonly property var bridgeEvents: ActivityService.events.filter(k =>
+        !(k === "notifications" && notchHandlesNotif) && !(k === "music" && notchHandlesMusic))
+
     UsersDemand { service: ActivityService; active: bridge.eligibleBar && ActivityService.enabled }
 
     readonly property string wantMode: enabledHere ? AL.resolveState({
         expanded: false,
-        events: ActivityService.events,
+        events: bridge.bridgeEvents,
         transientKind: ActivityService.transientKind,
         transientUrgency: ActivityService.transientUrgency,
         isFocused: bridge.onFocusedScreen,
         hovered: false,
         expandMedia: ContextProfile.expandMedia,
-        lyricsEnabled: ActivityService.lyricsEnabled,
+        lyricsEnabled: ActivityService.lyricsEnabled && !bridge.notchHandlesLyrics,
         hasLyric: Boolean(LyricsService.current),
         hasPlayer: MprisService.hasPlayer,
         playing: MprisService.playing,

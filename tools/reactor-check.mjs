@@ -77,6 +77,20 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("FAIL " + msg) } 
     if (!failed) console.log("PASS reactor geometry")
 }
 
+// ── layout.reactor schema: dial monolith|hud|vinyl, trigger click|hover+click (StateValidator.checkKey) ──
+{
+    const src = readFileSync(join(root, "services/state/StateValidator.js"), "utf8").replace(/^\.pragma library/m, "").replace(/^\.import.*$/gm, "")
+    const V = {}
+    vm.runInNewContext(src + "\n;V.checkKey = checkKey", { V })
+    for (const d of ["monolith", "hud", "vinyl"]) ok(V.checkKey("layout", "dial", d, "reactor.dial") === "", "validator accepts reactor.dial " + d)
+    ok(V.checkKey("layout", "dial", "orb", "reactor.dial").startsWith("ERR"), "validator rejects an unknown reactor.dial")
+    for (const t of ["click", "hover+click"]) ok(V.checkKey("layout", "trigger", t, "reactor.trigger") === "", "validator accepts reactor.trigger " + t)
+    ok(V.checkKey("layout", "trigger", "hover", "reactor.trigger").startsWith("ERR"), "validator rejects an unknown reactor.trigger")
+    const lay = readFileSync(join(root, "services/state/LayoutState.qml"), "utf8")
+    ok(/reactor: \{[^}]*dial: "monolith", trigger: "click"/.test(lay), "layout default: dial monolith, trigger click")
+    if (!failed) console.log("PASS reactor schema")
+}
+
 // ── CornerReactor: PanelWindow cannot load offscreen; parse it and check its mask / anchors wiring ──
 {
     const qmlformat = "/usr/lib/qt6/bin/qmlformat"
@@ -120,6 +134,7 @@ ShellRoot {
                 if (rx.e !== 0 || rx.barHit.width !== 0) return root.fail("not collapsed at start: e=" + rx.e + " hovered=" + rx.hovered + " pinned=" + rx.pinned)
                 if (MpdService.users !== 0 || AudioService.spectrumUsers > 1) return root.fail("bar holds while collapsed: mpd=" + MpdService.users)
                 if (!(rx.dialHit.width > 140)) return root.fail("dial hit " + rx.dialHit.width)
+                if (rx.dialStyle !== "monolith" || rx.triggerMode !== "click") return root.fail("defaults: dial " + rx.dialStyle + " trigger " + rx.triggerMode)
                 root.grab("collapsed")
             } else if (s === 1) {
                 ShellState.set("layout", "skin", "cyber")
@@ -185,6 +200,19 @@ ShellRoot {
                 if (!(rx.tabsRect.x < rx.visRect.x)) return root.fail("right corner: blocks not mirrored (tabs " + rx.tabsRect.x + ", vis " + rx.visRect.x + ")")
                 if (rx.shelfX + rx.shelfW > rx.bx + rx.bw - rx.r0 * 0.9 + 0.5 || rx.shelfX < rx.bx) return root.fail("right corner: shelf over the dial or off the bar")
                 ShellState.set("layout", "reactor.corner", undefined)
+                ShellState.set("layout", "reactor.trigger", "hover+click")
+            } else if (s === 14) {
+                if (rx.triggerMode !== "hover+click") return root.fail("trigger hover+click not followed: " + rx.triggerMode)
+                rx.hovered = true                              // a peek in progress: switching back to click must drop it
+                ShellState.set("layout", "reactor.trigger", "click")
+            } else if (s === 15) {
+                if (rx.triggerMode !== "click" || rx.hovered) return root.fail("trigger click did not drop the peek: " + rx.triggerMode + " hovered=" + rx.hovered)
+                ShellState.set("layout", "reactor.dial", "monolith")
+            } else if (s === 16) {
+                if (rx.dialStyle !== "monolith") return root.fail("dial monolith not followed")
+                root.grab("monolith")
+                ShellState.set("layout", "reactor.trigger", undefined)
+                ShellState.set("layout", "reactor.dial", undefined)
             } else {
                 ReactorState.unpin()
                 console.log("CHECK_OK reactor")
