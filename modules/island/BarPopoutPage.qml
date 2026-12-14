@@ -20,8 +20,10 @@ Item {
     readonly property string titleText: body && body.title ? String(body.title) : ""
     readonly property string metaText: body && body.meta ? String(body.meta) : ""
     readonly property color metaCol: body && body.metaColor ? body.metaColor : Theme.textSecondary
+    readonly property real notchPad: (popouts.notchHosted && !popouts.isBottom && popouts.bar && popouts.bar.notchDepth > 0)
+        ? Math.min(12, Math.round(popouts.bar.notchDepth * 0.5)) : 0
     // chrome: header row (10 + 18) and rule gap (12) above the body, or a 10px top pad; a 12px pad below, matching the sides
-    readonly property real topChrome: titleText.length > 0 ? 40 : 10
+    readonly property real topChrome: (titleText.length > 0 ? 40 : 10) + notchPad
     readonly property real bodyH: body ? Math.max(0, body.implicitHeight) : 0
     readonly property real flickH: Math.max(0, Math.min(maxBodyH, maxPanelH - topChrome - 12, bodyH))
 
@@ -58,7 +60,7 @@ Item {
     RowLayout {
         id: header
         visible: page.titleText.length > 0
-        x: 12; y: 10
+        x: 12; y: 10 + page.notchPad
         width: parent.width - 24
         height: visible ? 18 : 0
         BentoLabel { text: page.titleText; font.pixelSize: Theme.sizeMd }
@@ -75,7 +77,7 @@ Item {
     Flickable {
         id: flick
         x: 12
-        y: header.visible ? header.y + header.height + 12 : 10
+        y: header.visible ? header.y + header.height + 12 : (10 + page.notchPad)
         width: parent.width - 24
         height: page.flickH
         contentHeight: page.bodyH

@@ -123,12 +123,14 @@ Item {
             readonly property bool isDyn: (cfg !== null || islandSlot) && behavior !== "static"
             // a bay holding modules is a dock: hover never folds it away from under the pointer (events and click still do)
             readonly property bool docked: Boolean(cfg && Array.isArray(cfg.modules) && cfg.modules.length > 0)
+            readonly property bool hasModules: docked || (index === 0 && Boolean(host.bar && host.bar.nmModules && host.bar.nmModules.length > 0))
+            readonly property bool canExpand: hasModules || behavior === "fold-away"
             readonly property bool dockedContentVisible: baySlot.docked && baySlot.liveBay.depth >= 12
             readonly property bool watchAgents: isDyn && events.indexOf("agents") >= 0
             readonly property bool hoverEnabled: trigger === "hover" || trigger === "hover+click"
             readonly property bool clickEnabled: trigger === "click" || trigger === "hover+click"
             function togglePin() {
-                if (Ui.editMode || !isDyn) return
+                if (Ui.editMode || !isDyn || !canExpand) return
                 pinned = !pinned
                 if (!pinned) hoverOpen = false
             }
@@ -164,7 +166,7 @@ Item {
                 host.setProgress(index, 0)
             }
             function syncHover() {
-                if (!isDyn || Ui.editMode || !hoverEnabled || (behavior === "fold-away" && docked)) return
+                if (!isDyn || !canExpand || Ui.editMode || !hoverEnabled || (behavior === "fold-away" && docked)) return
                 if (effHovered && !host.popoutBusy) {
                     closeTimer.stop()
                     if (!hoverOpen) {
@@ -199,7 +201,8 @@ Item {
             Connections {
                 target: host
                 function onBarEvent(kind) {
-                    if (!baySlot.isDyn || Ui.editMode || !host._ready) return
+                    if (!baySlot.isDyn || !baySlot.canExpand || Ui.editMode || !host._ready) return
+                    if (!ContextProfile.allows(kind, "")) return
                     if (baySlot.events.indexOf(kind) < 0) return
                     if (baySlot.index === 0 && ticker.handles(kind)) return   // the ticker shows it, a few px instead of fully open
                     baySlot.eventPeek = true
@@ -226,7 +229,7 @@ Item {
                 width: Math.min(host.hostBox.width - x, baySlot.liveBay.width + 36)
                 height: (host.bar ? host.bar.barH : 32) + Math.max(20, baySlot.liveBay.depth)
                 HoverHandler {
-                    enabled: baySlot.isDyn && baySlot.hoverEnabled && !Ui.editMode
+                    enabled: baySlot.isDyn && baySlot.canExpand && baySlot.hoverEnabled && !Ui.editMode
                     onHoveredChanged: baySlot.hovered = hovered
                 }
             }
@@ -234,8 +237,8 @@ Item {
             Rectangle {
                 id: lipPill
                 objectName: "notchMotionLip"
-                // hidden while the notch text or non-foldaway docked bay modules occupy the bay
-                visible: baySlot.isDyn && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && ticker.open)
+                // hidden while the notch text, empty non-foldaway bay, or occupied docked bay modules cover the bay
+                visible: baySlot.isDyn && baySlot.canExpand && !Ui.editMode && !(baySlot.dockedContentVisible && baySlot.behavior !== "fold-away") && !(baySlot.index === 0 && ticker.open)
                 x: Math.round(Math.max(8, Math.min(host.hostBox.width - width - 8, baySlot.liveBay.cx - width / 2)))
                 y: (host.bar && host.bar.isBottom)
                     ? Math.round(host.hostBox.height - host.bar.barH - Math.max(0, baySlot.liveBay.depth) + 2)

@@ -40,9 +40,9 @@ Item {
         || (hasBay && Array.isArray(bar.baseNotches[0].modules) && bar.baseNotches[0].modules.length > 0)))
     readonly property var restBay: hasBay ? NotchFit.bay(bar.baseNotches[0], hostBox.width) : null
     readonly property bool restOccupied: restBay !== null && (hasBayMods ? restBay.depth >= 12 : restBay.depth >= 4)
-    readonly property real occDepth: restOccupied && restBay ? restBay.depth : 0
+    readonly property real occDepth: restOccupied && restBay ? (hasBayMods ? restBay.depth : Math.min(restBay.depth, Math.max(4, Math.round(restBay.depth * 0.42)))) : 0
     readonly property real lineH: Math.ceil(Math.max(lineMetrics.height, lineText.implicitHeight)) + 2
-    readonly property real bandPad: 5
+    readonly property real bandPad: 4
     readonly property real extraDepth: lineH + 2 * bandPad                 // the line's own band, not a sliver
     readonly property real wantTotalDepth: occDepth + extraDepth
     readonly property real maxExtraDepth: Math.max(0, wantTotalDepth - (restBay ? restBay.depth : 0))
@@ -57,7 +57,7 @@ Item {
     property real stickyW: 0               // grows while open, resets when folded
     readonly property real lineW: wide ? maxW : Math.min(maxW, Math.max(stickyW, textW))
     readonly property real rawNeedW: restBay ? lineW + 2 * (restBay.slope + restBay.radius + sidePad) : 0
-    readonly property real needW: Math.min(hostBox.width * 0.54, rawNeedW)
+    readonly property real needW: Math.min(hostBox.width * 0.44, rawNeedW)
     readonly property var tick: p > 0.001 ? ({ p: p, depth: extraDepth, totalDepth: wantTotalDepth, width: needW }) : null
     onOpenChanged: if (!open) stickyW = 0
 
@@ -200,6 +200,17 @@ Item {
         Accessible.onPressAction: tk.activateBox()
         Keys.onReturnPressed: tk.activateBox()
         Keys.onSpacePressed: tk.activateBox()
+
+        Rectangle {
+            anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8 }
+            height: 1; opacity: 0.42
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.hairline }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
 
         Row {
             id: row

@@ -545,7 +545,7 @@ PanelWindow {
             acceptedButtons: Qt.MiddleButton
             onTapped: win.revealPinned = !win.revealPinned
         }
-        NotchMotionHost { id: notchMotionHost; parent: singleBox; bar: win; hostBox: singleBox }
+        NotchMotionHost { id: notchMotionHost; parent: singleBox; z: 1.5; bar: win; hostBox: singleBox }
 
         Item { id: singleBody; y: 0; width: singleBox.width; height: win.barH }
         // one shared well behind the centre modules (bars.<id>.groupCenter, default on) instead of a box per module

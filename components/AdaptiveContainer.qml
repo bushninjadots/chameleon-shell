@@ -153,6 +153,7 @@ Item {
     Loader {
         anchors.fill: parent
         active: root.prismBevel && root.width > 0 && root.bodyHeight > 0
+            && root.topDepth === 0 && root.bottomDepth === 0 && root.leftDepth === 0 && root.rightDepth === 0
         sourceComponent: DropletBevel {
             windowOrigin: root.prismWindowOrigin
             path: root.pathFor(0)
@@ -198,14 +199,21 @@ Item {
         width: root.bodyWidth; height: root.bodyHeight
     }
 
-    Loader {
-        anchors.fill: parent
-        z: 2
-        active: root.prismRim && root.width > 0 && root.bodyHeight > 0
-        sourceComponent: PrismRim {
-            id: rim
-            windowOrigin: root.prismWindowOrigin
-            path: root.pathFor(rim.rimWidth / 2)
+    Repeater {
+        model: root.prismRim && root.width > 0 && root.bodyHeight > 0
+            ? (root.cut !== null ? root.lineRegions : [{ whole: true }]) : []
+        Item {
+            required property var modelData
+            z: 2
+            x: modelData.whole ? 0 : modelData.x; y: modelData.whole ? 0 : modelData.y
+            width: modelData.whole ? root.width : modelData.w; height: modelData.whole ? root.height : modelData.h
+            clip: root.cut !== null
+            PrismRim {
+                id: rim
+                x: -parent.x; y: -parent.y; width: root.width; height: root.height
+                windowOrigin: root.prismWindowOrigin
+                path: root.pathFor(rim.rimWidth / 2)
+            }
         }
     }
 
