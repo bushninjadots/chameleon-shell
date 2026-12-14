@@ -12,6 +12,7 @@ Item {
     property real cornerRadius: 8
     property bool showAmbientOrb: true
     property real silkOpacity: 0.56
+    readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
     readonly property alias time: silk.time
     readonly property alias wallTex: wallTex
 
@@ -50,9 +51,8 @@ Item {
     SilkField {
         id: silk
         anchors.fill: parent
-        visible: root.shown && !Theme.reducedMotion && width > 0 && height > 0
+        visible: root.shown && !Theme.reducedMotion && root.inkLook !== "off" && width > 0 && height > 0
         opacity: root.silkOpacity
-        look: "ribbons"
         chroma: 1.0
         pulse: root.pulseVal
         avoidHue: -1
@@ -74,7 +74,7 @@ Item {
     // Signature Inkform ambient GPU C-ring glowing cleanly across the Bento mosaic
     ShaderEffect {
         id: ambientOrb
-        visible: silk.visible && root.showAmbientOrb
+        visible: root.shown && !Theme.reducedMotion && root.showAmbientOrb && width > 0 && height > 0
         x: Math.round(root.width * 0.36 - width / 2)
         y: Math.round(root.height * 0.54 - height / 2)
         width: 340
@@ -100,7 +100,7 @@ Item {
     }
 
     FrameAnimation {
-        running: silk.visible
+        running: silk.visible || ambientOrb.visible
         onTriggered: {
             const k = Math.min(3, frameTime * 60)
             silk.time += frameTime

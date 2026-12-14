@@ -15,12 +15,15 @@ ColumnLayout {
     readonly property alias quickControlCard: root
     readonly property var labels: ({
         wifi: qsTr("WI-FI"), bt: qsTr("BT"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
-        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE")
+        mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"), caffeine: qsTr("AWAKE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE"), ink: qsTr("INK FLOW")
     })
     readonly property var icons: ({
         wifi: "wifi", bt: "bt", dnd: "bell", glass: "panels", mic: "volMute",
-        power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane"
+        power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane", ink: "panels"
     })
+    readonly property var flowModes: (["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"])
+    readonly property var flowNames: ({ ribbons: qsTr("RIBBONS"), sea: qsTr("SEA"), threads: qsTr("THREADS"), aurora: qsTr("AURORA"), contours: qsTr("CONTOURS"), vortex: qsTr("CURRENTS"), off: qsTr("OFF") })
+    readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
     readonly property string barId: root.panel.bar.barId
     readonly property bool glassOn: ShellState.barValue(root.barId, "prismRim") === true
 
@@ -29,6 +32,11 @@ ColumnLayout {
     function setGlass(on) {
         const scope = ShellState.sourceOf(root.barId, "", "prismRim") === "bar" ? "bars." + root.barId : "global"
         ShellState.set("geometry", scope + ".prismRim", on)
+    }
+
+    function cycleInk() {
+        const i = flowModes.indexOf(inkLook)
+        ShellState.set("layout", "inkBackdrop", flowModes[(i + 1) % flowModes.length])
     }
 
     function state(key) {
@@ -43,6 +51,7 @@ ColumnLayout {
         case "caffeine": return CaffeineService.enabled
         case "privacy": return PrivacyWatch.active
         case "air": return NetworkService.airplane
+        case "ink": return inkLook !== "off"
         default: return false
         }
     }
@@ -78,6 +87,7 @@ ColumnLayout {
         if (key === "privacy") return PrivacyWatch.active ? PrivacyWatch.tags.join(" ") + " " + qsTr("IN USE") : qsTr("CLEAR")
         if (key === "wifi" && NetworkService.wifiOn && NetworkService.ssid) return qsTr("LINKED")
         if (key === "bt" && NetworkService.btOn) return qsTr("%1 CONN").arg(NetworkService.btDevices.filter(device => device.connected).length)
+        if (key === "ink") return flowNames[inkLook] || inkLook.toUpperCase()
         return state(key) ? qsTr("ON") : qsTr("OFF")
     }
 
@@ -97,6 +107,7 @@ ColumnLayout {
         case "night": NightLightService.setEnabled(!NightLightService.enabled); break
         case "caffeine": CaffeineService.setEnabled(!CaffeineService.enabled); break
         case "air": NetworkService.setAirplane(!NetworkService.airplane); break
+        case "ink": cycleInk(); break
         case "privacy": Ui.privacyOpen = true; return   // the controls live in the Privacy panel
         default: panel.openSubView(detail(key), opener); return
         }
@@ -243,6 +254,24 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        BentoLabel { Layout.fillWidth: true; text: qsTr("FLOW BACKDROP"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
+        BentoPillChip {
+            id: gridFlowChip
+            compact: true
+            active: root.inkLook !== "off"
+            text: root.flowNames[root.inkLook] || root.inkLook.toUpperCase()
+            label: qsTr("Cycle flowy ink backdrop design")
+            onActivated: {
+                if (root.panel && root.panel.boxItem && root.panel.boxItem.burstAt) root.panel.boxItem.burstAt(gridFlowChip, 24)
+                root.cycleInk()
+                root.panel.changed()
             }
         }
     }

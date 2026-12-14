@@ -37,7 +37,7 @@ var PALETTES = {
 }
 var PALETTE_KEYS = ["theme", "ember", "lagoon", "aurora", "dusk", "mono", "custom"]
 // Silk looks: sea = perspective particle ocean, threads = fine flowing dotted lines, ribbons = the first four-ribbon look
-var LOOKS = ["sea", "threads", "ribbons"]
+var LOOKS = ["sea", "threads", "ribbons", "aurora", "contours", "vortex"]
 var SILK = { look: "sea", palette: "theme", crestHue: 32, bodyHue: 8, glowHue: 345, vivid: 0.8, speed: 1, music: 1, idleFps: 15 }
 
 function names() { return ENTRIES.map(function (e) { return e.name }) }

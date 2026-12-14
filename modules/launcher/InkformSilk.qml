@@ -14,11 +14,11 @@ SilkField {
     property real openT: 1
     readonly property string mode: (ShellState.layout || {}).launcherSilk || "on"
     readonly property bool live: root.shown && root.mode !== "off" && !Theme.reducedMotion
+        && ((ShellState.layout || {}).inkBackdrop || "ribbons") !== "off"
     readonly property bool listening: root.live && root.mode === "music"
 
     visible: root.live && width > 0 && height > 0
     opacity: 0.55 * root.openT
-    look: "ribbons"
     chroma: 0.85
     // The ribbon is the wallpaper's own Matugen palette, read straight from the Matugen output: a look that locks the
     // shell's colours (source: static) no longer tints it with that look's palette. avoidHue is off because the old

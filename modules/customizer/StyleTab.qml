@@ -84,6 +84,27 @@ ColumnLayout {
             }
         }
         CustomizerCard {
+            title: "Flowy ink backdrop"
+            badge: String((ShellState.layout || {}).inkBackdrop || "ribbons").toUpperCase()
+            description: "GPU living-ink shader behind Control Center, Notes, Search, Setups, and Overview."
+            CustomizerFlowPicker {
+                label: qsTr("Flowy ink backdrop")
+                settingFile: "layout"
+                settingPath: "inkBackdrop"
+                options: [
+                    { v: "ribbons",  t: "RIBBONS",  hint: "Four twisting stippled silk ribbons" },
+                    { v: "sea",      t: "SEA",      hint: "Perspective dot ocean under horizon stars" },
+                    { v: "threads",  t: "THREADS",  hint: "Combed dotted wind streams" },
+                    { v: "aurora",   t: "AURORA",   hint: "Curtains of northern light filaments" },
+                    { v: "contours", t: "CONTOURS", hint: "Breathing topographic liquid-ink isolines" },
+                    { v: "vortex",   t: "CURRENTS", hint: "Domain-warped calligraphy eddies & motes" },
+                    { v: "off",      t: "OFF",      hint: "Clean smoked glass with zero backdrop motion" }
+                ]
+                current: (ShellState.layout || {}).inkBackdrop || "ribbons"
+                onChose: v => ShellState.set("layout", "inkBackdrop", v)
+            }
+        }
+        CustomizerCard {
             title: "Control center"
             badge: ControlCenterService.style.toUpperCase()
                 + (ControlCenterService.style === "monolith" ? " · " + ControlCenterService.orbMode.toUpperCase() : "")

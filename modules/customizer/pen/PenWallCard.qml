@@ -51,10 +51,11 @@ CustomizerCard {
         Layout.fillWidth: true
         spacing: 8
         visible: card.style === "silk"
-        CustomizerPicker {
+        CustomizerFlowPicker {
             label: qsTr("Silk look")
             options: [ { v: "sea", t: "PARTICLE SEA", hint: "Rolling ocean of dots" }, { v: "threads", t: "THREADS", hint: "Fine flowing dotted lines" },
-                       { v: "ribbons", t: "RIBBONS", hint: "Four twisting silk ribbons" } ]
+                       { v: "ribbons", t: "RIBBONS", hint: "Four twisting silk ribbons" }, { v: "aurora", t: "AURORA", hint: "Vertical northern-light veils" },
+                       { v: "contours", t: "CONTOURS", hint: "Breathing liquid-ink isolines" }, { v: "vortex", t: "CURRENTS", hint: "Domain-warped ink eddies" } ]
             current: card.silk.look
             onChose: v => card.put("Silk look " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { look: v }))
         }

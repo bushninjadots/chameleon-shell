@@ -74,7 +74,7 @@ Item {
 
     function _syncSelection(i, dir) {
         root._pendingColorReselect = false
-        if (i !== root.curIdx && dir) silk.kick(dir)
+        if (i !== root.curIdx && dir && silk.visible) silk.kick(dir)
         root.browseDir = dir || 0; root.curIdx = i; root.selectedPath = filteredList[i].path
         if (!filteredList[i].isRemote) WallpaperService.requestSwatch(filteredList[i].path)
         if (whActive && i >= filteredList.length - 4 && WallhavenService.hasMore && !WallhavenService.loading) WallhavenService.loadMore()
@@ -204,13 +204,15 @@ Item {
         Keys.onSpacePressed: pc.clicked(); Keys.onReturnPressed: pc.clicked(); Keys.onEnterPressed: pc.clicked()
     }
 
-    // the silk backdrop fills the whole screen behind the card, in the look chosen for the Silk wallpaper; the pointer
+    // the silk backdrop fills the whole screen behind the card, using the global look unless the Silk wallpaper overrides it; the pointer
     // stirs it anywhere on screen (stageHover), not only over the card
-    HoverHandler { id: stageHover; enabled: root.visible && !Theme.reducedMotion; blocking: false }
+    HoverHandler { id: stageHover; enabled: silk.visible && !Theme.reducedMotion; blocking: false }
     SilkField {
         id: silk
-        anchors.fill: parent; visible: root.visible && width > 0 && height > 0; opacity: root.openT
-        look: SilkCatalog.silk((ShellState.layout || {}).wallProceduralParams || {}).look
+        anchors.fill: parent; visible: root.visible && width > 0 && height > 0 && silk.look !== "off"; opacity: root.openT
+        look: ((ShellState.layout || {}).wallProcedural === "silk")
+            ? SilkCatalog.silk((ShellState.layout || {}).wallProceduralParams || {}).look
+            : ((ShellState.layout || {}).inkBackdrop || "ribbons")
         time: root._time; pulse: root.applyPulse; swatch: root.activePalette
         mouseStrength: root._mouseStrength; mousePos: Qt.vector2d(root._mx, root._my)
     }

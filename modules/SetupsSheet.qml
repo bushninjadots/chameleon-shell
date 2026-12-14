@@ -111,7 +111,10 @@ Rectangle {
 
         Item {
             width: parent.width; height: 54
-            SilkField { anchors.fill: parent; opacity: 0.29; wallpaperTint: false }
+            SilkField {
+                anchors.fill: parent; opacity: 0.29; wallpaperTint: false
+                visible: ((ShellState.layout || {}).inkBackdrop || "ribbons") !== "off" && !Theme.reducedMotion
+            }
             Shape {
                 x: 8; y: 9; width: 36; height: 36
                 visible: GraphicsInfo.api === GraphicsInfo.Software

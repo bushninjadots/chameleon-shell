@@ -29,18 +29,30 @@ ColumnLayout {
     readonly property var labels: ({
         wifi: qsTr("WI-FI"), bt: qsTr("BLUETOOTH"), dnd: qsTr("DND"), glass: qsTr("GLASS"),
         mic: qsTr("MIC MUTE"), power: qsTr("POWER"), vpn: qsTr("VPN"), night: qsTr("NIGHT"),
-        caffeine: qsTr("CAFFEINE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE")
+        caffeine: qsTr("CAFFEINE"), privacy: qsTr("PRIVACY"), air: qsTr("AIRPLANE"), ink: qsTr("INK FLOW")
     })
     readonly property var icons: ({
         wifi: "wifi", bt: "bt", dnd: "bell", glass: "panels", mic: "volMute",
-        power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane"
+        power: "power", vpn: "shield", night: "moon", caffeine: "coffee", privacy: "region", air: "plane", ink: "panels"
     })
+    readonly property var flowModes: ([
+        { v: "ribbons", t: qsTr("RIBBONS") }, { v: "sea", t: qsTr("SEA") }, { v: "threads", t: qsTr("THREADS") },
+        { v: "aurora", t: qsTr("AURORA") }, { v: "contours", t: qsTr("CONTOURS") }, { v: "vortex", t: qsTr("CURRENTS") },
+        { v: "off", t: qsTr("OFF") }
+    ])
+    readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
 
     spacing: 13
 
     function setGlass(on) {
         const scope = ShellState.sourceOf(root.barId, "", "prismRim") === "bar" ? "bars." + root.barId : "global"
         ShellState.set("geometry", scope + ".prismRim", on)
+    }
+
+    function cycleInk() {
+        const i = flowModes.findIndex(m => m.v === inkLook)
+        const next = flowModes[(i + 1) % flowModes.length].v
+        ShellState.set("layout", "inkBackdrop", next)
     }
 
     function state(key) {
@@ -55,6 +67,7 @@ ColumnLayout {
         case "caffeine": return CaffeineService.enabled
         case "privacy": return PrivacyWatch.active
         case "air": return NetworkService.airplane
+        case "ink": return inkLook !== "off"
         default: return false
         }
     }
@@ -94,6 +107,7 @@ ColumnLayout {
             return n > 0 ? qsTr("%1 connected").arg(n) : qsTr("Ready")
         }
         if (key === "glass") return glassOn ? qsTr("Prism") : qsTr("Flat")
+        if (key === "ink") { const m = flowModes.find(x => x.v === inkLook); return m ? m.t : inkLook.toUpperCase() }
         if (key === "dnd") return NotificationService.dnd ? qsTr("Silent") : qsTr("Active")
         return state(key) ? qsTr("On") : qsTr("Off")
     }
@@ -114,6 +128,7 @@ ColumnLayout {
         case "night": NightLightService.setEnabled(!NightLightService.enabled); break
         case "caffeine": CaffeineService.setEnabled(!CaffeineService.enabled); break
         case "air": NetworkService.setAirplane(!NetworkService.airplane); break
+        case "ink": cycleInk(); break
         case "privacy": Ui.privacyOpen = true; return
         default: panel.openSubView(detail(key), opener); return
         }
@@ -193,6 +208,58 @@ ColumnLayout {
     BentoFault { message: NetworkService.wifiRadioError }
 
     Item { Layout.fillHeight: true }
+
+    // Flowy GPU backdrop live switcher (applies across Control Center, Notes, Search & Overview)
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        BentoLabel {
+            text: qsTr("FLOW")
+            font.pixelSize: Theme.sizeXs
+            font.weight: Font.Bold
+            color: Theme.muted
+            Layout.preferredWidth: 32
+        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: root.flowModes
+                Item {
+                    id: flowOpt
+                    required property var modelData
+                    readonly property bool act: root.inkLook === modelData.v
+                    implicitWidth: flowLbl.implicitWidth + 4
+                    implicitHeight: 18
+                    BentoLabel {
+                        id: flowLbl
+                        anchors.centerIn: parent
+                        text: flowOpt.modelData.t
+                        font.pixelSize: Theme.sizeXs
+                        font.weight: flowOpt.act ? Font.Bold : Font.Medium
+                        color: flowOpt.act ? Theme.signal : (flowAct.containsMouse || flowAct.activeFocus ? Theme.text : Theme.textSecondary)
+                    }
+                    Rectangle {
+                        visible: flowOpt.act
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        height: 1.5; radius: 1; color: Theme.signal
+                    }
+                    PanelAction {
+                        id: flowAct
+                        anchors.fill: parent; anchors.margins: -3; hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.RadioButton; Accessible.checked: flowOpt.act
+                        label: qsTr("Ink backdrop: %1").arg(flowOpt.modelData.t)
+                        onActivated: {
+                            ShellState.set("layout", "inkBackdrop", flowOpt.modelData.v)
+                            root.slab.burstAt(flowOpt, 24)
+                            root.panel.changed()
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // Fading hairline above telemetry ribbon
     Rectangle {

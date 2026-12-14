@@ -5,8 +5,8 @@ import qs.components
 import qs.modules.wallpaper
 import "../../wallpaper/ProceduralCatalog.js" as SilkCatalog
 
-// OverviewSilkBackdrop — the workspace overview's background: the Silk field from the wallpaper switcher, in the look
-// picked for the Silk wallpaper (layout.wallProceduralParams.look) and tinted by the wallpaper's swatch. It drifts on
+// OverviewSilkBackdrop — the workspace overview's background: the Silk field from the wallpaper switcher, using the global look
+// unless the Silk wallpaper supplies its own and tinted by the wallpaper's swatch. It drifts on
 // its own frame clock, parts around the pointer, glides sideways when the active workspace changes and moves
 // with music while a player is playing (SilkAudio holds a cava ref only then).
 Item {
@@ -14,6 +14,9 @@ Item {
 
     required property var host           // CanvasOverview
     required property var inkLayer       // OverviewInkLayer: inkTime, mouseStrength, mousePos
+    readonly property string chosenLook: ((ShellState.layout || {}).wallProcedural === "silk")
+        ? SilkCatalog.silk((ShellState.layout || {}).wallProceduralParams || {}).look
+        : ((ShellState.layout || {}).inkBackdrop || "ribbons")
     property int _lastWs: 0
     property real _time: 0          // own clock (the ink clock stops when overview ink is off)
     property real _idleAcc: 0
@@ -26,7 +29,8 @@ Item {
     SilkField {
         id: silk
         anchors.fill: parent
-        look: SilkCatalog.silk((ShellState.layout || {}).wallProceduralParams || {}).look
+        look: root.chosenLook
+        visible: root.chosenLook !== "off"
         time: root._time
         swatch: WallpaperService.swatch || []
         mouseStrength: root.inkLayer.mouseStrength
@@ -49,9 +53,9 @@ Item {
         }
     }
 
-    SilkAudio { id: music; active: root.host.shown && !Theme.reducedMotion }
+    SilkAudio { id: music; active: silk.visible && root.host.shown && !Theme.reducedMotion }
     FrameAnimation {
-        running: root.visible && root.host.shown && !Theme.reducedMotion
+        running: root.visible && root.host.shown && !Theme.reducedMotion && root.chosenLook !== "off"
         // full rate while the pointer moved in the last 1.5 s, a glide/kick plays or music moves it; 15 fps otherwise
         onTriggered: {
             const dt = Math.min(0.05, frameTime)
@@ -69,7 +73,7 @@ Item {
         target: root.host
         function onActiveIdChanged() {
             const id = root.host.activeId
-            if (root._lastWs > 0 && id > 0 && id !== root._lastWs && root.host.shown) silk.glide(id > root._lastWs ? 1 : -1)
+            if (root._lastWs > 0 && id > 0 && id !== root._lastWs && root.host.shown && silk.visible) silk.glide(id > root._lastWs ? 1 : -1)
             root._lastWs = id
         }
     }

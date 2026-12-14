@@ -122,6 +122,7 @@ QtObject {
         // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
+        inkBackdrop: "ribbons",
         launcherSilk: "on",             // off | on | music: SilkField under the Inkform launcher (modules/launcher/InkformSilk.qml)
         wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)

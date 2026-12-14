@@ -22,7 +22,8 @@ ShaderEffect {
     property real chroma: 1         // saturation scale (below 1 = calmer, for a backdrop behind content)
     property bool wallpaperTint: true
     property vector4d audio: Qt.vector4d(0, 0, 0, 0)    // x bass, y mids, z highs (host-smoothed)
-    property string look: "ribbons"                      // "ribbons" | "sea" | "threads" (shaders/silk-<look>.frag)
+    // "ribbons" | "sea" | "threads" | "aurora" | "contours" | "vortex" (shaders/silk-<look>.frag); layout.inkBackdrop picks it
+    property string look: (ShellState.layout || {}).inkBackdrop || "ribbons"
     property real flow: 0                                // sideways glide in screen widths; glide(dir) pushes it
     // glide: a critically damped spring toward _flowTarget, stepped once per frame from onTimeChanged, so a switch
     // starts gently, coasts, and settles over ~3 s; quick repeated switches just move the target further
@@ -77,13 +78,15 @@ ShaderEffect {
         return Qt.hsla(Math.max(0, h), Math.min(1, s), c.hslLightness, c.a)
     }
 
-    // the sea's dots are soft discs, so it renders at 70% and scales up (about half the GPU cost); the stippled
-    // looks need native pixels
-    readonly property real renderScale: root.look === "sea" ? 0.7 : 1
+    // the sea's dots and the aurora's curtains are soft, so they render at 70% and scale up (about half the GPU
+    // cost); the stippled and line looks need native pixels
+    readonly property real renderScale: (root.look === "sea" || root.look === "aurora") ? 0.7 : 1
     layer.enabled: root.renderScale < 1
     layer.smooth: true
     layer.textureSize: Qt.size(Math.max(1, Math.round(root.width * root.renderScale)), Math.max(1, Math.round(root.height * root.renderScale)))
-    fragmentShader: Qt.resolvedUrl(root.look === "sea" ? "shaders/silk-sea.frag.qsb" : root.look === "threads" ? "shaders/silk-threads.frag.qsb" : "shaders/particle-wave.frag.qsb")
+    readonly property var _shaders: ({ sea: "shaders/silk-sea.frag.qsb", threads: "shaders/silk-threads.frag.qsb", aurora: "shaders/silk-aurora.frag.qsb",
+        contours: "shaders/silk-contours.frag.qsb", vortex: "shaders/silk-vortex.frag.qsb" })
+    fragmentShader: Qt.resolvedUrl(root._shaders[root.look] || "shaders/particle-wave.frag.qsb")
     Accessible.ignored: true
 
     property OkTween _bodyTw: OkTween { to: root._bodyTo }
