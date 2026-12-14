@@ -13,23 +13,35 @@ Singleton {
     readonly property var catalog: WM.CATALOG
     readonly property var presets: WM.PRESETS
     readonly property var allByOutput: (ShellState.hud && ShellState.hud.desktopWidgets) || ({})
-    readonly property bool hasAny: Object.keys(allByOutput).some(k => Array.isArray(allByOutput[k]) && allByOutput[k].length > 0)
+    readonly property bool codingProfileActive: ContextProfile.current === "coding" && (ShellState.hud ? ShellState.hud.codingWidgetsAuto !== false : true)
+    readonly property var codingByOutput: (ShellState.hud && ShellState.hud.codingWidgets) || ({})
+    readonly property bool hasAny: codingProfileActive || Object.keys(allByOutput).some(k => Array.isArray(allByOutput[k]) && allByOutput[k].length > 0)
 
     function _defaultBounds(m) {
         return { x: 24, y: 56, w: ((m && m.width) || 1920) - 48, h: ((m && m.height) || 1080) - 80 }
     }
 
+    function _boundsForName(output) {
+        const monitor = Quickshell.screens.find(m => m.name === output)
+        return monitor ? _defaultBounds(monitor) : focusedBounds
+    }
+
     function widgetsFor(output) {
-        const list = allByOutput[String(output || "")]
+        const out = String(output || "")
+        if (codingProfileActive) {
+            const saved = codingByOutput[out]
+            return Array.isArray(saved) && saved.length ? saved : WM.applyPreset("coding", _boundsForName(out))
+        }
+        const list = allByOutput[out]
         return Array.isArray(list) ? list : []
     }
 
     function _write(output, nextList) {
         const out = String(output || "")
         if (!out) return
-        const nextMap = ShellState.clone(allByOutput || {})
+        const nextMap = ShellState.clone(codingProfileActive ? codingByOutput : allByOutput)
         nextMap[out] = nextList
-        ShellState.set("hud", "desktopWidgets", nextMap)
+        ShellState.set("hud", codingProfileActive ? "codingWidgets" : "desktopWidgets", nextMap)
     }
 
     function add(output, type, bounds) {
@@ -61,14 +73,88 @@ Singleton {
         return true
     }
 
+    readonly property string focusedOutput: {
+        const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+        return m ? m.name : ""
+    }
+    readonly property var focusedBounds: _defaultBounds(Hyprland.focusedMonitor || Quickshell.screens[0])
+    readonly property var focusedClock: widgetsFor(focusedOutput).find(it => it && it.type === "clock") || null
+    readonly property var focusedVis: widgetsFor(focusedOutput).find(it => it && it.type === "visualizer") || null
+
+    function setWidgetStyle(output, type, style, bounds) {
+        const styles = WM.stylesFor(type)
+        if (!output || !styles.length) return false
+        const st = styles.includes(style) ? style : WM.defaultStyle(type)
+        const sz = WM.suggestedSizeFor(type, st)
+        const area = bounds || _boundsForName(output)
+        const list = widgetsFor(output)
+        const next = list.some(it => it && it.type === type)
+            ? list.map(it => it && it.type === type
+                ? Object.assign({}, it, { style: st }, WM.clampRect({ x: it.x, y: it.y, w: sz.w, h: sz.h }, area, WM.specFor(type))) : it)
+            : WM.addWidget(list, type, area, "", { style: st })
+        _write(output, next)
+        if (!selectedId) selectedId = next.find(it => it && it.type === type).id
+        return true
+    }
+
+    function setClockStyle(output, style, bounds) { return setWidgetStyle(output, "clock", style, bounds) }
+    function setVisStyle(output, style, bounds) { return setWidgetStyle(output, "visualizer", style, bounds) }
+    function setFocusedClockStyle(style) { return setClockStyle(focusedOutput, style, focusedBounds) }
+    function setFocusedVisStyle(style) { return setVisStyle(focusedOutput, style, focusedBounds) }
+    function applyFocusedPreset(presetId) { return applyPreset(focusedOutput, presetId, focusedBounds) }
+    function setFocusedFill(fill) { setAllFill(focusedOutput, fill, focusedBounds) }
+    function setFocusedTone(tone) { setAllTone(focusedOutput, tone, focusedBounds) }
+    function clearFocused() { clear(focusedOutput) }
+
+    function setAllFill(output, fill, bounds) {
+        const fl = WM.FILLS.indexOf(fill) >= 0 ? fill : "tinted"
+        const list = widgetsFor(output)
+        if (!list.length) { _write(output, WM.addWidget([], "clock", bounds, "", { style: "editorial", fill: fl, tone: "prism" })); return }
+        _write(output, list.map(it => it ? Object.assign({}, it, { fill: fl }) : it))
+    }
+
+    function setAllTone(output, tone, bounds) {
+        const tn = WM.TONES.indexOf(tone) >= 0 ? tone : "prism"
+        const list = widgetsFor(output)
+        if (!list.length) { _write(output, WM.addWidget([], "clock", bounds, "", { style: "editorial", fill: "tinted", tone: tn })); return }
+        _write(output, list.map(it => it ? Object.assign({}, it, { tone: tn }) : it))
+    }
+
     IpcHandler {
         target: "widgets"
+        function codingAuto(on: bool): void { ShellState.set("hud", "codingWidgetsAuto", on) }
+        function style(type: string, st: string): string {
+            if (!root.focusedOutput) return "ERR: no monitor"
+            if (!WM.stylesFor(type).includes(st)) return "ERR: unknown widget style"
+            root.setWidgetStyle(root.focusedOutput, type, st, root.focusedBounds)
+            return "OK"
+        }
         function edit(): void { root.editMode = !root.editMode }
         function add(type: string): string {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]
             if (!m) return "ERR: no monitor"
             root.add(m.name, type || "clock", root._defaultBounds(m))
             return "OK"
+        }
+        function clockStyle(style: string): string {
+            const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+            if (!m) return "ERR: no monitor"
+            root.setClockStyle(m.name, style, root._defaultBounds(m))
+            return "OK"
+        }
+        function visStyle(style: string): string {
+            const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+            if (!m) return "ERR: no monitor"
+            root.setVisStyle(m.name, style, root._defaultBounds(m))
+            return "OK"
+        }
+        function fill(f: string): void {
+            const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+            if (m) root.setAllFill(m.name, f, root._defaultBounds(m))
+        }
+        function tone(t: string): void {
+            const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+            if (m) root.setAllTone(m.name, t, root._defaultBounds(m))
         }
         function preset(name: string): string {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]

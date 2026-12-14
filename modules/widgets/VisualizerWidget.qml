@@ -1,0 +1,128 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+
+// VisualizerWidget — Host & Matugen-adaptive router for the 10 desktop audio visualiser styles.
+Item {
+    id: root
+    property bool active: true
+    property var widgetData: ({})
+    property color accentPrimary: Theme.prismPrimary
+    property color accentSecondary: Theme.prismSecondary
+    property bool isFrameless: false
+    property var wallTex: null
+
+    readonly property var validStyles: [
+        "radial", "horizon", "strands", "waves", "bars",
+        "mirror", "led", "spikes", "dots", "scope"
+    ]
+    readonly property string style: {
+        const s = String((widgetData && widgetData.style) || "horizon")
+        return validStyles.indexOf(s) >= 0 ? s : "horizon"
+    }
+    readonly property string tone: String((widgetData && widgetData.tone) || "prism")
+    readonly property var customInks: tone === "mono"
+        ? [String(Theme.text), String(Theme.textSecondary), String(Theme.text)]
+        : tone === "signal"
+            ? [String(Theme.signal), String(Theme.nominal), String(Theme.text)]
+            : [String(root.accentPrimary), String(root.accentSecondary), String(Theme.text)]
+
+    UsersDemand { service: MprisService; active: root.visible && root.active }
+
+    // Own a single AudioService.spectrumUsers refcount for whichever face is active.
+    property bool holdingAudio: false
+    readonly property bool shouldHoldAudio: root.visible && root.active && root.width > 0
+    function syncAudio() {
+        if (shouldHoldAudio && !holdingAudio) {
+            AudioService.spectrumUsers++
+            holdingAudio = true
+        } else if (!shouldHoldAudio && holdingAudio) {
+            AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1)
+            holdingAudio = false
+        }
+    }
+    onShouldHoldAudioChanged: syncAudio()
+    Component.onCompleted: syncAudio()
+    Component.onDestruction: if (holdingAudio) AudioService.spectrumUsers = Math.max(0, AudioService.spectrumUsers - 1)
+
+    readonly property var spectrum: AudioService.spectrum || []
+    readonly property real bass: _avgRange(0, 6)
+    readonly property real mid: _avgRange(6, 18)
+    readonly property real high: _avgRange(18, 32)
+    readonly property real energy: _avgRange(0, 32)
+    readonly property bool isLive: energy > 0.015
+    readonly property string trackLabel: MprisService.hasPlayer && MprisService.title
+        ? MprisService.title + (MprisService.artist ? " · " + MprisService.artist : "")
+        : "AUDIO // " + style.toUpperCase()
+
+    function _avgRange(a, b) {
+        const arr = root.spectrum
+        if (!arr || !arr.length) return 0
+        const hi = Math.min(arr.length, b)
+        let sum = 0
+        for (let i = a; i < hi; i++) sum += Number(arr[i]) || 0
+        return hi > a ? sum / (hi - a) : 0
+    }
+
+    readonly property bool isHeroFace: style === "radial" || style === "horizon"
+
+    Loader {
+        id: heroLoader
+        anchors.fill: parent
+        active: root.visible && root.isHeroFace
+        source: root.style === "radial" ? Qt.resolvedUrl("vis/VisRadialFace.qml") : Qt.resolvedUrl("vis/VisHorizonFace.qml")
+        onLoaded: if (item) item.host = root
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 6
+        visible: !root.isHeroFace
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Rectangle {
+                width: 6; height: 6; radius: 3
+                color: root.isLive ? root.accentPrimary : Theme.muted
+                Behavior on color { enabled: Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: root.trackLabel.toUpperCase()
+                color: Theme.textSecondary; elide: Text.ElideRight
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+            }
+            Text {
+                text: root.style.toUpperCase()
+                color: root.accentPrimary
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            SpectrumVis {
+                id: linearVis
+                anchors.fill: parent
+                wanted: false
+                style: root.isHeroFace ? "strands" : root.style
+                colourMode: root.tone === "mono" ? "mono" : "prism"
+                customInks: root.customInks
+                visible: !root.isHeroFace
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: !root.isLive
+                text: MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE"
+                color: Theme.muted
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+            }
+        }
+    }
+}

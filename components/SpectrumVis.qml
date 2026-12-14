@@ -16,6 +16,7 @@ Canvas {
     property string style: ShellState.barValue("top", "visStyle") || "strands"
     property string colourMode: ShellState.barValue("top", "visColour") || "gradient"
     property var levels: null                      // null = live audio
+    property var customInks: null                  // optional explicit ink array override
     property bool preview: false                   // settings tiles: always draw (levels are a sample)
     property bool wanted: true                     // acquire the audio stream (false when a parent holds it)
     readonly property var lv: levels !== null ? levels : AudioService.spectrum
@@ -23,7 +24,9 @@ Canvas {
     property real t: 0
     property var peaks: []
 
-    readonly property var inks: colourMode === "mono" ? [String(Theme.text)]
+    readonly property var inks: customInks && customInks.length > 0 ? customInks
+                                 : colourMode === "prism" ? [String(Theme.prismPrimary), String(Theme.prismSecondary), String(Theme.text)]
+                                 : colourMode === "mono" ? [String(Theme.text)]
                                  : colourMode === "accent" ? [String(Theme.signal), String(Theme.text)]
                                  : [String(Theme.signal), String(Theme.nominal), String(Theme.text)]
 
@@ -44,9 +47,15 @@ Canvas {
     onLvChanged: if (onScreen && !sway.running) requestPaint()   // while swaying, the 30 fps timer paints (chameleon-45p)
     onStyleChanged: { peaks = []; requestPaint() }
     onColourModeChanged: requestPaint()
+    onCustomInksChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
-    Connections { target: Theme; function onSignalChanged() { root.requestPaint() } }
+    Connections {
+        target: Theme
+        function onSignalChanged() { root.requestPaint() }
+        function onPrismPrimaryChanged() { root.requestPaint() }
+        function onPrismSecondaryChanged() { root.requestPaint() }
+    }
     Timer {                                        // waves / strands sway even between audio frames
         id: sway
         interval: 33; repeat: true

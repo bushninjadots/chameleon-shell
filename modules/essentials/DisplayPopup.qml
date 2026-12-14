@@ -1,0 +1,207 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+
+// DisplayPopup — Super+P Inkform multi-monitor switcher (Extend / Mirror / Internal / External + mode/Hz/scale + 10s auto-revert).
+PanelWindow {
+    id: win
+
+    readonly property var screenNow: {
+        const m = Hyprland.focusedMonitor
+        return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
+    }
+    screen: screenNow
+    visible: Ui.displaysOpen
+    anchors { top: true; right: true }
+    margins { top: ShellState.topBarReservedHeight + 12; right: 16 }
+    implicitWidth: 500
+    implicitHeight: Math.min(620, Math.max(220, Math.ceil(rootCol.implicitHeight + 28)))
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-displays"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+    HyprlandFocusGrab {
+        windows: [win]
+        active: win.visible
+        onCleared: Ui.displaysOpen = false
+    }
+
+    onVisibleChanged: if (visible) { DisplayService.clearError(); DisplayService.refresh(); Qt.callLater(() => rootScope.forceActiveFocus()) }
+
+    component ChipBtn: Rectangle {
+        id: cb
+        property string label: ""
+        property bool active: false
+        property bool disabled: false
+        property color accent: Theme.signal
+        signal triggered()
+        width: Math.max(44, cbTxt.implicitWidth + 14); height: 24; radius: 5
+        opacity: disabled ? 0.4 : 1
+        color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (cma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
+        border.width: 1; border.color: active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, cma.containsMouse ? 0.3 : 0.14)
+        InkPointerReaction { radius: parent.radius; showRail: false }
+        Text { id: cbTxt; anchors.centerIn: parent; text: cb.label; color: active ? accent : (cma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+        MouseArea { id: cma; anchors.fill: parent; enabled: !cb.disabled; hoverEnabled: true; cursorShape: cb.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: cb.label; onClicked: cb.triggered() }
+    }
+
+    FocusScope {
+        id: rootScope
+        anchors.fill: parent
+        Keys.onEscapePressed: { Ui.displaysOpen = false; e.accepted = true }
+
+        AdaptiveContainer {
+            anchors.fill: parent
+            contrastZone: "tr"
+            fillMode: "glass"
+            radius: 10
+            chamfer: Math.min(inh("chamferSize", 0), 8)
+            panelOpacity: Math.max(0.94, Theme.glassFloor)
+            borderMode: DisplayService.revertActive ? "accent" : "hairline"
+
+            Loader {
+                anchors.fill: parent; z: -1
+                Component.onCompleted: setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false, silkOpacity: 0.18, showAmbientOrb: false })
+                onLoaded: if (item) item.shown = Qt.binding(() => win.visible)
+            }
+            PointerInkLayer { anchors.fill: parent; z: 40; active: win.visible }
+
+            ColumnLayout {
+                id: rootCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    Rectangle {
+                        width: 24; height: 24; radius: 6
+                        color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                        border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
+                        LineIcon { anchors.centerIn: parent; name: "monitor"; width: 12; height: 12; color: Theme.signal }
+                    }
+                    Text { text: qsTr("DISPLAYS"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 } }
+                    Text { text: DisplayService.activeCount + " / " + DisplayService.count + " " + qsTr("ACTIVE"); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                    Item { Layout.fillWidth: true }
+                    ChipBtn { label: qsTr("REFRESH"); onTriggered: DisplayService.refresh() }
+                    ChipBtn { label: qsTr("ESC"); onTriggered: Ui.displaysOpen = false }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true; columns: 4; columnSpacing: 6; rowSpacing: 6
+                    readonly property bool hasExt: (DisplayService.monitors || []).some(m => !m.isInternal)
+                    readonly property bool hasInt: (DisplayService.monitors || []).some(m => m.isInternal)
+                    Repeater {
+                        model: [
+                            { k: "extend", t: "EXTEND", en: true },
+                            { k: "mirror", t: "MIRROR", en: DisplayService.count >= 2 },
+                            { k: "internal", t: "INTERNAL", en: parent.hasInt && DisplayService.count >= 2 },
+                            { k: "external", t: "EXTERNAL", en: parent.hasExt }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true; height: 30; radius: 6
+                            opacity: modelData.en ? 1 : 0.38
+                            color: pma.containsMouse && modelData.en ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.74)
+                            border.width: 1; border.color: pma.containsMouse && modelData.en ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                            InkPointerReaction { radius: parent.radius; showRail: false }
+                            Text { anchors.centerIn: parent; text: modelData.t; color: pma.containsMouse && modelData.en ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                            MouseArea { id: pma; anchors.fill: parent; enabled: modelData.en && !DisplayService.busy; hoverEnabled: true; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; Accessible.role: Accessible.Button; Accessible.name: modelData.t; onClicked: DisplayService.applyPreset(modelData.k) }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: DisplayService.errorMsg !== ""
+                    Layout.fillWidth: true; height: 28; radius: 6
+                    color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14)
+                    border.width: 1; border.color: Theme.warning
+                    Text { anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: "[!] " + DisplayService.errorMsg; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                }
+
+                Repeater {
+                    model: DisplayService.monitors
+                    delegate: Rectangle {
+                        id: monCard
+                        required property var modelData
+                        Layout.fillWidth: true; Layout.preferredHeight: monCol.implicitHeight + 16; radius: 8
+                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.62)
+                        border.width: 1; border.color: modelData.focused ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+
+                        ColumnLayout {
+                            id: monCol; anchors { fill: parent; margins: 9 } spacing: 7
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 8
+                                Rectangle { width: 8; height: 8; radius: 4; color: monCard.modelData.disabled ? Theme.muted : (monCard.modelData.focused ? Theme.signal : Theme.nominal) }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 1
+                                    Text { text: monCard.modelData.name + (monCard.modelData.isInternal ? qsTr(" · BUILT-IN") : qsTr(" · EXTERNAL")); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: monCard.modelData.model; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                }
+                                ChipBtn {
+                                    label: monCard.modelData.disabled ? qsTr("OFF") : qsTr("ON")
+                                    active: !monCard.modelData.disabled
+                                    accent: Theme.nominal
+                                    disabled: !monCard.modelData.disabled && DisplayService.activeCount <= 1
+                                    onTriggered: DisplayService.applyMonitor(monCard.modelData.name, monCard.modelData.currentSpec, monCard.modelData.scale, monCard.modelData.disabled)
+                                }
+                            }
+
+                            Flow {
+                                visible: !monCard.modelData.disabled
+                                Layout.fillWidth: true; spacing: 5
+                                Repeater {
+                                    model: monCard.modelData.modes || []
+                                    delegate: ChipBtn {
+                                        required property var modelData
+                                        readonly property bool isCur: Math.round(monCard.modelData.refreshRate) === Math.round(modelData.hz) && monCard.modelData.width === modelData.w && monCard.modelData.height === modelData.h
+                                        label: modelData.label
+                                        active: isCur
+                                        onTriggered: DisplayService.applyMonitor(monCard.modelData.name, modelData.spec, monCard.modelData.scale, true)
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                visible: !monCard.modelData.disabled
+                                Layout.fillWidth: true; spacing: 5
+                                Text { text: qsTr("SCALE"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                Repeater {
+                                    model: [1.0, 1.25, 1.5, 2.0]
+                                    delegate: ChipBtn {
+                                        required property real modelData
+                                        label: modelData.toFixed(modelData % 1 === 0 ? 1 : 2) + "x"
+                                        active: Math.abs(monCard.modelData.scale - modelData) < 0.05
+                                        onTriggered: DisplayService.applyMonitor(monCard.modelData.name, monCard.modelData.currentSpec, modelData, true)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: DisplayService.revertActive
+                    Layout.fillWidth: true; Layout.preferredHeight: revCol.implicitHeight + 14; radius: 7
+                    color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14)
+                    border.width: 1; border.color: Theme.warning
+                    ColumnLayout {
+                        id: revCol; anchors { fill: parent; margins: 7 } spacing: 6
+                        HazardBar { Layout.fillWidth: true; height: 5; variant: "warning"; opacity: 0.75 }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 8
+                            Text { Layout.fillWidth: true; text: qsTr("[!] AUTO-REVERT IN %1s").arg(DisplayService.revertSeconds); color: Theme.warning; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                            ChipBtn { label: qsTr("KEEP"); active: true; accent: Theme.signal; onTriggered: DisplayService.keepChanges() }
+                            ChipBtn { label: qsTr("REVERT"); onTriggered: DisplayService.revertNow() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

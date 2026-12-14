@@ -1,0 +1,147 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import "activity/ActivityHeatmapMath.js" as AM
+
+// SystemActivityService — how long the desktop was in use, per day, hour, context profile and app.
+// A 60 s tick (in memory, no tools) counts one minute while the screen isn't locked
+// ($XDG_RUNTIME_DIR/chameleon-lock.locked, which the lock creates and tools/lock.sh removes on unlock).
+// History persists in $XDG_STATE_HOME/chameleon/system-activity.json, written every 5 min and at midnight.
+// Days before that history come from tools/sys-activity-seed.py (boot log), read once at start;
+// commit counts come from GitActivityService.localGitDays while something holds that service.
+Singleton {
+    id: root
+
+    readonly property var profileKeys: ["coding", "normal", "focus", "music", "gaming", "battery", "presentation"]
+
+    // persisted: {days: {date: {activeMin, codingMin}}, today: {date, hours[24], profiles{}, apps{}}}
+    property var _days: ({})
+    property var _today: _blankToday(AM.dateKey(new Date()))
+    property var _seed: ({})
+    property int _rev: 0              // bumped on every change so the derived bindings below re-evaluate
+    property bool _loaded: false
+    property bool _dirty: false
+    property bool _locked: false
+
+    readonly property var days: (_rev, AM.mergeSystemDays(_days, _seed, GitActivityService.localGitDays, 20, "all"))
+    readonly property var codingDays: (_rev, AM.mergeSystemDays(_days, ({}), GitActivityService.localGitDays, 20, "coding"))
+    readonly property var _todayRec: (_rev, _days[_today.date] || ({ activeMin: 0, codingMin: 0 }))
+    readonly property int todayActiveMin: Number(_todayRec.activeMin) || 0
+    readonly property int todayCodingMin: Number(_todayRec.codingMin) || 0
+    readonly property int todayCommits: Number((GitActivityService.localGitDays || {})[_today.date]) || 0
+    readonly property var todayHours: (_rev, _today.hours.slice())
+    readonly property var todayProfiles: (_rev, Object.assign({}, _today.profiles))
+    readonly property var topApps: (_rev, Object.keys(_today.apps).map(k => ({ name: k, minutes: _today.apps[k] }))
+                                                .sort((a, b) => b.minutes - a.minutes).slice(0, 5))
+    readonly property int streak: AM.computeStreaks(days).current
+    readonly property int codingStreak: AM.computeStreaks(codingDays).current
+
+    function formatMinutes(mins) { return AM.formatMinutes(mins) }
+
+    function _blankToday(date) {
+        const profiles = {}
+        for (const k of profileKeys) profiles[k] = 0
+        return { date: date, hours: new Array(24).fill(0), profiles: profiles, apps: {} }
+    }
+
+    function _tick() {
+        if (!_loaded || _locked) return
+        const now = new Date()
+        const key = AM.dateKey(now)
+        if (key !== _today.date) {      // midnight: start a new day and write the old one now
+            _today = _blankToday(key)
+            _dirty = true
+            save()
+        }
+        const rec = _days[key] || { activeMin: 0, codingMin: 0 }
+        rec.activeMin = (Number(rec.activeMin) || 0) + 1
+        const profile = profileKeys.indexOf(ContextProfile.current) >= 0 ? ContextProfile.current : "normal"
+        if (profile === "coding") rec.codingMin = (Number(rec.codingMin) || 0) + 1
+        _days[key] = rec
+        _today.hours[now.getHours()] += 1
+        _today.profiles[profile] += 1
+        // read only: Hypr fills activeWindow while someone else holds windowUsers; never bump it here
+        const win = Hypr.activeWindow
+        const app = win && win.class ? String(win.class) : ""
+        if (app) _today.apps[app] = (_today.apps[app] || 0) + 1
+        _dirty = true
+        _rev++
+    }
+
+    function save() {
+        if (!_loaded || !_dirty) return
+        // keep 140 days
+        const cutoff = new Date()
+        cutoff.setDate(cutoff.getDate() - 140)
+        const keep = AM.dateKey(cutoff)
+        const days = {}
+        for (const k of Object.keys(_days)) if (k > keep) days[k] = _days[k]
+        _days = days
+        store.setText(JSON.stringify({ version: 1, days: days, today: _today }) + "\n")
+        _dirty = false
+    }
+
+    function _load(text) {
+        let j = null
+        try { j = JSON.parse(text) } catch (e) {}
+        if (j && typeof j === "object") {
+            _days = j.days && typeof j.days === "object" ? j.days : {}
+            const t = j.today
+            if (t && t.date === AM.dateKey(new Date()) && Array.isArray(t.hours) && t.hours.length === 24) {
+                const fresh = _blankToday(t.date)
+                _today = { date: t.date, hours: t.hours.map(n => Number(n) || 0),
+                           profiles: Object.assign(fresh.profiles, t.profiles || {}), apps: t.apps || {} }
+            }
+        }
+        _loaded = true
+        _rev++
+    }
+
+    readonly property string _run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string _stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/chameleon"
+
+    FileView {
+        id: store
+        path: root._stateDir + "/system-activity.json"
+        printErrors: false
+        atomicWrites: true
+        onLoaded: root._load(text())
+        onLoadFailed: root._load("")     // no file yet: start empty, first save creates it
+    }
+    FileView {
+        id: lockMark
+        path: root._run + "/chameleon-lock.locked"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root._locked = true
+        onLoadFailed: root._locked = false
+    }
+
+    Timer { interval: 60 * 1000; repeat: true; running: true; onTriggered: { lockMark.reload(); root._tick() } }
+    Timer { interval: 5 * 60 * 1000; repeat: true; running: true; onTriggered: root.save() }
+
+    Process {
+        id: seedProc
+        command: [Quickshell.shellDir + "/tools/sys-activity-seed.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { const j = JSON.parse(text); if (j && j.days) { root._seed = j.days; root._rev++ } } catch (e) {}
+            }
+        }
+    }
+    Component.onCompleted: seedProc.running = true
+    Component.onDestruction: save()
+
+    IpcHandler {
+        target: "sysactivity"
+        function status(): string {
+            return JSON.stringify({ loaded: root._loaded, locked: root._locked, todayActiveMin: root.todayActiveMin,
+                                    todayCodingMin: root.todayCodingMin, todayCommits: root.todayCommits,
+                                    streak: root.streak, codingStreak: root.codingStreak, topApps: root.topApps })
+        }
+        function flush(): string { root._dirty = true; root.save(); return root._loaded ? "saved" : "not loaded yet" }
+    }
+}

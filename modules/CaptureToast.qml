@@ -171,6 +171,8 @@ Scope {
                                 Layout.fillWidth: true
                                 spacing: 5
                                 visible: root.kind !== "error"
+                                Act { visible: root.kind === "shot"; text: "PIN"
+                                      onHit: { Ui.pinSnip(root.filePath); root.dismiss() } }
                                 Act { visible: root.kind === "shot"; text: "ANNOTATE"
                                       onHit: { Quickshell.execDetached([Quickshell.shellDir + "/tools/edit-capture.sh", root.filePath, root.filePath.replace(/\.png$/, "-edit.png")]); root.dismiss() } }
                                 Act { visible: root.kind === "rec"; text: "OPEN"; onHit: { Quickshell.execDetached(["xdg-open", root.filePath]); root.dismiss() } }

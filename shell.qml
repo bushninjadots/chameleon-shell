@@ -37,6 +37,7 @@ ShellRoot {
         BatteryWatch.check()            // starts the low-battery watcher (event driven)
         NightLightService.enabled       // restores a night light that was on before a shell restart
         StateDoctor.boot()              // settings health check + good-state snapshot (services/StateDoctor.qml)
+        SystemActivityService.streak    // start 60s daily activity tracking eagerly from login
         if (ShellState.bezelWidth > 0) Qt.callLater(() => Hypr.syncBezelGaps())
     }
     // any change to the bezel cutout re-syncs Hyprland's per-edge gaps_out (debounced like other IPC writes)
@@ -67,6 +68,7 @@ ShellRoot {
     LazyLoader { active: StashService.opened; source: Qt.resolvedUrl("modules/stash/StashDrawer.qml") }
     LazyLoader { active: WidgetLayoutService.editMode || WidgetLayoutService.hasAny; Variants { model: Quickshell.screens; DesktopWidgetsLayer { required property var modelData; screen: modelData } } }
     NotesHost {}                // Inkform Notes: quick capture (and the stage) loaded by URL
+    EssentialsHost {}           // Polkit, USB drives, hardware OSDs & everyday desktop overlays
     IpcHandler {
         target: "chameleon"
         // short names from the build prompt map to the shipped presets

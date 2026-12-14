@@ -116,6 +116,7 @@ Scope {
                 const label = parts.slice(1).join(":").trim() || ("Focus " + mins + "m")
                 if (mins >= 1 && mins <= 240) TimeService.addTimer(mins, label)
             } else if (act === "widgetsEdit") WidgetLayoutService.editMode = !WidgetLayoutService.editMode
+            else if (act === "gitRefresh") GitActivityService.refresh(true)
             else if (act === "widgetAdd" || act === "widgetPreset" || act === "widgetsClear") {
                 const m = Hyprland.focusedMonitor || Quickshell.screens[0]
                 if (!m) return
@@ -139,6 +140,15 @@ Scope {
             else if (act === "herdr") HerdrService.toggleRequested(HerdrService.ipcOwner)
             else if (act === "deck") Ui.openDeck("TOOLS", "")
             else if (act === "power") Ui.powerOpen = true
+            else if (act === "drives") Ui.drivesOpen = true
+            else if (act === "kbLayout") InputWatchService.cycleLayout()
+            else if (act === "tasks") Ui.tasksOpen = true
+            else if (act === "alttab") Ui.altTabOpen = true
+            else if (act === "displays") Ui.displaysOpen = true
+            else if (act === "colorpick") ColorPickService.pick()
+            else if (act === "appDock") ShellState.set("layout", "appDock.enabled", !((ShellState.layout.appDock || {}).enabled === true))
+            else if (act === "clockStyle") WidgetLayoutService.setFocusedClockStyle(arg || "orb")
+            else if (act === "visStyle") WidgetLayoutService.setFocusedVisStyle(arg || "horizon")
         }
     }
 }

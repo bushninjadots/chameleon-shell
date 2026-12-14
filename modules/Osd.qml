@@ -38,7 +38,21 @@ PanelWindow {
 
     function show(kind, value, muted) { win.message = ""; win.kind = kind; win.value = value; win.muted = !!muted; hideTimer.interval = 1300; hideTimer.restart() }
     function say(kind, on, text) { win.kind = kind; win.messageOn = on; win.message = text; win.muted = false; hideTimer.interval = 2200; hideTimer.restart() }
+    function iconName() {
+        if (win.kind === "LUM") return "sun"
+        if (win.kind === "FOCUS") return "bell"
+        if (win.kind === "MIC") return win.messageOn ? "mic" : "micOff"
+        if (win.kind === "KBD" || win.kind === "CAPS" || win.kind === "NUM" || win.kind === "KEYMAP") return "keyboard"
+        return win.muted ? "volMute" : "vol"
+    }
     Timer { id: hideTimer; interval: 1300 }
+    Connections {
+        target: InputWatchService
+        function onOsdRequested(kind, value, active, text) {
+            if (kind === "KBD") win.show("KBD", value, !active)
+            else win.say(kind, active, text)
+        }
+    }
     Connections {
         target: NotificationService
         function onDndChanged() {
@@ -92,20 +106,21 @@ PanelWindow {
 
                 Rectangle {
                     width: 24; height: 24; radius: 6; anchors.verticalCenter: parent.verticalCenter
-                    color: win.muted ? Theme.surface : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-                    border.width: 1; border.color: win.muted ? Theme.hairline : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
+                    readonly property bool warnMic: win.kind === "MIC" && !win.messageOn
+                    color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.16) : (win.muted ? Theme.surface : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16))
+                    border.width: 1; border.color: warnMic ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55) : (win.muted ? Theme.hairline : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45))
                     LineIcon {
                         anchors.centerIn: parent; width: 12; height: 12
-                        name: win.kind === "LUM" ? "sun" : win.kind === "FOCUS" ? "bell" : win.muted ? "volMute" : "vol"
-                        color: win.muted ? Theme.muted : Theme.signal
+                        name: win.iconName()
+                        color: parent.warnMic ? Theme.warning : (win.muted ? Theme.muted : Theme.signal)
                     }
                 }
 
                 Text {
-                    text: win.muted ? "MUTE" : win.kind
+                    text: (win.kind === "VOL" && win.muted) ? "MUTE" : win.kind
                     width: win.message ? undefined : 32
                     anchors.verticalCenter: parent.verticalCenter
-                    color: win.muted ? Theme.muted : Theme.text
+                    color: (win.kind === "VOL" && win.muted) ? Theme.muted : Theme.text
                     font.family: Theme.fontDisplay
                     font.pixelSize: Theme.sizeSm
                     font.weight: Font.Bold
@@ -114,7 +129,7 @@ PanelWindow {
                     visible: win.message !== ""
                     text: win.message
                     anchors.verticalCenter: parent.verticalCenter
-                    color: win.messageOn ? Theme.nominal : Theme.textSecondary
+                    color: (win.kind === "MIC" && !win.messageOn) ? Theme.warning : (win.messageOn ? Theme.nominal : Theme.textSecondary)
                     font.family: Theme.font
                     font.pixelSize: Theme.sizeSm
                     font.weight: Font.Bold

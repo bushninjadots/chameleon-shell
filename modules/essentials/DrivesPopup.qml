@@ -1,0 +1,180 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.services
+import qs.components
+
+// DrivesPopup — Inkform smoked-glass removable & USB drive manager (mount / open / unmount / safe eject).
+PanelWindow {
+    id: win
+
+    readonly property var screenNow: {
+        const m = Hyprland.focusedMonitor
+        return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
+    }
+    screen: screenNow
+    visible: Ui.drivesOpen
+    anchors { top: true; right: true }
+    margins { top: ShellState.topBarReservedHeight + 12; right: 16 }
+    implicitWidth: 420
+    implicitHeight: Math.min(540, Math.max(180, Math.ceil(rootCol.implicitHeight + 28)))
+    exclusiveZone: 0
+    color: "transparent"
+    WlrLayershell.namespace: "chameleon-drives"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+    HyprlandFocusGrab {
+        windows: [win]
+        active: win.visible
+        onCleared: Ui.drivesOpen = false
+    }
+
+    onVisibleChanged: if (visible) { DriveService.clearError(); DriveService.refresh(); Qt.callLater(() => rootScope.forceActiveFocus()) }
+
+    component ChipBtn: Rectangle {
+        id: btn
+        property string label: ""
+        property string icon: ""
+        property color tone: Theme.text
+        property bool primary: false
+        property bool disabled: false
+        signal triggered()
+        width: btnRow.implicitWidth + 16; height: 26; radius: 6
+        opacity: disabled ? 0.45 : 1
+        color: primary
+            ? (ma.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.22))
+            : (ma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
+        border.width: 1; border.color: primary ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, ma.containsMouse ? 0.34 : 0.14)
+        InkPointerReaction { radius: parent.radius; showRail: false }
+        Row {
+            id: btnRow; anchors.centerIn: parent; spacing: 5
+            LineIcon { visible: btn.icon !== ""; name: btn.icon; width: 11; height: 11; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone }
+            Text { text: btn.label; anchors.verticalCenter: parent.verticalCenter; color: btn.primary && ma.containsMouse ? Theme.base : btn.tone; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+        }
+        MouseArea {
+            id: ma; anchors.fill: parent; enabled: !btn.disabled; hoverEnabled: true; cursorShape: btn.disabled ? Qt.ArrowCursor : Qt.PointingHandCursor
+            Accessible.role: Accessible.Button; Accessible.name: btn.label
+            onClicked: btn.triggered()
+        }
+    }
+
+    FocusScope {
+        id: rootScope
+        anchors.fill: parent
+        Keys.onEscapePressed: { Ui.drivesOpen = false; e.accepted = true }
+
+        AdaptiveContainer {
+            id: card
+            anchors.fill: parent
+            contrastZone: "tr"
+            fillMode: "glass"
+            radius: 10
+            chamfer: Math.min(inh("chamferSize", 0), 8)
+            panelOpacity: Math.max(0.92, Theme.glassFloor)
+            borderMode: "hairline"
+
+            Loader {
+                id: backdrop
+                anchors.fill: parent
+                z: -1
+                Component.onCompleted: setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false, silkOpacity: 0.18, showAmbientOrb: false })
+                onLoaded: if (item) item.shown = Qt.binding(() => win.visible)
+            }
+            PointerInkLayer { anchors.fill: parent; z: 40; active: win.visible }
+
+            ColumnLayout {
+                id: rootCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    Rectangle {
+                        width: 24; height: 24; radius: 6
+                        color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                        border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
+                        LineIcon { anchors.centerIn: parent; name: "usb"; width: 12; height: 12; color: Theme.signal }
+                    }
+                    Text {
+                        text: qsTr("REMOVABLE DRIVES")
+                        color: Theme.text; font { family: Theme.fontDisplay; features: Theme.fontFeatures; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 }
+                    }
+                    Text {
+                        text: DriveService.count > 0 ? (DriveService.count + " " + qsTr("DETECTED")) : ""
+                        color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs }
+                    }
+                    Item { Layout.fillWidth: true }
+                    ChipBtn { label: qsTr("REFRESH"); onTriggered: DriveService.refresh() }
+                    ChipBtn { icon: "close"; label: qsTr("ESC"); onTriggered: Ui.drivesOpen = false }
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) }
+
+                Rectangle {
+                    visible: DriveService.errorText !== ""
+                    Layout.fillWidth: true; Layout.preferredHeight: errCol.implicitHeight + 14; radius: 6
+                    color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.12)
+                    border.width: 1; border.color: Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.55)
+                    ColumnLayout {
+                        id: errCol; anchors { fill: parent; margins: 7 } spacing: 4
+                        HazardBar { Layout.fillWidth: true; height: 6; variant: "warning"; opacity: 0.7 }
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "[!] " + DriveService.errorText; color: Theme.warning; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    }
+                }
+
+                Item {
+                    visible: DriveService.count === 0
+                    Layout.fillWidth: true; Layout.preferredHeight: 92
+                    Column {
+                        anchors.centerIn: parent; spacing: 6
+                        LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: "usb"; width: 20; height: 20; color: Theme.muted }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("NO REMOVABLE DRIVES CONNECTED"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Plug in a USB drive or SD card to mount & eject here"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                    }
+                }
+
+                Repeater {
+                    model: DriveService.drives
+                    delegate: Rectangle {
+                        id: rowCard
+                        required property var modelData
+                        readonly property bool busy: DriveService.busyDev === modelData.devPath
+                        Layout.fillWidth: true; Layout.preferredHeight: rowCol.implicitHeight + 16; radius: 8
+                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.62)
+                        border.width: 1; border.color: modelData.mounted ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.35) : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        InkPointerReaction { radius: parent.radius }
+
+                        ColumnLayout {
+                            id: rowCol; anchors { fill: parent; margins: 9 } spacing: 6
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 8
+                                Rectangle { width: 8; height: 8; radius: 4; color: modelData.mounted ? Theme.nominal : Theme.muted }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.label; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeMd; weight: Font.Bold } }
+                                Text { text: modelData.fstype + " · " + modelData.sizeText; color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                            }
+                            Text {
+                                Layout.fillWidth: true; elide: Text.ElideMiddle
+                                text: modelData.mounted ? modelData.mountPoint : (modelData.devPath + (modelData.model ? " · " + modelData.model : ""))
+                                color: modelData.mounted ? Theme.nominal : Theme.muted
+                                font { family: Theme.font; pixelSize: Theme.sizeXs }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                Text { visible: rowCard.busy; text: qsTr("WORKING…"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                Item { Layout.fillWidth: true }
+                                ChipBtn { visible: !modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("MOUNT"); onTriggered: DriveService.mount(modelData.devPath, false) }
+                                ChipBtn { visible: modelData.mounted; primary: true; disabled: rowCard.busy; label: qsTr("OPEN"); onTriggered: DriveService.open(modelData.mountPoint) }
+                                ChipBtn { visible: modelData.mounted; disabled: rowCard.busy; label: qsTr("UNMOUNT"); onTriggered: DriveService.unmount(modelData.devPath) }
+                                ChipBtn { disabled: rowCard.busy; icon: "eject"; label: qsTr("EJECT"); tone: Theme.warning; onTriggered: DriveService.eject(modelData.devPath, modelData.parentDev) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

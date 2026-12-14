@@ -9,7 +9,9 @@ QtObject {
                music: true,           // bops while music plays
                messenger: true,       // wakes with a bubble when a herdr agent needs you (polls herdr while he is on)
                memory: { affection: 0, lastDay: 0, todayGain: 0 } },   // petting builds affection (PetVitals.js)
-        desktopWidgets: ({})
+        desktopWidgets: ({}),
+        codingWidgets: ({}),
+        codingWidgetsAuto: true
     })
 
     readonly property var defaultHypr: ({

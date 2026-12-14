@@ -32,7 +32,7 @@ ok("fuzzyScore exact > prefix > substring > subseq",
 
 ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
 const actions = CP.shellActions()
-ok("all 53 actions have unique IDs", actions.length === 53 && new Set(actions.map(a => a.id)).size === 53)
+ok("all 77 actions have unique IDs", actions.length === 77 && new Set(actions.map(a => a.id)).size === 77)
 for (const [query, action, arg, kind = "CMD"] of [
     ["flow aurora", "backdrop", "aurora"],
     ["flow currents", "backdrop", "vortex"],
@@ -41,8 +41,15 @@ for (const [query, action, arg, kind = "CMD"] of [
     ["glyph morph", "inkGlyph", "morph"],
     ["focus 12m tea", "timer", "12:tea", "TIMER"],
     ["timer 5", "timer", "5", "TIMER"],
+    ["widget github", "widgetAdd", "github"],
+    ["widget activity", "widgetAdd", "sysactivity"],
+    ["widget git", "widgetAdd", "gitinfo"],
+    ["widgets coding", "widgetPreset", "coding"],
+    ["git refresh", "gitRefresh", ""],
     ["widget clock", "widgetAdd", "clock"],
     ["widget herdr", "widgetAdd", "herdr"],
+    ["widget visualizer", "widgetAdd", "visualizer"],
+    ["visualiser horizon", "visStyle", "horizon"],
     ["widgets creator", "widgetPreset", "creator"],
     ["bento monolith", "bentoStyle", "monolith"],
     ["lock screen", "lock", ""]

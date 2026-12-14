@@ -1,0 +1,91 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "procs/ProcessParse.js" as PP
+
+// ProcessService — strictly refcounted (users > 0) process list & safe SIGTERM/SIGKILL controller.
+Singleton {
+    id: root
+
+    property int users: 0
+    readonly property bool wanted: users > 0
+    property int selfPid: 0
+    property var processes: []
+    property string sortBy: "cpu"          // cpu | mem | name | pid
+    property string query: ""
+    readonly property var filtered: PP.filterAndSort(processes, query, sortBy)
+    property string statusMsg: ""
+    property string errorMsg: ""
+
+    onWantedChanged: if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
+
+    function refresh() {
+        if (!listProc.running) listProc.running = true
+    }
+
+    function _sendSignal(sig, pid, label) {
+        if (!PP.canKill(pid, selfPid)) {
+            errorMsg = qsTr("Protected PID %1 cannot be terminated").arg(pid)
+            return
+        }
+        errorMsg = ""
+        statusMsg = ""
+        killProc.sig = sig
+        killProc.targetPid = pid
+        killProc.targetLabel = label || String(pid)
+        killProc.errOut = ""
+        killProc.command = [Quickshell.shellDir + "/tools/proc-list.sh", "kill", sig, String(pid)]
+        killProc.running = true
+    }
+
+    function terminate(pid, label) { _sendSignal("TERM", pid, label) }
+    function forceKill(pid, label) { _sendSignal("KILL", pid, label) }
+
+    Timer {
+        interval: 2000
+        repeat: true
+        running: root.wanted
+        onTriggered: root.refresh()
+    }
+
+    Timer { id: postKillRefresh; interval: 280; onTriggered: root.refresh() }
+
+    Component.onCompleted: selfProc.running = true
+
+    Process {
+        id: selfProc
+        command: [Quickshell.shellDir + "/tools/proc-list.sh", "self"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const n = parseInt(text.trim(), 10)
+                if (n > 0) root.selfPid = n
+            }
+        }
+    }
+
+    Process {
+        id: listProc
+        command: [Quickshell.shellDir + "/tools/proc-list.sh", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: root.processes = PP.parseProcesses(text)
+        }
+    }
+
+    Process {
+        id: killProc
+        property string sig: "TERM"
+        property int targetPid: 0
+        property string targetLabel: ""
+        property string errOut: ""
+        stderr: StdioCollector { onStreamFinished: killProc.errOut = text.trim() }
+        onExited: code => {
+            if (code === 0) {
+                root.statusMsg = (sig === "KILL" ? qsTr("Killed %1 (%2)") : qsTr("Sent SIGTERM to %1 (%2)")).arg(targetLabel).arg(targetPid)
+                postKillRefresh.restart()
+            } else {
+                root.errorMsg = killProc.errOut || qsTr("Could not signal PID %1 (%2)").arg(targetPid).arg(code)
+            }
+        }
+    }
+}

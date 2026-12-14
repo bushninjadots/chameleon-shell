@@ -40,22 +40,33 @@ Item {
         function registerTextFocus(on) {}
     }
 
-    readonly property bool isFrameless: (root.widgetData.fill || "glass") === "frameless"
+    readonly property string fillType: root.widgetData.fill || "tinted"
+    readonly property string toneType: root.widgetData.tone || "prism"
+    readonly property bool isFrameless: fillType === "frameless"
+    readonly property color accentPrimary: toneType === "signal" ? Theme.signal : (toneType === "mono" ? Theme.text : Theme.prismPrimary)
+    readonly property color accentSecondary: toneType === "signal" ? Theme.textSecondary : (toneType === "mono" ? Theme.textSecondary : Theme.prismSecondary)
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
         : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
-        : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml") : ""
+        : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml")
+        : root.widgetData.type === "visualizer" ? Qt.resolvedUrl("VisualizerWidget.qml")
+        : root.widgetData.type === "github" ? Qt.resolvedUrl("GitHubActivityWidget.qml")
+        : root.widgetData.type === "sysactivity" ? Qt.resolvedUrl("SystemActivityWidget.qml")
+        : root.widgetData.type === "gitinfo" ? Qt.resolvedUrl("GitInfoWidget.qml") : ""
 
+    WallpaperTex { id: wallTex; visible: false }
     HoverHandler { id: frameHover; enabled: root.visible; blocking: false }
 
     AdaptiveContainer {
         anchors.fill: parent
         contrastZone: "center"
         chassisProfile: "panel"
-        fillMode: root.isFrameless ? "none" : (root.widgetData.fill || "glass")
-        panelOpacity: Number(root.widgetData.opacity ?? 0.86)
-        borderMode: root.selected ? "accent" : (root.isFrameless ? "none" : "hairline")
+        fillMode: root.isFrameless ? "none" : root.fillType
+        accentName: root.toneType === "mono" ? "text" : root.toneType
+        borderColorName: root.toneType === "mono" ? "text" : root.toneType
+        panelOpacity: Number(root.widgetData.opacity ?? 0.88)
+        borderMode: root.selected ? "accent" : (root.isFrameless ? "none" : (root.fillType === "tinted" ? "accent" : "hairline"))
         selected: root.selected
 
         Rectangle {
@@ -93,6 +104,14 @@ Item {
                 anchors.fill: parent
                 active: root.visible && root.monolithSource !== ""
                 source: root.monolithSource
+                onLoaded: {
+                    if (!item) return
+                    if (item.hasOwnProperty("widgetData")) item.widgetData = Qt.binding(() => root.widgetData)
+                    if (item.hasOwnProperty("accentPrimary")) item.accentPrimary = Qt.binding(() => root.accentPrimary)
+                    if (item.hasOwnProperty("accentSecondary")) item.accentSecondary = Qt.binding(() => root.accentSecondary)
+                    if (item.hasOwnProperty("isFrameless")) item.isFrameless = Qt.binding(() => root.isFrameless)
+                    if (item.hasOwnProperty("wallTex")) item.wallTex = Qt.binding(() => wallTex)
+                }
             }
             Loader {
                 id: cardLoader
@@ -142,35 +161,71 @@ Item {
             anchors { top: parent.top; right: parent.right; margins: 6 }
             spacing: 4
             Rectangle {
+                id: styleChip
+                readonly property var styles: WM.stylesFor(root.widgetData.type)
+                readonly property string current: root.widgetData.style || WM.defaultStyle(root.widgetData.type)
+                visible: styles.length > 0
+                width: Math.max(46, stLbl.implicitWidth + 10); height: 18; radius: 4
+                color: Theme.surface; border.width: 1; border.color: root.accentPrimary
+                Text {
+                    id: stLbl; anchors.centerIn: parent
+                    text: styleChip.current.toUpperCase()
+                    color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Cycle widget layout style")
+                    onClicked: {
+                        const styles = styleChip.styles
+                        const next = styles[(styles.indexOf(styleChip.current) + 1) % styles.length]
+                        const sz = WM.suggestedSizeFor(root.widgetData.type, next)
+                        WidgetLayoutService.update(root.outputName, root.widgetData.id, { style: next, w: sz.w, h: sz.h }, root.bounds)
+                    }
+                }
+            }
+            Rectangle {
+                width: Math.max(42, tnLbl.implicitWidth + 10); height: 18; radius: 4
+                color: Theme.surface; border.width: 1; border.color: Theme.hairline
+                Text { id: tnLbl; anchors.centerIn: parent; text: String(root.toneType).toUpperCase(); color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Cycle Matugen color tone")
+                    onClicked: {
+                        const idx = WM.TONES.indexOf(root.toneType)
+                        const next = WM.TONES[(idx + 1) % WM.TONES.length]
+                        WidgetLayoutService.update(root.outputName, root.widgetData.id, { tone: next }, root.bounds)
+                    }
+                }
+            }
+            Rectangle {
                 width: 38; height: 18; radius: 4
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
                 Text {
                     anchors.centerIn: parent
-                    text: Math.round(Number(root.widgetData.opacity ?? 0.86) * 100) + "%"
+                    text: Math.round(Number(root.widgetData.opacity ?? 0.88) * 100) + "%"
                     color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                 }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Cycle widget opacity")
                     onClicked: {
-                        const steps = [0.86, 0.72, 0.96]
-                        const cur = Number(root.widgetData.opacity ?? 0.86)
+                        const steps = [0.88, 0.72, 0.96]
+                        const cur = Number(root.widgetData.opacity ?? 0.88)
                         const idx = steps.findIndex(v => Math.abs(v - cur) < 0.04)
                         WidgetLayoutService.update(root.outputName, root.widgetData.id, { opacity: steps[(idx + 1) % steps.length] }, root.bounds)
                     }
                 }
             }
             Rectangle {
-                width: 58; height: 18; radius: 4
+                width: 62; height: 18; radius: 4
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
-                Text { anchors.centerIn: parent; text: (root.widgetData.fill || "glass").toUpperCase(); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                Text { anchors.centerIn: parent; text: root.fillType.toUpperCase(); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Toggle widget fill")
                     onClicked: {
-                        const order = ["glass", "solid", "frameless"]
-                        const idx = order.indexOf(root.widgetData.fill || "glass")
-                        const next = order[(idx + 1) % order.length]
+                        const idx = WM.FILLS.indexOf(root.fillType)
+                        const next = WM.FILLS[(idx + 1) % WM.FILLS.length]
                         WidgetLayoutService.update(root.outputName, root.widgetData.id, { fill: next }, root.bounds)
                     }
                 }

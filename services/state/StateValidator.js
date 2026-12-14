@@ -135,7 +135,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill" || where === "weather") {
+            where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill" || where === "weather" || where === "appDock") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {

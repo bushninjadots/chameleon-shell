@@ -1,0 +1,62 @@
+.pragma library
+
+// ProcessParse — pure TSV process parser, filter, sorter, and memory formatter.
+
+function parseProcesses(tsvText) {
+    var out = []
+    var lines = String(tsvText || "").split("\n")
+    for (var i = 0; i < lines.length; i++) {
+        var raw = lines[i].trim()
+        if (!raw) continue
+        var cols = raw.split("\t")
+        if (cols.length < 7) continue
+        var pid = parseInt(cols[0], 10)
+        if (!(pid > 0)) continue
+        var rssKb = parseInt(cols[4], 10) || 0
+        var comm = String(cols[6] || "").trim()
+        var args = String(cols.slice(7).join("\t") || "").trim()
+        out.push({
+            pid: pid,
+            ppid: parseInt(cols[1], 10) || 0,
+            cpu: parseFloat(cols[2]) || 0,
+            mem: parseFloat(cols[3]) || 0,
+            rssMiB: rssKb / 1024.0,
+            stat: String(cols[5] || "").trim(),
+            comm: comm,
+            cmdline: args || comm
+        })
+    }
+    return out
+}
+
+function filterAndSort(list, query, sortBy) {
+    var src = list || []
+    var q = String(query || "").trim().toLowerCase()
+    var out = q
+        ? src.filter(function (p) {
+            return p.comm.toLowerCase().indexOf(q) >= 0
+                || p.cmdline.toLowerCase().indexOf(q) >= 0
+                || String(p.pid).indexOf(q) >= 0
+        })
+        : src.slice()
+    var key = sortBy || "cpu"
+    out.sort(function (a, b) {
+        if (key === "mem") return (b.rssMiB - a.rssMiB) || (b.cpu - a.cpu)
+        if (key === "name") return a.comm.localeCompare(b.comm) || (b.cpu - a.cpu)
+        if (key === "pid") return a.pid - b.pid
+        return (b.cpu - a.cpu) || (b.rssMiB - a.rssMiB)
+    })
+    return out
+}
+
+function canKill(pid, selfPid) {
+    var n = Number(pid)
+    var me = Number(selfPid) || 0
+    return isFinite(n) && n > 1 && n !== me
+}
+
+function formatMiB(mib) {
+    var m = Number(mib) || 0
+    if (m >= 1024) return (m / 1024.0).toFixed(1) + " GB"
+    return Math.max(0, Math.round(m)) + " MB"
+}

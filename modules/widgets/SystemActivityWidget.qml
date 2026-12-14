@@ -1,0 +1,236 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import qs.components
+
+// SystemActivityWidget — Matugen-adaptive local machine + coding profile heatmap & 24h rhythm.
+Item {
+    id: root
+    property bool active: true
+    property var widgetData: ({})
+    property color accentPrimary: Theme.prismPrimary
+    property color accentSecondary: Theme.prismSecondary
+    property bool isFrameless: false
+    property var wallTex: null
+
+    UsersDemand { service: GitActivityService; active: root.visible && root.active }
+
+    readonly property string style: {
+        const s = String((widgetData && widgetData.style) || "heatmap")
+        return ["heatmap", "coding", "rhythm"].indexOf(s) >= 0 ? s : "heatmap"
+    }
+    readonly property var cellDays: (style === "coding" ? SystemActivityService.codingDays : SystemActivityService.days) || []
+    readonly property var hoursList: SystemActivityService.todayHours || []
+    readonly property int maxHourVal: {
+        let m = 5
+        for (let i = 0; i < hoursList.length; i++) {
+            const v = Number(hoursList[i] || 0)
+            if (v > m) m = v
+        }
+        return m
+    }
+    readonly property int currentHour: (new Date()).getHours()
+    property int hoveredIdx: -1
+    readonly property var hoveredDay: hoveredIdx >= 0 && hoveredIdx < cellDays.length ? cellDays[hoveredIdx] : null
+
+    readonly property var profileSegments: {
+        const p = SystemActivityService.todayProfiles || ({})
+        const defs = [
+            { k: "coding", l: "CODE", c: root.accentSecondary },
+            { k: "focus", l: "FOCUS", c: Theme.nominal },
+            { k: "music", l: "MUSIC", c: root.accentPrimary },
+            { k: "normal", l: "NORM", c: Theme.textSecondary },
+            { k: "gaming", l: "GAME", c: Theme.muted },
+            { k: "battery", l: "BATT", c: Theme.muted },
+            { k: "presentation", l: "PRES", c: Theme.muted }
+        ]
+        const out = []
+        let total = 0
+        for (let i = 0; i < defs.length; i++) total += Number(p[defs[i].k] || 0)
+        for (let i = 0; i < defs.length; i++) {
+            const val = Number(p[defs[i].k] || 0)
+            if (val > 0) out.push({ label: defs[i].l, val: val, frac: total > 0 ? val / total : 0, color: defs[i].c })
+        }
+        return out
+    }
+
+    function levelColor(lvl) {
+        const l = Number(lvl) || 0
+        if (l <= 0) return Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+        if (l === 1) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.32)
+        if (l === 2) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.62)
+        if (l === 3) return Qt.rgba((accentPrimary.r + accentSecondary.r) * 0.5, (accentPrimary.g + accentSecondary.g) * 0.5, (accentPrimary.b + accentSecondary.b) * 0.5, 0.86)
+        return accentSecondary
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 6
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Rectangle {
+                width: 6; height: 6; radius: 3
+                color: ContextProfile.current === "coding" ? root.accentSecondary : root.accentPrimary
+            }
+            Text {
+                text: root.style === "coding" ? "CODING // MAP" : (root.style === "rhythm" ? "SYSTEM // RHYTHM" : "SYSTEM // MAP")
+                color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+            }
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideLeft
+                text: root.hoveredDay
+                    ? (root.hoveredDay.date + " · "
+                        + SystemActivityService.formatMinutes(root.style === "coding" ? root.hoveredDay.codingMin : root.hoveredDay.activeMin)
+                        + (root.hoveredDay.commits > 0 ? (" · " + root.hoveredDay.commits + " GIT") : ""))
+                    : ("PROFILE · " + ContextProfile.current.toUpperCase())
+                color: root.hoveredDay ? root.accentSecondary : Theme.textSecondary
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+            }
+        }
+
+        Item {
+            id: stage
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            readonly property int gap: 3
+            readonly property int cellSize: Math.max(4, Math.min(18, Math.floor(Math.min(
+                (width - 19 * gap) / 20,
+                (height - 6 * gap) / 7
+            ))))
+
+            Grid {
+                visible: root.style !== "rhythm" && root.cellDays.length > 0
+                anchors.centerIn: parent
+                flow: Grid.TopToBottom
+                rows: 7
+                columns: 20
+                rowSpacing: stage.gap
+                columnSpacing: stage.gap
+
+                Repeater {
+                    model: root.cellDays
+                    delegate: Rectangle {
+                        id: sysCell
+                        required property var modelData
+                        required property int index
+                        width: stage.cellSize; height: stage.cellSize
+                        radius: Math.max(2, Math.round(stage.cellSize * 0.24))
+                        color: root.levelColor(sysCell.modelData?.level)
+                        border.width: root.hoveredIdx === sysCell.index ? 1 : 0
+                        border.color: Theme.text
+                        HoverHandler {
+                            enabled: root.visible
+                            onHoveredChanged: if (hovered) root.hoveredIdx = sysCell.index; else if (root.hoveredIdx === sysCell.index) root.hoveredIdx = -1
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                visible: root.style === "rhythm"
+                anchors.fill: parent
+                spacing: 6
+
+                Row {
+                    id: hourRow
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 2
+                    readonly property real colW: Math.max(3, Math.floor((width - 23 * 2) / 24))
+
+                    Repeater {
+                        model: 24
+                        delegate: Item {
+                            id: hCol
+                            required property int index
+                            readonly property int mins: hCol.index < root.hoursList.length ? Number(root.hoursList[hCol.index] || 0) : 0
+                            readonly property real barH: Math.max(2, Math.round((mins / root.maxHourVal) * Math.max(12, hourRow.height - 4)))
+                            width: hourRow.colW; height: hourRow.height
+
+                            Rectangle {
+                                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                                width: parent.width; height: hCol.barH; radius: 2
+                                color: hCol.index === root.currentHour ? root.accentSecondary : (hCol.mins > 0 ? root.accentPrimary : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10))
+                                opacity: hCol.mins > 0 || hCol.index === root.currentHour ? 0.92 : 0.45
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 6
+                    radius: 3
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                    clip: true
+                    Row {
+                        anchors.fill: parent
+                        Repeater {
+                            model: root.profileSegments
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: Math.max(4, parent.width * modelData.frac)
+                                height: parent.height
+                                color: modelData.color
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Repeater {
+                        model: (SystemActivityService.topApps || []).slice(0, 3)
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.preferredWidth: appTxt.implicitWidth + 10
+                            Layout.preferredHeight: 16; radius: 4
+                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                            Text {
+                                id: appTxt; anchors.centerIn: parent
+                                text: String(modelData.name || "app").toUpperCase() + " " + SystemActivityService.formatMinutes(modelData.minutes)
+                                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                            }
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Text {
+                text: "ACTIVE " + SystemActivityService.formatMinutes(SystemActivityService.todayActiveMin)
+                    + " · CODE " + SystemActivityService.formatMinutes(SystemActivityService.todayCodingMin)
+                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+            }
+            Text {
+                Layout.fillWidth: true
+                text: (SystemActivityService.todayCommits > 0 ? (SystemActivityService.todayCommits + " GIT · ") : "")
+                    + "STREAK " + (root.style === "coding" ? SystemActivityService.codingStreak : SystemActivityService.streak) + "D"
+                color: root.accentPrimary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                elide: Text.ElideRight
+            }
+            Row {
+                visible: root.style !== "rhythm"
+                spacing: 2
+                Repeater {
+                    model: 5
+                    delegate: Rectangle {
+                        required property int index
+                        width: 7; height: 7; radius: 2
+                        color: root.levelColor(index)
+                    }
+                }
+            }
+        }
+    }
+}

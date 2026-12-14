@@ -145,6 +145,7 @@ QtObject {
         switcherStyle: "overview",      // workspace switcher (Super+W): overview (miniatures) | index (typographic list, sandbox wsindex.js)
         profile: { name: "" },          // Control Hub display name (the banner image is ControlCenterService.bannerPath, shared with Bento)
         deskWidgets: { enabled: false, x: 64, y: 120 },   // plain desktop clock/date/sparklines on the wallpaper (sandbox widgets.js)
+        appDock: { enabled: false, autoHide: true, iconSize: 38, magnification: true, showRunning: true },   // auto-hide bottom floating app dock
         deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
         reactor: { enabled: false, corner: "bottom-left", size: 150, barLength: 1400, fit: false, dial: "monolith", trigger: "click", visStyle: "dots", sections: ["meta", "transport", "vis", "tabs"] },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right; barLength: the tendril bar's cap (px)
         wallProcedural: "",             // "" (image wallpaper) | faultline | silk (old names resolve to null)

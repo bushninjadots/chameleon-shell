@@ -1,22 +1,74 @@
 .pragma library
 
-// WidgetLayoutMath — pure catalog, grid/sibling snapping, and bounds clamping for Desktop Widgets.
+// WidgetLayoutMath — pure catalog, clock styles, Matugen tone/fill modes, snapping & clamping for Desktop Widgets.
 
 var GRID = 16
+var GH_STYLES = ["heatmap", "skyline", "compact"]
+var SYS_ACT_STYLES = ["heatmap", "coding", "rhythm"]
+var GIT_STYLES = ["focus", "radar"]
+var CLOCK_STYLES = ["orb", "editorial", "analog", "split", "dotmatrix", "vertical"]
+var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "led", "spikes", "dots", "scope"]
+var TONES = ["prism", "signal", "mono"]
+var FILLS = ["glass", "tinted", "solid", "frameless"]
 
 var CATALOG = {
-    clock:      { label: "Clock",      w: 220, h: 100, minW: 160, minH: 80,  maxW: 420, maxH: 200, card: "" },
+    clock:      { label: "Clock",      w: 260, h: 120, minW: 130, minH: 80,  maxW: 680, maxH: 380, card: "" },
     media:      { label: "Media",      w: 300, h: 170, minW: 240, minH: 130, maxW: 460, maxH: 280, card: "MediaCard.qml" },
     notes:      { label: "Notes",      w: 280, h: 190, minW: 220, minH: 140, maxW: 460, maxH: 360, card: "NotesCard.qml" },
     telemetry:  { label: "Telemetry",  w: 280, h: 190, minW: 220, minH: 150, maxW: 460, maxH: 340, card: "TelemetryCard.qml" },
     calendar:   { label: "Calendar",   w: 280, h: 240, minW: 240, minH: 200, maxW: 420, maxH: 340, card: "CalendarCard.qml" },
     workspaces: { label: "Workspaces", w: 260, h: 112, minW: 200, minH: 96,  maxW: 440, maxH: 200, card: "WorkspacesCard.qml" },
-    herdr:      { label: "Agents",     w: 280, h: 176, minW: 220, minH: 132, maxW: 440, maxH: 320, card: "" }
+    herdr:      { label: "Agents",     w: 280, h: 176, minW: 220, minH: 132, maxW: 440, maxH: 320, card: "" },
+    github:      { label: "GitHub", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
+    sysactivity: { label: "Activity", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
+    gitinfo:     { label: "Git Info", w: 336, h: 208, minW: 256, minH: 144, maxW: 540, maxH: 360, card: "" },
+    visualizer: { label: "Visualiser", w: 352, h: 160, minW: 192, minH: 112, maxW: 680, maxH: 380, card: "" }
 }
 
-var PRESETS = ["minimal", "creator", "cockpit"]
+var PRESETS = ["minimal", "creator", "cockpit", "coding"]
 
 function specFor(type) { return CATALOG[type] || CATALOG.clock }
+
+function suggestedSizeForClock(style) {
+    var s = String(style || "orb")
+    if (s === "editorial") return { w: 368, h: 208 }
+    if (s === "analog") return { w: 224, h: 224 }
+    if (s === "split") return { w: 304, h: 144 }
+    if (s === "dotmatrix") return { w: 320, h: 128 }
+    if (s === "vertical") return { w: 144, h: 288 }
+    return { w: 256, h: 116 }
+}
+
+function suggestedSizeForVis(style) {
+    var s = String(style || "horizon")
+    if (s === "radial") return { w: 256, h: 256 }
+    if (s === "horizon") return { w: 416, h: 176 }
+    return { w: 352, h: 160 }
+}
+
+function stylesFor(type) {
+    switch (type) {
+    case "clock": return CLOCK_STYLES
+    case "visualizer": return VIS_STYLES
+    case "github": return GH_STYLES
+    case "sysactivity": return SYS_ACT_STYLES
+    case "gitinfo": return GIT_STYLES
+    default: return []
+    }
+}
+
+function defaultStyle(type) {
+    return type === "visualizer" ? "horizon" : stylesFor(type)[0] || ""
+}
+
+function suggestedSizeFor(type, style) {
+    if (type === "clock") return suggestedSizeForClock(style)
+    if (type === "visualizer") return suggestedSizeForVis(style)
+    if (type === "github" && style === "compact") return { w: 288, h: 144 }
+    if (type === "sysactivity" && style === "rhythm") return { w: 384, h: 176 }
+    var spec = specFor(type)
+    return { w: spec.w, h: spec.h }
+}
 
 function snap(val, step) {
     var s = Number(step) || GRID
@@ -63,17 +115,25 @@ function snapToSiblings(rect, siblings, threshold) {
     return { x: Math.round(x), y: Math.round(y), guideX: guideX, guideY: guideY }
 }
 
-function addWidget(list, type, bounds, id) {
+function addWidget(list, type, bounds, id, extra) {
     var arr = Array.isArray(list) ? list.slice() : []
-    var sp = specFor(type)
+    var t = CATALOG[type] ? type : "clock"
+    var sp = specFor(t)
+    var st = (extra && extra.style) || defaultStyle(t)
+    var defSz = suggestedSizeFor(t, st)
     var b = bounds || { x: 24, y: 56, w: 1872, h: 980 }
-    var offset = (arr.length % 5) * 32
-    var rect = clampRect({ x: snap(b.x + 24 + offset, GRID), y: snap(b.y + 24 + offset, GRID), w: sp.w, h: sp.h }, b, sp)
+    var offset = (arr.length % 11) * 32
+    var defX = t === "visualizer" ? snap(b.x + Math.round((b.w - defSz.w) / 2), GRID) : snap(b.x + 24 + offset, GRID)
+    var defY = t === "visualizer" ? snap(b.y + b.h - defSz.h - 72, GRID) : snap(b.y + 24 + offset, GRID)
+    var rect = clampRect({ x: (extra && extra.x !== undefined) ? extra.x : defX, y: (extra && extra.y !== undefined) ? extra.y : defY, w: (extra && extra.w) || defSz.w, h: (extra && extra.h) || defSz.h }, b, sp)
     arr.push({
         id: String(id || ("w_" + Date.now() + "_" + arr.length)),
-        type: CATALOG[type] ? type : "clock",
+        type: t,
+        style: st,
+        tone: (extra && extra.tone) || "prism",
         x: rect.x, y: rect.y, w: rect.w, h: rect.h,
-        fill: "glass", opacity: 0.86
+        fill: (extra && extra.fill) || "tinted",
+        opacity: Number((extra && extra.opacity) ?? 0.88)
     })
     return arr
 }
@@ -101,22 +161,36 @@ function applyPreset(presetId, bounds) {
     var ty = snap(b.y + 16, GRID)
     var specs = []
     if (pid === "minimal") {
-        specs.push({ type: "clock", x: rx(240), y: ty, w: 240, h: 116, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "clock", style: "editorial", tone: "prism", x: rx(368), y: ty, w: 368, h: 208, fill: "tinted", opacity: 0.88 })
     } else if (pid === "creator") {
-        specs.push({ type: "clock", x: rx(256), y: ty, w: 256, h: 116, fill: "glass", opacity: 0.86 })
-        specs.push({ type: "media", x: rx(304), y: ty + 132, w: 304, h: 160, fill: "glass", opacity: 0.86 })
-        specs.push({ type: "notes", x: rx(304), y: ty + 308, w: 304, h: 208, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "clock", style: "split", tone: "prism", x: rx(304), y: ty, w: 304, h: 144, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "media", x: rx(304), y: ty + 160, w: 304, h: 160, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "notes", x: rx(304), y: ty + 336, w: 304, h: 208, fill: "glass", opacity: 0.86 })
+    } else if (pid === "coding") {
+        specs.push({ type: "clock", style: "split", x: lx, y: ty, w: 304, h: 144, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "github", style: "heatmap", x: lx, y: ty + 160, w: 416, h: 176, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "sysactivity", style: "heatmap", x: lx, y: ty + 352, w: 416, h: 176, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "gitinfo", style: "focus", x: rx(336), y: ty, w: 336, h: 208, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "herdr", x: rx(288), y: ty + 224, w: 288, h: 176, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "notes", x: rx(288), y: ty + 416, w: 288, h: 192, fill: "glass", opacity: 0.86 })
     } else if (pid === "cockpit") {
-        specs.push({ type: "clock", x: rx(256), y: ty, w: 256, h: 116, fill: "glass", opacity: 0.86 })
-        specs.push({ type: "telemetry", x: rx(288), y: ty + 132, w: 288, h: 192, fill: "glass", opacity: 0.86 })
-        specs.push({ type: "herdr", x: lx, y: ty, w: 288, h: 176, fill: "glass", opacity: 0.86 })
-        specs.push({ type: "media", x: lx, y: snap(b.y + b.h - 176, GRID), w: 304, h: 160, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "clock", style: "analog", tone: "prism", x: rx(224), y: ty, w: 224, h: 224, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "telemetry", x: rx(288), y: ty + 240, w: 288, h: 192, fill: "tinted", opacity: 0.88 })
+        specs.push({ type: "herdr", tone: "prism", x: lx, y: ty, w: 288, h: 176, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "media", x: lx, y: snap(b.y + b.h - 176, GRID), w: 304, h: 160, fill: "tinted", opacity: 0.88 })
     }
     var out = []
     for (var i = 0; i < specs.length; i++) {
         var sp = specFor(specs[i].type)
         var r = clampRect(specs[i], b, sp)
-        out.push({ id: "w_" + pid + "_" + i + "_" + specs[i].type, type: specs[i].type, x: r.x, y: r.y, w: r.w, h: r.h, fill: specs[i].fill, opacity: specs[i].opacity })
+        out.push({
+            id: "w_" + pid + "_" + i + "_" + specs[i].type,
+            type: specs[i].type,
+            style: specs[i].style || defaultStyle(specs[i].type),
+            tone: specs[i].tone || "prism",
+            x: r.x, y: r.y, w: r.w, h: r.h,
+            fill: specs[i].fill, opacity: specs[i].opacity
+        })
     }
     return out
 }

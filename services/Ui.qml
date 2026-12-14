@@ -125,6 +125,23 @@ Singleton {
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false
+    property bool drivesOpen: false
+    property bool tasksOpen: false
+    property bool altTabOpen: false
+    property bool displaysOpen: false
+    property int altTabStepSeq: 0
+    property int altTabStepDir: 1
+    property bool colorPickerOpen: false
+    property var pinnedSnips: []
+    function pinSnip(path) {
+        const clean = String(path || "").trim()
+        if (!clean) return
+        const next = (pinnedSnips || []).filter(s => s && s.path !== clean)
+        next.push({ id: "snip-" + Date.now() + "-" + Math.floor(Math.random() * 1000), path: clean })
+        pinnedSnips = next.length > 4 ? next.slice(next.length - 4) : next
+    }
+    function unpinSnip(id) { pinnedSnips = (pinnedSnips || []).filter(s => s && s.id !== id) }
+    function clearSnips() { pinnedSnips = [] }
     // Inkform Notes: the stage (Task 4) and the quick capture beside the focused window
     property bool notesOpen: false
     property bool noteCaptureOpen: false

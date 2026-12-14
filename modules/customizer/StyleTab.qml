@@ -176,6 +176,104 @@ ColumnLayout {
             }
         }
         CustomizerCard {
+            title: "App dock"
+            badge: ((ShellState.layout.appDock || {}).enabled === true) ? "ON" : "OFF"
+            description: "Floating bottom launcher dock combining pinned apps and running windows."
+            TacticalToggle {
+                settingsRow: true
+                label: qsTr("Enable app dock")
+                checked: (ShellState.layout.appDock || {}).enabled === true
+                onToggled: on => ShellState.set("layout", "appDock.enabled", on)
+            }
+            TacticalToggle {
+                settingsRow: true
+                label: qsTr("Auto-hide dock")
+                checked: (ShellState.layout.appDock || {}).autoHide !== false
+                onToggled: on => ShellState.set("layout", "appDock.autoHide", on)
+            }
+            TacticalToggle {
+                settingsRow: true
+                label: qsTr("Hover magnification")
+                checked: (ShellState.layout.appDock || {}).magnification !== false
+                onToggled: on => ShellState.set("layout", "appDock.magnification", on)
+            }
+        }
+        CustomizerCard {
+            id: desktopCard
+            readonly property var firstWidget: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput)[0] || null
+            title: "Desktop widgets"
+            badge: WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length > 0
+                ? (WidgetLayoutService.widgetsFor(WidgetLayoutService.focusedOutput).length + " ON")
+                : "OFF"
+            description: "Matugen-adaptive clocks and live cards pinned to your desktop."
+            TacticalToggle {
+                settingsRow: true
+                settingFile: "hud"
+                settingPath: "codingWidgetsAuto"
+                label: qsTr("Coding profile widgets")
+                checked: ShellState.hud ? ShellState.hud.codingWidgetsAuto !== false : true
+                onToggled: on => ShellState.set("hud", "codingWidgetsAuto", on)
+            }
+            TacticalToggle {
+                settingsRow: true
+                // units-check: allow transient edit-mode toggle
+                label: qsTr("Edit desktop widgets")
+                checked: WidgetLayoutService.editMode
+                onToggled: on => WidgetLayoutService.editMode = on
+            }
+            CustomizerPicker {
+                // units-check: allow per-monitor desktop widget array helper
+                label: qsTr("Clock layout")
+                options: [
+                    { v: "orb", t: "ORB" }, { v: "editorial", t: "POSTER" },
+                    { v: "analog", t: "ANALOG" }, { v: "split", t: "SPLIT" },
+                    { v: "dotmatrix", t: "DOTS" }, { v: "vertical", t: "PILLAR" }
+                ]
+                current: WidgetLayoutService.focusedClock ? (WidgetLayoutService.focusedClock.style || "orb") : ""
+                onChose: v => WidgetLayoutService.setFocusedClockStyle(v)
+            }
+            CustomizerPicker {
+                // units-check: allow per-monitor desktop widget array helper
+                label: qsTr("Visualiser style")
+                options: [
+                    { v: "radial", t: "HALO" }, { v: "horizon", t: "HORIZON" },
+                    { v: "strands", t: "STRANDS" }, { v: "waves", t: "WAVES" },
+                    { v: "bars", t: "BARS" }, { v: "mirror", t: "MIRROR" },
+                    { v: "led", t: "LED" }, { v: "spikes", t: "SPIKES" },
+                    { v: "dots", t: "DOTS" }, { v: "scope", t: "SCOPE" }
+                ]
+                current: WidgetLayoutService.focusedVis ? (WidgetLayoutService.focusedVis.style || "horizon") : ""
+                onChose: v => WidgetLayoutService.setFocusedVisStyle(v)
+            }
+            CustomizerPicker {
+                // units-check: allow per-monitor desktop widget array helper
+                label: qsTr("Widget surface")
+                options: [
+                    { v: "tinted", t: "MATUGEN" }, { v: "glass", t: "GLASS" },
+                    { v: "solid", t: "SOLID" }, { v: "frameless", t: "NONE" }
+                ]
+                current: desktopCard.firstWidget ? (desktopCard.firstWidget.fill || "tinted") : ""
+                onChose: v => WidgetLayoutService.setFocusedFill(v)
+            }
+            CustomizerPicker {
+                // units-check: allow per-monitor desktop widget array helper
+                label: qsTr("Matugen tone")
+                options: [ { v: "prism", t: "PRISM" }, { v: "signal", t: "SIGNAL" }, { v: "mono", t: "MONO" } ]
+                current: desktopCard.firstWidget ? (desktopCard.firstWidget.tone || "prism") : ""
+                onChose: v => WidgetLayoutService.setFocusedTone(v)
+            }
+            CustomizerPicker {
+                // units-check: allow per-monitor desktop widget array helper
+                label: qsTr("Layout preset")
+                options: [
+                    { v: "minimal", t: "MINIMAL" }, { v: "creator", t: "CREATOR" },
+                    { v: "cockpit", t: "COCKPIT" }, { v: "coding", t: "CODING" }, { v: "clear", t: "CLEAR" }
+                ]
+                current: ""
+                onChose: v => v === "clear" ? WidgetLayoutService.clearFocused() : WidgetLayoutService.applyFocusedPreset(v)
+            }
+        }
+        CustomizerCard {
             title: "Workspace overview ink"
             badge: String((ShellState.layout || {}).overviewInk || "full").toUpperCase()
             description: "Living-ink particles, spine tendrils, drag tethers, and pointer wake in the Super+Tab workspace overview."
