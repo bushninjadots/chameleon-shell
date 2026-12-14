@@ -38,9 +38,10 @@ PopupWindow {
         else if (morph && Math.abs(a + panelW - host.x2) < 24) a = host.x2 - panelW
         return Math.round(a)
     }
+    readonly property real strokeHalf: line.on ? line.width / 2 : 0
     readonly property var outline: morph
-        ? Geom.paths({ hx1: host.x1 - dx1 + margin, hx2: host.x2 - dx1 + margin, dx1: margin, dx2: margin + panelW, T: topPad,
-                       d: box.height, s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst }) : null
+        ? Geom.paths({ hx1: host.x1 + (host.kind === "island" ? strokeHalf : 0) - dx1 + margin, hx2: host.x2 - (host.kind === "island" ? strokeHalf : 0) - dx1 + margin,
+                       dx1: margin, dx2: margin + panelW, T: topPad - strokeHalf, d: box.height + strokeHalf, s: st.s, sh: st.sh, hr: st.hr, br: st.br, bst: st.bst }) : null
     readonly property string barFill: ShellState.barValue(bar.barId, "fill") || "solid"
     // one popup fill for stage + standalone popups (Theme.popupFill; Theme.fill, which keeps the glass legibility floor, until that lands)
     readonly property var fillSpec: Theme.barPopoutFill(bar, host.T, module)
@@ -87,9 +88,9 @@ PopupWindow {
         fillPath: pop.outline ? pop.outline.fill : ""
         strokePath: pop.outline ? pop.outline.stroke : ""
         innerX1: pop.morph ? pop.margin : NaN; innerX2: pop.margin + pop.panelW
-        innerNear: pop.topPad; innerFar: pop.topPad + box.height
+        innerNear: pop.topPad - pop.strokeHalf; innerFar: pop.topPad + box.height
         innerCorner: pop.st.bst === "square" ? 0 : pop.st.br; innerChamfer: pop.st.bst !== "round"
-        gradTop: pop.topPad; gradBottom: pop.topPad + box.height
+        gradTop: pop.topPad - pop.strokeHalf; gradBottom: pop.topPad + box.height
     }
     PrismRim {
         readonly property bool rimOn: Boolean(pop.morph && pop.visible && pop.bar && pop.bar.prismRimOn && pop.line.on)

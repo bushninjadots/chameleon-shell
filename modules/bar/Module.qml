@@ -64,12 +64,25 @@ Item {
             T = b.isBottom ? p.y + tuck : p.y + mod.height - tuck
         } else if (kind === "island") {
             x1 = p.x - 10; x2 = p.x + mod.width + 10
-            for (let a = mod.parent, i = 0; a && i < 8; a = a.parent, i++) {
-                if (a.width >= mod.width + 8 && Math.abs(a.height - b.barH) <= 4) {
-                    const q = a.mapToItem(b.contentItem, 0, 0)
-                    x1 = q.x; x2 = q.x + a.width
-                    for (let c = a, j = 0; c && j < 6 && !hostItem; c = c.parent, j++) if (c.chassisProfile !== undefined) hostItem = c   // the island chassis (the popout seam cuts it; never read its cut here: a binding loop)
+            for (let c = mod.parent, j = 0; c && j < 10; c = c.parent, j++) {
+                if (c.chassisProfile !== undefined && c.width > 0 && c.height > 0) {
+                    hostItem = c
+                    for (let d = c, k = 0; d && d !== b.contentItem && k < 8; d = d.parent, k++) { d.x; d.y; d.width; d.height }
+                    const q = c.mapToItem(b.contentItem, 0, 0)
+                    x1 = q.x; x2 = q.x + c.width
+                    T = b.isBottom ? q.y : (q.y + c.height)
                     break
+                }
+            }
+            if (!hostItem) {
+                for (let a = mod.parent, i = 0; a && i < 8; a = a.parent, i++) {
+                    if (a.width >= mod.width + 8 && Math.abs(a.height - b.barH) <= 4) {
+                        for (let d = a, k = 0; d && d !== b.contentItem && k < 8; d = d.parent, k++) { d.x; d.y; d.width; d.height }
+                        const q = a.mapToItem(b.contentItem, 0, 0)
+                        x1 = q.x; x2 = q.x + a.width
+                        for (let c = a, j = 0; c && j < 6 && !hostItem; c = c.parent, j++) if (c.chassisProfile !== undefined) hostItem = c
+                        break
+                    }
                 }
             }
             if (b.frameMode === "tabs") {

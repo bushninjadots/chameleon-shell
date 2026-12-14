@@ -16,37 +16,43 @@ Item {
 
     readonly property var p: popouts
     readonly property real bw: p.line.on ? Math.max(1, p.line.width) : 0
-    readonly property real lift: (chassis ? Math.max(bw, p.barBevel) : bw) + 1.5   // how far above the bar edge the band reaches
+    readonly property real lift: (hostChassis ? Math.max(bw, p.barBevel) : bw) + 1.5   // how far above the bar edge the band reaches
     readonly property real dip: p.notchHosted ? Math.max(0, Number(p.bar ? p.bar.notchDepth : 0) || 0) : 0
 
-    // on the bar's chassis, stacked just under its module layer: it covers the chassis' lines, never the modules
-    // (bars without one chassis fall back to the window, above the strips, with a band no taller than the edge line)
-    readonly property Item chassis: p.bar && p.bar.chassis ? p.bar.chassis : null
-    parent: chassis ? chassis : (p.bar && p.bar.contentItem ? p.bar.contentItem : p)
-    z: chassis ? 0.5 : 1000   // AdaptiveContainer keeps its body (the modules) at z 1
+    // Unified host chassis (single bar OR floating island) stacked under modules at z: 0.5.
+    readonly property Item hostChassis: p.bar && p.bar.chassis ? p.bar.chassis : (p.hostBounds && p.hostBounds.item ? p.hostBounds.item : null)
+    readonly property bool islandMode: Boolean(hostChassis && !(p.bar && p.bar.chassis) && !p.hostCoversPanel)
+    readonly property real rise: islandMode ? M.shoulderRise(p.flares) : 0
+    readonly property point hostOff: {
+        if (!hostChassis || !p.bar || !p.bar.contentItem) return Qt.point(0, 0)
+        p.bar.width; hostChassis.width
+        for (let cur = hostChassis, k = 0; k < 4 && cur; k++, cur = cur.parent) { cur.x; cur.y }
+        return hostChassis.mapToItem(p.bar.contentItem, 0, 0)
+    }
+    parent: hostChassis ? hostChassis : (p.bar && p.bar.contentItem ? p.bar.contentItem : p)
+    z: hostChassis ? 0.5 : 1000   // AdaptiveContainer keeps its body (the modules) at z 1
     readonly property bool slideMode: Theme.motionStyle === "slide" && !Theme.reducedMotion
-    visible: p.reveal > 0 && p.hostCoversPanel && panel.width > 0
+    visible: p.reveal > 0 && panel.width > 0 && (p.hostCoversPanel || (islandMode && !p.isBottom && !(slideMode && p.reveal <= 0.08)))
     // top bars: the chassis leaves its lines (and its fill below the edge) out across the mouth, so nothing is painted
     // over the bar and the join keeps the bar's exact colour; this band only adds the panel's own lines
-    readonly property bool cutOpen: chassis !== null && !p.isBottom
-    // islands mode, panel wider than its island: the island's lines (bottom edge, lower corners) open below the
-    // shoulder tops, so its walls run straight into the panel's stepped shoulders
-    readonly property Item islandHost: !chassis && !p.isBottom && p.reveal > 0 && panel.width > 0 && !p.hostCoversPanel
-        && p.hostBounds.item ? p.hostBounds.item : null
-    readonly property Item cutHost: chassis ? chassis : islandHost
+    readonly property bool cutOpen: hostChassis !== null && !p.isBottom
+    readonly property Item cutHost: hostChassis
     // the opening is ours only while this seam shows: cleared on hide and on destruction (a Binding destroyed with
     // its popup would leave the bar cut open)
     readonly property var cutValue: {
-        if (seam.islandHost) {
-            const o = seam.islandHost.mapToItem(seam.p.bar.contentItem, 0, 0), fl0 = seam.p.flares
-            const s = Math.max(1.5, fl0.leftShoulder ? Math.max(fl0.leftShoulder.s, fl0.leftShoulder.rise || 0) : 0, fl0.rightShoulder ? Math.max(fl0.rightShoulder.s, fl0.rightShoulder.rise || 0) : 0)
-            const top = Math.floor(seam.p.edgeLine - o.y - s), px = seam.panel.x - o.x
-            const L = fl0.leftShoulder ? -24 : px - Math.max(0, fl0.left), R = fl0.rightShoulder ? seam.islandHost.width + 24 : px + seam.panel.width + Math.max(0, fl0.right)
-            return { x1: L, x2: R, fillTop: seam.islandHost.height + 24, edgeTop: top, ix1: L, ix2: R, lineTop: top }
+        if (!seam.cutHost || seam.p.isBottom || p.reveal <= 0 || panel.width <= 0 || (seam.slideMode && p.reveal <= 0.08)) return null
+        const cx = seam.hostOff.x, cy = seam.hostOff.y
+        if (seam.islandMode) {
+            const fl0 = seam.p.flares
+            const s = Math.max(1.5, seam.rise)
+            const top = Math.ceil(seam.p.edgeLine - cy - s), px = seam.panel.x - cx
+            const L = (fl0.leftShoulder || fl0.leftFlush > 0) ? -24 : px - Math.max(0, fl0.left)
+            const R = (fl0.rightShoulder || fl0.rightFlush > 0) ? seam.hostChassis.width + 24 : px + seam.panel.width + Math.max(0, fl0.right)
+            const fillCut = (seam.p.barFill === "glass" && seam.p.reveal >= 0.96) ? Math.floor(seam.p.edgeLine - cy - s) : seam.hostChassis.height + 24
+            return { x1: L, x2: R, fillTop: fillCut, edgeTop: top, ix1: L, ix2: R, lineTop: top }
         }
-        if (!seam.visible || !seam.cutOpen || (seam.slideMode && p.reveal <= 0.08)) return null
-
-        const cx = seam.chassis ? seam.chassis.x : 0, cy = seam.chassis ? seam.chassis.y : 0, T = seam.p.barEdge - cy
+        if (!seam.visible || !seam.cutOpen) return null
+        const T = seam.p.barEdge - cy
         const x0 = seam.panel.x - cx, x1 = x0 + seam.panel.width, fl = seam.p.flares, i = seam.p.barBevel
         return { x1: x0 - Math.max(0, fl.left), x2: x1 + Math.max(0, fl.right), fillTop: T, edgeTop: Math.floor(T - seam.bw - 1.5),
                  ix1: i > 0 ? x0 + i + 0.5 : x0 - Math.max(0, fl.left), ix2: i > 0 ? x1 - i - 0.5 : x1 + Math.max(0, fl.right),
@@ -65,15 +71,16 @@ Item {
     onCutValueChanged: applyCut()
     onCutHostChanged: applyCut()
     Component.onDestruction: if (seam.cutTarget && seam.appliedCut !== null && seam.cutTarget.cut === seam.appliedCut) seam.cutTarget.cut = null
+    readonly property real bandLift: islandMode ? Math.max(lift, rise + 2) : lift
     width: p.width
-    x: chassis ? -chassis.x : 0
-    y: (p.isBottom ? p.barEdge - dip : p.barEdge - lift) - (chassis ? chassis.y : 0)
-    height: lift + Math.max(dip, 2)
+    x: -hostOff.x
+    y: (p.isBottom ? p.barEdge - dip : (islandMode ? p.edgeLine - bandLift : p.barEdge - bandLift)) - hostOff.y
+    height: islandMode ? (bandLift + 2) : (bandLift + Math.max(dip, 2))
     clip: true
     opacity: slideMode ? Math.min(1, Math.max(0, (p.reveal - 0.06) * 3.5)) * stageOpacity : stageOpacity
 
     Item {
-        x: 0; y: -(seam.y + (seam.chassis ? seam.chassis.y : 0)); width: seam.p.width; height: seam.p.height   // window coordinates
+        x: 0; y: -(seam.y + seam.hostOff.y); width: seam.p.width; height: seam.p.height   // window coordinates
         transform: Scale {
             origin.x: seam.panel.x + seam.panel.width / 2
             origin.y: seam.p.barEdge
@@ -81,7 +88,7 @@ Item {
             yScale: xScale
         }
         Rectangle {   // the bar's double-bevel inner line stops at the panel's inner line and turns down with it
-            visible: seam.p.barBevel > 0 && seam.chassis !== null && !seam.cutOpen
+            visible: seam.p.barBevel > 0 && seam.hostChassis !== null && !seam.cutOpen
             x: seam.panel.x + seam.p.barBevel + 0.5
             width: Math.max(0, seam.panel.width - 2 * seam.p.barBevel - 1)
             y: seam.p.isBottom ? seam.p.barEdge - 0.5 : seam.p.barEdge - seam.p.barBevel - 1.5

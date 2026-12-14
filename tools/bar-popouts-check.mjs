@@ -14,7 +14,7 @@ const mathSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutMath.js
 const ccSrc = readFileSync(join(worktreeRoot, "components/ContinuousCorner.js"), "utf8").replace(/^\.pragma library\s*/m, "")
 const f2 = v => Number(v).toFixed(2)
 const CC = runInNewContext(ccSrc + "\n;({ via, arc, at })", { Math, String })
-const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale, notchAt, hoverOpens })", { Math, Number, isFinite, CC })
+const M = runInNewContext(mathSrc.replace(/^\.pragma library\s*/m, "").replace(/^\.import .*$/mg, "") + "\n;({ revealDuration, clampedCenterX, flareRadius, sideFlares, shoulderRise, panelSvg, isFarSwitch, withinTrigger, closeDelayMs, shouldQueueShow, revealOpacity, revealScale, notchAt, hoverOpens })", { Math, Number, isFinite, CC })
 
 let pass = 0
 function ok(name, cond, detail) {
@@ -58,6 +58,11 @@ ok("overhang shoulder steps out of the host wall: concave join then rounded top 
 ok("overhang fill rises behind the host to the shoulder tops (cut-away island corners show panel) and stays Z-closed", shTop.fill.includes(",30.00 Z") && !shTop.fill.includes(",38.50") && shTop.fill.endsWith(" Z"), shTop.fill)
 const shBot = M.panelSvg(100, 200, 380, 200, 400, 0, shf.left, shf.right, 12, true, shf)
 ok("overhang shoulder mirrors on bottom bars", shBot.stroke.startsWith("M120.00,410.00" + CC.arc(120, 410, 110, 400, 0, f2)) && shBot.fill.includes(",410.00"), shBot.stroke)
+const flsh = M.sideFlares(14, 100, 380, 100.5, 479.5, false, 14, 7)
+const flshSvg = M.panelSvg(100, 40, 380, 200, 40, 0, flsh.left, flsh.right, 12, false, flsh)
+ok("flush rounded island corners extend vertically by hostCorner and clear left/right flare",
+    flsh.left === 0 && flsh.right === 0 && flsh.leftFlush === 7 && flsh.rightFlush === 7 && M.shoulderRise(flsh) === 7
+    && flshSvg.stroke.startsWith("M100.00,33.00 L100.00,40.00") && flshSvg.fill.includes(",33.00 Z"), flshSvg.stroke)
 const topSvg = M.panelSvg(200, 40, 360, 280, 40, 6, 14, 14, 12, false)
 const botSvg = M.panelSvg(200, 120, 360, 280, 400, 6, 14, 14, 12, true)
 ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
@@ -290,8 +295,8 @@ ShellRoot {
     const smSrc = readFileSync(join(worktreeRoot, "modules/island/BarPopoutSeam.qml"), "utf8")
     ok("stage mounts the seam (BarPopoutSeam) over the bar",
         stSrc.includes("BarPopoutSeam { id: seam; popouts: root; panel: panel"))
-    ok("seam repaints the panel outline in a clipped band (no rectangular ears) and only when the host covers the panel",
-        smSrc.includes("visible: p.reveal > 0 && p.hostCoversPanel && panel.width > 0") && /clip: true[\s\S]*seam\.p\.outlineSvg\.fill[\s\S]*seam\.p\.outlineSvg\.stroke/.test(smSrc))
+    ok("seam repaints the panel outline in a clipped band (no rectangular ears) for continuous hosts and floating islands",
+        smSrc.includes("visible: p.reveal > 0 && panel.width > 0 && (p.hostCoversPanel || (islandMode && !p.isBottom") && /clip: true[\s\S]*seam\.p\.outlineSvg\.fill[\s\S]*seam\.p\.outlineSvg\.stroke/.test(smSrc))
     ok("seam lifts the bar's double-bevel inner line out of the mouth and runs the panel's inner line up to it",
         smSrc.includes("seam.p.barBevel") && smSrc.includes("innerInset: seam.p.barBevel") && stSrc.includes("innerInset: root.barBevel"))
     ok("seam follows the stage pop / zoom Scale", /M\.revealScale\(seam\.p\.reveal/.test(smSrc))

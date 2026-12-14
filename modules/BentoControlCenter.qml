@@ -263,7 +263,7 @@ PopupWindow {
             width: pop.implicitWidth; height: pop.implicitHeight
             Item {
                 id: finishClip
-                y: pop.morph && !pop.opensUp && pop.bar && pop.bar.chassis ? pop.topPad + 1 : 0
+                y: pop.morph && !pop.opensUp && pop.bar && (pop.bar.chassis || (pop.host && pop.host.item)) ? pop.topPad + 1 : 0
                 width: pop.implicitWidth; height: pop.implicitHeight - y; clip: y > 0
                 PopoutOutline {                                     // the fused island + slab outline (morph; shared popout finish)
                     visible: pop.morph

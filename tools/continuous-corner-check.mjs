@@ -47,6 +47,9 @@ const hp = G.paths(Object.assign({ hx1: 0, hx2: 600, dx1: 100, dx2: 500, T: 20, 
 ok("Herdr round drawer has no arcs", !/A/.test(hp.stroke) && /C/.test(hp.stroke), hp.stroke)
 const hn = G.paths(Object.assign({ hx1: 0, hx2: 600, dx1: 100, dx2: 500, T: 20, d: 300 }, G.style("notch", 8)))
 ok("Herdr notch drawer keeps chamfers", !/[AC]/.test(hn.stroke), hn.stroke)
+const hi = G.paths(Object.assign({ hx1: 180, hx2: 420, dx1: 100, dx2: 500, T: 20, d: 240 }, G.style("island", 7, 0)))
+ok("Herdr island style scales shoulder past hostRadius and closes stepped fill at shoulder tops",
+    G.style("island", 7, 0).s >= 7 && G.style("island", 0, 0).s === 0 && /180 .* Z$/.test(hi.fill) && !/ 18.5 /.test(hi.fill), hi.fill)
 const po = readFileSync(root + "components/PopoutOutline.qml", "utf8")
 ok("PopoutOutline inner line uses ContinuousCorner", /ContinuousCorner\.js/.test(po) && !/" A" \+ c/.test(po))
 

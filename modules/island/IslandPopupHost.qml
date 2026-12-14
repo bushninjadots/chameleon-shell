@@ -17,10 +17,14 @@ Item {
         : (popupId !== "" && Ui.islandPopup === popupId)
     property bool keyboardOpened: false
 
+    readonly property bool moduleVisible: Boolean(module && module.effectiveVisible !== false)
+
     function syncStageTrigger() {
-        if (useStage) module.bar.popouts.registerTrigger(pageKey, module, host)
+        if (useStage && moduleVisible) module.bar.popouts.registerTrigger(pageKey, module, host)
         else if (module && module.bar && module.bar.popouts) module.bar.popouts.unregisterTrigger(module)
     }
+
+    onModuleVisibleChanged: syncStageTrigger()
 
     property bool _pendingKb: false
 

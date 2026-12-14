@@ -45,8 +45,8 @@ function paths(o) {
         end = [o.dx2, T - o.hr]
     }
     const stroke = "M" + start[0] + " " + start[1] + p
-    // close along the host walls at T - 1.5 so only the shoulders and a 1.5px seam strip overlap the host
-    const seam = T - 1.5
+    // close along the host walls so stepped shoulders behind rounded host corners stay solid with zero wallpaper wedges
+    const seam = Math.min(T - 1.5, start[1], end[1])
     const fill = stroke + " L" + end[0] + " " + Math.min(end[1], seam) + " L" + end[0] + " " + seam
                + " L" + start[0] + " " + seam + " L" + start[0] + " " + Math.min(start[1], seam) + " Z"
     return { stroke: stroke, fill: fill }
@@ -76,7 +76,9 @@ function style(kind, hostRadius, hostChamfer, bezelChamfer) {
             const cut = Math.min(8, hostChamfer)
             return { s: cut, sh: "chamfer", br: cut, bst: "chamfer", hr: cut }
         }
-        const radius = Math.min(4, hostRadius)
-        return { s: radius, sh: "round", br: radius, bst: "round", hr: radius }
+        const hr = hostRadius > 0 ? Math.min(14, hostRadius) : 0
+        const shR = hr > 0 ? Math.min(14, Math.max(hr, 10)) : 0
+        const br = hr > 0 ? Math.min(14, Math.max(6, hr + 4)) : 0
+        return { s: shR, sh: hr > 0 ? "round" : "square", br: br, bst: hr > 0 ? "round" : "square", hr: hr }
     }
 }

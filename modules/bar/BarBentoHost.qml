@@ -25,6 +25,7 @@ Item {
             return
         }
         const next = BentoLogic.toggleView(bar.bentoView, view)
+        if (!bar.bentoView && next !== "") bar.syncBentoHost()
         if (next === "" && panel && !Theme.reducedMotion) panel.requestClose()
         else bar.bentoView = next
     }

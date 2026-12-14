@@ -57,7 +57,7 @@ Item {
     property var queued: null
     property Item currentItem: null
     property var currentHost: null
-    property var lastPointer: null
+    property var lastPointer: null; property int _hostRev: 0
     readonly property Item page: pages.pageFor(shownName)
     readonly property bool cockpit: bar ? (bar.shape !== undefined ? bar.shape : (ShellState.bar(bar.barId).shape || "")) === "notch" : false
     readonly property string barFill: bar ? (ShellState.barValue(bar.barId, "fill") || "solid") : "solid"
@@ -74,10 +74,10 @@ Item {
     }
     readonly property real panelW: panel.width
     readonly property var hostBounds: {
-        const _ = bar ? bar.width : 0
+        const _ = (bar ? bar.width : 0) + root._hostRev
         const fallbackEdge = root.isBottom ? (root.height - (bar ? bar.barSurfaceH : 38)) : (bar ? bar.barSurfaceH : 38)
         if (bar && bar.pillMode && bar.pillHost && bar.pillHost.visible) {
-            const h = bar.pillHost.hostInfo()
+            bar.pillHost.x; bar.pillHost.width; const h = bar.pillHost.hostInfo()
             if (h) return { T: h.T, x1: h.x1, x2: h.x2, item: h.item || null }
         }
         if (currentItem && typeof currentItem.hostInfo === "function") {
@@ -92,8 +92,8 @@ Item {
     readonly property bool hostCoversPanel: continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2)
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
     readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
-    readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1 + (continuousBar ? 0 : strokeHalf),
-        hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, maxR, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0)
+    readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, maxR, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0)
+    readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left)
     readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
     function overlapsBay(bx, bw) {
@@ -196,7 +196,7 @@ Item {
         center = x
         notchCx = nf ? nf.cx : NaN
         notchW = nf ? nf.w : 0
-        currentItem = item
+        currentItem = item; _hostRev++
         currentHost = host
         shownName = name
         current = name
@@ -284,7 +284,7 @@ Item {
         visible: root.reveal > 0
         x: 0
         width: root.width
-        readonly property real clipEdge: root.isBottom ? Math.min(root.height, root.edgeLine + root.effOverlap) : Math.max(0, root.edgeLine - root.effOverlap)
+        readonly property real clipEdge: root.isBottom ? Math.min(root.height, root.edgeLine + root.clipReach) : Math.max(0, root.edgeLine - root.clipReach)
         y: root.isBottom ? 0 : clipEdge
         height: root.isBottom ? clipEdge : Math.max(0, root.height - y)
         clip: true
