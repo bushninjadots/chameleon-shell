@@ -33,8 +33,8 @@ ShaderEffect {
     property real chroma: 1         // saturation scale (below 1 = calmer, for a backdrop behind content)
     property bool wallpaperTint: true
     property vector4d audio: Qt.vector4d(0, 0, 0, 0)    // x bass, y mids, z highs (host-smoothed)
-    // "ribbons" | "sea" | "threads" | "aurora" | "contours" | "vortex" (shaders/silk-<look>.frag); layout.inkBackdrop picks it
-    property string look: (ShellState.layout || {}).inkBackdrop || "ribbons"
+    // "ribbons" | "sea" | "threads" | "aurora" | "contours" | "vortex" (shaders/silk-<look>.frag); ContextProfile adapts it
+    property string look: ContextProfile.effectiveInkBackdrop
     property real flow: 0                                // sideways glide in screen widths; glide(dir) pushes it
     // glide: a critically damped spring toward _flowTarget, stepped once per frame from onTimeChanged, so a switch
     // starts gently, coasts, and settles over ~3 s; quick repeated switches just move the target further

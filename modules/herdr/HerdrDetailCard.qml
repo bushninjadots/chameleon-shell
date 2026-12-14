@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import "HerdrGeom.js" as Geom
 import "../../services/herdr/HerdrDecision.js" as Decision
+import "../../services/herdr" as HerdrReply
 
 // What is going on inside one workspace (herdr-notch DetailCard): header, every agent in it (hover one to read
 // its screen, click to jump), the latest readable lines from the active agent (live `hc read` tail, 2s poll
@@ -51,6 +52,11 @@ Item {
     Accessible.role: Accessible.Pane
     Accessible.name: workspace ? workspace.name : ""
 
+    HerdrReply.HerdrSender {
+        id: sender
+        onSent: { replyInput.text = ""; card.refresh() }
+    }
+
     onWorkspaceIdChanged: hoveredAgentAddr = ""
     onActiveAddrChanged: refresh()
     onVisibleChanged: refresh()
@@ -82,7 +88,7 @@ Item {
                 wrapMode: Text.Wrap; maximumLineCount: 2
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
 
         ColumnLayout {   // 2. every agent
             Layout.fillWidth: true
@@ -96,7 +102,8 @@ Item {
                     readonly property bool child: !!modelData.isChild
                     Layout.fillWidth: true
                     Layout.preferredHeight: 22
-                    Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } color: lineHover.hovered ? Theme.elevated : "transparent" }
+                    Rectangle { anchors { fill: parent; leftMargin: 4; rightMargin: 4 } radius: 5; color: lineHover.hovered ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.65) : "transparent" }
+                    InkPointerReaction { z: 0; radius: 5; showRail: false }
                     HerdrMark {
                         id: dot
                         x: line.child ? 24 : 12
@@ -144,7 +151,7 @@ Item {
                 size: "xs"; strong: false; color: Theme.muted
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
 
         ColumnLayout {   // 3. terminal readout
             Layout.fillWidth: true
@@ -202,7 +209,7 @@ Item {
                 visible: card.decision.pending
                 Layout.fillWidth: true
                 implicitHeight: decCol.implicitHeight + 12
-                radius: 3
+                radius: 6
                 color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.08)
                 border.width: 1; border.color: Theme.signal
                 ColumnLayout {
@@ -216,23 +223,55 @@ Item {
             Item { visible: card.embedded; Layout.fillHeight: true }
         }
 
+        ColumnLayout {   // 3b. quick reply
+            visible: card.activeAddr !== "" && !HerdrService.demo
+            Layout.fillWidth: true
+            Layout.leftMargin: 10; Layout.rightMargin: 10; Layout.bottomMargin: 6
+            spacing: 4
+            RowLayout {
+                Layout.fillWidth: true; spacing: 6
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: 24; radius: 6
+                    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.72)
+                    border.width: 1
+                    border.color: replyInput.activeFocus ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                    TextInput {
+                        id: replyInput
+                        anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                        verticalAlignment: TextInput.AlignVCenter; clip: true
+                        color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
+                        font { family: Theme.font; pixelSize: Theme.sizeSm }
+                        Accessible.role: Accessible.EditableText; Accessible.name: qsTr("Quick reply to agent")
+                        Keys.onEscapePressed: focus = false
+                        onAccepted: sender.send(card.activeAddr, text)
+                        HerdrLabel {
+                            anchors.fill: parent; verticalAlignment: Text.AlignVCenter
+                            visible: !replyInput.text && !replyInput.activeFocus
+                            text: qsTr("Quick reply to agent…"); size: "xs"; strong: false; color: Theme.muted
+                        }
+                    }
+                }
+                Rectangle {
+                    readonly property bool canSend: replyInput.text.trim().length > 0 && !sender.busy
+                    Layout.preferredWidth: sendLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: 5
+                    color: canSend ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
+                    border.width: 1; border.color: canSend ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                    HerdrLabel { id: sendLbl; anchors.centerIn: parent; text: sender.busy ? "…" : qsTr("SEND"); size: "xs"; color: parent.canSend ? Theme.base : Theme.muted }
+                    HoverHandler { cursorShape: parent.canSend ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                    PanelAction { anchors.fill: parent; enabled: parent.canSend; label: qsTr("Send quick reply"); onActivated: sender.send(card.activeAddr, replyInput.text) }
+                }
+            }
+            HerdrLabel { visible: sender.lastError !== ""; Layout.fillWidth: true; text: sender.lastError; size: "xs"; color: Theme.warning }
+        }
+
         RowLayout {   // 4. action strip
             Layout.fillWidth: true
             Layout.leftMargin: 10; Layout.rightMargin: 10; Layout.bottomMargin: 10
             spacing: 8
-            Item {
-                Layout.preferredWidth: jumpLabel.implicitWidth + 18
-                Layout.preferredHeight: 18
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        fillColor: jumpHover.hovered ? Theme.elevated : "transparent"
-                        strokeColor: Theme.signal
-                        strokeWidth: 1
-                        PathSvg { path: Geom.panel(0.5, 0.5, jumpLabel.implicitWidth + 17, 17, 4) }
-                    }
-                }
+            Rectangle {
+                Layout.preferredWidth: jumpLabel.implicitWidth + 18; Layout.preferredHeight: 20; radius: 5
+                color: jumpHover.hovered ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.18) : "transparent"
+                border.width: 1; border.color: Theme.signal
                 HerdrLabel { id: jumpLabel; anchors.centerIn: parent; text: qsTr("JUMP ↗"); size: "xs"; color: Theme.signal }
                 HoverHandler { id: jumpHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Jump to agent"); onActivated: card.jump(card.activeAgent) }
@@ -240,8 +279,8 @@ Item {
             Item {
                 visible: card.activeAgent && card.activeAgent.state === "needs"
                 Layout.preferredWidth: ackLabel.implicitWidth + 14
-                Layout.preferredHeight: 18
-                Rectangle { anchors.fill: parent; radius: 3; color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Theme.hairline }
+                Layout.preferredHeight: 20
+                Rectangle { anchors.fill: parent; radius: 5; color: ackHover.hovered ? Theme.elevated : "transparent"; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) }
                 HerdrLabel { id: ackLabel; anchors.centerIn: parent; text: qsTr("ACK"); size: "xs"; color: Theme.textSecondary }
                 HoverHandler { id: ackHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction { anchors.fill: parent; label: qsTr("Acknowledge agent"); onActivated: if (card.activeAddr) HerdrService.acknowledge(card.activeAddr) }

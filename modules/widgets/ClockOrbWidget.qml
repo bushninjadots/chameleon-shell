@@ -31,8 +31,9 @@ Item {
             InkOrb {
                 cx: root.orbSize / 2
                 cy: root.orbSize / 2
-                orbR: root.orbSize * 0.44
+                orbR: root.orbSize * 0.38
                 time: 2.0
+                interactive: true
                 visible: GraphicsInfo.api !== GraphicsInfo.Software
             }
             Rectangle {

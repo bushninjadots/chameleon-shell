@@ -108,7 +108,21 @@ PopupWindow {
         id: body
         width: pop.implicitWidth
         height: pop.totalH
-        PointerInkLayer { anchors.fill: parent; z: 55; active: pop.visible && pop.module.isOpen }
+        Loader {
+            x: pop.ox + pop.margin + 4; width: pop.dw - 8
+            y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 4 : pop.topPad + pop.gapY + 2)
+            height: pop.dd - 6; z: 1; clip: true
+            Component.onCompleted: setSource(Qt.resolvedUrl("bento/BentoInkBackdrop.qml"), { shown: false })
+            onLoaded: {
+                item.shown = Qt.binding(() => pop.visible && pop.module.isOpen)
+                item.showAmbientOrb = false; item.silkOpacity = 0.14
+                item.cornerRadius = pop.st.bst === "round" ? Math.min(pop.st.br, 10) : 2
+                item.useExternalPointer = true
+                item.extMousePos = Qt.binding(() => Qt.vector2d(herdrPtr.pointerPos.x - x, herdrPtr.pointerPos.y - y))
+                item.extMouseStrength = Qt.binding(() => herdrPtr.pointerStrength)
+            }
+        }
+        PointerInkLayer { id: herdrPtr; anchors.fill: parent; z: 55; active: pop.visible && pop.module.isOpen }
 
         Item {   // primary outline, fused with the host
             x: pop.ox; y: pop.oy
@@ -159,6 +173,11 @@ PopupWindow {
             height: pop.dd - 6
             radius: pop.st.bst === "round" ? Math.min(pop.st.br, 10) : 2
             color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, pop.scrimDepth)
+        }
+        Rectangle {
+            x: pop.ox + pop.margin + 12; width: pop.dw - 24
+            y: pop.oy + (pop.flip ? pop.ph - pop.topPad - pop.gapY - pop.dd + 5 : pop.topPad + pop.gapY + 3)
+            height: 1; color: Theme.glassSheenTop; z: 2
         }
 
         GridLayout {
@@ -232,8 +251,9 @@ PopupWindow {
                         id: chip
                         required property string modelData
                         readonly property bool on: pop.layoutName === modelData
-                        Layout.preferredHeight: 14
+                        Layout.preferredHeight: 16
                         Layout.preferredWidth: chipLabel.implicitWidth + 10
+                        radius: 5
                         color: on ? Theme.signal : chipHover.hovered ? Theme.elevated : "transparent"
                         border { width: 1; color: on ? Theme.signal : pop.edge }
                         HerdrLabel { id: chipLabel; anchors.centerIn: parent; text: chip.modelData.toUpperCase(); size: "xs"; color: chip.on ? Theme.base : Theme.textSecondary }
@@ -286,6 +306,7 @@ PopupWindow {
         TapHandler { onTapped: if (pop.module.isOpen && !pop.module.pinned) pop.module.pinned = true }
         focus: true
         Keys.onPressed: event => {
+            if (pop.activeFocusItem && pop.activeFocusItem.cursorPosition !== undefined) return
             const k = event.key
             if (k === Qt.Key_Escape) pop.close()
             else if (k === Qt.Key_1) { pop.tab = 0; HerdrService.setLastTab(0); HerdrService.markSeen() }

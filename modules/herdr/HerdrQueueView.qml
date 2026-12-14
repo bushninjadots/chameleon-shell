@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 
 Item {
     id: root
@@ -73,12 +74,15 @@ Item {
             Accessible.role: Accessible.ListItem
 
             Rectangle {
+                radius: 6
                 visible: row.index === queueList.currentIndex || rowHover.hovered
-                color: row.index === queueList.currentIndex ? Theme.elevated : Theme.surface
+                color: row.index === queueList.currentIndex ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
+                     : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.48)
                 border.width: row.index === queueList.currentIndex ? 1 : 0
                 border.color: row.fault ? Theme.warning : Theme.signal
                 anchors.fill: parent
             }
+            InkPointerReaction { z: 0; radius: 6; selected: row.index === queueList.currentIndex; showRail: row.index === queueList.currentIndex }
 
             RowLayout {
                 spacing: 8

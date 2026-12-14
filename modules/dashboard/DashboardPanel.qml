@@ -75,11 +75,28 @@ Rectangle {
     }
 
     radius: Math.round(16 * radiusScale)
-    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.75, Number(shapeCfg.alpha ?? 0.94)))
+    color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.88, Number(shapeCfg.alpha ?? 0.94)))
     border.width: Math.max(0, Number(shapeCfg.border ?? 1))
-    border.color: Theme.hairline
+    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
     clip: true
     focus: true
+
+    BentoInkBackdrop {
+        anchors.fill: parent
+        anchors.margins: 1
+        shown: panel.open
+        showAmbientOrb: false
+        silkOpacity: 0.16
+        cornerRadius: panel.radius
+        useExternalPointer: true
+        extMousePos: dashPtr.pointerPos
+        extMouseStrength: dashPtr.pointerStrength
+    }
+    Rectangle {
+        x: Math.max(8, panel.radius); y: 1; width: Math.max(0, panel.width - x * 2); height: 1
+        color: Theme.glassSheenTop; z: 2
+    }
+    PointerInkLayer { id: dashPtr; anchors.fill: parent; z: 40; active: panel.open }
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) { panel.closeRequested(); event.accepted = true }
@@ -101,8 +118,8 @@ Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: 86
             radius: Math.round(12 * panel.radiusScale)
-            color: Theme.surface
-            border.width: 1; border.color: Theme.hairline
+            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
+            border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
             Rectangle {
                 x: 8; width: parent.width - 16; height: 58
@@ -124,6 +141,7 @@ Rectangle {
                         required property int index
                         readonly property bool current: panel.tab === index
                         width: 70; height: 58
+                        InkPointerReaction { radius: Math.round(10 * panel.radiusScale); showRail: false; selected: tabItem.current }
                         Column {
                             anchors.centerIn: parent; spacing: 3
                             BentoLabel { anchors.horizontalCenter: parent.horizontalCenter; text: tabItem.modelData.icon; font.pixelSize: Theme.sizeLg; color: tabItem.current ? Theme.base : Theme.textSecondary }

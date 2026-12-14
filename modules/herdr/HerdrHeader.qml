@@ -75,10 +75,11 @@ Item {
                 id: pill
                 required property var modelData
                 readonly property bool on: modelData.kind === "m" ? (HerdrService.machineFilter || "") === modelData.id : hdr.zoom === modelData.id
-                height: 14
+                height: 16
                 width: Math.min(filters.width, Math.ceil(pillFont.advanceWidth(modelData.t)) + 12)
+                radius: 5
                 color: on ? Theme.signal : pillHover.hovered ? Theme.elevated : "transparent"
-                border { width: 1; color: on ? Theme.signal : Theme.hairline }
+                border { width: 1; color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) }
                 HerdrLabel { id: pillLabel; anchors.centerIn: parent; width: pill.width - 10; horizontalAlignment: Text.AlignHCenter; text: pill.modelData.t; size: "xs"; color: pill.on ? Theme.base : Theme.textSecondary }
                 HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
                 PanelAction {

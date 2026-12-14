@@ -250,9 +250,10 @@ Rectangle {
                 ChamLabel {
                     id: tag
                     anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                    text: root.profiles ? (row.applied ? qsTr("ACTIVE") : "")
+                    readonly property string adaptBadge: root.profiles ? ContextProfile.profileTag(row.modelData.id) : ""
+                    text: root.profiles ? (row.applied ? qsTr("ACTIVE") : adaptBadge)
                         : (row.modelData.modes || []).filter(m => m !== "game" || row.modelData.id !== "gaming").join(" + ").toUpperCase()
-                    width: Math.min(100, implicitWidth); elide: Text.ElideRight
+                    width: Math.min(164, implicitWidth); elide: Text.ElideRight
                     color: row.applied ? Theme.nominal : Theme.textSecondary
                 }
                 MouseArea {
@@ -270,7 +271,13 @@ Rectangle {
             width: parent.width
             height: Math.max(0, (7 - root.setups.length) * 44 - body.spacing)
             spacing: 5
-            Rectangle { width: parent.width; height: 1; color: root.edge }
+            SetupsProfileBar {
+            visible: root.profiles
+            width: parent.width
+            profileId: root.profileId
+            edge: root.edge
+        }
+        Rectangle { width: parent.width; height: 1; color: root.edge }
             ChamLabel {
                 height: 24; verticalAlignment: Text.AlignVCenter
                 text: qsTr("WINDOW LAYOUT")
@@ -296,6 +303,12 @@ Rectangle {
                     }
                 }
             }
+        }
+        SetupsProfileBar {
+            visible: root.profiles
+            width: parent.width
+            profileId: root.profileId
+            edge: root.edge
         }
         Rectangle { width: parent.width; height: 1; color: root.edge }
         RowLayout {

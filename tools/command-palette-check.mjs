@@ -32,7 +32,7 @@ ok("fuzzyScore exact > prefix > substring > subseq",
 
 ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
 const actions = CP.shellActions()
-ok("all 49 actions have unique IDs", actions.length === 49 && new Set(actions.map(a => a.id)).size === 49)
+ok("all 53 actions have unique IDs", actions.length === 53 && new Set(actions.map(a => a.id)).size === 53)
 for (const [query, action, arg, kind = "CMD"] of [
     ["flow aurora", "backdrop", "aurora"],
     ["flow currents", "backdrop", "vortex"],
@@ -42,6 +42,8 @@ for (const [query, action, arg, kind = "CMD"] of [
     ["focus 12m tea", "timer", "12:tea", "TIMER"],
     ["timer 5", "timer", "5", "TIMER"],
     ["widget clock", "widgetAdd", "clock"],
+    ["widget herdr", "widgetAdd", "herdr"],
+    ["widgets creator", "widgetPreset", "creator"],
     ["bento monolith", "bentoStyle", "monolith"],
     ["lock screen", "lock", ""]
 ]) {
@@ -117,6 +119,10 @@ ShellRoot {
             if (timer?.kind !== "TIMER" || timer.action !== "timer" || timer.arg !== "12:tea") return root.fail("focus 12m tea")
             const clock = prov.rows("> widget clock")[0]
             if (clock?.action !== "widgetAdd" || clock.arg !== "clock") return root.fail("widget clock")
+            const herdrW = prov.rows("> widget herdr")[0]
+            if (herdrW?.action !== "widgetAdd" || herdrW.arg !== "herdr") return root.fail("widget herdr")
+            const preset = prov.rows("> widgets creator")[0]
+            if (preset?.action !== "widgetPreset" || preset.arg !== "creator") return root.fail("widgets creator")
             const addRows = prov.rows("n+ hello")
             if (!addRows || addRows[0]?.palette !== "noteAdd") { root.fail("prov.rows n+ hello"); return }
             const tlRows = prov.rows("t shot")

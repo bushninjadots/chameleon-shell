@@ -116,13 +116,13 @@ Scope {
                 const label = parts.slice(1).join(":").trim() || ("Focus " + mins + "m")
                 if (mins >= 1 && mins <= 240) TimeService.addTimer(mins, label)
             } else if (act === "widgetsEdit") WidgetLayoutService.editMode = !WidgetLayoutService.editMode
-            else if (act === "widgetAdd" || act === "widgetsClear") {
+            else if (act === "widgetAdd" || act === "widgetPreset" || act === "widgetsClear") {
                 const m = Hyprland.focusedMonitor || Quickshell.screens[0]
                 if (!m) return
+                const bounds = { x: 24, y: 56, w: (m.width || 1920) - 48, h: (m.height || 1080) - 80 }
                 if (act === "widgetsClear") WidgetLayoutService.clear(m.name)
-                else WidgetLayoutService.add(m.name, arg || "clock", {
-                    x: 24, y: 56, w: (m.width || 1920) - 48, h: (m.height || 1080) - 80
-                })
+                else if (act === "widgetPreset") WidgetLayoutService.applyPreset(m.name, arg || "minimal", bounds)
+                else WidgetLayoutService.add(m.name, arg || "clock", bounds)
             } else if (act === "bentoStyle") ControlCenterService.setStyle(arg)
             else if (act === "music") Ui.musicOpen = true
             else if (act === "wallStudio") Ui.wallStudioOpen = true

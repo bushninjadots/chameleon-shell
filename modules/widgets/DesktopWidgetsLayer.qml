@@ -76,34 +76,69 @@ PanelWindow {
         AdaptiveContainer {
             visible: win.editing
             anchors { bottom: parent.bottom; bottomMargin: 28; horizontalCenter: parent.horizontalCenter }
-            width: dockRow.implicitWidth + 24
-            height: 38
-            radius: 8
-            fillMode: "solid"
-            borderMode: "accent"
+            width: Math.max(addRow.implicitWidth, presetRow.implicitWidth) + 28
+            height: 68
+            radius: 10
+            fillMode: "glass"
+            panelOpacity: Math.max(0.92, Theme.glassFloor)
+            borderMode: "hairline"
             z: 30
 
-            RowLayout {
-                id: dockRow
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
+                height: 1; color: Theme.glassSheenTop
+            }
+
+            ColumnLayout {
                 anchors.centerIn: parent
                 spacing: 6
-                Repeater {
-                    model: ["clock", "media", "notes", "telemetry", "calendar", "workspaces"]
-                    delegate: Rectangle {
-                        id: addBtn
-                        required property string modelData
-                        Layout.preferredWidth: addLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: 5
-                        color: addMa.containsMouse ? Theme.elevated : Theme.surface
-                        border.width: 1; border.color: addMa.containsMouse ? Theme.signal : Theme.hairline
-                        Text { id: addLbl; anchors.centerIn: parent; text: "+ " + addBtn.modelData.toUpperCase(); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
-                        MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Add %1 widget").arg(addBtn.modelData); onClicked: WidgetLayoutService.add(win.outputName, addBtn.modelData, win.bounds) }
+                RowLayout {
+                    id: addRow
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 6
+                    Repeater {
+                        model: ["clock", "media", "notes", "telemetry", "herdr", "calendar", "workspaces"]
+                        delegate: Rectangle {
+                            id: addBtn
+                            required property string modelData
+                            Layout.preferredWidth: addLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: 5
+                            color: addMa.containsMouse ? Theme.elevated : Theme.surface
+                            border.width: 1; border.color: addMa.containsMouse ? Theme.signal : Theme.hairline
+                            Text { id: addLbl; anchors.centerIn: parent; text: "+ " + addBtn.modelData.toUpperCase(); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                            MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Add %1 widget").arg(addBtn.modelData); onClicked: WidgetLayoutService.add(win.outputName, addBtn.modelData, win.bounds) }
+                        }
                     }
                 }
-                Rectangle {
-                    Layout.preferredWidth: doneLbl.implicitWidth + 16; Layout.preferredHeight: 24; radius: 5
-                    color: Theme.signal
-                    Text { id: doneLbl; anchors.centerIn: parent; text: qsTr("DONE"); color: Theme.base; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Done editing widgets"); onClicked: WidgetLayoutService.editMode = false }
+                RowLayout {
+                    id: presetRow
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 6
+                    Text { text: qsTr("LAYOUTS"); color: Theme.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                    Repeater {
+                        model: WidgetLayoutService.presets
+                        delegate: Rectangle {
+                            id: preBtn
+                            required property string modelData
+                            Layout.preferredWidth: preLbl.implicitWidth + 14; Layout.preferredHeight: 22; radius: 5
+                            color: preMa.containsMouse ? Theme.elevated : Theme.base
+                            border.width: 1; border.color: preMa.containsMouse ? Theme.signal : Theme.hairline
+                            Text { id: preLbl; anchors.centerIn: parent; text: preBtn.modelData.toUpperCase(); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                            MouseArea { id: preMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Apply %1 widget layout").arg(preBtn.modelData); onClicked: WidgetLayoutService.applyPreset(win.outputName, preBtn.modelData, win.bounds) }
+                        }
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: clrLbl.implicitWidth + 14; Layout.preferredHeight: 22; radius: 5
+                        color: clrMa.containsMouse ? Theme.elevated : Theme.base
+                        border.width: 1; border.color: clrMa.containsMouse ? Theme.warning : Theme.hairline
+                        Text { id: clrLbl; anchors.centerIn: parent; text: qsTr("CLEAR"); color: clrMa.containsMouse ? Theme.warning : Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                        MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear all widgets"); onClicked: WidgetLayoutService.clear(win.outputName) }
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: doneLbl.implicitWidth + 16; Layout.preferredHeight: 22; radius: 5
+                        color: Theme.signal
+                        Text { id: doneLbl; anchors.centerIn: parent; text: qsTr("DONE"); color: Theme.base; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Done editing widgets"); onClicked: WidgetLayoutService.editMode = false }
+                    }
                 }
             }
         }

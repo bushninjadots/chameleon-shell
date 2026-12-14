@@ -103,7 +103,7 @@ Item {
         readonly property real mouseStrength: root.activePointerStrength
         readonly property vector2d mousePos: Qt.vector2d(root.activePointerPos.x - x, root.activePointerPos.y - y)
         readonly property vector2d mouseVel: root._vel
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf((ShellState.layout || {}).inkGlyph || "morph"))
+        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
         readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)
         readonly property color inkColor: Theme.text
         readonly property color primaryColor: Theme.prismPrimary

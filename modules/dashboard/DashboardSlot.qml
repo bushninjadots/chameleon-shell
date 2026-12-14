@@ -80,9 +80,13 @@ Item {
             border.width: wrapper.editing ? Math.max(1, wrapper.cardBorder) : wrapper.cardBorder
             border.color: wrapper.dragging ? Theme.signal
                         : wrapper.editing ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.5)
-                        : wrapper.hovered ? Theme.textSecondary : Theme.hairline
+                        : wrapper.hovered ? Theme.textSecondary : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
             Behavior on border.color { ColorAnimation { duration: Theme.animMs(140) } }
             HoverHandler { id: cardHover }
+            Rectangle {
+                x: Math.max(6, cardBg.radius); y: 1; width: Math.max(0, cardBg.width - x * 2); height: 1
+                color: Theme.glassSheenTop
+            }
 
             Flickable {
                 id: cardFlick

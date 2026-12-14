@@ -73,6 +73,6 @@ Item {
         readonly property real hasBgTex: orb.wallTex && orb.wallTex.ready ? 1.0 : 0.0
         readonly property var bgTex: orb.wallTex
         readonly property vector2d mouseVel: orb.useExternalPointer ? orb.extMouseVel : orb._mv
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf((ShellState.layout || {}).inkGlyph || "morph"))
+        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
     }
 }

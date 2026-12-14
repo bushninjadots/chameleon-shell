@@ -22,7 +22,7 @@ import "inkfx/InkFx.js" as FX
 // makes Hyprland refocus, which with focus-follows-mouse would take focus from the window that just opened.
 Scope {
     id: root
-    readonly property bool enabled: (ShellState.theme || {}).windowInk !== false && !Theme.reducedMotion
+    readonly property bool enabled: (ShellState.theme || {}).windowInk !== false && !Theme.reducedMotion && !ContextProfile.lowMotion && !ContextProfile.suspendOverlays
     readonly property bool originalColors: (ShellState.theme || {}).windowInkOriginal === true
     readonly property int openMs: 450
     readonly property int closeMs: 350

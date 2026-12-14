@@ -241,7 +241,7 @@ Item {
         readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
         readonly property vector2d ringCenter: Qt.vector2d(root.ringCx, root.ringCy)
         readonly property vector2d mouseVel: Qt.vector2d(root._mvx, root._mvy)
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf((ShellState.layout || {}).inkGlyph || "morph"))
+        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
         readonly property real ringRadius: root.ringR
         readonly property real time: root._time
         readonly property real mouseStrength: root._mouseStrength

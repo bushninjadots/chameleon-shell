@@ -7,7 +7,7 @@
 // visualiser, clock/wallpaper/output/pinned-app layout keys, the pinned module); the theme merge (palette lock and
 // restore) is StateHelpers.mergePresetTheme.
 
-var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "screenProfiles", "pinnedApps", "contextProfile", "activityPill"]
+var LAYOUT_PREFS = ["clockFormat", "clockTimezone", "wallTransition", "wallTransitionMs", "wallpaperPicker", "wallpaperStyle", "screenProfiles", "pinnedApps", "contextProfile", "contextAdaptVisuals", "contextOverrides", "activityPill"]
 
 function geometryFor(p, cur, def) {
     const keep = (cur.bezel || {}).lockAcrossPresets === true ? H.clone(cur.bezel) : null

@@ -119,7 +119,7 @@ Item {
                 readonly property real mouseStrength: orbStage._orbMouseStr
                 readonly property vector2d mousePos: orbHover.hovered ? Qt.vector2d(orbHover.point.position.x, orbHover.point.position.y) : Qt.vector2d(orbStage._slabPtr.x, orbStage._slabPtr.y)
                 readonly property vector2d mouseVel: root.slab && root.slab.ptrInk ? root.slab.ptrInk.pointerVel : Qt.vector2d(0, 0)
-                readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf((ShellState.layout || {}).inkGlyph || "morph"))
+                readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
                 readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.0)
                 readonly property color inkColor: Theme.text; readonly property color primaryColor: Theme.prismPrimary
                 readonly property color secondaryColor: Theme.prismSecondary; readonly property color tertiaryColor: Theme.prismTertiary

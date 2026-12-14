@@ -25,24 +25,42 @@ Singleton {
     readonly property var choices: Validator.enums.contextProfile
     readonly property string selection: choices.includes(ShellState.layout.contextProfile) ? ShellState.layout.contextProfile : "off"
     readonly property bool automatic: selection === "auto"
+    readonly property bool adaptVisuals: (ShellState.layout || {}).contextAdaptVisuals !== false
+    readonly property var overrides: (ShellState.layout || {}).contextOverrides || ({})
     readonly property bool screenSharing: PrivacyWatch.screen.length > 0
     readonly property bool focusTimer: TimeService.timers.some(t => t.endsAt > 0 && t.pausedLeft === null)
     readonly property string candidate: automatic ? Logic.detect(Hypr.activeWindow, BatteryWatch.discharging,
         MprisService.playing, NotificationService.dnd, { screenSharing: screenSharing, focusTimer: focusTimer }) : selection
     property string settled: "normal"
     readonly property string current: automatic ? settled : selection
-    readonly property var fx: Rules.effects(current)
+    readonly property var fx: Rules.effects(current, overrides, adaptVisuals)
     readonly property bool quiet: fx.quietToasts
     readonly property bool hideAllToasts: fx.hideAllToasts
     readonly property bool lowMotion: fx.lowMotion
     readonly property bool suspendInkBackdrop: Boolean(fx.suspendInkBackdrop)
     readonly property string pointerInkOverride: fx.pointerInkOverride || ""
+    readonly property string effectiveInkBackdrop: fx.inkBackdropOverride || (ShellState.layout || {}).inkBackdrop || "ribbons"
+    readonly property string effectiveInkGlyph: fx.inkGlyphOverride || (ShellState.layout || {}).inkGlyph || "morph"
+    readonly property bool barQuiet: Boolean(fx.barQuiet)
     readonly property real pollScale: fx.pollScale
     readonly property bool suspendOverlays: fx.suspendOverlays
     readonly property bool elevateHerdr: fx.elevateHerdr
     readonly property bool expandMedia: fx.expandMedia
     readonly property bool externalMonitor: Quickshell.screens.length > 1
     function allows(kind, urgency) { return Logic.allows(current, kind, urgency) }
+    function fxFor(mode) { return Rules.effects(mode, overrides, adaptVisuals) }
+    function profileTag(mode) { return Rules.summaryTag(mode, fxFor(mode)) }
+    function setProfileOverride(profile, patch) {
+        if (!choices.includes(profile) || profile === "off" || profile === "auto") return ""
+        const next = ShellState.clone(overrides || {})
+        next[profile] = Object.assign({}, next[profile] || {}, patch || {})
+        return ShellState.set("layout", "contextOverrides", next)
+    }
+    function resetProfileOverride(profile) {
+        const next = ShellState.clone(overrides || {})
+        if (profile) delete next[profile]
+        return ShellState.set("layout", "contextOverrides", profile ? next : ({}))
+    }
 
     property bool _ready: false
     property string _prevCurrent: "normal"
@@ -70,6 +88,10 @@ Singleton {
                 selection: root.selection,
                 current: root.current,
                 automatic: root.automatic,
+                adaptVisuals: root.adaptVisuals,
+                effectiveInkGlyph: root.effectiveInkGlyph,
+                effectiveInkBackdrop: root.effectiveInkBackdrop,
+                barQuiet: root.barQuiet,
                 externalMonitor: root.externalMonitor,
                 fx: root.fx
             })

@@ -10,8 +10,11 @@ var CATALOG = {
     notes:      { label: "Notes",      w: 280, h: 190, minW: 220, minH: 140, maxW: 460, maxH: 360, card: "NotesCard.qml" },
     telemetry:  { label: "Telemetry",  w: 280, h: 190, minW: 220, minH: 150, maxW: 460, maxH: 340, card: "TelemetryCard.qml" },
     calendar:   { label: "Calendar",   w: 280, h: 240, minW: 240, minH: 200, maxW: 420, maxH: 340, card: "CalendarCard.qml" },
-    workspaces: { label: "Workspaces", w: 260, h: 112, minW: 200, minH: 96,  maxW: 440, maxH: 200, card: "WorkspacesCard.qml" }
+    workspaces: { label: "Workspaces", w: 260, h: 112, minW: 200, minH: 96,  maxW: 440, maxH: 200, card: "WorkspacesCard.qml" },
+    herdr:      { label: "Agents",     w: 280, h: 176, minW: 220, minH: 132, maxW: 440, maxH: 320, card: "" }
 }
+
+var PRESETS = ["minimal", "creator", "cockpit"]
 
 function specFor(type) { return CATALOG[type] || CATALOG.clock }
 
@@ -87,4 +90,33 @@ function updateWidget(list, id, patch, bounds) {
 
 function removeWidget(list, id) {
     return (Array.isArray(list) ? list : []).filter(function (item) { return item && item.id !== id })
+}
+
+function applyPreset(presetId, bounds) {
+    var pid = String(presetId || "minimal")
+    if (PRESETS.indexOf(pid) < 0) return null
+    var b = bounds || { x: 24, y: 56, w: 1872, h: 980 }
+    var rx = function (w) { return snap(b.x + b.w - w - 16, GRID) }
+    var lx = snap(b.x + 16, GRID)
+    var ty = snap(b.y + 16, GRID)
+    var specs = []
+    if (pid === "minimal") {
+        specs.push({ type: "clock", x: rx(240), y: ty, w: 240, h: 116, fill: "glass", opacity: 0.86 })
+    } else if (pid === "creator") {
+        specs.push({ type: "clock", x: rx(256), y: ty, w: 256, h: 116, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "media", x: rx(304), y: ty + 132, w: 304, h: 160, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "notes", x: rx(304), y: ty + 308, w: 304, h: 208, fill: "glass", opacity: 0.86 })
+    } else if (pid === "cockpit") {
+        specs.push({ type: "clock", x: rx(256), y: ty, w: 256, h: 116, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "telemetry", x: rx(288), y: ty + 132, w: 288, h: 192, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "herdr", x: lx, y: ty, w: 288, h: 176, fill: "glass", opacity: 0.86 })
+        specs.push({ type: "media", x: lx, y: snap(b.y + b.h - 176, GRID), w: 304, h: 160, fill: "glass", opacity: 0.86 })
+    }
+    var out = []
+    for (var i = 0; i < specs.length; i++) {
+        var sp = specFor(specs[i].type)
+        var r = clampRect(specs[i], b, sp)
+        out.push({ id: "w_" + pid + "_" + i + "_" + specs[i].type, type: specs[i].type, x: r.x, y: r.y, w: r.w, h: r.h, fill: specs[i].fill, opacity: specs[i].opacity })
+    }
+    return out
 }

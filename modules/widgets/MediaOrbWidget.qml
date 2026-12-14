@@ -5,16 +5,20 @@ import QtQuick.Shapes
 import QtQuick.Effects
 import qs.services
 import qs.components
+import "../inkfx"
 
-// MediaOrbWidget — Arrival Monolith circular album orb + radial signal progress + compact transport controls.
+// MediaOrbWidget — Arrival Monolith circular album orb + morphing InkOrb halo + radial scrub + transport.
 Item {
     id: root
     UsersDemand { service: MprisService; active: root.visible }
 
     readonly property bool loaded: MprisService.hasPlayer
     readonly property bool playing: MprisService.playing
-    readonly property real progress: root.loaded && MprisService.length > 0
+    property bool scrubbing: false
+    property real scrubFrac: 0
+    readonly property real liveProgress: root.loaded && MprisService.length > 0
         ? Math.max(0, Math.min(1, MprisService.position / MprisService.length)) : 0
+    readonly property real progress: root.scrubbing ? root.scrubFrac : root.liveProgress
     readonly property string artSrc: root.loaded
         ? (MprisService.artUrl || CoverService.url(MprisService.artist, MprisService.album, MprisService.title)) : ""
     readonly property real orbPx: Math.max(56, Math.min(92, root.height - 24))
@@ -47,15 +51,31 @@ Item {
         spacing: 12
 
         Item {
+            id: orbBox
             Layout.preferredWidth: root.orbPx
             Layout.preferredHeight: root.orbPx
             Layout.alignment: Qt.AlignVCenter
+
+            HoverHandler { id: orbHover; enabled: root.visible && !Theme.reducedMotion; blocking: false }
+
+            InkOrb {
+                cx: root.orbPx / 2
+                cy: root.orbPx / 2
+                orbR: root.orbPx * 0.44
+                time: 2.4
+                interactive: true
+                useExternalPointer: orbHover.hovered
+                extMousePos: Qt.vector2d(48 + (orbHover.point.position.x - root.orbPx / 2) / Math.max(0.2, orbR / 36.0),
+                                         48 + (orbHover.point.position.y - root.orbPx / 2) / Math.max(0.2, orbR / 36.0))
+                extMouseStrength: orbHover.hovered ? 0.9 : 0.0
+                visible: GraphicsInfo.api !== GraphicsInfo.Software
+            }
 
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    fillColor: "transparent"; strokeColor: Theme.hairline; strokeWidth: 2
+                    fillColor: "transparent"; strokeColor: Theme.hairline; strokeWidth: 1.5
                     PathAngleArc {
                         centerX: root.orbPx / 2; centerY: root.orbPx / 2
                         radiusX: root.orbPx / 2 - 2; radiusY: root.orbPx / 2 - 2
@@ -65,7 +85,7 @@ Item {
                 ShapePath {
                     fillColor: "transparent"
                     strokeColor: root.loaded ? Theme.signal : "transparent"
-                    strokeWidth: 2.5
+                    strokeWidth: root.scrubbing || scrubMa.ringHovered ? 3.0 : 2.2
                     capStyle: ShapePath.RoundCap
                     PathAngleArc {
                         centerX: root.orbPx / 2; centerY: root.orbPx / 2
@@ -75,10 +95,40 @@ Item {
                 }
             }
 
+            MouseArea {
+                id: scrubMa
+                anchors.fill: parent
+                z: 4
+                hoverEnabled: true
+                enabled: root.loaded && MprisService.canSeek && MprisService.length > 0 && !WidgetLayoutService.editMode
+                property bool ringHovered: false
+                cursorShape: ringHovered || root.scrubbing ? Qt.PointingHandCursor : Qt.ArrowCursor
+                Accessible.role: Accessible.Slider
+                Accessible.name: qsTr("Scrub track position")
+                function hitAt(mx, my) {
+                    const dx = mx - root.orbPx / 2, dy = my - root.orbPx / 2, r = Math.hypot(dx, dy)
+                    const deg = ((Math.atan2(dy, dx) * 180 / Math.PI) + 90 + 360) % 360
+                    return { inRing: r >= root.orbPx * 0.34, frac: deg / 360 }
+                }
+                onExited: ringHovered = false
+                onPressed: m => {
+                    const p = hitAt(m.x, m.y)
+                    if (!p.inRing) { m.accepted = false; return }
+                    root.scrubbing = true; root.scrubFrac = p.frac
+                }
+                onPositionChanged: m => {
+                    const p = hitAt(m.x, m.y)
+                    ringHovered = p.inRing
+                    if (root.scrubbing) root.scrubFrac = p.frac
+                }
+                onReleased: { if (root.scrubbing) { root.scrubbing = false; MprisService.seekTo(root.scrubFrac * MprisService.length) } }
+                onCanceled: root.scrubbing = false
+            }
+
             Item {
                 id: maskHolder
                 anchors.centerIn: parent
-                width: root.orbPx - 10; height: root.orbPx - 10
+                width: root.orbPx - 12; height: root.orbPx - 12
                 Rectangle {
                     id: orbMask; anchors.fill: parent; radius: width / 2; visible: false
                     layer.enabled: true

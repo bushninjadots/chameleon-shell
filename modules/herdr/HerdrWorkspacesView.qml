@@ -11,16 +11,33 @@ Item {
     id: view
 
     required property string layoutMode          // flyout | split | compact
+    property string statusFilter: "all"          // all | needs | working | done
     property int selectedIndex: 0
     property var inspectedWorkspace: null
 
     readonly property bool split: layoutMode === "split"
-    readonly property var groups: HerdrService.machineGroups || []
+    readonly property var rawGroups: HerdrService.machineGroups || []
+    function matchesFilter(w) {
+        if (statusFilter === "all") return true
+        const st = (w && (w.state || (w.top && w.top.state))) || "idle"
+        if (statusFilter === "needs") return st === "needs" || st === "fault"
+        return st === statusFilter
+    }
+    readonly property var groups: {
+        if (statusFilter === "all") return rawGroups
+        const out = []
+        for (const g of rawGroups) {
+            const ws = (g.workspaces || []).filter(matchesFilter)
+            if (ws.length) out.push(Object.assign({}, g, { workspaces: ws }))
+        }
+        return out
+    }
     readonly property bool showHeaders: groups.length > 1
     readonly property var flat: {
         const out = []
         for (const g of groups) for (const w of (g.workspaces || [])) out.push(w)
-        return out.length || groups.length ? out : (HerdrService.workspaces || [])
+        if (out.length || groups.length) return out
+        return statusFilter === "all" ? (HerdrService.workspaces || []) : (HerdrService.workspaces || []).filter(matchesFilter)
     }
     // the model is rebuilt every tick: always hand out the live copy of the inspected workspace
     readonly property var activeWorkspace: {
@@ -35,7 +52,7 @@ Item {
     ].filter(e => e.n > 0)
     readonly property var offline: HerdrService.offlineMachines || []
     readonly property real listW: split ? 270 : width
-    readonly property real naturalHeight: 24 + (HerdrService.errorMessage ? 20 : 0) + (offline.length ? 20 : 0)
+    readonly property real naturalHeight: 48 + (HerdrService.errorMessage ? 20 : 0) + (offline.length ? 20 : 0)
                                           + Math.max(listCol.implicitHeight, 44, split ? detail.implicitHeight - 24 : 0) + 4
     property var pendingWorkspace: null
     property real hlY: 0                       // the selection glides between rows (herdr-notch matchedGeometry)
@@ -85,30 +102,67 @@ Item {
     }
     Timer { id: dwell; interval: view.inspectedWorkspace ? 140 : 220; onTriggered: { view.selectedIndex = Math.max(0, view.indexOf(view.pendingWorkspace)); view.inspect(view.pendingWorkspace) } }
 
-    ColumnLayout {
+    Item {
         width: view.listW
         height: parent.height
-        spacing: 0
+        clip: true
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
 
-        RowLayout {   // summary: only the counts that ask something of you; idle is left out
-            Layout.fillWidth: true
-            Layout.preferredHeight: 24
-            spacing: 14
-            Repeater {
-                model: view.counts
-                delegate: Row {
-                    id: cnt
-                    required property var modelData
-                    spacing: 5
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: cnt.modelData.c }
-                    HerdrLabel { text: cnt.modelData.n; size: "sm" }
-                    HerdrLabel { text: cnt.modelData.t; size: "xs"; strong: false; color: Theme.textSecondary }
+            RowLayout {   // summary: only the counts that ask something of you; idle is left out
+                Layout.fillWidth: true
+                Layout.preferredHeight: 22
+                spacing: 12
+                Repeater {
+                    model: view.counts
+                    delegate: Row {
+                        id: cnt
+                        required property var modelData
+                        spacing: 5
+                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: cnt.modelData.c }
+                        HerdrLabel { text: cnt.modelData.n; size: "sm" }
+                        HerdrLabel { text: cnt.modelData.t; size: "xs"; strong: false; color: Theme.textSecondary }
+                    }
+                }
+                HerdrLabel { visible: view.counts.length === 0; text: qsTr("Nothing running"); size: "xs"; strong: false; color: Theme.textSecondary }
+                Item { Layout.fillWidth: true }
+            }
+            Row {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                Layout.bottomMargin: 6
+                spacing: 5
+                Repeater {
+                    model: [
+                        { id: "all", t: qsTr("ALL") },
+                        { id: "needs", t: qsTr("NEEDS") },
+                        { id: "working", t: qsTr("WORK") },
+                        { id: "done", t: qsTr("DONE") }
+                    ]
+                    delegate: Rectangle {
+                        id: fChip
+                        required property var modelData
+                        readonly property bool on: view.statusFilter === modelData.id
+                        width: fLbl.implicitWidth + 12; height: 18; radius: 5
+                        color: on ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
+                             : fHov.hovered ? Theme.elevated : "transparent"
+                        border.width: 1
+                        border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                        HerdrLabel {
+                            id: fLbl; anchors.centerIn: parent; text: fChip.modelData.t; size: "xs"
+                            color: fChip.on ? Theme.signal : Theme.textSecondary
+                        }
+                        HoverHandler { id: fHov; cursorShape: Qt.PointingHandCursor }
+                        PanelAction {
+                            anchors.fill: parent; label: qsTr("Filter %1 agents").arg(fChip.modelData.t)
+                            Accessible.role: Accessible.RadioButton; Accessible.checked: fChip.on
+                            onActivated: view.statusFilter = fChip.modelData.id
+                        }
+                    }
                 }
             }
-            HerdrLabel { visible: view.counts.length === 0; text: qsTr("Nothing running"); size: "xs"; strong: false; color: Theme.textSecondary }
-            Item { Layout.fillWidth: true }
-        }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.hairline }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) }
 
         Notice { visible: (HerdrService.errorMessage || "") !== ""; text: HerdrService.errorMessage || "" }
         Notice {
@@ -136,9 +190,10 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
 
             Rectangle {   // gliding selection, behind the rows
-                width: listCol.width; height: view.hlH; y: view.hlY
+                width: listCol.width; height: view.hlH; y: view.hlY; radius: 6
                 visible: view.activeWorkspace !== null && view.hlH > 0
-                color: Theme.elevated
+                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+                border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
                 Behavior on y { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
             }
             Column {
@@ -184,10 +239,12 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     text: !HerdrService.available ? qsTr("Herdr isn't running. Start herdr-app to see your agents.")
+                        : view.statusFilter !== "all" ? qsTr("No workspaces match %1.").arg(view.statusFilter)
                         : (HerdrService.idleSpacesCount || 0) > 0 ? qsTr("Everything here is idle.") : qsTr("No agents running.")
                     size: "sm"; strong: false; color: Theme.textSecondary
                 }
             }
+        }
         }
     }
 

@@ -11,8 +11,13 @@ Singleton {
     property bool editMode: false
     property string selectedId: ""
     readonly property var catalog: WM.CATALOG
+    readonly property var presets: WM.PRESETS
     readonly property var allByOutput: (ShellState.hud && ShellState.hud.desktopWidgets) || ({})
     readonly property bool hasAny: Object.keys(allByOutput).some(k => Array.isArray(allByOutput[k]) && allByOutput[k].length > 0)
+
+    function _defaultBounds(m) {
+        return { x: 24, y: 56, w: ((m && m.width) || 1920) - 48, h: ((m && m.height) || 1080) - 80 }
+    }
 
     function widgetsFor(output) {
         const list = allByOutput[String(output || "")]
@@ -48,14 +53,27 @@ Singleton {
         _write(output, [])
     }
 
+    function applyPreset(output, presetId, bounds) {
+        const next = WM.applyPreset(presetId, bounds)
+        if (!next) return false
+        selectedId = next.length ? next[0].id : ""
+        _write(output, next)
+        return true
+    }
+
     IpcHandler {
         target: "widgets"
         function edit(): void { root.editMode = !root.editMode }
         function add(type: string): string {
             const m = Hyprland.focusedMonitor || Quickshell.screens[0]
             if (!m) return "ERR: no monitor"
-            root.add(m.name, type || "clock", { x: 24, y: 56, w: (m.width || 1920) - 48, h: (m.height || 1080) - 80 })
+            root.add(m.name, type || "clock", root._defaultBounds(m))
             return "OK"
+        }
+        function preset(name: string): string {
+            const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+            if (!m) return "ERR: no monitor"
+            return root.applyPreset(m.name, name, root._defaultBounds(m)) ? "OK" : "ERR: unknown preset '" + name + "'"
         }
         function clear(output: string): void {
             const name = output || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")

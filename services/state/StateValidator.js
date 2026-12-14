@@ -62,6 +62,20 @@ function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && where === "contextAdaptVisuals" && typeof value !== "boolean")
+        return "ERR: " + where + " must be a boolean"
+    var covMatch = file === "layout" ? /^contextOverrides\.([^.]+)\.(inkGlyph|inkBackdrop|barQuiet)$/.exec(String(where || "")) : null
+    if (covMatch) {
+        if (enums.contextProfile.indexOf(covMatch[1]) < 0 || covMatch[1] === "off" || covMatch[1] === "auto")
+            return "ERR: " + where + " targets unsupported context profile"
+        if (covMatch[2] === "barQuiet") return typeof value === "boolean" ? "" : "ERR: " + where + " must be a boolean"
+        if (value === "") return ""
+        var allowedCov = enums[covMatch[2]]
+        return (typeof value === "string" && allowedCov.indexOf(value) >= 0)
+            ? "" : "ERR: " + where + " must be \"\" or " + allowedCov.join("|") + ", got " + JSON.stringify(value)
+    }
+    if (file === "layout" && /^contextOverrides\.[^.]+\.[^.]+$/.test(String(where || "")))
+        return "ERR: unsupported contextOverrides key " + where
     if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "activityPill.events") {
@@ -114,6 +128,7 @@ function layoutContainerError(file, where, value) {
             (parts.length === 4 && parts[0] === "bars" && parts[2] === "reveal" && parts[3] === "peekOnEvents")) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
+            where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
             where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||

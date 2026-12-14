@@ -132,6 +132,8 @@ QtObject {
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
         contextProfile: "off",
+        contextAdaptVisuals: true,
+        contextOverrides: ({}),
         activityPill: {
             enabled: false,
             magneticLean: true,

@@ -34,9 +34,10 @@ Item {
     // failed or unknown key; kept off failTag.visible, which reads false while the slot itself is hidden (0-width loop)
     readonly property bool failed: loader.status === Loader.Error || loader.modSrc === ""
     readonly property bool isSelected: Ui.selected !== null && Ui.selected.moduleKey === slot.moduleKey && Ui.selected.barId === slot.barWin.barId
+    readonly property bool contextHidden: ContextProfile.barQuiet && !Ui.editMode && ["cpu", "mem", "net", "stats", "visualizer", "tray", "updates", "weather"].includes(slot.key)
     opacity: (slot.barWin.dragKey === slot.key || (Ui.drag && Ui.drag.key === slot.key)) ? 0.35 : 1
     // a module that folds to zero width (idle visualiser) leaves the Row/Column entirely, so no orphan spacing remains
-    visible: !slot.overflowHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode))
+    visible: !slot.overflowHidden && !slot.contextHidden && (slot.vertical ? (slot.implicitHeight > 0.5 || Ui.editMode) : (slot.implicitWidth > 0.5 || Ui.editMode))
     implicitWidth: (loader.status === Loader.Ready && loader.item ? loader.item.implicitWidth : (slot.failed ? failTag.implicitWidth : 0)) + slot.pad * 2 + slot.handleW
     implicitHeight: slot.modNotch ? (slot.barWin.barH + slot.barWin.rawInset) : Math.max(slot.notchMaxH > 0 ? Math.min(20, slot.notchMaxH) : 20, (loader.status === Loader.Ready && loader.item ? loader.item.implicitHeight : (slot.failed ? failTag.implicitHeight : 0)) + (slot.boxed ? 6 : 0) + slot.handleH)
         AdaptiveContainer {

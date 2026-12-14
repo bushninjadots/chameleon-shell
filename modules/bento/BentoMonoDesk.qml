@@ -136,14 +136,27 @@ RowLayout {
 
         Item { Layout.fillHeight: true }
 
-        BentoLabel {
-            visible: ControlCenterService.calendarPath.length > 0 || Ui.noteDay.length > 0
-            text: qsTr("AGENDA ›"); font.pixelSize: Theme.sizeXs
-            color: agendaHit.containsMouse || agendaHit.activeFocus ? Theme.signal : Theme.textSecondary
-            PanelAction {
-                id: agendaHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                label: qsTr("Open calendar agenda")
-                onActivated: root.panel.openAgenda(Ui.noteDay ? new Date(Ui.noteDay + "T12:00:00") : root.zonedNow, agendaHit)
+        RowLayout {
+            Layout.fillWidth: true; spacing: 10
+            BentoLabel {
+                visible: ControlCenterService.calendarPath.length > 0 || Ui.noteDay.length > 0
+                text: qsTr("AGENDA ›"); font.pixelSize: Theme.sizeXs
+                color: agendaHit.containsMouse || agendaHit.activeFocus ? Theme.signal : Theme.textSecondary
+                PanelAction {
+                    id: agendaHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    label: qsTr("Open calendar agenda")
+                    onActivated: root.panel.openAgenda(Ui.noteDay ? new Date(Ui.noteDay + "T12:00:00") : root.zonedNow, agendaHit)
+                }
+            }
+            Item { Layout.fillWidth: true }
+            BentoLabel {
+                text: qsTr("WIDGETS ›"); font.pixelSize: Theme.sizeXs
+                color: widgetHit.containsMouse || widgetHit.activeFocus ? Theme.signal : Theme.textSecondary
+                PanelAction {
+                    id: widgetHit; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    label: qsTr("Edit desktop widgets")
+                    onActivated: { root.panel.requestClose(); WidgetLayoutService.editMode = true }
+                }
             }
         }
     }

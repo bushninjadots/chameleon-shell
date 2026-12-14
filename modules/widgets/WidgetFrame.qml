@@ -43,7 +43,11 @@ Item {
     readonly property bool isFrameless: (root.widgetData.fill || "glass") === "frameless"
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
-        : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml") : ""
+        : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
+        : root.widgetData.type === "notes" ? Qt.resolvedUrl("NotesWidget.qml")
+        : root.widgetData.type === "herdr" ? Qt.resolvedUrl("HerdrWidget.qml") : ""
+
+    HoverHandler { id: frameHover; enabled: root.visible; blocking: false }
 
     AdaptiveContainer {
         anchors.fill: parent
@@ -54,19 +58,36 @@ Item {
         borderMode: root.selected ? "accent" : (root.isFrameless ? "none" : "hairline")
         selected: root.selected
 
+        Rectangle {
+            visible: !root.isFrameless
+            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
+            height: 1
+            color: Theme.glassSheenTop
+            z: 2
+        }
+
         BentoInkBackdrop {
             anchors.fill: parent
             anchors.margins: 2
             clip: true
-            shown: root.visible && !root.isFrameless
+            shown: root.visible && !root.isFrameless && (frameHover.hovered || root.editing)
             showAmbientOrb: false
             silkOpacity: 0.14
             cornerRadius: 8
         }
 
-        Item {
+        PointerInkLayer {
             anchors.fill: parent
-            anchors.margins: 10
+            z: 5
+            active: root.visible && (frameHover.hovered || root.editing)
+        }
+
+        Item {
+            anchors {
+                fill: parent
+                leftMargin: 10; rightMargin: 10; bottomMargin: 10
+                topMargin: root.editing ? 26 : 10
+            }
             Loader {
                 id: monolithLoader
                 anchors.fill: parent
@@ -120,6 +141,25 @@ Item {
         Row {
             anchors { top: parent.top; right: parent.right; margins: 6 }
             spacing: 4
+            Rectangle {
+                width: 38; height: 18; radius: 4
+                color: Theme.surface; border.width: 1; border.color: Theme.hairline
+                Text {
+                    anchors.centerIn: parent
+                    text: Math.round(Number(root.widgetData.opacity ?? 0.86) * 100) + "%"
+                    color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Cycle widget opacity")
+                    onClicked: {
+                        const steps = [0.86, 0.72, 0.96]
+                        const cur = Number(root.widgetData.opacity ?? 0.86)
+                        const idx = steps.findIndex(v => Math.abs(v - cur) < 0.04)
+                        WidgetLayoutService.update(root.outputName, root.widgetData.id, { opacity: steps[(idx + 1) % steps.length] }, root.bounds)
+                    }
+                }
+            }
             Rectangle {
                 width: 58; height: 18; radius: 4
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline

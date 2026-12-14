@@ -3,9 +3,25 @@
 // ContextRules — non-destructive runtime modifiers per contextual profile.
 // Never mutates persisted state/*.json; consumers react to these read-only modifiers.
 
-function effects(profile) {
+var VISUAL_DEFAULTS = {
+    coding: { inkGlyph: "trilobe", inkBackdrop: "contours", barQuiet: false },
+    music: { inkGlyph: "spiral", inkBackdrop: "aurora", barQuiet: false },
+    focus: { inkGlyph: "eclipse", inkBackdrop: "threads", barQuiet: true },
+    presentation: { inkGlyph: "", inkBackdrop: "", barQuiet: true }
+}
+
+function effects(profile, customOverrides, adaptVisuals) {
     var p = String(profile || "normal")
     var lowMotion = p === "gaming" || p === "battery"
+    var adapt = adaptVisuals !== false && p !== "off" && p !== "normal"
+    var def = VISUAL_DEFAULTS[p] || {}
+    var ov = (customOverrides && typeof customOverrides === "object" && customOverrides[p]) || {}
+    var inkGlyphOverride = adapt ? (typeof ov.inkGlyph === "string" ? ov.inkGlyph : (def.inkGlyph || "")) : ""
+    var inkBackdropOverride = adapt ? (typeof ov.inkBackdrop === "string" ? ov.inkBackdrop : (def.inkBackdrop || "")) : ""
+    var barQuiet = adapt ? (typeof ov.barQuiet === "boolean" ? ov.barQuiet : Boolean(def.barQuiet)) : (p === "presentation")
+    if (lowMotion) {
+        inkBackdropOverride = ""
+    }
     return {
         lowMotion: lowMotion,
         suspendInkBackdrop: lowMotion,
@@ -16,6 +32,20 @@ function effects(profile) {
         quietToasts: p === "gaming" || p === "focus" || p === "presentation",
         hideAllToasts: p === "presentation",
         elevateHerdr: p === "coding",
-        expandMedia: p === "music"
+        expandMedia: p === "music",
+        inkGlyphOverride: inkGlyphOverride,
+        inkBackdropOverride: inkBackdropOverride,
+        barQuiet: barQuiet
     }
+}
+
+function summaryTag(profile, fx) {
+    var p = String(profile || "normal")
+    var f = fx || effects(p)
+    if (p === "gaming" || p === "battery") return "LOW MOTION"
+    var parts = []
+    if (f.inkGlyphOverride) parts.push(f.inkGlyphOverride.toUpperCase())
+    if (f.inkBackdropOverride && f.inkBackdropOverride !== "off") parts.push(f.inkBackdropOverride.toUpperCase())
+    if (f.barQuiet) parts.push("QUIET")
+    return parts.join(" · ")
 }

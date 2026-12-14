@@ -57,9 +57,10 @@ Scope {
         id: act
         property string text: ""
         signal hit()
-        width: actT.implicitWidth + 10; height: 18
-        color: actM.containsMouse ? Theme.signal : Theme.base
-        border.width: 1; border.color: actM.containsMouse ? Theme.signal : Theme.hairline
+        width: actT.implicitWidth + 14; height: 22; radius: 5
+        color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
+        border.width: 1; border.color: actM.containsMouse ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+        InkPointerReaction { radius: parent.radius; showRail: false }
         Label { id: actT; anchors.centerIn: parent; text: act.text; color: actM.containsMouse ? Theme.base : Theme.text; font.pixelSize: Theme.sizeXs }
         MouseArea { id: actM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: act.text; onClicked: act.hit() }
     }
@@ -72,8 +73,8 @@ Scope {
         readonly property bool reactorBottomRight: Boolean(ShellState.layout.reactor && ShellState.layout.reactor.enabled === true && (ShellState.layout.reactor.corner || "bottom-left") === "bottom-right")
         anchors { bottom: true; left: win.reactorBottomRight; right: !win.reactorBottomRight }
         margins { bottom: ShellState.bottomBarReservedHeight + 18 + Ui.petLift(root.screenNow); left: 16; right: 16 }   // clears the desk pet
-        implicitWidth: 360
-        implicitHeight: Math.max(60, Math.round(frame.implicitHeight))
+        implicitWidth: 368
+        implicitHeight: Math.max(64, Math.round(col.implicitHeight + 24))
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "chameleon-capture"
@@ -86,29 +87,51 @@ Scope {
             onTriggered: { root.remainingMs -= 100; if (root.remainingMs <= 0) root.dismiss() }
         }
 
-        HudFrame {
-            id: frame
-            width: win.implicitWidth
-            tagText: root.kind === "error" ? "CAPTURE // ERROR" : root.kind === "rec" ? "CAPTURE // REC" : root.kind === "song" ? "SONG // ID" : "CAPTURE // SAVED"
-            frameStyle: root.cockpit || root.kind === "error" ? "cockpit" : "hairline"
-            isAlert: root.kind === "error"
+        AdaptiveContainer {
+            id: card
+            anchors.fill: parent
+            contrastZone: win.reactorBottomRight ? "bl" : "br"
+            fillMode: "glass"
+            radius: 10
+            chamfer: 0
+            panelOpacity: Math.max(0.92, Theme.glassFloor)
+            borderMode: root.kind === "error" ? "accent" : "hairline"
+
+            readonly property color accentTone: root.kind === "error" ? Theme.warning : root.kind === "song" ? Theme.signal : Theme.nominal
+
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10; topMargin: 1 }
+                height: 1; color: Theme.glassSheenTop
+            }
+            Rectangle {
+                anchors { left: parent.left; leftMargin: 1; verticalCenter: parent.verticalCenter }
+                width: 2.5; height: Math.max(24, parent.height - 16); radius: 1.5
+                color: card.accentTone
+            }
+            InkPointerReaction { anchors.fill: parent; radius: 10; showRail: false }
+            PointerInkLayer { anchors.fill: parent; z: 20; active: win.visible }
 
             Item {
-                width: frame.width - frame.padding * 2
-                height: col.implicitHeight
-                HoverHandler { id: hov }
+                anchors { fill: parent; leftMargin: 14; rightMargin: 12; topMargin: 11; bottomMargin: 11 }
+                HoverHandler { id: hov; blocking: false }
 
                 ColumnLayout {
                     id: col
                     width: parent.width
-                    spacing: 6
+                    spacing: 7
+                    HazardBar {
+                        visible: root.kind === "error"
+                        variant: "warning"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 6
+                    }
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 8
+                        spacing: 10
                         Rectangle {
                             visible: root.kind === "shot" && root.filePath.length > 0
-                            implicitWidth: 108; implicitHeight: 68
-                            color: Theme.base; border.width: 1; border.color: Theme.hairline
+                            implicitWidth: 108; implicitHeight: 68; radius: 6; clip: true
+                            color: Theme.base; border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                             Image {
                                 id: thumb
                                 anchors.fill: parent; anchors.margins: 2
@@ -128,12 +151,13 @@ Scope {
                                 Label {
                                     Layout.fillWidth: true; elide: Text.ElideRight
                                     text: root.kind === "error" ? "[!] " + root.title : root.title
-                                    color: root.kind === "error" ? Theme.warning : root.kind === "song" ? Theme.text : Theme.nominal
+                                    color: card.accentTone
                                     font.pixelSize: root.kind === "song" ? Theme.sizeMd : Theme.sizeSm
                                 }
-                                Label {
-                                    text: "✕"; color: Theme.textSecondary; font.pixelSize: Theme.sizeXs
-                                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: root.dismiss() }
+                                Item {
+                                    Layout.preferredWidth: 20; Layout.preferredHeight: 20
+                                    Label { anchors.centerIn: parent; text: "×"; color: closeM.containsMouse ? Theme.signal : Theme.textSecondary; font.pixelSize: Theme.sizeSm }
+                                    MouseArea { id: closeM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: root.dismiss() }
                                 }
                             }
                             Label {
@@ -145,7 +169,7 @@ Scope {
                             Item { Layout.fillHeight: true }
                             Flow {
                                 Layout.fillWidth: true
-                                spacing: 4
+                                spacing: 5
                                 visible: root.kind !== "error"
                                 Act { visible: root.kind === "shot"; text: "ANNOTATE"
                                       onHit: { Quickshell.execDetached([Quickshell.shellDir + "/tools/edit-capture.sh", root.filePath, root.filePath.replace(/\.png$/, "-edit.png")]); root.dismiss() } }
@@ -164,12 +188,12 @@ Scope {
                     }
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 1
-                        color: Theme.elevated
+                        implicitHeight: 2; radius: 1
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                         Rectangle {
                             width: Math.max(0, Math.round(parent.width * (root.remainingMs / root.durationMs)))
-                            height: 1
-                            color: root.kind === "error" ? Theme.warning : Theme.signal
+                            height: 2; radius: 1
+                            color: card.accentTone
                         }
                     }
                 }
