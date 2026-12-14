@@ -120,6 +120,18 @@ PopupWindow {
         // Escape: close; a popup opened from the bar keyboard hands the keys back to its module (3un)
         Keys.onEscapePressed: { const back = pop.keyboardOpened ? pop.module : null; pop.close(); if (back) Ui.returnKeys(pop.bar, back) }
 
+        BentoInkBackdrop {
+            anchors.fill: parent; anchors.margins: 1; z: -1; clip: true
+            shown: pop.visible
+            showAmbientOrb: false
+            silkOpacity: 0.28
+            cornerRadius: pop.morph ? pop.st.br : box.effRadius
+            useExternalPointer: true
+            extMousePos: Qt.vector2d(popInk.pointerPos.x - 1, popInk.pointerPos.y - 1)
+            extMouseStrength: popInk.pointerStrength
+        }
+        PointerInkLayer { id: popInk; anchors.fill: parent; z: 55; active: pop.visible }
+
         RowLayout {
             id: header
             visible: pop.title.length > 0

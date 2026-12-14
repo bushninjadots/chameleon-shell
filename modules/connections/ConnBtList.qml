@@ -18,9 +18,10 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.base
+        radius: 7
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
     }
 
     ConnLabel {
@@ -86,11 +87,12 @@ Item {
                 readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
                 width: listCol.width
                 height: 24
-                color: modelData.connected
-                     ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.08)
-                     : (pairedMouse.containsMouse ? Theme.surface : "transparent")
+                radius: 5
+                clip: true
+                color: modelData.connected ? Qt.rgba(Theme.nominal.r, Theme.nominal.g, Theme.nominal.b, 0.12) : "transparent"
                 border.width: modelData.connected ? 1 : 0
                 border.color: Theme.nominal
+                InkPointerReaction { z: 0; radius: 5; selected: pairedRow.modelData.connected; accent: Theme.nominal; showRail: pairedRow.modelData.connected }
 
                 RowLayout {
                     anchors.fill: parent
@@ -171,7 +173,10 @@ Item {
                 readonly property bool isBusy: NetworkService.btBusyMac === modelData.mac
                 width: listCol.width
                 height: 24
-                color: nearbyMouse.containsMouse ? Theme.surface : "transparent"
+                radius: 5
+                clip: true
+                color: "transparent"
+                InkPointerReaction { z: 0; radius: 5; accent: Theme.signal }
 
                 RowLayout {
                     anchors.fill: parent

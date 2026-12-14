@@ -16,9 +16,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 7
-        color: Theme.base
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.52)
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
     }
 
     MixerLabel {
@@ -62,9 +62,9 @@ Item {
                     width: streamsCol.width
                     height: streamInner.implicitHeight + 10
                     radius: 6
-                    color: Theme.surface
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.58)
                     border.width: 1
-                    border.color: Theme.hairline
+                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
                     ColumnLayout {
                         id: streamInner

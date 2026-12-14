@@ -54,10 +54,10 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: heroCol.implicitHeight + 16
-        radius: 4
-        color: Theme.surface
+        radius: 6
+        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
         border.width: 1
-        border.color: root.low ? Theme.warning : Theme.hairline
+        border.color: root.low ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
         ColumnLayout {
             id: heroCol
@@ -120,10 +120,10 @@ ColumnLayout {
             property string label: ""
             property string value: "--"
             implicitHeight: 42
-            radius: 4
-            color: Theme.surface
+            radius: 6
+            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.54)
             border.width: 1
-            border.color: Theme.hairline
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
             Layout.fillWidth: true
             Column {
                 spacing: 2
