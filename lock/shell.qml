@@ -118,15 +118,6 @@ ShellRoot {
         font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeSm; font.weight: Font.Bold
         font.letterSpacing: 0.8; color: root.cText
     }
-    component Ticks: Item {   // L-bracket at a corner: dx/dy = direction into the frame
-        id: tk
-        property int dx: 1
-        property int dy: 1
-        property color c: root.cSignal
-        width: 14; height: 14
-        Rectangle { width: 14; height: 2; color: tk.c; y: tk.dy > 0 ? 0 : 12 }
-        Rectangle { width: 2; height: 14; color: tk.c; x: tk.dx > 0 ? 0 : 12 }
-    }
     component Face: Item {
         id: face
         property var screenRef: null
@@ -139,141 +130,108 @@ ShellRoot {
             opacity: 0.22
         }
         Rectangle { anchors.fill: parent; color: root.cBase; opacity: 0.55 }
-        // faint calibration grid
-        Repeater {
-            model: Math.ceil(face.width / 64)
-            Rectangle { required property int index; x: index * 64; width: 1; height: face.height; color: root.cLine; opacity: 0.35 }
-        }
-        Repeater {
-            model: Math.ceil(face.height / 64)
-            Rectangle { required property int index; y: index * 64; height: 1; width: face.width; color: root.cLine; opacity: 0.35 }
-        }
-        // screen-corner registration marks
-        Ticks { x: 16; y: 16; dx: 1; dy: 1; c: root.cMuted }
-        Ticks { x: face.width - 30; y: 16; dx: -1; dy: 1; c: root.cMuted }
-        Ticks { x: 16; y: face.height - 30; dx: 1; dy: -1; c: root.cMuted }
-        Ticks { x: face.width - 30; y: face.height - 30; dx: -1; dy: -1; c: root.cMuted }
-        Mono { x: 36; y: 18; text: "SYS.LOCK // SESSION SECURED"; color: root.cSignal }
-        Mono { anchors.right: parent.right; anchors.rightMargin: 36; y: 18; text: "BAT " + root.battText; color: root.cTextSecondary }
-        Mono { x: 36; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; color: root.cTextSecondary
+        // quiet monochrome corner metadata
+        Mono { x: 28; y: 20; text: "SYS.LOCK // SESSION SECURED"; color: root.cTextSecondary }
+        Mono { anchors.right: parent.right; anchors.rightMargin: 28; y: 20; text: "BAT " + root.battText; color: root.cTextSecondary }
+        Mono { x: 28; anchors.bottom: parent.bottom; anchors.bottomMargin: 20; color: root.cMuted
                text: (face.screenRef ? face.screenRef.name : "") + " // " + face.width + "×" + face.height }
-        // the panel
-        Item {
-            id: panel; width: 340; height: panelCol.implicitHeight + 28; anchors.centerIn: parent   // grows with its content
+        // Arrival Monolith: the orb, the passphrase capsule, the unlock pill, the status line
+        Column {
+            id: panelCol
+            anchors.centerIn: parent
+            width: 300
+            spacing: 12
             opacity: root.phase === "ok" ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 0 : 120 } }
-            readonly property color edge: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cSignal
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    fillColor: Qt.rgba(root.cSurface.r, root.cSurface.g, root.cSurface.b, 0.96)
-                    strokeColor: root.cLine; strokeWidth: 1
-                    startX: 8.5; startY: 0.5
-                    PathLine { x: panel.width - 0.5; y: 0.5 }
-                    PathLine { x: panel.width - 0.5; y: panel.height - 8.5 }
-                    PathLine { x: panel.width - 8.5; y: panel.height - 0.5 }
-                    PathLine { x: 0.5; y: panel.height - 0.5 }
-                    PathLine { x: 0.5; y: 8.5 }
-                    PathLine { x: 8.5; y: 0.5 }
+            LockOrb {
+                anchors.horizontalCenter: parent.horizontalCenter
+                cBase: root.cBase; cSurface: root.cSurface; cText: root.cText; cTextSecondary: root.cTextSecondary
+                cSignal: root.cSignal; cNominal: root.cNominal; cWarn: root.cWarn; cLine: root.cLine; font: root.font
+                phase: root.phase; reducedMotion: root.reducedMotion; busy: root.busy; passLen: root.pass.length
+                timeText: Qt.formatDateTime(clock.date, auth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
+                dateText: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase()
+                authLabel: "AUTH // " + root.user.toUpperCase()
+            }
+            // passphrase capsule: smoked glass, the border carries focus / failure
+            Rectangle {
+                id: field
+                width: parent.width; height: 28; radius: 8
+                color: Qt.rgba(root.cSurface.r, root.cSurface.g, root.cSurface.b, 0.88)
+                border.width: 1
+                border.color: root.phase === "bad" ? root.cWarn : input.activeFocus ? root.cSignal : root.cLine
+                Row {
+                    x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                    Repeater {
+                        model: root.pamPrompt !== "" && root.pamEcho ? 0 : Math.min(root.pass.length, 28)
+                        Rectangle { width: 5; height: 5; radius: 2.5; color: root.cText }
+                    }
+                    Mono { visible: root.pamPrompt !== "" && root.pamEcho; text: root.pass; color: root.cText }
+                }
+                Mono {
+                    visible: root.pass.length === 0
+                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                    text: root.pamPrompt !== "" ? root.pamPrompt.toUpperCase() : root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cTextSecondary
+                }
+                Rectangle {   // blinking caret
+                    visible: !root.busy && root.phase !== "ok"
+                    x: 12 + Math.min(root.pass.length, 28) * 9; width: 2; height: 12; anchors.verticalCenter: parent.verticalCenter
+                    color: root.cSignal
+                    // a plain on/off blink: two redraws a second, not a 60 fps fade of the whole lock surface
+                    Timer { running: parent.visible && !root.reducedMotion; repeat: true; interval: 530; onTriggered: parent.opacity = parent.opacity > 0 ? 0 : 1 }
+                }
+                TextInput {
+                    id: input
+                    anchors.fill: parent
+                    opacity: 0
+                    focus: true
+                    echoMode: TextInput.Password
+                    text: root.pass
+                    onTextChanged: { root.pass = text; if (root.phase === "bad" && text.length) root.phase = "idle" }
+                    Keys.onReturnPressed: auth.submit()
+                    Keys.onEnterPressed: auth.submit()
+                    Keys.onEscapePressed: {
+                        if (root.pamPrompt !== "") { auth.cancelPrompt(); return }
+                        root.pass = ""; if (root.preview) Qt.quit()
+                    }
+                    Component.onCompleted: forceActiveFocus()
                 }
             }
-            Ticks { x: -3; y: -3; dx: 1; dy: 1; c: panel.edge }
-            Ticks { x: panel.width - 11; y: -3; dx: -1; dy: 1; c: panel.edge }
-            Ticks { x: -3; y: panel.height - 11; dx: 1; dy: -1; c: panel.edge }
-            Ticks { x: panel.width - 11; y: panel.height - 11; dx: -1; dy: -1; c: panel.edge }
-            Column {
-                id: panelCol
-                x: 16; y: 14; width: panel.width - 32
-                spacing: 6
-                Mono { text: "AUTH // " + root.user.toUpperCase(); color: root.cTextSecondary; font.pixelSize: root.sizeXs }
+            // primary action: the only task on this screen
+            Rectangle {
+                width: parent.width; height: 30; radius: 15
+                color: root.phase === "bad" ? root.cWarn : root.cSignal
                 Text {
-                    text: Qt.formatDateTime(clock.date, auth.clockFormat)   // formatDateTime: "ddd hh:mm AP" (DAY 12H) needs the date part
-                    color: root.cText; font.family: root.font; font.features: ({ "tnum": 1 }); font.pixelSize: root.sizeDisplay; font.weight: Font.Bold
-                }
-                Mono { text: Qt.locale("en_US").toString(clock.date, "dddd, MMMM d").toUpperCase(); color: root.cTextSecondary }
-                Item { width: 1; height: 6 }
-                // password field
-                Rectangle {
-                    id: field
-                    width: parent.width; height: 26
+                    anchors.centerIn: parent
+                    text: root.phase === "ok" ? "UNLOCKED" : root.busy ? "VERIFYING…" : "UNLOCK"
                     color: root.cBase
-                    border.width: 1
-                    border.color: root.phase === "bad" ? root.cWarn : input.activeFocus ? root.cSignal : root.cLine
-                    Row {
-                        x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                        Repeater {
-                            model: root.pamPrompt !== "" && root.pamEcho ? 0 : Math.min(root.pass.length, 28)
-                            Rectangle { width: 5; height: 5; color: root.cText }
-                        }
-                        Mono { visible: root.pamPrompt !== "" && root.pamEcho; text: root.pass; color: root.cText }
-                    }
-                    Mono {
-                        visible: root.pass.length === 0
-                        x: 10; anchors.verticalCenter: parent.verticalCenter
-                        text: root.pamPrompt !== "" ? root.pamPrompt.toUpperCase() : root.busy ? "VERIFYING…" : "ENTER PASSPHRASE"; color: root.cTextSecondary
-                    }
-                    Rectangle {   // blinking caret
-                        visible: !root.busy && root.phase !== "ok"
-                        x: 10 + Math.min(root.pass.length, 28) * 9; width: 2; height: 12; anchors.verticalCenter: parent.verticalCenter
-                        color: root.cSignal
-                        // a plain on/off blink: two redraws a second, not a 60 fps fade of the whole lock surface
-                        Timer { running: parent.visible && !root.reducedMotion; repeat: true; interval: 530; onTriggered: parent.opacity = parent.opacity > 0 ? 0 : 1 }
-                    }
-                    TextInput {
-                        id: input
-                        anchors.fill: parent
-                        opacity: 0
-                        focus: true
-                        echoMode: TextInput.Password
-                        text: root.pass
-                        onTextChanged: { root.pass = text; if (root.phase === "bad" && text.length) root.phase = "idle" }
-                        Keys.onReturnPressed: auth.submit()
-                        Keys.onEnterPressed: auth.submit()
-                        Keys.onEscapePressed: {
-                            if (root.pamPrompt !== "") { auth.cancelPrompt(); return }
-                            root.pass = ""; if (root.preview) Qt.quit()
-                        }
-                        Component.onCompleted: forceActiveFocus()
-                    }
+                    font.family: root.font
+                    font.pixelSize: root.sizeMd
+                    font.weight: Font.Bold
+                    font.letterSpacing: 1.4
                 }
-                // primary action: the only task on this screen
-                Rectangle {
-                    width: parent.width; height: 32
-                    radius: 2
-                    color: root.phase === "bad" ? root.cWarn : root.cSignal
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.phase === "ok" ? "UNLOCKED" : root.busy ? "VERIFYING…" : "UNLOCK"
-                        color: root.cBase
-                        font.family: root.font
-                        font.pixelSize: root.sizeMd
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.4
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !root.busy && root.phase !== "ok"
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: auth.submit()
-                    }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.busy && root.phase !== "ok"
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: auth.submit()
                 }
-                // status line: amber + stripes + [!] only on failure
-                Row {
-                    spacing: 8
-                    Repeater {
-                        model: root.phase === "bad" ? 5 : 0
-                        Rectangle { width: 4; height: 8; color: root.cWarn; rotation: 30 }
-                    }
-                    Mono {
-                        text: root.phase === "bad" ? "[!] AUTH FAILED" + (root.failMsg ? " — " + root.failMsg.toUpperCase() : "") + "  ·  ATTEMPT " + root.attempts
-                            : root.phase === "ok" ? "ACCESS GRANTED" : root.pamPrompt !== "" ? "⏎ ANSWER  ·  ESC CANCELS"
-                            : root.busy ? (root.pamInfo ? "PAM // " + root.pamInfo.toUpperCase() : "PAM // VERIFYING") : "ENTER PASSPHRASE · ENTER TO UNLOCK"
-                        color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cTextSecondary
-                    }
+            }
+            // status line: amber + stripes + [!] only on failure
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 8
+                Repeater {
+                    model: root.phase === "bad" ? 5 : 0
+                    Rectangle { width: 4; height: 8; color: root.cWarn; rotation: 30 }
+                }
+                Mono {
+                    text: root.phase === "bad" ? "[!] AUTH FAILED" + (root.failMsg ? " — " + root.failMsg.toUpperCase() : "") + "  ·  ATTEMPT " + root.attempts
+                        : root.phase === "ok" ? "ACCESS GRANTED" : root.pamPrompt !== "" ? "⏎ ANSWER  ·  ESC CANCELS"
+                        : root.busy ? (root.pamInfo ? "PAM // " + root.pamInfo.toUpperCase() : "PAM // VERIFYING") : "ENTER TO UNLOCK"
+                    color: root.phase === "bad" ? root.cWarn : root.phase === "ok" ? root.cNominal : root.cTextSecondary
                 }
             }
         }
-        UnlockWipe { anchors.fill: parent; active: root.phase === "ok"; reducedMotion: root.reducedMotion; baseColor: root.cBase; lineColor: root.cLine; accentColor: root.cSignal }
+        UnlockWipe { anchors.fill: parent; z: 10; active: root.phase === "ok"; reducedMotion: root.reducedMotion; baseColor: root.cBase; lineColor: root.cLine; accentColor: root.cSignal }
     }
 }

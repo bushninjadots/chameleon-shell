@@ -4,6 +4,7 @@ import Quickshell
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "../bento"
 import "../../services/widgets/WidgetLayoutMath.js" as WM
 
 // WidgetFrame — interactive desktop widget host with drag, grid/sibling snap, resize handle, and Bento card loader.
@@ -39,40 +40,44 @@ Item {
         function registerTextFocus(on) {}
     }
 
-    SystemClock { id: wClock; precision: SystemClock.Minutes; enabled: root.visible && root.widgetData.type === "clock" }
+    readonly property bool isFrameless: (root.widgetData.fill || "glass") === "frameless"
+    readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
+        : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
+        : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml") : ""
 
     AdaptiveContainer {
         anchors.fill: parent
         contrastZone: "center"
         chassisProfile: "panel"
-        fillMode: root.widgetData.fill || "glass"
+        fillMode: root.isFrameless ? "none" : (root.widgetData.fill || "glass")
         panelOpacity: Number(root.widgetData.opacity ?? 0.86)
-        borderMode: root.selected ? "accent" : "hairline"
+        borderMode: root.selected ? "accent" : (root.isFrameless ? "none" : "hairline")
         selected: root.selected
 
-        ColumnLayout {
+        BentoInkBackdrop {
+            anchors.fill: parent
+            anchors.margins: 2
+            clip: true
+            shown: root.visible && !root.isFrameless
+            showAmbientOrb: false
+            silkOpacity: 0.14
+            cornerRadius: 8
+        }
+
+        Item {
             anchors.fill: parent
             anchors.margins: 10
-            spacing: 4
-
-            ColumnLayout {
-                visible: root.widgetData.type === "clock"
-                Layout.fillWidth: true; Layout.fillHeight: true; spacing: 2
-                Text {
-                    text: Qt.formatDateTime(ChronoService.zoned(wClock.date), ShellState.layout.clockFormat || "hh:mm AP")
-                    color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeXl; font.weight: Font.DemiBold; font.features: Theme.fontFeatures
-                }
-                Text {
-                    text: Qt.formatDateTime(ChronoService.zoned(wClock.date), "ddd dd MMM").toUpperCase()
-                    color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.features: Theme.fontFeatures
-                }
+            Loader {
+                id: monolithLoader
+                anchors.fill: parent
+                active: root.visible && root.monolithSource !== ""
+                source: root.monolithSource
             }
-
             Loader {
                 id: cardLoader
-                visible: root.spec.card !== ""
-                active: root.visible && root.spec.card !== ""
-                Layout.fillWidth: true; Layout.fillHeight: true
+                anchors.fill: parent
+                visible: root.monolithSource === "" && root.spec.card !== ""
+                active: root.visible && root.monolithSource === "" && root.spec.card !== ""
                 source: root.spec.card ? Qt.resolvedUrl("../bento/cards/" + root.spec.card) : ""
                 onLoaded: if (item && item.hasOwnProperty("panel")) item.panel = cardBridge
             }
@@ -116,14 +121,16 @@ Item {
             anchors { top: parent.top; right: parent.right; margins: 6 }
             spacing: 4
             Rectangle {
-                width: 44; height: 18; radius: 3
+                width: 58; height: 18; radius: 4
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: (root.widgetData.fill || "glass").toUpperCase(); color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Toggle widget fill")
                     onClicked: {
-                        const next = (root.widgetData.fill || "glass") === "glass" ? "solid" : "glass"
+                        const order = ["glass", "solid", "frameless"]
+                        const idx = order.indexOf(root.widgetData.fill || "glass")
+                        const next = order[(idx + 1) % order.length]
                         WidgetLayoutService.update(root.outputName, root.widgetData.id, { fill: next }, root.bounds)
                     }
                 }

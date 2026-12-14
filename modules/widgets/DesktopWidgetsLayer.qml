@@ -76,9 +76,9 @@ PanelWindow {
         AdaptiveContainer {
             visible: win.editing
             anchors { bottom: parent.bottom; bottomMargin: 28; horizontalCenter: parent.horizontalCenter }
-            width: dockRow.implicitWidth + 20
-            height: 36
-            radius: 6
+            width: dockRow.implicitWidth + 24
+            height: 38
+            radius: 8
             fillMode: "solid"
             borderMode: "accent"
             z: 30
@@ -92,15 +92,15 @@ PanelWindow {
                     delegate: Rectangle {
                         id: addBtn
                         required property string modelData
-                        Layout.preferredWidth: addLbl.implicitWidth + 12; Layout.preferredHeight: 24; radius: 3
+                        Layout.preferredWidth: addLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: 5
                         color: addMa.containsMouse ? Theme.elevated : Theme.surface
-                        border.width: 1; border.color: Theme.hairline
+                        border.width: 1; border.color: addMa.containsMouse ? Theme.signal : Theme.hairline
                         Text { id: addLbl; anchors.centerIn: parent; text: "+ " + addBtn.modelData.toUpperCase(); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
                         MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Add %1 widget").arg(addBtn.modelData); onClicked: WidgetLayoutService.add(win.outputName, addBtn.modelData, win.bounds) }
                     }
                 }
                 Rectangle {
-                    Layout.preferredWidth: doneLbl.implicitWidth + 14; Layout.preferredHeight: 24; radius: 3
+                    Layout.preferredWidth: doneLbl.implicitWidth + 16; Layout.preferredHeight: 24; radius: 5
                     color: Theme.signal
                     Text { id: doneLbl; anchors.centerIn: parent; text: qsTr("DONE"); color: Theme.base; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Done editing widgets"); onClicked: WidgetLayoutService.editMode = false }
