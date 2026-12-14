@@ -6,7 +6,7 @@
 var names = {
     workspaces: "WORKSPACES", clock: "CLOCK", net: "NET", volume: "VOLUME", settings: "SETTINGS",
     audiometer: "AUDIO METER", visualizer: "VISUALISER", notifications: "NOTIFICATIONS",
-    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT"
+    tray: "SYSTEM TRAY", layout: "HYPR LAYOUT", herdr: "HERDR AGENTS", updates: "UPDATES", shot: "SCREENSHOT", record: "RECORD", bento: "BENTO", expander: "EXPANDER", player: "MEDIA PLAYER", stash: "STASH BOX", pinned: "PINNED APPS", launcher: "LAUNCHER", battery: "BATTERY", title: "WINDOW TITLE", overview: "OVERVIEW", privacy: "PRIVACY", notes: "NOTES", lofi: "LOFI", context: "CONTEXT", weather: "WEATHER"
 }
 var sections = ["left", "center", "right"]
 var verticalSections = ["top", "center", "bottom"]
@@ -62,14 +62,15 @@ var registry = {
     bento: "bar/BentoModule.qml", expander: "bar/ExpanderModule.qml", player: "bar/PlayerModule.qml", stash: "bar/StashModule.qml", pinned: "bar/PinnedAppsModule.qml",
     launcher: "bar/LauncherModule.qml", battery: "bar/BatteryModule.qml", title: "bar/TitleModule.qml",
     overview: "bar/OverviewModule.qml", privacy: "bar/PrivacyModule.qml",
-    notes: "bar/NotesModule.qml", lofi: "bar/LofiModule.qml", context: "bar/ContextModule.qml"
+    notes: "bar/NotesModule.qml", lofi: "bar/LofiModule.qml", context: "bar/ContextModule.qml",
+    weather: "bar/WeatherModule.qml"
 }
 
 // Default launchers shown by the pinned module until the person edits the list in the customizer.
 var defaultPinnedApps = ["kitty", "zen", "antigravity-ide", "org.kde.dolphin", "herdr-app"]
 var maxPinnedApps = 5
 // modules with their own options panel (modules/customizer/ModuleOptions.qml: live editor + SYS.CFG)
-var optionKeys = ["pinned", "player", "overview", "workspaces", "clock"]
+var optionKeys = ["pinned", "player", "overview", "workspaces", "clock", "weather"]
 
 // One policy for every reader: absent -> defaults, then filter junk and duplicates and cap the list.
 function pinnedApps(ov) {

@@ -91,6 +91,10 @@ function checkKey(file, key, value, where) {
         return "ERR: " + where + " must be one of monolith|hud|vinyl, got " + JSON.stringify(value)
     if (file === "layout" && where === "reactor.trigger" && ["click", "hover+click"].indexOf(value) < 0)   // not in enums: bar/notch triggers differ
         return "ERR: " + where + " must be one of click|hover+click, got " + JSON.stringify(value)
+    if (file === "layout" && where === "weather.units" && ["metric", "imperial"].indexOf(value) < 0)
+        return "ERR: " + where + " must be metric|imperial, got " + JSON.stringify(value)
+    if (file === "layout" && where === "weather.place" && !(typeof value === "string" && value.length <= 64 && !/[\x00-\x1f]/.test(value)))
+        return "ERR: " + where + " must be a city name or \"lat,lon\" of at most 64 characters (\"\" = the timezone's city)"
     if (key === "clockFormat" && !(typeof value === "string" && /^[A-Za-z0-9 :./,'-]{1,32}$/.test(value)))
         return "ERR: " + where + " must be a Qt time format of 1-32 characters (letters, digits, space : . / , ' -), got " + JSON.stringify(value)
     if (key === "clockTimezone" && !(typeof value === "string" && (value === "" || (value.length <= 64 && value.indexOf("..") < 0 && /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(value)))))
@@ -131,7 +135,7 @@ function layoutContainerError(file, where, value) {
         expected = "list"
     } else if (where === "corners" || where === "profile" || where === "screenProfiles" || (parts.length === 2 && parts[0] === "screenProfiles") ||
             where === "contextOverrides" || (parts.length === 2 && parts[0] === "contextOverrides") ||
-            where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill") {
+            where === "deskWidgets" || where === "reactor" || where === "penBar" || where === "activityPill" || where === "weather") {
         expected = "object"
     } else if ((parts.length === 2 && parts[0] === "corners") || where === "activityPill.events" ||
             (parts.length === 3 && parts[0] === "screenProfiles" && ["left", "center", "right"].indexOf(parts[2]) >= 0)) {

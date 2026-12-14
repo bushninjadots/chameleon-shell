@@ -16,9 +16,10 @@ Item {
     readonly property alias overviewPage: overviewPage
     readonly property alias batteryPage: batteryPage
     readonly property alias activityPage: activityPage
+    readonly property alias weatherPage: weatherPage
 
     function pageFor(name) {
-        return ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage })[name] || null
+        return ({ time: timePage, volume: volumePage, net: netPage, player: playerPage, overview: overviewPage, battery: batteryPage, activity: activityPage, weather: weatherPage })[name] || null
     }
 
     Loader {
@@ -34,6 +35,7 @@ Item {
     BarPopoutPage { id: overviewPage; name: "overview"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: overviewComp }
     BarPopoutPage { id: batteryPage; name: "battery"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: batteryComp }
     BarPopoutPage { id: activityPage; name: "activity"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: activityComp }
+    BarPopoutPage { id: weatherPage; name: "weather"; popouts: pages.host; maxBodyH: pages.host.maxBodyH; maxPanelH: pages.host.maxPanelH; bodyComponent: weatherComp }
 
     Component { id: timeComp; TimeBody { popouts: pages.host; active: timePage.here; cockpit: pages.host.cockpit } }
     Component { id: volumeComp; VolumeBody { popouts: pages.host; active: volumePage.here; cockpit: pages.host.cockpit } }
@@ -44,5 +46,6 @@ Item {
     }
     Component { id: overviewComp; OverviewBody { popouts: pages.host; active: overviewPage.here; cockpit: pages.host.cockpit; module: pages.host.currentItem; keyboardOpened: pages.host.keyboardOpened } }
     Component { id: batteryComp; BatteryBody { popouts: pages.host; active: batteryPage.here; cockpit: pages.host.cockpit } }
+    Component { id: weatherComp; WeatherBody { popouts: pages.host; active: weatherPage.here; cockpit: pages.host.cockpit } }
     Component { id: activityComp; ActivityPillBody { popouts: pages.host; active: activityPage.here; cockpit: pages.host.cockpit } }
 }

@@ -89,6 +89,51 @@ ColumnLayout {
         onChose: v => ShellState.setModule(opts.mk, "notchStyle", v === "cells" ? undefined : v)
     }
 
+    // ── weather: place (a city, "lat,lon", or empty = the timezone's city) + units, shared by every weather module ──
+    Heading { visible: opts.key === "weather"; text: "WEATHER PLACE · EMPTY = YOUR TIMEZONE'S CITY" }
+    Rectangle {
+        visible: opts.key === "weather"
+        Layout.fillWidth: true
+        implicitHeight: 22
+        color: Theme.base
+        border.width: 1
+        border.color: placeInput.activeFocus ? Theme.signal : Theme.hairline
+        TextInput {
+            id: placeInput
+            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+            verticalAlignment: TextInput.AlignVCenter
+            text: (ShellState.layout.weather || {}).place || ""
+            maximumLength: 64
+            color: Theme.text
+            selectionColor: Theme.signal
+            selectedTextColor: Theme.base
+            font.family: Theme.font
+            font.features: Theme.fontFeatures
+            font.pixelSize: Theme.sizeRead
+            clip: true
+            activeFocusOnTab: true
+            onEditingFinished: if (text.trim() !== ((ShellState.layout.weather || {}).place || "")) ShellState.set("layout", "weather.place", text.trim())
+            Accessible.role: Accessible.EditableText
+            Accessible.name: qsTr("Weather place")
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: placeInput.text.length === 0
+                text: (WeatherService.placeName || qsTr("CITY OR LAT,LON")).toUpperCase() + qsTr(" · ENTER TO SET")
+                color: Theme.textSecondary
+                font.family: Theme.font
+                font.features: Theme.fontFeatures
+                font.pixelSize: Theme.sizeRead
+            }
+        }
+    }
+    CustomizerPicker {
+        label: qsTr("Units")
+        visible: opts.key === "weather"
+        options: [ { v: "metric", t: "°C · KM/H" }, { v: "imperial", t: "°F · MPH" } ]
+        current: (ShellState.layout.weather || {}).units === "imperial" ? "imperial" : "metric"
+        onChose: v => ShellState.set("layout", "weather.units", v)
+    }
+
     // ── player ──
     TacticalToggle {
         visible: opts.key === "player"
