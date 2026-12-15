@@ -53,7 +53,8 @@ Item {
         : root.widgetData.type === "visualizer" ? Qt.resolvedUrl("VisualizerWidget.qml")
         : root.widgetData.type === "github" ? Qt.resolvedUrl("GitHubActivityWidget.qml")
         : root.widgetData.type === "sysactivity" ? Qt.resolvedUrl("SystemActivityWidget.qml")
-        : root.widgetData.type === "gitinfo" ? Qt.resolvedUrl("GitInfoWidget.qml") : ""
+        : root.widgetData.type === "gitinfo" ? Qt.resolvedUrl("GitInfoWidget.qml")
+        : root.widgetData.type === "weather" ? Qt.resolvedUrl("WeatherWidget.qml") : ""
 
     WallpaperTex { id: wallTex; visible: false }
     HoverHandler { id: frameHover; enabled: root.visible; blocking: false }

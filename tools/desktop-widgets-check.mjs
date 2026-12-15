@@ -14,7 +14,7 @@ function ok(name, cond, detail) { assert.ok(cond, name + (detail !== undefined ?
 const WM = {}
 vm.runInNewContext(
     stripQs(readFileSync(join(root, "services/widgets/WidgetLayoutMath.js"), "utf8"))
-    + "\n;Object.assign(WM, { GRID, CATALOG, PRESETS, CLOCK_STYLES, VIS_STYLES, GH_STYLES, SYS_ACT_STYLES, GIT_STYLES, stylesFor, suggestedSizeFor, TONES, FILLS, suggestedSizeForClock, suggestedSizeForVis, specFor, snap, clampRect, snapToSiblings, addWidget, updateWidget, removeWidget, applyPreset })",
+    + "\n;Object.assign(WM, { GRID, CATALOG, PRESETS, CLOCK_STYLES, VIS_STYLES, GH_STYLES, SYS_ACT_STYLES, GIT_STYLES, WEATHER_STYLES, stylesFor, suggestedSizeFor, TONES, FILLS, suggestedSizeForClock, suggestedSizeForVis, specFor, snap, clampRect, snapToSiblings, addWidget, updateWidget, removeWidget, applyPreset })",
     { WM, Math, String, Number, Array, Object, Date, NaN, isFinite }
 )
 
@@ -58,7 +58,11 @@ for (const [type, label, styles, names, w, h] of [
             && size.h === (style === "compact" ? 144 : h))
     }
 }
-ok("style dispatch", WM.stylesFor("clock") === WM.CLOCK_STYLES && WM.stylesFor("visualizer") === WM.VIS_STYLES && !WM.stylesFor("notes").length)
+ok("style dispatch", WM.stylesFor("clock") === WM.CLOCK_STYLES && WM.stylesFor("visualizer") === WM.VIS_STYLES && WM.stylesFor("weather") === WM.WEATHER_STYLES && !WM.stylesFor("notes").length)
+const wSpec = WM.CATALOG.weather
+const wDef = WM.addWidget([], "weather", bounds)[0]
+ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "forecast" && wDef.w === 368 && wDef.h === 176
+    && WM.suggestedSizeFor("weather", "compact").w === 256 && WM.suggestedSizeFor("weather", "compact").h === 128)
 const coding = WM.applyPreset("coding", { x: 24, y: 56, w: 1872, h: 1000 })
 ok("coding preset lineup", coding.map(w => w.type).join() === "clock,github,sysactivity,gitinfo,herdr,notes")
 ok("coding styles", coding.slice(0, 4).map(w => w.style).join() === "split,heatmap,heatmap,focus")
@@ -91,6 +95,7 @@ for (const [rel, max] of [
     ["modules/widgets/GitHubActivityWidget.qml", 350],
     ["modules/widgets/SystemActivityWidget.qml", 350],
     ["modules/widgets/GitInfoWidget.qml", 350],
+    ["modules/widgets/WeatherWidget.qml", 350],
     ["modules/widgets/VisualizerWidget.qml", 350],
     ["modules/widgets/vis/VisRadialFace.qml", 350],
     ["modules/widgets/vis/VisHorizonFace.qml", 350]

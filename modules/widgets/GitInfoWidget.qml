@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 
@@ -58,7 +59,18 @@ Item {
                 text: root.style === "radar"
                     ? ("GIT // " + root.repos.length + " REPOS")
                     : (root.repo ? root.repo.name.toUpperCase() : "GIT // REPOS")
-                color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                color: repoTitleMa.containsMouse && root.style === "focus" && !!root.repo ? root.accentPrimary : Theme.text
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                MouseArea {
+                    id: repoTitleMa; anchors.fill: parent; hoverEnabled: true
+                    cursorShape: root.style === "focus" && !!root.repo ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: if (root.style === "focus" && root.repo && root.repo.path) Quickshell.execDetached(["kitty", "--directory", root.repo.path])
+                }
+            }
+            NavBtn {
+                visible: !!root.repo && !!root.repo.path
+                glyph: ">_"; aName: qsTr("Open terminal in repository")
+                onPressed: if (root.repo && root.repo.path) Quickshell.execDetached(["kitty", "--directory", root.repo.path])
             }
             NavBtn {
                 visible: root.style === "focus" && root.repos.length > 1

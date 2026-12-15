@@ -20,7 +20,7 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "cham
 TTL_S = 15 * 60
 DAYS, WEEKS = 140, 20
 LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
-QUERY = ("query { viewer { login contributionsCollection { contributionCalendar { totalContributions "
+QUERY = ("query { viewer { login pullRequests(states: OPEN) { totalCount } contributionsCollection { contributionCalendar { totalContributions "
          "weeks { contributionDays { date contributionCount contributionLevel } } } } } }")
 
 
@@ -46,7 +46,7 @@ def read_cache() -> dict | None:
         return None
 
 
-def summarise(login: str, total: int, raw_days: list[dict], today: dt.date) -> dict:
+def summarise(login: str, total: int, raw_days: list[dict], today: dt.date, open_prs: int = 0) -> dict:
     """raw_days: [{date, contributionCount, contributionLevel}] in date order. Pure, testable."""
     days = [{"date": d["date"], "count": int(d.get("contributionCount") or 0),
              "level": LEVELS.get(d.get("contributionLevel"), 0)} for d in raw_days if d["date"] <= today.isoformat()]
@@ -74,7 +74,7 @@ def summarise(login: str, total: int, raw_days: list[dict], today: dt.date) -> d
     while by_date.get(cursor.isoformat(), 0) > 0:
         current += 1
         cursor -= dt.timedelta(days=1)
-    return {"ok": True, "stale": False, "login": login, "total": int(total),
+    return {"ok": True, "stale": False, "login": login, "total": int(total), "openPrs": int(open_prs),
             "todayCount": by_date.get(today.isoformat(), 0), "weekCount": week_count,
             "currentStreak": current, "longestStreak": longest, "weeks": weeks, "days": grid,
             "fetchedAt": int(time.time())}
@@ -87,8 +87,9 @@ def fetch() -> dict:
         raise RuntimeError((out.stderr or out.stdout).strip().splitlines()[-1] if (out.stderr or out.stdout).strip() else "gh failed")
     viewer = json.loads(out.stdout)["data"]["viewer"]
     cal = viewer["contributionsCollection"]["contributionCalendar"]
+    prs = int((viewer.get("pullRequests") or {}).get("totalCount") or 0)
     raw = [d for w in cal["weeks"] for d in w["contributionDays"]]
-    return summarise(viewer["login"], cal["totalContributions"], raw, dt.date.today())
+    return summarise(viewer["login"], cal["totalContributions"], raw, dt.date.today(), prs)
 
 
 def main(argv: list[str]) -> int:
