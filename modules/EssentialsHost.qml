@@ -18,6 +18,7 @@ Scope {
     PolkitOverlay { id: polkit }
     DriveToast {}
 
+    LazyLoader { active: Ui.keybindsOpen; source: Qt.resolvedUrl("essentials/KeybindsSheet.qml") }
     LazyLoader { active: Ui.drivesOpen; source: Qt.resolvedUrl("essentials/DrivesPopup.qml") }
     LazyLoader { active: Ui.tasksOpen; source: Qt.resolvedUrl("essentials/TaskManagerDrawer.qml") }
     LazyLoader { active: Ui.altTabOpen; source: Qt.resolvedUrl("essentials/AltTabSwitcher.qml") }
@@ -28,6 +29,16 @@ Scope {
 
     IpcHandler {
         target: "essentials"
+        function keybinds(): void { Ui.keybindsOpen = !Ui.keybindsOpen }
+        function safeReset(): string {
+            ShellState.set("layout", "bars.top.enabled", true)
+            ShellState.set("layout", "bars.top.mode", "normal")
+            ShellState.set("layout", "bars.top.shape", "islands")
+            ShellState.set("layout", "contextProfile", "off")
+            WidgetLayoutService.editMode = false
+            InputWatchService.osdRequested("SAFE", 1, true, "BAR RESTORED")
+            return "OK"
+        }
         function drives(): void { Ui.drivesOpen = !Ui.drivesOpen }
         function tasks(): void { Ui.tasksOpen = !Ui.tasksOpen }
         function displays(): void { Ui.displaysOpen = !Ui.displaysOpen }

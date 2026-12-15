@@ -6,7 +6,7 @@ import qs.services
 import "activity/ActivityHeatmapMath.js" as AM
 
 // SystemActivityService — how long the desktop was in use, per day, hour, context profile and app.
-// A 60 s tick (in memory, no tools) counts one minute while the screen isn't locked
+// A 60 s tick counts one minute while the screen isn't locked
 // ($XDG_RUNTIME_DIR/chameleon-lock.locked, which the lock creates and tools/lock.sh removes on unlock).
 // History persists in $XDG_STATE_HOME/chameleon/system-activity.json, written every 5 min and at midnight.
 // Days before that history come from tools/sys-activity-seed.py (boot log), read once at start;
@@ -62,12 +62,35 @@ Singleton {
         _days[key] = rec
         _today.hours[now.getHours()] += 1
         _today.profiles[profile] += 1
-        // read only: Hypr fills activeWindow while someone else holds windowUsers; never bump it here
-        const win = Hypr.activeWindow
-        const app = win && win.class ? String(win.class) : ""
-        if (app) _today.apps[app] = (_today.apps[app] || 0) + 1
+        // WindowQuery retains its last snapshot when tracking stops.
+        const app = Hypr.windowsWanted ? String(Hypr.activeWindow?.class || "").trim().toLowerCase() : ""
+        if (app) _recordApp(app)
+        else if (!appProbe.running) {
+            appProbe.day = key
+            appProbe.running = true
+        }
         _dirty = true
         _rev++
+    }
+
+    function _recordApp(app) {
+        const apps = _today.apps
+        apps[app] = (Number(apps[app]) || 0) + 1
+    }
+
+    Process {
+        id: appProbe
+        property string day
+        command: ["python3", Quickshell.shellDir + "/tools/active-app.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const app = text.trim()
+                if (!app || root._locked || appProbe.day !== root._today.date) return
+                root._recordApp(app)
+                root._dirty = true
+                root._rev++
+            }
+        }
     }
 
     function save() {

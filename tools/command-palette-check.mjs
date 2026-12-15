@@ -24,6 +24,9 @@ ok("parsePrefix > and cmd: -> actions", CP.parsePrefix("> dnd").mode === "action
 ok("parsePrefix n+ -> noteAdd", CP.parsePrefix("n+ buy milk").mode === "noteAdd" && CP.parsePrefix("n+ buy milk").term === "buy milk")
 ok("parsePrefix n/w/a/t", CP.parsePrefix("n todo").mode === "notes" && CP.parsePrefix("w zen").mode === "windows" && CP.parsePrefix("a claude").mode === "agents" && CP.parsePrefix("t shot").mode === "timeline")
 ok("parsePrefix null on normal query", CP.parsePrefix("firefox") === null)
+ok("parsePrefix = -> calc", CP.parsePrefix("= 2+2").mode === "calc" && CP.parsePrefix("= 2+2").term === "2+2" && CP.parsePrefix("  =").term === "")
+ok("parsePrefix : -> emoji", CP.parsePrefix(": rocket").mode === "emoji" && CP.parsePrefix(": rocket").term === "rocket")
+ok("cmd: still actions, not emoji", CP.parsePrefix("cmd: gaming").mode === "actions")
 
 ok("fuzzyScore exact > prefix > substring > subseq",
     CP.fuzzyScore("zen", "zen") > CP.fuzzyScore("zen", "zen-browser")
@@ -32,7 +35,7 @@ ok("fuzzyScore exact > prefix > substring > subseq",
 
 ok("rankActions finds context gaming", CP.rankActions("gaming")[0].arg === "gaming")
 const actions = CP.shellActions()
-ok("all 77 actions have unique IDs", actions.length === 77 && new Set(actions.map(a => a.id)).size === 77)
+ok("all 80 actions have unique IDs", actions.length === 80 && new Set(actions.map(a => a.id)).size === 80)
 for (const [query, action, arg, kind = "CMD"] of [
     ["flow aurora", "backdrop", "aurora"],
     ["flow currents", "backdrop", "vortex"],
@@ -52,7 +55,10 @@ for (const [query, action, arg, kind = "CMD"] of [
     ["visualiser horizon", "visStyle", "horizon"],
     ["widgets creator", "widgetPreset", "creator"],
     ["bento monolith", "bentoStyle", "monolith"],
-    ["lock screen", "lock", ""]
+    ["lock screen", "lock", ""],
+    ["keybinds", "keybinds", ""],
+    ["safe mode", "safeReset", ""],
+    ["widget weather", "widgetAdd", "weather"]
 ]) {
     const top = CP.rankActions(query)[0]
     ok("top action for " + query, top?.action === action && top.arg === arg && top.kind === kind, top)
@@ -134,6 +140,12 @@ ShellRoot {
             if (!addRows || addRows[0]?.palette !== "noteAdd") { root.fail("prov.rows n+ hello"); return }
             const tlRows = prov.rows("t shot")
             if (!tlRows || tlRows[0]?.palette !== "timeline") { root.fail("prov.rows t shot"); return }
+            const calc = prov.rows("= 21 * 2")
+            if (calc?.[0]?.palette !== "calc" || calc[0].name !== "42" || calc[0].payload?.copy !== "42") return root.fail("prov.rows = 21 * 2")
+            if (prov.rows("= 2 *")?.[0]?.kind !== "INFO") return root.fail("prov.rows = 2 * should be INFO")
+            if (prov.rows("=")?.[0]?.palette !== "calc") return root.fail("prov.rows = prompt row")
+            const emo = prov.rows(": rocket")
+            if (emo?.[0]?.palette !== "emoji" || emo[0].payload?.glyph !== "🚀") return root.fail("prov.rows : rocket")
             console.log("CHECK_OK command-palette-qt")
             Qt.quit()
         }

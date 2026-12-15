@@ -216,6 +216,14 @@ ColumnLayout {
             }
             TacticalToggle {
                 settingsRow: true
+                settingFile: "layout"
+                settingPath: "contextAutoPower"
+                label: qsTr("Auto power profile")
+                checked: (ShellState.layout || {}).contextAutoPower === true
+                onToggled: on => ShellState.set("layout", "contextAutoPower", on)
+            }
+            TacticalToggle {
+                settingsRow: true
                 // units-check: allow transient edit-mode toggle
                 label: qsTr("Edit desktop widgets")
                 checked: WidgetLayoutService.editMode

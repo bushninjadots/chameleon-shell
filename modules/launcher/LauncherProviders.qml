@@ -5,6 +5,8 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "./CommandPalette.js" as CP
+import "./CalcLogic.js" as Calc
+import "./EmojiData.js" as Emoji
 import "../customizer/SettingsIndex.js" as SettingsIndex
 
 // LauncherProviders — aggregates Command Palette providers (actions, settings, notes, windows, agents, timeline)
@@ -27,6 +29,19 @@ Scope {
         if (launcher.clipMode) return null
         const p = CP.parsePrefix(rawQuery)
         if (!p) return null
+        if (p.mode === "calc") {
+            if (!p.term) return [{ smart: true, palette: "calc", kind: "CALC", name: qsTr("Type math or unit conversion…"),
+                                   sub: qsTr("E.G. = (1920*0.65)  ·  48PX TO REM  ·  25C TO F"), value: "" }]
+            const res = Calc.evaluate(p.term)
+            if (res && res.ok) return [{ smart: true, palette: "calc", kind: "CALC", name: res.formatted, sub: res.detail + " · ENTER TO COPY",
+                                         value: res.formatted, payload: { copy: res.formatted } }]
+            return [{ smart: true, kind: "INFO", name: qsTr("Expression incomplete or invalid"), sub: p.term, value: "" }]
+        }
+        if (p.mode === "emoji") {
+            // curated + Nerd Font glyphs first, then the full emojis.json index the launcher already loaded
+            const list = Emoji.rankEmoji(p.term, launcher.emojis || [])
+            return list.length ? list : [{ smart: true, kind: "INFO", name: qsTr("No emoji matched"), sub: p.term, value: "" }]
+        }
         if (p.mode === "actions") {
             const merged = CP.rankActions(p.term).concat(CP.rankSettings(p.term, SettingsIndex.entries))
             merged.sort((a, b) => b.score - a.score)
@@ -71,6 +86,14 @@ Scope {
 
     function execute(item) {
         if (!item || !item.palette) return
+        if (item.palette === "calc" || item.palette === "emoji") {
+            const txt = item.palette === "emoji" ? String(item.payload?.glyph || "") : String(item.payload?.copy || "")
+            if (!txt) return
+            Ui.launcherOpen = false
+            Quickshell.execDetached(["wl-copy", txt])
+            InputWatchService.osdRequested("COPY", 1, true, txt)
+            return
+        }
         if (item.palette === "noteAdd") {
             if (!item.value) return
             const r = NotesService.capture(item.value, "line")
@@ -149,6 +172,15 @@ Scope {
             else if (act === "appDock") ShellState.set("layout", "appDock.enabled", !((ShellState.layout.appDock || {}).enabled === true))
             else if (act === "clockStyle") WidgetLayoutService.setFocusedClockStyle(arg || "orb")
             else if (act === "visStyle") WidgetLayoutService.setFocusedVisStyle(arg || "horizon")
+            else if (act === "keybinds") Ui.keybindsOpen = true
+            else if (act === "safeReset") {
+                ShellState.set("layout", "bars.top.enabled", true)
+                ShellState.set("layout", "bars.top.mode", "normal")
+                ShellState.set("layout", "bars.top.shape", "islands")
+                ShellState.set("layout", "contextProfile", "off")
+                WidgetLayoutService.editMode = false
+                InputWatchService.osdRequested("SAFE", 1, true, "BAR RESTORED")
+            }
         }
     }
 }

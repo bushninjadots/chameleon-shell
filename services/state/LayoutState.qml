@@ -129,11 +129,13 @@ QtObject {
         wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)
         wallView: "darkroom",           // darkroom | slices | depth | hex | wall | sandy | hand | collection
+        wallBackdrop: "backdrop",       // wallpaper switcher backdrop: backdrop (dim + SilkField) | transparent
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
         contextProfile: "off",
         contextAdaptVisuals: true,
+        contextAutoPower: false,
         contextOverrides: ({}),
         activityPill: {
             enabled: false,

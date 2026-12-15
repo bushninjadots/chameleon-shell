@@ -1,7 +1,7 @@
 .pragma library
 
 // CommandPalette — pure fuzzy matcher and provider rankers for Inkform Command Palette.
-// Prefixes: `>` / `cmd:` (settings + shell actions), `n+ ` (quick note), `n ` (notes), `w ` (windows), `a ` (agents), `t ` (timeline).
+// Prefixes: `=` (calculator + units), `:` (emoji + glyphs), `>` / `cmd:` (settings + shell actions), `n+ ` (quick note), `n ` (notes), `w ` (windows), `a ` (agents), `t ` (timeline).
 
 function fuzzyScore(q, text) {
     if (!text) return -1
@@ -28,6 +28,8 @@ function fuzzyScore(q, text) {
 function parsePrefix(rawQuery) {
     var raw = String(rawQuery || "")
     var trimmed = raw.replace(/^\s+/, "")
+    if (trimmed.indexOf("=") === 0) return { mode: "calc", term: trimmed.slice(1).trim() }
+    if (trimmed.indexOf(":") === 0) return { mode: "emoji", term: trimmed.slice(1).trim() }
     if (trimmed.indexOf(">") === 0) return { mode: "actions", term: trimmed.slice(1).trim() }
     if (trimmed.toLowerCase().indexOf("cmd:") === 0) return { mode: "actions", term: trimmed.slice(4).trim() }
     if (/^n\+\s+/i.test(trimmed)) return { mode: "noteAdd", term: trimmed.replace(/^n\+\s+/i, "").trim() }
@@ -116,7 +118,10 @@ function shellActions() {
         { id: "act-vis-horizon", name: "Visualiser: Mirrored Skyline", sub: "Wide mirrored audio reflection over glass", keywords: "visualiser visualizer widget style horizon skyline mirror", action: "visStyle", arg: "horizon" },
         { id: "act-vis-strands", name: "Visualiser: Silk Strands", sub: "Flowing Matugen silk spectrum strands", keywords: "visualiser visualizer widget style strands silk", action: "visStyle", arg: "strands" },
         { id: "act-vis-bars", name: "Visualiser: Spectrum Bars", sub: "Crisp segmented audio spectrum bars", keywords: "visualiser visualizer widget style bars eq", action: "visStyle", arg: "bars" },
-        { id: "act-vis-scope", name: "Visualiser: Oscilloscope", sub: "Live waveform oscilloscope line in Matugen ink", keywords: "visualiser visualizer widget style scope waveform", action: "visStyle", arg: "scope" }
+        { id: "act-vis-scope", name: "Visualiser: Oscilloscope", sub: "Live waveform oscilloscope line in Matugen ink", keywords: "visualiser visualizer widget style scope waveform", action: "visStyle", arg: "scope" },
+        { id: "act-keybinds", name: "Keybinds Cheat Sheet", sub: "Search all Hyprland shortcuts & Chameleon hotkeys", keywords: "keybinds shortcuts cheat sheet hotkeys keys help", action: "keybinds", arg: "" },
+        { id: "act-safeReset", name: "Safe-Mode Bar Reset", sub: "Restore visible top bar & normal context if hidden", keywords: "safe mode reset rescue restore bar recovery", action: "safeReset", arg: "" },
+        { id: "act-widgetAdd-weather", name: "Widget: Add Weather Card", sub: "Add Matugen forecast card to focused monitor", keywords: "widget desktop add weather forecast temp", action: "widgetAdd", arg: "weather" }
     ]
 }
 

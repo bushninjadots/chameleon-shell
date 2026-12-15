@@ -40,6 +40,7 @@ var enums = {
     wallpaperPicker: ["skwd", "chameleon"],
     wallpaperStyle: ["classic", "inkplate"],
     wallView: ["darkroom", "slices", "depth", "hex", "wall", "sandy", "hand", "collection"],
+    wallBackdrop: ["backdrop", "transparent"],
     overviewInk: ["off", "subtle", "full"],
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],
     switcherStyle: ["overview", "index"],
@@ -64,7 +65,7 @@ function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
-    if (file === "layout" && where === "contextAdaptVisuals" && typeof value !== "boolean")
+    if (file === "layout" && (where === "contextAdaptVisuals" || where === "contextAutoPower") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     var covMatch = file === "layout" ? /^contextOverrides\.([^.]+)\.(inkGlyph|inkBackdrop|barQuiet)$/.exec(String(where || "")) : null
     if (covMatch) {
