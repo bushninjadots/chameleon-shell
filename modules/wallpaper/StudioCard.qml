@@ -10,6 +10,8 @@ Item {
     required property bool composing
     required property bool batchSelected
     required property int queuePos          // -1 when not queued for make-panels
+    property bool useOriginal: false
+    onItemDataChanged: useOriginal = false
     signal selectRequested(string path)
     signal queueToggled(string path)
     signal batchToggled(string path)
@@ -38,12 +40,16 @@ Item {
         Image {
             id: thumbnail
             anchors { fill: parent; margins: 2; bottomMargin: 23 }
-            source: WallpaperStudioService.imageUrl(root.itemData.path)
-            sourceSize.width: 300
+            // Use the cached 320x180 thumbnail when the scan found one (folder = Wallpapers/, set by
+            // wall-prep-scan.py); fall back to the original image for any other folder.
+            readonly property bool useThumb: !root.useOriginal && Boolean(root.itemData.thumb)
+            source: useThumb ? String(root.itemData.thumb) : WallpaperStudioService.imageUrl(root.itemData.path)
+            sourceSize.width: useThumb ? 0 : 300
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
             clip: true
+            onStatusChanged: if (status === Image.Error && useThumb) root.useOriginal = true
         }
 
         // Status pill (top-left)

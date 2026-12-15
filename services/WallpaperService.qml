@@ -179,13 +179,14 @@ Singleton {
         const scheme = schemeOverride || root.activeScheme
         root.lastScheme = scheme
         matugenProc.running = false
-        matugenProc.command = ["matugen", "image", path, "--source-color-index", "0", "-m", "dark", "-t", scheme]
+        // wall-matugen.sh seeds from the cached 320x180 thumbnail when present (50-200 ms vs seconds for a 6K photo)
+        matugenProc.command = [root.toolDir + "/wall-matugen.sh", path, scheme]
         matugenProc.running = true
     }
-    Process { id: matugenProc }
+    Process { id: matugenProc; stdout: StdioCollector {} }
     Timer {
         id: matugenTimer
-        interval: 250
+        interval: 120
         repeat: false
         onTriggered: {
             if (root.hasMatugen && root.current && ShellState.theme.source === "matugen") {
@@ -207,11 +208,12 @@ Singleton {
     }
     property string _want: ""
     function requestSwatch(path) { _want = path; swatchTimer.restart() }
-    Timer { id: swatchTimer; interval: 220; onTriggered: if (!swatchProc.running && root._want && root._want !== root.swatchFor) { swatchProc.target = root._want; swatchProc.running = true } }
+    // wall-probe.sh swatch/luma read the cached thumbnail (25-35 ms) instead of decoding the full 4-8K original (1-2 s)
+    Timer { id: swatchTimer; interval: 80; onTriggered: if (!swatchProc.running && root._want && root._want !== root.swatchFor) { swatchProc.target = root._want; swatchProc.running = true } }
     Process {
         id: swatchProc
         property string target: ""
-        command: ["magick", "-define", "jpeg:size=200x200", target, "-delete", "1--1", "-resize", "96x96", "-depth", "8", "-colors", "5", "-unique-colors", "txt:-"]
+        command: [root.toolDir + "/wall-probe.sh", "swatch", target]
         stdout: StdioCollector {
             onStreamFinished: {
                 const cols = (text.match(/#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b/g) || []).slice(0, 5).map(s => "#" + s.slice(1, 7))
@@ -223,7 +225,7 @@ Singleton {
     function measureLuminance(path) {
         if (!path) return
         lumaProc.running = false
-        lumaProc.command = ["magick", path, "-delete", "1--1", "-resize", "64x64!", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]
+        lumaProc.command = [root.toolDir + "/wall-probe.sh", "luma", path]
         lumaProc.running = true
     }
     Process {

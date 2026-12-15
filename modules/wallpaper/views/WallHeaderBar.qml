@@ -23,6 +23,8 @@ ColumnLayout {
     readonly property alias searchField: searchField
     readonly property alias whBar: whBar
     readonly property alias fxBar: fxBar
+    readonly property bool backdropOn: String((ShellState.layout || {}).wallBackdrop || "backdrop") !== "transparent"
+    function toggleBackdrop() { ShellState.set("layout", "wallBackdrop", root.backdropOn ? "transparent" : "backdrop") }
 
     signal showAllClicked()
     signal showStarsClicked()
@@ -65,6 +67,7 @@ ColumnLayout {
         Chip { text: qsTr("All"); active: !root.whActive && !root.showStars; onClicked: root.showAllClicked() }
         Chip { text: qsTr("★ %1").arg(root.starCount); active: !root.whActive && root.showStars; onClicked: root.showStarsClicked() }
         Chip { text: qsTr("Wallhaven"); active: root.whActive; onClicked: root.toggleWallhavenClicked() }
+        Chip { text: root.backdropOn ? qsTr("BG: BACKGROUND") : qsTr("BG: TRANSPARENT"); labelName: qsTr("Wallpaper switcher background"); active: root.backdropOn; onClicked: root.toggleBackdrop() }
         Item { Layout.fillWidth: true }
         Rectangle {
             Layout.preferredWidth: 184; Layout.preferredHeight: 24; radius: 3

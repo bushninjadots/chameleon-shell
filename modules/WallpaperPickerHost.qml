@@ -79,7 +79,7 @@ PanelWindow {
         if (!WallhavenService.active) WallpaperService.scan(root.items.length > 0)
         Qt.callLater(() => root.carouselMode ? root.focusCarousel() : root.focusFilmstrip())
     }
-    Timer { interval: 5000; repeat: true; running: root.visible && (root.carouselMode ? !ring.item?.moving : !filmstrip.item?.moving) && !WallhavenService.active; onTriggered: WallpaperService.scan(true) }
+    Timer { interval: 15000; repeat: true; running: root.visible && (root.carouselMode ? !ring.item?.moving : !filmstrip.item?.moving) && !WallhavenService.active; onTriggered: WallpaperService.scan(true) }
     Connections {
         target: WallpaperService
         function onFilesChanged() {

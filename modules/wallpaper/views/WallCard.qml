@@ -32,7 +32,8 @@ Item {
     readonly property string rawPath: itemData ? String(itemData.path || "") : ""
     readonly property string directUrl: itemData ? (isRemote ? String(itemData.entry?.thumbs?.large || itemData.thumb || "") : IE.toFileUrl(rawPath)) : ""
     readonly property string thumbUrl: itemData ? String(itemData.thumb || "") : ""
-    readonly property string resolvedUrl: thumbMissing || !thumbUrl ? directUrl : thumbUrl
+    readonly property bool usingThumb: !thumbMissing && thumbUrl.length > 0
+    readonly property string resolvedUrl: usingThumb ? thumbUrl : directUrl
     readonly property string titleText: itemData ? String(itemData.title || "") : ""
     readonly property bool useShader: GraphicsInfo.api !== GraphicsInfo.Software
 
@@ -55,7 +56,8 @@ Item {
             asynchronous: true
             cache: true
             smooth: true
-            sourceSize: Qt.size(root.sourceSizeW, root.sourceSizeH)
+            // Cached thumbnails are already 320x180: decode them natively instead of upscaling to card size.
+            sourceSize: root.usingThumb ? Qt.size(0, 0) : Qt.size(root.sourceSizeW, root.sourceSizeH)
             source: root.resolvedUrl
             onStatusChanged: if (status === Image.Error && !root.thumbMissing && root.directUrl && root.resolvedUrl !== root.directUrl) root.thumbMissing = true
         }
@@ -67,7 +69,7 @@ Item {
         visible: false
         sourceItem: root.useShader ? texWrap : null
         hideSource: root.useShader
-        live: true
+        live: false
         smooth: true
     }
 
