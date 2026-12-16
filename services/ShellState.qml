@@ -263,6 +263,26 @@ Singleton {
     function beginEditSession() { editSession.begin() }
     function endEditSession() { editSession.end() }
     function revertSession() { return editSession.revert() }
+    readonly property int undoCount: editSession.undoCount
+    readonly property int redoCount: editSession.redoCount
+    property string historyStatus: ""
+    function stepHistory(reverse) {
+        const error = editSession.step(reverse)
+        historyStatus = error || (reverse ? qsTr("Undone") : qsTr("Redone"))
+    }
+    function applyHistoryDomain(file, value) {
+        if (safeMode || !allDomainsReady || V.files.indexOf(file) < 0) return "ERR: history unavailable"
+        const defs = SD.defaultsFor(root)
+        const err = V.checkDocument(file, value, defs[file])
+        if (err) return err
+        const candidate = { theme: theme, geometry: geometry, layout: layout, hud: hud, hypr: hypr }
+        candidate[file] = value
+        const fatal = Inv.fatal(Inv.check(candidate))
+        if (fatal.length) return "ERR: " + fatal.map(Inv.line).join("; ")
+        root[file] = value
+        scheduleSave(file)
+        return ""
+    }
     // a write from outside the editor (IPC): applied like set(), never undone by REVERT SESSION
     function setExternal(file, path, value) { editSession.external = true; try { return set(file, path, value) } finally { editSession.external = false } }
     // the IPC write path: type-check against the file's defaults, then write; never throws into the log
