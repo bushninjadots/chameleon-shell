@@ -7,12 +7,48 @@
 #   state-snapshot.sh list    <state-dir>           one line per snapshot: name, date, label
 #   state-snapshot.sh alert   <state-dir> <shell-dir> <text>   critical notification with a RESTORE LAST GOOD action
 # Exit: 0 ok · 1 nothing to do (no snapshot / identical) · 2 usage
-set -u
+set -uo pipefail
+umask 077
 FILES=(theme geometry layout hud hypr)
 KEEP=5
 cmd="${1:-}"; dir="${2:-}"
 [[ -n "$cmd" && -d "$dir" ]] || { echo "usage: state-snapshot.sh save|restore|list|alert <state-dir> …" >&2; exit 2; }
 snaps="$dir/snapshots"
+
+# Serialize snapshot readers, rotation and offline restores. The alert waits outside the lock.
+if [[ "$cmd" != alert ]]; then
+  mkdir -p -- "$snaps" || exit 3
+  exec 8>"$snaps/.guard" || exit 3
+  flock -w 3 8 || { echo "snapshot operation busy" >&2; exit 3; }
+fi
+
+valid_snapshot() {
+  python3 -I - "$1" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for name in ("theme", "geometry", "layout", "hud", "hypr"):
+    p = root / (name + ".json")
+    if p.is_symlink() or not p.is_file() or p.stat().st_size > 2 * 1024 * 1024:
+        raise SystemExit(2)
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, dict): raise ValueError("not a state object")
+    except (OSError, ValueError): raise SystemExit(2)
+PY
+}
+
+choose_snapshot() {
+  local n="$1" i
+  if [[ -n "$n" ]]; then
+    [[ "$n" =~ ^[1-5]$ && -d "$snaps/good-$n" ]] && valid_snapshot "$snaps/good-$n" && printf '%s\n' "$snaps/good-$n"
+    return
+  fi
+  for ((i=1; i<=KEEP; i++)); do
+    [[ -d "$snaps/good-$i" ]] || continue
+    if valid_snapshot "$snaps/good-$i" && ! same_as "$snaps/good-$i"; then printf '%s\n' "$snaps/good-$i"; return; fi
+  done
+}
+
 
 same_as() {   # same_as <snapshot-dir>: 0 when every domain file matches the live one
   local f
@@ -28,28 +64,48 @@ case "$cmd" in
     [[ "$label" =~ ^[A-Za-z0-9._-]{1,32}$ ]] || label=manual
     mkdir -p "$snaps"
     if [[ -d "$snaps/good-1" ]] && same_as "$snaps/good-1"; then echo "unchanged"; exit 1; fi
-    tmp="$snaps/.new"; rm -rf "$tmp"; mkdir -p "$tmp"
-    for f in "${FILES[@]}"; do [[ -f "$dir/$f.json" ]] && cp -p "$dir/$f.json" "$tmp/"; done
-    printf '%s %s\n' "$(date -Iseconds)" "$label" > "$tmp/meta"
-    rm -rf "$snaps/good-$KEEP"
-    for ((i = KEEP - 1; i >= 1; i--)); do [[ -d "$snaps/good-$i" ]] && mv "$snaps/good-$i" "$snaps/good-$((i + 1))"; done
-    mv "$tmp" "$snaps/good-1"
+    valid_snapshot "$dir" || { echo "all five valid state domains are required" >&2; exit 3; }
+    tmp="$(mktemp -d "$snaps/.new.XXXXXXXX")" || exit 3
+    trap 'rm -rf -- "$tmp"' EXIT
+    for f in "${FILES[@]}"; do cp -p -- "$dir/$f.json" "$tmp/" || exit 3; done
+    valid_snapshot "$tmp" && same_as "$tmp" || { echo "state changed during snapshot" >&2; exit 3; }
+    printf '%s %s\n' "$(date -Iseconds)" "$label" > "$tmp/meta" || exit 3
+    rm -rf -- "$snaps/good-$KEEP" || exit 3
+    for ((i = KEEP - 1; i >= 1; i--)); do [[ -d "$snaps/good-$i" ]] && { mv -- "$snaps/good-$i" "$snaps/good-$((i + 1))" || exit 3; }; done
+    mv -- "$tmp" "$snaps/good-1" || exit 3
     echo "$snaps/good-1"
     ;;
+  read)
+    pick="$(choose_snapshot "${3:-}")"
+    [[ -n "$pick" ]] || { echo "no valid snapshot that differs from live settings" >&2; exit 1; }
+    python3 -I - "$pick" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+print(json.dumps({name: json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
+                  for name in ("theme", "geometry", "layout", "hud", "hypr")}, allow_nan=False))
+PY
+    ;;
   restore)
-    pick=""
-    if [[ -n "${3:-}" ]]; then
-      [[ "$3" =~ ^[1-9]$ && -d "$snaps/good-$3" ]] && pick="$snaps/good-$3"
-    else
-      for ((i = 1; i <= KEEP; i++)); do
-        [[ -d "$snaps/good-$i" ]] || continue
-        same_as "$snaps/good-$i" || { pick="$snaps/good-$i"; break; }
-      done
-    fi
-    [[ -n "$pick" ]] || { echo "no snapshot that differs from the current settings" >&2; exit 1; }
+    # Offline recovery only. The running shell uses "read" and validates/publishes all domains itself.
+    pick="$(choose_snapshot "${3:-}")"
+    [[ -n "$pick" ]] || { echo "no valid snapshot that differs from live settings" >&2; exit 1; }
+    stage="$(mktemp -d "$dir/.restore.XXXXXXXX")" || exit 3
+    trap 'rm -rf -- "$stage"' EXIT
+    mkdir "$stage/old" "$stage/new" || exit 3
     for f in "${FILES[@]}"; do
-      [[ -f "$pick/$f.json" ]] || continue
-      cp -p "$pick/$f.json" "$dir/.$f.json.restore" && mv -f "$dir/.$f.json.restore" "$dir/$f.json"
+        [[ ! -e "$dir/$f.json" ]] || cp -p -- "$dir/$f.json" "$stage/old/" || exit 3
+        cp -p -- "$pick/$f.json" "$stage/new/" || exit 3
+    done
+    valid_snapshot "$stage/new" || exit 3
+    changed=()
+    for f in "${FILES[@]}"; do
+        if mv -f -- "$stage/new/$f.json" "$dir/$f.json"; then changed+=("$f"); else
+            for old in "${changed[@]}"; do
+                if [[ -f "$stage/old/$old.json" ]]; then mv -f -- "$stage/old/$old.json" "$dir/$old.json" || { echo "rollback failed: $stage" >&2; trap - EXIT; exit 4; }
+                else rm -f -- "$dir/$old.json" || { echo "rollback failed: $stage" >&2; trap - EXIT; exit 4; }; fi
+            done
+            echo "restore failed, rolled back" >&2; exit 3
+        fi
     done
     echo "$pick $(cat "$pick/meta" 2>/dev/null)"
     ;;
@@ -62,7 +118,7 @@ case "$cmd" in
     command -v notify-send >/dev/null || exit 3
     choice="$(notify-send -u critical -a Chameleon -w -A restore="Restore last good" "[!] Chameleon settings look broken" "$text")"
     if [[ "$choice" == restore ]]; then
-      qs ipc -p "$shelldir" call chameleon restoreGood >/dev/null 2>&1 || "$0" restore "$dir"
+      qs ipc -p "$shelldir" call chameleon restoreGood >/dev/null 2>&1 || { echo "Shell recovery IPC unavailable; stop the shell before offline restore" >&2; exit 3; }
     fi
     ;;
   *) echo "unknown command: $cmd" >&2; exit 2 ;;
