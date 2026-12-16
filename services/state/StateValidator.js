@@ -183,7 +183,8 @@ function _walk(file, key, value, where, depth) {
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)
-    if (err || value === null || typeof value !== "object" || depth > 8) return err
+    if (err || value === null || typeof value !== "object") return err
+    if (depth > 8) return "ERR: state nesting exceeds validation limit at " + where
     for (var k in value) {
         if (!Object.prototype.hasOwnProperty.call(value, k)) continue
         if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden key '" + k + "' in " + where
@@ -194,9 +195,10 @@ function _walk(file, key, value, where, depth) {
 }
 
 function checkPatch(patch, where) {
-    if (patch === null || typeof patch !== "object") return "ERR: module patch must be an object"
+    if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return "ERR: module patch must be an object"
     for (var k in patch) {
         if (!Object.prototype.hasOwnProperty.call(patch, k)) continue
+        if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden patch key " + k
         var err = _walk("layout", k, patch[k], where + "." + k, 0)
         if (err) return err
     }
@@ -207,7 +209,7 @@ function checkPatch(patch, where) {
 // value at a dotted path, or undefined
 function lookup(obj, path) {
     var o = obj, parts = String(path).split(".")
-    for (var i = 0; i < parts.length; i++) { if (o === undefined || o === null || typeof o !== "object") return undefined; o = o[parts[i]] }
+    for (var i = 0; i < parts.length; i++) { if (o === undefined || o === null || typeof o !== "object") return undefined; if (!Object.prototype.hasOwnProperty.call(o, parts[i])) return undefined; o = o[parts[i]] }
     return o
 }
 // IPC `set` keeps the type of a boolean or numeric default (`set theme reducedMotion "yes"` is refused). Keys with no
