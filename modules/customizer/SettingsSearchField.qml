@@ -16,7 +16,7 @@ Rectangle {
 
     property alias text: input.text
     property int indexRevision: 0
-    readonly property int matches: { void(indexRevision); return SettingsIndex.search(Ui.settingsQuery).length }
+    readonly property int matches: Ui.settingsSearchResults.length
     signal accepted()
 
     function focusInput() { input.forceActiveFocus() }
@@ -98,7 +98,8 @@ Rectangle {
         Accessible.role: Accessible.EditableText
         Accessible.name: qsTr("Search settings")
         text: Ui.settingsQuery
-        onTextEdited: { Ui.settingsQuery = text; Ui.settingsIndex = 0 }
+        maximumLength: 256
+        onTextEdited: { Ui.settingsQuery = text; Ui.settingsIndex = 0; Ui.settingsSearchError = "" }
 
         Keys.onDownPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + 1) % root.matches; event.accepted = true } }
         Keys.onUpPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + root.matches - 1) % root.matches; event.accepted = true } }
