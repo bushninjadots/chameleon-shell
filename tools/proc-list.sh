@@ -14,7 +14,7 @@ case "$mode" in
   kill)
     sig="${2:-TERM}"
     pid="${3:-0}"
-    if [[ ! "$pid" =~ ^[0-9]+$ ]] || [ "$pid" -le 1 ]; then
+    if [[ ! "$pid" =~ ^[1-9][0-9]{0,9}$ ]] || (( pid <= 1 || pid > 2147483647 || pid == PPID || pid == $ )); then
       echo "Refusing unsafe PID" >&2
       exit 2
     fi
