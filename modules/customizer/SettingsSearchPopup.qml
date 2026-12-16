@@ -16,7 +16,7 @@ Rectangle {
     property var highlightOverlay: null
     property int rev: 0
 
-    readonly property var results: { void(root.rev); return SettingsIndex.search(Ui.settingsQuery) }
+    readonly property var results: Ui.settingsSearchResults
     visible: Ui.settingsQuery.trim().length > 0
     anchors.top: root.below.bottom
     anchors.left: parent.left
@@ -36,6 +36,7 @@ Rectangle {
         Ui.settingsTab = e.tab
         Ui.settingsQuery = ""
         Ui.settingsIndex = 0
+        Ui.settingsSearchError = ""
         jumpTimer.entry = e
         jumpTimer.tries = 0
         jumpTimer.restart()
@@ -51,8 +52,8 @@ Rectangle {
         onTriggered: {
             if (!entry || !Ui.settingsOpen) { entry = null; return }
             // a card hidden by its own condition (e.g. a classic-bar-only card under a themed bar) never shows: stop
-            if (++tries > 20) { entry = null; return }
-            if (!entry.item) { entry = null; return }
+            if (++tries > 20) { Ui.settingsSearchError = qsTr("Setting is unavailable in the current mode: %1").arg(entry.label); entry = null; return }
+            if (!entry.item) { Ui.settingsSearchError = qsTr("Setting is no longer available"); entry = null; return }
             const card = entry.cardItem || entry.item
             for (let p = entry.item; p; p = p.parent) {
                 if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
@@ -61,6 +62,7 @@ Rectangle {
             }
             if (entry.cardItem && !entry.cardItem.visible) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
             if (entry.cardItem && entry.cardItem.open === false) { entry.cardItem.open = true; jumpTimer.restart(); return }
+            if (!entry.item.visible) { Ui.settingsSearchError = qsTr("Setting is hidden by the current mode: %1").arg(entry.label); entry = null; return }
             const y = entry.item.mapToItem(root.contentArea, 0, 0).y
             root.flick.contentY = Math.max(0, Math.min(Math.max(0, root.flick.contentHeight - root.flick.height), y - 64))
             if (card && card.flash) card.flash()
