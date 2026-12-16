@@ -77,6 +77,18 @@ jobs:
           tools/ci-checks.sh compare "$RUNNER_TEMP/head.tsv" "$RUNNER_TEMP/base.tsv" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
 
+      - name: Required portable contracts
+        if: always()
+        run: |
+          set -e
+          for name in audit-contract-check process-safety-check state-check state-revert-check edit-journal-check geometry-check contrast-check zen-profile-check; do
+            echo "Required: $name"
+            if ! grep -Fxq "$(printf '%s\tPASS' "$name.mjs")" "$RUNNER_TEMP/head.tsv"; then
+              echo "::error::Required deterministic check failed or did not run: $name"
+              exit 1
+            fi
+          done
+
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
