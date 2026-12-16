@@ -37,7 +37,7 @@ Item {
     readonly property var columns: BoardMath.sanitizeColumns(Array.isArray(ShellState.layout.dashboardColumns) && ShellState.layout.dashboardColumns.length === 3 ? ShellState.layout.dashboardColumns : defaultCols, allKeys)
     readonly property var hiddenKeys: allKeys.filter(k => !columns.some(c => c.indexOf(k) >= 0))
     readonly property int minimumColumnWidth: 260
-    readonly property var layoutData: BoardMath.computeSlots(columns, specs, board.width, board.height, colBase, pageGap)
+    readonly property var layoutData: BoardMath.computeSlots(columns, specs, board.width, board.height, boardViewport.width < 3 * minimumColumnWidth + 2 * pageGap ? [1, 1, 1] : colBase, pageGap)
     property real dragViewportX: 0
     property real dragViewportY: 0
     property var editBaseline: null
@@ -70,7 +70,7 @@ Item {
     }
     function applyColumns(next) {
         const err = ShellState.set("layout", "dashboardColumns", BoardMath.sanitizeColumns(next, allKeys))
-        editStatus = err || qsTr("Layout saved")
+        editStatus = err || qsTr("Layout updated")
     }
     function cancelDrag() { dragKey = ""; dropHint = ({ visible: false, x: 0, y: 0, w: 0, h: 4 }) }
     function undoEdit() { if (editBaseline) applyColumns(editBaseline) }
