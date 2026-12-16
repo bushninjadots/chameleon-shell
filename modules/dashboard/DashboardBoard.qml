@@ -8,6 +8,7 @@ import qs.components
 import qs.modules.bento
 import qs.modules.bento.cards
 import "../bento/DashboardBoardMath.js" as BoardMath
+import "DashboardRegistry.js" as Registry
 
 // DashboardBoard — 3-column fixed/flex widget board (372/395/325) with drag-drop, hidden tray, and hero banner.
 Item {
@@ -23,16 +24,8 @@ Item {
     property bool showLegends: false
     property bool hintShown: false
 
-    readonly property var specs: ({
-        controls:  { file: "ControlsCard.qml",  fixed: 224, min: 200, delay: 60,  label: "Toggles" },
-        media:     { file: "MediaCard.qml",     fixed: false, min: 210, delay: 90, label: "Player" },
-        calendar:  { file: "CalendarCard.qml",  fixed: 260, min: 240, delay: 120, label: "Calendar" },
-        telemetry: { file: "TelemetryCard.qml", fixed: false, min: 190, delay: 150, label: "Telemetry" },
-        notes:     { file: "NotesCard.qml",     fixed: false, min: 150, delay: 180, label: "Notes" },
-        timers:    { file: "", fixed: 92, min: 92, delay: 100, label: "Timers", sub: "Stopwatch & countdown pill sync" },
-        workspaces:{ file: "WorkspacesCard.qml", fixed: 104, min: 96, delay: 0, label: "Workspaces", sub: "Focused monitor workspace overview" }
-    })
-    readonly property var allKeys: ["controls", "media", "calendar", "telemetry", "notes", "timers", "workspaces"]
+    readonly property var specs: Registry.catalog(ShellState.layout.dashboardExtensions)
+    readonly property var allKeys: Registry.keys(specs)
     readonly property var defaultCols: [["controls", "timers", "workspaces"], ["media", "notes"], ["calendar", "telemetry"]]
     readonly property var columns: BoardMath.sanitizeColumns(Array.isArray(ShellState.layout.dashboardColumns) && ShellState.layout.dashboardColumns.length === 3 ? ShellState.layout.dashboardColumns : defaultCols, allKeys)
     readonly property var hiddenKeys: allKeys.filter(k => !columns.some(c => c.indexOf(k) >= 0))
@@ -187,10 +180,11 @@ Item {
                     key: modelData
                     legend: spec.label
                     subtitle: spec.sub || ""
+                    extensionCard: spec.extension === true
                     cardUrl: spec.file ? Qt.resolvedUrl("../bento/cards/" + spec.file) : ""
                     delay: spec.delay
                     active: root.active
-                    retainCard: modelData === "notes" || modelData === "calendar" || modelData === "telemetry"
+                    retainCard: spec.retain === true
                     editing: root.editing
                     panelBridge: root.panelBridge
                     showLegend: root.showLegends
