@@ -81,6 +81,7 @@ function checkKey(file, key, value, where) {
     if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "activityPill.events") {
+        if (!Array.isArray(value)) return "ERR: " + where + " must be a list"
         var allowed = ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer", "transfer"]
         for (var j = 0; j < value.length; j++) {
             if (typeof value[j] !== "string" || allowed.indexOf(value[j]) < 0)
@@ -116,6 +117,8 @@ function checkKey(file, key, value, where) {
 
 // Validates the value written at file/path. Objects are walked so a whole subtree (setb64 of a bar) is checked too.
 function checkValue(file, path, value) {
+    var pathError = checkPath(file, path)
+    if (pathError) return pathError
     var parts = path.split(".")
     return _walk(file, parts[parts.length - 1], value, path, 0)
 }
