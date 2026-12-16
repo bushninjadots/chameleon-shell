@@ -320,3 +320,35 @@ function parseHyprOption(option, raw) {
     }
     return { error: "ERR: invalid Hyprland option value" }
 }
+
+// Import boundary: validate structure before any merge or live assignment. Unknown extension keys
+// remain supported, but every nested value is bounded and prototype keys are refused.
+function checkDocument(file, value, defaults) {
+    if (files.indexOf(file) < 0 || !value || typeof value !== "object" || Array.isArray(value)) return "ERR: invalid " + file + " document"
+    var count = 0
+    function walk(v, def, path, depth) {
+        if (++count > 30000 || depth > 16) return "ERR: configuration exceeds structural limit"
+        if (typeof v === "string" && v.length > 65536) return "ERR: oversized value at " + path
+        if (typeof v === "number" && !Number.isFinite(v)) return "ERR: non-finite value at " + path
+        if (def !== undefined && def !== null) {
+            var gap = file === "hypr" && /^decoration\.gaps_(in|out)$/.test(path)
+            if (!gap && (v === null || typeof v !== typeof def || Array.isArray(v) !== Array.isArray(def))) return "ERR: invalid type at " + file + "." + path
+        }
+        if (v !== null && typeof v === "object") {
+            for (var k of Object.keys(v)) {
+                if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden key at " + path
+                var childDef = def && typeof def === "object" && Object.prototype.hasOwnProperty.call(def, k) ? def[k] : undefined
+                var err = walk(v[k], childDef, path ? path + "." + k : k, depth + 1)
+                if (err) return err
+            }
+        }
+        return ""
+    }
+    var structure = walk(value, defaults, "", 0)
+    if (structure) return structure
+    for (var k of Object.keys(value)) {
+        var err = checkValue(file, k, value[k])
+        if (err) return err
+    }
+    return ""
+}
