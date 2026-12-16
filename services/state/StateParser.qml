@@ -6,7 +6,7 @@ import "StateValidator.js" as V
 QtObject {
     function parse(fv, def, host) {
         const t = fv.text()
-        if (!t || !t.trim()) return def
+        if (!t || !t.trim()) return host.clone(host[fv.name] || def)
         try {
             if (t.length > 2 * 1024 * 1024) throw new Error("State file exceeds size limit")
             const j = JSON.parse(t)
@@ -30,7 +30,7 @@ QtObject {
             Quickshell.execDetached(["notify-send", "-a", "Chameleon", "-u", "critical",
                 "Settings file was unreadable",
                 "Retained the last usable " + baseName + " settings. The broken copy is " + backupPath])
-            return host[fv.name] || def
+            return host.clone(host[fv.name] || def)
         }
     }
 }
