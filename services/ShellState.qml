@@ -21,6 +21,7 @@ import "./state/LayoutEdits.js" as LE
 Singleton {
     id: root
 
+    readonly property bool safeMode: Quickshell.env("CHAMELEON_SAFE_MODE") === "1"
     readonly property string dir: Quickshell.shellDir + "/state"
     readonly property int saveDebounceMs: 200
     readonly property int schemaVersion: 1
@@ -312,6 +313,7 @@ Singleton {
 
     function scheduleSave(file) {
         if (V.files.indexOf(file) < 0) return
+        if (safeMode) { editGeneration++; return }
         editGeneration++
         const d = Object.assign({}, dirty); d[file] = true; dirty = d
         const a = Object.assign({}, saveAttempts); delete a[file]; saveAttempts = a
@@ -358,9 +360,9 @@ Singleton {
         required property string name
         property bool ready: false
         property bool externalPending: false
-        readonly property bool canPublish: !root.dirty[name] && !root.saving[name]
-        path: root.dir + "/" + name + ".json"
-        watchChanges: true; printErrors: false; atomicWrites: true
+        readonly property bool canPublish: !root.safeMode && !root.dirty[name] && !root.saving[name]
+        path: root.safeMode ? "" : root.dir + "/" + name + ".json"
+        watchChanges: !root.safeMode; printErrors: false; atomicWrites: true
         // Never replace live unsaved changes with a stale disk copy.
         onFileChanged: {
             if (canPublish) reload()
@@ -378,6 +380,13 @@ Singleton {
     StateFile { id: hyprFile;     name: "hypr";     onLoaded: { ready = true; if (canPublish) root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { ready = true; root._hyprReady = true } }
     StateFile { id: layoutFile;   name: "layout";   onLoaded: { ready = true; if (canPublish) { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); if (JSON.stringify(root.layout) !== JSON.stringify(next)) root.layout = next; if (migrated) root.scheduleSave("layout") } root.loaded = true } onLoadFailed: { ready = true; root.loaded = true } }
 
+    Component.onCompleted: if (safeMode) {
+        theme = clone(defaultTheme); geometry = clone(defaultGeometry); layout = clone(defaultLayout); hud = clone(defaultHud); hypr = clone(defaultHypr)
+        theme.reducedMotion = true
+        theme = clone(theme)
+        layout = merge(layout, { activityTracking: false, appImageAutoRegister: false })
+        loaded = true; themeLoaded = true; _geometryReady = true; _hyprReady = true; hudFile.ready = true
+    }
     PresetLoader { id: presetFile }
 
 }
