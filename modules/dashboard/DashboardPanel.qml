@@ -66,6 +66,7 @@ Rectangle {
         const check = ThemePack.validateThemeUrl(urlText)
         if (!check.ok) { themeInstallStatus = "[!] " + check.error; return false }
         themeInstallStatus = "Fetching " + check.fileName + "…"
+        installProc.outputText = ""; installProc.errorText = ""
         installProc.command = [Qt.resolvedUrl("../../tools/theme-install.sh").toString().replace(/^file:\/\//, ""), check.url]
         installProc.running = true
         return true
@@ -73,8 +74,11 @@ Rectangle {
 
     Process {
         id: installProc
-        stdout: StdioCollector { onStreamFinished: panel.themeInstallStatus = text.trim() || "OK" }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) panel.themeInstallStatus = text.trim() }
+        property string outputText: ""
+        property string errorText: ""
+        stdout: StdioCollector { onStreamFinished: installProc.outputText = text.trim() }
+        stderr: StdioCollector { onStreamFinished: installProc.errorText = text.trim() }
+        onExited: code => panel.themeInstallStatus = code === 0 ? (outputText || qsTr("Theme installed")) : "[!] " + (errorText || outputText || qsTr("Install failed (%1)").arg(code))
     }
 
     radius: Math.round(16 * radiusScale)
