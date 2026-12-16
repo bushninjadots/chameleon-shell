@@ -61,7 +61,10 @@ Item {
         Component.onCompleted: if (wrapper.active && wrapper.visible) play()
         Connections {
             target: wrapper
-            function onActiveChanged() { if (wrapper.active && wrapper.visible) entrance.play() }
+            function onActiveChanged() {
+                if (wrapper.active && wrapper.visible) entrance.play()
+                else enterAnim.stop()
+            }
         }
         SequentialAnimation {
             id: enterAnim
@@ -92,7 +95,7 @@ Item {
                 id: cardFlick
                 anchors.fill: parent
                 anchors.margins: 10
-                contentHeight: cardLoader.item ? cardLoader.item.implicitHeight : fallbackCol.implicitHeight
+                contentHeight: cardLoader.item ? Math.max(0, cardLoader.item.implicitHeight || 0) : fallbackCol.implicitHeight
                 interactive: !wrapper.editing && contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
@@ -107,7 +110,8 @@ Item {
                     onActiveChanged: syncCard()
                     Component.onCompleted: syncCard()
                 }
-                Connections { target: wrapper; function onCardUrlChanged() { cardLoader.syncCard() } }
+                Connections { target: wrapper; function onCardUrlChanged() { cardLoader.syncCard() }
+                    function onPanelBridgeChanged() { cardLoader.syncCard() } }
                 Column {
                     id: fallbackCol
                     visible: !cardLoader.active || cardLoader.status === Loader.Error
