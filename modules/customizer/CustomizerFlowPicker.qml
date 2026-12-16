@@ -21,6 +21,7 @@ Flow {
     readonly property bool showReset: settingPath.length > 0 && !ShellState.isDefault(settingFile, settingPath)
     function resetNow() { if (pk.resetAction) pk.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     property bool _pathDeclared: false
+    Component.onDestruction: SettingsIndex.remove(pk)
     Component.onCompleted: {
         _pathDeclared = settingPath.length > 0
         if (pk.label.length === 0) return
