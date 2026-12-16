@@ -7,6 +7,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      visual_regression:
+        description: Compare offscreen screenshots with the comparison base
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,7 +86,7 @@ jobs:
         if: always()
         run: |
           set -e
-          for name in audit-contract-check process-safety-check state-check state-revert-check edit-journal-check geometry-check contrast-check zen-profile-check; do
+          for name in dashboard-registry-check audit-contract-check process-safety-check state-check state-revert-check edit-journal-check geometry-check contrast-check zen-profile-check; do
             echo "Required: $name"
             if ! grep -Fxq "$(printf '%s\tPASS' "$name.mjs")" "$RUNNER_TEMP/head.tsv"; then
               echo "::error::Required deterministic check failed or did not run: $name"
@@ -100,3 +105,30 @@ jobs:
             ${{ runner.temp }}/base.tsv
             ${{ runner.temp }}/base.tsv.logs
           if-no-files-found: ignore
+
+      - name: Capture and compare visual fixtures
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.visual_regression
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -q python3-pil
+          out="$RUNNER_TEMP/visual-regression"
+          mkdir -p "$out/base" "$out/head"
+          capture() {
+            local tree="$1" shots="$2"
+            (
+              cd "$tree"
+              INKFORM_SHOT_DIR="$shots" timeout 120 node tools/inkform-launcher-check.mjs
+              CANVAS_SHOT="$shots/canvas.png" CANVAS_SEARCH_SHOT="$shots/canvas-search.png" timeout 120 node tools/canvas-overview-check.mjs
+            ) > "$shots/capture.log" 2>&1
+          }
+          capture "$RUNNER_TEMP/base" "$out/base"
+          capture "$GITHUB_WORKSPACE" "$out/head"
+          /usr/bin/python3 tools/visual-regression.py "$out/base" "$out/head" "$out/diff"
+
+      - name: Upload visual comparison evidence
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.visual_regression
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression
+          path: ${{ runner.temp }}/visual-regression
+          if-no-files-found: warn
