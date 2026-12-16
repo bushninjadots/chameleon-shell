@@ -18,7 +18,7 @@ var ranges = {
 }
 // enum keys, checked in the layout and geometry files only (other files reuse some of these names)
 var enums = {
-    contextProfile: ["off", "auto", "gaming", "focus", "battery", "coding", "music", "presentation"],
+    contextProfile: ["off", "auto", "zen", "gaming", "focus", "battery", "coding", "music", "presentation"],
     wallTransition: ["fade", "wipe", "wave", "grow", "outer", "left", "right", "top", "bottom", "random", "pixels", "dissolve", "ink", "glitch"],   // = WallTransition.ALL
     borderColorMode: ["shell", "theme", "custom"],
     fill: ["solid", "glass", "gradient", "tinted", "none"],
