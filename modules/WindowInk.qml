@@ -36,7 +36,7 @@ Scope {
 
     function norm(a) { a = String(a || ""); return a.indexOf("0x") === 0 ? a : "0x" + a }
     function eligible(c, clients) {
-        if (!c || !c.class || c.hidden || c.mapped === false) return false
+        if (!c || !c.class || c.hidden || c.mapped === false || !c.workspace || !Array.isArray(c.size) || c.size.length < 2 || !Array.isArray(c.at) || c.at.length < 2 || !c.size.every(Number.isFinite) || !c.at.every(Number.isFinite)) return false
         if ((c.fullscreen || 0) > 0) return false
         if (c.floating && (c.size[0] < 480 || c.size[1] < 320)) return false
         if (c.size[0] < 160 || c.size[1] < 100) return false
@@ -70,10 +70,10 @@ Scope {
         target: Hypr
         enabled: root.enabled
         function onWindowsUpdated() {
-            const clients = Hypr.clients || [], next = {}
+            const clients = Hypr.clients || [], next = Object.create(null)
             for (const c of clients) {
                 next[c.address] = c
-                if (c.class) root.wantIcon(c.class)
+                if (c.class && (!root.known[c.address] || root.known[c.address].class !== c.class)) root.wantIcon(c.class)
                 if (root.pendingOpen[c.address]) {
                     delete root.pendingOpen[c.address]
                     if (root.eligible(c, clients)) root.launch(c, true)
@@ -133,8 +133,8 @@ Scope {
                 running: win.effects.length > 0
                 onTriggered: {
                     win.now = Date.now(); win.time += Math.min(0.05, frameTime)
-                    const live = win.effects.filter(e => win.now - e.born < e.dur)
-                    if (live.length !== win.effects.length) win.effects = live
+                    if (win.effects.some(e => win.now - e.born >= e.dur))
+                        win.effects = win.effects.filter(e => win.now - e.born < e.dur)
                 }
             }
 
