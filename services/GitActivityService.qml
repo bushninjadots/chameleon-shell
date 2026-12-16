@@ -63,10 +63,13 @@ Singleton {
         selectedRepoIndex = ((selectedRepoIndex + (Number(delta) | 0)) % repos.length + repos.length) % repos.length
     }
 
-    onActiveChanged: if (active) refresh(false)
+    onActiveChanged: {
+        if (active) refresh(false)
+        else { _ghAgain = false; _ghForceAgain = false; _reposAgain = false }
+    }
 
     Timer {
-        interval: 15 * 60 * 1000
+        interval: Math.round(15 * 60 * 1000 * ContextProfile.pollScale)
         repeat: true
         running: root.active
         onTriggered: root.refreshGithub(false)
