@@ -82,9 +82,10 @@ Singleton {
     function iconFor(id) { return root.iconForEntry(root.entryFor(id)) }
     // AppImages become desktop entries (tools/appimage-sync.py writes chameleon-appimage-*.desktop), so the launcher
     // search and the pinned-apps picker list them like any installed app. Runs on demand when the
-    // launcher opens (at most every 5 minutes); DesktopEntries reloads on its own when the applications folder changes.
+    // launcher opens, if explicitly enabled (at most every 5 minutes); DesktopEntries reloads on its own when the applications folder changes.
     property double _lastAppImageSync: 0
     function syncAppImages() {
+        if (ShellState.layout.appImageAutoRegister !== true) return
         if (appImageSync.running || Date.now() - root._lastAppImageSync < 300000) return
         root._lastAppImageSync = Date.now()
         appImageSync.running = true
