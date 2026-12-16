@@ -13,7 +13,7 @@ const load = (rel, names, ctx) => {
 }
 const SD = load("StateDiff.js", "changedPaths")
 const H = load("StateHelpers.js", "clone")
-const EJ = load("EditJournal.js", "record, revert, size, MAX", { SD, H })
+const EJ = load("EditJournal.js", "record, revert, size, MAX, applyEntry, decodeHistory, trimHistory", { SD, H })
 
 let fails = 0
 const check = (name, ok, got) => { if (ok) console.log("ok   " + name); else { fails++; console.log("FAIL " + name + "  got: " + JSON.stringify(got)) } }
@@ -61,4 +61,14 @@ live = { hud: { n: 0 } }; j = []
 for (let i = 1; i <= EJ.MAX + 20; i++) edit("hud", h => { h.n = i })
 check("journal is capped", EJ.size(j) === EJ.MAX, EJ.size(j))
 check("a whole-domain swap is not an edit", EJ.record([], "hud", null, { a: 1 }).length === 0)
+const entry = EJ.record([], "layout", { x: 1, y: 1 }, { x: 2, y: 2 })[0]
+const roundTrip = EJ.decodeHistory(JSON.stringify({version:1,undo:[entry],redo:[]}), ["layout"])
+check("history persists across serialization", eq(roundTrip.undo[0],entry),roundTrip)
+const now = {x:2,y:9}
+const applied = EJ.applyEntry(entry,now,true)
+check("undo skips externally changed leaves", eq(now,{x:1,y:9}) && applied.changes.length===1,now)
+EJ.applyEntry(applied,now,false)
+check("redo restores only the undone leaves",eq(now,{x:2,y:9}),now)
+const bad = JSON.stringify({version:1,undo:[{file:"layout",changes:[{path:["__proto__","bad"],now:1}]}]})
+check("unsafe serialized history rejected",EJ.decodeHistory(bad,["layout"]).undo.length===0)
 process.exit(fails ? 1 : 0)
