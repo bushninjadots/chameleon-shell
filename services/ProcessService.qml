@@ -22,12 +22,15 @@ Singleton {
     onWantedChanged: if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
 
     function refresh() {
-        if (!listProc.running) listProc.running = true
+        if (wanted && !listProc.running) listProc.running = true
     }
 
     function _sendSignal(sig, pid, label) {
         // Keep the in-flight request metadata immutable until its exit handler runs.
-        if (killProc.running) return
+        if (killProc.running) {
+            errorMsg = qsTr("A process termination request is already running")
+            return
+        }
         if (!processes.some(p => p.pid === Number(pid))) {
             errorMsg = qsTr("Process is no longer in the current list")
             return
@@ -75,7 +78,7 @@ Singleton {
         id: listProc
         command: [Quickshell.shellDir + "/tools/proc-list.sh", "list"]
         stdout: StdioCollector {
-            onStreamFinished: root.processes = PP.parseProcesses(text)
+            onStreamFinished: if (root.wanted) root.processes = PP.parseProcesses(text)
         }
     }
 
