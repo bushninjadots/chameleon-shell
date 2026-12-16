@@ -52,7 +52,7 @@ function filterAndSort(list, query, sortBy) {
 function canKill(pid, selfPid) {
     var n = Number(pid)
     var me = Number(selfPid) || 0
-    return isFinite(n) && n > 1 && n !== me
+    return isFinite(n) && Math.floor(n) === n && n > 1 && n <= 2147483647 && me > 1 && n !== me
 }
 
 function formatMiB(mib) {
