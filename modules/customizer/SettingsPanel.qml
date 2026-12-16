@@ -99,7 +99,7 @@ PanelWindow {
         function onSettingsQueryChanged() { if (Ui.settingsQuery.trim().length > 0) panel.allTabsLoaded = true }
         function onSettingsOpenChanged() {
             if (Ui.settingsOpen) panel.markVisited(host.activeTab)
-            else searchHighlight.clear()
+            else { searchHighlight.clear(); Ui.settingsSearchError = "" }
         }
     }
     Timer {
@@ -243,6 +243,23 @@ PanelWindow {
                     width: flick.width - 8
                     spacing: 14
 
+                    Rectangle {
+                        visible: Ui.settingsSearchError.length > 0 || Object.keys(ShellState.saveErrors).length > 0
+                        Layout.fillWidth: true; implicitHeight: statusRow.implicitHeight + 16; radius: 5
+                        color: Theme.elevated; border.width: 1; border.color: Theme.warning
+                        RowLayout {
+                            id: statusRow; anchors.fill: parent; anchors.margins: 8
+                            CustomizerLabel {
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Math.max(11, Theme.sizeRead); color: Theme.warning
+                                text: Object.keys(ShellState.saveErrors).length ? qsTr("Unsaved settings: %1").arg(Object.keys(ShellState.saveErrors).join(", ")) : Ui.settingsSearchError
+                            }
+                            CustomizerChoice {
+                                visible: Object.keys(ShellState.saveErrors).length > 0; Layout.fillWidth: false; implicitWidth: 84
+                                text: qsTr("RETRY"); onPicked: ShellState.retryFailedSaves()
+                            }
+                            CustomizerChoice { visible: !Object.keys(ShellState.saveErrors).length; Layout.fillWidth: false; implicitWidth: 32; text: "✕"; hint: qsTr("Dismiss search message"); onPicked: Ui.settingsSearchError = "" }
+                        }
+                    }
                     FirstRunTips {}
 
                     Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home";    active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]);    onLoaded: panel.indexRev++; sourceComponent: HomeTab      { ctx: panel.host } }
