@@ -80,6 +80,15 @@ function checkKey(file, key, value, where) {
         return "ERR: unsupported contextOverrides key " + where
     if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
+    if (file === "layout" && where === "dashboardColumns") {
+        var keys = ["controls", "timers", "workspaces", "media", "notes", "calendar", "telemetry"]
+        if (!Array.isArray(value) || value.length !== 3 || !value.every(Array.isArray)) return "ERR: dashboardColumns must contain three card lists"
+        var seen = []
+        for (var col of value) for (var card of col) {
+            if (keys.indexOf(card) < 0 || seen.indexOf(card) >= 0) return "ERR: unknown or duplicate dashboard card"
+            seen.push(card)
+        }
+    }
     if (file === "layout" && where === "activityPill.events") {
         if (!Array.isArray(value)) return "ERR: " + where + " must be a list"
         var allowed = ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer", "transfer"]
