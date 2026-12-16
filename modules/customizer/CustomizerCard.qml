@@ -162,6 +162,7 @@ Rectangle {
         }
     }
 
+    Component.onDestruction: SettingsIndex.remove(card)
     Component.onCompleted: {
         let p = card.parent, tab = ""
         while (p && !tab) {
