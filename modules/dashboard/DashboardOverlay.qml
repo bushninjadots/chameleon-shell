@@ -8,19 +8,13 @@ import qs.services
 PanelWindow {
     id: win
     property bool open: false
-    property real progress: 0
+    property real progress: open ? 1 : 0
     readonly property int topClear: Math.round(ShellState.topBarReservedHeight + 12)
 
-    function syncProgress() {
-        reveal.stop()
-        if (Theme.reducedMotion) { progress = open ? 1 : 0; return }
-        reveal.to = open ? 1 : 0
-        reveal.start()
+    Behavior on progress {
+        enabled: !Theme.reducedMotion
+        NumberAnimation { duration: Theme.animMs(280); easing.type: Easing.OutCubic }
     }
-    onOpenChanged: syncProgress()
-    Component.onCompleted: syncProgress()
-    NumberAnimation { id: reveal; target: win; property: "progress"; duration: Theme.animMs(280); easing.type: Easing.OutCubic }
-    Connections { target: Theme; function onReducedMotionChanged() { win.syncProgress() } }
 
     visible: open || progress > 0.01
     anchors { top: true; bottom: true; left: true; right: true }
@@ -44,15 +38,15 @@ PanelWindow {
     Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: win.topClear
-        width: Math.min(Number(dash.metrics.pageWidth || 1260), Math.max(0, win.width - 48))
-        height: Math.min(760, Math.max(0, win.height - y - 24)) * Math.min(1, win.progress * 1.12)
+        width: Math.min(Number(dash.metrics.pageWidth || 1260), win.width - 48)
+        height: Math.min(760, Math.max(320, win.height - y - 24)) * Math.min(1, win.progress * 1.12)
         clip: true
 
         DashboardPanel {
             id: dash
             open: win.open
             width: parent.width
-            height: Math.min(760, Math.max(0, win.height - parent.y - 24))
+            height: Math.min(760, Math.max(320, win.height - parent.y - 24))
             opacity: Math.min(1, win.progress * 1.5)
             transform: Translate { y: (1 - win.progress) * -36 }
             onCloseRequested: win.open = false
