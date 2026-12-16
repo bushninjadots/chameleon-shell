@@ -14,8 +14,8 @@ function effects(profile, customOverrides, adaptVisuals) {
     var p = String(profile || "normal")
     var lowMotion = p === "gaming" || p === "battery"
     var adapt = adaptVisuals !== false && p !== "off" && p !== "normal"
-    var def = VISUAL_DEFAULTS[p] || {}
-    var ov = (customOverrides && typeof customOverrides === "object" && customOverrides[p]) || {}
+    var def = Object.prototype.hasOwnProperty.call(VISUAL_DEFAULTS, p) ? VISUAL_DEFAULTS[p] : {}
+    var ov = (customOverrides && typeof customOverrides === "object" && Object.prototype.hasOwnProperty.call(customOverrides, p) && customOverrides[p]) || {}
     var inkGlyphOverride = adapt ? (typeof ov.inkGlyph === "string" ? ov.inkGlyph : (def.inkGlyph || "")) : ""
     var inkBackdropOverride = adapt ? (typeof ov.inkBackdrop === "string" ? ov.inkBackdrop : (def.inkBackdrop || "")) : ""
     var barQuiet = adapt ? (typeof ov.barQuiet === "boolean" ? ov.barQuiet : Boolean(def.barQuiet)) : (p === "presentation")
