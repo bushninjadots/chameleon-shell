@@ -25,7 +25,9 @@ SYSTEM_APPS = ["/usr/share/applications", "/usr/local/share/applications", os.pa
                "/var/lib/flatpak/exports/share/applications"]
 
 
-def find_images(deadline):
+def find_images(deadline=None):
+    if deadline is None:
+        deadline = time.monotonic() + SCAN_BUDGET
     seen, out = set(), []
     visited = 0
     for rel in SCAN:
@@ -91,9 +93,12 @@ def existing_entries():
     return paths, names
 
 
-def bounded_output(args, limit, timeout=12):
+def bounded_output(args, limit, timeout=12, deadline=None):
     """Read archive output with a hard memory cap and wall-clock deadline."""
-    deadline = time.monotonic() + timeout
+    local_deadline = time.monotonic() + timeout
+    deadline = min(deadline, local_deadline) if deadline is not None else local_deadline
+    if deadline <= time.monotonic():
+        raise subprocess.TimeoutExpired(args, timeout)
     data = bytearray()
     with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
         try:
@@ -118,25 +123,25 @@ def bounded_output(args, limit, timeout=12):
                 proc.wait()
 
 
-def z_list(img):
-    raw = bounded_output(["7z", "l", "-slt", "-ba", "--", img], MAX_LIST_BYTES)
+def z_list(img, deadline=None):
+    raw = bounded_output(["7z", "l", "-slt", "-ba", "--", img], MAX_LIST_BYTES, deadline=deadline)
     return [line[7:] for line in raw.decode("utf-8", "replace").splitlines() if line.startswith("Path = ")]
 
 
-def z_cat(img, member):
+def z_cat(img, member, deadline=None):
     if not member or member.startswith("/") or ".." in member.split("/") or any(ord(ch) < 32 for ch in member):
         return b""
-    return bounded_output(["7z", "e", "-so", "-ba", "-spd", "--", img, member], MAX_MEMBER_BYTES)
+    return bounded_output(["7z", "e", "-so", "-ba", "-spd", "--", img, member], MAX_MEMBER_BYTES, deadline=deadline)
 
 
-def z_file(img, member, names, depth=0):
+def z_file(img, member, names, depth=0, deadline=None):
     """Member bytes, following the symlinks AppImages use for .DirIcon and top-level icons."""
-    data = z_cat(img, member)
+    data = z_cat(img, member, deadline=deadline)
     if 0 < len(data) < 256 and depth < 4 and not data.startswith(b"\x89PNG") and b"<" not in data:
         target = data.decode("utf-8", "replace").strip()
         cand = os.path.normpath(os.path.join(os.path.dirname(member), target)).lstrip("./")
         if cand in names:
-            return z_file(img, cand, names, depth + 1)
+            return z_file(img, cand, names, depth + 1, deadline=deadline)
     return data
 
 
@@ -173,20 +178,20 @@ def esc(v):
     return str(v).replace("\r", " ").replace("\n", " ").strip()
 
 
-def build(img, st, old_stamp, path):
+def build(img, st, old_stamp, path, deadline=None):
     stamp = "%d:%d" % (st.st_size, int(st.st_mtime))
     if old_stamp == stamp and os.path.exists(path):
         return "kept"
-    names = z_list(img)
+    names = z_list(img, deadline=deadline)
     inner = {}
     top = [n for n in names if "/" not in n and n.endswith(".desktop")]
     if top:
-        inner = read_desktop(z_file(img, top[0], names).decode("utf-8", "replace"))
+        inner = read_desktop(z_file(img, top[0], names, deadline=deadline).decode("utf-8", "replace"))
     slug = slug_of(img)
     icon_path = ""
     member = pick_icon(names, inner.get("Icon", ""))
     if member:
-        data = z_file(img, member, names)
+        data = z_file(img, member, names, deadline=deadline)
         ext = ".svg" if data.lstrip()[:5] in (b"<?xml", b"<svg ") or member.endswith(".svg") else ".png"
         if len(data) > 64:
             os.makedirs(ICONS, exist_ok=True)
@@ -263,7 +268,7 @@ def main():
                 # Only scan owned, bounded, already executable regular files.
                 result["skipped"].append(img)
                 continue
-            status = build(img, st, old.get("X-Chameleon-Stamp", ""), path)
+            status = build(img, st, old.get("X-Chameleon-Stamp", ""), path, deadline=deadline)
             with open(path, encoding="utf-8") as fh:
                 if read_desktop(fh.read()).get("Name", "").strip().lower() in names and not old:
                     os.remove(path)
