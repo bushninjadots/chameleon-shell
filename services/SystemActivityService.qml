@@ -59,7 +59,9 @@ Singleton {
 
     onEnabledChanged: _lastTick = Date.now()
     onIdleChanged: _lastTick = Date.now()
-    on_LockedChanged: _lastTick = Date.now()
+    readonly property bool locked: _locked
+    readonly property bool loaded: _loaded
+    onLockedChanged: _lastTick = Date.now()
 
     function _tick() {
         if (!_loaded) return
@@ -174,8 +176,16 @@ Singleton {
             }
         }
     }
-    on_LoadedChanged: if (_loaded && enabled && _includeLegacySeed) seedProc.running = true
-    Component.onDestruction: save()
+    onLoadedChanged: if (loaded && enabled && _includeLegacySeed) seedProc.running = true
+    Component.onDestruction: {
+        // Routine writes stay asynchronous; the final small snapshot is blocking on orderly shutdown.
+        if (_saving) store.waitForJob()
+        if (_dirty && _loaded) {
+            _saving = false
+            store.blockWrites = true
+            save()
+        }
+    }
 
     IpcHandler {
         target: "sysactivity"
