@@ -91,6 +91,9 @@ eq(telem.moduleOverrides, { "bottom.right.notifications": { modules: [] } });
 const weatherLayout = { bars: {}, weather: { city: "X", lat: 1, lon: 2 } };
 eq(H.normalizeLayout(weatherLayout), true);
 eq("weather" in weatherLayout, false);
+const currentWeather = { bars: {}, weather: { place: "Tarragona", units: "metric" } };
+eq(H.normalizeLayout(currentWeather), false);
+eq(currentWeather.weather.place, "Tarragona");
 eq(H.normalizeLayout({ bars: {} }), false);
 
 // retired geometry key
