@@ -35,30 +35,44 @@ Singleton {
     property real cpuMhz: 0
     property real diskUsed: 0
     property real diskSize: 0
+    readonly property int sampleIntervalMs: Math.round(2000 * ContextProfile.pollScale)
+    readonly property int historySpanSecs: Math.max(0, Math.round((cpuHist.length - 1) * sampleIntervalMs / 1000))
+    property double _lastSampleAt: 0
+    function clearHistory() {
+        cpuHist = []; memHist = []; tempHist = []; gpuHist = []; rxHist = []; txHist = []
+        _lastSampleAt = 0
+    }
+    onSampleIntervalMsChanged: clearHistory()
     property var topProcs: []              // [{ name, cpu, mem }]
 
     onWantedChanged: if (!wanted) { _last = null; cpuAvailable = false }
     onDetailedChanged: {
         if (detailed) return
         _lastCores = null; cores = []
-        cpuHist = []; memHist = []; tempHist = []; gpuHist = []; rxHist = []; txHist = []
+        clearHistory()
     }
 
     Process {
-        running: true
+        id: hwmonProbe
+        running: root.wanted && !root._hwmonProbed
+        onExited: root._hwmonProbed = true
         command: [Quickshell.shellDir + "/tools/hwmon-probe.sh"]
         stdout: StdioCollector { onStreamFinished: root._tempPath = text.trim() }
     }
+    property bool _hwmonProbed: false
     FileView {
         id: temp; path: root._tempPath; blockLoading: true; printErrors: false
         onLoaded: root.cpuTemp = parseInt(text()) / 1000
     }
 
     Timer {
-        interval: Math.round(2000 * ContextProfile.pollScale); running: root.wanted; repeat: true; triggeredOnStart: true
+        interval: root.sampleIntervalMs; running: root.wanted; repeat: true; triggeredOnStart: true
         onTriggered: {
             stat.reload(); meminfo.reload(); if (root._tempPath) temp.reload()
             if (!root.detailed) return
+            const now = Date.now()
+            if (root._lastSampleAt && (now <= root._lastSampleAt || now - root._lastSampleAt > root.sampleIntervalMs * 2)) root.clearHistory()
+            root._lastSampleAt = now
             root.cpuHist = P.push(root.cpuHist, root.cpuAvailable ? root.cpu : 0)
             root.memHist = P.push(root.memHist, root.mem)
             root.tempHist = P.push(root.tempHist, root.cpuTemp)
