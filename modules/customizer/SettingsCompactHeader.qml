@@ -71,5 +71,5 @@ ColumnLayout {
         }
     }
 
-    SettingsSearchField { id: compactSearch; onAccepted: compactNav.searchAccepted() }
+    SettingsSearchField { id: compactSearch; indexRevision: compactNav.panel.indexRev; onAccepted: compactNav.searchAccepted() }
 }
