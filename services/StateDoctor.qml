@@ -30,7 +30,7 @@ Singleton {
         Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Chameleon", "Settings recovery", message])
     }
     function snapshot(label) {
-        if (!ready || ShellState.pendingWrites || restoreProc.running || snapshotProc.running || Inv.fatal(run()).length) {
+        if (ShellState.safeMode || !ready || ShellState.pendingWrites || restoreProc.running || snapshotProc.running || Inv.fatal(run()).length) {
             recoveryStatus = "Snapshot deferred: settings not settled or invalid"
             return
         }
@@ -70,7 +70,7 @@ Singleton {
     }
 
     function boot() {
-        if (_booted || !ready) return
+        if (ShellState.safeMode || _booted || !ready) return
         _booted = true
         settle.start()
     }
