@@ -3,20 +3,16 @@ import vm from "node:vm"
 import {readFileSync} from "node:fs"
 const ctx = vm.createContext({})
 vm.runInContext(readFileSync(new URL("../services/ContextRules.js", import.meta.url), "utf8").replace(/^\.pragma library\s*$/m, ""), ctx)
-const zen = ctx.effects("zen")
-assert.equal(zen.pollScale, 4)
-assert.equal(zen.lowMotion, true)
-assert.equal(zen.suspendInkBackdrop, true)
-assert.equal(zen.suspendHyprFx, true)
-assert.equal(zen.pointerInkOverride, "off")
-assert.equal(zen.hideAllToasts, false)
-assert.equal(zen.quietToasts, false)
-assert.equal(ctx.effects("normal").pollScale, 1)
-assert.equal(ctx.effects("normal").suspendHyprFx, false)
-assert.equal(ctx.effects("battery").pollScale, 2)
-assert.equal(ctx.effects("gaming").pollScale, 2)
-assert.equal(ctx.effects("full").pollScale, 1)
-assert.equal(ctx.effects("balanced").pollScale, 1.5)
-assert.equal(ctx.effects("balanced").lowMotion, false)
-assert.equal(ctx.effects("balanced").suspendHyprFx, false)
-console.log("performance-profile-check: passed")
+for (const profile of ["gaming", "battery"]) {
+    const fx = ctx.effects(profile)
+    assert.equal(fx.pollScale, 2)
+    assert.equal(fx.lowMotion, true)
+    assert.equal(fx.suspendInkBackdrop, true)
+    assert.equal(fx.suspendHyprFx, true)
+    assert.equal(fx.pointerInkOverride, "off")
+}
+for (const profile of ["off", "normal", "coding", "music", "focus", "presentation"]) {
+    assert.equal(ctx.effects(profile).pollScale, 1)
+    assert.equal(ctx.effects(profile).lowMotion, false)
+}
+console.log("existing performance profiles: passed")
