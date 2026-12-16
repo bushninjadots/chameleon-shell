@@ -15,9 +15,12 @@ function parseProcesses(tsvText) {
         if (pid > 2147483647) continue
         var rssKb = parseInt(cols[4], 10) || 0
         var comm = String(cols[6] || "").trim()
-        var args = String(cols.slice(7).join("\t") || "").trim()
+        var last = cols.length >= 9 ? cols[cols.length - 1] : ""
+        var identity = /^[0-9]+$/.test(last) ? last : ""
+        var args = String((cols.length >= 9 ? cols.slice(7, -1) : cols.slice(7)).join("\t") || "").trim()
         out.push({
             pid: pid,
+            identity: identity,
             ppid: parseInt(cols[1], 10) || 0,
             cpu: parseFloat(cols[2]) || 0,
             mem: parseFloat(cols[3]) || 0,
