@@ -174,6 +174,8 @@ Singleton {
     function set(file, path, value) {
         const err = V.checkPath(file, path) || V.checkValue(file, path, value); if (err) return err
         Touched.note(file, path)
+        const before = get(file, path)
+        if (before === value || (before !== undefined && value !== undefined && typeof value === "object" && JSON.stringify(before) === JSON.stringify(value))) return ""
         const obj = clone(root[file])
         const parts = path.split(".")
         let o = obj
