@@ -6,14 +6,14 @@ and writes ~/.local/share/applications/chameleon-appimage-<slug>.desktop. Images
 entry (same Exec path or same Name) are skipped; entries whose image is gone are removed. Unchanged images are
 not re-read (size + mtime stamp in the entry). Prints a JSON summary.
 """
-import configparser, hashlib, json, os, re, shutil, stat, subprocess, sys
+import configparser, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile
 
 HOME = os.path.expanduser("~")
 DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
 APPS = os.path.join(DATA, "applications")
 ICONS = os.path.join(DATA, "icons/chameleon-appimage")
 PREFIX = "chameleon-appimage-"
-SCAN = ["Applications", "AppImages", "appimages", ".local/bin", ".local/opt", "Downloads", "Desktop", "games", "Games", "opt"]
+SCAN = ["Applications", "AppImages", "appimages", ".local/bin", ".local/opt", "games", "Games", "opt"]
 MAX_DEPTH = 3
 SYSTEM_APPS = ["/usr/share/applications", "/usr/local/share/applications", os.path.join(DATA, "flatpak/exports/share/applications"),
                "/var/lib/flatpak/exports/share/applications"]
@@ -90,7 +90,7 @@ def z_list(img):
 
 
 def z_cat(img, member):
-    r = subprocess.run(["7z", "e", "-so", "-ba", img, member], capture_output=True, timeout=60)
+    r = subprocess.run(["7z", "e", "-so", "-ba", "-spd", img, member], capture_output=True, timeout=60)
     return r.stdout if r.returncode == 0 else b""
 
 
@@ -174,10 +174,14 @@ def build(img, st, old_stamp, path):
     if inner.get("StartupWMClass"):
         lines.append("StartupWMClass=" + esc(inner["StartupWMClass"]))
     lines += ["X-Chameleon-AppImage=" + img, "X-Chameleon-Stamp=" + stamp, ""]
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines))
-    os.replace(tmp, path)
+    fd, tmp = tempfile.mkstemp(prefix=".chameleon-appimage-", dir=APPS)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
     return "written"
 
 
@@ -231,12 +235,12 @@ def main():
         img = e.get("X-Chameleon-AppImage", "")
         # keep an entry whose image still exists outside the scan folders; drop it when the image is gone
         # or when the image now has a desktop entry of its own
-        if img and os.path.exists(img) and img not in paths:
+        if img and os.path.isfile(img) and os.access(img, os.X_OK) and img not in paths:
             continue
         try:
             os.remove(os.path.join(APPS, f))
             icon = e.get("Icon", "")
-            if icon.startswith(ICONS) and os.path.exists(icon):
+            if icon and os.path.dirname(os.path.abspath(icon)) == os.path.abspath(ICONS) and os.path.isfile(icon):
                 os.remove(icon)
             result["removed"].append(img or f)
         except OSError:
