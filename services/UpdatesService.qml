@@ -22,7 +22,7 @@ Singleton {
     property bool refreshPending: false
     property bool upgradePending: false
 
-    readonly property int intervalMs: 30 * 60 * 1000
+    readonly property int intervalMs: Math.round(30 * 60 * 1000 * Math.max(1, ContextProfile.pollScale))
 
     function refresh() {
         if (proc.running) { refreshPending = true; checking = true; return }
@@ -30,7 +30,10 @@ Singleton {
         proc.running = true
     }
     // first user: check now unless a result is fresher than the interval
-    onUsersChanged: if (users > 0 && (lastMs === 0 || Date.now() - lastMs > intervalMs)) refresh()
+    onUsersChanged: {
+        if (users > 0 && (lastMs === 0 || Date.now() - lastMs > intervalMs)) refresh()
+        else if (users <= 0) refreshPending = false
+    }
 
     Timer {
         interval: root.intervalMs
@@ -72,8 +75,9 @@ Singleton {
                 if (!j) { root.ok = false; root.error = "unreadable result"; return }
                 root.ok = j.ok === true
                 root.error = j.error || ""
-                root.repo = Number(j.repo) || 0
-                root.aur = Number(j.aur) || 0
+                if (!root.ok) return // retain last successful results on a failed check
+                root.repo = Math.max(0, Number(j.repo) || 0)
+                root.aur = Math.max(0, Number(j.aur) || 0)
                 root.list = Array.isArray(j.list) ? j.list : []
                 root.checked = true
             }
@@ -82,7 +86,7 @@ Singleton {
             if (code !== 0) { root.checking = false; root.ok = false; root.error = "check exit " + code }
             if (root.refreshPending) {
                 root.refreshPending = false
-                Qt.callLater(() => root.refresh())
+                if (root.users > 0) Qt.callLater(() => { if (root.users > 0) root.refresh() })
             }
         }
     }
