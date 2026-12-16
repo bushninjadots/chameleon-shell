@@ -26,6 +26,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     property int confirmPid: 0
+    property string confirmIdentity: ""
     Timer { id: confirmTimer; interval: 3000; onTriggered: win.confirmPid = 0 }
 
     UsersDemand { service: ProcessService; active: win.visible }
@@ -175,8 +176,8 @@ PanelWindow {
                         id: rowItem
                         required property var modelData
                         readonly property var appEntry: AppCatalog.entryForClass(modelData.comm)
-                        readonly property bool armedKill: win.confirmPid === modelData.pid
-                        readonly property bool killable: PP.canKill(modelData.pid, ProcessService.selfPid)
+                        readonly property bool armedKill: win.confirmPid === modelData.pid && win.confirmIdentity === modelData.identity
+                        readonly property bool killable: Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
                         width: procList.width; height: 36; radius: 6
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
                         border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
@@ -202,7 +203,7 @@ PanelWindow {
                             Text { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: PP.formatMiB(rowItem.modelData.rssMiB); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                             PillBtn {
                                 label: qsTr("END"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
-                                onTriggered: ProcessService.terminate(rowItem.modelData.pid, rowItem.modelData.comm)
+                                onTriggered: ProcessService.terminate(rowItem.modelData.pid, rowItem.modelData.comm, rowItem.modelData.identity)
                             }
                             PillBtn {
                                 label: rowItem.armedKill ? qsTr("[!] SURE") : qsTr("KILL")
@@ -210,8 +211,8 @@ PanelWindow {
                                 accent: Theme.warning
                                 enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
                                 onTriggered: {
-                                    if (rowItem.armedKill) { win.confirmPid = 0; confirmTimer.stop(); ProcessService.forceKill(rowItem.modelData.pid, rowItem.modelData.comm) }
-                                    else { win.confirmPid = rowItem.modelData.pid; confirmTimer.restart() }
+                                    if (rowItem.armedKill) { win.confirmPid = 0; confirmTimer.stop(); ProcessService.forceKill(rowItem.modelData.pid, rowItem.modelData.comm, rowItem.modelData.identity) }
+                                    else { win.confirmPid = rowItem.modelData.pid; win.confirmIdentity = rowItem.modelData.identity; confirmTimer.restart() }
                                 }
                             }
                         }
