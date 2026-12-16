@@ -58,11 +58,11 @@ function search(q) {
     q = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
     if (!q) return []
     var out = []
+    var terms = q.split(" ")
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
         if (!e.item) continue
         var best = score(q, e.label)
-        var terms = q.split(" ")
         if (terms.length > 1) {
             var haystack = [e.label, e.card, e.keywords, groupOf(e)].join(" ").toLowerCase()
             if (terms.every(t => haystack.indexOf(t) >= 0)) best = Math.max(best, 500 + terms.filter(t => String(e.label).toLowerCase().indexOf(t) >= 0).length * 60)
@@ -83,7 +83,7 @@ function search(q) {
     var seen = Object.create(null), res = []
     for (var j = 0; j < out.length && res.length < 8; j++) {
         var e = out[j].entry
-        var k = e.kind + "|" + e.tab + "|" + e.card + "|" + e.label
+        var k = JSON.stringify([e.kind, e.tab, e.section, e.card, e.label])
         if (seen[k]) continue
         seen[k] = true
         res.push(e)
