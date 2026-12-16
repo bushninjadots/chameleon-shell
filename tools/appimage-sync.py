@@ -23,7 +23,7 @@ def find_images():
     seen, out = set(), []
     for rel in SCAN:
         root = os.path.join(HOME, rel)
-        if not os.path.isdir(root):
+        if os.path.islink(root) or not os.path.isdir(root):
             continue
         base = root.rstrip("/").count("/")
         for dirpath, dirs, files in os.walk(root):
@@ -37,6 +37,8 @@ def find_images():
                         continue
                     p = os.path.realpath(candidate)
                     if os.path.commonpath([os.path.realpath(root), p]) != os.path.realpath(root):
+                        continue
+                    if any(ord(ch) < 32 or ord(ch) == 127 for ch in p):
                         continue
                     if p not in seen and os.path.isfile(p):
                         seen.add(p)
@@ -133,7 +135,7 @@ def pretty_name(img):
 
 
 def esc(v):
-    return str(v).replace("\n", " ").strip()
+    return str(v).replace("\r", " ").replace("\n", " ").strip()
 
 
 def build(img, st, old_stamp, path):
