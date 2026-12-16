@@ -14,6 +14,7 @@ ParametricSlider {
     function resetNow() { if (slider.resetAction) slider.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     onResetRequested: resetNow()
 
+    Component.onDestruction: SettingsIndex.remove(slider)
     Component.onCompleted: {
         let p = slider.parent, card = "", tab = "", cardItem = null
         while (p && (!card || !tab)) {
