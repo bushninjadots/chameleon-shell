@@ -90,3 +90,14 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 - `presets/` — 7 turnkey presets (see Features)
 - `AGENTS.md` — design spec + decisions shared by the agents that built this
 - `design/` — Figma source (`chameleon.fig`), rendered screens, and concept art
+
+
+### Audit safety and recovery
+
+- **Session lock:** Chameleon's primary locker must confirm Wayland security and authenticated unlock. A failing locker is not a successful unlock. Install the supported fallback `hyprlock` and confirm your PAM setup in an isolated session before relying on it. If lock acquisition fails, use a trusted TTY to recover. Optional background screenshots are disabled by default; enable `lock.capture_background` in the Hyprland settings JSON only if desired. Screenshots are session-private and temporary.
+- **State recovery:** `restoreGood` validates all five snapshot domains through the running state owner. Save or resolve pending edits first. For offline restoration, stop the shell before running `tools/state-snapshot.sh restore <state-dir> [snapshot-number]`. File writes are individually atomic, not a five-file transaction.
+- **Activity privacy:** SYS.CFG → SYSTEM → TOOLS → Activity privacy controls estimated active minutes, optional application-class attribution and confirmed erasure. Data remains local and is retained for up to 140 days when the service saves. Coding-profile minutes are not verified coding time; historical boot-log estimates and separate Git counts are not measured active minutes.
+- **Existing context profiles:** normal/off and Coding/Music use 1× optional polling intervals; Focus/Presentation use 1.5×; Gaming 2×; Battery 3×. Auto selects an existing context. Gaming/Battery suspend optional effects. These multipliers are policy, not measured performance gains.
+- **Dashboard:** widget placement is persisted across ordinary preset switches. Edit mode offers keyboard reordering, edge scrolling and undo; theme installation validates the consumer schema and refuses silent replacement.
+- **AppImages:** registration is opt-in. It inspects already executable user-owned AppImages, does not execute them or grant permissions, and uses a generic icon if a safe PNG cannot be decoded. A partial scan is not a complete inventory.
+- **Verification:** the required portable checks must pass independently of historical failures. See [audit verification and workload matrix](docs/reviews/post-implementation-verification.md). A green portable test does not certify lock behavior, compositor integration or GPU performance.
