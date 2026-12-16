@@ -30,7 +30,7 @@ Singleton {
 
     function _sendSignal(sig, pid, label) {
         // Keep the in-flight request metadata immutable until its exit handler runs.
-        if (sig !== "TERM" && sig !== "KILL") return
+        if (!wanted || (sig !== "TERM" && sig !== "KILL")) return
         if (killProc.running) {
             errorMsg = qsTr("A process termination request is already running")
             return
@@ -95,8 +95,8 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: killProc.errOut = text.trim() }
         onExited: code => {
             if (code === 0) {
-                root.statusMsg = (sig === "KILL" ? qsTr("Killed %1 (%2)") : qsTr("Sent SIGTERM to %1 (%2)")).arg(targetLabel).arg(targetPid)
-                postKillRefresh.restart()
+                root.statusMsg = (sig === "KILL" ? qsTr("Sent SIGKILL to %1 (%2)") : qsTr("Sent SIGTERM to %1 (%2)")).arg(targetLabel).arg(targetPid)
+                if (root.wanted) postKillRefresh.restart()
             } else {
                 root.errorMsg = killProc.errOut || qsTr("Could not signal PID %1 (%2)").arg(targetPid).arg(code)
             }
