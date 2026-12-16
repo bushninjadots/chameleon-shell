@@ -407,6 +407,26 @@ Singleton {
         layout = merge(layout, { activityTracking: false, appImageAutoRegister: false })
         loaded = true; themeLoaded = true; _geometryReady = true; _hyprReady = true; hudFile.ready = true
     }
+    // Configuration transfer is deliberately limited to the five settings domains.
+    IpcHandler {
+        target: "chameleon-setup"
+        function exportJson(): string {
+            if (root.safeMode || !root.allDomainsReady) return "ERR: settings not ready"
+            return JSON.stringify({ format: "chameleon-setup", version: 1, schemaVersion: root.schemaVersion,
+                domains: { theme: root.theme, geometry: root.geometry, layout: root.layout, hud: root.hud, hypr: root.hypr } })
+        }
+        function importJson(raw: string): string {
+            if (root.safeMode || !root.allDomainsReady || root.pendingWrites) return "ERR: settings not ready or writes pending"
+            if (raw.length > 96000) return "ERR: setup exceeds IPC size limit"
+            let bundle
+            try { bundle = JSON.parse(raw) } catch (e) { return "ERR: invalid setup JSON" }
+            if (!bundle || bundle.format !== "chameleon-setup" || bundle.version !== 1 || bundle.schemaVersion !== root.schemaVersion)
+                return "ERR: unsupported setup version"
+            const error = root.restoreDomains(bundle.domains, root.editGeneration)
+            return error || "OK: setup applied; settings queued for saving"
+        }
+    }
+
     PresetLoader { id: presetFile }
 
 }
