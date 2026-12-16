@@ -52,7 +52,7 @@ RowLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 28
+        implicitHeight: 32
         radius: 6
         color: Theme.base
         border.width: 1
