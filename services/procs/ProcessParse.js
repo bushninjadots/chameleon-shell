@@ -10,8 +10,9 @@ function parseProcesses(tsvText) {
         if (!raw) continue
         var cols = raw.split("\t")
         if (cols.length < 7) continue
-        var pid = parseInt(cols[0], 10)
-        if (!(pid > 0)) continue
+        if (!/^[1-9][0-9]{0,9}$/.test(cols[0])) continue
+        var pid = Number(cols[0])
+        if (pid > 2147483647) continue
         var rssKb = parseInt(cols[4], 10) || 0
         var comm = String(cols[6] || "").trim()
         var args = String(cols.slice(7).join("\t") || "").trim()
@@ -50,9 +51,10 @@ function filterAndSort(list, query, sortBy) {
 }
 
 function canKill(pid, selfPid) {
+    if (typeof pid !== "number" && (typeof pid !== "string" || !/^[1-9][0-9]{0,9}$/.test(pid))) return false
     var n = Number(pid)
     var me = Number(selfPid) || 0
-    return isFinite(n) && Math.floor(n) === n && n > 1 && n <= 2147483647 && me > 1 && n !== me
+    return isFinite(n) && Math.floor(n) === n && n > 1 && n <= 2147483647 && isFinite(me) && Math.floor(me) === me && me > 1 && me <= 2147483647 && n !== me
 }
 
 function formatMiB(mib) {
