@@ -30,11 +30,28 @@ Item {
     signal dragMoved(string key, real bx, real by)
     signal dragDropped(string key, real bx, real by)
     signal deleteClicked(string key)
+    signal dragCancelled()
+    signal moveRequested(string key, int dx, int dy)
+    signal editFocused(string key)
 
     readonly property bool dragging: grip.drag.active
     readonly property bool hovered: cardHover.hovered
 
     visible: placed
+    readonly property var localBridge: QtObject {
+        property bool visible: wrapper.active && wrapper.placed && wrapper.visible
+        property string view: wrapper.panelBridge ? wrapper.panelBridge.view : "home"
+        property bool cockpit: wrapper.panelBridge ? wrapper.panelBridge.cockpit : false
+        property bool twoCol: wrapper.panelBridge ? wrapper.panelBridge.twoCol : true
+        property bool editLayout: wrapper.editing
+        property var bar: wrapper.panelBridge ? wrapper.panelBridge.bar : ({})
+        property var boxItem: null
+        function requestClose() { if (wrapper.panelBridge) wrapper.panelBridge.requestClose() }
+        function registerTextFocus(on) { if (wrapper.panelBridge) wrapper.panelBridge.registerTextFocus(on) }
+        function openSubView(v) { if (wrapper.panelBridge) wrapper.panelBridge.openSubView(v) }
+        function openAgenda(d) { if (wrapper.panelBridge) wrapper.panelBridge.openAgenda(d) }
+        function changed() { if (wrapper.panelBridge) wrapper.panelBridge.changed() }
+    }
     x: slot.x
     y: slot.y
     width: slot.w
@@ -110,7 +127,8 @@ Item {
                     visible: wrapper.active
                     onLoaded: wrapper._loadedOnce = true
                     function syncCard() {
-                        if (active && wrapper.panelBridge) setSource(wrapper.cardUrl, { panel: wrapper.panelBridge })
+                        if (!active || !wrapper.panelBridge) return
+                        if (source !== wrapper.cardUrl || status === Loader.Error || !source.toString()) setSource(wrapper.cardUrl, { panel: wrapper.localBridge })
                     }
                     onActiveChanged: syncCard()
                     Component.onCompleted: syncCard()
@@ -148,14 +166,29 @@ Item {
 
     MouseArea {
         id: grip
-        anchors.fill: parent
+        anchors { top: parent.top; left: parent.left; right: delBtn.left; margins: 8 }
+        height: 30
         enabled: wrapper.editing
+        visible: enabled
         hoverEnabled: wrapper.editing
+        preventStealing: true
+        activeFocusOnTab: enabled
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Move %1; arrow keys reorder").arg(wrapper.legend)
+        onActiveFocusChanged: if (activeFocus) wrapper.editFocused(wrapper.key)
+        Keys.onLeftPressed: e => { wrapper.moveRequested(wrapper.key, -1, 0); e.accepted = true }
+        Keys.onRightPressed: e => { wrapper.moveRequested(wrapper.key, 1, 0); e.accepted = true }
+        Keys.onUpPressed: e => { wrapper.moveRequested(wrapper.key, 0, -1); e.accepted = true }
+        Keys.onDownPressed: e => { wrapper.moveRequested(wrapper.key, 0, 1); e.accepted = true }
+        Rectangle {
+            anchors.fill: parent; radius: 5; color: Theme.elevated; border.width: 1; border.color: grip.activeFocus ? Theme.signal : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "⠿ " + wrapper.legend; color: Theme.text; font.pixelSize: Theme.sizeRead }
+        }
         acceptedButtons: Qt.LeftButton
         cursorShape: wrapper.editing ? Qt.SizeAllCursor : Qt.ArrowCursor
         drag.target: wrapper
         onEnabledChanged: if (!enabled) Qt.callLater(wrapper.rebind)
-        onPressed: wrapper.dragStarted(wrapper.key)
+        onPressed: { grip.forceActiveFocus(Qt.MouseFocusReason); wrapper.dragStarted(wrapper.key) }
         onPositionChanged: mouse => {
             if (!drag.active || !wrapper.parent) return
             const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
@@ -168,7 +201,7 @@ Item {
             }
             Qt.callLater(wrapper.rebind)
         }
-        onCanceled: Qt.callLater(wrapper.rebind)
+        onCanceled: { wrapper.dragCancelled(); Qt.callLater(wrapper.rebind) }
     }
 
     Rectangle {
