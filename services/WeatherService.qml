@@ -36,7 +36,11 @@ Singleton {
     readonly property string windUnit: units === "imperial" ? "mph" : "km/h"
     readonly property int intervalMs: Math.round(30 * 60 * 1000 * Math.max(1, ContextProfile.pollScale))
     readonly property string requestKey: JSON.stringify([place, units, tz])
-    property string lastKey: ""
+    property string lastKey: "" // last successful payload
+    property string attemptKey: ""
+    property double attemptMs: 0
+    readonly property int retryMs: Math.round(120000 * Math.max(1, ContextProfile.pollScale))
+    readonly property bool stale: ok && error.length > 0
 
     // pure helpers for the views (one import point)
     function kindIcon(code, isDay) { return WM.icon(code, isDay) }
@@ -53,6 +57,7 @@ Singleton {
     function refresh() {
         if (proc.running) { pending = true; return }
         loading = true
+        attemptKey = requestKey; attemptMs = Date.now()
         proc.forKey = root.requestKey
         proc.command = [Quickshell.shellDir + "/tools/weather.py", root.place, root.units, root.tz]
         proc.running = true
@@ -60,13 +65,19 @@ Singleton {
     property bool pending: false
 
     onUsersChanged: {
-        if (users > 0 && (lastKey !== requestKey || lastMs === 0 || Date.now() - lastMs > intervalMs)) refresh()
+        if (users > 0 && (lastKey !== requestKey || lastMs === 0 || Date.now() - lastMs > intervalMs || error) && (attemptKey !== requestKey || Date.now() - attemptMs >= retryMs)) refresh()
         else if (users <= 0) pending = false
     }
-    onRequestKeyChanged: if (users > 0) refresh()
+    onRequestKeyChanged: {
+        if (lastKey !== requestKey) {
+            ok = false; checked = false; error = ""; placeName = ""
+            current = ({}); hourly = []; daily = []; lastMs = 0; lastKey = ""
+        }
+        if (users > 0) refresh()
+    }
 
     Timer {
-        interval: root.intervalMs
+        interval: root.error ? root.retryMs : root.intervalMs
         repeat: true
         running: root.users > 0
         onTriggered: root.refresh()
@@ -78,8 +89,6 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (proc.forKey !== root.requestKey) return
-                root.lastMs = Date.now()
-                root.lastKey = proc.forKey
                 root.checked = true
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
@@ -89,6 +98,7 @@ Singleton {
                     root.error = "[!] " + root.error + " — showing the last forecast"
                     return
                 }
+                root.lastMs = Date.now(); root.lastKey = proc.forKey
                 root.ok = true
                 root.error = ""
                 root.placeName = String(j.place || "")
