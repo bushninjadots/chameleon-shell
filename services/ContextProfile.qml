@@ -16,6 +16,7 @@ Singleton {
         normal: qsTr("No matching activity. Using your saved settings."),
         gaming: qsTr("Reduce motion, suspend blur/shadows, and hide routine alerts."),
         focus: qsTr("Hide routine notifications, track and workspace changes. Critical alerts still respect DND."),
+        zen: qsTr("Reduce optional effects and slow nonessential polling without hiding alerts."),
         battery: qsTr("Reduce motion, suspend blur/shadows, throttle polling, and pause live pill lyrics."),
         coding: qsTr("Keep track changes out of the pill and elevate Herdr agent alerts."),
         music: qsTr("Show playback in the dynamic pill when music events are enabled."),
