@@ -38,6 +38,7 @@ Singleton {
         snapshotProc.running = true
     }
     function restoreGood() {
+        if (ShellState.safeMode) { showFailure("Restart normally before restoring settings."); return }
         if (!ready || ShellState.pendingWrites || restoreProc.running || snapshotProc.running) {
             showFailure("Wait for pending settings writes, or resolve their errors, before restoring.")
             return
