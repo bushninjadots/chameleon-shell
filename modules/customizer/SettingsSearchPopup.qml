@@ -65,6 +65,7 @@ Rectangle {
             if (!entry.item.visible) { Ui.settingsSearchError = qsTr("Setting is hidden by the current mode: %1").arg(entry.label); entry = null; return }
             const y = entry.item.mapToItem(root.contentArea, 0, 0).y
             root.flick.contentY = Math.max(0, Math.min(Math.max(0, root.flick.contentHeight - root.flick.height), y - 64))
+            if (entry.item.unavailableReason) Ui.settingsSearchError = entry.item.unavailableReason
             if (card && card.flash) card.flash()
             if (root.highlightOverlay && entry.item) root.highlightOverlay.highlight(entry.item)
             entry = null
@@ -102,7 +103,7 @@ Rectangle {
                 spacing: 6
                 CustomizerLabel {
                     Layout.fillWidth: true
-                    text: row.modelData.label
+                    text: row.modelData.label + (row.modelData.item?.unavailableReason ? " · " + qsTr("Unavailable") : "")
                     color: Theme.text
                     font.pixelSize: Theme.sizeRead
                     elide: Text.ElideRight
