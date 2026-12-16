@@ -106,7 +106,7 @@ Singleton {
     }
     onAutomaticChanged: {
         syncDemand()
-        if (!automatic) settled = "normal"
+        if (!automatic) { settle.stop(); settled = "normal" }
         else settle.restart()
     }
     onCandidateChanged: if (automatic) settle.restart()
