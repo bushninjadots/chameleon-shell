@@ -23,31 +23,21 @@ function sanitizeColumns(rawCols, allKeys) {
 }
 
 function computeColumns(boardW, colBase, gap) {
-    var base = Array.isArray(colBase) && colBase.length >= 3 ? colBase.slice(0, 3) : DEFAULT_COLS.slice()
-    base = base.map(function (n, i) { return Number.isFinite(Number(n)) && Number(n) > 0 ? Number(n) : DEFAULT_COLS[i] })
+    var base = Array.isArray(colBase) && colBase.length >= 3 ? colBase : DEFAULT_COLS
+    var g = gap === undefined ? 14 : Number(gap)
     var out = [{ x: 0, w: 0 }, { x: 0, w: 0 }, { x: 0, w: 0 }]
     if (!(boardW > 0)) return out
-    var g = Math.max(0, Math.min(gap === undefined ? 14 : Number(gap) || 0, Math.floor(boardW / 2)))
-    var available = Math.max(0, Math.floor(boardW - g * 2))
-    var sum = base[0] + base[1] + base[2]
-    var widths = available >= sum ? base.map(n => n + (available - sum) / 3) : base.map(n => available * n / sum)
-    var x = 0, used = 0, target = 0
+    var share = Math.max(0, boardW - (base[0] + base[1] + base[2] + g * 2)) / 3
+    var x = 0
     for (var i = 0; i < 3; i++) {
-        target += widths[i]
-        var end = i === 2 ? available : Math.round(target)
-        out[i] = { x: x, w: Math.max(0, end - used) }
-        used = end
+        out[i].x = x
+        out[i].w = Math.round(base[i] + share)
         x += out[i].w + g
     }
+    var drift = boardW - g * 2 - (out[0].w + out[1].w + out[2].w)
+    out[1].w = Math.max(60, out[1].w + drift)
+    out[2].x = out[1].x + out[1].w + g
     return out
-}
-
-function minimumHeight(columns, specs, gap) {
-    var g = Math.max(0, Number(gap) || 0)
-    return Math.max(0, ...columns.map(col => col.reduce((sum, key) => {
-        var spec = specs[key] || {}
-        return sum + Math.max(56, fixedHeightFor(spec), Number(spec.min) || 0)
-    }, 0) + Math.max(0, col.length - 1) * g))
 }
 
 function fixedHeightFor(spec) {
