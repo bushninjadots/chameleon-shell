@@ -264,13 +264,32 @@ Singleton {
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null
+    property string matugenError: ""
+    function acceptMatugen(raw) {
+        try {
+            if (raw.length > 262144) throw new Error("palette too large")
+            const doc = JSON.parse(raw)
+            if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error("invalid palette")
+            const clean = {}
+            for (const key of Object.keys(t)) {
+                const v = doc[key] ?? (doc.colors || {})[key]
+                if (v === undefined) continue
+                if (typeof v !== "string" || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)) throw new Error("invalid token " + key)
+                clean[key] = v
+            }
+            if (!clean.chassisBase || !clean.textPrimary) throw new Error("missing core palette tokens")
+            matugenData = clean
+            matugenError = ""
+        } catch (e) { matugenError = String(e) }
+        _matTried = true
+    }
     FileView {
         path: (ShellState.theme.matugenPath || "").replace(/^~/, Quickshell.env("HOME"))
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { root.matugenData = JSON.parse(text()) } catch (e) { root.matugenData = null } root._matTried = true }
-        onLoadFailed: { root.matugenData = null; root._matTried = true }
+        onLoaded: root.acceptMatugen(text())
+        onLoadFailed: { root.matugenError = qsTr("Palette file unavailable"); root._matTried = true }
     }
 
     readonly property bool reducedMotion: ContextProfile.lowMotion || Boolean((ShellState.theme || {}).reducedMotion)
