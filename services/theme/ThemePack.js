@@ -68,12 +68,10 @@ function parseColor(str, colors, depth) {
     var s = String(str || "").trim()
     var d = depth || 0
     var m = s.match(/^var\(--([\w-]+)\)$/)
-    if (m) return d < 8 && colors && Object.prototype.hasOwnProperty.call(colors, m[1]) ? parseColor(colors[m[1]], colors, d + 1) : undefined
+    if (m) return d < 8 && colors && colors[m[1]] !== undefined ? parseColor(colors[m[1]], colors, d + 1) : undefined
     m = s.match(/^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)\s*)?\)$/i)
-    if (m && m.slice(1).some(v => v !== undefined && !Number.isFinite(Number(v)))) return undefined
     if (m) return oklchToRgba(Number(m[1]) / 100, Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4]))
     m = s.match(/^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+)\s*)?\)$/i)
-    if (m && m.slice(1).some(v => v !== undefined && !Number.isFinite(Number(v)))) return undefined
     if (m) return hslToRgba(Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4]))
     m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i)
     if (!m) return undefined
@@ -88,56 +86,32 @@ function parseColor(str, colors, depth) {
 function _named(val, colors) {
     if (typeof val !== "string") return undefined
     var key = val.trim()
-    return colors && Object.prototype.hasOwnProperty.call(colors, key) ? parseColor(colors[key], colors, 0) : parseColor(key, colors, 0)
+    return colors && colors[key] !== undefined ? parseColor(colors[key], colors, 0) : parseColor(key, colors, 0)
 }
 
-function _object(v) { return v !== null && typeof v === "object" && !Array.isArray(v) }
-function _safeTree(v, depth, budget) {
-    if (++budget.count > 10000 || depth > 12) return false
-    if (typeof v === "string") return v.length <= 8192
-    if (typeof v === "number") return Number.isFinite(v)
-    if (v !== null && typeof v === "object") return Object.keys(v).every(k => !["__proto__", "constructor", "prototype"].includes(k) && _safeTree(v[k], depth + 1, budget))
-    return true
-}
-function _boundedNumber(obj, key, min, max) {
-    return obj[key] === undefined || (typeof obj[key] === "number" && Number.isFinite(obj[key]) && obj[key] >= min && obj[key] <= max)
-}
 function parseThemePack(jsonText) {
-    if (String(jsonText || "").length > 262144) return { error: "theme exceeds size limit" }
     var j = null
     try { j = JSON.parse(String(jsonText || "")) } catch (e) { return { error: "invalid JSON" } }
-    if (!_object(j) || !_object(j.colors) || !_object(j.map))
+    if (!j || typeof j !== "object" || !j.colors || typeof j.colors !== "object" || !j.map || typeof j.map !== "object")
         return { error: "theme JSON must contain objects \"colors\" and \"map\"" }
-    if (!_safeTree(j, 0, { count: 0 })) return { error: "unsafe or oversized theme values" }
-    for (var field of ["shape", "metrics", "font", "hyprland"]) if (j[field] !== undefined && !_object(j[field])) return { error: "invalid " + field }
-    if (j.accents !== undefined && (!Array.isArray(j.accents) || j.accents.length > 32)) return { error: "invalid accents" }
-    if (Object.keys(j.colors).length > 512 || Object.keys(j.map).length > 512) return { error: "too many color entries" }
-    for (var ck of Object.keys(j.colors)) if (typeof j.colors[ck] !== "string" || parseColor(j.colors[ck], j.colors, 0) === undefined) return { error: "invalid color " + ck }
-    var sh = j.shape || {}, mt = j.metrics || {}
-    if (!_boundedNumber(sh, "rounding", 0, 4) || !_boundedNumber(sh, "border", 0, 8) || !_boundedNumber(sh, "alpha", 0, 1) || !_boundedNumber(sh, "glow", 0, 8)) return { error: "invalid shape metrics" }
-    for (var b of ["flat", "labels", "blur"]) if (sh[b] !== undefined && typeof sh[b] !== "boolean") return { error: "invalid shape flag " + b }
-    for (var m of ["pageWidth", "drawerWidth", "notifWidth"]) if (!_boundedNumber(mt, m, 120, 4096)) return { error: "invalid " + m }
-    if (!_boundedNumber(mt, "pageGap", 0, 64) || (mt.columns !== undefined && (!Array.isArray(mt.columns) || mt.columns.length !== 3 || mt.columns.some(n => typeof n !== "number" || !Number.isFinite(n) || n < 60 || n > 2048)))) return { error: "invalid column metrics" }
     var roleMap = {}
     for (var k in j.map) {
         if (!Object.prototype.hasOwnProperty.call(j.map, k)) continue
         var c = _named(j.map[k], j.colors)
-        if (c === undefined) return { error: "invalid color role " + k }
-        roleMap[k] = c
+        if (c !== undefined) roleMap[k] = c
     }
     var spectrum = []
     var acc = Array.isArray(j.accents) ? j.accents : []
     for (var i = 0; i < acc.length; i++) {
         var ac = _named(acc[i], j.colors)
-        if (ac === undefined) return { error: "invalid accent color" }
-        spectrum.push(ac)
+        if (ac !== undefined) spectrum.push(ac)
     }
     if (spectrum.length === 0 && roleMap.primary) spectrum.push(roleMap.primary)
     var shape = j.shape && typeof j.shape === "object" ? j.shape : {}
     var hyprland = {}
     var rawH = j.hyprland && typeof j.hyprland === "object" ? j.hyprland : {}
     for (var hk in rawH) {
-        if (HYPR_WHITELIST.indexOf(hk) >= 0 && ["string", "number", "boolean"].includes(typeof rawH[hk]) && !/[\x00-\x1f;]/.test(String(rawH[hk]))) hyprland[hk] = String(rawH[hk])
+        if (HYPR_WHITELIST.indexOf(hk) >= 0) hyprland[hk] = String(rawH[hk])
     }
     var metricsRaw = j.metrics && typeof j.metrics === "object" ? j.metrics : {}
     var tokens = {
