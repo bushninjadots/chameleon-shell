@@ -5,12 +5,12 @@ import qs.services
 
 CustomizerCard {
     id: root
-    title: qsTr("Context profile")
+    title: qsTr("Context and performance")
     badge: ContextProfile.current.toUpperCase()
-    description: qsTr("Auto follows the focused app, DND, battery and playback. Pick a profile to keep it active. Off restores your usual settings.")
+    description: qsTr("Full preserves normal refresh rates. Balanced reduces background polling. Zen reduces optional effects and polling. Auto follows your activity; Off restores your usual settings.")
     GridLayout {
         Layout.fillWidth: true
-        columns: 4
+        columns: 3
         columnSpacing: 4
         rowSpacing: 4
         Repeater {
@@ -26,7 +26,7 @@ CustomizerCard {
     }
     CustomizerLabel {
         Layout.fillWidth: true
-        text: ContextProfile.hints[ContextProfile.current]
+        text: (ContextProfile.hints[ContextProfile.current] || "") + "\n" + qsTr("Background polling interval: %1× normal").arg(ContextProfile.pollScale)
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         wrapMode: Text.WordWrap
