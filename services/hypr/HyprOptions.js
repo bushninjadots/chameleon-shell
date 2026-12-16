@@ -4,12 +4,25 @@
 function safeKey(key) {
     return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && ["__proto__", "constructor", "prototype"].indexOf(key) < 0
 }
+// Explicit compatibility aliases only; do not reinterpret arbitrary dotted names.
+var aliases = {
+    "general:col.active_border": "general:col:active_border",
+    "general:col.inactive_border": "general:col:inactive_border",
+    "plugin:hyprbars:col.text": "plugin:hyprbars:col:text"
+}
+function canonicalPath(key) {
+    return Object.prototype.hasOwnProperty.call(aliases, key) ? aliases[key] : key
+}
+function legacyPath(key) {
+    const k = canonicalPath(key)
+    return Object.keys(aliases).find(a => aliases[a] === k) || k
+}
 function validPath(key) {
-    return typeof key === "string" && key.split(":").every(safeKey)
+    return typeof key === "string" && canonicalPath(key).split(":").every(safeKey)
 }
 function setNested(tree, key, value) {
     if (!validPath(key)) return false
-    const parts = key.split(":")
+    const parts = canonicalPath(key).split(":")
     let o = tree
     for (let i = 0; i < parts.length - 1; i++) {
         const k = parts[i]
@@ -23,10 +36,10 @@ function toLua(v) {
     if (v === null || v === undefined) return "nil"
     if (typeof v === "boolean") return v ? "true" : "false"
     if (typeof v === "number") return isFinite(v) ? String(Math.round(v * 1000) / 1000) : "0"
-    if (typeof v === "string") return JSON.stringify(v)
+    if (typeof v === "string") return '"' + v.replace(/["\\\x00-\x1f\x7f]/g, c => c === '"' || c === "\\" ? "\\" + c : "\\" + String(c.charCodeAt(0)).padStart(3, "0")) + '"'
     if (Array.isArray(v)) return "{ " + v.map(toLua).join(", ") + " }"
     if (typeof v === "object") {
-        return "{ " + Object.keys(v).filter(k => safeKey(k) && v[k] !== null && v[k] !== undefined).map(k => k + " = " + toLua(v[k])).join(", ") + " }"
+        return "{ " + Object.keys(v).filter(k => safeKey(k) && v[k] !== null && v[k] !== undefined).map(k => "[" + toLua(k) + "] = " + toLua(v[k])).join(", ") + " }"
     }
     return "nil"
 }
@@ -35,7 +48,7 @@ function cssValue(value) {
 }
 function command(opts, lua, strict) {
     const keys = Object.keys(opts || {}).filter(k => validPath(k) && opts[k] !== undefined && opts[k] !== null)
-    if (!lua) return keys.length === 1 ? ["hyprctl", "keyword", keys[0], String(cssValue(opts[keys[0]]))] : []
+    if (!lua) return keys.length === 1 ? ["hyprctl", "keyword", legacyPath(keys[0]), String(cssValue(opts[keys[0]]))] : []
     const tree = {}
     for (const k of keys) setNested(tree, k, opts[k])
     return keys.length ? ["hyprctl", "eval", strict ? "hl.config(" + toLua(tree) + ")" : "pcall(hl.config, " + toLua(tree) + ")"] : []
