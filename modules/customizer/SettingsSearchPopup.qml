@@ -40,7 +40,8 @@ Rectangle {
         jumpTimer.tries = 0
         jumpTimer.restart()
     }
-    function jumpCurrent() { root.jumpIndex(Ui.settingsIndex) }
+    function jumpCurrent() { root.jumpIndex(Math.max(0, Math.min(root.results.length - 1, Ui.settingsIndex))) }
+    onResultsChanged: if (Ui.settingsIndex >= results.length) Ui.settingsIndex = Math.max(0, results.length - 1)
 
     Timer {
         id: jumpTimer
@@ -48,7 +49,7 @@ Rectangle {
         property var entry: null
         property int tries: 0
         onTriggered: {
-            if (!entry || !root.visible && !Ui.settingsOpen) { entry = null; return }
+            if (!entry || !Ui.settingsOpen) { entry = null; return }
             // a card hidden by its own condition (e.g. a classic-bar-only card under a themed bar) never shows: stop
             if (++tries > 20) { entry = null; return }
             if (!entry.item) { entry = null; return }
