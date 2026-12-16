@@ -166,6 +166,7 @@ Item {
 
     MouseArea {
         id: grip
+        property bool moved: false
         anchors { top: parent.top; left: parent.left; right: delBtn.left; margins: 8 }
         height: 30
         enabled: wrapper.editing
@@ -188,17 +189,20 @@ Item {
         cursorShape: wrapper.editing ? Qt.SizeAllCursor : Qt.ArrowCursor
         drag.target: wrapper
         onEnabledChanged: if (!enabled) Qt.callLater(wrapper.rebind)
-        onPressed: { grip.forceActiveFocus(Qt.MouseFocusReason); wrapper.dragStarted(wrapper.key) }
+        onPressed: { moved = false; grip.forceActiveFocus(Qt.MouseFocusReason) }
         onPositionChanged: mouse => {
             if (!drag.active || !wrapper.parent) return
-            const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
+            if (!moved) { moved = true; wrapper.dragStarted(wrapper.key) }
+            const p = grip.mapToItem(wrapper.parent, mouse.x, mouse.y)
             wrapper.dragMoved(wrapper.key, p.x, p.y)
         }
         onReleased: mouse => {
-            if (wrapper.parent) {
-                const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
+            if (moved && wrapper.parent) {
+                const p = grip.mapToItem(wrapper.parent, mouse.x, mouse.y)
                 wrapper.dragDropped(wrapper.key, p.x, p.y)
             }
+            else wrapper.dragCancelled()
+            moved = false
             Qt.callLater(wrapper.rebind)
         }
         onCanceled: { wrapper.dragCancelled(); Qt.callLater(wrapper.rebind) }
