@@ -32,7 +32,7 @@ ColumnLayout {
                 text: (style !== "classic" ? style.toUpperCase() + " · " + String(pen.edge).toUpperCase() + " " + pen.height + " PX"
                                            : (compactNav.host.bar().shape || "islands").toUpperCase() + " · BOTTOM " + (ShellState.bar("bottom").mode || "off").toUpperCase())
                 color: Theme.muted
-                font.pixelSize: Theme.sizeRead
+                font.pixelSize: Math.max(11, Theme.sizeRead)
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
@@ -50,9 +50,9 @@ ColumnLayout {
             HoverHandler { cursorShape: Qt.SizeAllCursor }
         }
         CustomizerLabel { visible: compactNav.host.changedCount > 0 && ShellState.sessionChanges === 0; text: compactNav.host.changedCount + " CHANGED"; color: Theme.signal; font.pixelSize: Theme.sizeSm }
-        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 24; onPicked: compactNav.host.revertSession() }
-        CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 24; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
-        CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 24; onPicked: Ui.editMode = !Ui.editMode }
+        CustomizerChoice { visible: ShellState.sessionChanges > 0; text: "UNDO " + ShellState.sessionChanges; Layout.fillWidth: false; implicitWidth: 66; implicitHeight: 30; onPicked: compactNav.host.revertSession() }
+        CustomizerChoice { text: "ADVANCED"; active: Ui.settingsAdvanced; Layout.fillWidth: false; implicitWidth: 70; implicitHeight: 30; onPicked: Ui.settingsAdvanced = !Ui.settingsAdvanced }
+        CustomizerChoice { text: "EDIT"; active: Ui.editMode; Layout.fillWidth: false; implicitWidth: 58; implicitHeight: 30; onPicked: Ui.editMode = !Ui.editMode }
         CustomizerChoice { text: "✕"; hint: "Close settings"; Layout.fillWidth: false; implicitWidth: 24; onPicked: Ui.settingsOpen = false }
     }
 
@@ -64,7 +64,7 @@ ColumnLayout {
             CustomizerChoice {
                 required property var modelData
                 text: modelData.t
-                implicitHeight: 24
+                implicitHeight: 30
                 active: compactNav.host.activeTab === modelData.v
                 onPicked: { Ui.settingsTab = modelData.v; compactNav.flick.contentY = 0 }
             }
