@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 import "procs/ProcessParse.js" as PP
 
 // ProcessService — strictly refcounted (users > 0) process list & safe SIGTERM/SIGKILL controller.
@@ -49,7 +50,7 @@ Singleton {
     function forceKill(pid, label) { _sendSignal("KILL", pid, label) }
 
     Timer {
-        interval: 2000
+        interval: Math.round(2000 * Math.max(1, ContextProfile.pollScale))
         repeat: true
         running: root.wanted
         onTriggered: root.refresh()
