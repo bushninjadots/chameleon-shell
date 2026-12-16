@@ -38,15 +38,15 @@ PanelWindow {
     Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: win.topClear
-        width: Math.min(Number(dash.metrics.pageWidth || 1260), win.width - 48)
-        height: Math.min(760, Math.max(320, win.height - y - 24)) * Math.min(1, win.progress * 1.12)
+        width: Math.min(Number(dash.metrics.pageWidth || 1260), Math.max(0, win.width - 48))
+        height: Math.min(760, Math.max(0, win.height - y - 24)) * Math.min(1, win.progress * 1.12)
         clip: true
 
         DashboardPanel {
             id: dash
             open: win.open
             width: parent.width
-            height: Math.min(760, Math.max(320, win.height - parent.y - 24))
+            height: Math.min(760, Math.max(0, win.height - parent.y - 24))
             opacity: Math.min(1, win.progress * 1.5)
             transform: Translate { y: (1 - win.progress) * -36 }
             onCloseRequested: win.open = false
