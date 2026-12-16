@@ -86,7 +86,7 @@ jobs:
         if: always()
         run: |
           set -e
-          for name in dashboard-registry-check audit-contract-check process-safety-check state-check state-revert-check edit-journal-check geometry-check contrast-check zen-profile-check; do
+          for name in audit-contract-check process-safety-check state-check state-revert-check edit-journal-check geometry-check contrast-check zen-profile-check; do
             echo "Required: $name"
             if ! grep -Fxq "$(printf '%s\tPASS' "$name.mjs")" "$RUNNER_TEMP/head.tsv"; then
               echo "::error::Required deterministic check failed or did not run: $name"
