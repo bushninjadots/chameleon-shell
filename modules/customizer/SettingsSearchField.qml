@@ -79,7 +79,7 @@ Rectangle {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")
                 Accessible.onPressAction: { Ui.settingsQuery = ""; Ui.settingsIndex = 0; input.forceActiveFocus() }
-                onClicked: { Ui.settingsQuery = ""; input.forceActiveFocus() }
+                onClicked: { Ui.settingsQuery = ""; Ui.settingsIndex = 0; Ui.settingsSearchError = ""; input.forceActiveFocus() }
             }
         }
     }
@@ -102,7 +102,7 @@ Rectangle {
         onTextEdited: { Ui.settingsQuery = text; Ui.settingsIndex = 0; Ui.settingsSearchError = "" }
 
         Keys.onDownPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + 1) % root.matches; event.accepted = true } }
-        Keys.onUpPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + root.matches - 1) % root.matches; event.accepted = true } }
+        Keys.onUpPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = ((Ui.settingsIndex % root.matches) + root.matches - 1) % root.matches; event.accepted = true } }
         Keys.onReturnPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEnterPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEscapePressed: (event) => {
