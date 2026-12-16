@@ -47,6 +47,17 @@ ColumnLayout {
         PenEventsCard { ctx: sysTab.ctx }
         PenTokensCard { ctx: sysTab.ctx }
         CustomizerCard {
+            id: activityPrivacy
+            title: qsTr("Activity privacy")
+            description: qsTr("Estimated active minutes and coding-profile time, stored locally for up to 140 days. Older boot-log estimates are not measured active time. Turning tracking off keeps existing history.")
+            CustomizerChoice { text: SystemActivityService.enabled ? qsTr("TRACKING: ON") : qsTr("TRACKING: OFF"); onPicked: ShellState.set("layout", "activityTracking", !SystemActivityService.enabled) }
+            CustomizerChoice { text: SystemActivityService.trackApps ? qsTr("APP ATTRIBUTION: ON") : qsTr("APP ATTRIBUTION: OFF"); onPicked: ShellState.set("layout", "activityTrackApps", !SystemActivityService.trackApps) }
+            property bool confirmErase: false
+            CustomizerChoice { text: activityPrivacy.confirmErase ? qsTr("CONFIRM ERASE HISTORY") : qsTr("ERASE HISTORY"); onPicked: { if (activityPrivacy.confirmErase) { SystemActivityService.clearHistory(); activityPrivacy.confirmErase = false } else { activityPrivacy.confirmErase = true; eraseTimeout.restart() } } }
+            Timer { id: eraseTimeout; interval: 6000; onTriggered: activityPrivacy.confirmErase = false }
+            CustomizerLabel { Layout.fillWidth: true; wrapMode: Text.Wrap; text: SystemActivityService.saveError; visible: text.length > 0; color: Theme.warning }
+        }
+        CustomizerCard {
             title: "State folder"
             badge: Object.keys(ShellState.saveErrors).length ? "WRITE FAILED" : ShellState.pendingWrites ? "SAVING" : "JSON"
             description: "Live state is written here by the shell. Read it, back it up; change values from SYS.CFG or Tokens JSON."
