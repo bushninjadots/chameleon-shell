@@ -27,7 +27,7 @@ Singleton {
     property bool _loaded: false
     property bool _dirty: false
     property bool _locked: false
-    readonly property bool enabled: ShellState.layout.activityTracking !== false
+    readonly property bool enabled: !ShellState.safeMode && ShellState.layout.activityTracking !== false
     readonly property bool trackApps: ShellState.layout.activityTrackApps !== false
     property bool _includeLegacySeed: true
     property double _lastTick: Date.now()
