@@ -34,7 +34,9 @@ Singleton {
     readonly property string tempText: ok ? WM.temp(current.temp) : "--°"
     readonly property var today: daily.length > 0 ? daily[0] : ({})
     readonly property string windUnit: units === "imperial" ? "mph" : "km/h"
-    readonly property int intervalMs: 30 * 60 * 1000
+    readonly property int intervalMs: Math.round(30 * 60 * 1000 * Math.max(1, ContextProfile.pollScale))
+    readonly property string requestKey: JSON.stringify([place, units, tz])
+    property string lastKey: ""
 
     // pure helpers for the views (one import point)
     function kindIcon(code, isDay) { return WM.icon(code, isDay) }
@@ -51,14 +53,17 @@ Singleton {
     function refresh() {
         if (proc.running) { pending = true; return }
         loading = true
+        proc.forKey = root.requestKey
         proc.command = [Quickshell.shellDir + "/tools/weather.py", root.place, root.units, root.tz]
         proc.running = true
     }
     property bool pending: false
 
-    onUsersChanged: if (users > 0 && (lastMs === 0 || Date.now() - lastMs > intervalMs)) refresh()
-    onPlaceChanged: if (users > 0) refresh()
-    onUnitsChanged: if (users > 0) refresh()
+    onUsersChanged: {
+        if (users > 0 && (lastKey !== requestKey || lastMs === 0 || Date.now() - lastMs > intervalMs)) refresh()
+        else if (users <= 0) pending = false
+    }
+    onRequestKeyChanged: if (users > 0) refresh()
 
     Timer {
         interval: root.intervalMs
@@ -69,12 +74,13 @@ Singleton {
 
     Process {
         id: proc
+        property string forKey: ""
         stdout: StdioCollector {
             onStreamFinished: {
-                root.loading = false
+                if (proc.forKey !== root.requestKey) return
                 root.lastMs = Date.now()
+                root.lastKey = proc.forKey
                 root.checked = true
-                if (root.pending) { root.pending = false; Qt.callLater(root.refresh) }
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
                 if (!j || j.ok !== true) {
@@ -90,6 +96,13 @@ Singleton {
                 root.hourly = Array.isArray(j.hourly) ? j.hourly : []
                 root.daily = Array.isArray(j.daily) ? j.daily : []
             }
+        }
+        onExited: code => {
+            root.loading = false
+            if (code !== 0 && forKey === root.requestKey && !root.error) root.error = qsTr("Weather request failed (%1)").arg(code)
+            const again = root.pending || forKey !== root.requestKey
+            root.pending = false
+            if (again && root.users > 0) Qt.callLater(() => { if (root.users > 0) root.refresh() })
         }
     }
 }
