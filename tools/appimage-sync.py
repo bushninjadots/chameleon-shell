@@ -43,6 +43,12 @@ def safe_icon(data):
     # Never install arbitrary SVG, XPM, or undecoded bytes. A generic icon is an acceptable fallback.
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
         return b""
+    if len(data) < 33 or data[12:16] != b"IHDR":
+        return b""
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    if width <= 0 or height <= 0 or width * height > MAX_ICON_PIXELS:
+        return b""
     try:
         from PIL import Image
         with Image.open(io.BytesIO(data), formats=["PNG"]) as im:
@@ -76,6 +82,8 @@ def find_images(deadline=None):
                 dirs[:] = []
             dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "squashfs-root")]
             for f in files:
+                if time.monotonic() >= deadline:
+                    return out
                 if f.lower().endswith(".appimage"):
                     candidate = os.path.join(dirpath, f)
                     if os.path.islink(candidate):
