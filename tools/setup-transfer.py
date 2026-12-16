@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Transfer Chameleon settings through the running shell; never copy live state files."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-LIMIT = 96000
+LIMIT = 90000
 
 def ipc(method, *args):
     result = subprocess.run(
@@ -60,7 +61,7 @@ def main():
         raw = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         if len(raw.encode()) > LIMIT:
             raise ValueError("Setup exceeds IPC size limit")
-        reply = ipc("importJson", raw)
+        reply = ipc("importB64", base64.b64encode(raw.encode("utf-8")).decode("ascii"))
         if not reply.startswith("OK:"):
             raise ValueError(reply)
         print(reply)
