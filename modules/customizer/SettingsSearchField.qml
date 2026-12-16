@@ -96,7 +96,7 @@ Rectangle {
         Accessible.role: Accessible.EditableText
         Accessible.name: qsTr("Search settings")
         text: Ui.settingsQuery
-        onTextChanged: { Ui.settingsQuery = text; Ui.settingsIndex = 0 }
+        onTextEdited: { Ui.settingsQuery = text; Ui.settingsIndex = 0 }
 
         Keys.onDownPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + 1) % root.matches; event.accepted = true } }
         Keys.onUpPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + root.matches - 1) % root.matches; event.accepted = true } }
@@ -104,7 +104,7 @@ Rectangle {
         Keys.onEnterPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEscapePressed: (event) => {
             if (input.text.length > 0) { Ui.settingsQuery = ""; event.accepted = true }
-            else Ui.settingsOpen = false
+            else { Ui.settingsOpen = false; event.accepted = true }
         }
 
         Text {
