@@ -49,6 +49,11 @@ ColumnLayout {
                 current: (ShellState.layout || {}).launcherStyle || "inkform"
                 onChose: v => ShellState.set("layout", "launcherStyle", v)
             }
+            CustomizerLabel {
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: qsTr("Automatically register executable AppImages (optional)")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            }
             CustomizerPicker {
                 label: qsTr("AppImage registration")
                 settingFile: "layout"
