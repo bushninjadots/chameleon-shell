@@ -28,6 +28,17 @@ Singleton {
         return map
     }
 
+    // Index sibling icons once per catalog change instead of scanning every app per lookup.
+    readonly property var iconsByStartupClass: {
+        const map = Object.create(null)
+        for (const id in root.entries) {
+            const e = root.entries[id]
+            const key = String(e.startupClass || "").toLowerCase()
+            if (key && e.icon) (map[key] || (map[key] = [])).push(e)
+        }
+        return map
+    }
+
     function entryFor(id) { return root.entries[id] || null }
     function entryForClass(cls) {
         const k = String(cls || "").toLowerCase()
@@ -52,10 +63,8 @@ Singleton {
         }
         const sc = e.startupClass ? String(e.startupClass).toLowerCase() : ""
         if (sc) {
-            for (const id in root.entries) {
-                const sib = root.entries[id]
+            for (const sib of (root.iconsByStartupClass[sc] || [])) {
                 if (!sib || sib === e || !sib.icon) continue
-                if (String(sib.startupClass || "").toLowerCase() !== sc) continue
                 const sic = String(sib.icon)
                 const sp = sic.charAt(0) === "/" ? "file://" + sic : Quickshell.iconPath(sic, true)
                 if (sp) return sp
