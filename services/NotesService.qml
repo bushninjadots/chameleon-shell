@@ -33,6 +33,8 @@ Singleton {
     property string padText: ""
     property string padError: ""             // "SCRATCH NOT SAVING": the pad file is unreadable or a write failed (the panel shows [!])
     property bool _padLoaded: false
+    property bool _padWriting: false
+    property bool _notesWriting: false
     property bool _padDirty: false           // text not yet written (typed before the load, or a write that failed)
     property bool _padBlocked: false         // notes-pad.txt exists but could not be read: never overwrite it
     property string _padLastWritten: ""      // our last confirmed write: its change echo is not an outside edit
@@ -61,10 +63,11 @@ Singleton {
     function flushPad() { padTimer.stop(); _savePad() }
 
     function _savePad() {
-        if (!_padLoaded || !_padDirty || _padBlocked) return
+        if (!_padLoaded || !_padDirty || _padBlocked || _padWriting) return
         if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
         _padDirty = false
         _padPendingWritten = padText
+        _padWriting = true
         padFile.setText(_padPendingWritten)
     }
 
@@ -196,11 +199,12 @@ Singleton {
     Connections { target: Qt.application; function onAboutToQuit() { root.flushNow() } }
 
     function _save() {
-        if (!_loaded || !_dirty) return
+        if (!_loaded || !_dirty || _notesWriting) return
         if (_blocked) { saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
         if (!_dirReady) { if (!mkdirProc.running) mkdirProc.running = true; return }
         _dirty = false
         _pendingWritten = JSON.stringify({ version: 1, notes: items }, null, 2) + "\n"
+        _notesWriting = true
         notesFile.setText(_pendingWritten)
     }
 
@@ -209,6 +213,9 @@ Singleton {
     function flushNow() {
         _closing = true
         notesFile.blockWrites = true; padFile.blockWrites = true
+        // Finish the old write before publishing the latest edit.
+        if (_notesWriting) notesFile.waitForJob()
+        if (_padWriting) padFile.waitForJob()
         saveTimer.stop()
         _save()
         flushPad()
@@ -232,11 +239,11 @@ Singleton {
     // yet written; then ours win (the next save overwrites it). Reminders we already fired stay fired.
     function _external() {
         const raw = notesFile.text()
-        if (raw === _lastWritten || (_pendingWritten !== "" && raw === _pendingWritten)) return   // our own write echoing back
-        if (_dirty) { console.log("NotesService: notes.json changed on disk while edits are pending; keeping ours"); saveTimer.restart(); return }
+        if (raw === _lastWritten || (_notesWriting && raw === _pendingWritten)) return   // our own write echoing back
         const p = _parse(raw)
         if (!p) { _blocked = true; saveError = qsTr("NOTES FILE UNREADABLE · NOT SAVING"); return }
         if (_blocked) { _blocked = false; saveError = "" }
+        if (_dirty || _notesWriting) { console.log("NotesService: notes.json changed on disk while edits are pending; keeping ours"); saveTimer.restart(); return }
         _lastWritten = raw
         const kept = N.keepFired(p.list, items)
         const keptChanged = kept.some((n, i) => n.fired !== p.list[i].fired)
@@ -276,7 +283,8 @@ Singleton {
             const raw = text()
             if (root._padLoaded) {
                 if (raw === root._padLastWritten || (root._padPendingWritten !== "" && raw === root._padPendingWritten)) return
-                if (root._padDirty) { padTimer.restart(); return }        // ours win until written
+                if (root._padBlocked) { root._padBlocked = false; root.padError = "" }
+                if (root._padDirty || root._padWriting) { padTimer.restart(); return }        // ours win until written
                 root._padLastWritten = raw
                 root.padText = raw
                 return
@@ -299,10 +307,12 @@ Singleton {
             root._seedPad()
         }
         onSaved: {
-            if (root._padPendingWritten !== "") { root._padLastWritten = root._padPendingWritten; root._padPendingWritten = "" }
+            root._padLastWritten = root._padPendingWritten
+            root._padPendingWritten = ""; root._padWriting = false
             if (!root._padBlocked) root.padError = ""
+            if (root._padDirty && !root._closing && !root._padBlocked) padTimer.restart()
         }
-        onSaveFailed: { root._padPendingWritten = ""; root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }
+        onSaveFailed: { root._padWriting = false; root._padPendingWritten = ""; root._padDirty = true; root.padError = qsTr("SCRATCH NOT SAVING") }
     }
     FileView {
         id: notesFile
@@ -336,9 +346,11 @@ Singleton {
             root._finishLoad()
         }
         onSaved: {
-            if (root._pendingWritten !== "") { root._lastWritten = root._pendingWritten; root._pendingWritten = "" }
-            if (!root._full) root.saveError = ""
+            root._lastWritten = root._pendingWritten
+            root._pendingWritten = ""; root._notesWriting = false
+            if (!root._full && !root._blocked) root.saveError = ""
+            if (root._dirty && !root._closing && !root._blocked) saveTimer.restart()
         }
-        onSaveFailed: { root._pendingWritten = ""; root._dirty = true; root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY") }
+        onSaveFailed: { root._notesWriting = false; root._pendingWritten = ""; root._dirty = true; root.saveError = qsTr("NOTES NOT SAVED · EDIT TO RETRY") }
     }
 }
