@@ -20,11 +20,15 @@ Process {
             return
         }
         pending = false
+        fresh = false
         running = true
     }
 
     onWantedChanged: if (!wanted) { pending = false; fresh = false }
-    onExited: if (pending) Qt.callLater(flushPending)
+    onExited: code => {
+        if (code !== 0) fresh = false
+        if (pending) Qt.callLater(flushPending)
+    }
 
     function flushPending() {
         if (pending && !running) request()
