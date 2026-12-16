@@ -16,7 +16,6 @@ Rectangle {
     id: panel
     property bool open: false
     property int tab: 0
-    property int textFocusCount: 0
     property string themeUrlInput: ""
     property string themeInstallStatus: ""
     property var parsedTheme: null
@@ -43,8 +42,7 @@ Rectangle {
         property string pwTargetSsid: ""
         property var bar: ({ barId: "top", prismRimOn: false })
         signal changed()
-        function registerTextFocus(on) { panel.textFocusCount = Math.max(0, panel.textFocusCount + (on ? 1 : -1)) }
-        function requestClose() { panel.closeRequested() }
+        function registerTextFocus() {}
         function openSubView(v) {
             if (v === "wifi" || v === "bt") panel.go(3)
             else if (v === "audio") panel.go(4)
@@ -55,19 +53,16 @@ Rectangle {
     }
     BentoViews { id: dashViews; panel: panel.panelBridge }
 
-    function go(i) { tab = ((i % tabs.length) + tabs.length) % tabs.length; textFocusCount = 0 }
-    onOpenChanged: if (!open) textFocusCount = 0
+    function go(i) { tab = ((i % tabs.length) + tabs.length) % tabs.length }
     function loadSamplePack(rawJson) {
         const res = ThemePack.parseThemePack(rawJson)
         if (!res.error) parsedTheme = res
         return res
     }
     function installThemeUrl(urlText) {
-        if (installProc.running) return false
         const check = ThemePack.validateThemeUrl(urlText)
         if (!check.ok) { themeInstallStatus = "[!] " + check.error; return false }
         themeInstallStatus = "Fetching " + check.fileName + "…"
-        installProc.outputText = ""; installProc.errorText = ""
         installProc.command = [Qt.resolvedUrl("../../tools/theme-install.sh").toString().replace(/^file:\/\//, ""), check.url]
         installProc.running = true
         return true
@@ -75,11 +70,8 @@ Rectangle {
 
     Process {
         id: installProc
-        property string outputText: ""
-        property string errorText: ""
-        stdout: StdioCollector { onStreamFinished: installProc.outputText = text.trim() }
-        stderr: StdioCollector { onStreamFinished: installProc.errorText = text.trim() }
-        onExited: code => panel.themeInstallStatus = code === 0 ? (outputText || qsTr("Theme installed")) : "[!] " + (errorText || outputText || qsTr("Install failed (%1)").arg(code))
+        stdout: StdioCollector { onStreamFinished: panel.themeInstallStatus = text.trim() || "OK" }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) panel.themeInstallStatus = text.trim() }
     }
 
     radius: Math.round(16 * radiusScale)
@@ -107,11 +99,13 @@ Rectangle {
     PointerInkLayer { id: dashPtr; anchors.fill: parent; z: 40; active: panel.open }
 
     Keys.onPressed: event => {
-        const ctrl = Boolean(event.modifiers & Qt.ControlModifier)
-        if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) { go(tab + ((event.modifiers & Qt.ShiftModifier || event.key === Qt.Key_Backtab) ? -1 : 1)); event.accepted = true }
-        else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) { go(event.key - Qt.Key_1); event.accepted = true }
-        else if (ctrl && event.key === Qt.Key_E && tab === 0) { homeBoardItem.editing = !homeBoardItem.editing; event.accepted = true }
-        else if (event.key === Qt.Key_Escape && panel.textFocusCount === 0) { if (homeBoardItem.editing) homeBoardItem.editing = false; else panel.closeRequested(); event.accepted = true }
+        if (event.key === Qt.Key_Escape) { panel.closeRequested(); event.accepted = true }
+        else if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) { go(tab + 1); event.accepted = true }
+        else if (event.key === Qt.Key_Backtab) { go(tab - 1); event.accepted = true }
+        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) { go(tab + 1); event.accepted = true }
+        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) { go(tab - 1); event.accepted = true }
+        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) { go(event.key - Qt.Key_1); event.accepted = true }
+        else if (event.key === Qt.Key_E && tab === 0) { homeBoardItem.editing = !homeBoardItem.editing; event.accepted = true }
     }
 
     RowLayout {
@@ -128,8 +122,8 @@ Rectangle {
             border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
             Rectangle {
-                x: 8; width: parent.width - 16; height: railCol.itemHeight
-                y: railCol.y + panel.tab * (railCol.itemHeight + railCol.spacing)
+                x: 8; width: parent.width - 16; height: 58
+                y: railCol.y + panel.tab * (58 + railCol.spacing)
                 radius: Math.round(10 * panel.radiusScale)
                 color: Theme.signal
                 Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
@@ -137,7 +131,6 @@ Rectangle {
 
             Column {
                 id: railCol
-                readonly property real itemHeight: Math.max(32, Math.min(58, (parent.height - 42 - 5 * spacing) / 6))
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 10; spacing: 6
                 Repeater {
@@ -147,7 +140,7 @@ Rectangle {
                         required property var modelData
                         required property int index
                         readonly property bool current: panel.tab === index
-                        width: 70; height: railCol.itemHeight
+                        width: 70; height: 58
                         InkPointerReaction { radius: Math.round(10 * panel.radiusScale); showRail: false; selected: tabItem.current }
                         Column {
                             anchors.centerIn: parent; spacing: 3
@@ -179,7 +172,7 @@ Rectangle {
                 anchors.fill: parent
                 readonly property bool cur: panel.tab === 0
                 property bool visited: true
-                visible: cur && panel.open
+                visible: opacity > 0.01
                 opacity: cur ? 1 : 0
                 Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                 DashboardBoard {
@@ -209,9 +202,9 @@ Rectangle {
                     property bool visited: false
                     onCurChanged: if (cur) visited = true
                     anchors.fill: parent
-                    active: cur && panel.open
+                    active: visited
                     sourceComponent: modelData.comp
-                    visible: cur && panel.open
+                    visible: opacity > 0.01
                     opacity: cur ? 1 : 0
                     Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                     transform: Translate {
