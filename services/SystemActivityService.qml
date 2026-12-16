@@ -93,7 +93,7 @@ Singleton {
             if (t && t.date === AM.dateKey(new Date()) && Array.isArray(t.hours) && t.hours.length === 24) {
                 const fresh = _blankToday(t.date)
                 _today = { date: t.date, hours: t.hours.map(n => Number(n) || 0),
-                           profiles: Object.assign(fresh.profiles, t.profiles || {}), apps: t.apps || {} }
+                           profiles: Object.fromEntries(profileKeys.map(k => [k, Math.max(0, Number((t.profiles || {})[k]) || 0)])), apps: t.apps && typeof t.apps === "object" && !Array.isArray(t.apps) ? t.apps : {} }
             }
         }
         _loaded = true
@@ -122,7 +122,7 @@ Singleton {
     }
 
     Timer { interval: 60 * 1000; repeat: true; running: true; onTriggered: root._tick() }
-    Timer { interval: 5 * 60 * 1000; repeat: true; running: true; onTriggered: root.save() }
+    Timer { interval: 5 * 60 * 1000; repeat: true; running: root._loaded && root._dirty; onTriggered: root.save() }
 
     Process {
         id: seedProc
