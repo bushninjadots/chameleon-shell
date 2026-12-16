@@ -28,7 +28,7 @@ function effects(profile, customOverrides, adaptVisuals) {
         pointerInkOverride: lowMotion ? "off" : "",
         suspendHyprFx: lowMotion,
         suspendOverlays: p === "gaming" || p === "presentation",
-        pollScale: lowMotion ? 2.0 : 1.0,
+        pollScale: p === "battery" ? 3.0 : (p === "gaming" ? 2.0 : (p === "focus" || p === "presentation" ? 1.5 : 1.0)),
         quietToasts: p === "gaming" || p === "focus" || p === "presentation",
         hideAllToasts: p === "presentation",
         elevateHerdr: p === "coding",
