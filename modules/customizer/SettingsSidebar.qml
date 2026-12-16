@@ -107,6 +107,7 @@ Rectangle {
 
         SettingsSearchField {
             id: sideSearch
+            indexRevision: sidebar.panel.indexRev
             compact: true
             anchors { top: dragHeader.bottom; left: parent.left; right: parent.right; topMargin: 10 }
             onAccepted: sidebar.searchAccepted()
