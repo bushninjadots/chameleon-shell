@@ -35,7 +35,7 @@ Singleton {
     function _toLua(v) { return Options.toLua(v) }
     // Perimeter gap writes use gapSync. Keep the normal IPC path for other options.
     function setOptions(opts) {
-        if (!opts) return
+        if (ShellState.safeMode || !opts) return
         if (perimeterManaged && opts["general:gaps_out"] !== undefined) {
             opts = Object.assign({}, opts)
             delete opts["general:gaps_out"]
@@ -46,6 +46,7 @@ Singleton {
     function optionsCommand(opts, strict = false) { return Options.command(opts, lua, strict) }
     readonly property string _blurLua: "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"
     function ensureLayerRules() {
+        if (ShellState.safeMode) return
         if (lua) {
             rules.command = ["hyprctl", "eval", root._blurLua]
         } else {
@@ -99,6 +100,7 @@ Singleton {
         onAccepted: layout => { ShellState.set("hypr", "layout", layout); if (root.perimeterOverrides["general:layout"] !== undefined) root.persist({ "general:layout": undefined }); else runtimeWriteTimer.restart() }
     }
     function setHyprOption(path, value) {
+        if (ShellState.safeMode) return
         if (path === "layout") { layoutRequest.apply(String(value)); return }
         ShellState.set("hypr", path, value)
         const live = {}
@@ -141,6 +143,7 @@ Singleton {
         runtimeWriteTimer.restart()
     }
     function setWorkspaceLayout(wsNum, mode) {
+        if (ShellState.safeMode) return
         const ws = String(wsNum)
         const h = ShellState.clone(ShellState.hypr || ShellState.defaultHypr)
         const wl = Object.assign({}, h.workspaceLayouts || {})
@@ -182,6 +185,7 @@ Singleton {
     property bool _reloadAfterSave: false
     property string runtimeSaveError: ""
     function refreshRuntime() {
+        if (ShellState.safeMode) return
         if (lua) { _reloadAfterSave = true; runtimeWriteTimer.restart() }
         else Quickshell.execDetached(["hyprctl", "reload"])
     }
@@ -191,7 +195,7 @@ Singleton {
     readonly property int baselineGaps: Math.max(0, Math.round(Number(typeof perimeterOverrides["general:gaps_out"] === "object"
         ? decoration.gaps_out ?? 12 : perimeterOverrides["general:gaps_out"] ?? decoration.gaps_out ?? 12) || 0))
     readonly property var effectiveGaps: bezelGaps() || baselineGaps
-    readonly property string gapKey: ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
+    readonly property string gapKey: !ShellState.safeMode && ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
     onGapKeyChanged: syncBezelGaps()
     function cssValue(value) { return Options.cssValue(value) }
     function edgeValue(value, edge) {
@@ -243,6 +247,7 @@ Singleton {
     }
     function borderGradient(colors, angle) { return HyprColor.borderGradient(colors, angle, lua) }
     function persist(opts) {
+        if (ShellState.safeMode) return
         const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
         for (const k of Object.keys(opts || {})) {
             if (!Options.validPath(k)) continue
@@ -258,7 +263,7 @@ Singleton {
         onTriggered: root.writeRuntimeLua()
     }
     function writeRuntimeLua() {
-        if (!lua || !ShellState.bezelGapsReady) return
+        if (ShellState.safeMode || !lua || !ShellState.bezelGapsReady) return
         const h = ShellState.hypr || ShellState.defaultHypr
         const sc = h.scrolling || {}
         const dw = h.dwindle || {}
