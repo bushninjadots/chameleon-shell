@@ -68,10 +68,12 @@ function parseColor(str, colors, depth) {
     var s = String(str || "").trim()
     var d = depth || 0
     var m = s.match(/^var\(--([\w-]+)\)$/)
-    if (m) return d < 8 && colors && colors[m[1]] !== undefined ? parseColor(colors[m[1]], colors, d + 1) : undefined
+    if (m) return d < 8 && colors && Object.prototype.hasOwnProperty.call(colors, m[1]) ? parseColor(colors[m[1]], colors, d + 1) : undefined
     m = s.match(/^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)\s*)?\)$/i)
+    if (m && m.slice(1).some(v => v !== undefined && !Number.isFinite(Number(v)))) return undefined
     if (m) return oklchToRgba(Number(m[1]) / 100, Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4]))
     m = s.match(/^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+)\s*)?\)$/i)
+    if (m && m.slice(1).some(v => v !== undefined && !Number.isFinite(Number(v)))) return undefined
     if (m) return hslToRgba(Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4]))
     m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i)
     if (!m) return undefined
@@ -86,7 +88,7 @@ function parseColor(str, colors, depth) {
 function _named(val, colors) {
     if (typeof val !== "string") return undefined
     var key = val.trim()
-    return colors && colors[key] !== undefined ? parseColor(colors[key], colors, 0) : parseColor(key, colors, 0)
+    return colors && Object.prototype.hasOwnProperty.call(colors, key) ? parseColor(colors[key], colors, 0) : parseColor(key, colors, 0)
 }
 
 function _object(v) { return v !== null && typeof v === "object" && !Array.isArray(v) }
