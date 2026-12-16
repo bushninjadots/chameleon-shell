@@ -7,7 +7,8 @@ import Quickshell.Wayland
 import Quickshell.Services.UPower
 ShellRoot {
     id: root
-    readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || ""
+    readonly property string attemptDir: Quickshell.env("CHAMELEON_LOCK_ATTEMPT") || ""
     readonly property int previewSecs: Number(Quickshell.env("LOCK_PREVIEW") || 0)
     readonly property bool preview: previewSecs > 0
     readonly property string user: Quickshell.env("USER") || ""
@@ -78,7 +79,20 @@ ShellRoot {
     SequentialAnimation {
         id: outro
         PauseAnimation { duration: root.reducedMotion ? 80 : 480 }
-        ScriptAction { script: { if (!root.preview) lock.locked = false; Qt.quit() } }   // exit 0 = unlocked on purpose
+        ScriptAction { script: {
+            if (root.preview) { Qt.quit(); return }
+            if (!lock.secure) { root.phase = "bad"; root.failMsg = "Session lock is not secure"; return }
+            if (!root.attemptDir) { lock.locked = false; Qt.quit(); return }
+            authMarker.running = true
+        } }
+    }
+    Process {
+        id: authMarker
+        command: ["touch", root.attemptDir + "/authenticated"]
+        onExited: (code, status) => {
+            if (code === 0 && status === 0 && lock.secure && root.phase === "ok") { lock.locked = false; Qt.quit() }
+            else { root.phase = "bad"; root.failMsg = "Could not confirm unlock; retry authentication" }
+        }
     }
     // ── data ──
     // ticks once a minute unless the chosen clock format shows seconds (less redrawing while locked)
@@ -91,7 +105,7 @@ ShellRoot {
     WlSessionLock {
         id: lock
         locked: !root.preview
-        onSecureChanged: if (secure) Quickshell.execDetached(["touch", root.run + "/chameleon-lock.locked"])
+        onSecureChanged: if (secure && root.attemptDir) Quickshell.execDetached(["touch", root.attemptDir + "/secure"])
         WlSessionLockSurface {
             id: surf
             color: root.cBase
@@ -124,7 +138,7 @@ ShellRoot {
         // frozen desktop, dimmed
         Image {
             anchors.fill: parent
-            source: !root.preview && face.screenRef ? "file://" + root.run + "/chameleon-lock-snap-" + face.screenRef.name + ".jpg" : ""   // preview: no snapshot exists
+            source: !root.preview && root.attemptDir && face.screenRef ? "file://" + root.attemptDir + "/snap-" + face.screenRef.name + ".jpg" : ""   // preview: no snapshot exists
             fillMode: Image.PreserveAspectCrop
             cache: false
             opacity: 0.22
