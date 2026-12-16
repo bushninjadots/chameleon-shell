@@ -10,6 +10,7 @@ Process {
     property var clients: []
     property var previousSections: []
     property bool pending: false
+    property bool fresh: false
     signal snapshotReady()
 
     function request() {
@@ -22,7 +23,7 @@ Process {
         running = true
     }
 
-    onWantedChanged: if (!wanted) pending = false
+    onWantedChanged: if (!wanted) { pending = false; fresh = false }
     onExited: if (pending) Qt.callLater(flushPending)
 
     function flushPending() {
@@ -30,26 +31,21 @@ Process {
     }
 
     function publish(text) {
+        if (!wanted) return
         const parts = text.split(/^---$/m).map(part => part.trim())
-        if (parts[0] !== previousSections[0]) {
-            try {
-                const next = JSON.parse(parts[0] || "{}")
-                if (next && next.id !== undefined) workspace = next
-            } catch (error) {}
-        }
-        if (parts[1] !== previousSections[1] || !previousSections.length) {
-            try {
-                const next = JSON.parse(parts[1] || "null")
-                window = next && next.address ? next : null
-            } catch (error) {}
-        }
-        if (parts[2] !== previousSections[2] || !previousSections.length) {
-            try {
-                const next = JSON.parse(parts[2] || "[]")
-                clients = Array.isArray(next) ? next : []
-            } catch (error) {}
-        }
+        if (parts.length !== 3) { fresh = false; return }
+        let ws, win, list
+        try {
+            ws = JSON.parse(parts[0])
+            win = JSON.parse(parts[1])
+            list = JSON.parse(parts[2])
+        } catch (error) { fresh = false; return }
+        if (!ws || ws.id === undefined || !Array.isArray(list) || (win !== null && (typeof win !== "object" || Array.isArray(win)))) { fresh = false; return }
+        if (parts[0] !== previousSections[0]) workspace = ws
+        if (parts[1] !== previousSections[1]) window = win && win.address ? win : null
+        if (parts[2] !== previousSections[2]) clients = list
         previousSections = parts
+        fresh = true
         snapshotReady()
     }
 
