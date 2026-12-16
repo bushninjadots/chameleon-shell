@@ -3,14 +3,14 @@
 //   services/activity/ActivityHeatmapMath.js (node:vm, pragma stripped), the pure parts of the three Python tools
 //   (fixtures, no network), the tools' real output (gh login, repo discovery, boot log) and the R1–R6 contract on
 //   services/GitActivityService.qml + services/SystemActivityService.qml. Exit code = number of failures.
-//   node tools/dev-activity-check.mjs [--offline]   (--offline skips host-dependent integration checks)
+//   node tools/dev-activity-check.mjs [--live]   (host-dependent integration checks are opt-in)
 import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
-const offline = process.argv.includes("--offline")
+const offline = !process.argv.includes("--live") || process.argv.includes("--offline")
 let fails = 0, total = 0
 const ok = (name, cond, got) => { total++; if (!cond) { fails++; console.log("FAIL " + name + (got === undefined ? "" : " got=" + JSON.stringify(got))) } }
 
