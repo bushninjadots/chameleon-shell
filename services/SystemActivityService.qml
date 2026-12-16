@@ -92,7 +92,7 @@ Singleton {
     }
 
     function save() {
-        if (!_loaded || !_dirty || _saving) return
+        if (ShellState.safeMode || !_loaded || !_dirty || _saving) return
         // keep 140 days
         const cutoff = new Date()
         cutoff.setDate(cutoff.getDate() - 140)
@@ -132,6 +132,7 @@ Singleton {
 
     // Explicit user action only; boot-log estimates must not reappear after erasure.
     function clearHistory() {
+        if (ShellState.safeMode) return
         _includeLegacySeed = false
         _days = ({})
         _seed = ({})
@@ -194,6 +195,6 @@ Singleton {
                                     todayCodingMin: root.todayCodingMin, todayCommits: root.todayCommits,
                                     streak: root.streak, codingStreak: root.codingStreak, topApps: root.topApps })
         }
-        function flush(): string { root._dirty = true; root.save(); return root._loaded ? "save requested" : "not loaded yet" }
+        function flush(): string { if (ShellState.safeMode) return "ERR: safe mode"; root._dirty = true; root.save(); return root._loaded ? "save requested" : "not loaded yet" }
     }
 }
