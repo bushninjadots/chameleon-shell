@@ -48,7 +48,7 @@ Singleton {
     }
 
     function _tick() {
-        if (!_loaded || _locked) return
+        if (!_loaded) return
         const now = new Date()
         const key = AM.dateKey(now)
         if (key !== _today.date) {      // midnight: start a new day and write the old one now
@@ -56,6 +56,7 @@ Singleton {
             _dirty = true
             save()
         }
+        if (_locked) { _rev++; return }
         const rec = _days[key] || { activeMin: 0, codingMin: 0 }
         rec.activeMin = (Number(rec.activeMin) || 0) + 1
         const profile = profileKeys.indexOf(ContextProfile.current) >= 0 ? ContextProfile.current : "normal"
@@ -88,11 +89,19 @@ Singleton {
         let j = null
         try { j = JSON.parse(text) } catch (e) {}
         if (j && typeof j === "object") {
-            _days = j.days && typeof j.days === "object" ? j.days : {}
+            _days = {}
+            if (j.days && typeof j.days === "object" && !Array.isArray(j.days)) {
+                for (const k of Object.keys(j.days)) {
+                    const r = j.days[k]
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !r || typeof r !== "object") continue
+                    const active = Math.min(1440, Math.max(0, Number(r.activeMin) || 0))
+                    _days[k] = { activeMin: active, codingMin: Math.min(active, Math.max(0, Number(r.codingMin) || 0)) }
+                }
+            }
             const t = j.today
             if (t && t.date === AM.dateKey(new Date()) && Array.isArray(t.hours) && t.hours.length === 24) {
                 const fresh = _blankToday(t.date)
-                _today = { date: t.date, hours: t.hours.map(n => Number(n) || 0),
+                _today = { date: t.date, hours: t.hours.map(n => Math.min(60, Math.max(0, Number(n) || 0))),
                            profiles: Object.fromEntries(profileKeys.map(k => [k, Math.max(0, Number((t.profiles || {})[k]) || 0)])), apps: t.apps && typeof t.apps === "object" && !Array.isArray(t.apps) ? t.apps : {} }
             }
         }
