@@ -18,7 +18,10 @@ Singleton {
     property string error: ""
     property bool checking: false
     property bool checked: false          // at least one result since the shell started
-    property double lastMs: 0
+    property double lastMs: 0 // last successful result
+    property double attemptMs: 0
+    readonly property bool stale: checked && !ok
+    readonly property int retryMs: Math.round(120000 * Math.max(1, ContextProfile.pollScale))
     property bool refreshPending: false
     property bool upgradePending: false
 
@@ -27,16 +30,17 @@ Singleton {
     function refresh() {
         if (proc.running) { refreshPending = true; checking = true; return }
         checking = true
+        attemptMs = Date.now()
         proc.running = true
     }
     // first user: check now unless a result is fresher than the interval
     onUsersChanged: {
-        if (users > 0 && (lastMs === 0 || Date.now() - lastMs > intervalMs)) refresh()
+        if (users > 0 && (lastMs === 0 || Date.now() - lastMs > intervalMs || !ok) && (attemptMs === 0 || Date.now() - attemptMs >= retryMs)) refresh()
         else if (users <= 0) refreshPending = false
     }
 
     Timer {
-        interval: root.intervalMs
+        interval: root.ok ? root.intervalMs : root.retryMs
         repeat: true
         running: root.users > 0
         onTriggered: root.refresh()
@@ -53,8 +57,8 @@ Singleton {
     function upgradeFinished() {
         upgradePending = false
         recheck.stop()
-        lastMs = 0
-        refresh()
+        lastMs = 0; attemptMs = 0
+        if (users > 0) refresh()
     }
     Timer { id: recheck; interval: 5 * 60 * 1000; onTriggered: if (root.upgradePending && root.users > 0) root.refresh() }
 
@@ -69,7 +73,6 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.checking = false
-                root.lastMs = Date.now()
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
                 if (!j) { root.ok = false; root.error = "unreadable result"; return }
@@ -79,6 +82,7 @@ Singleton {
                 root.repo = Math.max(0, Number(j.repo) || 0)
                 root.aur = Math.max(0, Number(j.aur) || 0)
                 root.list = Array.isArray(j.list) ? j.list : []
+                root.lastMs = Date.now()
                 root.checked = true
             }
         }
