@@ -25,6 +25,7 @@ Item {
     property int cardBorder: 1
     property real surfaceAlpha: 0.92
     property string subtitle: ""
+    property bool extensionCard: false
 
     signal dragStarted(string key)
     signal dragMoved(string key, real bx, real by)
@@ -83,8 +84,12 @@ Item {
             target: wrapper
             function onActiveChanged() {
                 if (wrapper.active && wrapper.visible) entrance.play()
-                else enterAnim.stop()
+                else { enterAnim.stop(); entrance.opacity = 0; enterTr.y = 0 }
             }
+        }
+        Connections {
+            target: Theme
+            function onReducedMotionChanged() { if (Theme.reducedMotion && wrapper.active) { enterAnim.stop(); entrance.opacity = 1; enterTr.y = 0 } }
         }
         SequentialAnimation {
             id: enterAnim
@@ -140,8 +145,8 @@ Item {
                     visible: !cardLoader.active || cardLoader.status === Loader.Error
                     width: cardFlick.width
                     spacing: 4
-                    BentoLabel { text: wrapper.legend.toUpperCase(); font.pixelSize: Theme.sizeMd; color: Theme.text }
-                    BentoLabel { text: cardLoader.status === Loader.Error ? qsTr("Card could not be loaded") : wrapper.subtitle; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
+                    BentoLabel { text: wrapper.legend.toUpperCase(); textFormat: Text.PlainText; font.pixelSize: Theme.sizeMd; color: Theme.text }
+                    BentoLabel { text: cardLoader.status === Loader.Error ? qsTr("Card could not be loaded") : wrapper.subtitle; textFormat: Text.PlainText; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
                 }
             }
         }
