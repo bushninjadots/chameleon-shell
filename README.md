@@ -19,6 +19,7 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; its vernier telemetry scale informs the bar ruler. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
 - **Inkform Notes** (`NOTES` bar module + `NotesService`, one store in `~/.local/state/chameleon/notes.json`): scratch lines, to-dos and notes. Click the module for quick capture (Enter saves a line, Tab first makes it a to-do, `@fri 14:30` dates it and sets a reminder). Super+T opens the **Notes Side**: a solid notes panel that grows out of the focused window's side with an ink crawl that sprays Inkform grains (a key sheds a few off the caret, an added to-do flies to its row as an ink cloud, a ticked one bursts as it folds into "N done today"; the panel and its text stay solid and crisp, the grains are motion only and off with Reduced motion) — a scratchpad on top (saved as you type to `notes-pad.txt`) and the to-do list below (Enter adds, Space or a click ticks, Delete removes, Tab switches scratch ↔ to-do, Esc closes without losing text). Ctrl+E expands to the full-screen Inkform Notes stage (SCRATCH · NOTES · TO-DO · DAYS tabs, a note editor, a 14-day ribbon). On the bar module: right-click = Notes Side, middle-click = full view. Over IPC: `qs ipc -p ~/.config/quickshell/chameleon call chameleon notes` (Notes Side) and `… call chameleon noteCapture` (quick capture, Super+Shift+N).
 - **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → LOOK → Visualiser) drives the bar module and the clock island popup. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
+- **AppImage registration**: optional in SYS.CFG → STYLE → DESKTOP → Launcher; off by default. Only already-executable images in application folders are registered. Downloads and Desktop are excluded.
 - **7 presets**: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Whisper Minimal, Faultline, Neon Noir.
 
 ## Requirements
@@ -51,11 +52,11 @@ Keybind suggestion: `Super+Shift+E` → `qs ipc -p ~/.config/quickshell/chameleo
 ```bash
 # Switch presets
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset tactical-cockpit
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset monochrome-wireframe
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset faultline
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset neon-noir
 
 # Short preset names, wallpaper switcher, persistent Hyprland option
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cockpit      # whisper | islands | cockpit | monochrome
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset classic-island
 # preset arms a 10 s auto-revert (press KEEP CHANGES on the toast); presetKeep applies for good (scripts)
 qs ipc -p ~/.config/quickshell/chameleon call chameleon presetKeep minimal-islands
 qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
@@ -86,6 +87,6 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 - `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
 - `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts
-- `presets/` — 9 turnkey presets (see Features)
+- `presets/` — 7 turnkey presets (see Features)
 - `AGENTS.md` — design spec + decisions shared by the agents that built this
 - `design/` — Figma source (`chameleon.fig`), rendered screens, and concept art
