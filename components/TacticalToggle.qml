@@ -61,7 +61,11 @@ Rectangle {
     }
 
     implicitWidth: Math.max(76, Math.ceil(contentRow.implicitWidth) + paddingX * 2)
-    implicitHeight: 22
+    Component.onCompleted: if (settingsRow) Ui.registerSettingsControl(root, "toggle", label)
+    Component.onDestruction: if (settingsRow) Ui.unregisterSettingsEntry(root)
+    onLabelChanged: if (settingsRow && label) { Ui.unregisterSettingsEntry(root); Ui.registerSettingsControl(root, "toggle", label) }
+
+    implicitHeight: settingsRow ? 30 : 22
     radius: 0
     color: settingsRow && mouseArea.pressed ? Theme.elevated : mouseArea.containsMouse && interactive ? Theme.surface : settingsRow ? "transparent" : Theme.base
     border.width: !settingsRow || activeFocus ? 1 : 0
@@ -87,7 +91,7 @@ Rectangle {
                 text: root.label
                 color: root.checked ? Theme.text : root.settingsRow ? Theme.textSecondary : Theme.muted
                 font.family: Theme.font
-                font.pixelSize: Theme.sizeSm
+                font.pixelSize: root.settingsRow ? Math.max(11, Theme.sizeSm) : Theme.sizeSm
                 font.weight: Font.Bold
                 font.features: Theme.fontFeatures
                 anchors.verticalCenter: parent.verticalCenter
