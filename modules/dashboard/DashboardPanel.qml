@@ -55,7 +55,8 @@ Rectangle {
     }
     BentoViews { id: dashViews; panel: panel.panelBridge }
 
-    function go(i) { tab = ((i % tabs.length) + tabs.length) % tabs.length }
+    function go(i) { tab = ((i % tabs.length) + tabs.length) % tabs.length; textFocusCount = 0 }
+    onOpenChanged: if (!open) textFocusCount = 0
     function loadSamplePack(rawJson) {
         const res = ThemePack.parseThemePack(rawJson)
         if (!res.error) parsedTheme = res
@@ -106,14 +107,11 @@ Rectangle {
     PointerInkLayer { id: dashPtr; anchors.fill: parent; z: 40; active: panel.open }
 
     Keys.onPressed: event => {
-        if (panel.textFocusCount > 0) return
-        if (event.key === Qt.Key_Escape) { panel.closeRequested(); event.accepted = true }
-        else if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) { go(tab + 1); event.accepted = true }
-        else if (event.key === Qt.Key_Backtab) { go(tab - 1); event.accepted = true }
-        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) { go(tab + 1); event.accepted = true }
-        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) { go(tab - 1); event.accepted = true }
-        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) { go(event.key - Qt.Key_1); event.accepted = true }
-        else if (event.key === Qt.Key_E && tab === 0) { homeBoardItem.editing = !homeBoardItem.editing; event.accepted = true }
+        const ctrl = Boolean(event.modifiers & Qt.ControlModifier)
+        if (ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) { go(tab + ((event.modifiers & Qt.ShiftModifier || event.key === Qt.Key_Backtab) ? -1 : 1)); event.accepted = true }
+        else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) { go(event.key - Qt.Key_1); event.accepted = true }
+        else if (ctrl && event.key === Qt.Key_E && tab === 0) { homeBoardItem.editing = !homeBoardItem.editing; event.accepted = true }
+        else if (event.key === Qt.Key_Escape && panel.textFocusCount === 0) { if (homeBoardItem.editing) homeBoardItem.editing = false; else panel.closeRequested(); event.accepted = true }
     }
 
     RowLayout {
@@ -130,8 +128,8 @@ Rectangle {
             border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
 
             Rectangle {
-                x: 8; width: parent.width - 16; height: 58
-                y: railCol.y + panel.tab * (58 + railCol.spacing)
+                x: 8; width: parent.width - 16; height: railCol.itemHeight
+                y: railCol.y + panel.tab * (railCol.itemHeight + railCol.spacing)
                 radius: Math.round(10 * panel.radiusScale)
                 color: Theme.signal
                 Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
@@ -139,6 +137,7 @@ Rectangle {
 
             Column {
                 id: railCol
+                readonly property real itemHeight: Math.max(32, Math.min(58, (parent.height - 42 - 5 * spacing) / 6))
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 10; spacing: 6
                 Repeater {
@@ -148,7 +147,7 @@ Rectangle {
                         required property var modelData
                         required property int index
                         readonly property bool current: panel.tab === index
-                        width: 70; height: 58
+                        width: 70; height: railCol.itemHeight
                         InkPointerReaction { radius: Math.round(10 * panel.radiusScale); showRail: false; selected: tabItem.current }
                         Column {
                             anchors.centerIn: parent; spacing: 3
@@ -180,7 +179,7 @@ Rectangle {
                 anchors.fill: parent
                 readonly property bool cur: panel.tab === 0
                 property bool visited: true
-                visible: opacity > 0.01
+                visible: cur && panel.open
                 opacity: cur ? 1 : 0
                 Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                 DashboardBoard {
@@ -210,9 +209,9 @@ Rectangle {
                     property bool visited: false
                     onCurChanged: if (cur) visited = true
                     anchors.fill: parent
-                    active: visited
+                    active: cur && panel.open
                     sourceComponent: modelData.comp
-                    visible: opacity > 0.01
+                    visible: cur && panel.open
                     opacity: cur ? 1 : 0
                     Behavior on opacity { enabled: !Theme.reducedMotion; NumberAnimation { duration: Theme.animMs(180); easing.type: Easing.OutCubic } }
                     transform: Translate {
