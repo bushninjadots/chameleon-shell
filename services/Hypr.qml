@@ -11,6 +11,7 @@ Singleton {
     readonly property string toolDir: Quickshell.shellDir + "/tools"
     readonly property var activeWorkspace: winQuery.workspace
     readonly property var activeWindow: winQuery.window
+    readonly property bool windowSnapshotFresh: winQuery.fresh
     readonly property var clients: winQuery.clients
     signal windowsUpdated()
     property bool lua: false
