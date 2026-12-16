@@ -48,11 +48,11 @@ Capture comparable before/after sessions on the target AMD/Mesa machine. Record 
 | C05/C19 cache | offline city/unit switch and A→B→A, repeated opens, update failure, stale Git data, forced refresh |
 | C06/C16 process | disposable-child signal and refusal tests, unauthorized/unavailable identities, 100/500/2000-process benchmark |
 | C07/C20 AppImage | renamed script, corrupt ELF/archive, huge PNG dimensions, missing decoder, non-owned/non-executable file, partial scan, old registrations preserved |
-| C08/C09/C29–C31 dashboard | 1280×720 and 1366×768 at 100–150%, edit below fold, keyboard move/undo, text input and Escape, draft retention and demand counts |
+| C08/C09/C29–C31 | Excluded: disconnected dashboard prototype, not an active shell surface |
 | C10/C21 activity | lock/idle/suspend, midnight/DST/clock changes, disabled tracking, confirmed erase, orderly and abrupt exit; distinguish estimates from Git counts |
 | C12/C13 CI/search | required test fails both on base/head; dynamic controls, unavailable search target, lazy page, keyboard and close-mid-jump |
 | C14 compositor | current target Lua and supported legacy backend, alias migration, special workspace, restart, invalid reply and saved option parity |
-| C15 theme | consumer-schema failure, download failure, duplicate names, invalid color/metrics, canceled import |
+| C15 theme | Prototype-only theme-pack installer excluded; validate the active palette and preset paths instead |
 | C17/C18/C22–C26 performance | profile interval history labels, event storm counts, startup probes and first frame, rapid wallpaper changes, equality writes and component ownership |
 | C27/C28/C34 settings | visible meaning and scope, keyboard focus, readable labels, first-run steps, 100/125/150/200% scaling |
 | C32/C33 visuals | light/dark/busy wallpaper, composed contrast, focus/warning roles, hidden shader clock, zero duration, interrupted animation, frame-time tails |
