@@ -24,7 +24,7 @@ RowLayout {
     function resetNow() { if (pk.resetAction) pk.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     // a declared settingPath is the reset target; only an undeclared picker adopts the key its write touched last
     property bool _pathDeclared: false
-    Component.onDestruction: SettingsIndex.remove(pk)
+    Component.onDestruction: Ui.unregisterSettingsEntry(pk)
     Component.onCompleted: {
         _pathDeclared = settingPath.length > 0
         if (pk.label.length === 0) return
@@ -36,7 +36,7 @@ RowLayout {
         }
         if (!card || !tab) return
         const values = (pk.options || []).map(o => o.t).join(" ")
-        SettingsIndex.add({ tab: tab, section: SettingsIndex.sectionOf(pk), card: card, label: pk.label, kind: "picker",
+        Ui.registerSettingsEntry({ tab: tab, section: SettingsIndex.sectionOf(pk), card: card, label: pk.label, kind: "picker",
                             keywords: card + " " + pk.label + " " + values, item: pk, cardItem: cardItem })
     }
     function emitChose(v) {
