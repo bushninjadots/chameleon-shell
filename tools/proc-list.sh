@@ -8,8 +8,7 @@ case "$mode" in
     ps -o ppid= -p $$ | tr -d '[:space:]'
     ;;
   list)
-    ps -eo pid=,ppid=,pcpu=,pmem=,rss=,stat=,comm=,args= --sort=-pcpu \
-      | awk 'BEGIN{OFS="\t"} NR<=150 { pid=$1; ppid=$2; cpu=$3; mem=$4; rss=$5; st=$6; comm=$7; $1=$2=$3=$4=$5=$6=$7=""; sub(/^[ \t]+/, ""); print pid, ppid, cpu, mem, rss, st, comm, $0 }'
+    exec python3 -I "$(dirname -- "$0")/proc-identity.py" list
     ;;
   kill)
     sig="${2:-TERM}"
@@ -19,7 +18,7 @@ case "$mode" in
       exit 2
     fi
     case "$sig" in
-      TERM|KILL) exec kill "-$sig" "$pid" ;;
+      TERM|KILL) exec python3 -I "$(dirname -- "$0")/proc-identity.py" kill "$sig" "$pid" "${4:-}" ;;
       *) echo "Unsupported signal" >&2; exit 2 ;;
     esac
     ;;
