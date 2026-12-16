@@ -72,7 +72,7 @@ Singleton {
         _today.hours[now.getHours()] += 1
         _today.profiles[profile] += 1
         // read only: Hypr fills activeWindow while someone else holds windowUsers; never bump it here
-        const win = Hypr.windowsWanted ? Hypr.activeWindow : null
+        const win = Hypr.windowsWanted && Hypr.windowSnapshotFresh ? Hypr.activeWindow : null
         const app = win && win.class ? String(win.class) : ""
         if (app && app !== "__proto__") _today.apps[app] = (Object.prototype.hasOwnProperty.call(_today.apps, app) ? Number(_today.apps[app]) || 0 : 0) + 1
         _dirty = true
