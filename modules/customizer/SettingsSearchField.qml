@@ -15,7 +15,8 @@ Rectangle {
     border.color: input.activeFocus ? Theme.signal : Theme.hairline
 
     property alias text: input.text
-    readonly property int matches: SettingsIndex.search(Ui.settingsQuery).length
+    property int indexRevision: 0
+    readonly property int matches: { void(indexRevision); return SettingsIndex.search(Ui.settingsQuery).length }
     signal accepted()
 
     function focusInput() { input.forceActiveFocus() }
@@ -77,6 +78,7 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")
+                Accessible.onPressAction: { Ui.settingsQuery = ""; Ui.settingsIndex = 0; input.forceActiveFocus() }
                 onClicked: { Ui.settingsQuery = ""; input.forceActiveFocus() }
             }
         }
@@ -103,7 +105,7 @@ Rectangle {
         Keys.onReturnPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEnterPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEscapePressed: (event) => {
-            if (input.text.length > 0) { Ui.settingsQuery = ""; event.accepted = true }
+            if (input.text.length > 0) { Ui.settingsQuery = ""; Ui.settingsIndex = 0; event.accepted = true }
             else { Ui.settingsOpen = false; event.accepted = true }
         }
 
