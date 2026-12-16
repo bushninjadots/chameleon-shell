@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "./hypr"
 import "./hypr/HyprColor.js" as HyprColor
+import "./hypr/HyprOptions.js" as Options
 Singleton {
     id: root
     readonly property string toolDir: Quickshell.shellDir + "/tools"
@@ -30,23 +31,7 @@ Singleton {
         onLoaded: { root.lua = true; root._backendReady = true; root.ensureLayerRules(); root.readLiveState() }
         onLoadFailed: { root.lua = false; root._backendReady = true; root.ensureLayerRules(); root.readLiveState() }
     }
-    function _toLua(v) {
-        if (v === null || v === undefined) return "nil"
-        if (typeof v === "boolean") return v ? "true" : "false"
-        if (typeof v === "number") return isFinite(v) ? String(Math.round(v * 1000) / 1000) : "0"
-        if (typeof v === "string") return JSON.stringify(v)
-        if (Array.isArray(v)) return "{ " + v.map(x => _toLua(x)).join(", ") + " }"
-        if (typeof v === "object") {
-            const parts = []
-            for (const k in v) {
-                if (v[k] === undefined || v[k] === null) continue
-                if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { console.warn("chameleon: skipped Hyprland option key", k); continue }
-                parts.push(k + " = " + _toLua(v[k]))
-            }
-            return "{ " + parts.join(", ") + " }"
-        }
-        return "nil"
-    }
+    function _toLua(v) { return Options.toLua(v) }
     // Perimeter gap writes use gapSync. Keep the normal IPC path for other options.
     function setOptions(opts) {
         if (!opts) return
@@ -57,22 +42,7 @@ Singleton {
         const commands = lua ? [optionsCommand(opts)] : Object.keys(opts).map(k => optionsCommand({ [k]: opts[k] }))
         for (const command of commands) if (command.length) Quickshell.execDetached(command)
     }
-    function optionsCommand(opts, strict = false) {
-        if (lua) {
-            const tree = {}
-            for (const k in opts) {
-                if (opts[k] === undefined || opts[k] === null) continue
-                const parts = k.split(":"); let o = tree
-                for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}
-                o[parts[parts.length - 1]] = opts[k]
-            }
-            return Object.keys(tree).length ? ["hyprctl", "eval", strict ? "hl.config(" + _toLua(tree) + ")" : "pcall(hl.config, " + _toLua(tree) + ")"] : []
-        } else {
-            const keys = Object.keys(opts).filter(k => opts[k] !== undefined && opts[k] !== null)
-            if (keys.length !== 1 || !/^[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)*$/.test(keys[0])) return []
-            return ["hyprctl", "keyword", keys[0], String(cssValue(opts[keys[0]]))]
-        }
-    }
+    function optionsCommand(opts, strict = false) { return Options.command(opts, lua, strict) }
     readonly property string _blurLua: "pcall(hl.layer_rule, { name = \"chameleon-blur\", match = { namespace = \"^chameleon-(bar|bottom-bar|cfg|edit|inspector|toasts?|launcher|notes(-capture)?|notifications|deck|osd|power|privacy|setups|capture|wallpaper|control-hub|window-switcher|workspaces|dashboard|stash|updates|corner-[a-z]+|(left|right)-rail|relay-bar|daybreak-bar|daybreak-inbox)$\" }, blur = true, blur_popups = true, ignore_alpha = 0.05 })"
     function ensureLayerRules() {
         if (lua) {
@@ -209,6 +179,7 @@ Singleton {
         return perimeterOverrides[path] ?? decoration[name] ?? fallback
     }
     property bool _reloadAfterSave: false
+    property string runtimeSaveError: ""
     function refreshRuntime() {
         if (lua) { _reloadAfterSave = true; runtimeWriteTimer.restart() }
         else Quickshell.execDetached(["hyprctl", "reload"])
@@ -221,9 +192,7 @@ Singleton {
     readonly property var effectiveGaps: bezelGaps() || baselineGaps
     readonly property string gapKey: ShellState.bezelGapsReady && _backendReady ? JSON.stringify([lua, effectiveGaps]) : ""
     onGapKeyChanged: syncBezelGaps()
-    function cssValue(value) {
-        return typeof value === "object" ? [value.top, value.right, value.bottom, value.left].join(" ") : value
-    }
+    function cssValue(value) { return Options.cssValue(value) }
     function edgeValue(value, edge) {
         if (value && typeof value === "object") return Math.max(0, Number(value[edge]) || 0)
         const parts = String(value ?? 0).trim().split(/\s+/).map(Number)
@@ -274,7 +243,8 @@ Singleton {
     function borderGradient(colors, angle) { return HyprColor.borderGradient(colors, angle, lua) }
     function persist(opts) {
         const cur = Object.assign({}, (ShellState.geometry || {}).hyprPersist || {})
-        for (const k in opts) {
+        for (const k of Object.keys(opts || {})) {
+            if (!Options.validPath(k)) continue
             if (opts[k] === undefined || opts[k] === null) delete cur[k]
             else cur[k] = opts[k]
         }
@@ -329,15 +299,14 @@ Singleton {
             misc: { vrr: h.vrr !== undefined ? Math.round(Number(h.vrr)) : 0 }
         }
         const extra = (ShellState.geometry || {}).hyprPersist || {}; let migratedBorderGradient = false
-        for (const k in extra) {
-            const parts = k.split(":"); let o = tree
-            for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = (typeof o[parts[i]] === "object" && o[parts[i]] !== null) ? o[parts[i]] : {}
+        for (const k of Object.keys(extra)) {
+            if (!Options.validPath(k)) continue
             let value = extra[k]
             if (lua && (k === "general:col:active_border" || k === "general:col:inactive_border")) {
                 value = HyprColor.luaGradient(value)
                 if (value !== extra[k]) migratedBorderGradient = true
             }
-            o[parts[parts.length - 1]] = value
+            Options.setNested(tree, k, value)
         }
         if (migratedBorderGradient) _reloadAfterSave = true
         if (overlayRing && extra["general:col:active_border"] === undefined && extra["general:col.active_border"] === undefined) { tree.general.col = Object.assign((tree.general.col && typeof tree.general.col === "object") ? tree.general.col : {}, { active_border: "rgba(00000000)" }); tree.group = Object.assign(tree.group || {}, { col: Object.assign((tree.group || {}).col || {}, { border_active: "rgba(00000000)" }) }) }   // grouped windows: one ring too
@@ -362,7 +331,8 @@ Singleton {
         runtimeFile.setText(lines.join("\n") + "\n")
     }
     FileView { id: runtimeFile; path: Quickshell.env("HOME") + "/.config/hypr/chameleon-runtime.lua"; atomicWrites: true; printErrors: false
-        onSaved: if (root._reloadAfterSave) { root._reloadAfterSave = false; Quickshell.execDetached(["hyprctl", "reload"]) }
+        onSaved: { root.runtimeSaveError = ""; if (root._reloadAfterSave) { root._reloadAfterSave = false; Quickshell.execDetached(["hyprctl", "reload"]) } }
+        onSaveFailed: error => { root.runtimeSaveError = String(error); console.warn("chameleon: runtime configuration save failed", error) }
     }
     function focusWorkspace(w) {
         if (lua) Hyprland.dispatch("hl.dsp.focus({ workspace = " + (typeof w === "number" ? w : JSON.stringify(String(w))) + " })")
@@ -370,7 +340,7 @@ Singleton {
     }
     // Move one window to a workspace without changing focus; used by the workspace overview drag-and-drop.
     function moveWindowToWorkspace(address, wsId, follow) {
-        if (!address || wsId === undefined || wsId === null) return
+        if (!/^0x[0-9a-f]+$/i.test(String(address || "")) || wsId === undefined || wsId === null) return
         const sel = "address:" + address
         const ws = Number(wsId)
         if (lua) {
@@ -393,7 +363,7 @@ Singleton {
         else moveWindowToWorkspace(address, wsId, false)
     }
     function closeWindow(address) {
-        if (!address) return
+        if (!/^0x[0-9a-f]+$/i.test(String(address || ""))) return
         const sel = "address:" + address
         if (lua) Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.window.close({ window = " + JSON.stringify(sel) + " }))"])
         else Quickshell.execDetached(["hyprctl", "dispatch", "closewindow", sel])
