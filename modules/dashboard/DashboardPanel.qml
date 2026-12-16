@@ -16,6 +16,7 @@ Rectangle {
     id: panel
     property bool open: false
     property int tab: 0
+    property int textFocusCount: 0
     property string themeUrlInput: ""
     property string themeInstallStatus: ""
     property var parsedTheme: null
@@ -42,7 +43,8 @@ Rectangle {
         property string pwTargetSsid: ""
         property var bar: ({ barId: "top", prismRimOn: false })
         signal changed()
-        function registerTextFocus() {}
+        function registerTextFocus(on) { panel.textFocusCount = Math.max(0, panel.textFocusCount + (on ? 1 : -1)) }
+        function requestClose() { panel.closeRequested() }
         function openSubView(v) {
             if (v === "wifi" || v === "bt") panel.go(3)
             else if (v === "audio") panel.go(4)
@@ -60,6 +62,7 @@ Rectangle {
         return res
     }
     function installThemeUrl(urlText) {
+        if (installProc.running) return false
         const check = ThemePack.validateThemeUrl(urlText)
         if (!check.ok) { themeInstallStatus = "[!] " + check.error; return false }
         themeInstallStatus = "Fetching " + check.fileName + "…"
@@ -99,6 +102,7 @@ Rectangle {
     PointerInkLayer { id: dashPtr; anchors.fill: parent; z: 40; active: panel.open }
 
     Keys.onPressed: event => {
+        if (panel.textFocusCount > 0) return
         if (event.key === Qt.Key_Escape) { panel.closeRequested(); event.accepted = true }
         else if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) { go(tab + 1); event.accepted = true }
         else if (event.key === Qt.Key_Backtab) { go(tab - 1); event.accepted = true }
