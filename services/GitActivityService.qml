@@ -108,7 +108,7 @@ Singleton {
         onExited: code => {
             root.ghBusy = false
             if (code !== 0 && !root.ghOk) root.ghError = qsTr("github-activity.py exited with %1").arg(code)
-            if (root._ghAgain) {
+            if (root._ghAgain && root.active) {
                 const force = root._ghForceAgain
                 root._ghAgain = false
                 root._ghForceAgain = false
@@ -125,6 +125,7 @@ Singleton {
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
                 if (!j || !Array.isArray(j.repos)) return
+                j.repos = j.repos.filter(r => r && typeof r.path === "string" && r.path.length > 0)
                 // keep the same repo selected when the order changes
                 const was = root.activeRepo ? root.activeRepo.path : ""
                 root.repos = j.repos
@@ -135,7 +136,7 @@ Singleton {
         }
         onExited: {
             root.reposBusy = false
-            if (root._reposAgain) { root._reposAgain = false; root.refreshRepos() }
+            if (root._reposAgain && root.active) { root._reposAgain = false; root.refreshRepos() }
         }
     }
 
