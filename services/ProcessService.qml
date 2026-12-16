@@ -13,6 +13,9 @@ Singleton {
     readonly property bool wanted: users > 0
     property int selfPid: 0
     property var processes: []
+    property int demandGeneration: 0
+    property bool snapshotValid: false
+    property string listError: ""
     property string sortBy: "cpu"          // cpu | mem | name | pid
     property string query: ""
     readonly property var filtered: PP.filterAndSort(processes, query, sortBy)
@@ -21,12 +24,17 @@ Singleton {
     readonly property bool signalBusy: killProc.running
 
     onWantedChanged: {
+        demandGeneration++
+        snapshotValid = false
         if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
         else { processes = []; postKillRefresh.stop() }
     }
 
     function refresh() {
-        if (wanted && !listProc.running) listProc.running = true
+        if (!wanted || listProc.running) return
+        listProc.generation = demandGeneration
+        listProc.payload = ""
+        listProc.running = true
     }
 
     function _sendSignal(sig, pid, label, identity) {
@@ -36,7 +44,7 @@ Singleton {
             errorMsg = qsTr("A process termination request is already running")
             return
         }
-        if (!identity || !processes.some(p => p.pid === Number(pid) && p.identity === identity)) {
+        if (!snapshotValid || !identity || !processes.some(p => p.pid === Number(pid) && p.identity === identity)) {
             errorMsg = qsTr("Process is no longer in the current list")
             return
         }
@@ -82,8 +90,22 @@ Singleton {
     Process {
         id: listProc
         command: [Quickshell.shellDir + "/tools/proc-list.sh", "list"]
-        stdout: StdioCollector {
-            onStreamFinished: if (root.wanted) root.processes = PP.parseProcesses(text)
+        property int generation: -1
+        property string payload: ""
+        stdout: StdioCollector { onStreamFinished: listProc.payload = text }
+        onExited: (code, status) => {
+            if (!root.wanted) return
+            if (generation !== root.demandGeneration) { Qt.callLater(root.refresh); return }
+            if (code !== 0 || status !== 0 || !payload.trim()) {
+                root.snapshotValid = false
+                root.listError = qsTr("Process list unavailable")
+                return
+            }
+            const next = PP.parseProcesses(payload)
+            if (!next.length) { root.snapshotValid = false; root.listError = qsTr("Unreadable process list"); return }
+            root.processes = next
+            root.snapshotValid = true
+            root.listError = ""
         }
     }
 
