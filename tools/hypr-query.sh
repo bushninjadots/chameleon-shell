@@ -28,11 +28,11 @@ case "${1:-state}" in
     hyprctl getoption decoration:rounding_power -j 2>/dev/null || echo '{}'
     ;;
   windows)
-    hyprctl activeworkspace -j 2>/dev/null || echo '{}'
+    hyprctl activeworkspace -j 2>/dev/null || exit 3
     sep
-    hyprctl activewindow -j 2>/dev/null || echo '{}'
+    hyprctl activewindow -j 2>/dev/null || exit 3
     sep
-    hyprctl clients -j 2>/dev/null || echo '[]'
+    hyprctl clients -j 2>/dev/null || exit 3
     ;;
   *)
     exit 2
