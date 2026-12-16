@@ -125,7 +125,7 @@ Singleton {
                 if (changed) {
                     root._scanSnapshot = payload
                     root.entries = records
-                    root.index()
+                    if (root.sortMode === "color") root.index()
                 }
                 if ((changed || root.refreshPending) && !root.scanPending) root.makeThumbs()
             } else {
@@ -171,8 +171,8 @@ Singleton {
             const raw = text()
             if (raw === root._lastTsv) return
             root._lastTsv = raw
-            const m = {}
-            for (const l of raw.split("\n")) { const f = l.split("\t"); if (f.length >= 5) m[f[0]] = [Number(f[2]), Number(f[3]), Number(f[4])] }
+            const m = Object.create(null)
+            for (const l of raw.split("\n")) { const f = l.split("\t"); const v = f.slice(2,5).map(Number); if (f.length >= 5 && v.every(n => Number.isFinite(n) && n >= 0 && n <= 1)) m[f[0]] = v }
             root.hsl = m
         }
     }
@@ -248,17 +248,17 @@ Singleton {
         }
     }
     property string _want: ""
-    function requestSwatch(path) { _want = path; swatchTimer.restart() }
+    function requestSwatch(path) { if (_want === path && (swatchProc.running || swatchFor === path)) return; _want = path; swatchTimer.restart() }
     Timer { id: swatchTimer; interval: 220; onTriggered: if (!swatchProc.running && root._want && root._want !== root.swatchFor) { swatchProc.target = root._want; swatchProc.running = true } }
     Process {
         id: swatchProc
+        onExited: if (root._want && root._want !== target) swatchTimer.restart()
         property string target: ""
         command: ["magick", "-define", "jpeg:size=200x200", target, "-delete", "1--1", "-resize", "96x96", "-depth", "8", "-colors", "5", "-unique-colors", "txt:-"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const cols = (text.match(/#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b/g) || []).slice(0, 5).map(s => "#" + s.slice(1, 7))
-                root.swatch = cols; root.swatchFor = swatchProc.target
-                if (root._want !== root.swatchFor) swatchTimer.restart()
+                if (root._want === swatchProc.target) { root.swatch = cols; root.swatchFor = swatchProc.target }
             }
         }
     }
