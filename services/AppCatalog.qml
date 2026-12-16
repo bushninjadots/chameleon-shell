@@ -87,7 +87,7 @@ Singleton {
     property string appImageSyncStatus: ""
     readonly property bool appImageSyncBusy: appImageSync.running
     function syncAppImages() {
-        if (ShellState.layout.appImageAutoRegister !== true) return
+        if (ShellState.safeMode || ShellState.layout.appImageAutoRegister !== true) return
         if (appImageSync.running || Date.now() - root._lastAppImageSync < 300000) return
         root._lastAppImageSync = Date.now()
         root.appImageSyncStatus = qsTr("Scanning…")
