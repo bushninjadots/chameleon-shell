@@ -19,4 +19,11 @@ for (const profile of ["focus", "presentation"]) {
     assert.equal(ctx.effects(profile).pollScale, 1.5)
     assert.equal(ctx.effects(profile).lowMotion, false)
 }
+assert.equal(ctx.effects("presentation").hideAllToasts, true)
+assert.equal(ctx.effects("gaming").suspendOverlays, true)
+assert.equal(ctx.effects("focus").quietToasts, true)
+assert.equal(ctx.effects("coding").elevateHerdr, true)
+assert.equal(ctx.effects("music").expandMedia, true)
+assert.equal(ctx.effects("focus", {focus: {inkGlyph: "custom"}}, true).inkGlyphOverride, "custom")
+assert.equal(ctx.effects("focus", {}, false).inkGlyphOverride, "")
 console.log("existing performance profiles: passed")
