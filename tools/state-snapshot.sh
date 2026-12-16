@@ -31,7 +31,7 @@ for name in ("theme", "geometry", "layout", "hud", "hypr"):
     if p.is_symlink() or not p.is_file() or p.stat().st_size > 2 * 1024 * 1024:
         raise SystemExit(2)
     try:
-        data = json.loads(p.read_text(encoding="utf-8"))
+        data = json.loads(p.read_text(encoding="utf-8"), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
         if not isinstance(data, dict): raise ValueError("not a state object")
     except (OSError, ValueError): raise SystemExit(2)
 PY
