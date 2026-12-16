@@ -162,7 +162,7 @@ Rectangle {
         }
     }
 
-    Component.onDestruction: SettingsIndex.remove(card)
+    Component.onDestruction: Ui.unregisterSettingsEntry(card)
     Component.onCompleted: {
         let p = card.parent, tab = ""
         while (p && !tab) {
@@ -170,17 +170,17 @@ Rectangle {
             p = p.parent
         }
         const section = SettingsIndex.sectionOf(card)
-        SettingsIndex.add({ tab: tab, section: section, card: card.title, label: card.title, kind: "card",
+        Ui.registerSettingsEntry({ tab: tab, section: section, card: card.title, label: card.title, kind: "card",
                             keywords: card.title + " " + card.description, item: card, cardItem: card })
         // toggles carry their own label; register them so "reduced motion" lands on the switch itself
         function walk(item) {
             for (let i = 0; i < item.children.length; i++) {
                 const c = item.children[i]
                 if (c && typeof c.label === "string" && c.label.length > 0 && c.checked !== undefined)
-                    SettingsIndex.add({ tab: tab, section: section, card: card.title, label: c.label, kind: "toggle",
+                    Ui.registerSettingsEntry({ tab: tab, section: section, card: card.title, label: c.label, kind: "toggle",
                                         keywords: card.title + " " + c.label, item: c, cardItem: card })
                 else if (c && typeof c.label === "string" && c.label.length > 0 && c.from !== undefined && c.to !== undefined)
-                    SettingsIndex.add({ tab: tab, section: section, card: card.title, label: c.label, kind: "slider",
+                    Ui.registerSettingsEntry({ tab: tab, section: section, card: card.title, label: c.label, kind: "slider",
                                         keywords: card.title + " " + c.label, item: c, cardItem: card })
                 if (c && c.children) walk(c)
             }
