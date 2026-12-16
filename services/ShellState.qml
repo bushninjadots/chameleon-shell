@@ -182,7 +182,7 @@ Singleton {
         const parts = path.split(".")
         let o = obj
         for (let i = 0; i < parts.length - 1; i++) {
-            if (typeof o[parts[i]] !== "object" || o[parts[i]] === null) o[parts[i]] = {}
+            if (!Object.prototype.hasOwnProperty.call(o, parts[i]) || typeof o[parts[i]] !== "object" || o[parts[i]] === null || Array.isArray(o[parts[i]])) o[parts[i]] = {}
             o = o[parts[i]]
         }
         if (value === undefined) { delete o[parts[parts.length - 1]]; H.pruneEmpty(obj, parts) }
@@ -192,9 +192,8 @@ Singleton {
         scheduleSave(file); return ""
     }
     function get(file, path) {
-        let o = root[file]
-        for (const p of path.split(".")) { if (o === undefined || o === null) return undefined; o = o[p] }
-        return o
+        if (V.checkPath(file, path)) return undefined
+        return V.lookup(root[file], path)
     }
     function setModule(moduleKey, key, value) { return setModuleMany(moduleKey, { [key]: value }) }
     function resetModule(moduleKey, key) { setModule(moduleKey, key, undefined) }
@@ -304,6 +303,7 @@ Singleton {
     StateParser { id: stateParser }
     function parse(fv, def) { return stateParser.parse(fv, def, root) }
     function restoreDomains(doc, expectedGeneration) {
+        if (safeMode) return "ERR: recovery startup does not import or restore saved state"
         if (!allDomainsReady || pendingWrites || editGeneration !== expectedGeneration) return "ERR: settings changed or writes are pending"
         const defs = { theme: defaultTheme, geometry: defaultGeometry, layout: defaultLayout, hud: defaultHud, hypr: defaultHypr }
         const next = {}
@@ -415,11 +415,12 @@ Singleton {
             return JSON.stringify({ format: "chameleon-setup", version: 1, schemaVersion: root.schemaVersion,
                 domains: { theme: root.theme, geometry: root.geometry, layout: root.layout, hud: root.hud, hypr: root.hypr } })
         }
-        function importJson(raw: string): string {
+        function importB64(encoded: string): string {
             if (root.safeMode || !root.allDomainsReady || root.pendingWrites) return "ERR: settings not ready or writes pending"
-            if (raw.length > 96000) return "ERR: setup exceeds IPC size limit"
-            let bundle
-            try { bundle = JSON.parse(raw) } catch (e) { return "ERR: invalid setup JSON" }
+            if (encoded.length > 120000) return "ERR: setup exceeds IPC size limit"
+            const parsed = V.parseB64Arg(encoded)
+            if (parsed.error) return parsed.error
+            const bundle = parsed.value
             if (!bundle || bundle.format !== "chameleon-setup" || bundle.version !== 1 || bundle.schemaVersion !== root.schemaVersion)
                 return "ERR: unsupported setup version"
             const error = root.restoreDomains(bundle.domains, root.editGeneration)
