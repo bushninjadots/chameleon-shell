@@ -5,7 +5,8 @@ import Quickshell.Io
 import qs.services
 import "activity/ActivityHeatmapMath.js" as AM
 
-// SystemActivityService — how long the desktop was in use, per day, hour, context profile and app.
+// SystemActivityService — estimated unlocked session time, per day, hour, context profile and app.
+// This is not an idle-aware measure of user activity; coding minutes mean time in the coding profile.
 // A 60 s tick (in memory, no tools) counts one minute while the screen isn't locked
 // ($XDG_RUNTIME_DIR/chameleon-lock.locked, which the lock creates and tools/lock.sh removes on unlock).
 // History persists in $XDG_STATE_HOME/chameleon/system-activity.json, written every 5 min and at midnight.
@@ -63,7 +64,7 @@ Singleton {
         _today.hours[now.getHours()] += 1
         _today.profiles[profile] += 1
         // read only: Hypr fills activeWindow while someone else holds windowUsers; never bump it here
-        const win = Hypr.activeWindow
+        const win = Hypr.windowsWanted ? Hypr.activeWindow : null
         const app = win && win.class ? String(win.class) : ""
         if (app) _today.apps[app] = (_today.apps[app] || 0) + 1
         _dirty = true
@@ -120,7 +121,7 @@ Singleton {
         onLoadFailed: root._locked = false
     }
 
-    Timer { interval: 60 * 1000; repeat: true; running: true; onTriggered: { lockMark.reload(); root._tick() } }
+    Timer { interval: 60 * 1000; repeat: true; running: true; onTriggered: root._tick() }
     Timer { interval: 5 * 60 * 1000; repeat: true; running: true; onTriggered: root.save() }
 
     Process {
