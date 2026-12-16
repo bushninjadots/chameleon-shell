@@ -24,6 +24,7 @@ RowLayout {
     function resetNow() { if (pk.resetAction) pk.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     // a declared settingPath is the reset target; only an undeclared picker adopts the key its write touched last
     property bool _pathDeclared: false
+    Component.onDestruction: SettingsIndex.remove(pk)
     Component.onCompleted: {
         _pathDeclared = settingPath.length > 0
         if (pk.label.length === 0) return
