@@ -181,7 +181,7 @@ Rectangle {
                             anchors { left: catIcon.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 9; rightMargin: 8 }
                             text: catGroup.modelData.t
                             color: catGroup.selected ? Theme.text : Theme.textSecondary
-                            font.pixelSize: Theme.sizeRead
+                            font.pixelSize: Math.max(11, Theme.sizeRead)
                             font.weight: catGroup.selected ? Font.Bold : Font.Medium
                             elide: Text.ElideRight
                         }
@@ -239,7 +239,7 @@ Rectangle {
                                     anchors { left: subDot.right; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 7; rightMargin: 6 }
                                     text: subRow.modelData.t
                                     color: subRow.subOn ? Theme.text : Theme.textSecondary
-                                    font.pixelSize: Theme.sizeSm
+                                    font.pixelSize: Math.max(11, Theme.sizeSm)
                                     font.weight: subRow.subOn ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
