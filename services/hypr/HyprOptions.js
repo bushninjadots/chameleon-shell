@@ -32,6 +32,8 @@ function setNested(tree, key, value) {
     o[parts[parts.length - 1]] = value
     return true
 }
+var luaReserved = ["and","break","do","else","elseif","end","false","for","function","goto","if","in","local","nil","not","or","repeat","return","then","true","until","while"]
+function luaKey(k) { return luaReserved.includes(k) ? "[" + toLua(k) + "]" : k }
 function toLua(v) {
     if (v === null || v === undefined) return "nil"
     if (typeof v === "boolean") return v ? "true" : "false"
@@ -39,7 +41,7 @@ function toLua(v) {
     if (typeof v === "string") return '"' + v.replace(/["\\\x00-\x1f\x7f]/g, c => c === '"' || c === "\\" ? "\\" + c : "\\" + String(c.charCodeAt(0)).padStart(3, "0")) + '"'
     if (Array.isArray(v)) return "{ " + v.map(toLua).join(", ") + " }"
     if (typeof v === "object") {
-        return "{ " + Object.keys(v).filter(k => safeKey(k) && v[k] !== null && v[k] !== undefined).map(k => "[" + toLua(k) + "] = " + toLua(v[k])).join(", ") + " }"
+        return "{ " + Object.keys(v).filter(k => safeKey(k) && v[k] !== null && v[k] !== undefined).map(k => luaKey(k) + " = " + toLua(v[k])).join(", ") + " }"
     }
     return "nil"
 }
