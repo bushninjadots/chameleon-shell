@@ -9,14 +9,14 @@ Singleton {
     id: root
 
     readonly property var entries: {
-        const map = ({})
+        const map = Object.create(null)
         const apps = DesktopEntries.applications.values || []
         for (const e of apps) if (e && e.id) map[e.id] = e
         return map
     }
     // class / startup-class -> entry, so Hyprland clients can find their .desktop icon without a per-window lookup
     readonly property var byClass: {
-        const map = ({})
+        const map = Object.create(null)
         for (const id in root.entries) {
             const e = root.entries[id]
             const keys = [e.startupClass, e.id, String(e.id || "").replace(/\.desktop$/, "")]
@@ -100,6 +100,7 @@ Singleton {
     }
 
     function launch(id) {
+        if (typeof id !== "string" || !id.trim() || id.startsWith("-")) return
         const e = root.entryFor(id)
         if (e) {
             try { e.execute(); return } catch (err) { console.warn("chameleon: app launch failed:", id, err) }
