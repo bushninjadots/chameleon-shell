@@ -15,7 +15,7 @@ import "activity/ActivityHeatmapMath.js" as AM
 Singleton {
     id: root
 
-    readonly property var profileKeys: ["coding", "normal", "focus", "music", "gaming", "battery", "presentation", "zen"]
+    readonly property var profileKeys: ["coding", "normal", "focus", "music", "gaming", "battery", "presentation", "zen", "full", "balanced"]
 
     // persisted: {days: {date: {activeMin, codingMin}}, today: {date, hours[24], profiles{}, apps{}}}
     property var _days: ({})
