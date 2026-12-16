@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import qs.services
 import qs.components
@@ -33,7 +34,7 @@ Item {
     })
     readonly property var allKeys: ["controls", "media", "calendar", "telemetry", "notes", "timers", "workspaces"]
     readonly property var defaultCols: [["controls", "timers", "workspaces"], ["media", "notes"], ["calendar", "telemetry"]]
-    property var columns: [["controls", "timers", "workspaces"], ["media", "notes"], ["calendar", "telemetry"]]
+    readonly property var columns: BoardMath.sanitizeColumns(Array.isArray(ShellState.layout.dashboardColumns) && ShellState.layout.dashboardColumns.length === 3 ? ShellState.layout.dashboardColumns : defaultCols, allKeys)
     readonly property var hiddenKeys: allKeys.filter(k => !columns.some(c => c.indexOf(k) >= 0))
     readonly property var layoutData: BoardMath.computeSlots(columns, specs, board.width, board.height, colBase, pageGap)
     property string dragKey: ""
@@ -59,11 +60,12 @@ Item {
         const ci = BoardMath.colAt(layoutData.geo, bx, pageGap)
         if (ci < 0) return
         const ins = BoardMath.insertAt(columns, layoutData.slots, ci, by, key)
-        columns = BoardMath.moveWidget(columns, key, ci, ins.idx)
+        applyColumns(BoardMath.moveWidget(columns, key, ci, ins.idx))
     }
-    function removeWidget(key) { columns = BoardMath.removeWidget(columns, key) }
-    function addWidget(key) { columns = BoardMath.addWidget(columns, key) }
-    function resetLayout() { columns = defaultCols.map(c => c.slice()) }
+    function applyColumns(next) { ShellState.set("layout", "dashboardColumns", BoardMath.sanitizeColumns(next, allKeys)) }
+    function removeWidget(key) { applyColumns(BoardMath.removeWidget(columns, key)) }
+    function addWidget(key) { applyColumns(BoardMath.addWidget(columns, key)) }
+    function resetLayout() { applyColumns(defaultCols.map(c => c.slice())) }
 
     ColumnLayout {
         anchors.fill: parent
@@ -107,11 +109,21 @@ Item {
             }
         }
 
-        // 3-Column Fixed/Flex Board
-        Item {
-            id: board
+        // 3-column board scrolls when the screen cannot fit the cards at readable heights.
+        Flickable {
+            id: boardViewport
             Layout.fillWidth: true
             Layout.fillHeight: true
+            clip: true
+            contentWidth: width
+            contentHeight: Math.max(height, BoardMath.minimumHeight(root.columns, root.specs, root.pageGap))
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: !root.editing && contentHeight > height
+            Controls.ScrollBar.vertical: ChameleonScrollBar {}
+            Item {
+            id: board
+            width: boardViewport.width
+            height: boardViewport.contentHeight
 
             // Drop slot target line
             Rectangle {
@@ -133,6 +145,7 @@ Item {
                     cardUrl: spec.file ? Qt.resolvedUrl("../bento/cards/" + spec.file) : ""
                     delay: spec.delay
                     active: root.active
+                    retainCard: modelData === "notes" || modelData === "calendar" || modelData === "telemetry"
                     editing: root.editing
                     panelBridge: root.panelBridge
                     showLegend: root.showLegends
@@ -192,6 +205,7 @@ Item {
                 width: hintTxt.implicitWidth + 16; height: 24; radius: 12
                 color: Theme.surface; border.width: 1; border.color: Theme.hairline
                 BentoLabel { id: hintTxt; anchors.centerIn: parent; text: qsTr("Drag widgets · × removes"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
+            }
             }
         }
     }
