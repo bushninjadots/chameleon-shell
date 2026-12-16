@@ -7,13 +7,16 @@
 var entries = []
 
 function remove(item) {
+    const before = entries.length
     entries = entries.filter(e => e.item && e.item !== item && e.cardItem !== item)
+    return before !== entries.length
 }
 
 function add(e) {
-    if (!e || !e.tab || !e.label) return
-    for (var i = 0; i < entries.length; i++) if (entries[i].item === e.item) return
+    if (!e || !e.tab || !e.label || !e.item) return false
+    for (var i = 0; i < entries.length; i++) if (entries[i].item === e.item) return false
     entries.push(e)
+    return true
 }
 
 // the tab chip a registered tab id lives under (sub-tabs keep their old ids)
@@ -52,7 +55,7 @@ function score(q, s) {
 }
 
 function search(q) {
-    q = String(q || "").trim().toLowerCase().replace(/\s+/g, " ")
+    q = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
     if (!q) return []
     var out = []
     for (var i = 0; i < entries.length; i++) {
