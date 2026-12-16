@@ -121,8 +121,6 @@ QtObject {
         corners: { tl: [], tr: [], bl: [], br: [] },
         // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
-        dashboardExtensions: [], // local data-only dashboard cards
-        dashboardColumns: [["controls", "timers", "workspaces"], ["media", "notes"], ["calendar", "telemetry"]],
         appImageAutoRegister: false,    // explicit consent for automatic AppImage desktop entries
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
         inkBackdrop: "ribbons",
