@@ -25,6 +25,8 @@ Singleton {
     }
 
     function _sendSignal(sig, pid, label) {
+        // Keep the in-flight request metadata immutable until its exit handler runs.
+        if (killProc.running) return
         if (!PP.canKill(pid, selfPid)) {
             errorMsg = qsTr("Protected PID %1 cannot be terminated").arg(pid)
             return
