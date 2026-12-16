@@ -134,6 +134,8 @@ QtObject {
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
+        activityTracking: true,         // local estimated active minutes
+        activityTrackApps: true,        // local app-class attribution, optional
         contextProfile: "off",
         contextAdaptVisuals: true,
         contextOverrides: ({}),
