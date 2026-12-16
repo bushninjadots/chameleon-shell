@@ -15,7 +15,7 @@ import "activity/ActivityHeatmapMath.js" as AM
 Singleton {
     id: root
 
-    readonly property var profileKeys: ["coding", "normal", "focus", "music", "gaming", "battery", "presentation"]
+    readonly property var profileKeys: ["coding", "normal", "focus", "music", "gaming", "battery", "presentation", "zen"]
 
     // persisted: {days: {date: {activeMin, codingMin}}, today: {date, hours[24], profiles{}, apps{}}}
     property var _days: ({})
@@ -66,7 +66,7 @@ Singleton {
         // read only: Hypr fills activeWindow while someone else holds windowUsers; never bump it here
         const win = Hypr.windowsWanted ? Hypr.activeWindow : null
         const app = win && win.class ? String(win.class) : ""
-        if (app) _today.apps[app] = (_today.apps[app] || 0) + 1
+        if (app && app !== "__proto__") _today.apps[app] = (Object.prototype.hasOwnProperty.call(_today.apps, app) ? Number(_today.apps[app]) || 0 : 0) + 1
         _dirty = true
         _rev++
     }
