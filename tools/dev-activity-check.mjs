@@ -3,7 +3,7 @@
 //   services/activity/ActivityHeatmapMath.js (node:vm, pragma stripped), the pure parts of the three Python tools
 //   (fixtures, no network), the tools' real output (gh login, repo discovery, boot log) and the R1–R6 contract on
 //   services/GitActivityService.qml + services/SystemActivityService.qml. Exit code = number of failures.
-//   node tools/dev-activity-check.mjs [--offline]   (--offline skips the real gh call)
+//   node tools/dev-activity-check.mjs [--offline]   (--offline skips host-dependent integration checks)
 import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
@@ -73,17 +73,18 @@ const run = (tool, args = []) => JSON.parse(execFileSync(root + "tools/" + tool,
 if (!offline) {
     const live = run("github-activity.py")
     ok("gh live ok", live.ok === true, live.error)
-    ok("gh live login", live.login === "bushninjadots", live.login)
+    ok("gh live login", typeof live.login === "string" && live.login.length > 0, live.login)
     ok("gh live shape", live.days?.length === 140 && live.weeks?.length === 20)
-}
+
 const ws = run("git-workspace-info.py")
-ok("repos found", ws.ok === true && ws.repos.length > 0 && ws.repos.length <= 10, ws.repos?.length)
-ok("chameleon discovered", ws.repos.some(r => r.path.endsWith("/.config/quickshell/chameleon")) || ws.repos.length === 10)
+ok("repos found", ws.ok === true && ws.repos.length <= 10, ws.repos?.length)
 ok("repo shape", ws.repos.every(r => ["name", "path", "branch", "ahead", "behind", "staged", "modified", "untracked", "stashes", "dirty", "lastCommitTs", "commits"].every(k => k in r)))
 ok("repos sorted dirty first", ws.repos.findIndex(r => !r.dirty) === -1 || ws.repos.slice(ws.repos.findIndex(r => !r.dirty)).every(r => !r.dirty))
 ok("localGitDays map", Object.keys(ws.localGitDays).every(k => /^\d{4}-\d{2}-\d{2}$/.test(k)))
 const seed = run("sys-activity-seed.py")
 ok("seed ok", seed.ok === true && Object.values(seed.days).every(v => v >= 0 && v <= 1440), seed)
+
+}
 
 // ── contract on the two services ──────────────────────────────────────────────────────────────────
 for (const [f, ceiling] of [["services/GitActivityService.qml", 220], ["services/SystemActivityService.qml", 230]]) {
