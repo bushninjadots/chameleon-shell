@@ -37,6 +37,7 @@ Singleton {
     readonly property int intervalMs: Math.round(30 * 60 * 1000 * Math.max(1, ContextProfile.pollScale))
     readonly property string requestKey: JSON.stringify([place, units, tz])
     property string lastKey: "" // last successful payload
+    property int requestGeneration: 0
     property string attemptKey: ""
     property double attemptMs: 0
     readonly property int retryMs: Math.round(120000 * Math.max(1, ContextProfile.pollScale))
@@ -59,6 +60,8 @@ Singleton {
         loading = true
         attemptKey = requestKey; attemptMs = Date.now()
         proc.forKey = root.requestKey
+        proc.generation = requestGeneration
+        proc.payload = ""
         proc.command = [Quickshell.shellDir + "/tools/weather.py", root.place, root.units, root.tz]
         proc.running = true
     }
@@ -69,6 +72,7 @@ Singleton {
         else if (users <= 0) pending = false
     }
     onRequestKeyChanged: {
+        requestGeneration++
         if (lastKey !== requestKey) {
             ok = false; checked = false; error = ""; placeName = ""
             current = ({}); hourly = []; daily = []; lastMs = 0; lastKey = ""
@@ -86,33 +90,30 @@ Singleton {
     Process {
         id: proc
         property string forKey: ""
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (proc.forKey !== root.requestKey) return
+        property int generation: -1
+        property string payload: ""
+        stdout: StdioCollector { onStreamFinished: proc.payload = text }
+        onExited: (code, status) => {
+            const matches = generation === root.requestGeneration && forKey === root.requestKey
+            if (matches) {
                 root.checked = true
                 let j = null
-                try { j = JSON.parse(text) } catch (e) {}
-                if (!j || j.ok !== true) {
-                    root.error = j && j.error ? String(j.error) : "no answer from Open-Meteo"
-                    if (!root.ok) return          // keep the last good forecast on a failed refresh
-                    root.error = "[!] " + root.error + " — showing the last forecast"
-                    return
+                try { j = JSON.parse(payload) } catch (e) {}
+                if (code === 0 && status === 0 && j && j.ok === true && j.current && typeof j.current === "object" && !Array.isArray(j.current) && Array.isArray(j.hourly) && Array.isArray(j.daily)) {
+                    root.lastMs = Date.now(); root.lastKey = forKey
+                    root.ok = true; root.error = ""
+                    root.placeName = String(j.place || "")
+                    root.current = j.current
+                    root.hourly = j.hourly; root.daily = j.daily
+                } else {
+                    const message = j && j.error ? String(j.error) : qsTr("Weather request failed or returned invalid data")
+                    root.error = root.ok ? "[!] " + message + " — showing the last forecast" : message
                 }
-                root.lastMs = Date.now(); root.lastKey = proc.forKey
-                root.ok = true
-                root.error = ""
-                root.placeName = String(j.place || "")
-                root.current = j.current || {}
-                root.hourly = Array.isArray(j.hourly) ? j.hourly : []
-                root.daily = Array.isArray(j.daily) ? j.daily : []
             }
-        }
-        onExited: code => {
-            root.loading = false
-            if (code !== 0 && forKey === root.requestKey && !root.error) root.error = qsTr("Weather request failed (%1)").arg(code)
-            const again = root.pending || forKey !== root.requestKey
+            const again = root.pending || !matches
             root.pending = false
-            if (again && root.users > 0) Qt.callLater(() => { if (root.users > 0) root.refresh() })
+            root.loading = again && root.users > 0
+            if (root.loading) Qt.callLater(() => { if (root.users > 0) root.refresh(); else root.loading = false })
         }
     }
 }
