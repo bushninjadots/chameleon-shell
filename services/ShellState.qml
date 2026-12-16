@@ -276,16 +276,35 @@ Singleton {
     function merge(base, over) { return H.merge(base, over) }
     StateParser { id: stateParser }
     function parse(fv, def) { return stateParser.parse(fv, def, root) }
+    function restoreDomains(doc, expectedGeneration) {
+        if (!allDomainsReady || pendingWrites || editGeneration !== expectedGeneration) return "ERR: settings changed or writes are pending"
+        const defs = { theme: defaultTheme, geometry: defaultGeometry, layout: defaultLayout, hud: defaultHud, hypr: defaultHypr }
+        const next = {}
+        for (const k of Object.keys(defs)) {
+            if (!doc || !doc[k]) return "ERR: missing snapshot domain " + k
+            const raw = clone(doc[k]); const version = raw.version; delete raw.version
+            if (version !== undefined && (!Number.isInteger(version) || version < 0 || version > schemaVersion)) return "ERR: unsupported snapshot version"
+            const err = V.checkDocument(k, raw, defs[k]); if (err) return err
+            next[k] = merge(defs[k], raw)
+        }
+        H.normalizeLayout(next.layout); H.stripRetiredGeometry(next.geometry)
+        for (const k of Object.keys(defs)) { const err = V.checkDocument(k, next[k], defs[k]); if (err) return err }
+        for (const k of Object.keys(defs)) { root[k] = next[k]; scheduleSave(k) }
+        return ""
+    }
 
     property var dirty: ({})
     property var saving: ({})
     property var saveErrors: ({})
     property var saveAttempts: ({})
     readonly property bool pendingWrites: Object.keys(dirty).length > 0 || Object.keys(saving).length > 0
-    property bool writing: false
+    readonly property bool writing: Object.keys(saving).length > 0
+    property int editGeneration: 0
+    readonly property bool allDomainsReady: themeLoaded && loaded && _geometryReady && _hyprReady && hudFile.ready
 
     function scheduleSave(file) {
         if (V.files.indexOf(file) < 0) return
+        editGeneration++
         const d = Object.assign({}, dirty); d[file] = true; dirty = d
         const a = Object.assign({}, saveAttempts); delete a[file]; saveAttempts = a
         saveTimer.restart()
@@ -307,7 +326,11 @@ Singleton {
             if (dirty[file]) saveTimer.restart()
         }
         saveErrors = errors; saveAttempts = attempts
-        writeGuard.restart()
+        if (!error && !dirty[file]) Qt.callLater(() => { if (!root.dirty[file] && !root.saving[file]) root._reloadDomain(file) })
+    }
+    function _reloadDomain(file) {
+        const view = ({ theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile })[file]
+        if (view && !dirty[file] && !saving[file] && view.externalPending) { view.externalPending = false; view.reload() }
     }
     function _flushPending() {
         const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile }
@@ -315,34 +338,37 @@ Singleton {
             if (!files[f] || saving[f] || (saveAttempts[f] || 0) >= 3) continue
             const d = Object.assign({}, dirty); delete d[f]; dirty = d
             const s = Object.assign({}, saving); s[f] = true; saving = s
-            writing = true
             try {
                 files[f].setText(JSON.stringify(Object.assign({ version: schemaVersion }, root[f]), null, 2) + "\n")
             } catch (e) { _finishSave(f, String(e)) }
         }
-        writeGuard.restart()
     }
     Timer { id: saveTimer; interval: root.saveDebounceMs; onTriggered: root._flushPending() }
     Timer { id: retryTimer; interval: 1500; onTriggered: root._flushPending() }
-    Timer { id: writeGuard; interval: 300; onTriggered: root.writing = Object.keys(root.saving).length > 0 }
 
     component StateFile: FileView {
         required property string name
+        property bool ready: false
+        property bool externalPending: false
+        readonly property bool canPublish: !root.dirty[name] && !root.saving[name]
         path: root.dir + "/" + name + ".json"
         watchChanges: true; printErrors: false; atomicWrites: true
         // Never replace live unsaved changes with a stale disk copy.
-        onFileChanged: if (!root.writing && !root.dirty[name] && !root.saving[name]) reload()
+        onFileChanged: {
+            if (canPublish) reload()
+            else externalPending = true
+        }
         onSaved: root._finishSave(name, "")
         onSaveFailed: (error) => {
             console.warn("chameleon: failed to save", path, "error", error)
             root._finishSave(name, String(error) || "unknown write error")
         }
     }
-    StateFile { id: themeFile;    name: "theme";    onLoaded: { root.theme = root.parse(this, root.defaultTheme); root.themeLoaded = true } onLoadFailed: { root.theme = root.defaultTheme; root.themeLoaded = true } }
-    StateFile { id: geometryFile; name: "geometry"; onLoaded: { const g = root.parse(this, root.defaultGeometry); if (H.stripRetiredGeometry(g)) root.scheduleSave("geometry"); root.geometry = g; root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
-    StateFile { id: hudFile;      name: "hud";      onLoaded: root.hud = root.parse(this, root.defaultHud);           onLoadFailed: root.hud = root.defaultHud }
-    StateFile { id: hyprFile;     name: "hypr";     onLoaded: { root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { root.hypr = root.defaultHypr; root._hyprReady = true } }
-    StateFile { id: layoutFile;   name: "layout";   onLoaded: { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.layout = next; root.loaded = true; if (migrated) root.scheduleSave("layout") } onLoadFailed: { root.layout = root.defaultLayout; root.loaded = true } }
+    StateFile { id: themeFile;    name: "theme";    onLoaded: { ready = true; if (canPublish) root.theme = root.parse(this, root.defaultTheme); root.themeLoaded = true } onLoadFailed: { ready = true; root.themeLoaded = true } }
+    StateFile { id: geometryFile; name: "geometry"; onLoaded: { ready = true; if (canPublish) { const g = root.parse(this, root.defaultGeometry); if (JSON.stringify(root.geometry) !== JSON.stringify(g)) root.geometry = g; if (H.stripRetiredGeometry(g)) { root.geometry = H.clone(g); root.scheduleSave("geometry") } } root._geometryReady = true } onLoadFailed: { ready = true; root._geometryReady = true } }
+    StateFile { id: hudFile;      name: "hud";      onLoaded: { ready = true; if (canPublish) root.hud = root.parse(this, root.defaultHud) } onLoadFailed: ready = true }
+    StateFile { id: hyprFile;     name: "hypr";     onLoaded: { ready = true; if (canPublish) root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { ready = true; root._hyprReady = true } }
+    StateFile { id: layoutFile;   name: "layout";   onLoaded: { ready = true; if (canPublish) { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); if (JSON.stringify(root.layout) !== JSON.stringify(next)) root.layout = next; if (migrated) root.scheduleSave("layout") } root.loaded = true } onLoadFailed: { ready = true; root.loaded = true } }
 
     PresetLoader { id: presetFile }
 
