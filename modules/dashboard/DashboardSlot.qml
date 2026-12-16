@@ -13,9 +13,6 @@ Item {
     property var slot: ({ x: 0, y: 0, w: 0, h: 0 })
     property bool editing: false
     property bool active: false
-    property bool retainCard: false
-    property bool _loadedOnce: false
-    readonly property bool placed: slot.w > 0 && slot.h > 0
     property int delay: 0
     property url cardUrl: ""
     property var panelBridge: null
@@ -25,34 +22,16 @@ Item {
     property int cardBorder: 1
     property real surfaceAlpha: 0.92
     property string subtitle: ""
-    property bool extensionCard: false
 
     signal dragStarted(string key)
     signal dragMoved(string key, real bx, real by)
     signal dragDropped(string key, real bx, real by)
     signal deleteClicked(string key)
-    signal dragCancelled()
-    signal moveRequested(string key, int dx, int dy)
-    signal editFocused(string key)
 
     readonly property bool dragging: grip.drag.active
     readonly property bool hovered: cardHover.hovered
 
-    visible: placed
-    readonly property var localBridge: QtObject {
-        property bool visible: wrapper.active && wrapper.placed && wrapper.visible
-        property string view: wrapper.panelBridge ? wrapper.panelBridge.view : "home"
-        property bool cockpit: wrapper.panelBridge ? wrapper.panelBridge.cockpit : false
-        property bool twoCol: wrapper.panelBridge ? wrapper.panelBridge.twoCol : true
-        property bool editLayout: wrapper.editing
-        property var bar: wrapper.panelBridge ? wrapper.panelBridge.bar : ({})
-        property var boxItem: null
-        function requestClose() { if (wrapper.panelBridge) wrapper.panelBridge.requestClose() }
-        function registerTextFocus(on) { if (wrapper.panelBridge) wrapper.panelBridge.registerTextFocus(on) }
-        function openSubView(v) { if (wrapper.panelBridge) wrapper.panelBridge.openSubView(v) }
-        function openAgenda(d) { if (wrapper.panelBridge) wrapper.panelBridge.openAgenda(d) }
-        function changed() { if (wrapper.panelBridge) wrapper.panelBridge.changed() }
-    }
+    visible: slot.w > 0 && slot.h > 0
     x: slot.x
     y: slot.y
     width: slot.w
@@ -82,14 +61,7 @@ Item {
         Component.onCompleted: if (wrapper.active && wrapper.visible) play()
         Connections {
             target: wrapper
-            function onActiveChanged() {
-                if (wrapper.active && wrapper.visible) entrance.play()
-                else { enterAnim.stop(); entrance.opacity = 0; enterTr.y = 0 }
-            }
-        }
-        Connections {
-            target: Theme
-            function onReducedMotionChanged() { if (Theme.reducedMotion && wrapper.active) { enterAnim.stop(); entrance.opacity = 1; enterTr.y = 0 } }
+            function onActiveChanged() { if (wrapper.active && wrapper.visible) entrance.play() }
         }
         SequentialAnimation {
             id: enterAnim
@@ -120,7 +92,7 @@ Item {
                 id: cardFlick
                 anchors.fill: parent
                 anchors.margins: 10
-                contentHeight: cardLoader.item ? Math.max(0, cardLoader.item.implicitHeight || 0) : fallbackCol.implicitHeight
+                contentHeight: cardLoader.item ? cardLoader.item.implicitHeight : fallbackCol.implicitHeight
                 interactive: !wrapper.editing && contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
@@ -128,25 +100,21 @@ Item {
                 Loader {
                     id: cardLoader
                     width: cardFlick.width
-                    active: wrapper.placed && (wrapper.active || (wrapper.retainCard && wrapper._loadedOnce)) && String(wrapper.cardUrl).length > 0 && wrapper.panelBridge !== null
-                    visible: wrapper.active
-                    onLoaded: wrapper._loadedOnce = true
+                    active: wrapper.visible && String(wrapper.cardUrl).length > 0
                     function syncCard() {
-                        if (!active || !wrapper.panelBridge) return
-                        if (source !== wrapper.cardUrl || status === Loader.Error || !source.toString()) setSource(wrapper.cardUrl, { panel: wrapper.localBridge })
+                        if (active && wrapper.panelBridge) setSource(wrapper.cardUrl, { panel: wrapper.panelBridge })
                     }
                     onActiveChanged: syncCard()
                     Component.onCompleted: syncCard()
                 }
-                Connections { target: wrapper; function onCardUrlChanged() { wrapper._loadedOnce = false; cardLoader.syncCard() }
-                    function onPanelBridgeChanged() { cardLoader.syncCard() } }
+                Connections { target: wrapper; function onCardUrlChanged() { cardLoader.syncCard() } }
                 Column {
                     id: fallbackCol
-                    visible: !cardLoader.active || cardLoader.status === Loader.Error
+                    visible: !cardLoader.active
                     width: cardFlick.width
                     spacing: 4
-                    BentoLabel { text: wrapper.legend.toUpperCase(); textFormat: Text.PlainText; font.pixelSize: Theme.sizeMd; color: Theme.text }
-                    BentoLabel { text: cardLoader.status === Loader.Error ? qsTr("Card could not be loaded") : wrapper.subtitle; textFormat: Text.PlainText; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
+                    BentoLabel { text: wrapper.legend.toUpperCase(); font.pixelSize: Theme.sizeMd; color: Theme.text }
+                    BentoLabel { text: wrapper.subtitle; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
                 }
             }
         }
@@ -171,53 +139,34 @@ Item {
 
     MouseArea {
         id: grip
-        property bool moved: false
-        anchors { top: parent.top; left: parent.left; right: delBtn.left; margins: 8 }
-        height: 30
+        anchors.fill: parent
         enabled: wrapper.editing
-        visible: enabled
         hoverEnabled: wrapper.editing
-        preventStealing: true
-        activeFocusOnTab: enabled
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Move %1; arrow keys reorder").arg(wrapper.legend)
-        onActiveFocusChanged: if (activeFocus) wrapper.editFocused(wrapper.key)
-        Keys.onLeftPressed: e => { wrapper.moveRequested(wrapper.key, -1, 0); e.accepted = true }
-        Keys.onRightPressed: e => { wrapper.moveRequested(wrapper.key, 1, 0); e.accepted = true }
-        Keys.onUpPressed: e => { wrapper.moveRequested(wrapper.key, 0, -1); e.accepted = true }
-        Keys.onDownPressed: e => { wrapper.moveRequested(wrapper.key, 0, 1); e.accepted = true }
-        Rectangle {
-            anchors.fill: parent; radius: 5; color: Theme.elevated; border.width: 1; border.color: grip.activeFocus ? Theme.signal : Theme.hairline
-            BentoLabel { anchors.centerIn: parent; text: "⠿ " + wrapper.legend; color: Theme.text; font.pixelSize: Theme.sizeRead }
-        }
         acceptedButtons: Qt.LeftButton
         cursorShape: wrapper.editing ? Qt.SizeAllCursor : Qt.ArrowCursor
         drag.target: wrapper
         onEnabledChanged: if (!enabled) Qt.callLater(wrapper.rebind)
-        onPressed: { moved = false; grip.forceActiveFocus(Qt.MouseFocusReason) }
+        onPressed: wrapper.dragStarted(wrapper.key)
         onPositionChanged: mouse => {
             if (!drag.active || !wrapper.parent) return
-            if (!moved) { moved = true; wrapper.dragStarted(wrapper.key) }
-            const p = grip.mapToItem(wrapper.parent, mouse.x, mouse.y)
+            const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
             wrapper.dragMoved(wrapper.key, p.x, p.y)
         }
         onReleased: mouse => {
-            if (moved && wrapper.parent) {
-                const p = grip.mapToItem(wrapper.parent, mouse.x, mouse.y)
+            if (wrapper.parent) {
+                const p = wrapper.mapToItem(wrapper.parent, mouse.x, mouse.y)
                 wrapper.dragDropped(wrapper.key, p.x, p.y)
             }
-            else wrapper.dragCancelled()
-            moved = false
             Qt.callLater(wrapper.rebind)
         }
-        onCanceled: { wrapper.dragCancelled(); Qt.callLater(wrapper.rebind) }
+        onCanceled: Qt.callLater(wrapper.rebind)
     }
 
     Rectangle {
         id: delBtn
         visible: wrapper.editing && wrapper.visible
         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
-        width: 32; height: 32; radius: 16
+        width: 24; height: 24; radius: 12
         z: 10
         color: delHit.containsMouse ? Theme.warning : Theme.elevated
         border.width: 1; border.color: Theme.hairline
