@@ -21,7 +21,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
-            CustomizerLabel { text: "FIRST RUN // THREE THINGS"; color: Theme.signal; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
+            CustomizerLabel { text: "FIRST RUN // START HERE"; color: Theme.signal; font.pixelSize: Theme.sizeRead; Layout.fillWidth: true }
             CustomizerChoice {
                 Layout.fillWidth: false
                 implicitWidth: 22
@@ -39,6 +39,11 @@ Rectangle {
         CustomizerLabel {
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: qsTr("Chips under each tab switch sections. ADVANCED expands extra options in place. Drag the :: header to move; RESET POS puts it back.")
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+        }
+        CustomizerLabel {
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            text: qsTr("Start with your preferred look and the existing context profile. OFF preserves your ordinary settings; AUTO adapts; BATTERY reduces optional background work.")
             color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
         }
         CustomizerLabel {
