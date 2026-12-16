@@ -6,7 +6,7 @@ and writes ~/.local/share/applications/chameleon-appimage-<slug>.desktop. Images
 entry (same Exec path or same Name) are skipped; entries whose image is gone are removed. Unchanged images are
 not re-read (size + mtime stamp in the entry). Prints a JSON summary.
 """
-import configparser, hashlib, json, os, re, selectors, shutil, stat, subprocess, sys, tempfile, time
+import configparser, hashlib, io, json, os, re, selectors, shutil, stat, subprocess, sys, tempfile, time
 
 HOME = os.path.expanduser("~")
 DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
@@ -21,6 +21,39 @@ MAX_IMAGE_BYTES = 4 * 1024**3
 MAX_LIST_BYTES = 4 * 1024**2
 MAX_MEMBER_BYTES = 2 * 1024**2
 SCAN_BUDGET = 35
+MAX_DESKTOP_BYTES = 65536
+MAX_DESKTOP_ENTRIES = 10000
+MAX_ICON_PIXELS = 1024 * 1024
+
+def appimage_header(path):
+    with open(path, "rb") as fh:
+        header = fh.read(16)
+    return len(header) == 16 and header[:4] == b"\x7fELF" and header[8:11] in (b"AI\x01", b"AI\x02")
+
+
+def read_entry(path):
+    if not os.path.isfile(path):
+        return {}
+    with open(path, "rb") as fh:
+        raw = fh.read(MAX_DESKTOP_BYTES + 1)
+    return read_desktop(raw.decode("utf-8", "replace")) if len(raw) <= MAX_DESKTOP_BYTES else {}
+
+
+def safe_icon(data):
+    # Never install arbitrary SVG, XPM, or undecoded bytes. A generic icon is an acceptable fallback.
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return b""
+    try:
+        from PIL import Image
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as im:
+            if im.width <= 0 or im.height <= 0 or im.width * im.height > MAX_ICON_PIXELS:
+                return b""
+            im.load()
+            output = io.BytesIO()
+            im.convert("RGBA").save(output, format="PNG")
+            return output.getvalue() if output.tell() <= MAX_MEMBER_BYTES else b""
+    except (ImportError, OSError, ValueError, SyntaxError):
+        return b""
 SYSTEM_APPS = ["/usr/share/applications", "/usr/local/share/applications", os.path.join(DATA, "flatpak/exports/share/applications"),
                "/var/lib/flatpak/exports/share/applications"]
 
@@ -70,18 +103,22 @@ def read_desktop(text):
         return {}
 
 
-def existing_entries():
+def existing_entries(deadline=None):
     """Exec paths and lower-case names of desktop entries that are not ours."""
     paths, names = set(), set()
+    visited = 0
     for d in [APPS] + SYSTEM_APPS:
         if not os.path.isdir(d):
             continue
-        for f in os.listdir(d):
+        for entry in os.scandir(d):
+            visited += 1
+            if visited > MAX_DESKTOP_ENTRIES or (deadline is not None and time.monotonic() >= deadline):
+                raise TimeoutError("desktop entry scan incomplete")
+            f = entry.name
             if not f.endswith(".desktop") or f.startswith(PREFIX):
                 continue
             try:
-                with open(os.path.join(d, f), encoding="utf-8", errors="replace") as fh:
-                    e = read_desktop(fh.read())
+                e = read_entry(os.path.join(d, f))
             except OSError:
                 continue
             if e.get("Name"):
@@ -115,7 +152,7 @@ def bounded_output(args, limit, timeout=12, deadline=None):
                     if len(data) > limit:
                         raise subprocess.SubprocessError("archive metadata exceeds size limit")
             if proc.wait(timeout=max(0.01, deadline - time.monotonic())) != 0:
-                return b""
+                raise subprocess.SubprocessError("archive reader failed")
             return bytes(data)
         finally:
             if proc.poll() is None:
@@ -147,7 +184,7 @@ def z_file(img, member, names, depth=0, deadline=None):
 
 def pick_icon(names, icon):
     if icon:
-        for ext in (".svg", ".png", ".xpm"):
+        for ext in (".png",):
             if icon + ext in names:
                 return icon + ext
         best, bsize = None, -1
@@ -155,8 +192,6 @@ def pick_icon(names, icon):
             m = re.match(r"usr/share/icons/hicolor/(\d+)x\d+/apps/" + re.escape(icon) + r"\.png$", n)
             if m and int(m.group(1)) > bsize:
                 best, bsize = n, int(m.group(1))
-            elif n == "usr/share/icons/hicolor/scalable/apps/" + icon + ".svg":
-                return n
         if best:
             return best
     return ".DirIcon" if ".DirIcon" in names else None
@@ -179,10 +214,14 @@ def esc(v):
 
 
 def build(img, st, old_stamp, path, deadline=None):
-    stamp = "%d:%d" % (st.st_size, int(st.st_mtime))
+    if not appimage_header(img):
+        raise ValueError("invalid AppImage ELF header")
+    stamp = "v2:%d:%d:%d:%d" % (st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino)
     if old_stamp == stamp and os.path.exists(path):
         return "kept"
     names = z_list(img, deadline=deadline)
+    if not names or "AppRun" not in names:
+        raise ValueError("invalid AppImage archive or missing AppRun")
     inner = {}
     top = [n for n in names if "/" not in n and n.endswith(".desktop")]
     if top:
@@ -192,8 +231,9 @@ def build(img, st, old_stamp, path, deadline=None):
     member = pick_icon(names, inner.get("Icon", ""))
     if member:
         data = z_file(img, member, names, deadline=deadline)
-        ext = ".svg" if data.lstrip()[:5] in (b"<?xml", b"<svg ") or member.endswith(".svg") else ".png"
-        if len(data) > 64:
+        data = safe_icon(data)
+        ext = ".png"
+        if data:
             os.makedirs(ICONS, exist_ok=True)
             icon_path = os.path.join(ICONS, slug + ext)
             fd, temp_icon = tempfile.mkstemp(prefix=".chameleon-icon-", dir=ICONS)
@@ -236,21 +276,31 @@ def main():
         print("[!] appimage-sync: 7z not found (install 7zip)", file=sys.stderr)
         return 3
     os.makedirs(APPS, exist_ok=True)
+    deadline = time.monotonic() + SCAN_BUDGET
     mine = {}
-    for f in os.listdir(APPS):
+    for index, entry in enumerate(os.scandir(APPS)):
+        if index >= MAX_DESKTOP_ENTRIES or time.monotonic() >= deadline:
+            print(json.dumps({"partial": True, "error": "managed desktop entry scan incomplete"}))
+            return 4
+        f = entry.name
         if f.startswith(PREFIX) and f.endswith(".desktop"):
             try:
-                with open(os.path.join(APPS, f), encoding="utf-8", errors="replace") as fh:
-                    e = read_desktop(fh.read())
+                e = read_entry(os.path.join(APPS, f))
             except OSError:
                 e = {}
             mine[f] = e
-    paths, names = existing_entries()
-    result = {"written": [], "kept": [], "skipped": [], "removed": [], "chmod": []}
+    try:
+        paths, names = existing_entries(deadline)
+    except (OSError, TimeoutError) as err:
+        print(json.dumps({"partial": True, "error": str(err)}))
+        return 4
+    result = {"written": [], "kept": [], "skipped": [], "removed": [], "chmod": [], "partial": False}
     wanted = set()
-    deadline = time.monotonic() + SCAN_BUDGET
-    for img in find_images(deadline):
+    images = find_images(deadline)
+    result["partial"] = len(images) >= MAX_IMAGES or time.monotonic() >= deadline
+    for img in images:
         if time.monotonic() >= deadline:
+            result["partial"] = True
             break
         fname = PREFIX + slug_of(img) + ".desktop"
         if img in paths:
@@ -263,7 +313,7 @@ def main():
             result["skipped"].append(img)
             continue
         try:
-            st = os.stat(img)
+            st = os.stat(img, follow_symlinks=False)
             if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_size > MAX_IMAGE_BYTES or not st.st_mode & stat.S_IXUSR:
                 # Only scan owned, bounded, already executable regular files.
                 result["skipped"].append(img)
@@ -276,16 +326,24 @@ def main():
                     continue
             wanted.add(fname)
             result[status].append(img)
-        except (OSError, subprocess.SubprocessError) as err:
+        except (OSError, ValueError, subprocess.SubprocessError) as err:
             result["skipped"].append(img + " (" + str(err) + ")")
     for f, e in mine.items():
+        if time.monotonic() >= deadline:
+            result["partial"] = True
+            break
         if f in wanted:
             continue
         img = e.get("X-Chameleon-AppImage", "")
         # keep an entry whose image still exists outside the scan folders; drop it when the image is gone
         # or when the image now has a desktop entry of its own
         if img and os.path.isfile(img) and os.access(img, os.X_OK) and img not in paths:
-            continue
+            # Keep existing valid entries when an incomplete scan did not reach them.
+            try:
+                if not os.path.islink(img) and appimage_header(img):
+                    continue
+            except OSError:
+                pass
         try:
             os.remove(os.path.join(APPS, f))
             icon = e.get("Icon", "")
