@@ -11,6 +11,9 @@ Process {
     property var previousSections: []
     property bool pending: false
     property bool fresh: false
+    property string payload: ""
+    property int generation: 0
+    property int runningGeneration: -1
     signal snapshotReady()
 
     function request() {
@@ -20,14 +23,23 @@ Process {
             return
         }
         pending = false
-        fresh = false
+        runningGeneration = generation
+        payload = ""
         running = true
     }
 
-    onWantedChanged: if (!wanted) { pending = false; fresh = false }
-    onExited: code => {
-        if (code !== 0) fresh = false
-        if (pending) Qt.callLater(flushPending)
+    onWantedChanged: {
+        generation++
+        if (!wanted) { pending = false; fresh = false }
+        else request()
+    }
+    onExited: (code, status) => {
+        if (wanted && runningGeneration === generation && code === 0 && status === 0) publish(payload)
+        else fresh = false
+        if (pending || (wanted && runningGeneration !== generation)) {
+            pending = true
+            Qt.callLater(flushPending)
+        }
     }
 
     function flushPending() {
@@ -54,6 +66,6 @@ Process {
     }
 
     stdout: StdioCollector {
-        onStreamFinished: query.publish(text)
+        onStreamFinished: query.payload = text
     }
 }
