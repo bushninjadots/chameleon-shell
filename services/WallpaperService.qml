@@ -69,11 +69,14 @@ Singleton {
         skwdSelected: Quickshell.env("CHAMELEON_NATIVE_WALLPAPER") !== "1" && ShellState.layout.wallpaperPicker !== "chameleon"
         onExternalSelected: path => root.commit(path, "none", "center", {}, "skwd")
         onApplied: (path, scheme, output) => {
-            root.current = path; root.lastScheme = scheme
+            root.current = path
             if (!output) root._shownWallpaper = path
             root.measureLuminance(path)
         }
-        onFinished: (path, scheme, output, requestId, wallpaperOk, matugenResult) => root.studioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult)
+        onFinished: (path, scheme, output, requestId, wallpaperOk, matugenResult) => {
+            if (wallpaperOk && matugenResult === "ok") root.lastScheme = scheme
+            root.studioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult)
+        }
     }
     property var swatch: []
     property string swatchFor: ""
@@ -174,15 +177,37 @@ Singleton {
             }
         }
     }
+    property var palettePending: null
+    property string paletteError: ""
     function runMatugen(path, schemeOverride) {
         if (!root.hasMatugen || !path) return
         const scheme = schemeOverride || root.activeScheme
-        root.lastScheme = scheme
-        matugenProc.running = false
-        matugenProc.command = ["matugen", "image", path, "--source-color-index", "0", "-m", "dark", "-t", scheme]
+        if (matugenProc.running && matugenProc.job?.path === path && matugenProc.job?.scheme === scheme) return
+        palettePending = { path: path, scheme: scheme }
+        pumpPalette()
+    }
+    function pumpPalette() {
+        if (matugenProc.running || matugenProc.job || !palettePending) return
+        const job = palettePending
+        palettePending = null
+        if (job.path !== current || ShellState.theme.source !== "matugen") return
+        matugenProc.job = job
+        matugenProc.command = ["bash", root.toolDir + "/matugen-refresh.sh", job.path, job.scheme]
         matugenProc.running = true
     }
-    Process { id: matugenProc }
+    Process {
+        id: matugenProc
+        property var job: null
+        onExited: code => {
+            const finished = job
+            job = null
+            if (finished && finished.path === root.current && finished.scheme === root.activeScheme) {
+                if (code === 0) { root.lastScheme = finished.scheme; root.paletteError = "" }
+                else root.paletteError = qsTr("Palette generation failed or was superseded (%1)").arg(code)
+            }
+            Qt.callLater(root.pumpPalette)
+        }
+    }
     Timer {
         id: matugenTimer
         interval: 250
@@ -220,18 +245,26 @@ Singleton {
             }
         }
     }
+    property string lumaPending: ""
     function measureLuminance(path) {
         if (!path) return
-        lumaProc.running = false
-        lumaProc.command = ["magick", path, "-delete", "1--1", "-resize", "64x64!", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]
+        lumaPending = path
+        pumpLuma()
+    }
+    function pumpLuma() {
+        if (lumaProc.running || !lumaPending) return
+        lumaProc.target = lumaPending; lumaPending = ""
+        lumaProc.command = ["magick", lumaProc.target, "-delete", "1--1", "-resize", "64x64!", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]
         lumaProc.running = true
     }
     Process {
         id: lumaProc
+        property string target: ""
+        onExited: Qt.callLater(root.pumpLuma)
         stdout: StdioCollector {
             onStreamFinished: {
                 const v = parseFloat(text.trim())
-                if (!isNaN(v)) root.bgLuminance = Math.max(0, Math.min(1, v))
+                if (lumaProc.target === root.current && !isNaN(v)) root.bgLuminance = Math.max(0, Math.min(1, v))
             }
         }
     }
