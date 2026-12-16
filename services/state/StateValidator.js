@@ -64,7 +64,7 @@ function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
-    if (file === "layout" && where === "contextAdaptVisuals" && typeof value !== "boolean")
+    if (file === "layout" && ["contextAdaptVisuals", "appImageAutoRegister"].indexOf(where) >= 0 && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     var covMatch = file === "layout" ? /^contextOverrides\.([^.]+)\.(inkGlyph|inkBackdrop|barQuiet)$/.exec(String(where || "")) : null
     if (covMatch) {
