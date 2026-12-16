@@ -18,6 +18,7 @@ Singleton {
     readonly property var filtered: PP.filterAndSort(processes, query, sortBy)
     property string statusMsg: ""
     property string errorMsg: ""
+    readonly property bool signalBusy: killProc.running
 
     onWantedChanged: {
         if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
