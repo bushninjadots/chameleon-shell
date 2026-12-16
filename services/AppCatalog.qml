@@ -84,15 +84,19 @@ Singleton {
     // search and the pinned-apps picker list them like any installed app. Runs on demand when the
     // launcher opens, if explicitly enabled (at most every 5 minutes); DesktopEntries reloads on its own when the applications folder changes.
     property double _lastAppImageSync: 0
+    property string appImageSyncStatus: ""
+    readonly property bool appImageSyncBusy: appImageSync.running
     function syncAppImages() {
         if (ShellState.layout.appImageAutoRegister !== true) return
         if (appImageSync.running || Date.now() - root._lastAppImageSync < 300000) return
         root._lastAppImageSync = Date.now()
+        root.appImageSyncStatus = qsTr("Scanning…")
         appImageSync.running = true
     }
     property Process appImageSync: Process {
         command: ["python3", "-I", Quickshell.shellDir + "/tools/appimage-sync.py"]
-        stdout: StdioCollector {}
+        stdout: StdioCollector { onStreamFinished: { root.appImageSyncStatus = text.trim().slice(-300) || qsTr("Scan complete") } }
+        onExited: code => { if (code !== 0) root.appImageSyncStatus = qsTr("Registration failed (%1)").arg(code) }
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("chameleon:", text.trim()) }
     }
     property Connections _launcherWatch: Connections {
