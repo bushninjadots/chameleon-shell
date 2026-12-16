@@ -27,6 +27,7 @@ Singleton {
     property var hsl: ({})
     property string _lastTsv: ""
     property bool scanning: false; property bool scanPending: false; property bool refreshPending: false
+    property string scanError: ""
     property bool indexing: false; property bool indexPending: false
     property int indexDone: 0
     property int indexTotal: 0
@@ -98,6 +99,7 @@ Singleton {
     function scan(quiet) {
         if (lister.running) { if (quiet !== true) { root.scanPending = true; root.scanning = true } return }
         scanning = quiet !== true
+        lister.payload = ""
         lister.command = [root.toolDir + "/wall-probe.sh", "scan", root.dir]
         lister.running = true
     }
@@ -105,21 +107,36 @@ Singleton {
     // no idle poll: picker hosts scan while visible; one startup scan fills the first open.
     Process {
         id: lister
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const changed = text !== root._scanSnapshot
+        property string payload: ""
+        stdout: StdioCollector { onStreamFinished: lister.payload = text }
+        onExited: (code, status) => {
+            if (code === 0 && status === 0) {
+                const records = []
+                for (const line of payload.split("\n")) {
+                    if (!line.length) continue
+                    const i = line.indexOf("\t")
+                    const stamp = Number(line.slice(0, i))
+                    const path = line.slice(i + 1)
+                    if (i <= 0 || !Number.isFinite(stamp) || !path.startsWith("/")) continue
+                    records.push({ t: stamp, p: path })
+                }
+                root.scanError = ""
+                const changed = payload !== root._scanSnapshot
                 if (changed) {
-                    root._scanSnapshot = text
-                    root.entries = text.split("\n").filter(s => s.length).map(l => {
-                        const i = l.indexOf("\t")
-                        return { t: Number(l.slice(0, i)), p: l.slice(i + 1) }
-                    })
+                    root._scanSnapshot = payload
+                    root.entries = records
                     root.index()
                 }
                 if ((changed || root.refreshPending) && !root.scanPending) root.makeThumbs()
-                if (root.scanPending) { root.scanPending = false; Qt.callLater(() => root.scan(false)) }
-                else { root.scanning = false; root.refreshPending = false }
+            } else {
+                // A failed or interrupted scan is not an empty wallpaper collection.
+                root.scanError = qsTr("Wallpaper scan failed (%1)").arg(code)
             }
+            const again = root.scanPending
+            root.scanPending = false
+            root.scanning = again
+            if (again) Qt.callLater(() => root.scan(false))
+            else root.refreshPending = false
         }
     }
     // filmstrip thumbnails (tools/wall-thumbs.sh): cards load these instead of the full-size originals; "" = none yet
