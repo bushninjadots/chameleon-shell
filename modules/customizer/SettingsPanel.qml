@@ -40,7 +40,7 @@ PanelWindow {
         host.sidebarSections = panel.wideMode
         if (visible) Qt.callLater(() => chassis.forceActiveFocus())
     }
-    screen: host.screenNow
+    screen: Quickshell.screens.find(s => s.name === host.screenNow?.name) || Quickshell.screens[0] || null
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
     readonly property var allTabs: [
@@ -54,7 +54,7 @@ PanelWindow {
     readonly property real homeX: Math.max(Math.ceil(ShellState.bezelWidth) + 8, Math.round((panel.width - chassis.width) / 2))
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 12
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
-    readonly property real maxY: Math.max(4, panel.height - 160)
+    readonly property real maxY: Math.max(4, panel.height - Math.min(240, panel.height - 8))
     function targetX() { return Math.max(4, Math.min(panel.maxX, Ui.settingsX >= 0 ? Ui.settingsX : panel.homeX)) }
     function targetY() { return Math.max(4, Math.min(panel.maxY, Ui.settingsY >= 0 ? Ui.settingsY : panel.homeY)) }
     function moveTo(x, y) {
@@ -77,7 +77,7 @@ PanelWindow {
 
     FileView {
         id: posFile
-        path: Quickshell.env("HOME") + "/.local/state/chameleon/settings-window.json"
+        path: ShellState.safeMode ? "" : Quickshell.env("HOME") + "/.local/state/chameleon/settings-window.json"
         atomicWrites: true
         printErrors: false
         onLoaded: {
@@ -104,7 +104,7 @@ PanelWindow {
     }
     Timer {
         id: posSave; interval: 400
-        onTriggered: posFile.setText(JSON.stringify({
+        onTriggered: if (!ShellState.safeMode) posFile.setText(JSON.stringify({
             x: Math.round(Ui.settingsX), y: Math.round(Ui.settingsY),
             w: Math.round(Ui.settingsW), h: Math.round(Ui.settingsH),
             adv: Ui.settingsAdvanced, tips: Ui.settingsTipsSeen
@@ -117,10 +117,10 @@ PanelWindow {
         x: panel.targetX()
         y: panel.targetY()
         width: Ui.settingsW > 0
-             ? Math.max(360, Math.min(1080, Ui.settingsW, panel.width - 24))
-             : Math.max(360, Math.min(820, panel.width - 32 - 2 * ShellState.bezelWidth))
+             ? Math.max(1, Math.min(panel.width - 8, Math.max(360, Math.min(1080, Ui.settingsW))))
+             : Math.max(1, Math.min(panel.width - 8, Math.max(360, Math.min(820, panel.width - 32 - 2 * ShellState.bezelWidth))))
         height: Ui.settingsH > 0
-              ? Math.max(240, Math.min(Ui.settingsH, panel.height - y - 12))
+              ? Math.max(1, Math.min(panel.height - y - 8, Math.max(240, Ui.settingsH)))
               : Math.min(panel.height - y - 16, Math.max(520, Math.min(680, Math.round(panel.height * 0.78))))
         chamfer: Math.min(ShellState.barValue(host.barId, "chamferSize") || 0, 16)
         radius: Math.min(inh("cornerRadius", 8), 12)
