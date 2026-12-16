@@ -8,13 +8,19 @@ import qs.services
 PanelWindow {
     id: win
     property bool open: false
-    property real progress: open ? 1 : 0
+    property real progress: 0
     readonly property int topClear: Math.round(ShellState.topBarReservedHeight + 12)
 
-    Behavior on progress {
-        enabled: !Theme.reducedMotion
-        NumberAnimation { duration: Theme.animMs(280); easing.type: Easing.OutCubic }
+    function syncProgress() {
+        reveal.stop()
+        if (Theme.reducedMotion) { progress = open ? 1 : 0; return }
+        reveal.to = open ? 1 : 0
+        reveal.start()
     }
+    onOpenChanged: syncProgress()
+    Component.onCompleted: syncProgress()
+    NumberAnimation { id: reveal; target: win; property: "progress"; duration: Theme.animMs(280); easing.type: Easing.OutCubic }
+    Connections { target: Theme; function onReducedMotionChanged() { win.syncProgress() } }
 
     visible: open || progress > 0.01
     anchors { top: true; bottom: true; left: true; right: true }
