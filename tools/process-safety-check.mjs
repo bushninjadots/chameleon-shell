@@ -12,6 +12,10 @@ for (const pid of [0, 1, -1, 2.5, NaN, Infinity, 2147483648, 42]) {
 }
 assert.equal(ctx.canKill(43, 42), true)
 assert.equal(ctx.canKill(43, 0), false)
+for (const pid of ["43junk", "043", "4e1", " 43", true, [43]]) assert.equal(ctx.canKill(pid, 42), false)
+for (const self of [NaN, Infinity, 2.5, 2147483648]) assert.equal(ctx.canKill(43, self), false)
+for (const pid of ["43junk", "043", "2147483648"]) assert.equal(ctx.parseProcesses(`${pid}\t1\t0\t0\t1024\tS\ttest`).length, 0)
+assert.equal(ctx.parseProcesses("43\t1\t0\t0\t1024\tS\ttest")[0].pid, 43)
 assert.equal(spawnSync("bash", ["-n", script.pathname]).status, 0)
 for (const pid of ["0", "1", "-1", "2.5", "0002", "2147483648", "abc"]) {
     const result = spawnSync("bash", [script.pathname, "kill", "TERM", pid], {encoding: "utf8"})
