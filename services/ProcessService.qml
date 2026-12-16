@@ -19,7 +19,10 @@ Singleton {
     property string statusMsg: ""
     property string errorMsg: ""
 
-    onWantedChanged: if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
+    onWantedChanged: {
+        if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
+        else { processes = []; postKillRefresh.stop() }
+    }
 
     function refresh() {
         if (wanted && !listProc.running) listProc.running = true
@@ -27,6 +30,7 @@ Singleton {
 
     function _sendSignal(sig, pid, label) {
         // Keep the in-flight request metadata immutable until its exit handler runs.
+        if (sig !== "TERM" && sig !== "KILL") return
         if (killProc.running) {
             errorMsg = qsTr("A process termination request is already running")
             return
