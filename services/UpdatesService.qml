@@ -58,7 +58,8 @@ Singleton {
         upgradePending = false
         recheck.stop()
         lastMs = 0; attemptMs = 0
-        if (users > 0) refresh()
+        // Explicit upgrade completion is a one-shot invalidation, even when no panel is visible.
+        refresh()
     }
     Timer { id: recheck; interval: 5 * 60 * 1000; onTriggered: if (root.upgradePending && root.users > 0) root.refresh() }
 
