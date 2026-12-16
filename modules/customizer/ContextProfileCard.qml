@@ -7,7 +7,7 @@ CustomizerCard {
     id: root
     title: qsTr("Context and performance")
     badge: ContextProfile.current.toUpperCase()
-    description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects and background polling. Off restores your usual settings.")
+    description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects. Focus and Presentation also reduce background polling. Off restores your usual settings.")
     GridLayout {
         Layout.fillWidth: true
         columns: 4
@@ -26,7 +26,7 @@ CustomizerCard {
     }
     CustomizerLabel {
         Layout.fillWidth: true
-        text: (ContextProfile.hints[ContextProfile.current] || "") + "\n" + qsTr("Background polling interval: %1× normal").arg(ContextProfile.pollScale)
+        text: (ContextProfile.hints[ContextProfile.current] || ContextProfile.hints[ContextProfile.selection] || "") + "\n" + qsTr("Background polling interval: %1× normal").arg(ContextProfile.pollScale)
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         wrapMode: Text.WordWrap
