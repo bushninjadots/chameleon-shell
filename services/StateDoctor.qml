@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "state/Invariants.js" as Inv
 
 // StateDoctor — checks the merged settings once they have loaded. A fatal finding (a bar you cannot see or reach)
@@ -10,7 +11,7 @@ import "state/Invariants.js" as Inv
 Singleton {
     id: root
     readonly property string tool: Quickshell.shellDir + "/tools/state-snapshot.sh"
-    readonly property bool ready: ShellState.loaded && ShellState.barGeometryReady && ShellState.themeLoaded
+    readonly property bool ready: ShellState.allDomainsReady
     property var findings: []
     readonly property bool fatal: findings.some(f => f.level === "fatal")
     property bool _booted: false
@@ -23,9 +24,50 @@ Singleton {
         const f = run()
         return f.length ? f.map(Inv.line).join("\n") : "settings ok"
     }
-    function snapshot(label) { Quickshell.execDetached([tool, "save", ShellState.dir, label || "manual"]) }
-    // the files change on disk; ShellState's watchers reload them
-    function restoreGood() { Quickshell.execDetached([tool, "restore", ShellState.dir]) }
+    property string recoveryStatus: ""
+    function showFailure(message) {
+        recoveryStatus = message
+        Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Chameleon", "Settings recovery", message])
+    }
+    function snapshot(label) {
+        if (!ready || ShellState.pendingWrites || restoreProc.running || snapshotProc.running || Inv.fatal(run()).length) {
+            recoveryStatus = "Snapshot deferred: settings not settled or invalid"
+            return
+        }
+        snapshotProc.command = [tool, "save", ShellState.dir, label || "manual"]
+        snapshotProc.running = true
+    }
+    function restoreGood() {
+        if (!ready || ShellState.pendingWrites || restoreProc.running || snapshotProc.running) {
+            showFailure("Wait for pending settings writes, or resolve their errors, before restoring.")
+            return
+        }
+        restoreProc.generation = ShellState.editGeneration
+        restoreProc.payload = ""
+        restoreProc.errorText = ""
+        restoreProc.running = true
+    }
+    Process {
+        id: snapshotProc
+        onExited: code => { if (code > 1) root.showFailure("Could not save a complete snapshot"); else root.recoveryStatus = code === 0 ? "Snapshot saved" : "Snapshot unchanged" }
+    }
+    Process {
+        id: restoreProc
+        property int generation: 0
+        property string payload: ""
+        property string errorText: ""
+        command: [root.tool, "read", ShellState.dir]
+        stdout: StdioCollector { onStreamFinished: restoreProc.payload = text }
+        stderr: StdioCollector { onStreamFinished: restoreProc.errorText = text.trim() }
+        onExited: code => {
+            if (code !== 0) { root.showFailure(errorText || "No usable snapshot"); return }
+            let doc
+            try { doc = JSON.parse(payload) } catch (e) { root.showFailure("Invalid snapshot"); return }
+            const error = ShellState.restoreDomains(doc, generation)
+            if (error) root.showFailure(error)
+            else root.recoveryStatus = "Snapshot restored; saving validated settings"
+        }
+    }
 
     function boot() {
         if (_booted || !ready) return
