@@ -7,10 +7,10 @@ CustomizerCard {
     id: root
     title: qsTr("Context and performance")
     badge: ContextProfile.current.toUpperCase()
-    description: qsTr("Full preserves normal refresh rates. Balanced reduces background polling. Zen reduces optional effects and polling. Auto follows your activity; Off restores your usual settings.")
+    description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects and background polling. Off restores your usual settings.")
     GridLayout {
         Layout.fillWidth: true
-        columns: 3
+        columns: 4
         columnSpacing: 4
         rowSpacing: 4
         Repeater {
