@@ -6,7 +6,7 @@
 #                                                              on base fails on head (a regression)
 #
 # Without a Hyprland session, DBus, an icon theme or the author's Qt build, some offscreen checks fail on every
-# commit. Comparing head with base turns those into "known" instead of red: only a pass → fail change fails CI.
+# commit. Comparing head with base records historical failures. Required portable checks have a separate hard CI gate.
 # Logs: <out.tsv>.logs/<name>.log
 set -uo pipefail
 
@@ -45,7 +45,7 @@ cmd_compare() {
         elif [[ "$b" == ABSENT ]]; then
             regressions=$((regressions + 1)); rows+="| \`$name\` | **[!] new check, fails** |"$'\n'
         else
-            known=$((known + 1)); rows+="| \`$name\` | fails on base too (needs a desktop session) |"$'\n'
+            known=$((known + 1)); rows+="| \`$name\` | fails on base too (unclassified; inspect logs) |"$'\n'
         fi
     done < "$head"
     echo "### Chameleon checks"
