@@ -185,7 +185,7 @@ PanelWindow {
                         required property var modelData
                         readonly property var appEntry: AppCatalog.entryForClass(modelData.comm)
                         readonly property bool armedKill: win.confirmPid === modelData.pid && win.confirmIdentity === modelData.identity
-                        readonly property bool killable: !ProcessService.signalBusy && Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
+                        readonly property bool killable: ProcessService.snapshotValid && !ProcessService.signalBusy && Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
                         width: procList.width; height: 36; radius: 6
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
                         border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
@@ -231,9 +231,9 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     Text {
                         Layout.fillWidth: true; elide: Text.ElideRight
-                        text: ProcessService.errorMsg ? ("[!] " + ProcessService.errorMsg) : (ProcessService.statusMsg || qsTr("%1 processes shown · click END (SIGTERM) or double-click KILL (SIGKILL)").arg(ProcessService.filtered.length))
-                        color: ProcessService.errorMsg ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
-                        font { family: Theme.font; pixelSize: Theme.sizeXs; weight: ProcessService.errorMsg ? Font.Bold : Font.Normal }
+                        text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes shown · click END (SIGTERM) or double-click KILL (SIGKILL)").arg(ProcessService.filtered.length))
+                        color: (ProcessService.errorMsg || ProcessService.listError) ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
+                        font { family: Theme.font; pixelSize: Theme.sizeXs; weight: (ProcessService.errorMsg || ProcessService.listError) ? Font.Bold : Font.Normal }
                     }
                 }
             }
