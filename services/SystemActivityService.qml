@@ -2,12 +2,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import qs.services
 import "activity/ActivityHeatmapMath.js" as AM
 
-// SystemActivityService — estimated unlocked session time, per day, hour, context profile and app.
-// This is not an idle-aware measure of user activity; coding minutes mean time in the coding profile.
-// A 60 s tick (in memory, no tools) counts one minute while the screen isn't locked
+// SystemActivityService — estimated active session time, per day, hour, context profile and app.
+// Excludes locked sessions and input idle periods of five minutes or longer. Historical data predates idle tracking.
+// Coding minutes mean active time in the coding profile, not verified coding activity.
+// A 60 s tick counts one minute while the screen isn't locked
 // ($XDG_RUNTIME_DIR/chameleon-lock.locked, which the lock creates and tools/lock.sh removes on unlock).
 // History persists in $XDG_STATE_HOME/chameleon/system-activity.json, written every 5 min and at midnight.
 // Days before that history come from tools/sys-activity-seed.py (boot log), read once at start;
@@ -25,6 +27,10 @@ Singleton {
     property bool _loaded: false
     property bool _dirty: false
     property bool _locked: false
+    property bool _saving: false
+    property string saveError: ""
+    readonly property bool idle: idleMonitor.isIdle
+    IdleMonitor { id: idleMonitor; timeout: 300; respectInhibitors: false }
 
     readonly property var days: (_rev, AM.mergeSystemDays(_days, _seed, GitActivityService.localGitDays, 20, "all"))
     readonly property var codingDays: (_rev, AM.mergeSystemDays(_days, ({}), GitActivityService.localGitDays, 20, "coding"))
@@ -55,8 +61,9 @@ Singleton {
             _today = _blankToday(key)
             _dirty = true
             save()
+            _rev++
         }
-        if (_locked) { _rev++; return }
+        if (_locked || idle) return
         const rec = _days[key] || { activeMin: 0, codingMin: 0 }
         rec.activeMin = (Number(rec.activeMin) || 0) + 1
         const profile = profileKeys.indexOf(ContextProfile.current) >= 0 ? ContextProfile.current : "normal"
@@ -73,7 +80,7 @@ Singleton {
     }
 
     function save() {
-        if (!_loaded || !_dirty) return
+        if (!_loaded || !_dirty || _saving) return
         // keep 140 days
         const cutoff = new Date()
         cutoff.setDate(cutoff.getDate() - 140)
@@ -81,8 +88,9 @@ Singleton {
         const days = {}
         for (const k of Object.keys(_days)) if (k > keep) days[k] = _days[k]
         _days = days
-        store.setText(JSON.stringify({ version: 1, days: days, today: _today }) + "\n")
+        _saving = true
         _dirty = false
+        store.setText(JSON.stringify({ version: 1, days: days, today: _today }) + "\n")
     }
 
     function _load(text) {
@@ -100,9 +108,8 @@ Singleton {
             }
             const t = j.today
             if (t && t.date === AM.dateKey(new Date()) && Array.isArray(t.hours) && t.hours.length === 24) {
-                const fresh = _blankToday(t.date)
                 _today = { date: t.date, hours: t.hours.map(n => Math.min(60, Math.max(0, Number(n) || 0))),
-                           profiles: Object.fromEntries(profileKeys.map(k => [k, Math.max(0, Number((t.profiles || {})[k]) || 0)])), apps: t.apps && typeof t.apps === "object" && !Array.isArray(t.apps) ? t.apps : {} }
+                           profiles: Object.fromEntries(profileKeys.map(k => [k, Math.min(1440, Math.max(0, Number((t.profiles || {})[k]) || 0))])), apps: Object.fromEntries(Object.entries(t.apps && typeof t.apps === "object" && !Array.isArray(t.apps) ? t.apps : {}).filter(([k, v]) => k !== "__proto__" && k !== "constructor" && k !== "prototype" && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.min(1440, Math.max(0, Number(v)))])) }
             }
         }
         _loaded = true
@@ -119,6 +126,8 @@ Singleton {
         atomicWrites: true
         onLoaded: root._load(text())
         onLoadFailed: root._load("")     // no file yet: start empty, first save creates it
+        onSaved: { root._saving = false; root.saveError = "" }
+        onSaveFailed: error => { root._saving = false; root._dirty = true; root.saveError = String(error) }
     }
     FileView {
         id: lockMark
@@ -148,10 +157,10 @@ Singleton {
     IpcHandler {
         target: "sysactivity"
         function status(): string {
-            return JSON.stringify({ loaded: root._loaded, locked: root._locked, todayActiveMin: root.todayActiveMin,
+            return JSON.stringify({ loaded: root._loaded, locked: root._locked, idle: root.idle, saveError: root.saveError, todayActiveMin: root.todayActiveMin,
                                     todayCodingMin: root.todayCodingMin, todayCommits: root.todayCommits,
                                     streak: root.streak, codingStreak: root.codingStreak, topApps: root.topApps })
         }
-        function flush(): string { root._dirty = true; root.save(); return root._loaded ? "saved" : "not loaded yet" }
+        function flush(): string { root._dirty = true; root.save(); return root._loaded ? "save requested" : "not loaded yet" }
     }
 }
