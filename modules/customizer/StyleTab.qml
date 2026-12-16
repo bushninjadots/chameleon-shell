@@ -62,6 +62,11 @@ ColumnLayout {
                 current: (ShellState.layout || {}).appImageAutoRegister === true
                 onChose: v => ShellState.set("layout", "appImageAutoRegister", v === true)
             }
+            CustomizerLabel {
+                visible: (ShellState.layout || {}).appImageAutoRegister === true && AppCatalog.appImageSyncStatus.length > 0
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: AppCatalog.appImageSyncStatus; color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+            }
             CustomizerPicker {
                 visible: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
                 label: qsTr("Silk backdrop")
