@@ -11,7 +11,7 @@ Singleton {
     property int users: 0                // views (bar module, notch, drawer): 3 s poll + trace rebuild
     property int watchers: 0             // count-only holders (the pet's "waiting" badge): 15 s poll, no trace; the event stream stays live
     readonly property bool active: users > 0 || watchers > 0
-    readonly property int tickMs: users > 0 ? 3000 : 15000
+    readonly property int tickMs: users > 0 ? 3000 : Math.round(15000 * Math.max(1, ContextProfile.pollScale))
     readonly property string execPath: Quickshell.env("HOME") + "/.local/bin:" + Quickshell.env("HOME") + "/.cargo/bin:" + (Quickshell.env("PATH") || "/usr/local/bin:/usr/bin")
     function cmd(bin, args) { return ["/usr/bin/env", "PATH=" + execPath, bin].concat(args || []) }
     property bool available: false
@@ -308,7 +308,7 @@ Singleton {
     Timer { id: jumpLimit; interval: 6000; onTriggered: { root.finishJump(-1); jumpProc.running = false } }
     Timer { id: readTimeout; interval: 6000; onTriggered: readProc.running = false }
     Timer { interval: root.tickMs; running: root.active; repeat: true; onTriggered: { root.poll(); root.recompute(); root.record() } }
-    Timer { id: offlinePoll; interval: 15000; repeat: true; onTriggered: if (root.active && !root.demo && !offlineProc.running) offlineProc.running = true }
+    Timer { id: offlinePoll; interval: Math.round(15000 * Math.max(1, ContextProfile.pollScale)); repeat: true; onTriggered: if (root.active && !root.demo && !offlineProc.running) offlineProc.running = true }
     Timer { id: bannerTimer; interval: 5000; onTriggered: root.dismissAnnouncement() }
     function loadHistory(data) {
         if (historyReady || demo) return
