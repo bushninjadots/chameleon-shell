@@ -54,12 +54,19 @@ PanelWindow {
         property bool active: false
         property color accent: Theme.signal
         signal triggered()
+        activeFocusOnTab: enabled
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.onPressAction: if (enabled) triggered()
+        Keys.onReturnPressed: if (enabled) triggered()
+        Keys.onEnterPressed: if (enabled) triggered()
+        Keys.onSpacePressed: if (enabled) triggered()
         width: pbTxt.implicitWidth + 14; height: 24; radius: 5
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68))
-        border.width: 1; border.color: active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pma.containsMouse ? 0.32 : 0.14)
+        border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pma.containsMouse ? 0.32 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? accent : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-        MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pb.label; onClicked: pb.triggered() }
+        MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pb.forceActiveFocus(Qt.MouseFocusReason); pb.triggered() } }
     }
 
     Rectangle {
@@ -138,7 +145,8 @@ PanelWindow {
                             clip: true
                             color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                             font { family: Theme.font; pixelSize: Theme.sizeSm }
-                            onTextChanged: ProcessService.query = text
+                            text: ProcessService.query
+                            onTextEdited: ProcessService.query = text
                             Text { visible: searchInput.text.length === 0; text: qsTr("Filter process name, command or PID…"); color: Theme.muted; font: searchInput.font }
                         }
                     }
@@ -177,7 +185,7 @@ PanelWindow {
                         required property var modelData
                         readonly property var appEntry: AppCatalog.entryForClass(modelData.comm)
                         readonly property bool armedKill: win.confirmPid === modelData.pid && win.confirmIdentity === modelData.identity
-                        readonly property bool killable: Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
+                        readonly property bool killable: !ProcessService.signalBusy && Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
                         width: procList.width; height: 36; radius: 6
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
                         border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
