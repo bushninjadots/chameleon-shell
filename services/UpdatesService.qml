@@ -24,19 +24,21 @@ Singleton {
     readonly property int retryMs: Math.round(120000 * Math.max(1, ContextProfile.pollScale))
     property bool refreshPending: false
     property bool upgradePending: false
+    property bool forcedPending: false
 
     readonly property int intervalMs: Math.round(30 * 60 * 1000 * Math.max(1, ContextProfile.pollScale))
 
-    function refresh() {
-        if (proc.running) { refreshPending = true; checking = true; return }
+    function refresh(force) {
+        if (proc.running) { refreshPending = true; forcedPending = forcedPending || force === true; checking = true; return }
         checking = true
+        proc.payload = ""
         attemptMs = Date.now()
         proc.running = true
     }
     // first user: check now unless a result is fresher than the interval
     onUsersChanged: {
         if (users > 0 && (lastMs === 0 || Date.now() - lastMs > intervalMs || !ok) && (attemptMs === 0 || Date.now() - attemptMs >= retryMs)) refresh()
-        else if (users <= 0) refreshPending = false
+        else if (users <= 0 && !forcedPending) refreshPending = false
     }
 
     Timer {
@@ -59,7 +61,7 @@ Singleton {
         recheck.stop()
         lastMs = 0; attemptMs = 0
         // Explicit upgrade completion is a one-shot invalidation, even when no panel is visible.
-        refresh()
+        refresh(true)
     }
     Timer { id: recheck; interval: 5 * 60 * 1000; onTriggered: if (root.upgradePending && root.users > 0) root.refresh() }
 
@@ -71,11 +73,12 @@ Singleton {
     Process {
         id: proc
         command: [Quickshell.shellDir + "/tools/check-updates.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.checking = false
+        property string payload: ""
+        stdout: StdioCollector { onStreamFinished: proc.payload = text }
+        function publish(code) {
                 let j = null
-                try { j = JSON.parse(text) } catch (e) {}
+                try { j = JSON.parse(payload) } catch (e) {}
+                if (code !== 0) { root.ok = false; root.error = (j && j.error) || qsTr("Update check failed (%1)").arg(code); return }
                 if (!j) { root.ok = false; root.error = "unreadable result"; return }
                 root.ok = j.ok === true
                 root.error = j.error || ""
@@ -85,14 +88,14 @@ Singleton {
                 root.list = Array.isArray(j.list) ? j.list : []
                 root.lastMs = Date.now()
                 root.checked = true
-            }
         }
         onExited: code => {
-            if (code !== 0) { root.checking = false; root.ok = false; root.error = "check exit " + code }
-            if (root.refreshPending) {
-                root.refreshPending = false
-                if (root.users > 0) Qt.callLater(() => { if (root.users > 0) root.refresh() })
-            }
+            publish(code)
+            const force = root.forcedPending
+            const again = root.refreshPending && (root.users > 0 || force)
+            root.refreshPending = false; root.forcedPending = false
+            root.checking = again
+            if (again) Qt.callLater(() => { if (root.users > 0 || force) root.refresh(force); else root.checking = false })
         }
     }
 }
