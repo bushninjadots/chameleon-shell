@@ -50,6 +50,14 @@ ColumnLayout {
                 onChose: v => ShellState.set("layout", "launcherStyle", v)
             }
             CustomizerPicker {
+                label: qsTr("AppImage registration")
+                settingFile: "layout"
+                settingPath: "appImageAutoRegister"
+                options: [ { v: false, t: "OFF", hint: "Do not automatically register local AppImages" }, { v: true, t: "ON", hint: "Register already executable AppImages from application folders" } ]
+                current: (ShellState.layout || {}).appImageAutoRegister === true
+                onChose: v => ShellState.set("layout", "appImageAutoRegister", v === true)
+            }
+            CustomizerPicker {
                 visible: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
                 label: qsTr("Silk backdrop")
                 settingFile: "layout"
