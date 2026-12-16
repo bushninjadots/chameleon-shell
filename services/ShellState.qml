@@ -182,7 +182,7 @@ Singleton {
         const parts = path.split(".")
         let o = obj
         for (let i = 0; i < parts.length - 1; i++) {
-            if (!Object.prototype.hasOwnProperty.call(o, parts[i]) || typeof o[parts[i]] !== "object" || o[parts[i]] === null || Array.isArray(o[parts[i]])) o[parts[i]] = {}
+            if (!Object.prototype.hasOwnProperty.call(o, parts[i]) || typeof o[parts[i]] !== "object" || o[parts[i]] === null) o[parts[i]] = {}
             o = o[parts[i]]
         }
         if (value === undefined) { delete o[parts[parts.length - 1]]; H.pruneEmpty(obj, parts) }
@@ -302,6 +302,12 @@ Singleton {
     function merge(base, over) { return H.merge(base, over) }
     StateParser { id: stateParser }
     function parse(fv, def) { return stateParser.parse(fv, def, root) }
+    function publishLoaded(file, value) {
+        if (JSON.stringify(root[file]) === JSON.stringify(value)) return
+        const externalBefore = editSession.external
+        editSession.external = true
+        try { root[file] = value; editGeneration++ } finally { editSession.external = externalBefore }
+    }
     function restoreDomains(doc, expectedGeneration) {
         if (safeMode) return "ERR: recovery startup does not import or restore saved state"
         if (!allDomainsReady || pendingWrites || editGeneration !== expectedGeneration) return "ERR: settings changed or writes are pending"
@@ -394,11 +400,11 @@ Singleton {
             root._finishSave(name, String(error) || "unknown write error")
         }
     }
-    StateFile { id: themeFile;    name: "theme";    onLoaded: { ready = true; if (canPublish) root.theme = root.parse(this, root.defaultTheme); root.themeLoaded = true } onLoadFailed: { ready = true; root.themeLoaded = true } }
-    StateFile { id: geometryFile; name: "geometry"; onLoaded: { ready = true; if (canPublish) { const g = root.parse(this, root.defaultGeometry); if (JSON.stringify(root.geometry) !== JSON.stringify(g)) root.geometry = g; if (H.stripRetiredGeometry(g)) { root.geometry = H.clone(g); root.scheduleSave("geometry") } } root._geometryReady = true } onLoadFailed: { ready = true; root._geometryReady = true } }
-    StateFile { id: hudFile;      name: "hud";      onLoaded: { ready = true; if (canPublish) root.hud = root.parse(this, root.defaultHud) } onLoadFailed: ready = true }
-    StateFile { id: hyprFile;     name: "hypr";     onLoaded: { ready = true; if (canPublish) root.hypr = root.parse(this, root.defaultHypr); root._hyprReady = true } onLoadFailed: { ready = true; root._hyprReady = true } }
-    StateFile { id: layoutFile;   name: "layout";   onLoaded: { ready = true; if (canPublish) { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); if (JSON.stringify(root.layout) !== JSON.stringify(next)) root.layout = next; if (migrated) root.scheduleSave("layout") } root.loaded = true } onLoadFailed: { ready = true; root.loaded = true } }
+    StateFile { id: themeFile;    name: "theme";    onLoaded: { ready = true; if (canPublish) root.publishLoaded("theme", root.parse(this, root.defaultTheme)); root.themeLoaded = true } onLoadFailed: { ready = true; root.themeLoaded = true } }
+    StateFile { id: geometryFile; name: "geometry"; onLoaded: { ready = true; if (canPublish) { const g = root.parse(this, root.defaultGeometry); const migrated = H.stripRetiredGeometry(g); root.publishLoaded("geometry", g); if (migrated) root.scheduleSave("geometry") } root._geometryReady = true } onLoadFailed: { ready = true; root._geometryReady = true } }
+    StateFile { id: hudFile;      name: "hud";      onLoaded: { ready = true; if (canPublish) root.publishLoaded("hud", root.parse(this, root.defaultHud)) } onLoadFailed: ready = true }
+    StateFile { id: hyprFile;     name: "hypr";     onLoaded: { ready = true; if (canPublish) root.publishLoaded("hypr", root.parse(this, root.defaultHypr)); root._hyprReady = true } onLoadFailed: { ready = true; root._hyprReady = true } }
+    StateFile { id: layoutFile;   name: "layout";   onLoaded: { ready = true; if (canPublish) { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.publishLoaded("layout", next); if (migrated) root.scheduleSave("layout") } root.loaded = true } onLoadFailed: { ready = true; root.loaded = true } }
 
     Component.onCompleted: if (safeMode) {
         theme = clone(defaultTheme); geometry = clone(defaultGeometry); layout = clone(defaultLayout); hud = clone(defaultHud); hypr = clone(defaultHypr)
