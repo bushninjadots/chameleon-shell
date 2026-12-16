@@ -269,27 +269,65 @@ Singleton {
     function parse(fv, def) { return stateParser.parse(fv, def, root) }
 
     property var dirty: ({})
+    property var saving: ({})
+    property var saveErrors: ({})
+    property var saveAttempts: ({})
+    readonly property bool pendingWrites: Object.keys(dirty).length > 0 || Object.keys(saving).length > 0
     property bool writing: false
-    function scheduleSave(file) { const d = Object.assign({}, dirty); d[file] = true; dirty = d; saveTimer.restart() }
-    Timer {
-        id: saveTimer
-        interval: root.saveDebounceMs
-        onTriggered: {
-            const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile }
-            root.writing = true
-            for (const f in root.dirty) if (files[f]) files[f].setText(JSON.stringify(Object.assign({ version: root.schemaVersion }, root[f]), null, 2) + "\n")
-            root.dirty = ({})
-            writeGuard.restart()
-        }
+
+    function scheduleSave(file) {
+        if (V.files.indexOf(file) < 0) return
+        const d = Object.assign({}, dirty); d[file] = true; dirty = d
+        const a = Object.assign({}, saveAttempts); delete a[file]; saveAttempts = a
+        saveTimer.restart()
     }
-    Timer { id: writeGuard; interval: 300; onTriggered: root.writing = false }
+    function retryFailedSaves() {
+        saveAttempts = ({})
+        saveTimer.restart()
+    }
+    function _finishSave(file, error) {
+        const s = Object.assign({}, saving); delete s[file]; saving = s
+        const errors = Object.assign({}, saveErrors), attempts = Object.assign({}, saveAttempts)
+        if (error) {
+            errors[file] = String(error)
+            attempts[file] = (attempts[file] || 0) + 1
+            const d = Object.assign({}, dirty); d[file] = true; dirty = d
+            if (attempts[file] < 3) retryTimer.restart()
+        } else {
+            delete errors[file]; delete attempts[file]
+            if (dirty[file]) saveTimer.restart()
+        }
+        saveErrors = errors; saveAttempts = attempts
+        writeGuard.restart()
+    }
+    function _flushPending() {
+        const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile }
+        for (const f of Object.keys(dirty)) {
+            if (!files[f] || saving[f] || (saveAttempts[f] || 0) >= 3) continue
+            const d = Object.assign({}, dirty); delete d[f]; dirty = d
+            const s = Object.assign({}, saving); s[f] = true; saving = s
+            writing = true
+            try {
+                files[f].setText(JSON.stringify(Object.assign({ version: schemaVersion }, root[f]), null, 2) + "\n")
+            } catch (e) { _finishSave(f, String(e)) }
+        }
+        writeGuard.restart()
+    }
+    Timer { id: saveTimer; interval: root.saveDebounceMs; onTriggered: root._flushPending() }
+    Timer { id: retryTimer; interval: 1500; onTriggered: root._flushPending() }
+    Timer { id: writeGuard; interval: 300; onTriggered: root.writing = Object.keys(root.saving).length > 0 }
 
     component StateFile: FileView {
         required property string name
         path: root.dir + "/" + name + ".json"
         watchChanges: true; printErrors: false; atomicWrites: true
-        onFileChanged: if (!root.writing) reload()
-        onSaveFailed: (error) => console.warn("chameleon: failed to save", path, "error", error)
+        // Never replace live unsaved changes with a stale disk copy.
+        onFileChanged: if (!root.writing && !root.dirty[name] && !root.saving[name]) reload()
+        onSaved: root._finishSave(name, "")
+        onSaveFailed: (error) => {
+            console.warn("chameleon: failed to save", path, "error", error)
+            root._finishSave(name, String(error) || "unknown write error")
+        }
     }
     StateFile { id: themeFile;    name: "theme";    onLoaded: { root.theme = root.parse(this, root.defaultTheme); root.themeLoaded = true } onLoadFailed: { root.theme = root.defaultTheme; root.themeLoaded = true } }
     StateFile { id: geometryFile; name: "geometry"; onLoaded: { const g = root.parse(this, root.defaultGeometry); if (H.stripRetiredGeometry(g)) root.scheduleSave("geometry"); root.geometry = g; root._geometryReady = true } onLoadFailed: { root.geometry = root.defaultGeometry; root._geometryReady = true } }
