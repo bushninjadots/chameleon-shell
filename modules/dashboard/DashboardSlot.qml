@@ -13,6 +13,9 @@ Item {
     property var slot: ({ x: 0, y: 0, w: 0, h: 0 })
     property bool editing: false
     property bool active: false
+    property bool retainCard: false
+    property bool _loadedOnce: false
+    readonly property bool placed: slot.w > 0 && slot.h > 0
     property int delay: 0
     property url cardUrl: ""
     property var panelBridge: null
@@ -31,7 +34,7 @@ Item {
     readonly property bool dragging: grip.drag.active
     readonly property bool hovered: cardHover.hovered
 
-    visible: slot.w > 0 && slot.h > 0
+    visible: placed
     x: slot.x
     y: slot.y
     width: slot.w
@@ -103,14 +106,16 @@ Item {
                 Loader {
                     id: cardLoader
                     width: cardFlick.width
-                    active: wrapper.active && wrapper.visible && String(wrapper.cardUrl).length > 0 && wrapper.panelBridge !== null
+                    active: wrapper.placed && (wrapper.active || (wrapper.retainCard && wrapper._loadedOnce)) && String(wrapper.cardUrl).length > 0 && wrapper.panelBridge !== null
+                    visible: wrapper.active
+                    onLoaded: wrapper._loadedOnce = true
                     function syncCard() {
                         if (active && wrapper.panelBridge) setSource(wrapper.cardUrl, { panel: wrapper.panelBridge })
                     }
                     onActiveChanged: syncCard()
                     Component.onCompleted: syncCard()
                 }
-                Connections { target: wrapper; function onCardUrlChanged() { cardLoader.syncCard() }
+                Connections { target: wrapper; function onCardUrlChanged() { wrapper._loadedOnce = false; cardLoader.syncCard() }
                     function onPanelBridgeChanged() { cardLoader.syncCard() } }
                 Column {
                     id: fallbackCol
