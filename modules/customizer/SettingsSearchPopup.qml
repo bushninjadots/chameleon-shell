@@ -23,7 +23,7 @@ Rectangle {
     anchors.right: parent.right
     anchors.margins: 12
     anchors.topMargin: 6
-    height: Math.min(7, Math.max(1, root.results.length)) * 26 + 10
+    height: Math.min(7, Math.max(1, root.results.length)) * 32 + 10
     color: Theme.surface
     radius: 8
     border.width: 1
@@ -48,9 +48,10 @@ Rectangle {
         property var entry: null
         property int tries: 0
         onTriggered: {
-            if (!entry) return
+            if (!entry || !root.visible && !Ui.settingsOpen) { entry = null; return }
             // a card hidden by its own condition (e.g. a classic-bar-only card under a themed bar) never shows: stop
             if (++tries > 20) { entry = null; return }
+            if (!entry.item) { entry = null; return }
             const card = entry.cardItem || entry.item
             for (let p = entry.item; p; p = p.parent) {
                 if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
@@ -84,7 +85,7 @@ Rectangle {
             required property var modelData
             required property int index
             width: resultsView.width
-            height: 24
+            height: 30
             radius: 4
             color: row.index === Ui.settingsIndex ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                  : (hov.containsMouse ? Theme.base : "transparent")
@@ -121,6 +122,7 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: row.modelData.label
+                Accessible.onPressAction: root.jumpIndex(row.index)
                 onEntered: Ui.settingsIndex = row.index
                 onClicked: root.jumpIndex(row.index)
             }
