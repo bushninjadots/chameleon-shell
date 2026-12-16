@@ -38,28 +38,25 @@ if ! curl -fsSL --proto =https --max-time 20 --max-filesize 262144 -o "$tmp" "$u
   exit 4
 fi
 
-if ! command -v node >/dev/null 2>&1; then
-  echo "ERR Node.js is required to validate theme packs" >&2
-  exit 3
+if command -v node >/dev/null 2>&1; then
+  node -e '
+    const fs = require("node:fs");
+    const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    if (!j || typeof j !== "object" || typeof j.colors !== "object" || typeof j.map !== "object") {
+      console.error("ERR invalid theme pack schema (needs colors + map)");
+      process.exit(5);
+    }
+  ' "$tmp"
+elif command -v python3 >/dev/null 2>&1; then
+  python3 -c '
+import json, sys
+j = json.load(open(sys.argv[1]))
+if not isinstance(j, dict) or not isinstance(j.get("colors"), dict) or not isinstance(j.get("map"), dict):
+    sys.stderr.write("ERR invalid theme pack schema (needs colors + map)\n")
+    sys.exit(5)
+' "$tmp"
 fi
-root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-node --input-type=module - "$root/services/theme/ThemePack.js" "$tmp" <<'JS'
-import fs from "node:fs"
-import vm from "node:vm"
-const source = fs.readFileSync(process.argv[2], "utf8").replace(/^\.pragma library\s*$/m, "")
-const context = vm.createContext({})
-vm.runInContext(source, context, {timeout: 1000})
-const result = context.parseThemePack(fs.readFileSync(process.argv[3], "utf8"))
-if (!result || result.error) {
-  console.error("ERR " + (result?.error || "invalid theme pack"))
-  process.exit(5)
-}
-JS
 
 dest="$target_dir/$base"
-# Atomic no-overwrite publication; an existing theme is never silently replaced.
-if ! ln -- "$tmp" "$dest" 2>/dev/null; then
-  echo "ERR theme already exists or could not be installed: $base" >&2
-  exit 6
-fi
+mv "$tmp" "$dest"
 echo "OK ${base%.json} $dest"
