@@ -28,14 +28,14 @@ Singleton {
         if (wanted && !listProc.running) listProc.running = true
     }
 
-    function _sendSignal(sig, pid, label) {
+    function _sendSignal(sig, pid, label, identity) {
         // Keep the in-flight request metadata immutable until its exit handler runs.
         if (!wanted || (sig !== "TERM" && sig !== "KILL")) return
         if (killProc.running) {
             errorMsg = qsTr("A process termination request is already running")
             return
         }
-        if (!processes.some(p => p.pid === Number(pid))) {
+        if (!identity || !processes.some(p => p.pid === Number(pid) && p.identity === identity)) {
             errorMsg = qsTr("Process is no longer in the current list")
             return
         }
@@ -49,12 +49,12 @@ Singleton {
         killProc.targetPid = pid
         killProc.targetLabel = label || String(pid)
         killProc.errOut = ""
-        killProc.command = [Quickshell.shellDir + "/tools/proc-list.sh", "kill", sig, String(pid)]
+        killProc.command = [Quickshell.shellDir + "/tools/proc-list.sh", "kill", sig, String(pid), identity]
         killProc.running = true
     }
 
-    function terminate(pid, label) { _sendSignal("TERM", pid, label) }
-    function forceKill(pid, label) { _sendSignal("KILL", pid, label) }
+    function terminate(pid, label, identity) { _sendSignal("TERM", pid, label, identity) }
+    function forceKill(pid, label, identity) { _sendSignal("KILL", pid, label, identity) }
 
     Timer {
         interval: Math.round(2000 * Math.max(1, ContextProfile.pollScale))
