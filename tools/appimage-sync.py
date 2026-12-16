@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """appimage-sync.py — make AppImages show up as desktop apps (launcher search, pinned apps).
 
-Scans the usual AppImage folders, reads each image's own .desktop and icon with 7z (the image is never run),
+Scans the usual AppImage folders for already executable images, reads each image's own .desktop and icon with 7z (the image is never run),
 and writes ~/.local/share/applications/chameleon-appimage-<slug>.desktop. Images that already have a desktop
 entry (same Exec path or same Name) are skipped; entries whose image is gone are removed. Unchanged images are
 not re-read (size + mtime stamp in the entry). Prints a JSON summary.
@@ -32,7 +32,12 @@ def find_images():
             dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "squashfs-root")]
             for f in files:
                 if f.lower().endswith(".appimage"):
-                    p = os.path.realpath(os.path.join(dirpath, f))
+                    candidate = os.path.join(dirpath, f)
+                    if os.path.islink(candidate):
+                        continue
+                    p = os.path.realpath(candidate)
+                    if os.path.commonpath([os.path.realpath(root), p]) != os.path.realpath(root):
+                        continue
                     if p not in seen and os.path.isfile(p):
                         seen.add(p)
                         out.append(p)
@@ -205,9 +210,9 @@ def main():
         try:
             st = os.stat(img)
             if not st.st_mode & stat.S_IXUSR:
-                os.chmod(img, st.st_mode | stat.S_IXUSR)   # an AppImage only runs when executable
-                result["chmod"].append(img)
-                st = os.stat(img)
+                # Discovery must not grant execution permission to downloaded files.
+                result["skipped"].append(img)
+                continue
             status = build(img, st, old.get("X-Chameleon-Stamp", ""), path)
             with open(path, encoding="utf-8") as fh:
                 if read_desktop(fh.read()).get("Name", "").strip().lower() in names and not old:
