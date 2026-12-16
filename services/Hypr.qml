@@ -303,7 +303,7 @@ Singleton {
         for (const k of Object.keys(extra)) {
             if (!Options.validPath(k)) continue
             let value = extra[k]
-            if (lua && (k === "general:col:active_border" || k === "general:col:inactive_border")) {
+            if (lua && ["general:col:active_border", "general:col:inactive_border"].includes(Options.canonicalPath(k))) {
                 value = HyprColor.luaGradient(value)
                 if (value !== extra[k]) migratedBorderGradient = true
             }
