@@ -141,7 +141,7 @@ Singleton {
         save()
     }
 
-    readonly property string _run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string _run: Quickshell.env("XDG_RUNTIME_DIR") || ""
     readonly property string _stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/chameleon"
 
     FileView {
@@ -156,7 +156,7 @@ Singleton {
     }
     FileView {
         id: lockMark
-        path: root._run + "/chameleon-lock.locked"
+        path: root._run ? root._run + "/chameleon-lock.locked" : ""
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
