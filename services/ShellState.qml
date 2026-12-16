@@ -217,16 +217,25 @@ Singleton {
         if (!V.isPresetId(name)) return "ERR: invalid preset ID"
         const result = presetFile.load(name)
         if (result.error) return result.error
-        applyPresetData(result.preset)
-        return "OK"
+        return applyPresetData(result.preset) || "OK"
     }
     // what a preset changes is computed in services/state/PresetApply.js; this assigns and saves it
     function applyPresetData(p) {
+        if (!p || typeof p !== "object" || Array.isArray(p)) return "ERR: invalid preset"
+        const defs = { geometry: defaultGeometry, layout: defaultLayout, theme: defaultTheme, hud: defaultHud, hypr: defaultHypr }
+        for (const k of Object.keys(defs)) if (p[k] !== undefined) {
+            const error = V.checkDocument(k, p[k], defs[k]); if (error) return error
+        }
         const unknown = PA.unknownHyprKeys(p.hypr)
         if (unknown.length) console.warn("chameleon: preset window options not allowed, skipped:", unknown.join(", "))
         const next = PA.apply(p, { geometry: geometry, layout: layout, theme: theme, hud: hud, hypr: hypr },
                               { geometry: defaultGeometry, layout: defaultLayout, theme: defaultTheme, hud: defaultHud, hypr: defaultHypr })
+        // All candidate domains must pass before any is applied.
+        for (const k of Object.keys(next)) {
+            const error = V.checkDocument(k, next[k], defs[k]); if (error) return error
+        }
         for (const k of ["geometry", "layout", "theme", "hud", "hypr"]) if (next[k]) { root[k] = next[k]; scheduleSave(k) }
+        return ""
     }
     // ── factory-default comparison (helpers live in state/StateDiff.js) ───────────────────────────
     function diffCount(file) { const d = SD.defaultsFor(root)[file]; return d === undefined ? 0 : SD.count(root[file], d) }
