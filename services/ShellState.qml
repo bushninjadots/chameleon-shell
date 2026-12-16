@@ -1,6 +1,7 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
+import "state/Invariants.js" as Inv
 import Quickshell
 import Quickshell.Io
 import "./state"
@@ -236,6 +237,9 @@ Singleton {
         for (const k of Object.keys(next)) {
             const error = V.checkDocument(k, next[k], defs[k]); if (error) return error
         }
+        const candidate = Object.assign({ geometry: geometry, layout: layout, theme: theme, hud: hud, hypr: hypr }, next)
+        const fatal = Inv.fatal(Inv.check(candidate))
+        if (fatal.length) return "ERR: " + fatal.map(Inv.line).join("; ")
         for (const k of ["geometry", "layout", "theme", "hud", "hypr"]) if (next[k]) { root[k] = next[k]; scheduleSave(k) }
         return ""
     }
@@ -284,6 +288,7 @@ Singleton {
         const next = {}
         for (const k of Object.keys(defs)) {
             if (!doc || !doc[k]) return "ERR: missing snapshot domain " + k
+            const structural = V.checkDocument(k, doc[k], defs[k]); if (structural) return structural
             const raw = clone(doc[k]); const version = raw.version; delete raw.version
             if (version !== undefined && (!Number.isInteger(version) || version < 0 || version > schemaVersion)) return "ERR: unsupported snapshot version"
             const err = V.checkDocument(k, raw, defs[k]); if (err) return err
@@ -291,6 +296,7 @@ Singleton {
         }
         H.normalizeLayout(next.layout); H.stripRetiredGeometry(next.geometry)
         for (const k of Object.keys(defs)) { const err = V.checkDocument(k, next[k], defs[k]); if (err) return err }
+        const fatal = Inv.fatal(Inv.check(next)); if (fatal.length) return "ERR: " + fatal.map(Inv.line).join("; ")
         for (const k of Object.keys(defs)) { root[k] = next[k]; scheduleSave(k) }
         return ""
     }
