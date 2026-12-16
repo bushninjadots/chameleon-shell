@@ -95,7 +95,16 @@ Singleton {
     }
     property Process appImageSync: Process {
         command: ["python3", "-I", Quickshell.shellDir + "/tools/appimage-sync.py"]
-        stdout: StdioCollector { onStreamFinished: { root.appImageSyncStatus = text.trim().slice(-300) || qsTr("Scan complete") } }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const r = JSON.parse(text.trim())
+                    const count = key => Array.isArray(r[key]) ? r[key].length : 0
+                    root.appImageSyncStatus = r.error ? String(r.error).slice(0,200) :
+                        qsTr("%1 registered · %2 retained · %3 skipped · %4 removed").arg(count("written")).arg(count("kept")).arg(count("skipped")).arg(count("removed")) + (r.partial ? qsTr(" · partial scan") : "")
+                } catch (e) { root.appImageSyncStatus = qsTr("No valid scan report") }
+            }
+        }
         onExited: code => { if (code !== 0) root.appImageSyncStatus = qsTr("Registration failed (%1)").arg(code) }
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("chameleon:", text.trim()) }
     }
