@@ -6,6 +6,10 @@
 
 var entries = []
 
+function remove(item) {
+    entries = entries.filter(e => e.item && e.item !== item && e.cardItem !== item)
+}
+
 function add(e) {
     if (!e || !e.tab || !e.label) return
     for (var i = 0; i < entries.length; i++) if (entries[i].item === e.item) return
@@ -48,12 +52,18 @@ function score(q, s) {
 }
 
 function search(q) {
-    q = String(q || "").trim().toLowerCase()
+    q = String(q || "").trim().toLowerCase().replace(/\s+/g, " ")
     if (!q) return []
     var out = []
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
+        if (!e.item) continue
         var best = score(q, e.label)
+        var terms = q.split(" ")
+        if (terms.length > 1) {
+            var haystack = [e.label, e.card, e.keywords, groupOf(e)].join(" ").toLowerCase()
+            if (terms.every(t => haystack.indexOf(t) >= 0)) best = Math.max(best, 500 + terms.filter(t => String(e.label).toLowerCase().indexOf(t) >= 0).length * 60)
+        }
         // card names and keywords only count as substrings: fuzzy subsequence there is pure noise.
         // Compare the discounted value: assigning it when it is lower than an already good label score sunk the row.
         if (e.card && String(e.card).toLowerCase().indexOf(q) >= 0) {
@@ -67,7 +77,7 @@ function search(q) {
         if (best > 0) out.push({ entry: e, score: best })
     }
     out.sort(function (a, b) { return b.score - a.score })
-    var seen = {}, res = []
+    var seen = Object.create(null), res = []
     for (var j = 0; j < out.length && res.length < 8; j++) {
         var e = out[j].entry
         var k = e.kind + "|" + e.tab + "|" + e.card + "|" + e.label
@@ -76,7 +86,7 @@ function search(q) {
         res.push(e)
     }
     // grouped by tab + section: groups keep the order of their best hit, hits keep score order inside a group
-    var order = [], groups = {}
+    var order = [], groups = Object.create(null)
     for (var r = 0; r < res.length; r++) {
         var g = groupOf(res[r])
         if (!groups[g]) { groups[g] = []; order.push(g) }
