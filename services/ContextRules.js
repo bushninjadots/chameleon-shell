@@ -12,7 +12,7 @@ var VISUAL_DEFAULTS = {
 
 function effects(profile, customOverrides, adaptVisuals) {
     var p = String(profile || "normal")
-    var lowMotion = p === "gaming" || p === "battery" || p === "zen"
+    var lowMotion = p === "gaming" || p === "battery"
     var adapt = adaptVisuals !== false && p !== "off" && p !== "normal"
     var def = VISUAL_DEFAULTS[p] || {}
     var ov = (customOverrides && typeof customOverrides === "object" && customOverrides[p]) || {}
@@ -28,7 +28,7 @@ function effects(profile, customOverrides, adaptVisuals) {
         pointerInkOverride: lowMotion ? "off" : "",
         suspendHyprFx: lowMotion,
         suspendOverlays: p === "gaming" || p === "presentation",
-        pollScale: p === "zen" ? 4.0 : (p === "balanced" ? 1.5 : (lowMotion ? 2.0 : 1.0)),
+        pollScale: lowMotion ? 2.0 : 1.0,
         quietToasts: p === "gaming" || p === "focus" || p === "presentation",
         hideAllToasts: p === "presentation",
         elevateHerdr: p === "coding",
@@ -42,9 +42,6 @@ function effects(profile, customOverrides, adaptVisuals) {
 function summaryTag(profile, fx) {
     var p = String(profile || "normal")
     var f = fx || effects(p)
-    if (p === "zen") return "LOW POWER"
-    if (p === "balanced") return "BALANCED"
-    if (p === "full") return "FULL"
     if (p === "gaming" || p === "battery") return "LOW MOTION"
     var parts = []
     if (f.inkGlyphOverride) parts.push(f.inkGlyphOverride.toUpperCase())
