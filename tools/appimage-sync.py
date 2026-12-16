@@ -6,7 +6,7 @@ and writes ~/.local/share/applications/chameleon-appimage-<slug>.desktop. Images
 entry (same Exec path or same Name) are skipped; entries whose image is gone are removed. Unchanged images are
 not re-read (size + mtime stamp in the entry). Prints a JSON summary.
 """
-import configparser, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile
+import configparser, hashlib, json, os, re, selectors, shutil, stat, subprocess, sys, tempfile, time
 
 HOME = os.path.expanduser("~")
 DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
@@ -15,18 +15,28 @@ ICONS = os.path.join(DATA, "icons/chameleon-appimage")
 PREFIX = "chameleon-appimage-"
 SCAN = ["Applications", "AppImages", "appimages", ".local/bin", ".local/opt", "games", "Games", "opt"]
 MAX_DEPTH = 3
+MAX_IMAGES = 256
+MAX_VISITED_DIRS = 10000
+MAX_IMAGE_BYTES = 4 * 1024**3
+MAX_LIST_BYTES = 4 * 1024**2
+MAX_MEMBER_BYTES = 2 * 1024**2
+SCAN_BUDGET = 35
 SYSTEM_APPS = ["/usr/share/applications", "/usr/local/share/applications", os.path.join(DATA, "flatpak/exports/share/applications"),
                "/var/lib/flatpak/exports/share/applications"]
 
 
-def find_images():
+def find_images(deadline):
     seen, out = set(), []
+    visited = 0
     for rel in SCAN:
         root = os.path.join(HOME, rel)
         if os.path.islink(root) or not os.path.isdir(root):
             continue
         base = root.rstrip("/").count("/")
         for dirpath, dirs, files in os.walk(root):
+            visited += 1
+            if visited > MAX_VISITED_DIRS or time.monotonic() >= deadline or len(out) >= MAX_IMAGES:
+                return out
             if dirpath.count("/") - base >= MAX_DEPTH:
                 dirs[:] = []
             dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "squashfs-root")]
@@ -38,11 +48,13 @@ def find_images():
                     p = os.path.realpath(candidate)
                     if os.path.commonpath([os.path.realpath(root), p]) != os.path.realpath(root):
                         continue
-                    if any(ord(ch) < 32 or ord(ch) == 127 for ch in p):
+                    if any(ord(ch) < 32 or ord(ch) == 127 for ch in p) or any(ch in p for ch in (chr(92), chr(34), chr(96), chr(36), chr(37))):
                         continue
                     if p not in seen and os.path.isfile(p):
                         seen.add(p)
                         out.append(p)
+                        if len(out) >= MAX_IMAGES:
+                            return out
     return out
 
 
@@ -79,19 +91,42 @@ def existing_entries():
     return paths, names
 
 
+def bounded_output(args, limit, timeout=12):
+    """Read archive output with a hard memory cap and wall-clock deadline."""
+    deadline = time.monotonic() + timeout
+    data = bytearray()
+    with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        try:
+            with selectors.DefaultSelector() as sel:
+                sel.register(proc.stdout, selectors.EVENT_READ)
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not sel.select(remaining):
+                        raise subprocess.TimeoutExpired(args, timeout)
+                    chunk = os.read(proc.stdout.fileno(), min(65536, limit + 1 - len(data)))
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                    if len(data) > limit:
+                        raise subprocess.SubprocessError("archive metadata exceeds size limit")
+            if proc.wait(timeout=max(0.01, deadline - time.monotonic())) != 0:
+                return b""
+            return bytes(data)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+
+
 def z_list(img):
-    r = subprocess.run(["7z", "l", "-slt", "-ba", img], capture_output=True, text=True, timeout=60)
-    names, cur = [], None
-    for line in r.stdout.splitlines():
-        if line.startswith("Path = "):
-            cur = line[7:]
-            names.append(cur)
-    return names
+    raw = bounded_output(["7z", "l", "-slt", "-ba", "--", img], MAX_LIST_BYTES)
+    return [line[7:] for line in raw.decode("utf-8", "replace").splitlines() if line.startswith("Path = ")]
 
 
 def z_cat(img, member):
-    r = subprocess.run(["7z", "e", "-so", "-ba", "-spd", img, member], capture_output=True, timeout=60)
-    return r.stdout if r.returncode == 0 else b""
+    if not member or member.startswith("/") or ".." in member.split("/") or any(ord(ch) < 32 for ch in member):
+        return b""
+    return bounded_output(["7z", "e", "-so", "-ba", "-spd", "--", img, member], MAX_MEMBER_BYTES)
 
 
 def z_file(img, member, names, depth=0):
@@ -156,8 +191,14 @@ def build(img, st, old_stamp, path):
         if len(data) > 64:
             os.makedirs(ICONS, exist_ok=True)
             icon_path = os.path.join(ICONS, slug + ext)
-            with open(icon_path, "wb") as fh:
-                fh.write(data)
+            fd, temp_icon = tempfile.mkstemp(prefix=".chameleon-icon-", dir=ICONS)
+            try:
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(data)
+                os.replace(temp_icon, icon_path)
+            finally:
+                if os.path.exists(temp_icon):
+                    os.unlink(temp_icon)
     name = inner.get("Name") or pretty_name(img)
     lines = [
         "[Desktop Entry]",
@@ -202,7 +243,10 @@ def main():
     paths, names = existing_entries()
     result = {"written": [], "kept": [], "skipped": [], "removed": [], "chmod": []}
     wanted = set()
-    for img in find_images():
+    deadline = time.monotonic() + SCAN_BUDGET
+    for img in find_images(deadline):
+        if time.monotonic() >= deadline:
+            break
         fname = PREFIX + slug_of(img) + ".desktop"
         if img in paths:
             result["skipped"].append(img)
@@ -215,8 +259,8 @@ def main():
             continue
         try:
             st = os.stat(img)
-            if not st.st_mode & stat.S_IXUSR:
-                # Discovery must not grant execution permission to downloaded files.
+            if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_size > MAX_IMAGE_BYTES or not st.st_mode & stat.S_IXUSR:
+                # Only scan owned, bounded, already executable regular files.
                 result["skipped"].append(img)
                 continue
             status = build(img, st, old.get("X-Chameleon-Stamp", ""), path)
