@@ -7,10 +7,10 @@ CustomizerCard {
     id: root
     title: qsTr("Context and performance")
     badge: ContextProfile.current.toUpperCase()
-    description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects. Focus and Presentation also reduce background polling. Off restores your usual settings.")
+    description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects. Focus and Presentation also reduce background polling. Off restores your usual settings. These profiles change runtime behavior, not your saved appearance.")
     GridLayout {
         Layout.fillWidth: true
-        columns: 4
+        columns: width < 280 ? 2 : 4
         columnSpacing: 4
         rowSpacing: 4
         Repeater {
