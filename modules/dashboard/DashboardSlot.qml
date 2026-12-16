@@ -100,7 +100,7 @@ Item {
                 Loader {
                     id: cardLoader
                     width: cardFlick.width
-                    active: wrapper.visible && String(wrapper.cardUrl).length > 0
+                    active: wrapper.active && wrapper.visible && String(wrapper.cardUrl).length > 0 && wrapper.panelBridge !== null
                     function syncCard() {
                         if (active && wrapper.panelBridge) setSource(wrapper.cardUrl, { panel: wrapper.panelBridge })
                     }
@@ -110,11 +110,11 @@ Item {
                 Connections { target: wrapper; function onCardUrlChanged() { cardLoader.syncCard() } }
                 Column {
                     id: fallbackCol
-                    visible: !cardLoader.active
+                    visible: !cardLoader.active || cardLoader.status === Loader.Error
                     width: cardFlick.width
                     spacing: 4
                     BentoLabel { text: wrapper.legend.toUpperCase(); font.pixelSize: Theme.sizeMd; color: Theme.text }
-                    BentoLabel { text: wrapper.subtitle; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
+                    BentoLabel { text: cardLoader.status === Loader.Error ? qsTr("Card could not be loaded") : wrapper.subtitle; font.pixelSize: Theme.sizeSm; color: Theme.textSecondary; wrapMode: Text.Wrap; width: parent.width }
                 }
             }
         }
@@ -166,7 +166,7 @@ Item {
         id: delBtn
         visible: wrapper.editing && wrapper.visible
         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
-        width: 24; height: 24; radius: 12
+        width: 32; height: 32; radius: 16
         z: 10
         color: delHit.containsMouse ? Theme.warning : Theme.elevated
         border.width: 1; border.color: Theme.hairline
