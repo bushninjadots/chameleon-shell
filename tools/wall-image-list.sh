@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # wall-image-list.sh [DIR] — NUL-delimited paths for supported wallpaper images.
-set -u
+set -uo pipefail
 DIR="${1:-$HOME/Pictures/Wallpapers}"
 
 find -L "$DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o ! -name '*.*' \) -print0 2>/dev/null | while IFS= read -r -d '' path; do
