@@ -100,7 +100,7 @@ Item {
                 color: Theme.text
                 font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.DemiBold }
             }
-            MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.openedId = "" }
+            MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Back to collections"); onClicked: root.openedId = "" }
         }
     }
 
@@ -205,6 +205,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button; Accessible.name: qsTr("Open collection %1").arg(stackItem.index + 1)
                 onClicked: root.openStack(stackItem.index)
             }
         }

@@ -68,7 +68,7 @@ PanelWindow {
                     width: 22; height: 22; radius: 5
                     color: clMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                     LineIcon { anchors.centerIn: parent; name: "close"; width: 10; height: 10; color: Theme.textSecondary }
-                    MouseArea { id: clMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (win.host) win.host.dismiss() }
+                    MouseArea { id: clMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Dismiss"); onClicked: if (win.host) win.host.dismiss() }
                 }
             }
 
@@ -83,6 +83,7 @@ PanelWindow {
                     Text { id: openLbl; anchors.centerIn: parent; text: (win.drive && win.drive.mounted) ? qsTr("OPEN FOLDER") : qsTr("MOUNT & OPEN"); color: openMa.containsMouse ? Theme.base : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
                     MouseArea {
                         id: openMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.Button; Accessible.name: openLbl.text
                         onClicked: {
                             const d = win.drive
                             if (win.host) win.host.dismiss()
@@ -97,7 +98,7 @@ PanelWindow {
                     color: mMa.containsMouse ? Theme.surface : "transparent"
                     border.width: 1; border.color: Theme.hairline
                     Text { id: mLbl; anchors.centerIn: parent; text: qsTr("MANAGE"); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    MouseArea { id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (win.host) win.host.dismiss(); Ui.drivesOpen = true } }
+                    MouseArea { id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Manage drives"); onClicked: { if (win.host) win.host.dismiss(); Ui.drivesOpen = true } }
                 }
             }
         }

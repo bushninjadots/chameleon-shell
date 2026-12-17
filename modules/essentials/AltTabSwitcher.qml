@@ -140,7 +140,7 @@ PanelWindow {
                         color: win.currentWsOnly ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.2) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                         border.width: 1; border.color: win.currentWsOnly ? Theme.signal : Theme.hairline
                         Text { id: wsLbl; anchors.centerIn: parent; text: win.currentWsOnly ? qsTr("THIS WS") : qsTr("ALL WS"); color: win.currentWsOnly ? Theme.signal : Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.currentWsOnly = !win.currentWsOnly; win.resetSelection() } }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: win.currentWsOnly ? qsTr("Show all workspaces") : qsTr("Show current workspace only"); onClicked: { win.currentWsOnly = !win.currentWsOnly; win.resetSelection() } }
                     }
                 }
 
@@ -227,6 +227,7 @@ PanelWindow {
 
                             MouseArea {
                                 id: cardMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                Accessible.role: Accessible.Button; Accessible.name: qsTr("Switch to window %1").arg(cardItem.index + 1)
                                 onEntered: win.currentIndex = cardItem.index
                                 onClicked: win.activate(cardItem.index)
                             }

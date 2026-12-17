@@ -79,7 +79,7 @@ Rectangle {
                     color: closeMa.containsMouse ? Theme.elevated : "transparent"
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                     Text { anchors.centerIn: parent; text: "✕"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs } }
-                    MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.closeRequested() }
+                    MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Close view settings"); onClicked: root.closeRequested() }
                 }
             }
 
@@ -105,7 +105,7 @@ Rectangle {
                         color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
-                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.premadeSelected(prChip.modelData) }
+                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
             }
@@ -157,7 +157,7 @@ Rectangle {
                                      : (pm.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                                 border.width: 1; border.color: on ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                                 Text { id: pt; anchors.centerIn: parent; text: pickChip.modelData.t; color: pickChip.on ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
-                                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
+                                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pickChip.modelData.t; onClicked: root.settingChanged(root.viewMode, ctrlRow.modelData.key, pickChip.modelData.v) }
                             }
                         }
                     }
@@ -178,7 +178,7 @@ Rectangle {
                         color: root.viewMode === modelData.mode ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14) : (prMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72))
                         border.width: 1; border.color: root.viewMode === modelData.mode ? Theme.signal : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
                         Text { id: prLbl; anchors.centerIn: parent; text: prChip.modelData.label; color: root.viewMode === prChip.modelData.mode ? Theme.signal : Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Medium } }
-                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.premadeSelected(prChip.modelData) }
+                        MouseArea { id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: prChip.modelData.label; onClicked: root.premadeSelected(prChip.modelData) }
                     }
                 }
             }
@@ -193,14 +193,14 @@ Rectangle {
                     color: impMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
                     Text { anchors.centerIn: parent; text: qsTr("IMPORT SKWD"); color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
-                    MouseArea { id: impMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.importSkwd() }
+                    MouseArea { id: impMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Import skwd views"); onClicked: root.importSkwd() }
                 }
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: 24; radius: 4
                     color: rstMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                     border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
                     Text { anchors.centerIn: parent; text: qsTr("RESET VIEW"); color: Theme.signal; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.DemiBold } }
-                    MouseArea { id: rstMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.resetRequested(root.viewMode) }
+                    MouseArea { id: rstMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: qsTr("Reset view"); onClicked: root.resetRequested(root.viewMode) }
                 }
             }
 
