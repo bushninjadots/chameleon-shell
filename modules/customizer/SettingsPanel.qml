@@ -40,7 +40,7 @@ PanelWindow {
         host.sidebarSections = panel.wideMode
         if (visible) Qt.callLater(() => chassis.forceActiveFocus())
     }
-    screen: host.screenNow
+    screen: Quickshell.screens.find(s => s.name === host.screenNow?.name) || Quickshell.screens[0] || null
     anchors { top: true; bottom: true; left: true; right: true }
     readonly property string outputName: screen ? screen.name : ""
     readonly property var allTabs: [
@@ -54,7 +54,7 @@ PanelWindow {
     readonly property real homeX: Math.max(Math.ceil(ShellState.bezelWidth) + 8, Math.round((panel.width - chassis.width) / 2))
     readonly property real homeY: Math.max(ShellState.barExclusiveExtent("top", panel.outputName), ShellState.bezelCutTop, ShellState.barInFrame("top") ? 0 : ShellState.topBarReservedHeight) + 12
     readonly property real maxX: Math.max(4, panel.width - chassis.width - 4)
-    readonly property real maxY: Math.max(4, panel.height - 160)
+    readonly property real maxY: Math.max(4, panel.height - Math.min(240, panel.height - 8))
     function targetX() { return Math.max(4, Math.min(panel.maxX, Ui.settingsX >= 0 ? Ui.settingsX : panel.homeX)) }
     function targetY() { return Math.max(4, Math.min(panel.maxY, Ui.settingsY >= 0 ? Ui.settingsY : panel.homeY)) }
     function moveTo(x, y) {
@@ -77,7 +77,7 @@ PanelWindow {
 
     FileView {
         id: posFile
-        path: Quickshell.env("HOME") + "/.local/state/chameleon/settings-window.json"
+        path: ShellState.safeMode ? "" : Quickshell.env("HOME") + "/.local/state/chameleon/settings-window.json"
         atomicWrites: true
         printErrors: false
         onLoaded: {
@@ -99,12 +99,12 @@ PanelWindow {
         function onSettingsQueryChanged() { if (Ui.settingsQuery.trim().length > 0) panel.allTabsLoaded = true }
         function onSettingsOpenChanged() {
             if (Ui.settingsOpen) panel.markVisited(host.activeTab)
-            else searchHighlight.clear()
+            else { searchHighlight.clear(); Ui.settingsSearchError = "" }
         }
     }
     Timer {
         id: posSave; interval: 400
-        onTriggered: posFile.setText(JSON.stringify({
+        onTriggered: if (!ShellState.safeMode) posFile.setText(JSON.stringify({
             x: Math.round(Ui.settingsX), y: Math.round(Ui.settingsY),
             w: Math.round(Ui.settingsW), h: Math.round(Ui.settingsH),
             adv: Ui.settingsAdvanced, tips: Ui.settingsTipsSeen
@@ -117,10 +117,10 @@ PanelWindow {
         x: panel.targetX()
         y: panel.targetY()
         width: Ui.settingsW > 0
-             ? Math.max(360, Math.min(1080, Ui.settingsW, panel.width - 24))
-             : Math.max(360, Math.min(820, panel.width - 32 - 2 * ShellState.bezelWidth))
+             ? Math.max(1, Math.min(panel.width - 8, Math.max(360, Math.min(1080, Ui.settingsW))))
+             : Math.max(1, Math.min(panel.width - 8, Math.max(360, Math.min(820, panel.width - 32 - 2 * ShellState.bezelWidth))))
         height: Ui.settingsH > 0
-              ? Math.max(240, Math.min(Ui.settingsH, panel.height - y - 12))
+              ? Math.max(1, Math.min(panel.height - y - 8, Math.max(240, Ui.settingsH)))
               : Math.min(panel.height - y - 16, Math.max(520, Math.min(680, Math.round(panel.height * 0.78))))
         chamfer: Math.min(ShellState.barValue(host.barId, "chamferSize") || 0, 16)
         radius: Math.min(inh("cornerRadius", 8), 12)
@@ -243,6 +243,23 @@ PanelWindow {
                     width: flick.width - 8
                     spacing: 14
 
+                    Rectangle {
+                        visible: Ui.settingsSearchError.length > 0 || Object.keys(ShellState.saveErrors).length > 0
+                        Layout.fillWidth: true; implicitHeight: statusRow.implicitHeight + 16; radius: 5
+                        color: Theme.elevated; border.width: 1; border.color: Theme.warning
+                        RowLayout {
+                            id: statusRow; anchors.fill: parent; anchors.margins: 8
+                            CustomizerLabel {
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Math.max(11, Theme.sizeRead); color: Theme.warning
+                                text: Object.keys(ShellState.saveErrors).length ? qsTr("Unsaved settings: %1").arg(Object.keys(ShellState.saveErrors).join(", ")) : Ui.settingsSearchError
+                            }
+                            CustomizerChoice {
+                                visible: Object.keys(ShellState.saveErrors).length > 0; Layout.fillWidth: false; implicitWidth: 84
+                                text: qsTr("RETRY"); onPicked: ShellState.retryFailedSaves()
+                            }
+                            CustomizerChoice { visible: !Object.keys(ShellState.saveErrors).length; Layout.fillWidth: false; implicitWidth: 32; text: "✕"; hint: qsTr("Dismiss search message"); onPicked: Ui.settingsSearchError = "" }
+                        }
+                    }
                     FirstRunTips {}
 
                     Loader { Layout.fillWidth: true; visible: panel.host.activeTab === "home";    active: panel.allTabsLoaded || Boolean(panel.visitedTabs["home"]);    onLoaded: panel.indexRev++; sourceComponent: HomeTab      { ctx: panel.host } }

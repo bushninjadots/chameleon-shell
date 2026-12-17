@@ -19,6 +19,7 @@ A parametric [Quickshell](https://quickshell.outfoxxed.me/) (Qt6/QML) desktop sh
 - **geo-lidar bridge** (`services/GeoBridge.qml`): optional path hops / place from `geo-lidar`'s `geo_daemon.py` when it runs; its vernier telemetry scale informs the bar ruler. `tools/shell-switch.sh chameleon|geo-odradek|status` swaps shells cleanly.
 - **Inkform Notes** (`NOTES` bar module + `NotesService`, one store in `~/.local/state/chameleon/notes.json`): scratch lines, to-dos and notes. Click the module for quick capture (Enter saves a line, Tab first makes it a to-do, `@fri 14:30` dates it and sets a reminder). Super+T opens the **Notes Side**: a solid notes panel that grows out of the focused window's side with an ink crawl that sprays Inkform grains (a key sheds a few off the caret, an added to-do flies to its row as an ink cloud, a ticked one bursts as it folds into "N done today"; the panel and its text stay solid and crisp, the grains are motion only and off with Reduced motion) — a scratchpad on top (saved as you type to `notes-pad.txt`) and the to-do list below (Enter adds, Space or a click ticks, Delete removes, Tab switches scratch ↔ to-do, Esc closes without losing text). Ctrl+E expands to the full-screen Inkform Notes stage (SCRATCH · NOTES · TO-DO · DAYS tabs, a note editor, a 14-day ribbon). On the bar module: right-click = Notes Side, middle-click = full view. Over IPC: `qs ipc -p ~/.config/quickshell/chameleon call chameleon notes` (Notes Side) and `… call chameleon noteCapture` (quick capture, Super+Shift+N).
 - **Audio visualiser**: evil-disco's 8 styles (waves · bars · mirror · strands · led · spikes · dots · scope) × 3 colour modes, ported unchanged (`components/vis/*.mjs`, `components/SpectrumVis.qml`); one setting (SYS.CFG → LOOK → Visualiser) drives the bar module and the clock island popup. The bar module holds the 32-band cava stream only while a player is playing; right-click cycles styles.
+- **AppImage registration**: optional in SYS.CFG → STYLE → DESKTOP → Launcher; off by default. Only already-executable images in application folders are registered. Downloads and Desktop are excluded.
 - **7 presets**: Minimal Islands, Classic Island, Rounded Islands, Glass Pills, Whisper Minimal, Faultline, Neon Noir.
 
 ## Requirements
@@ -51,11 +52,11 @@ Keybind suggestion: `Super+Shift+E` → `qs ipc -p ~/.config/quickshell/chameleo
 ```bash
 # Switch presets
 qs ipc -p ~/.config/quickshell/chameleon call chameleon preset minimal-islands
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset tactical-cockpit
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset monochrome-wireframe
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset faultline
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset neon-noir
 
 # Short preset names, wallpaper switcher, persistent Hyprland option
-qs ipc -p ~/.config/quickshell/chameleon call chameleon preset cockpit      # whisper | islands | cockpit | monochrome
+qs ipc -p ~/.config/quickshell/chameleon call chameleon preset classic-island
 # preset arms a 10 s auto-revert (press KEEP CHANGES on the toast); presetKeep applies for good (scripts)
 qs ipc -p ~/.config/quickshell/chameleon call chameleon presetKeep minimal-islands
 qs ipc -p ~/.config/quickshell/chameleon call chameleon wallpaper
@@ -86,6 +87,25 @@ To navigate the bar from the keyboard, run or bind `qs ipc -p ~/.config/quickshe
 - `services/` — `ShellState` (theme / geometry / layout / hud JSON, 3-tier inheritance; slices in `services/state/`), `Theme`, `Hypr`, `SystemStats`, `NetworkService` (parsers in `services/net/`), `AudioService`, `BrightnessService`, `Ui`
 - `tools/` — every shell pipeline the QML calls (argument arrays only), plus `smoke.sh` (see Usage)
 - `ARCHITECTURE.md` / `DESIGN.md` / `PRODUCT.md` — folder boundaries, size ceilings, token and design contracts
-- `presets/` — 9 turnkey presets (see Features)
+- `presets/` — 7 turnkey presets (see Features)
 - `AGENTS.md` — design spec + decisions shared by the agents that built this
 - `design/` — Figma source (`chameleon.fig`), rendered screens, and concept art
+
+
+### Audit safety and recovery
+
+- **Session lock:** Chameleon's primary locker must confirm Wayland security and authenticated unlock. A failing locker is not a successful unlock. Install the supported fallback `hyprlock` and confirm your PAM setup in an isolated session before relying on it. If lock acquisition fails, use a trusted TTY to recover. Optional background screenshots are disabled by default; enable `lock.capture_background` in the Hyprland settings JSON only if desired. Screenshots are session-private and temporary.
+- **State recovery:** `restoreGood` validates all five snapshot domains through the running state owner. Save or resolve pending edits first. For offline restoration, stop the shell before running `tools/state-snapshot.sh restore <state-dir> [snapshot-number]`. File writes are individually atomic, not a five-file transaction.
+- **Activity privacy:** SYS.CFG → SYSTEM → TOOLS → Activity privacy controls estimated active minutes, optional application-class attribution and confirmed erasure. Data remains local and is retained for up to 140 days when the service saves. Coding-profile minutes are not verified coding time; historical boot-log estimates and separate Git counts are not measured active minutes.
+- **Existing context profiles:** normal/off and Coding/Music use 1× optional polling intervals; Focus/Presentation use 1.5×; Gaming 2×; Battery 3×. Auto selects an existing context. Gaming/Battery suspend optional effects. These multipliers are policy, not measured performance gains.
+- **AppImages:** registration is opt-in. It inspects already executable user-owned AppImages, does not execute them or grant permissions, and uses a generic icon if a safe PNG cannot be decoded. A partial scan is not a complete inventory.
+- **Verification:** the required portable checks must pass independently of historical failures. See [audit verification and workload matrix](docs/reviews/post-implementation-verification.md). A green portable test does not certify lock behavior, compositor integration or GPU performance.
+
+
+### Recovery startup and setup transfer
+
+- **Temporary safe mode:** stop the normal shell, then launch the same checkout with `CHAMELEON_SAFE_MODE=1 qs -p /path/to/chameleon-shell`. It starts the existing default appearance, with reduced motion, ignores the five saved settings domains and suppresses their writes and Chameleon's compositor configuration updates. Restart without the environment variable to return to the saved setup. This is not a system-wide read-only sandbox.
+- **Edit history:** SYS.CFG → SYSTEM → TOOLS → Edit history provides undo and redo of individual domain edits, alongside the existing session revert and recovery snapshots. History stays in `state/edit-history.json` (bounded to 500 records per stack and 256 KB per stack). Conflicting newer values are not overwritten. A failed or abrupt disk write may lose recent history.
+- **Setup transfer:** while the normal shell is running from this checkout, use `python3 tools/setup-transfer.py export my-setup.json` and `python3 tools/setup-transfer.py import my-setup.json --apply`. The latter replaces the five validated settings domains, not application data, history, credentials or binaries. Review personal paths, weather/location settings, monitor names and application IDs before sharing. Transfer limit: 90,000 UTF-8 bytes for the compact JSON.
+- **Monitor changes:** existing desktop widgets refit to attached output bounds without rewriting their saved arrangements just because a monitor disconnects or changes scale. Settings panel falls back to an attached output and fits the available area. Existing per-output identifiers remain in use; connector renames are not automatically inferred.
+- **Visual regression:** dispatch the existing GitHub Actions `checks` workflow with `visual_regression` enabled. It captures the existing Inkform and canvas fixtures for the comparison base and candidate, uploads images/diffs/reports, and flags missing images, changed dimensions or more than 8% pixels changed by over 32 RGB levels. These are review signals, not a complete visual certification. The portable geometry checks are part of normal CI.

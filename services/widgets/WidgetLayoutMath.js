@@ -82,8 +82,8 @@ function snap(val, step) {
 function clampRect(rect, bounds, spec) {
     var b = bounds || { x: 16, y: 48, w: 1888, h: 1000 }
     var sp = spec || CATALOG.clock
-    var w = Math.max(sp.minW, Math.min(sp.maxW, Math.min(b.w, Number(rect.w) || sp.w)))
-    var h = Math.max(sp.minH, Math.min(sp.maxH, Math.min(b.h, Number(rect.h) || sp.h)))
+    var w = Math.min(Math.max(1, Number(b.w) || 1), Math.max(sp.minW, Math.min(sp.maxW, Number(rect.w) || sp.w)))
+    var h = Math.min(Math.max(1, Number(b.h) || 1), Math.max(sp.minH, Math.min(sp.maxH, Number(rect.h) || sp.h)))
     var maxX = Math.max(b.x, b.x + b.w - w)
     var maxY = Math.max(b.y, b.y + b.h - h)
     var x = Math.max(b.x, Math.min(maxX, Number(rect.x) || b.x))

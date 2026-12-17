@@ -1,5 +1,7 @@
 .pragma library
 
+function safeKey(k) { return k !== "__proto__" && k !== "constructor" && k !== "prototype" }
+
 function clone(v) {
     if (v === null || typeof v !== "object") return v
     if (Array.isArray(v)) {
@@ -9,7 +11,7 @@ function clone(v) {
     }
     const out = {}
     for (const k in v) {
-        if (Object.prototype.hasOwnProperty.call(v, k)) out[k] = clone(v[k])
+        if (safeKey(k) && Object.prototype.hasOwnProperty.call(v, k)) out[k] = clone(v[k])
     }
     return out
 }
@@ -19,8 +21,8 @@ function merge(base, over) {
         return over === undefined ? clone(base) : clone(over)
     const out = (base && typeof base === "object" && !Array.isArray(base)) ? clone(base) : {}
     for (const k in over) {
-        if (Object.prototype.hasOwnProperty.call(over, k))
-            out[k] = (k in out) ? merge(out[k], over[k]) : clone(over[k])
+        if (safeKey(k) && Object.prototype.hasOwnProperty.call(over, k))
+            out[k] = Object.prototype.hasOwnProperty.call(out, k) ? merge(out[k], over[k]) : clone(over[k])
     }
     return out
 }
@@ -99,9 +101,11 @@ function normalizeUnused(layout) {
     return changed
 }
 
-// layout.weather fed the RadialHub weather tile (tools/weather-fetch.sh); both were removed (69876f3, dead-code cluster 4)
+// The old RadialHub weather shape is retired; the current WeatherService uses place/units.
 function stripRetiredLayoutKeys(layout) {
     if (!layout || typeof layout !== "object" || !("weather" in layout)) return false
+    const w = layout.weather
+    if (w && typeof w === "object" && !Array.isArray(w) && (typeof w.place === "string" || w.units === "metric" || w.units === "imperial")) return false
     delete layout.weather
     return true
 }

@@ -213,7 +213,7 @@ Singleton {
     }
 
     Timer {
-        interval: 15000
+        interval: Math.round(15000 * ContextProfile.pollScale)
         running: root.scanUsers > 0
         repeat: true
         triggeredOnStart: true
@@ -226,8 +226,10 @@ Singleton {
         repeat: false
         onTriggered: {
             root._pollNetwork()
-            if (!savedConnsProc.running) savedConnsProc.running = true
-            if (!wifiQuickScanProc.running) wifiQuickScanProc.running = true
+            if (root.scanUsers > 0) {
+                if (!savedConnsProc.running) savedConnsProc.running = true
+                if (!wifiQuickScanProc.running) wifiQuickScanProc.running = true
+            }
         }
     }
 

@@ -15,7 +15,8 @@ Rectangle {
     border.color: input.activeFocus ? Theme.signal : Theme.hairline
 
     property alias text: input.text
-    readonly property int matches: SettingsIndex.search(Ui.settingsQuery).length
+    property int indexRevision: 0
+    readonly property int matches: Ui.settingsSearchResults.length
     signal accepted()
 
     function focusInput() { input.forceActiveFocus() }
@@ -77,7 +78,8 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")
-                onClicked: { Ui.settingsQuery = ""; input.forceActiveFocus() }
+                Accessible.onPressAction: { Ui.settingsQuery = ""; Ui.settingsIndex = 0; input.forceActiveFocus() }
+                onClicked: { Ui.settingsQuery = ""; Ui.settingsIndex = 0; Ui.settingsSearchError = ""; input.forceActiveFocus() }
             }
         }
     }
@@ -96,15 +98,16 @@ Rectangle {
         Accessible.role: Accessible.EditableText
         Accessible.name: qsTr("Search settings")
         text: Ui.settingsQuery
-        onTextChanged: { Ui.settingsQuery = text; Ui.settingsIndex = 0 }
+        maximumLength: 256
+        onTextEdited: { Ui.settingsQuery = text; Ui.settingsIndex = 0; Ui.settingsSearchError = "" }
 
         Keys.onDownPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + 1) % root.matches; event.accepted = true } }
-        Keys.onUpPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = (Ui.settingsIndex + root.matches - 1) % root.matches; event.accepted = true } }
+        Keys.onUpPressed: (event) => { if (root.matches > 0) { Ui.settingsIndex = ((Ui.settingsIndex % root.matches) + root.matches - 1) % root.matches; event.accepted = true } }
         Keys.onReturnPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEnterPressed: (event) => { if (root.matches > 0) { root.accepted(); event.accepted = true } }
         Keys.onEscapePressed: (event) => {
-            if (input.text.length > 0) { Ui.settingsQuery = ""; event.accepted = true }
-            else Ui.settingsOpen = false
+            if (input.text.length > 0) { Ui.settingsQuery = ""; Ui.settingsIndex = 0; event.accepted = true }
+            else { Ui.settingsOpen = false; event.accepted = true }
         }
 
         Text {

@@ -121,6 +121,7 @@ QtObject {
         corners: { tl: [], tr: [], bl: [], br: [] },
         // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
+        appImageAutoRegister: false,    // explicit consent for automatic AppImage desktop entries
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
         inkBackdrop: "ribbons",
         pointerInk: "subtle",
@@ -133,6 +134,8 @@ QtObject {
         overviewInk: "full",            // off | subtle | full (Spatial overview living-ink particles & tendrils)
         skin: "none",                   // none | cyber (CRT overlay) | relay | daybreak | faultline (borderless, on the wallpaper)
         penBar: {},                     // themed bar geometry { edge, height, inset, length }; unset keys = the look's own (modules/PenBar.js)
+        activityTracking: true,         // local estimated active minutes
+        activityTrackApps: true,        // local app-class attribution, optional
         contextProfile: "off",
         contextAdaptVisuals: true,
         contextAutoPower: false,

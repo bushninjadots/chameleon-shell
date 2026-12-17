@@ -65,7 +65,7 @@ function checkKey(file, key, value, where) {
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
-    if (file === "layout" && (where === "contextAdaptVisuals" || where === "contextAutoPower") && typeof value !== "boolean")
+    if (file === "layout" && ["contextAdaptVisuals", "appImageAutoRegister", "contextAutoPower"].indexOf(where) >= 0 && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     var covMatch = file === "layout" ? /^contextOverrides\.([^.]+)\.(inkGlyph|inkBackdrop|barQuiet)$/.exec(String(where || "")) : null
     if (covMatch) {
@@ -82,6 +82,7 @@ function checkKey(file, key, value, where) {
     if (file === "layout" && String(where || "").indexOf("activityPill.") === 0 && (key === "enabled" || key === "magneticLean" || key === "lyrics") && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"
     if (file === "layout" && where === "activityPill.events") {
+        if (!Array.isArray(value)) return "ERR: " + where + " must be a list"
         var allowed = ["music", "notifications", "volume", "charging", "workspace", "herdr", "recording", "timer", "transfer"]
         for (var j = 0; j < value.length; j++) {
             if (typeof value[j] !== "string" || allowed.indexOf(value[j]) < 0)
@@ -117,6 +118,8 @@ function checkKey(file, key, value, where) {
 
 // Validates the value written at file/path. Objects are walked so a whole subtree (setb64 of a bar) is checked too.
 function checkValue(file, path, value) {
+    var pathError = checkPath(file, path)
+    if (pathError) return pathError
     var parts = path.split(".")
     return _walk(file, parts[parts.length - 1], value, path, 0)
 }
@@ -184,7 +187,8 @@ function _walk(file, key, value, where, depth) {
     var shapeErr = layoutContainerError(file, where, value)
     if (shapeErr) return shapeErr
     var err = checkKey(file, key, value, where)
-    if (err || value === null || typeof value !== "object" || depth > 8) return err
+    if (err || value === null || typeof value !== "object") return err
+    if (depth > 8) return "ERR: state nesting exceeds validation limit at " + where
     for (var k in value) {
         if (!Object.prototype.hasOwnProperty.call(value, k)) continue
         if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden key '" + k + "' in " + where
@@ -195,9 +199,10 @@ function _walk(file, key, value, where, depth) {
 }
 
 function checkPatch(patch, where) {
-    if (patch === null || typeof patch !== "object") return "ERR: module patch must be an object"
+    if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return "ERR: module patch must be an object"
     for (var k in patch) {
         if (!Object.prototype.hasOwnProperty.call(patch, k)) continue
+        if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden patch key " + k
         var err = _walk("layout", k, patch[k], where + "." + k, 0)
         if (err) return err
     }
@@ -208,7 +213,7 @@ function checkPatch(patch, where) {
 // value at a dotted path, or undefined
 function lookup(obj, path) {
     var o = obj, parts = String(path).split(".")
-    for (var i = 0; i < parts.length; i++) { if (o === undefined || o === null || typeof o !== "object") return undefined; o = o[parts[i]] }
+    for (var i = 0; i < parts.length; i++) { if (o === undefined || o === null || typeof o !== "object") return undefined; if (!Object.prototype.hasOwnProperty.call(o, parts[i])) return undefined; o = o[parts[i]] }
     return o
 }
 // IPC `set` keeps the type of a boolean or numeric default (`set theme reducedMotion "yes"` is refused). Keys with no
@@ -306,4 +311,36 @@ function parseHyprOption(option, raw) {
         return { error: "ERR: unsupported Hyprland option" }
     }
     return { error: "ERR: invalid Hyprland option value" }
+}
+
+// Import boundary: validate structure before any merge or live assignment. Unknown extension keys
+// remain supported, but every nested value is bounded and prototype keys are refused.
+function checkDocument(file, value, defaults) {
+    if (files.indexOf(file) < 0 || !value || typeof value !== "object" || Array.isArray(value)) return "ERR: invalid " + file + " document"
+    var count = 0
+    function walk(v, def, path, depth) {
+        if (++count > 30000 || depth > 16) return "ERR: configuration exceeds structural limit"
+        if (typeof v === "string" && v.length > 65536) return "ERR: oversized value at " + path
+        if (typeof v === "number" && !Number.isFinite(v)) return "ERR: non-finite value at " + path
+        if (def !== undefined && def !== null) {
+            var gap = file === "hypr" && /^decoration\.gaps_(in|out)$/.test(path)
+            if (!gap && (v === null || typeof v !== typeof def || Array.isArray(v) !== Array.isArray(def))) return "ERR: invalid type at " + file + "." + path
+        }
+        if (v !== null && typeof v === "object") {
+            for (var k of Object.keys(v)) {
+                if (k === "__proto__" || k === "constructor" || k === "prototype") return "ERR: forbidden key at " + path
+                var childDef = def && typeof def === "object" && Object.prototype.hasOwnProperty.call(def, k) ? def[k] : undefined
+                var err = walk(v[k], childDef, path ? path + "." + k : k, depth + 1)
+                if (err) return err
+            }
+        }
+        return ""
+    }
+    var structure = walk(value, defaults, "", 0)
+    if (structure) return structure
+    for (var k of Object.keys(value)) {
+        var err = checkValue(file, k, value[k])
+        if (err) return err
+    }
+    return ""
 }

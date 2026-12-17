@@ -28,8 +28,10 @@ Scope {
     readonly property int openMs: 1000
     readonly property int closeMs: 520
 
+    readonly property bool motionAllowed: !Theme.reducedMotion && !ContextProfile.lowMotion && !ContextProfile.suspendOverlays
+    onMotionAllowedChanged: if (!motionAllowed) playing = false
     function play(m, geo) {
-        if (Theme.reducedMotion) return
+        if (!motionAllowed) return
         const p = String(geo || "").split(",").map(Number)
         if (p.length === 4 && p.every(v => isFinite(v)) && p[2] > 40 && p[3] > 20) sheet = Qt.rect(p[0], p[1], p[2], p[3])
         mode = m === "close" ? "close" : "open"
@@ -120,21 +122,24 @@ Scope {
                 border.width: 1
                 border.color: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.93)
                 visible: fx.dropShown
-                opacity: Theme.reducedMotion ? 1 : 0
-                onVisibleChanged: if (visible && !Theme.reducedMotion) { opacity = 0; rimFade.restart() }
+                opacity: !fx.motionAllowed ? 1 : 0
+                onVisibleChanged: if (visible && fx.motionAllowed) { opacity = 0; rimFade.restart() }
                 SequentialAnimation on opacity {
                     id: rimFade
-                    running: !Theme.reducedMotion && fx.dropShown
+                    running: fx.motionAllowed && fx.dropShown
                     PauseAnimation { duration: Theme.animMs(fx.openMs * 0.72) }   // the grains land on the rim first
                     NumberAnimation { to: 1; duration: Theme.animMs(fx.openMs * 0.2); easing.type: Easing.OutCubic }
                 }
             }
 
-            InkGrains {                                      // dust, rim grains and splash in one GPU draw
+            Loader {
                 anchors.fill: parent
-                visible: fx.playing && win.effect !== null
-                fx: win.effect || FX.make(fx.sheet, true, 1)
-                now: win.now; livingTime: win.time
+                active: fx.playing && win.effect !== null
+                sourceComponent: InkGrains {
+                    anchors.fill: parent
+                    fx: win.effect
+                    now: win.now; livingTime: win.time
+                }
             }
         }
     }

@@ -91,6 +91,9 @@ eq(telem.moduleOverrides, { "bottom.right.notifications": { modules: [] } });
 const weatherLayout = { bars: {}, weather: { city: "X", lat: 1, lon: 2 } };
 eq(H.normalizeLayout(weatherLayout), true);
 eq("weather" in weatherLayout, false);
+const currentWeather = { bars: {}, weather: { place: "Tarragona", units: "metric" } };
+eq(H.normalizeLayout(currentWeather), false);
+eq(currentWeather.weather.place, "Tarragona");
 eq(H.normalizeLayout({ bars: {} }), false);
 
 // retired geometry key
@@ -181,9 +184,13 @@ eq(bayPlace, { barId: "top", bay: 0 });
 // audit wave 1: Hypr's overlay ring honours the border saved by `hypr general:col:active_border …` (persisted with ':')
 eq(/extra\["general:col:active_border"\] === undefined/.test(readFileSync(new URL("../services/Hypr.qml", import.meta.url), "utf8")), true);
 // audit wave 1 (CHAM-AUDIT-W1-STATE): prototype-named keys are not settings and never throw
-for (const k of ["toString", "valueOf", "constructor", "hasOwnProperty"]) {
+for (const k of ["toString", "valueOf", "hasOwnProperty"]) {
     eq(V.checkValue("layout", "moduleOverrides.x." + k, "anything"), "");
     eq(V.checkValue("layout", "bars.top." + k, 3), "");
+}
+for (const k of ["constructor", "__proto__", "prototype"]) {
+    eq(V.checkValue("layout", "moduleOverrides.x." + k, "anything").startsWith("ERR"), true);
+    eq(V.checkValue("layout", "bars.top." + k, 3).startsWith("ERR"), true);
 }
 eq(V.checkValue("layout", "barStyle", "toString").startsWith("ERR"), true);
 // IPC writes keep container shapes (lists stay lists, objects stay objects)

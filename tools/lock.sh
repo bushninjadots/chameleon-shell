@@ -1,67 +1,103 @@
 #!/usr/bin/env bash
-# Chameleon · tools/lock.sh — lock the session with the Chameleon lock (lock/shell.qml).
-# Same safety design as the old halo lock: a broken lock can never leave you stuck or unlocked:
-#   - the lock must confirm the session is locked within 4 s ($XDG_RUNTIME_DIR/chameleon-lock.locked),
-#     otherwise it is killed and hyprlock locks instead;
-#   - if it ends any way other than an unlock (exit 0) — crash, kill — hyprlock takes over
-#     (Hyprland keeps the session locked meanwhile: misc.allow_session_lock_restore).
-# Engine: settings.json lock.engine = "hyprlock" → hyprlock only.
-# Emergency from a TTY (Ctrl+Alt+F3): pkill -f "chameleon/lock/shell.qml" → hyprlock appears.
+# Standalone lock watchdog. Never treat a failed locker as a successful unlock.
 set -u
-ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"   # shell root, wherever it is installed
+umask 077
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 QML="$ROOT/lock/shell.qml"
 S="$HOME/.config/hypr/scripts"
-RUN="${XDG_RUNTIME_DIR:-/tmp}"
-pidof hyprlock >/dev/null && exit 0
-pgrep -f "^quickshell -n -p $QML" >/dev/null && exit 0
-# --fx (Super+L): the short glitch Panic plays, running while the lock comes up
-[[ "${1:-}" == --fx && -x "$S/screen-fx.sh" ]] && setsid -f "$S/screen-fx.sh" glitch 380 >/dev/null 2>&1
+RUN="${XDG_RUNTIME_DIR:-}"
+settings="$HOME/.config/hypr/settings.json"
+attempt=""
+pid=""
+confirmed=0
+unlock_sound=1
 
-# hyprlock (the fallback) reads $wallpaper from here
+log() { logger -t chameleon-lock -- "$*" 2>/dev/null || true; }
+fail() { log "$*"; printf '%s\n' "$*" >&2; command -v notify-send >/dev/null && notify-send -u critical -a Chameleon "Lock failure" "$*" || true; }
+cleanup() {
+    [[ -z "$attempt" ]] || rm -rf -- "$attempt"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+private_run=0
+if [[ -n "$RUN" && -d "$RUN" && ! -L "$RUN" ]] && [[ "$(stat -c '%u:%a' -- "$RUN" 2>/dev/null)" == "$(id -u):700" ]]; then
+    private_run=1
+    exec 9>"$RUN/chameleon-lock.guard" || exit 1
+    flock -n 9 || { log "Lock request already in progress"; exit 1; }
+    attempt="$(mktemp -d "$RUN/chameleon-lock.XXXXXXXX")" || exit 1
+fi
+if pgrep -u "$(id -u)" -x hyprlock >/dev/null; then
+    log "Fallback locker already running"; exit 1
+fi
+
+# Never put desktop pixels or trusted markers in a shared /tmp directory.
+# Optional background capture is bounded; default is an opaque lock surface.
+if (( private_run )) && [[ "$(jq -r '.lock.capture_background // false' "$settings" 2>/dev/null)" == true ]]; then
+    while IFS= read -r o; do
+        [[ "$o" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+        timeout -k 0.1s 0.5s grim -o "$o" -t jpeg -q 80 "$attempt/snap-$o.jpg" 9>&- 2>/dev/null &
+    done < <(timeout 0.5s hyprctl monitors -j 2>/dev/null | jq -r '.[].name')
+    wait
+fi
+if [[ "${1:-}" == --fx && -x "$S/screen-fx.sh" ]]; then
+    setsid -f "$S/screen-fx.sh" glitch 380 9>&- >/dev/null 2>&1
+fi
 mkdir -p "$HOME/.cache/hyprlock"
 wall="$(cat "$HOME/.local/state/chameleon/wallpaper" 2>/dev/null || true)"
-[[ -f "$wall" ]] || wall=screenshot
-echo "\$wallpaper = $wall" > "$HOME/.cache/hyprlock/wallpaper.conf"
-
-[[ -x "$S/sound.sh" ]] && "$S/sound.sh" lock 2>/dev/null
-# Settings → Apps → Clipboard: wipe the history on lock
-[[ "$(jq -r '.clipboard.clear_on_lock // false' "$HOME/.config/hypr/settings.json" 2>/dev/null)" == true ]] && { cliphist wipe; wl-copy --clear; }
-# USB guard: while locked, new external USB devices get no driver
-[[ -x "$S/usb-watch.py" ]] && "$S/usb-watch.py" locked 2>/dev/null
+# Do not request a screenshot for fallback: use the configured static wallpaper or an opaque background.
+if [[ -f "$wall" && "$wall" != *$'\n'* && "$wall" != *$'\r'* ]]; then
+    printf '$wallpaper = %s\n' "$wall" > "$HOME/.cache/hyprlock/wallpaper.conf"
+else
+    printf '$wallpaper = \n' > "$HOME/.cache/hyprlock/wallpaper.conf"
+fi
+[[ -x "$S/sound.sh" ]] && setsid -f "$S/sound.sh" lock 9>&- 2>/dev/null
+if [[ "$(jq -r '.clipboard.clear_on_lock // false' "$settings" 2>/dev/null)" == true ]]; then
+    timeout 1s cliphist wipe 2>/dev/null || true
+    timeout 1s wl-copy --clear 2>/dev/null || true
+fi
+[[ -x "$S/usb-watch.py" ]] && timeout 1s "$S/usb-watch.py" locked 2>/dev/null
 
 chameleon_lock() {
-    local mark="$RUN/chameleon-lock.locked" snap="$RUN/chameleon-lock-snap-" pid rc o
-    rm -f "$mark"
-    trap 'rm -f "$snap"*.jpg' RETURN
-    (   # the desktop as it is now, per output (dimmed behind the lock). tmpfs, 0600, removed after.
-        umask 077
-        for o in $(hyprctl monitors -j 2>/dev/null | jq -r '.[].name'); do grim -o "$o" -t jpeg -q 80 "$snap$o.jpg" 2>/dev/null & done
-        wait
-    )
-    quickshell -n -p "$QML" &>/dev/null &
+    local rc i
+    CHAMELEON_LOCK_ATTEMPT="$attempt" LOCK_PREVIEW=0 quickshell -n -p "$QML" 9>&- >/dev/null 2>&1 &
     pid=$!
-    for _ in {1..40}; do
-        [[ -e $mark ]] && break
+    for ((i=0;i<40;i++)); do
+        [[ -f "$attempt/secure" ]] && break
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.1
     done
-    if [[ ! -e $mark ]]; then          # never locked: don't leave the session open
-        kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
-        logger -t chameleon-lock "the Chameleon lock never confirmed: hyprlock instead"
+    if [[ ! -f "$attempt/secure" ]]; then
+        kill "$pid" 2>/dev/null || true
+        for ((i=0;i<10;i++)); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+        kill -KILL "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        log "Primary lock did not confirm security; attempting fallback"
         return 1
     fi
+    confirmed=1
+    touch "$RUN/chameleon-lock.locked"
     wait "$pid"; rc=$?
-    rm -f "$mark"
-    (( rc == 0 )) && { unlock_sound=0; return 0; }   # the lock played it
-    logger -t chameleon-lock "Chameleon lock exited with $rc while locked: hyprlock takes over"
-    hyprlock
-    return 0
+    if (( rc == 0 )) && [[ -f "$attempt/authenticated" ]]; then
+        unlock_sound=0
+        return 0
+    fi
+    log "Primary locker ended without confirmed authentication (status $rc)"
+    return 1
 }
-unlock_sound=1
-engine="$(jq -r '.lock.engine // "chameleon"' "$HOME/.config/hypr/settings.json" 2>/dev/null)"
-if [[ $engine == hyprlock ]] || ! chameleon_lock; then
-    hyprlock "$@"
+
+engine="$(jq -r '.lock.engine // "chameleon"' "$settings" 2>/dev/null)"
+if (( private_run )) && [[ "$engine" != hyprlock ]] && chameleon_lock; then
+    :
+else
+    # hyprlock owns its own authentication and compositor lock lifecycle.
+    # No fabricated secure marker; its successful exit is its documented contract.
+    if ! command -v hyprlock >/dev/null; then fail "No fallback locker available. Use the documented TTY recovery."; exit 1; fi
+    hyprlock 9>&-; rc=$?
+    if (( rc != 0 )); then fail "Fallback locker failed (status $rc). Session security is not confirmed."; exit "$rc"; fi
 fi
-[[ -x "$S/usb-watch.py" ]] && setsid -f "$S/usb-watch.py" unlocked >/dev/null 2>&1
+if (( private_run )); then rm -f -- "$RUN/chameleon-lock.locked"; fi
+[[ -x "$S/usb-watch.py" ]] && setsid -f "$S/usb-watch.py" unlocked 9>&- >/dev/null 2>&1
 (( unlock_sound )) && [[ -x "$S/sound.sh" ]] && "$S/sound.sh" unlock 2>/dev/null
 exit 0

@@ -9,9 +9,9 @@ import qs.services
 Canvas {
     id: root
     visible: false; width: 32; height: 32; renderTarget: Canvas.Image
-    property var cache: ({})
-    property var boxes: ({})              // cls → [centre x, centre y, span] of the icon's opaque pixels, in its 32 px image
-    property var _pending: ({})           // icon url → [classes waiting for it]
+    property var cache: Object.create(null)
+    property var boxes: Object.create(null)              // cls → [centre x, centre y, span] of the icon's opaque pixels, in its 32 px image
+    property var _pending: Object.create(null)           // icon url → [classes waiting for it]
 
     function urlFor(cls) {
         return AppCatalog.iconForEntry(AppCatalog.entryForClass(cls)) || Quickshell.iconPath(String(cls).toLowerCase(), true) || ""
@@ -25,11 +25,12 @@ Canvas {
         root._pending[url] = (root._pending[url] || []).concat([cls])
         if (root.isImageLoaded(url)) root.capture(url)
         else if (root.isImageError(url)) root.settle(url, [])
-        else root.loadImage(url)
+        else if (root._pending[url].length === 1) root.loadImage(url)
     }
     function settle(url, pts, box) {
         for (const cls of (root._pending[url] || [])) { root.cache[cls] = pts; if (box) root.boxes[cls] = box }
         delete root._pending[url]
+        root.unloadImage(url)
     }
     function capture(url) {
         const s = root.getContext("2d"); if (!s) { root.settle(url, []); return }

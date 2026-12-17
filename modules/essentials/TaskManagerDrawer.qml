@@ -26,6 +26,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     property int confirmPid: 0
+    property string confirmIdentity: ""
     Timer { id: confirmTimer; interval: 3000; onTriggered: win.confirmPid = 0 }
 
     UsersDemand { service: ProcessService; active: win.visible }
@@ -53,12 +54,19 @@ PanelWindow {
         property bool active: false
         property color accent: Theme.signal
         signal triggered()
+        activeFocusOnTab: enabled
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.onPressAction: if (enabled) triggered()
+        Keys.onReturnPressed: if (enabled) triggered()
+        Keys.onEnterPressed: if (enabled) triggered()
+        Keys.onSpacePressed: if (enabled) triggered()
         width: pbTxt.implicitWidth + 14; height: 24; radius: 5
         color: active ? Qt.rgba(accent.r, accent.g, accent.b, 0.22) : (pma.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.68))
-        border.width: 1; border.color: active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pma.containsMouse ? 0.32 : 0.14)
+        border.width: 1; border.color: activeFocus ? Theme.signal : active ? accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, pma.containsMouse ? 0.32 : 0.14)
         InkPointerReaction { radius: parent.radius; showRail: false }
         Text { id: pbTxt; anchors.centerIn: parent; text: pb.label; color: active ? accent : (pma.containsMouse ? Theme.text : Theme.textSecondary); font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-        MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: pb.label; onClicked: pb.triggered() }
+        MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pb.forceActiveFocus(Qt.MouseFocusReason); pb.triggered() } }
     }
 
     Rectangle {
@@ -137,7 +145,8 @@ PanelWindow {
                             clip: true
                             color: Theme.text; selectionColor: Theme.signal; selectedTextColor: Theme.base
                             font { family: Theme.font; pixelSize: Theme.sizeSm }
-                            onTextChanged: ProcessService.query = text
+                            text: ProcessService.query
+                            onTextEdited: ProcessService.query = text
                             Text { visible: searchInput.text.length === 0; text: qsTr("Filter process name, command or PID…"); color: Theme.muted; font: searchInput.font }
                         }
                     }
@@ -175,8 +184,8 @@ PanelWindow {
                         id: rowItem
                         required property var modelData
                         readonly property var appEntry: AppCatalog.entryForClass(modelData.comm)
-                        readonly property bool armedKill: win.confirmPid === modelData.pid
-                        readonly property bool killable: PP.canKill(modelData.pid, ProcessService.selfPid)
+                        readonly property bool armedKill: win.confirmPid === modelData.pid && win.confirmIdentity === modelData.identity
+                        readonly property bool killable: ProcessService.snapshotValid && !ProcessService.signalBusy && Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
                         width: procList.width; height: 36; radius: 6
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
                         border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
@@ -202,7 +211,7 @@ PanelWindow {
                             Text { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: PP.formatMiB(rowItem.modelData.rssMiB); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                             PillBtn {
                                 label: qsTr("END"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
-                                onTriggered: ProcessService.terminate(rowItem.modelData.pid, rowItem.modelData.comm)
+                                onTriggered: ProcessService.terminate(rowItem.modelData.pid, rowItem.modelData.comm, rowItem.modelData.identity)
                             }
                             PillBtn {
                                 label: rowItem.armedKill ? qsTr("[!] SURE") : qsTr("KILL")
@@ -210,8 +219,8 @@ PanelWindow {
                                 accent: Theme.warning
                                 enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
                                 onTriggered: {
-                                    if (rowItem.armedKill) { win.confirmPid = 0; confirmTimer.stop(); ProcessService.forceKill(rowItem.modelData.pid, rowItem.modelData.comm) }
-                                    else { win.confirmPid = rowItem.modelData.pid; confirmTimer.restart() }
+                                    if (rowItem.armedKill) { win.confirmPid = 0; confirmTimer.stop(); ProcessService.forceKill(rowItem.modelData.pid, rowItem.modelData.comm, rowItem.modelData.identity) }
+                                    else { win.confirmPid = rowItem.modelData.pid; win.confirmIdentity = rowItem.modelData.identity; confirmTimer.restart() }
                                 }
                             }
                         }
@@ -222,9 +231,9 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     Text {
                         Layout.fillWidth: true; elide: Text.ElideRight
-                        text: ProcessService.errorMsg ? ("[!] " + ProcessService.errorMsg) : (ProcessService.statusMsg || qsTr("%1 processes shown · click END (SIGTERM) or double-click KILL (SIGKILL)").arg(ProcessService.filtered.length))
-                        color: ProcessService.errorMsg ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
-                        font { family: Theme.font; pixelSize: Theme.sizeXs; weight: ProcessService.errorMsg ? Font.Bold : Font.Normal }
+                        text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes shown · click END (SIGTERM) or double-click KILL (SIGKILL)").arg(ProcessService.filtered.length))
+                        color: (ProcessService.errorMsg || ProcessService.listError) ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
+                        font { family: Theme.font; pixelSize: Theme.sizeXs; weight: (ProcessService.errorMsg || ProcessService.listError) ? Font.Bold : Font.Normal }
                     }
                 }
             }

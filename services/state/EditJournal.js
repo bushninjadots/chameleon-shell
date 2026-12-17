@@ -52,3 +52,44 @@ function revert(journal, domains) {
     }
     return Object.keys(touched)
 }
+
+
+// Persistent history uses the same conflict-aware leaf operations as session undo.
+function applyEntry(entry, domain, reverse) {
+    const applied = []
+    for (const c of entry.changes) {
+        const expected = reverse ? c.now : c.old
+        if (!_same(_at(domain, c.path), expected)) continue
+        _put(domain, c.path, _copy(reverse ? c.old : c.now))
+        applied.push(c)
+    }
+    return { file: entry.file, changes: applied }
+}
+
+function trimHistory(stack) {
+    const out = stack.slice(-MAX)
+    while (out.length && (size(out) > MAX || JSON.stringify(out).length > 256000)) out.shift()
+    return out
+}
+
+function decodeHistory(raw, domains) {
+    const empty = { undo: [], redo: [] }
+    if (typeof raw !== "string" || raw.length > 600000) return empty
+    try {
+        const data = JSON.parse(raw)
+        if (!data || data.version !== 1) return empty
+        function safeValue(v, depth) {
+            if (depth > 16) return false
+            if (v === null || typeof v !== "object") return true
+            return Object.keys(v).every(k => !["__proto__", "constructor", "prototype"].includes(k) && safeValue(v[k], depth + 1))
+        }
+        function clean(stack) {
+            if (!Array.isArray(stack)) return []
+            return trimHistory(stack.filter(e => e && domains.includes(e.file) && Array.isArray(e.changes) && e.changes.length &&
+                e.changes.every(c => c && Array.isArray(c.path) && c.path.length > 0 && c.path.length <= 16 &&
+                    c.path.every(k => typeof k === "string" && k.length > 0 && k.length <= 512 && !["__proto__", "constructor", "prototype"].includes(k)) &&
+                    safeValue(c.old, 0) && safeValue(c.now, 0))))
+        }
+        return { undo: clean(data.undo), redo: clean(data.redo) }
+    } catch (e) { return empty }
+}

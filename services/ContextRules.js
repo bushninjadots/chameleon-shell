@@ -14,8 +14,8 @@ function effects(profile, customOverrides, adaptVisuals) {
     var p = String(profile || "normal")
     var lowMotion = p === "gaming" || p === "battery"
     var adapt = adaptVisuals !== false && p !== "off" && p !== "normal"
-    var def = VISUAL_DEFAULTS[p] || {}
-    var ov = (customOverrides && typeof customOverrides === "object" && customOverrides[p]) || {}
+    var def = Object.prototype.hasOwnProperty.call(VISUAL_DEFAULTS, p) ? VISUAL_DEFAULTS[p] : {}
+    var ov = (customOverrides && typeof customOverrides === "object" && Object.prototype.hasOwnProperty.call(customOverrides, p) && customOverrides[p]) || {}
     var inkGlyphOverride = adapt ? (typeof ov.inkGlyph === "string" ? ov.inkGlyph : (def.inkGlyph || "")) : ""
     var inkBackdropOverride = adapt ? (typeof ov.inkBackdrop === "string" ? ov.inkBackdrop : (def.inkBackdrop || "")) : ""
     var barQuiet = adapt ? (typeof ov.barQuiet === "boolean" ? ov.barQuiet : Boolean(def.barQuiet)) : (p === "presentation")
@@ -26,9 +26,9 @@ function effects(profile, customOverrides, adaptVisuals) {
         lowMotion: lowMotion,
         suspendInkBackdrop: lowMotion,
         pointerInkOverride: lowMotion ? "off" : "",
-        suspendHyprFx: p === "gaming" || p === "battery",
+        suspendHyprFx: lowMotion,
         suspendOverlays: p === "gaming" || p === "presentation",
-        pollScale: lowMotion ? 2.0 : 1.0,
+        pollScale: p === "battery" ? 3.0 : (p === "gaming" ? 2.0 : (p === "focus" || p === "presentation" ? 1.5 : 1.0)),
         quietToasts: p === "gaming" || p === "focus" || p === "presentation",
         hideAllToasts: p === "presentation",
         elevateHerdr: p === "coding",

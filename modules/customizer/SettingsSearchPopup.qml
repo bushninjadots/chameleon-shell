@@ -16,14 +16,14 @@ Rectangle {
     property var highlightOverlay: null
     property int rev: 0
 
-    readonly property var results: { void(root.rev); return SettingsIndex.search(Ui.settingsQuery) }
+    readonly property var results: Ui.settingsSearchResults
     visible: Ui.settingsQuery.trim().length > 0
     anchors.top: root.below.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.margins: 12
     anchors.topMargin: 6
-    height: Math.min(7, Math.max(1, root.results.length)) * 26 + 10
+    height: Math.min(7, Math.max(1, root.results.length)) * 32 + 10
     color: Theme.surface
     radius: 8
     border.width: 1
@@ -36,11 +36,13 @@ Rectangle {
         Ui.settingsTab = e.tab
         Ui.settingsQuery = ""
         Ui.settingsIndex = 0
+        Ui.settingsSearchError = ""
         jumpTimer.entry = e
         jumpTimer.tries = 0
         jumpTimer.restart()
     }
-    function jumpCurrent() { root.jumpIndex(Ui.settingsIndex) }
+    function jumpCurrent() { root.jumpIndex(Math.max(0, Math.min(root.results.length - 1, Ui.settingsIndex))) }
+    onResultsChanged: if (Ui.settingsIndex >= results.length) Ui.settingsIndex = Math.max(0, results.length - 1)
 
     Timer {
         id: jumpTimer
@@ -48,9 +50,10 @@ Rectangle {
         property var entry: null
         property int tries: 0
         onTriggered: {
-            if (!entry) return
+            if (!entry || !Ui.settingsOpen) { entry = null; return }
             // a card hidden by its own condition (e.g. a classic-bar-only card under a themed bar) never shows: stop
-            if (++tries > 20) { entry = null; return }
+            if (++tries > 20) { Ui.settingsSearchError = qsTr("Setting is unavailable in the current mode: %1").arg(entry.label); entry = null; return }
+            if (!entry.item) { Ui.settingsSearchError = qsTr("Setting is no longer available"); entry = null; return }
             const card = entry.cardItem || entry.item
             for (let p = entry.item; p; p = p.parent) {
                 if (typeof p.reveal === "function" && p.chips && p.chips.current !== p.settingsSection) { p.reveal(); jumpTimer.restart(); return }
@@ -59,8 +62,10 @@ Rectangle {
             }
             if (entry.cardItem && !entry.cardItem.visible) { Ui.settingsAdvanced = true; jumpTimer.restart(); return }
             if (entry.cardItem && entry.cardItem.open === false) { entry.cardItem.open = true; jumpTimer.restart(); return }
+            if (!entry.item.visible) { Ui.settingsSearchError = qsTr("Setting is hidden by the current mode: %1").arg(entry.label); entry = null; return }
             const y = entry.item.mapToItem(root.contentArea, 0, 0).y
             root.flick.contentY = Math.max(0, Math.min(Math.max(0, root.flick.contentHeight - root.flick.height), y - 64))
+            if (entry.item.unavailableReason) Ui.settingsSearchError = entry.item.unavailableReason
             if (card && card.flash) card.flash()
             if (root.highlightOverlay && entry.item) root.highlightOverlay.highlight(entry.item)
             entry = null
@@ -84,7 +89,7 @@ Rectangle {
             required property var modelData
             required property int index
             width: resultsView.width
-            height: 24
+            height: 30
             radius: 4
             color: row.index === Ui.settingsIndex ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.14)
                  : (hov.containsMouse ? Theme.base : "transparent")
@@ -98,7 +103,7 @@ Rectangle {
                 spacing: 6
                 CustomizerLabel {
                     Layout.fillWidth: true
-                    text: row.modelData.label
+                    text: row.modelData.label + (row.modelData.item?.unavailableReason ? " · " + qsTr("Unavailable") : "")
                     color: Theme.text
                     font.pixelSize: Theme.sizeRead
                     elide: Text.ElideRight
@@ -121,6 +126,7 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 Accessible.role: Accessible.Button
                 Accessible.name: row.modelData.label
+                Accessible.onPressAction: root.jumpIndex(row.index)
                 onEntered: Ui.settingsIndex = row.index
                 onClicked: root.jumpIndex(row.index)
             }

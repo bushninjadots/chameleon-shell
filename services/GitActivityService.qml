@@ -30,6 +30,10 @@ Singleton {
 
     // local git
     property bool reposBusy: false
+    property bool reposStale: false
+    property string reposError: ""
+    property double ghLastMs: 0
+    property double reposLastMs: 0
     property var repos: []           // ≤ 10 × {name, path, branch, ahead, behind, staged, modified, untracked, stashes, dirty, lastCommitTs, commits}
     property int selectedRepoIndex: 0
     readonly property var activeRepo: repos.length > 0 ? repos[Math.max(0, Math.min(repos.length - 1, selectedRepoIndex))] : null
@@ -64,10 +68,17 @@ Singleton {
         selectedRepoIndex = ((selectedRepoIndex + (Number(delta) | 0)) % repos.length + repos.length) % repos.length
     }
 
-    onActiveChanged: if (active) refresh(false)
+    onActiveChanged: {
+        if (active) {
+            const now = Date.now()
+            if (!ghLastMs || now - ghLastMs >= Math.round((ghStale ? 120000 : 900000) * ContextProfile.pollScale)) refreshGithub(false)
+            if (!reposLastMs || now - reposLastMs >= Math.round(30000 * ContextProfile.pollScale)) refreshRepos()
+        }
+        else { _ghAgain = false; _ghForceAgain = false; _reposAgain = false }
+    }
 
     Timer {
-        interval: 15 * 60 * 1000
+        interval: Math.round((root.ghStale || root.ghError ? 120000 : 900000) * ContextProfile.pollScale)
         repeat: true
         running: root.active
         onTriggered: root.refreshGithub(false)
@@ -86,10 +97,13 @@ Singleton {
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
                 if (!j || j.ok !== true) {
-                    root.ghOk = false
+                    root.ghOk = root.ghDays.length > 0
+                    root.ghStale = root.ghOk
+                    root.ghLastMs = Date.now()
                     root.ghError = j && j.error ? String(j.error) : qsTr("unreadable result")
                     return
                 }
+                root.ghLastMs = Date.now()
                 root.ghOk = true
                 root.ghError = ""
                 root.ghStale = j.stale === true
@@ -107,7 +121,7 @@ Singleton {
         onExited: code => {
             root.ghBusy = false
             if (code !== 0 && !root.ghOk) root.ghError = qsTr("github-activity.py exited with %1").arg(code)
-            if (root._ghAgain) {
+            if (root._ghAgain && root.active) {
                 const force = root._ghForceAgain
                 root._ghAgain = false
                 root._ghForceAgain = false
@@ -123,7 +137,10 @@ Singleton {
             onStreamFinished: {
                 let j = null
                 try { j = JSON.parse(text) } catch (e) {}
-                if (!j || !Array.isArray(j.repos)) return
+                root.reposLastMs = Date.now()
+                if (!j || j.ok === false || !Array.isArray(j.repos)) { root.reposStale = true; root.reposError = qsTr("Unreadable repository data"); return }
+                root.reposStale = false; root.reposError = ""
+                j.repos = j.repos.filter(r => r && typeof r.path === "string" && r.path.length > 0)
                 // keep the same repo selected when the order changes
                 const was = root.activeRepo ? root.activeRepo.path : ""
                 root.repos = j.repos
@@ -132,9 +149,10 @@ Singleton {
                 root.selectRepo(at >= 0 ? at : root.selectedRepoIndex)
             }
         }
-        onExited: {
+        onExited: code => {
+            if (code !== 0) { root.reposStale = true; root.reposError = qsTr("Repository query failed (%1)").arg(code) }
             root.reposBusy = false
-            if (root._reposAgain) { root._reposAgain = false; root.refreshRepos() }
+            if (root._reposAgain && root.active) { root._reposAgain = false; root.refreshRepos() }
         }
     }
 

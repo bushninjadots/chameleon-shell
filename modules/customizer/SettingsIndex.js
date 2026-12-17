@@ -6,10 +6,17 @@
 
 var entries = []
 
+function remove(item) {
+    const before = entries.length
+    entries = entries.filter(e => e.item && e.item !== item && e.cardItem !== item)
+    return before !== entries.length
+}
+
 function add(e) {
-    if (!e || !e.tab || !e.label) return
-    for (var i = 0; i < entries.length; i++) if (entries[i].item === e.item) return
+    if (!e || !e.tab || !e.label || !e.item) return false
+    for (var i = 0; i < entries.length; i++) if (entries[i].item === e.item) return false
     entries.push(e)
+    return true
 }
 
 // the tab chip a registered tab id lives under (sub-tabs keep their old ids)
@@ -48,12 +55,18 @@ function score(q, s) {
 }
 
 function search(q) {
-    q = String(q || "").trim().toLowerCase()
+    q = String(q || "").slice(0, 256).trim().toLowerCase().replace(/\s+/g, " ")
     if (!q) return []
     var out = []
+    var terms = q.split(" ")
     for (var i = 0; i < entries.length; i++) {
         var e = entries[i]
+        if (!e.item) continue
         var best = score(q, e.label)
+        if (terms.length > 1) {
+            var haystack = [e.label, e.card, e.keywords, groupOf(e)].join(" ").toLowerCase()
+            if (terms.every(t => haystack.indexOf(t) >= 0)) best = Math.max(best, 500 + terms.filter(t => String(e.label).toLowerCase().indexOf(t) >= 0).length * 60)
+        }
         // card names and keywords only count as substrings: fuzzy subsequence there is pure noise.
         // Compare the discounted value: assigning it when it is lower than an already good label score sunk the row.
         if (e.card && String(e.card).toLowerCase().indexOf(q) >= 0) {
@@ -67,16 +80,16 @@ function search(q) {
         if (best > 0) out.push({ entry: e, score: best })
     }
     out.sort(function (a, b) { return b.score - a.score })
-    var seen = {}, res = []
+    var seen = Object.create(null), res = []
     for (var j = 0; j < out.length && res.length < 8; j++) {
         var e = out[j].entry
-        var k = e.kind + "|" + e.tab + "|" + e.card + "|" + e.label
+        var k = JSON.stringify([e.kind, e.tab, e.section, e.card, e.label])
         if (seen[k]) continue
         seen[k] = true
         res.push(e)
     }
     // grouped by tab + section: groups keep the order of their best hit, hits keep score order inside a group
-    var order = [], groups = {}
+    var order = [], groups = Object.create(null)
     for (var r = 0; r < res.length; r++) {
         var g = groupOf(res[r])
         if (!groups[g]) { groups[g] = []; order.push(g) }

@@ -48,7 +48,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     function start() {
-        if (win.started || !win.job) return
+        if (win.started || !win.job || !win.ready) return
         fromSrc.scheduleUpdate(); toSrc.scheduleUpdate()
         win.started = true
         WallpaperService.commitShader(win.job.id)
@@ -62,6 +62,7 @@ PanelWindow {
         Qt.callLater(() => { if (win && win.job && win.job.id === jid && win.ready && !win.started) win.start() })
     }
     onReadyChanged: if (win.ready) win.start()
+    Component.onCompleted: if (win.ready) win.start()
     onFailedChanged: if (win.failed && win.job && !win.started) {
         win.started = true
         WallpaperService.commitShader(win.job.id, win.job.preview ? "none" : "fade")
@@ -91,7 +92,7 @@ PanelWindow {
     ShaderEffect {
         id: shader
         anchors.fill: parent
-        visible: win.started
+        visible: win.started && win.ready
         property var fromTex: fromSrc
         property var toTex: toSrc
         property real progress: win.progress

@@ -35,30 +35,45 @@ Singleton {
     property real cpuMhz: 0
     property real diskUsed: 0
     property real diskSize: 0
+    readonly property int sampleIntervalMs: Math.round(2000 * ContextProfile.pollScale)
+    readonly property int historySpanSecs: Math.max(0, Math.round((cpuHist.length - 1) * sampleIntervalMs / 1000))
+    property double _lastSampleAt: 0
+    function clearHistory() {
+        cpuHist = []; memHist = []; tempHist = []; gpuHist = []; rxHist = []; txHist = []
+        _lastSampleAt = 0
+    }
+    onSampleIntervalMsChanged: clearHistory()
     property var topProcs: []              // [{ name, cpu, mem }]
 
-    onWantedChanged: if (!wanted) { _last = null; cpuAvailable = false }
+    onWantedChanged: if (!wanted) { _last = null; cpuAvailable = false; _lastCores = null }
     onDetailedChanged: {
         if (detailed) return
+        gpu = -1; topProcs = []
         _lastCores = null; cores = []
-        cpuHist = []; memHist = []; tempHist = []; gpuHist = []; rxHist = []; txHist = []
+        clearHistory()
     }
 
     Process {
-        running: true
+        id: hwmonProbe
+        running: root.wanted && !root._hwmonProbed
+        onExited: root._hwmonProbed = true
         command: [Quickshell.shellDir + "/tools/hwmon-probe.sh"]
         stdout: StdioCollector { onStreamFinished: root._tempPath = text.trim() }
     }
+    property bool _hwmonProbed: false
     FileView {
         id: temp; path: root._tempPath; blockLoading: true; printErrors: false
-        onLoaded: root.cpuTemp = parseInt(text()) / 1000
+        onLoaded: { const v = Number(text().trim()); if (root.wanted && Number.isFinite(v)) root.cpuTemp = v / 1000 }
     }
 
     Timer {
-        interval: Math.round(2000 * ContextProfile.pollScale); running: root.wanted; repeat: true; triggeredOnStart: true
+        interval: root.sampleIntervalMs; running: root.wanted; repeat: true; triggeredOnStart: true
         onTriggered: {
             stat.reload(); meminfo.reload(); if (root._tempPath) temp.reload()
             if (!root.detailed) return
+            const now = Date.now()
+            if (root._lastSampleAt && (now <= root._lastSampleAt || now - root._lastSampleAt > root.sampleIntervalMs * 2)) root.clearHistory()
+            root._lastSampleAt = now
             root.cpuHist = P.push(root.cpuHist, root.cpuAvailable ? root.cpu : 0)
             root.memHist = P.push(root.memHist, root.mem)
             root.tempHist = P.push(root.tempHist, root.cpuTemp)
@@ -76,6 +91,7 @@ Singleton {
         command: [Quickshell.shellDir + "/tools/telemetry-probe.sh"]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!root.detailed) return
                 const p = P.parseProbe(text)
                 if (!p) return
                 root.gpu = p.gpu
@@ -89,6 +105,7 @@ Singleton {
     FileView {
         id: stat; path: "/proc/stat"; blockLoading: true; printErrors: false
         onLoaded: {
+            if (!root.wanted) return
             const s = P.parseStat(text())
             const u = P.usage(root._last, s.all)
             if (u >= 0) { root.cpu = u; root.cpuAvailable = true }
@@ -102,11 +119,12 @@ Singleton {
     FileView {
         id: meminfo; path: "/proc/meminfo"; blockLoading: true; printErrors: false
         onLoaded: {
+            if (!root.wanted) return
             const m = {}
             for (const l of text().split("\n")) { const p = l.split(/:\s+/); if (p.length === 2) m[p[0]] = parseInt(p[1]) }
-            if (m.MemTotal) {
+            if (m.MemTotal > 0 && Number.isFinite(m.MemAvailable)) {
                 root.memTotalGiB = m.MemTotal / 1048576
-                root.memUsedGiB = (m.MemTotal - (m.MemAvailable || 0)) / 1048576
+                root.memUsedGiB = Math.max(0, Math.min(m.MemTotal, m.MemTotal - m.MemAvailable)) / 1048576
                 root.mem = root.memUsedGiB / root.memTotalGiB
             }
         }

@@ -88,6 +88,12 @@ ColumnLayout {
         }
     }
 
+    BentoLabel {
+        Layout.fillWidth: true
+        text: qsTr("HISTORY: %1 s · SAMPLE: %2 s").arg(SystemStats.historySpanSecs).arg(SystemStats.sampleIntervalMs / 1000)
+        font.pixelSize: Math.max(10, Theme.sizeXs)
+        color: Theme.textSecondary
+    }
     GridLayout {
         columns: root.wideCard ? 4 : 2
         rowSpacing: 6

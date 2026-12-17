@@ -49,8 +49,33 @@ ColumnLayout {
                 current: (ShellState.layout || {}).launcherStyle || "inkform"
                 onChose: v => ShellState.set("layout", "launcherStyle", v)
             }
+            CustomizerLabel {
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: qsTr("Automatically register executable AppImages (optional)")
+                color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            }
             CustomizerPicker {
-                visible: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform"
+                label: qsTr("AppImage registration")
+                settingFile: "layout"
+                settingPath: "appImageAutoRegister"
+                options: [ { v: false, t: "OFF", hint: "Do not automatically register local AppImages" }, { v: true, t: "ON", hint: "Register already executable AppImages from application folders" } ]
+                current: (ShellState.layout || {}).appImageAutoRegister === true
+                onChose: v => ShellState.set("layout", "appImageAutoRegister", v === true)
+            }
+            CustomizerLabel {
+                visible: (ShellState.layout || {}).appImageAutoRegister === true && AppCatalog.appImageSyncStatus.length > 0
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: AppCatalog.appImageSyncStatus; color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+            }
+            CustomizerLabel {
+                visible: ((ShellState.layout || {}).launcherStyle || "inkform") !== "inkform"
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: qsTr("Silk is available with Inkform only; your saved selection is retained.")
+                color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+            }
+            CustomizerPicker {
+                visible: true
+                unavailableReason: ((ShellState.layout || {}).launcherStyle || "inkform") === "inkform" ? "" : qsTr("Choose the Inkform launcher to enable Silk.")
                 label: qsTr("Silk backdrop")
                 settingFile: "layout"
                 settingPath: "launcherSilk"
@@ -73,8 +98,15 @@ ColumnLayout {
                 current: wpCard.pickerNow
                 onChose: v => ShellState.set("layout", "wallpaperPicker", v)
             }
+            CustomizerLabel {
+                visible: wpCard.pickerNow !== "chameleon" || ((ShellState.layout || {}).wallpaperStyle || "inkplate") !== "inkplate"
+                Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: wpCard.pickerNow !== "chameleon" ? qsTr("Chameleon-specific options require the Chameleon picker.") : qsTr("Browser layouts require Inkplate.")
+                color: Theme.textSecondary; font.pixelSize: Math.max(11, Theme.sizeRead)
+            }
             CustomizerPicker {
-                visible: wpCard.pickerNow === "chameleon"
+                visible: true
+                unavailableReason: wpCard.pickerNow === "chameleon" ? "" : qsTr("Choose the Chameleon wallpaper picker first.")
                 label: qsTr("Wallpaper style")
                 settingFile: "layout"
                 settingPath: "wallpaperStyle"
@@ -83,7 +115,8 @@ ColumnLayout {
                 onChose: v => ShellState.set("layout", "wallpaperStyle", v)
             }
             CustomizerPicker {
-                visible: wpCard.pickerNow === "chameleon" && ((ShellState.layout || {}).wallpaperStyle || "inkplate") === "inkplate"
+                visible: true
+                unavailableReason: wpCard.pickerNow !== "chameleon" ? qsTr("Choose the Chameleon wallpaper picker first.") : ((ShellState.layout || {}).wallpaperStyle || "inkplate") !== "inkplate" ? qsTr("Choose Inkplate to customize its browser layout.") : ""
                 label: qsTr("Browser layout")
                 settingFile: "layout"
                 settingPath: "wallView"

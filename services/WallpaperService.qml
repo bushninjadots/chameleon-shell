@@ -27,6 +27,7 @@ Singleton {
     property var hsl: ({})
     property string _lastTsv: ""
     property bool scanning: false; property bool scanPending: false; property bool refreshPending: false
+    property string scanError: ""
     property bool indexing: false; property bool indexPending: false
     property int indexDone: 0
     property int indexTotal: 0
@@ -69,17 +70,25 @@ Singleton {
         skwdSelected: Quickshell.env("CHAMELEON_NATIVE_WALLPAPER") !== "1" && ShellState.layout.wallpaperPicker !== "chameleon"
         onExternalSelected: path => root.commit(path, "none", "center", {}, "skwd")
         onApplied: (path, scheme, output) => {
-            root.current = path; root.lastScheme = scheme
+            root.current = path
             if (!output) root._shownWallpaper = path
             root.measureLuminance(path)
         }
-        onFinished: (path, scheme, output, requestId, wallpaperOk, matugenResult) => root.studioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult)
+        onFinished: (path, scheme, output, requestId, wallpaperOk, matugenResult) => {
+            if (wallpaperOk && matugenResult === "ok") root.lastScheme = scheme
+            root.studioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult)
+        }
     }
-    property var swatch: []
-    property string swatchFor: ""
     property bool hasMatugen: false
-    property string lastScheme: ""
-    property real bgLuminance: 0.15
+    WallProbes { id: probes; toolDir: root.toolDir; current: root.current; activeScheme: root.activeScheme }
+    property alias swatch: probes.swatch
+    property alias swatchFor: probes.swatchFor
+    property alias lastScheme: probes.lastScheme
+    property alias bgLuminance: probes.bgLuminance
+    property alias paletteError: probes.paletteError
+    function runMatugen(path, schemeOverride) { if (root.hasMatugen && path) probes.runMatugen(path, schemeOverride || root.activeScheme) }
+    function requestSwatch(path) { probes.requestSwatch(path) }
+    function measureLuminance(path) { probes.measureLuminance(path) }
     readonly property string activeScheme: {
         const ov = (ShellState.theme || {}).matugenScheme
         if (ov && ov !== "auto") return String(ov)
@@ -95,6 +104,7 @@ Singleton {
     function scan(quiet) {
         if (lister.running) { if (quiet !== true) { root.scanPending = true; root.scanning = true } return }
         scanning = quiet !== true
+        lister.payload = ""
         lister.command = [root.toolDir + "/wall-probe.sh", "scan", root.dir]
         lister.running = true
     }
@@ -102,21 +112,36 @@ Singleton {
     // no idle poll: picker hosts scan while visible; one startup scan fills the first open.
     Process {
         id: lister
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const changed = text !== root._scanSnapshot
+        property string payload: ""
+        stdout: StdioCollector { onStreamFinished: lister.payload = text }
+        onExited: (code, status) => {
+            if (code === 0 && status === 0) {
+                const records = []
+                for (const line of payload.split("\n")) {
+                    if (!line.length) continue
+                    const i = line.indexOf("\t")
+                    const stamp = Number(line.slice(0, i))
+                    const path = line.slice(i + 1)
+                    if (i <= 0 || !Number.isFinite(stamp) || !path.startsWith("/")) continue
+                    records.push({ t: stamp, p: path })
+                }
+                root.scanError = ""
+                const changed = payload !== root._scanSnapshot
                 if (changed) {
-                    root._scanSnapshot = text
-                    root.entries = text.split("\n").filter(s => s.length).map(l => {
-                        const i = l.indexOf("\t")
-                        return { t: Number(l.slice(0, i)), p: l.slice(i + 1) }
-                    })
-                    root.index()
+                    root._scanSnapshot = payload
+                    root.entries = records
+                    if (root.sortMode === "color") root.index()
                 }
                 if ((changed || root.refreshPending) && !root.scanPending) root.makeThumbs()
-                if (root.scanPending) { root.scanPending = false; Qt.callLater(() => root.scan(false)) }
-                else { root.scanning = false; root.refreshPending = false }
+            } else {
+                // A failed or interrupted scan is not an empty wallpaper collection.
+                root.scanError = qsTr("Wallpaper scan failed (%1)").arg(code)
             }
+            const again = root.scanPending
+            root.scanPending = false
+            root.scanning = again
+            if (again) Qt.callLater(() => root.scan(false))
+            else root.refreshPending = false
         }
     }
     // filmstrip thumbnails (tools/wall-thumbs.sh): cards load these instead of the full-size originals; "" = none yet
@@ -151,8 +176,8 @@ Singleton {
             const raw = text()
             if (raw === root._lastTsv) return
             root._lastTsv = raw
-            const m = {}
-            for (const l of raw.split("\n")) { const f = l.split("\t"); if (f.length >= 5) m[f[0]] = [Number(f[2]), Number(f[3]), Number(f[4])] }
+            const m = Object.create(null)
+            for (const l of raw.split("\n")) { const f = l.split("\t"); const v = f.slice(2,5).map(Number); if (f.length >= 5 && v.every(n => Number.isFinite(n) && n >= 0 && n <= 1)) m[f[0]] = v }
             root.hsl = m
         }
     }
@@ -174,16 +199,6 @@ Singleton {
             }
         }
     }
-    function runMatugen(path, schemeOverride) {
-        if (!root.hasMatugen || !path) return
-        const scheme = schemeOverride || root.activeScheme
-        root.lastScheme = scheme
-        matugenProc.running = false
-        // wall-matugen.sh seeds from the cached 320x180 thumbnail when present (50-200 ms vs seconds for a 6K photo)
-        matugenProc.command = [root.toolDir + "/wall-matugen.sh", path, scheme]
-        matugenProc.running = true
-    }
-    Process { id: matugenProc; stdout: StdioCollector {} }
     Timer {
         id: matugenTimer
         interval: 120
@@ -204,37 +219,6 @@ Singleton {
         function onThemeChanged() {
             if (!root.hasMatugen || !root.current || ShellState.theme.source !== "matugen") return
             if (!Theme.matugenData || root.activeScheme !== root.lastScheme) matugenTimer.restart()
-        }
-    }
-    property string _want: ""
-    function requestSwatch(path) { _want = path; swatchTimer.restart() }
-    // wall-probe.sh swatch/luma read the cached thumbnail (25-35 ms) instead of decoding the full 4-8K original (1-2 s)
-    Timer { id: swatchTimer; interval: 80; onTriggered: if (!swatchProc.running && root._want && root._want !== root.swatchFor) { swatchProc.target = root._want; swatchProc.running = true } }
-    Process {
-        id: swatchProc
-        property string target: ""
-        command: [root.toolDir + "/wall-probe.sh", "swatch", target]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const cols = (text.match(/#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b/g) || []).slice(0, 5).map(s => "#" + s.slice(1, 7))
-                root.swatch = cols; root.swatchFor = swatchProc.target
-                if (root._want !== root.swatchFor) swatchTimer.restart()
-            }
-        }
-    }
-    function measureLuminance(path) {
-        if (!path) return
-        lumaProc.running = false
-        lumaProc.command = [root.toolDir + "/wall-probe.sh", "luma", path]
-        lumaProc.running = true
-    }
-    Process {
-        id: lumaProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const v = parseFloat(text.trim())
-                if (!isNaN(v)) root.bgLuminance = Math.max(0, Math.min(1, v))
-            }
         }
     }
     // switch effect (layout.wallTransition): awww draws the native ones; a shader one is staged here for

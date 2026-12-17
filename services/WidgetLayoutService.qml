@@ -15,10 +15,10 @@ Singleton {
     readonly property var allByOutput: (ShellState.hud && ShellState.hud.desktopWidgets) || ({})
     readonly property bool codingProfileActive: ContextProfile.current === "coding" && (ShellState.hud ? ShellState.hud.codingWidgetsAuto !== false : true)
     readonly property var codingByOutput: (ShellState.hud && ShellState.hud.codingWidgets) || ({})
-    readonly property bool hasAny: codingProfileActive || Object.keys(allByOutput).some(k => Array.isArray(allByOutput[k]) && allByOutput[k].length > 0)
+    readonly property bool hasAny: Quickshell.screens.length > 0 && (codingProfileActive || Quickshell.screens.some(m => Array.isArray(allByOutput[m.name]) && allByOutput[m.name].length > 0))
 
     function _defaultBounds(m) {
-        return { x: 24, y: 56, w: ((m && m.width) || 1920) - 48, h: ((m && m.height) || 1080) - 80 }
+        return { x: 24, y: 56, w: Math.max(1, ((m && m.width) || 1920) - 48), h: Math.max(1, ((m && m.height) || 1080) - 80) }
     }
 
     function _boundsForName(output) {
@@ -30,15 +30,22 @@ Singleton {
         const out = String(output || "")
         if (codingProfileActive) {
             const saved = codingByOutput[out]
-            return Array.isArray(saved) && saved.length ? saved : WM.applyPreset("coding", _boundsForName(out))
+            return Array.isArray(saved) ? fitVisible(saved, out) : WM.applyPreset("coding", _boundsForName(out))
         }
         const list = allByOutput[out]
-        return Array.isArray(list) ? list : []
+        return Array.isArray(list) ? fitVisible(list, out) : []
     }
 
+    // Refit on reconnect/rescale without overwriting the saved arrangement.
+    function fitVisible(list, output) {
+        const m = Quickshell.screens.find(s => s.name === output)
+        if (!m) return []
+        const b = _defaultBounds(m)
+        return list.filter(w => w && Object.prototype.hasOwnProperty.call(WM.CATALOG, w.type)).map(w => Object.assign({}, w, WM.clampRect(w, b, WM.specFor(w.type))))
+    }
     function _write(output, nextList) {
         const out = String(output || "")
-        if (!out) return
+        if (!out || !Quickshell.screens.some(m => m.name === out)) return
         const nextMap = ShellState.clone(codingProfileActive ? codingByOutput : allByOutput)
         nextMap[out] = nextList
         ShellState.set("hud", codingProfileActive ? "codingWidgets" : "desktopWidgets", nextMap)
@@ -74,10 +81,11 @@ Singleton {
     }
 
     readonly property string focusedOutput: {
-        const m = Hyprland.focusedMonitor || Quickshell.screens[0]
+        const name = Hyprland.focusedMonitor?.name
+        const m = Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
         return m ? m.name : ""
     }
-    readonly property var focusedBounds: _defaultBounds(Hyprland.focusedMonitor || Quickshell.screens[0])
+    readonly property var focusedBounds: _defaultBounds(Quickshell.screens.find(s => s.name === focusedOutput))
     readonly property var focusedClock: widgetsFor(focusedOutput).find(it => it && it.type === "clock") || null
     readonly property var focusedVis: widgetsFor(focusedOutput).find(it => it && it.type === "visualizer") || null
 

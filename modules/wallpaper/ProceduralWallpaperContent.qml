@@ -20,7 +20,7 @@ Item {
     property bool active: true          // host: false while a fullscreen window covers the screen
     property Item imprintItem: null     // Faultline skin: window blocks (WallImprint), read as dot "pressure"
     readonly property var config: Catalog.resolve(root.choice, root.params)
-    readonly property bool live: root.visible && root.active && !Theme.reducedMotion && root.config !== null && root.width > 0
+    readonly property bool live: root.visible && root.active && !Theme.reducedMotion && !ContextProfile.lowMotion && root.config !== null && root.width > 0
     // status can sit at Uncompiled on a node that already draws (seen offscreen), so only Error counts as failure
     readonly property bool failed: fx.item !== null && fx.item.status === ShaderEffect.Error
     readonly property string shaderLog: fx.item ? fx.item.log : ""
@@ -74,8 +74,8 @@ Item {
         if (root.lensStrength < 0.002) root.lensStrength = 0;
         if (root.pulsePhase < 1) root.pulsePhase = Math.min(1, root.pulsePhase + dt / 0.82);
         // settled: the lens sits on the pointer at full (or zero) strength and no ripple runs, so stop drawing
-        if (Math.abs(root.pointer.x - root.lensX) < 0.001 && Math.abs(root.pointer.y - root.lensY) < 0.001
-            && Math.abs(want - root.lensStrength) < 0.002 && root.pulsePhase >= 1) root.easing = false;
+        if ((!root.pointerInside || (Math.abs(root.pointer.x - root.lensX) < 0.001 && Math.abs(root.pointer.y - root.lensY) < 0.001))
+            && Math.abs(want - root.lensStrength) < 0.002 && root.pulsePhase >= 1) { root.lensStrength = want; root.easing = false; }
     }
     onInteractiveChanged: if (!root.interactive) { root.lensStrength = 0; root.pulsePhase = 1; root.easing = false }
     property double lastTick: 0
@@ -97,7 +97,7 @@ Item {
         visible: false
         sourceItem: root.imprintItem || noImprint
         hideSource: root.imprintItem !== null
-        live: root.imprintItem !== null
+        live: root.imprintItem !== null && root.active
         smooth: true
         textureSize: root.imprintItem ? Qt.size(Math.max(1, Math.round(root.width / 8)), Math.max(1, Math.round(root.height / 8))) : Qt.size(1, 1)
     }

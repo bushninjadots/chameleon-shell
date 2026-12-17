@@ -22,7 +22,7 @@ PanelWindow {
     color: Theme.base
     // the lens needs hover events, so only the Faultline and Silk styles take input (and only over bare desktop: windows and
     // upper layers sit above this Background surface); every other style stays fully pointer-transparent
-    readonly property bool lensing: wall.config !== null && (wall.config.style === "faultline" || wall.config.style === "silk") && !Theme.reducedMotion
+    readonly property bool lensing: wall.config !== null && (wall.config.style === "faultline" || wall.config.style === "silk") && !Theme.reducedMotion && !ContextProfile.lowMotion && !win.covered
     Region { id: noInput }
     Region { id: allInput; item: wall }
     mask: win.lensing ? allInput : noInput

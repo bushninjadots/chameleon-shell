@@ -14,6 +14,7 @@ ParametricSlider {
     function resetNow() { if (slider.resetAction) slider.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     onResetRequested: resetNow()
 
+    Component.onDestruction: Ui.unregisterSettingsEntry(slider)
     Component.onCompleted: {
         let p = slider.parent, card = "", tab = "", cardItem = null
         while (p && (!card || !tab)) {
@@ -21,7 +22,7 @@ ParametricSlider {
             if (!tab && p.settingsTab !== undefined) tab = p.settingsTab
             p = p.parent
         }
-        if (card && tab && slider.label) SettingsIndex.add({ tab: tab, section: SettingsIndex.sectionOf(slider), card: card, label: slider.label, kind: "slider",
+        if (card && tab && slider.label) Ui.registerSettingsEntry({ tab: tab, section: SettingsIndex.sectionOf(slider), card: card, label: slider.label, kind: "slider",
                                                            keywords: card + " " + slider.label, item: slider, cardItem: cardItem })
     }
 }

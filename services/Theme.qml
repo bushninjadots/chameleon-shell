@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "theme/Contrast.js" as Contrast
 import "theme/Oklch.js" as OK
+import "theme/MatugenPalette.js" as MP
 
 // Theme — color tokens + type scale. Everything visual reads colors from here, never hardcoded hex.
 // Source: ShellState.theme.tokens, or the Matugen output when theme.source == "matugen" (file present).
@@ -264,13 +265,19 @@ Singleton {
 
     // Matugen output (optional). Expected keys match the token names above.
     property var matugenData: null
+    property string matugenError: ""
+    function acceptMatugen(raw) {
+        const r = MP.clean(raw, Object.keys(t))
+        if (r.data) { matugenData = r.data; matugenError = "" } else matugenError = r.error
+        _matTried = true
+    }
     FileView {
         path: (ShellState.theme.matugenPath || "").replace(/^~/, Quickshell.env("HOME"))
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { root.matugenData = JSON.parse(text()) } catch (e) { root.matugenData = null } root._matTried = true }
-        onLoadFailed: { root.matugenData = null; root._matTried = true }
+        onLoaded: root.acceptMatugen(text())
+        onLoadFailed: { root.matugenError = qsTr("Palette file unavailable"); root._matTried = true }
     }
 
     readonly property bool reducedMotion: ContextProfile.lowMotion || Boolean((ShellState.theme || {}).reducedMotion)

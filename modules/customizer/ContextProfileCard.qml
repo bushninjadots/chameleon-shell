@@ -7,10 +7,10 @@ CustomizerCard {
     id: root
     title: qsTr("Context profile")
     badge: ContextProfile.current.toUpperCase()
-    description: qsTr("Auto follows the focused app, DND, battery and playback. Pick a profile to keep it active. Off restores your usual settings.")
+    description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects. Focus and Presentation also reduce background polling. Off restores your usual settings. These profiles change runtime behavior, not your saved appearance.")
     GridLayout {
         Layout.fillWidth: true
-        columns: 4
+        columns: width < 280 ? 2 : 4
         columnSpacing: 4
         rowSpacing: 4
         Repeater {
@@ -26,7 +26,7 @@ CustomizerCard {
     }
     CustomizerLabel {
         Layout.fillWidth: true
-        text: ContextProfile.hints[ContextProfile.current]
+        text: (ContextProfile.hints[ContextProfile.current] || ContextProfile.hints[ContextProfile.selection] || "") + "\n" + qsTr("Background polling interval: %1× normal").arg(ContextProfile.pollScale)
         color: Theme.textSecondary
         font.pixelSize: Theme.sizeRead
         wrapMode: Text.WordWrap

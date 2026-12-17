@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 import "NetParse.js" as NP
 import "NetActions.js" as NA
 
@@ -22,19 +23,19 @@ Scope {
         btScanProc.running = true
     }
     function btPair(mac) {
-        if (!mac || btPairProc.running) return
+        if (!mac || svc.btBusyMac || btPairProc.running) return
         svc.lastError = ""; svc.btDeviceError = ""; svc.btBusyMac = mac
         btPairProc.command = NA.btPair(svc.toolDir, mac)
         btPairProc.running = true
     }
     function btForget(mac) {
-        if (!mac || btForgetProc.running) return
+        if (!mac || svc.btBusyMac || btForgetProc.running) return
         svc.lastError = ""; svc.btDeviceError = ""; svc.btBusyMac = mac
         btForgetProc.command = NA.btForget(svc.toolDir, mac)
         btForgetProc.running = true
     }
     function btAction(mac, connect) {
-        if (!mac || btDevProc.running) return
+        if (!mac || svc.btBusyMac || btDevProc.running) return
         svc.lastError = ""; svc.btDeviceError = ""; svc.btBusyMac = mac
         btDevProc.command = NA.bt(mac, connect)
         btDevProc.running = true
@@ -44,7 +45,7 @@ Scope {
     }
 
     Timer {
-        interval: 15000
+        interval: Math.round(15000 * ContextProfile.pollScale)
         running: svc.scanUsers > 0
         repeat: true
         triggeredOnStart: true

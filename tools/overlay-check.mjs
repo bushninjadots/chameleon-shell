@@ -34,7 +34,10 @@ JSON`)
     [ ! -f "$UPDATES_COUNT_FILE" ] || COUNT=$(cat "$UPDATES_COUNT_FILE")
     COUNT=$((COUNT + 1))
     printf '%s' "$COUNT" > "$UPDATES_COUNT_FILE"
-    if [ "$COUNT" -ge 3 ]; then
+    if [ "$COUNT" -eq 5 ]; then
+        sleep 0.15
+        printf '%s\\n' '{"ok":true,"repo":1,"aur":0,"list":["old-pkg 1 -> 2"]}'
+    elif [ "$COUNT" -ge 3 ]; then
         printf '%s\\n' '{"ok":true,"repo":0,"aur":0,"list":[]}'
     else
         printf '%s\\n' '{"ok":true,"repo":1,"aur":1,"list":["repo-pkg 1 -> 2","aur-pkg 3 -> 4"]}'
@@ -97,6 +100,15 @@ ShellRoot {
                 if (UpdatesService.checking) return
                 if (!root.check(UpdatesService.ok && UpdatesService.total === 0 && UpdatesService.list.length === 0,
                     "post-upgrade count replaces the stale package list")) return
+                // Upgrade completion while an invisible check is already in flight must not be dropped.
+                UpdatesService.refresh()
+                UpdatesService.upgradeFinished()
+                if (!root.check(UpdatesService.refreshPending && UpdatesService.forcedPending, "post-upgrade refresh queued with no users")) return
+                root.phase++
+                break
+            case 5:
+                if (UpdatesService.checking) return
+                if (!root.check(UpdatesService.ok && UpdatesService.total === 0 && !UpdatesService.refreshPending && !UpdatesService.forcedPending, "forced queued refresh drained")) return
                 console.log("OVERLAY_PASS")
                 Qt.quit()
                 break
@@ -123,6 +135,7 @@ ShellRoot {
     assert.equal(result.status, 0, result.error ? String(result.error) + "\n" + log : log)
     assert.match(log, /OVERLAY_PASS/)
     assert.doesNotMatch(log, /OVERLAY_FAIL|TypeError|ReferenceError|Binding loop|is not a type|Cannot assign|Unable to assign/)
+    assert.equal(Number(readFileSync(join(fixture, "updates-count"), "utf8")), 6, "forced refresh ran after the in-flight check")
     console.log("PASS offscreen updates refresh and demand cleanup")
 } finally {
     rmSync(fixture, { recursive: true, force: true })

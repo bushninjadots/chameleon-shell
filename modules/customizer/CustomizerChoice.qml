@@ -27,7 +27,7 @@ Rectangle {
     ChameleonTooltip { visible: m.containsMouse && (ch.hint.length > 0 || caption.truncated); delay: 500; text: ch.hint || ch.text }
 
     Layout.fillWidth: true
-    implicitHeight: ch.segmented ? 22 : 24
+    implicitHeight: ch.segmented ? 26 : 30
     radius: ch.segmented ? 4 : 5
     color: active ? Theme.signal
          : (m.pressed && ch.enabled && ch.interactive ? Theme.surface
@@ -46,7 +46,7 @@ Rectangle {
         elide: Text.ElideRight
         text: ch.text
         color: ch.active ? Theme.base : Theme.textSecondary   // interactive label: textSecondary, not muted (contrast)
-        font.pixelSize: Theme.sizeSm
+        font.pixelSize: Math.max(11, Theme.sizeSm)
         font.weight: ch.active ? Font.Bold : Font.Medium
     }
     // Hover stays live for an interactive:false chip, so its hint tooltip can explain why it is unavailable.

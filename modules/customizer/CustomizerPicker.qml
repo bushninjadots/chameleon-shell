@@ -14,6 +14,8 @@ RowLayout {
     // what Ctrl+K lists for this row ("Bar shape", "Launcher style"…). Empty = not indexed, for pickers whose
     // meaning is only the card title; without this every picker was unsearchable while the tips promise "every setting".
     property string label: ""
+    // Optional explanation from the owning settings page; never silently change the prerequisite.
+    property string unavailableReason: ""
 
     property string settingFile: ""
     property string settingPath: ""
@@ -24,6 +26,7 @@ RowLayout {
     function resetNow() { if (pk.resetAction) pk.resetAction(); else if (settingPath) ShellState.resetValue(settingFile, settingPath) }
     // a declared settingPath is the reset target; only an undeclared picker adopts the key its write touched last
     property bool _pathDeclared: false
+    Component.onDestruction: Ui.unregisterSettingsEntry(pk)
     Component.onCompleted: {
         _pathDeclared = settingPath.length > 0
         if (pk.label.length === 0) return
@@ -35,10 +38,11 @@ RowLayout {
         }
         if (!card || !tab) return
         const values = (pk.options || []).map(o => o.t).join(" ")
-        SettingsIndex.add({ tab: tab, section: SettingsIndex.sectionOf(pk), card: card, label: pk.label, kind: "picker",
+        Ui.registerSettingsEntry({ tab: tab, section: SettingsIndex.sectionOf(pk), card: card, label: pk.label, kind: "picker",
                             keywords: card + " " + pk.label + " " + values, item: pk, cardItem: cardItem })
     }
     function emitChose(v) {
+        if (unavailableReason.length) return
         Touched.begin(pk)
         pk.chose(v)
         Touched.end()
@@ -51,7 +55,9 @@ RowLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 28
+        implicitHeight: 32
+        enabled: !pk.unavailableReason.length
+        opacity: enabled ? 1 : 0.55
         radius: 6
         color: Theme.base
         border.width: 1
@@ -79,6 +85,7 @@ RowLayout {
 
     CustomizerChoice {
         visible: pk.showReset
+        enabled: !pk.unavailableReason.length
         Layout.fillWidth: false
         implicitWidth: 26
         implicitHeight: 28

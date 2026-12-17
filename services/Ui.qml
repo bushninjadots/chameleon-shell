@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "../modules/customizer/SettingsIndex.js" as SettingsIndex
 
 // Ui — transient, non-persisted UI state shared across windows.
 Singleton {
@@ -12,6 +13,21 @@ Singleton {
     property real settingsH: -1
     property string settingsQuery: ""   // Ctrl+K search query (transient)
     property int settingsIndex: 0
+    property int settingsRegistryRev: 0
+    property string settingsSearchError: ""
+    readonly property var settingsSearchResults: { void(settingsRegistryRev); return SettingsIndex.search(settingsQuery) }
+    function registerSettingsEntry(entry) { if (SettingsIndex.add(entry)) settingsRegistryRev++ }
+    function unregisterSettingsEntry(item) { if (SettingsIndex.remove(item)) settingsRegistryRev++ }
+    function registerSettingsControl(item, kind, label) {
+        if (!item || !label) return
+        let p = item.parent, cardItem = null, tab = ""
+        while (p && (!cardItem || !tab)) {
+            if (!cardItem && p.settingsCard !== undefined) cardItem = p
+            if (!tab && p.settingsTab !== undefined) tab = p.settingsTab
+            p = p.parent
+        }
+        if (cardItem && tab) registerSettingsEntry({tab: tab, section: SettingsIndex.sectionOf(item), card: cardItem.title || cardItem.settingsCard, label: label, kind: kind, keywords: (cardItem.title || "") + " " + label, item: item, cardItem: cardItem})
+    }
     property bool settingsAdvanced: false   // reveal raw Hyprland / niche geometry
     property bool settingsTipsSeen: false   // first-run tips dismissed
     property string settingsFocusModule: ""     // a module key the BAR tab opens expanded (right-click on pinned apps)
