@@ -149,13 +149,15 @@ Singleton {
             const t = j.today
             if (t && t.date === AM.dateKey(new Date()) && Array.isArray(t.hours) && t.hours.length === 24) {
                 _today = { date: t.date, hours: t.hours.map(n => Math.min(60, Math.max(0, Number(n) || 0))),
-                           profiles: Object.fromEntries(profileKeys.map(k => [k, Math.min(1440, Math.max(0, Number((t.profiles || {})[k]) || 0))])), apps: Object.fromEntries(Object.entries(t.apps && typeof t.apps === "object" && !Array.isArray(t.apps) ? t.apps : {}).filter(([k, v]) => k !== "__proto__" && k !== "constructor" && k !== "prototype" && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.min(1440, Math.max(0, Number(v)))])) }
+                           profiles: _fromPairs(profileKeys.map(k => [k, Math.min(1440, Math.max(0, Number((t.profiles || {})[k]) || 0))])), apps: _fromPairs(Object.entries(t.apps && typeof t.apps === "object" && !Array.isArray(t.apps) ? t.apps : {}).filter(([k, v]) => k !== "__proto__" && k !== "constructor" && k !== "prototype" && Number.isFinite(Number(v))).map(([k, v]) => [k, Math.min(1440, Math.max(0, Number(v)))])) }
             }
         }
         _loaded = true
         _rev++
     }
 
+    // Object.fromEntries is missing from this QML JS engine
+    function _fromPairs(pairs) { const o = {}; pairs.forEach(p => o[p[0]] = p[1]); return o }
     // Explicit user action only; boot-log estimates must not reappear after erasure.
     function clearHistory() {
         if (ShellState.safeMode) return
