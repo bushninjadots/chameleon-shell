@@ -1,14 +1,14 @@
 :root {
-  --cham-base: #0c0f08;
-  --cham-surface: #1e2119;
-  --cham-elevated: #282b23;
-  --cham-primary: #a3d668;
-  --cham-primary-container: #6f9e38;
-  --cham-secondary: #b8ce9a;
-  --cham-secondary-container: #3c4f27;
-  --cham-tertiary: #ffade6;
-  --cham-on-primary: #1e3700;
-  --cham-hairline: #43493a;
-  --cham-text: #e2e4d7;
-  --cham-muted: #c3c9b5;
+  --cham-base: #0b0e15;
+  --cham-surface: #1d2026;
+  --cham-elevated: #272a31;
+  --cham-primary: #adc6ff;
+  --cham-primary-container: #4d8efe;
+  --cham-secondary: #b1c6f7;
+  --cham-secondary-container: #344972;
+  --cham-tertiary: #ffb780;
+  --cham-on-primary: #002e69;
+  --cham-hairline: #424753;
+  --cham-text: #e1e2eb;
+  --cham-muted: #c2c6d5;
 }

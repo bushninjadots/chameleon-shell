@@ -71,9 +71,10 @@ Item {
 
     property var _entryCache: ({})
     function rebuildList() {
-        const list = sourceList || []
+        const active = WallhavenService.active
+        const list = (active ? WallhavenService.items : WallpaperService.files) || []
         const q = searchQuery.trim().toLowerCase()
-        const out = whActive ? WL.remoteEntries(list, q)
+        const out = active ? WL.remoteEntries(list, q)
             : WL.localEntries(list, root._entryCache, WallpaperService.thumbFor, q, root.showStars && root.stars.length > 0, root.stars)
         const prevPath = root.selectedPath
         _rebuilding = true; filteredList = out; _rebuilding = false
@@ -143,8 +144,10 @@ Item {
         function onIndexingChanged() { if (!WallpaperService.indexing && root._pendingColorReselect && !root.whActive) { root._pendingColorReselect = false; root.selectedPath = ""; root.rebuildList() } }
     }
     Connections {
-        target: WallhavenService; function onActiveChanged() { root.rebuildList() }
-        function onItemsChanged() { if (root.whActive) root.rebuildList() }
+        target: WallhavenService
+        // defer one tick: the sourceList / whActive bindings update after the change signal, so a synchronous rebuild read the old list
+        function onActiveChanged() { Qt.callLater(() => root.rebuildList()) }
+        function onItemsChanged() { if (WallhavenService.active) Qt.callLater(() => { if (WallhavenService.active) root.rebuildList() }) }
         function onItemApplied(path, title) { root._finishApplied(path, title) }
     }
     Timer { id: previewTimer; interval: 140; onTriggered: root._runLivePreview() }

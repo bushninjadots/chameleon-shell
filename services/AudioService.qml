@@ -135,7 +135,8 @@ Singleton {
                 list.push(Pipewire.defaultAudioSink)
             }
             if (root.source && !list.includes(root.source)) list.push(root.source)
-            return list.filter(n => !!n)   // an entry not resolved yet would make the whole list unassignable
+            // an entry not resolved yet (or mid-reload) would make the whole list unassignable: keep only live PwNodes
+            return list.filter(n => n && typeof n === "object" && n.audio !== undefined)
         }
     }
 
