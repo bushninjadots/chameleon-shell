@@ -19,6 +19,7 @@ Singleton {
     property bool ghStale: false
     property string ghError: ""
     property string ghLogin: ""
+    property int ghOpenPrs: 0
     property int ghTotal: 0
     property int ghToday: 0
     property int ghWeek: 0
@@ -107,6 +108,7 @@ Singleton {
                 root.ghError = ""
                 root.ghStale = j.stale === true
                 root.ghLogin = j.login || ""
+                root.ghOpenPrs = Number(j.openPrs) || 0
                 root.ghTotal = Number(j.total) || 0
                 root.ghToday = Number(j.todayCount) || 0
                 root.ghWeek = Number(j.weekCount) || 0

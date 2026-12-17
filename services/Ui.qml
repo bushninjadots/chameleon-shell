@@ -141,6 +141,7 @@ Singleton {
     property bool powerOpen: false
     property bool privacyOpen: false
     property bool setupsOpen: false
+    property bool keybindsOpen: false
     property bool drivesOpen: false
     property bool tasksOpen: false
     property bool altTabOpen: false

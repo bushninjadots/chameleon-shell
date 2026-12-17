@@ -48,11 +48,17 @@ Item {
         const s = sensitivity || 1.0
         const px = Number(pixelDelta) || 0
         const ang = Number(angleDelta) || 0
-        const delta = px !== 0 ? (-px / 110.0) * s : (-ang / 120.0) * s
+        // QtWayland/Hyprland sends a physical mouse wheel as angleDelta ±120 plus a synthesized
+        // pixelDelta of angle/8 (15 px). Treating that as a finger drag moved 0.14 card per notch
+        // and rounded back to the same card, so scrolling felt dead. One full notch = one card;
+        // touchpad and high-resolution wheels keep their continuous pixel/angle delta.
+        let delta
+        if (Math.abs(ang) >= 120) delta = -Math.round(ang / 120) * s
+        else if (px !== 0) delta = (-px / 110.0) * s
+        else delta = (-ang / 120.0) * s
         if (delta === 0) return
         if (Theme.reducedMotion) {
-            const stepVal = delta > 0 ? 1 : -1
-            snap(pos + stepVal)
+            snap(pos + (snapToInt ? Math.round(delta) : delta))
             settled(Math.round(pos))
             return
         }

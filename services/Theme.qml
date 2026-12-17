@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "theme/Contrast.js" as Contrast
 import "theme/Oklch.js" as OK
+import "theme/MatugenPalette.js" as MP
 
 // Theme — color tokens + type scale. Everything visual reads colors from here, never hardcoded hex.
 // Source: ShellState.theme.tokens, or the Matugen output when theme.source == "matugen" (file present).
@@ -266,21 +267,8 @@ Singleton {
     property var matugenData: null
     property string matugenError: ""
     function acceptMatugen(raw) {
-        try {
-            if (raw.length > 262144) throw new Error("palette too large")
-            const doc = JSON.parse(raw)
-            if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error("invalid palette")
-            const clean = {}
-            for (const key of Object.keys(t)) {
-                const v = doc[key] ?? (doc.colors || {})[key]
-                if (v === undefined) continue
-                if (typeof v !== "string" || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)) throw new Error("invalid token " + key)
-                clean[key] = v
-            }
-            if (!clean.chassisBase || !clean.textPrimary) throw new Error("missing core palette tokens")
-            matugenData = clean
-            matugenError = ""
-        } catch (e) { matugenError = String(e) }
+        const r = MP.clean(raw, Object.keys(t))
+        if (r.data) { matugenData = r.data; matugenError = "" } else matugenError = r.error
         _matTried = true
     }
     FileView {

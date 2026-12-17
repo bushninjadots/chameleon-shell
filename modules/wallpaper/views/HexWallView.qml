@@ -18,12 +18,13 @@ Item {
     signal applied(int index)
 
     readonly property int count: modelList ? modelList.length : 0
-    readonly property int poolSize: 88
     readonly property bool moving: rowSpring.moving
     readonly property int cols: Math.max(2, Math.round((viewCfg && viewCfg.cols) || (mode === "hex" ? 7 : 5)))
     readonly property int rows: Math.max(1, Math.round((viewCfg && viewCfg.rows) || 3))
     readonly property bool editorialWall: mode === "wall" && Boolean(viewCfg && viewCfg.gridLayout === "editorial")
     readonly property int edPerBand: 1 + Math.max(1, cols - 2) * 2
+    // Cards actually in the layout window (rows+2 or 3 editorial bands), instead of always 88 delegates.
+    readonly property int poolSize: Math.max(4, editorialWall ? 3 * edPerBand : cols * (rows + 2))
     readonly property real maxRow: editorialWall ? Math.max(0, (Math.ceil(count / edPerBand) - 1) * 2) : Math.max(0, Math.ceil(count / cols) - rows)
     property real _dragLastY: 0
     property double _dragLastMs: 0

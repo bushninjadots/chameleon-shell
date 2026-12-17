@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Wallhaven v1 API client & secure API-key state helper for Chameleon WallpaperSwitcher."""
+import concurrent.futures
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -12,12 +14,43 @@ from pathlib import Path
 
 STATE_FILE = Path.home() / ".local/state/chameleon/wallhaven.json"
 WALL_DIR = Path.home() / "Pictures/Wallpapers"
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "chameleon/wallhaven-thumbs"
 API_SEARCH = "https://wallhaven.cc/api/v1/search"
 UA = "ChameleonShell/1.0"
 ALLOWED_SORT = {"toplist", "date_added", "random", "views", "favorites", "relevance"}
 EXT_RE = re.compile(r"\.(jpg|jpeg|png|webp)$", re.IGNORECASE)
 ID_RE = re.compile(r"^[A-Za-z0-9]{4,16}$")
 URL_RE = re.compile(r"^https://(?:w\.wallhaven\.cc|wallhaven\.cc)/.+$")
+THUMB_RE = re.compile(r"^https://th\.wallhaven\.cc/(?:small|lg|orig)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp)$", re.IGNORECASE)
+
+
+def cache_thumb(wid, url):
+    """Download a Wallhaven preview thumbnail once into a local cache; return its file:// URL or ''."""
+    if not ID_RE.fullmatch(wid or "") or not THUMB_RE.fullmatch(url or ""):
+        return ""
+    dst = CACHE_DIR / (wid + ".jpg")
+    try:
+        if dst.is_file() and dst.stat().st_size > 512:
+            return dst.as_uri()
+    except OSError:
+        pass
+    tmp = dst.with_name(".%s.%d.%d.tmp" % (wid, os.getpid(), threading.get_ident()))
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = resp.read(2 * 1024 * 1024)
+        if len(data) < 512 or not data.startswith(b"\xff\xd8"):
+            return ""
+        tmp.write_bytes(data)
+        tmp.replace(dst)
+        return dst.as_uri()
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return ""
 
 
 def load_state():
@@ -144,7 +177,10 @@ def cmd_search(page_arg):
         wid = str(row.get("id") or "")
         path = str(row.get("path") or "")
         thumbs = row.get("thumbs") or {}
-        thumb = str(thumbs.get("large") or thumbs.get("small") or "")
+        small = str(thumbs.get("small") or "")
+        large = str(thumbs.get("large") or "")
+        original = str(thumbs.get("original") or "")
+        thumb = large or small or original
         if not wid or not path or not thumb:
             continue
         items.append({
@@ -154,9 +190,20 @@ def cmd_search(page_arg):
             "url": str(row.get("url") or ""),
             "path": path,
             "thumb": thumb,
+            "thumbs": {"small": small, "large": large, "original": original},
             "colors": list(row.get("colors") or [])[:5],
             "localPath": local_file_for(wid),
         })
+    # Cache the page's previews locally in parallel so the shell never fetches remote thumbnails
+    # one-by-one through QML's single pixmap thread. Failures keep the remote URL as fallback.
+    if items:
+        def fetch_preview(item):
+            local = cache_thumb(item["id"], item["thumbs"].get("large") or item["thumbs"].get("small") or item["thumb"])
+            if local:
+                item["thumb"] = local
+            return item
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(16, len(items))) as pool:
+            items = list(pool.map(fetch_preview, items))
     print(json.dumps({
         "ok": True,
         "page": int(meta.get("current_page") or page),

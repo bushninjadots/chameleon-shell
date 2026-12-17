@@ -89,7 +89,7 @@ Item {
             readonly property int thumbsRevision: WallpaperService.thumbsRev
             readonly property bool sel: tile.index === root.curIdx
             readonly property bool isStar: !tile.modelData.isRemote && root.stars.indexOf(tile.modelData.path) >= 0
-            readonly property string directUrl: tile.modelData.isRemote ? "" : IE.toFileUrl(tile.modelData.path)
+            readonly property string directUrl: tile.modelData.isRemote ? String(tile.modelData.entry?.thumbs?.large || tile.modelData.thumb || "") : IE.toFileUrl(tile.modelData.path)
             width: root.cardWidth; height: root.cardHeight
             opacity: tile.sel || tm.containsMouse ? 1.0 : 0.72
             // selection = brackets + full opacity; tiles keep one height so the strip's baseline stays even

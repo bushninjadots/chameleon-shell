@@ -47,6 +47,8 @@ Singleton {
     readonly property bool elevateHerdr: fx.elevateHerdr
     readonly property bool expandMedia: fx.expandMedia
     readonly property bool externalMonitor: Quickshell.screens.length > 1
+    // layout.contextAutoPower: the power profile follows the context (battery → power-saver, gaming → performance)
+    readonly property bool autoPower: (ShellState.layout || {}).contextAutoPower === true
     function allows(kind, urgency) { return Logic.allows(current, kind, urgency) }
     function fxFor(mode) { return Rules.effects(mode, overrides, adaptVisuals) }
     function profileTag(mode) { return Rules.summaryTag(mode, fxFor(mode)) }
@@ -73,6 +75,18 @@ Singleton {
         const previous = _prevCurrent
         _prevCurrent = current
         if (_ready && previous !== current) profileTransitioned(previous, current)
+        if (autoPower) _syncPowerProfile(current)
+    }
+    onAutoPowerChanged: if (autoPower) _syncPowerProfile(current)
+    function _syncPowerProfile(mode) {
+        if (BentoPowerService.profiles.length === 0) { BentoPowerService.refresh(); return }
+        BentoPowerService.select(mode === "battery" ? "power-saver" : mode === "gaming" ? "performance" : "balanced")
+    }
+    // the first sync may only have started the probe: apply once the profiles arrive (never re-probe from here,
+    // so a machine without powerprofilesctl doesn't loop)
+    Connections {
+        target: root.autoPower ? BentoPowerService : null
+        function onProfilesChanged() { if (BentoPowerService.profiles.length > 0) root._syncPowerProfile(root.current) }
     }
 
     ContextOverrides { suspendFx: root.fx.suspendHyprFx }

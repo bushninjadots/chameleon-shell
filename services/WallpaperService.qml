@@ -79,11 +79,16 @@ Singleton {
             root.studioApplyFinished(path, scheme, output, requestId, wallpaperOk, matugenResult)
         }
     }
-    property var swatch: []
-    property string swatchFor: ""
     property bool hasMatugen: false
-    property string lastScheme: ""
-    property real bgLuminance: 0.15
+    WallProbes { id: probes; toolDir: root.toolDir; current: root.current; activeScheme: root.activeScheme }
+    property alias swatch: probes.swatch
+    property alias swatchFor: probes.swatchFor
+    property alias lastScheme: probes.lastScheme
+    property alias bgLuminance: probes.bgLuminance
+    property alias paletteError: probes.paletteError
+    function runMatugen(path, schemeOverride) { if (root.hasMatugen && path) probes.runMatugen(path, schemeOverride || root.activeScheme) }
+    function requestSwatch(path) { probes.requestSwatch(path) }
+    function measureLuminance(path) { probes.measureLuminance(path) }
     readonly property string activeScheme: {
         const ov = (ShellState.theme || {}).matugenScheme
         if (ov && ov !== "auto") return String(ov)
@@ -194,40 +199,9 @@ Singleton {
             }
         }
     }
-    property var palettePending: null
-    property string paletteError: ""
-    function runMatugen(path, schemeOverride) {
-        if (!root.hasMatugen || !path) return
-        const scheme = schemeOverride || root.activeScheme
-        if (matugenProc.running && matugenProc.job?.path === path && matugenProc.job?.scheme === scheme) return
-        palettePending = { path: path, scheme: scheme }
-        pumpPalette()
-    }
-    function pumpPalette() {
-        if (matugenProc.running || matugenProc.job || !palettePending) return
-        const job = palettePending
-        palettePending = null
-        if (job.path !== current || ShellState.theme.source !== "matugen") return
-        matugenProc.job = job
-        matugenProc.command = ["bash", root.toolDir + "/matugen-refresh.sh", job.path, job.scheme]
-        matugenProc.running = true
-    }
-    Process {
-        id: matugenProc
-        property var job: null
-        onExited: code => {
-            const finished = job
-            job = null
-            if (finished && finished.path === root.current && finished.scheme === root.activeScheme) {
-                if (code === 0) { root.lastScheme = finished.scheme; root.paletteError = "" }
-                else root.paletteError = qsTr("Palette generation failed or was superseded (%1)").arg(code)
-            }
-            Qt.callLater(root.pumpPalette)
-        }
-    }
     Timer {
         id: matugenTimer
-        interval: 250
+        interval: 120
         repeat: false
         onTriggered: {
             if (root.hasMatugen && root.current && ShellState.theme.source === "matugen") {
@@ -245,44 +219,6 @@ Singleton {
         function onThemeChanged() {
             if (!root.hasMatugen || !root.current || ShellState.theme.source !== "matugen") return
             if (!Theme.matugenData || root.activeScheme !== root.lastScheme) matugenTimer.restart()
-        }
-    }
-    property string _want: ""
-    function requestSwatch(path) { if (_want === path && (swatchProc.running || swatchFor === path)) return; _want = path; swatchTimer.restart() }
-    Timer { id: swatchTimer; interval: 220; onTriggered: if (!swatchProc.running && root._want && root._want !== root.swatchFor) { swatchProc.target = root._want; swatchProc.running = true } }
-    Process {
-        id: swatchProc
-        onExited: if (root._want && root._want !== target) swatchTimer.restart()
-        property string target: ""
-        command: ["magick", "-define", "jpeg:size=200x200", target, "-delete", "1--1", "-resize", "96x96", "-depth", "8", "-colors", "5", "-unique-colors", "txt:-"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const cols = (text.match(/#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b/g) || []).slice(0, 5).map(s => "#" + s.slice(1, 7))
-                if (root._want === swatchProc.target) { root.swatch = cols; root.swatchFor = swatchProc.target }
-            }
-        }
-    }
-    property string lumaPending: ""
-    function measureLuminance(path) {
-        if (!path) return
-        lumaPending = path
-        pumpLuma()
-    }
-    function pumpLuma() {
-        if (lumaProc.running || !lumaPending) return
-        lumaProc.target = lumaPending; lumaPending = ""
-        lumaProc.command = ["magick", lumaProc.target, "-delete", "1--1", "-resize", "64x64!", "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"]
-        lumaProc.running = true
-    }
-    Process {
-        id: lumaProc
-        property string target: ""
-        onExited: Qt.callLater(root.pumpLuma)
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const v = parseFloat(text.trim())
-                if (lumaProc.target === root.current && !isNaN(v)) root.bgLuminance = Math.max(0, Math.min(1, v))
-            }
         }
     }
     // switch effect (layout.wallTransition): awww draws the native ones; a shader one is staged here for

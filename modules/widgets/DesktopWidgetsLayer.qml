@@ -97,7 +97,7 @@ PanelWindow {
                 spacing: 6
                 Repeater {
                     model: [["clock", "visualizer", "media", "notes", "telemetry", "herdr"],
-                            ["calendar", "workspaces", "github", "sysactivity", "gitinfo"]]
+                            ["calendar", "workspaces", "weather", "github", "sysactivity", "gitinfo"]]
                     delegate: RowLayout {
                         id: addRow
                         required property var modelData

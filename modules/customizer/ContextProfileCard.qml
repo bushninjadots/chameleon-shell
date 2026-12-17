@@ -5,7 +5,7 @@ import qs.services
 
 CustomizerCard {
     id: root
-    title: qsTr("Context and performance")
+    title: qsTr("Context profile")
     badge: ContextProfile.current.toUpperCase()
     description: qsTr("Auto follows your activity. Gaming and Battery reduce optional effects. Focus and Presentation also reduce background polling. Off restores your usual settings. These profiles change runtime behavior, not your saved appearance.")
     GridLayout {

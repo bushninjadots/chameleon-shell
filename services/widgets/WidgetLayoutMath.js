@@ -6,6 +6,7 @@ var GRID = 16
 var GH_STYLES = ["heatmap", "skyline", "compact"]
 var SYS_ACT_STYLES = ["heatmap", "coding", "rhythm"]
 var GIT_STYLES = ["focus", "radar"]
+var WEATHER_STYLES = ["forecast", "compact"]
 var CLOCK_STYLES = ["orb", "editorial", "analog", "split", "dotmatrix", "vertical"]
 var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "led", "spikes", "dots", "scope"]
 var TONES = ["prism", "signal", "mono"]
@@ -22,6 +23,7 @@ var CATALOG = {
     github:      { label: "GitHub", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
     sysactivity: { label: "Activity", w: 416, h: 176, minW: 256, minH: 128, maxW: 680, maxH: 320, card: "" },
     gitinfo:     { label: "Git Info", w: 336, h: 208, minW: 256, minH: 144, maxW: 540, maxH: 360, card: "" },
+    weather:     { label: "Weather",  w: 368, h: 176, minW: 224, minH: 112, maxW: 540, maxH: 280, card: "" },
     visualizer: { label: "Visualiser", w: 352, h: 160, minW: 192, minH: 112, maxW: 680, maxH: 380, card: "" }
 }
 
@@ -53,6 +55,7 @@ function stylesFor(type) {
     case "github": return GH_STYLES
     case "sysactivity": return SYS_ACT_STYLES
     case "gitinfo": return GIT_STYLES
+    case "weather": return WEATHER_STYLES
     default: return []
     }
 }
@@ -66,6 +69,7 @@ function suggestedSizeFor(type, style) {
     if (type === "visualizer") return suggestedSizeForVis(style)
     if (type === "github" && style === "compact") return { w: 288, h: 144 }
     if (type === "sysactivity" && style === "rhythm") return { w: 384, h: 176 }
+    if (type === "weather" && style === "compact") return { w: 256, h: 128 }
     var spec = specFor(type)
     return { w: spec.w, h: spec.h }
 }

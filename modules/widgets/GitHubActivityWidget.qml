@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 
@@ -61,7 +62,30 @@ Item {
             }
             Text {
                 text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin.toUpperCase()) : "GITHUB"
-                color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                color: ghUserMa.containsMouse ? root.accentPrimary : Theme.text
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                MouseArea {
+                    id: ghUserMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Open GitHub profile")
+                    onClicked: if (GitActivityService.ghLogin) Quickshell.execDetached(["xdg-open", "https://github.com/" + GitActivityService.ghLogin])
+                }
+            }
+            Rectangle {
+                visible: GitActivityService.ghOpenPrs > 0
+                Layout.preferredWidth: prTxt.implicitWidth + 10; Layout.preferredHeight: 16; radius: 4
+                color: prMa.containsMouse ? Qt.rgba(root.accentSecondary.r, root.accentSecondary.g, root.accentSecondary.b, 0.28)
+                    : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
+                border.width: 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
+                Text {
+                    id: prTxt; anchors.centerIn: parent
+                    text: "PR " + GitActivityService.ghOpenPrs
+                    color: root.accentSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                }
+                MouseArea {
+                    id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Open GitHub pull requests")
+                    onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/pulls"])
+                }
             }
             Text {
                 Layout.fillWidth: true

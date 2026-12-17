@@ -34,3 +34,17 @@ palette = [
     "#A0F1FA",
     "#F7F8FA",
 ]
+
+[labels]
+# Eight label / Boost swatch colours from the wallpaper (all Matugen roles,
+# so Boosted folders linked to them recolour with each wallpaper).
+palette = [
+    "{{colors.primary.dark.hex | set_lightness: 73.0}}",
+    "{{colors.tertiary.dark.hex}}",
+    "{{colors.secondary.dark.hex}}",
+    "{{colors.nominal.dark.hex | set_lightness: 68.0}}",
+    "{{colors.warning.dark.hex | set_lightness: 68.0}}",
+    "{{colors.error.dark.hex}}",
+    "{{colors.primary.dark.hex | set_lightness: 58.0}}",
+    "{{colors.tertiary.dark.hex | set_lightness: 58.0}}",
+]

@@ -33,8 +33,9 @@ Singleton {
     property double _lastTick: Date.now()
     property bool _saving: false
     property string saveError: ""
-    readonly property bool idle: idleMonitor.isIdle
-    IdleMonitor { id: idleMonitor; timeout: 300; respectInhibitors: false }
+    readonly property bool idle: idleLoader.item ? idleLoader.item.isIdle : false
+    // ext-idle-notify needs a Wayland compositor: without one (offscreen QA, CI) there is no idle signal, never a warning
+    LazyLoader { id: idleLoader; active: Boolean(Quickshell.env("WAYLAND_DISPLAY")); IdleMonitor { timeout: 300; respectInhibitors: false } }
 
     readonly property var days: (_rev, AM.mergeSystemDays(_days, _seed, GitActivityService.localGitDays, 20, "all"))
     readonly property var codingDays: (_rev, AM.mergeSystemDays(_days, ({}), GitActivityService.localGitDays, 20, "coding"))
@@ -85,10 +86,35 @@ Singleton {
         _today.profiles[profile] += 1
         // read only: Hypr fills activeWindow while someone else holds windowUsers; never bump it here
         const win = trackApps && Hypr.windowsWanted && Hypr.windowSnapshotFresh ? Hypr.activeWindow : null
-        const app = win && win.class ? String(win.class) : ""
-        if (app && app !== "__proto__") _today.apps[app] = (Object.prototype.hasOwnProperty.call(_today.apps, app) ? Number(_today.apps[app]) || 0 : 0) + 1
+        const app = win && win.class ? String(win.class).trim().toLowerCase() : ""
+        if (app) _recordApp(app)
+        else if (trackApps && !appProbe.running) {
+            appProbe.day = key
+            appProbe.running = true
+        }
         _dirty = true
         _rev++
+    }
+
+    function _recordApp(app) {
+        if (!app || app === "__proto__") return
+        const apps = _today.apps
+        apps[app] = (Object.prototype.hasOwnProperty.call(apps, app) ? Number(apps[app]) || 0 : 0) + 1
+    }
+
+    Process {
+        id: appProbe
+        property string day
+        command: ["python3", Quickshell.shellDir + "/tools/active-app.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const app = text.trim()
+                if (!app || !root.trackApps || root._locked || appProbe.day !== root._today.date) return
+                root._recordApp(app)
+                root._dirty = true
+                root._rev++
+            }
+        }
     }
 
     function save() {
