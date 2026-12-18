@@ -36,11 +36,12 @@ def try_mymemory(src: str, dst: str, text: str) -> dict | None:
 def main() -> int:
     src = sys.argv[1] if len(sys.argv) > 1 else "auto"
     dst = sys.argv[2] if len(sys.argv) > 2 else "en"
-    text = " ".join(sys.argv[3:]).strip() if len(sys.argv) > 3 else ""
+    text = sys.stdin.read().strip()
     if not text:
         print(json.dumps({"ok": False, "error": "Empty text"}))
         return 0
-    for fn in (try_google, try_mymemory):
+    providers = (try_google, try_mymemory) if sys.argv[3:] == ["--allow-mymemory"] else (try_google,)
+    for fn in providers:
         try:
             res = fn(src, dst, text)
             if res:

@@ -55,6 +55,13 @@ ColumnLayout {
                 color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
             }
             CustomizerPicker {
+                label: qsTr("Retry failed translations with MyMemory")
+                settingFile: "layout"; settingPath: "translationMyMemory"
+                options: [{ v: false, t: qsTr("OFF") }, { v: true, t: qsTr("ON") }]
+                current: ShellState.layout.translationMyMemory === true
+                onChose: v => ShellState.set("layout", "translationMyMemory", v === true)
+            }
+            CustomizerPicker {
                 label: qsTr("AppImage registration")
                 settingFile: "layout"
                 settingPath: "appImageAutoRegister"

@@ -122,6 +122,7 @@ QtObject {
         // pen.dev sandbox ports: themed bars replace the top DynamicBar (presets set bars.top.enabled false)
         barStyle: "classic",            // classic | relay (Overcast Relay console) | daybreak | faultline
         appImageAutoRegister: false,    // explicit consent for automatic AppImage desktop entries
+        translationMyMemory: false,
         launcherStyle: "inkform",       // classic | inkform (Arrival living-ink launcher)
         inkBackdrop: "ribbons",
         pointerInk: "subtle",

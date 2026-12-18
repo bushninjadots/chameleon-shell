@@ -77,6 +77,7 @@ Scope {
             if (root.transQuery) {
                 if (!root.transQuery.text) return [{ smart: true, command: true, kind: "INFO", name: qsTr("Type text to translate"), sub: qsTr("tr es hello world  ·  tr es:en hola"), value: "" }]
                 if (root.transBusy && root.transRows.length === 0) return [{ smart: true, command: true, kind: "INFO", name: qsTr("Translating…"), sub: root.transQuery.from.toUpperCase() + " → " + root.transQuery.to.toUpperCase(), value: "" }]
+                if (!root.transRows.length) return [{ smart: true, command: true, kind: "SUBMIT", name: qsTr("Press Enter to translate with Google"), sub: src.allowMyMemory ? qsTr("Retry with MyMemory if Google fails") : qsTr("Google only"), value: "" }]
                 return root.transRows
             }
             const commandRows = Commands.rows(root.query, root.emojis)
@@ -271,6 +272,7 @@ Scope {
         if (r) openWeb(r.url)
     }
     function useSmart(item) {
+        if (item.kind === "SUBMIT") { src.submitTranslation(); return }
         if (item.palette) { providers.execute(item); return }
         if (item.file) {
             if (!item.path) return
@@ -294,7 +296,6 @@ Scope {
         else if (/^(https?:\/\/|mailto:)/.test(item.name)) Quickshell.execDetached([root.toolDir + "/app-run.sh", "xdg-open", item.name])
         else Quickshell.execDetached(["wl-copy", "--", item.name])
     }
-
     property double openedAt: 0   // Enter in the first moment after opening is typing that ran ahead of the window (V-4)
     function launchIndex(idx) {
         if (Date.now() - root.openedAt < 350) return

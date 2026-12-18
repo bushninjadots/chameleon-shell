@@ -5,7 +5,7 @@ import Quickshell.Io
 import qs.services
 
 // LauncherSources — the launcher's data sources, split out of Launcher.qml (audit O-ARCH-1): app usage (frecency,
-// state/launcher.json), the emoji table, cliphist history, and the debounced file-search / translate helpers.
+// state/launcher.json), the emoji table, cliphist history, and the debounced file-search and explicit translation helpers.
 // Launcher.qml aliases these properties and forwards its old function names here.
 Scope {
     id: src
@@ -122,21 +122,27 @@ Scope {
         src.fileBusy = true
         fileTimer.restart()
     }
+    readonly property bool allowMyMemory: ShellState.layout.translationMyMemory === true
     function syncTrans() {
+        src._transKey = ""
+        transProc.running = false
+        transProc.payload = ""
+        src.transBusy = false
+        if (src.transRows.length) src.transRows = []
+    }
+    function submitTranslation() {
         const tq = src.transQuery
-        if (!Ui.launcherOpen || !tq || !tq.text) {
-            transTimer.stop()
-            transProc.running = false
-            src._transKey = ""
-            src.transBusy = false
-            if (src.transRows.length) src.transRows = []
-            return
-        }
-        const key = tq.from + ":" + tq.to + ":" + tq.text
-        if (key === src._transKey && (src.transBusy || src.transRows.length > 0)) return
-        src._transKey = key
+        if (!Ui.launcherOpen || !tq || !tq.text || transProc.running || src.transBusy) return
+        src._transKey = tq.from + ":" + tq.to + ":" + tq.text
+        transProc.forKey = src._transKey
+        transProc.srcLang = tq.from
+        transProc.toLang = tq.to
+        transProc.payload = tq.text
+        transProc.command = ["python3", src.toolDir + "/launcher-translate.py", tq.from, tq.to].concat(src.allowMyMemory ? ["--allow-mymemory"] : [])
+        transProc.stdinEnabled = true
+        src.transRows = []
         src.transBusy = true
-        transTimer.restart()
+        transProc.running = true
     }
     onFileQueryChanged: syncFiles()
     onTransQueryChanged: syncTrans()
@@ -165,34 +171,27 @@ Scope {
         onExited: if (fileProc.forKey === src._fileKey) src.fileBusy = false
     }
 
-    Timer {
-        id: transTimer; interval: 260
-        onTriggered: {
-            const tq = src.transQuery
-            if (!Ui.launcherOpen || !tq || !tq.text) return
-            transProc.running = false
-            transProc.forKey = src._transKey
-            transProc.srcLang = tq.from
-            transProc.toLang = tq.to
-            transProc.command = ["python3", src.toolDir + "/launcher-translate.py", tq.from, tq.to, tq.text]
-            transProc.running = true
-        }
-    }
     Process {
         id: transProc
+        property string payload: ""
+        onStarted: {
+            if (src._transKey && forKey === src._transKey) write(payload)
+            payload = ""
+            stdinEnabled = false
+        }
         property string forKey: ""
         property string srcLang: "auto"
         property string toLang: "en"
         stdout: StdioCollector {
             onStreamFinished: {
-                if (transProc.forKey !== src._transKey) return
+                if (!src._transKey || transProc.forKey !== src._transKey) return
                 src.transBusy = false
                 try {
                     const r = JSON.parse(text)
                     if (r && r.ok && r.translated) {
-                        src.transRows = [{ smart: true, command: true, kind: "TRANS", name: r.translated, sub: (r.from || transProc.srcLang).toUpperCase() + " → " + transProc.toLang.toUpperCase() + " · Enter copy", value: r.translated }]
+                        src.transRows = [{ smart: true, command: true, kind: "TRANS", name: r.translated, sub: (r.from || transProc.srcLang).toUpperCase() + " → " + transProc.toLang.toUpperCase() + qsTr(" · Enter to copy"), value: r.translated }]
                     } else {
-                        src.transRows = [{ smart: true, command: true, kind: "WARN", name: (r && r.error) || qsTr("Translation unavailable"), sub: transProc.toLang.toUpperCase(), value: "" }]
+                        src.transRows = [{ smart: true, command: true, kind: "SUBMIT", name: qsTr("Translation unavailable · Enter to retry"), sub: transProc.toLang.toUpperCase(), value: "" }]
                     }
                 } catch (e) {}
             }
