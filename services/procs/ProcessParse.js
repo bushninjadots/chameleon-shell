@@ -1,6 +1,11 @@
 .pragma library
 
 // ProcessParse — pure TSV process parser, filter, sorter, and memory formatter.
+// Rows come from tools/proc-identity.py: pid ppid cpu mem rss_kb state name args identity (cpu = % of the whole machine).
+
+// ending one of these ends the desktop session: never offered END / KILL
+var SESSION = ["Hyprland", "systemd", "dbus-broker", "dbus-daemon", "uwsm", "greetd", "sddm"]
+function sessionCritical(name) { return SESSION.indexOf(String(name || "")) >= 0 }
 
 function parseProcesses(tsvText) {
     var out = []
@@ -27,7 +32,8 @@ function parseProcesses(tsvText) {
             rssMiB: rssKb / 1024.0,
             stat: String(cols[5] || "").trim(),
             comm: comm,
-            cmdline: args || comm
+            cmdline: args || comm,
+            critical: sessionCritical(comm)
         })
     }
     return out

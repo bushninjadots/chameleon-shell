@@ -39,12 +39,12 @@ Module {
             LineIcon {
                 name: "cpu"
                 width: 12; height: 12
-                color: root.cpuPct >= 75 ? Theme.signal : Theme.textSecondary
+                color: root.cpuPct >= 75 ? Theme.text : Theme.textSecondary   // busy: full-strength ink (signal is for focus only)
             }
             BarLabel {
                 visible: root.density !== "icon"
                 text: root.cpuPct + "%"
-                baseColor: root.cpuPct >= 75 ? Theme.signal : Theme.text
+                baseColor: Theme.text
                 font.pixelSize: root.vertical ? Theme.sizeXs : Theme.sizeSm
                 strong: true
             }

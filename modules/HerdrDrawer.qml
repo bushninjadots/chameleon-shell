@@ -119,6 +119,7 @@ PopupWindow {
             onLoaded: {
                 item.shown = Qt.binding(() => pop.visible && pop.module.isOpen)
                 item.showAmbientOrb = false; item.silkOpacity = 0.14
+                item.edgeMarks = Qt.binding(() => !pop.detached)
                 item.cornerRadius = pop.st.bst === "round" ? Math.min(pop.st.br, 10) : 2
                 item.useExternalPointer = true
                 item.extMousePos = Qt.binding(() => Qt.vector2d(herdrPtr.pointerPos.x - x, herdrPtr.pointerPos.y - y))

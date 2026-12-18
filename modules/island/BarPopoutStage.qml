@@ -284,7 +284,7 @@ Item {
         visible: root.reveal > 0
         x: 0
         width: root.width
-        readonly property real clipEdge: root.isBottom ? Math.min(root.height, root.edgeLine + root.clipReach) : Math.max(0, root.edgeLine - root.clipReach)
+        readonly property real clipEdge: root.detached ? root.hostBounds.T : root.isBottom ? Math.min(root.height, root.edgeLine + root.clipReach) : Math.max(0, root.edgeLine - root.clipReach)
         y: root.isBottom ? 0 : clipEdge
         height: root.isBottom ? clipEdge : Math.max(0, root.height - y)
         clip: true
@@ -292,9 +292,9 @@ Item {
             id: stage
             x: 0; y: -revealClip.y
             width: root.width; height: root.height
-            opacity: M.revealOpacity(root.reveal, Theme.motionStyle, Theme.reducedMotion)
+            opacity: root.detached && root.slideReveal ? root.reveal : M.revealOpacity(root.reveal, Theme.motionStyle, Theme.reducedMotion)
             transform: [
-                Translate { y: root.slideReveal ? (root.isBottom ? 1 : -1) * (1 - root.reveal) * (panel.height + root.flare + root.effOverlap + 2) : 0 },
+                Translate { y: root.slideReveal ? (root.isBottom ? 1 : -1) * (1 - root.reveal) * (root.detached ? 4 : panel.height + root.flare + root.effOverlap + 2) : 0 },
                 Scale {
                     origin.x: panel.x + panel.width / 2
                     origin.y: root.edgeLine

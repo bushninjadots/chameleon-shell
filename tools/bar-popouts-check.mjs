@@ -97,6 +97,7 @@ try {
     const harness = join(shellDir, "shell.qml")
     writeFileSync(harness, `import QtQuick
 import Quickshell
+import QtTest
 import qs.modules.bar as Bar
 import qs.modules.island as Island
 import qs.services as Services
@@ -125,6 +126,19 @@ ShellRoot {
             function sectionAt() { return "right" }
             function anySlotAt(px, py) { return px >= otherSlot.x && px <= otherSlot.x + otherSlot.width && py <= 38 }
 
+            TestEvent { id: pointer }
+            Island.IslandButton {
+                id: testAction
+                x: 16; y: 120; text: "Test"
+                property int clicks: 0
+                onActivated: clicks++
+            }
+            Bar.Module {
+                id: testMod
+                bar: mockBar; moduleKey: "top.right.test"
+                x: 150; y: 120; width: 40; height: 24
+                Bar.BarWell { id: testWell; mod: testMod; active: true; hovered: true }
+            }
             Item { id: timeMod; x: 600; y: 4; width: 80; height: 28; property var bar: mockBar; property string moduleKey: "top.center.clock"; function hostInfo() { return { T: 38, x1: 0, x2: 1280, mid: 640 } } }
             Item { id: otherSlot; x: 1020; y: 4; width: 32; height: 28 }
             Item { id: netMod; x: 1080; y: 4; width: 70; height: 28; property var bar: mockBar; property string moduleKey: "top.right.net"; function hostInfo() { return { T: 38, x1: 0, x2: 1280, mid: 1115 } } }
@@ -148,6 +162,9 @@ ShellRoot {
 
     Component.onCompleted: Qt.callLater(step1)
     function step1() {
+        pointer.mouseClick(testAction, 10, 10, Qt.LeftButton, Qt.NoModifier, 0)
+        pointer.mouseMove(mockBar, 500, 300, 0, 0, 0)
+        if (testAction.clicks !== 1 || testAction.keyFocused) fail("mouse action retained keyboard highlight")
         // Hover volume on right
         stage.trackPointer(true, Qt.point(1190, 15))
         if (stage.current !== "volume" || !stage.open) fail("hover did not open volume")
@@ -157,6 +174,7 @@ ShellRoot {
 
         const original = Services.ShellState.geometry
         Services.ShellState.geometry = Object.assign({}, original, { bars: { top: { fill: "none", border: "none" } } })
+        if (!testMod.unframed || testWell.color.a || testWell.border.width) fail("active bar button retained fill or border " + [testMod.unframed, testWell.frameless, testWell.color.a, testWell.border.width])
         if (!stage.detached || stage.barEdge !== 42 || stage.hostCoversPanel || stage.panelSpec.start.a < 0.93) fail("borderless bar must open a detached legible panel")
         if (!stage.inPanelZone(1190, 40)) fail("crossing the detached gap must retain the panel")
         Services.ShellState.geometry = original
@@ -179,8 +197,10 @@ ShellRoot {
         if (stage.current !== "net" || stage.pending !== null) fail("75ms switchDelay failed to switch to net: " + stage.current)
 
         // Slider busy hold prevents leave timer from closing
+        const outgoing = stage.page
         stage.trackPointer(true, Qt.point(1190, 15))
         stage.show("volume", volMod, hVol, true)
+        if (outgoing.visible) fail("previous page still visible under incoming controls")
         stage.setBusy("volume", true)
         stage.trackPointer(false, null)
         if (!stage.open) fail("busy hold failed to keep panel open")

@@ -188,6 +188,7 @@ AdaptiveContainer {
 
     BentoInkBackdrop {
         id: inkBg; anchors.fill: parent; anchors.margins: 2
+        edgeMarks: !root.panel.detached
         shown: root.visible && root.panel.visible !== false; cornerRadius: root.radius
         showAmbientOrb: !root.monolithActive; silkOpacity: root.monolithActive ? 0.24 : 0.56
         useExternalPointer: true; extMousePos: ptrInk.pointerPos; extMouseStrength: ptrInk.pointerStrength

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -24,6 +25,28 @@ PanelWindow {
     WlrLayershell.namespace: "chameleon-tasks"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+    readonly property int colPid: 60
+    readonly property int colCpu: 54
+    readonly property int colMem: 68
+    readonly property int colAct: 96
+
+    // the rows as a ListModel kept in step with ProcessService.filtered by position: changed rows are set in place,
+    // so the view never resets (a new JS array every refresh rebuilt every delegate and jumped the scroll)
+    ListModel { id: rows }
+    function syncRows() {
+        const src = ProcessService.filtered
+        for (let i = 0; i < src.length; i++) {
+            const p = src[i]
+            const r = { pid: p.pid, identity: p.identity, name: p.comm, cmdline: p.cmdline, cpu: p.cpu, rssMiB: p.rssMiB, critical: p.critical === true }
+            if (i >= rows.count) { rows.append(r); continue }
+            const o = rows.get(i)
+            if (o.pid !== r.pid || o.identity !== r.identity || o.cpu !== r.cpu || o.rssMiB !== r.rssMiB || o.name !== r.name || o.cmdline !== r.cmdline || o.critical !== r.critical) rows.set(i, r)
+        }
+        if (rows.count > src.length) rows.remove(src.length, rows.count - src.length)
+    }
+    Connections { target: ProcessService; function onFilteredChanged() { win.syncRows() } }
+    Component.onCompleted: syncRows()
 
     property int confirmPid: 0
     property string confirmIdentity: ""
@@ -110,9 +133,9 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     Rectangle {
                         width: 24; height: 24; radius: 6
-                        color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-                        border.width: 1; border.color: Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.45)
-                        LineIcon { anchors.centerIn: parent; name: "cpu"; width: 12; height: 12; color: Theme.signal }
+                        color: Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.12)
+                        border.width: 1; border.color: Qt.rgba(Theme.decor.r, Theme.decor.g, Theme.decor.b, 0.4)
+                        LineIcon { anchors.centerIn: parent; name: "cpu"; width: 12; height: 12; color: Theme.text }
                     }
                     Text { text: qsTr("TASK MANAGER"); color: Theme.text; font { family: Theme.fontDisplay; pixelSize: Theme.sizeSm; weight: Font.Bold; letterSpacing: 0.7 } }
                     Text {
@@ -124,7 +147,7 @@ PanelWindow {
                         color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs }
                     }
                     Item { Layout.fillWidth: true }
-                    PillBtn { label: qsTr("REFRESH"); onTriggered: ProcessService.refresh() }
+                    Text { text: qsTr("LIVE · %1 s").arg(ProcessService.intervalSec.replace(/\.0$/, "")); color: Theme.muted; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                     PillBtn { label: qsTr("ESC"); onTriggered: Ui.tasksOpen = false }
                 }
 
@@ -151,7 +174,7 @@ PanelWindow {
                         }
                     }
                     Repeater {
-                        model: [{ k: "cpu", t: "CPU" }, { k: "mem", t: "RAM" }, { k: "name", t: "NAME" }, { k: "pid", t: "PID" }]
+                        model: [{ k: "cpu", t: "CPU" }, { k: "mem", t: "MEM" }, { k: "name", t: "NAME" }, { k: "pid", t: "PID" }]
                         delegate: PillBtn {
                             required property var modelData
                             label: modelData.t
@@ -161,13 +184,15 @@ PanelWindow {
                     }
                 }
 
+                // one set of column widths for the heading and the rows (win.colPid / colCpu / colMem / colAct)
                 RowLayout {
-                    Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; spacing: 8
+                    Layout.fillWidth: true; Layout.leftMargin: 9; Layout.rightMargin: 9 + (procList.contentHeight > procList.height ? 6 : 0); spacing: 8
+                    Item { Layout.preferredWidth: 18 }
                     Text { Layout.fillWidth: true; text: qsTr("PROCESS"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight; text: qsTr("PID"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight; text: qsTr("CPU"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Text { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: qsTr("MEM"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
-                    Item { Layout.preferredWidth: 118 }
+                    Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: qsTr("PID"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colCpu; horizontalAlignment: Text.AlignRight; text: qsTr("CPU"); color: ProcessService.sortBy === "cpu" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: qsTr("MEM"); color: ProcessService.sortBy === "mem" ? Theme.text : Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                    Item { Layout.preferredWidth: win.colAct }
                 }
 
                 ListView {
@@ -176,17 +201,26 @@ PanelWindow {
                     clip: true
                     spacing: 4
                     boundsBehavior: Flickable.StopAtBounds
-                    model: ProcessService.filtered
+                    model: rows                 // updated in place (win.syncRows): scroll and hover survive each refresh
+                    reuseItems: true
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("Running processes")
+                    ScrollIndicator.vertical: ScrollIndicator { }
 
                     delegate: Rectangle {
                         id: rowItem
-                        required property var modelData
-                        readonly property var appEntry: AppCatalog.entryForClass(modelData.comm)
-                        readonly property bool armedKill: win.confirmPid === modelData.pid && win.confirmIdentity === modelData.identity
-                        readonly property bool killable: ProcessService.snapshotValid && !ProcessService.signalBusy && Boolean(modelData.identity) && PP.canKill(modelData.pid, ProcessService.selfPid)
-                        width: procList.width; height: 36; radius: 6
+                        required property int pid
+                        required property string identity
+                        required property string name
+                        required property string cmdline
+                        required property real cpu
+                        required property real rssMiB
+                        required property bool critical
+                        readonly property var appEntry: AppCatalog.entryForClass(name)
+                        readonly property bool armedKill: win.confirmPid === pid && win.confirmIdentity === identity
+                        readonly property bool killable: !critical && ProcessService.snapshotValid && !ProcessService.signalBusy && identity !== "" && PP.canKill(pid, ProcessService.selfPid)
+                        readonly property bool hot: cpu >= 10
+                        width: procList.width - (procList.contentHeight > procList.height ? 6 : 0); height: 36; radius: 6
                         color: rowMa.containsMouse ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.5)
                         border.width: 1; border.color: armedKill ? Theme.warning : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, rowMa.containsMouse ? 0.22 : 0.1)
                         InkPointerReaction { radius: parent.radius; showRail: false }
@@ -195,32 +229,51 @@ PanelWindow {
                         RowLayout {
                             anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                             spacing: 8
-                            AppIcon { size: 16; entry: rowItem.appEntry }
+                            Item {
+                                Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                AppIcon { anchors.centerIn: parent; size: 16; entry: rowItem.appEntry; visible: rowItem.appEntry !== null }
+                                Rectangle {     // no desktop entry: a monogram instead of the generic grid glyph
+                                    anchors.centerIn: parent; width: 16; height: 16; radius: 4
+                                    visible: rowItem.appEntry === null
+                                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.07)
+                                    border.width: 1; border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+                                    Text { anchors.centerIn: parent; text: rowItem.name.replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase(); color: Theme.textSecondary; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold } }
+                                }
+                            }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: rowItem.modelData.comm; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
-                                Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: rowItem.modelData.cmdline; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: rowItem.name; color: Theme.text; font { family: Theme.font; pixelSize: Theme.sizeSm; weight: Font.Bold } }
+                                Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: rowItem.cmdline; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs } }
                             }
-                            Text { Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight; text: String(rowItem.modelData.pid); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                            Text { Layout.preferredWidth: win.colPid; horizontalAlignment: Text.AlignRight; text: String(rowItem.pid); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
                             Text {
-                                Layout.preferredWidth: 48; horizontalAlignment: Text.AlignRight
-                                text: rowItem.modelData.cpu.toFixed(1) + "%"
-                                color: rowItem.modelData.cpu >= 25 ? Theme.signal : Theme.text
-                                font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: Font.Bold }
+                                Layout.preferredWidth: win.colCpu; horizontalAlignment: Text.AlignRight
+                                text: rowItem.cpu.toFixed(1) + "%"
+                                color: rowItem.hot ? Theme.text : Theme.textSecondary
+                                font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs; weight: rowItem.hot ? Font.Black : Font.Bold }
                             }
-                            Text { Layout.preferredWidth: 64; horizontalAlignment: Text.AlignRight; text: PP.formatMiB(rowItem.modelData.rssMiB); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
-                            PillBtn {
-                                label: qsTr("END"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
-                                onTriggered: ProcessService.terminate(rowItem.modelData.pid, rowItem.modelData.comm, rowItem.modelData.identity)
-                            }
-                            PillBtn {
-                                label: rowItem.armedKill ? qsTr("[!] SURE") : qsTr("KILL")
-                                active: rowItem.armedKill
-                                accent: Theme.warning
-                                enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
-                                onTriggered: {
-                                    if (rowItem.armedKill) { win.confirmPid = 0; confirmTimer.stop(); ProcessService.forceKill(rowItem.modelData.pid, rowItem.modelData.comm, rowItem.modelData.identity) }
-                                    else { win.confirmPid = rowItem.modelData.pid; win.confirmIdentity = rowItem.modelData.identity; confirmTimer.restart() }
+                            Text { Layout.preferredWidth: win.colMem; horizontalAlignment: Text.AlignRight; text: PP.formatMiB(rowItem.rssMiB); color: Theme.textSecondary; font { family: Theme.font; features: Theme.fontFeatures; pixelSize: Theme.sizeXs } }
+                            Row {
+                                Layout.preferredWidth: win.colAct; layoutDirection: Qt.RightToLeft; spacing: 6
+                                Text {      // the compositor, the user session: ending them logs you out
+                                    visible: rowItem.critical; anchors.verticalCenter: parent.verticalCenter
+                                    text: qsTr("SESSION"); color: Theme.muted; font { family: Theme.font; pixelSize: Theme.sizeXs; weight: Font.Bold }
+                                }
+                                PillBtn {
+                                    visible: !rowItem.critical
+                                    label: rowItem.armedKill ? qsTr("[!] SURE") : qsTr("KILL")
+                                    active: rowItem.armedKill
+                                    accent: Theme.warning
+                                    enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
+                                    onTriggered: {
+                                        if (rowItem.armedKill) { win.confirmPid = 0; confirmTimer.stop(); ProcessService.forceKill(rowItem.pid, rowItem.name, rowItem.identity) }
+                                        else { win.confirmPid = rowItem.pid; win.confirmIdentity = rowItem.identity; confirmTimer.restart() }
+                                    }
+                                }
+                                PillBtn {
+                                    visible: !rowItem.critical
+                                    label: qsTr("END"); enabled: rowItem.killable; opacity: rowItem.killable ? 1 : 0.35
+                                    onTriggered: ProcessService.terminate(rowItem.pid, rowItem.name, rowItem.identity)
                                 }
                             }
                         }
@@ -231,7 +284,7 @@ PanelWindow {
                     Layout.fillWidth: true; spacing: 8
                     Text {
                         Layout.fillWidth: true; elide: Text.ElideRight
-                        text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes shown · click END (SIGTERM) or double-click KILL (SIGKILL)").arg(ProcessService.filtered.length))
+                        text: (ProcessService.errorMsg || ProcessService.listError) ? ("[!] " + (ProcessService.errorMsg || ProcessService.listError)) : (ProcessService.statusMsg || qsTr("%1 processes · CPU is a share of the whole machine · END asks to quit, KILL twice forces").arg(ProcessService.filtered.length))
                         color: (ProcessService.errorMsg || ProcessService.listError) ? Theme.warning : (ProcessService.statusMsg ? Theme.nominal : Theme.muted)
                         font { family: Theme.font; pixelSize: Theme.sizeXs; weight: (ProcessService.errorMsg || ProcessService.listError) ? Font.Bold : Font.Normal }
                     }

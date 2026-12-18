@@ -10,6 +10,7 @@ Item {
     id: root
     required property bool shown
     property real cornerRadius: 8
+    property bool edgeMarks: true
     property bool showAmbientOrb: true
     property real silkOpacity: 0.56
     property bool useExternalPointer: false
@@ -130,6 +131,7 @@ Item {
 
     // Subtle Inkform fading edge hairlines & registration marks
     Rectangle {
+        visible: root.edgeMarks
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -141,6 +143,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.edgeMarks
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -152,6 +155,7 @@ Item {
     }
 
     Text {
+        visible: root.edgeMarks
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
@@ -159,6 +163,7 @@ Item {
     }
 
     Text {
+        visible: root.edgeMarks
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 4; bottomMargin: 0 }
         text: "+"; color: Theme.muted; opacity: 0.55
         font { family: Theme.fontMono; pixelSize: Theme.sizeXs }

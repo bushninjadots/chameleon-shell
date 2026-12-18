@@ -35,7 +35,8 @@ Item {
     anchors.bottom: popouts.isBottom ? parent.bottom : undefined
     anchors.horizontalCenter: parent.horizontalCenter
     opacity: popouts.shownName === name ? 1 : 0
-    visible: opacity > 0
+    // The host resizes immediately. Never paint the outgoing body inside the new page.
+    visible: popouts.shownName === name && opacity > 0
     enabled: here
 
     transform: Translate {
@@ -50,9 +51,9 @@ Item {
         }
     }
     Behavior on opacity {
-        enabled: !page.popouts.instant && !Theme.reducedMotion
+        enabled: page.here && !page.popouts.instant && !Theme.reducedMotion
         NumberAnimation {
-            duration: Theme.animMs(page.here ? 145 : 85)
+            duration: Theme.animMs(145)
             easing.type: Easing.OutCubic
         }
     }

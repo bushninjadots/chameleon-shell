@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # proc-list — safe TSV process table for ProcessService.qml (zero sh -c).
+#   list           one table   watch SECS   a table every SECS, each ended by a "." line   kill SIG PID ID
 set -euo pipefail
 
 mode="${1:-list}"
@@ -9,6 +10,9 @@ case "$mode" in
     ;;
   list)
     exec python3 -I "$(dirname -- "$0")/proc-identity.py" list
+    ;;
+  watch)
+    exec python3 -I "$(dirname -- "$0")/proc-identity.py" watch "${2:-2}"
     ;;
   kill)
     sig="${2:-TERM}"

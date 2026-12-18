@@ -76,7 +76,8 @@ Item {
         onLoaded: {
             const it = item
             it.showAmbientOrb = false
-            it.silkOpacity = 0.28
+            it.edgeMarks = Qt.binding(() => !root.popouts.detached)
+            it.silkOpacity = Qt.binding(() => root.popouts.detached ? 0.14 : 0.28)
             it.useExternalPointer = true
             it.shown = Qt.binding(() => root.popouts.open && root.popouts.reveal > 0.05)
             it.cornerRadius = Qt.binding(() => root.popouts.corner || 8)

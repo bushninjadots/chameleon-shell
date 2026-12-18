@@ -44,6 +44,9 @@ PanelWindow {
         PointerInkLayer { id: ptrInk; anchors.fill: parent; z: 55; active: drawerWin.visible }
         BentoInkBackdrop {
             id: inkBg
+            opacity: 0.22
+            clip: true
+            edgeMarks: drawerFrame.borderMode !== "none"
             useExternalPointer: true
             extMousePos: ptrInk.pointerPos
             extMouseStrength: ptrInk.pointerStrength

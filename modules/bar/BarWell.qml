@@ -41,7 +41,8 @@ Rectangle {
         : Math.round(root.contentW > 0 ? Math.max(24, root.contentW + root.effectivePadX * 2) : 24)
     radius: root.mod ? root.mod.wellRadius : 6
     scale: root.pressed && !Theme.reducedMotion ? 0.97 : 1.0
-    color: (root.frameless || root.bare) ? "transparent" : root.pressed
+    color: (root.frameless || root.bare) ? "transparent" : root.wellColor
+    property color wellColor: root.pressed
         ? (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16) : Theme.elevated)
         : (root.active || root.hovered)
         ? (root.inIsland ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : Theme.elevated)
@@ -51,7 +52,7 @@ Rectangle {
     anchors.verticalCenter: !root.vertical && parent ? parent.verticalCenter : undefined
     anchors.horizontalCenter: root.vertical && parent ? parent.horizontalCenter : undefined
 
-    Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
+    Behavior on wellColor { enabled: !root.frameless && !root.bare; ColorAnimation { duration: Theme.animMs(120) } }
     Behavior on scale { NumberAnimation { duration: Theme.animMs(100); easing.type: Easing.OutCubic } }
 
     Item {

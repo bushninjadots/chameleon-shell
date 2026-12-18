@@ -60,4 +60,17 @@ try {
     if (child.exitCode === null && child.signalCode === null) child.kill()
 }
 
+// watch mode: frames end with ".", rows parse, CPU is a current share (0..100), the reader never lists itself
+{
+    const r = spawnSync("bash", [script.pathname, "watch", "0.5"], { encoding: "utf8", timeout: 1600 })
+    const frames = r.stdout.split("\n.\n").filter(f => f.trim())
+    assert.ok(frames.length >= 2, "watch streams frames: " + frames.length)
+    const rows = ctx.parseProcesses(frames[frames.length - 1])
+    assert.ok(rows.length > 10, "a full table, not the top 150 only")
+    assert.ok(rows.every(p => p.cpu >= 0 && p.cpu <= 100.5), "cpu is a share of the machine")
+    assert.ok(!r.stdout.includes("proc-identity.py watch"), "the helper hides itself")
+    assert.ok(rows.some(p => p.pid === process.pid && p.identity), "own-user rows carry an identity")
+    assert.equal(spawnSync("bash", [script.pathname, "watch", "1;id"], { encoding: "utf8" }).status, 2)
+    assert.equal(ctx.parseProcesses("1438\t1\t1\t1\t10\tS\tHyprland\tHyprland\t99")[0].critical, true)
+}
 console.log("process-safety-check: passed")

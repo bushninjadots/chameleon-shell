@@ -23,18 +23,21 @@ Singleton {
     property string errorMsg: ""
     readonly property bool signalBusy: killProc.running
 
+    // one long-lived reader while someone looks (tools/proc-list.sh watch): it reads /proc itself and measures CPU
+    // over each interval, so there is no python + ps start-up every refresh and the numbers are current, not lifetime
+    readonly property string intervalSec: (2 * Math.max(1, ContextProfile.pollScale)).toFixed(1)
     onWantedChanged: {
         demandGeneration++
         snapshotValid = false
-        if (wanted) { errorMsg = ""; statusMsg = ""; refresh() }
-        else { processes = []; postKillRefresh.stop() }
+        if (wanted) { errorMsg = ""; statusMsg = "" }
+        else { processes = []; listError = "" }
     }
-
-    function refresh() {
-        if (!wanted || listProc.running) return
-        listProc.generation = demandGeneration
-        listProc.payload = ""
-        listProc.running = true
+    function _frame(text) {
+        const next = PP.parseProcesses(text)
+        if (!next.length) { root.snapshotValid = false; root.listError = qsTr("Unreadable process list"); return }
+        root.processes = next
+        root.snapshotValid = true
+        root.listError = ""
     }
 
     function _sendSignal(sig, pid, label, identity) {
@@ -65,15 +68,6 @@ Singleton {
     function terminate(pid, label, identity) { _sendSignal("TERM", pid, label, identity) }
     function forceKill(pid, label, identity) { _sendSignal("KILL", pid, label, identity) }
 
-    Timer {
-        interval: Math.round(2000 * Math.max(1, ContextProfile.pollScale))
-        repeat: true
-        running: root.wanted
-        onTriggered: root.refresh()
-    }
-
-    Timer { id: postKillRefresh; interval: 280; onTriggered: root.refresh() }
-
     Component.onCompleted: selfProc.running = true
 
     Process {
@@ -88,24 +82,23 @@ Singleton {
     }
 
     Process {
-        id: listProc
-        command: [Quickshell.shellDir + "/tools/proc-list.sh", "list"]
-        property int generation: -1
-        property string payload: ""
-        stdout: StdioCollector { onStreamFinished: listProc.payload = text }
+        id: watchProc
+        running: root.wanted
+        command: [Quickshell.shellDir + "/tools/proc-list.sh", "watch", root.intervalSec]
+        property var buf: []
+        onRunningChanged: buf = []
+        stdout: SplitParser {
+            onRead: line => {
+                if (line !== ".") { watchProc.buf.push(line); return }
+                const text = watchProc.buf.join("\n")
+                watchProc.buf = []
+                if (root.wanted) root._frame(text)
+            }
+        }
         onExited: (code, status) => {
             if (!root.wanted) return
-            if (generation !== root.demandGeneration) { Qt.callLater(root.refresh); return }
-            if (code !== 0 || status !== 0 || !payload.trim()) {
-                root.snapshotValid = false
-                root.listError = qsTr("Process list unavailable")
-                return
-            }
-            const next = PP.parseProcesses(payload)
-            if (!next.length) { root.snapshotValid = false; root.listError = qsTr("Unreadable process list"); return }
-            root.processes = next
-            root.snapshotValid = true
-            root.listError = ""
+            root.snapshotValid = false
+            root.listError = qsTr("Process list stopped (%1)").arg(code)
         }
     }
 
@@ -119,7 +112,6 @@ Singleton {
         onExited: code => {
             if (code === 0) {
                 root.statusMsg = (sig === "KILL" ? qsTr("Sent SIGKILL to %1 (%2)") : qsTr("Sent SIGTERM to %1 (%2)")).arg(targetLabel).arg(targetPid)
-                if (root.wanted) postKillRefresh.restart()
             } else {
                 root.errorMsg = killProc.errOut || qsTr("Could not signal PID %1 (%2)").arg(targetPid).arg(code)
             }
