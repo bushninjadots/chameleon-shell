@@ -57,12 +57,14 @@ Item {
         onFinished: root.pressGlint = 0
     }
 
+    // watches from the window's root item: a HoverHandler on this rim, stacked over a whole panel, starved every
+    // HoverHandler under it on Qt 6.12 (Bento's pointer ink and Arrival orb never saw the cursor)
     HoverHandler {
         id: hover
+        parent: root.Window.window ? root.Window.window.contentItem : root
         enabled: root.drawing && root.trackPointer
         onPointChanged: if (hover.hovered) {
-            const o = root._origin()
-            Light.pointerAt(o.x + hover.point.position.x, o.y + hover.point.position.y)
+            Light.pointerAt(root.windowOrigin.x + hover.point.scenePosition.x, root.windowOrigin.y + hover.point.scenePosition.y)
         }
         onHoveredChanged: if (!hover.hovered) Light.pointerLeft()
     }
