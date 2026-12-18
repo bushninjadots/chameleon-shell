@@ -54,6 +54,20 @@ ok("computeMorphTargets still forms icon at idle (empty wordPoints)",
     IE.computeMorphTargets(ptsPool, [], iconMask, { x: 300, y: 200, size: 74 }, 220, 240, 150, 0) === false
     && ptsPool.some(p => !p.airborne && p.icon))
 
+// 1b. InkformIcon.stripPlate: a plated icon keeps its rim and glyph; a sparse letter is left whole
+const II = {}
+vm.runInNewContext(stripQs(readFileSync(join(root, "modules/launcher/InkformIcon.js"), "utf8")) + "\n;Object.assign(II, { stripPlate })",
+    { II, Math, Map, Uint8ClampedArray })
+const icon = (w, h, px) => { const b = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = px(x, y); if (c) b.set([c[0], c[1], c[2], 255], (y * w + x) * 4) } return b }
+const alphaAt = (b, w, x, y) => b[(y * w + x) * 4 + 3]
+const plated = icon(20, 20, (x, y) => (x >= 2 && x < 18 && y >= 2 && y < 18) ? ((x >= 8 && x < 12 && y >= 6 && y < 14) ? [250, 250, 250] : [40, 90, 200]) : null)
+const stripped = II.stripPlate(plated, 20, 20, 1)
+ok("stripPlate drops a plate's interior", alphaAt(stripped, 20, 5, 10) === 0)
+ok("stripPlate keeps the plate's rim and the glyph", alphaAt(stripped, 20, 2, 10) === 255 && alphaAt(stripped, 20, 10, 10) === 255)
+const letter = icon(20, 20, (x, y) => (Math.abs(x - y) <= 1 || Math.abs(19 - x - y) <= 1) ? [240, 240, 240] : null)
+ok("stripPlate leaves a sparse glyph (a letter symbol) whole", II.stripPlate(letter, 20, 20, 1) === letter)
+ok("extractIconMask still reads stripped bytes", IE.extractIconMask(stripped, 20, 20, 1, "rgb(1,2,3)").pts.length > 12)
+
 const rp = { x: 200, y: 200, rx: 0, ry: 0, vx: 0, vy: 0, a: 0.25 }
 for (let step = 0; step < 8; step++) IE.stepRepulsion(rp, 190, 200, 4, 0, true, 110, 18)
 ok("stepRepulsion pushes particle softly outward from pointer", rp.rx > 4, { rx: rp.rx, ry: rp.ry })

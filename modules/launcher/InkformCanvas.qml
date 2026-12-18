@@ -6,6 +6,7 @@ import qs.components
 import "./InkformEngine.js" as IE
 import "./InkformField.js" as IF
 import "./InkformGpu.js" as IG
+import "./InkformIcon.js" as II
 
 // InkformCanvas — the Inkform launcher's field: the Matugen-tinted Arrival C-ring shader under InkformGpuField, which
 // draws the arcs, tendrils, dust and morphing grains (full-colour app icons, typed words) on the GPU at the panel's
@@ -131,12 +132,13 @@ Item {
         if (!sampler.available || !sampler.isImageLoaded(url)) return
         const s = sampler.getContext("2d"); if (!s) return
         s.clearRect(0, 0, 56, 56); s.drawImage(url, 0, 0, 56, 56)
-        const res = IE.extractIconMask(s.getImageData(0, 0, 56, 56).data, 56, 56, 2, root._fallbackRgb, root._inkRgb)
+        const res = IE.extractIconMask(II.stripPlate(s.getImageData(0, 0, 56, 56).data, 56, 56, 1), 56, 56, 1, root._fallbackRgb, root._inkRgb)
         _iconCache["url:" + url] = res
         if (url === _pendingUrl && res.pts.length > 0) { _iconMask = res.pts; _iconAccent = res.accent; _remorph() }
     }
 
-    // the next morph starts where every grain is drawn now (the shader's formula, InkformGpu.posAt)
+    // the next morph starts where every grain is drawn now (the shader's formula, InkformGpu.posAt); its targets cover
+    // the word / icon evenly (IE.computeMorphTargets: stratified points, seeded sub-pixel jitter)
     function _remorph() {
         if (!root._alive || !gpu) return
         if (root.liveMotion) root.motionRequested()

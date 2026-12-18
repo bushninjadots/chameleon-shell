@@ -233,28 +233,27 @@ function buildFormationDots(dots, born, airborne, W, H, cx, cy, R, t, reduced, c
 function computeMorphTargets(particles, wordPoints, iconMask, iconCenter, cx, cy, R, t) {
     const hasWord = Boolean(wordPoints && wordPoints.length > 0)
     const hasIcon = Boolean(iconMask && iconMask.length > 0 && iconCenter && iconCenter.size > 0)
-    const formed = hasWord || hasIcon
+    // stratified: the k-th grain bound for a shape takes the k-th evenly spaced point of it (raster order), so the shape
+    // is covered without the holes and clumps of random picks; a seeded ±1 px jitter breaks the sampling grid
+    let nI = 0, nW = 0, kI = 0, kW = 0
+    for (let i = 0; i < particles.length; i++) if (!particles[i].airborne) { if (hasIcon && particles[i].o < 0.48) nI++; else nW++ }
+    const pick = (pts, k, n) => pts[Math.min(pts.length - 1, Math.floor((k + 0.5) * pts.length / Math.max(1, n)))]
     for (let i = 0; i < particles.length; i++) {
         const p = particles[i]
         if (p.airborne) continue
         const from = isFinite(p.x) && isFinite(p.y) ? [p.x, p.y] : ringHome(p, cx, cy, R, t)
-        p.ox = p.x = from[0]
-        p.oy = p.y = from[1]
+        p.ox = p.x = from[0]; p.oy = p.y = from[1]
         p.icon = hasIcon && (p.o < 0.48)
-        let target
+        let target, q
         if (p.icon) {
-            const q = iconMask[Math.floor(p.s * iconMask.length)]
-            target = [iconCenter.x + (q[0] - 0.5) * iconCenter.size, iconCenter.y + (q[1] - 0.5) * iconCenter.size]
-            p.color = q[2] || ""
+            q = pick(iconMask, kI++, nI)
+            target = [iconCenter.x + (q[0] - 0.5) * iconCenter.size + p.lane, iconCenter.y + (q[1] - 0.5) * iconCenter.size + p.j / 1.5]
         } else if (hasWord) {
-            target = wordPoints[Math.floor(p.s * wordPoints.length)]
-            p.color = ""
-        } else {
-            target = ringHome(p, cx, cy, R, t)
-            p.color = ""
-        }
-        p.dx = target[0]
-        p.dy = target[1]
+            q = pick(wordPoints, kW++, nW)
+            target = [q[0] + p.lane * 0.8, q[1] + p.j / 1.9]
+        } else target = ringHome(p, cx, cy, R, t)
+        p.color = p.icon ? (q[2] || "") : ""
+        p.dx = target[0]; p.dy = target[1]
     }
     return hasWord
 }
