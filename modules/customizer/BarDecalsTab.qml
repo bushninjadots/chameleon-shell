@@ -230,6 +230,7 @@ ColumnLayout {
 
     SettingsSection {
         ctx: barTab.ctx; tabId: "bar"; settingsSection: "modules"; chips: chips
+        ModuleStyleCard { visible: barTab.classicBar; ctx: barTab.ctx }
         ModuleListCard { visible: barTab.classicBar; tab: barTab }
     }
 

@@ -76,7 +76,8 @@ const L0 = {
     const ob = M.overrides(G, L, { kind: "bar", barId: "top" })
     ok(ob.count === 2 && ob.tiers[0].tier === "section", "bar scope: its own profile is not an override");
     ok(M.overrides(G, L, { kind: "bar", barId: "top" }, ["borderSize"]).count === 0, "key filter");
-    ok(M.overrides(G, L, { kind: "selected", modules: ["top.right.net"] }).count === 0, "selected scope has nothing below it");
+    const os = M.overrides(G, L, { kind: "selected", modules: ["top.right.net", "top.right.volume"] })
+    ok(os.count === 1 && os.tiers.length === 0 && os.modules[0].mk === "top.right.net", "selected scope lists its own styled modules", os);
 }
 
 // 5. clear and reset

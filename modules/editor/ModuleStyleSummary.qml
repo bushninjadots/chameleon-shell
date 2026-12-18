@@ -31,13 +31,13 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         EditorLabel {
-            text: root.customFields.length ? qsTr("Custom module style") : qsTr("Using bar style")
+            text: root.customFields.length ? qsTr("Overridden module style") : qsTr("Using the shared style")
             Layout.fillWidth: true
         }
         EditorChip {
             visible: root.customFields.length > 0
-            text: qsTr("Use bar style")
-            hint: qsTr("Clear this module’s appearance overrides")
+            text: qsTr("Reset to shared")
+            hint: qsTr("Clear this module’s appearance overrides. Style many modules at once in SYS.CFG › BAR › MODULES › Module style")
             Layout.fillWidth: false
             implicitWidth: 112
             onPicked: root.useBarStyle()

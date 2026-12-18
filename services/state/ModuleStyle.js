@@ -113,10 +113,8 @@ function overrides(G, L, scope, ks) {
     ks = ks || keys
     scope = scope || { kind: "all" }
     var out = { modules: [], tiers: [], count: 0 }
-    if (scope.kind !== "selected") {
-        var mo = (L && L.moduleOverrides) || {}
-        modulesIn(L, scope).forEach(function (m) { var hit = pick(mo[m.mk], ks); if (hit.length) out.modules.push({ mk: m.mk, keys: hit }) })
-    }
+    var mo = (L && L.moduleOverrides) || {}   // picked modules too: their own values are overrides of the shared style
+    modulesIn(L, scope).forEach(function (m) { var hit = pick(mo[m.mk], ks); if (hit.length) out.modules.push({ mk: m.mk, keys: hit }) })
     var bids = scope.kind === "all" ? barIds : scope.kind === "bar" ? [scope.barId] : []
     bids.forEach(function (bid) {
         var bp = barProfile(G, bid)

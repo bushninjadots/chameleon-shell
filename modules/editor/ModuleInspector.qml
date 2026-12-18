@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import qs.modules.customizer
 import "../bar/ModuleCatalog.js" as Catalog
+import "../../services/state/ModuleStyle.js" as MS
 
 PanelWindow {
     required property var editor
@@ -42,8 +43,9 @@ PanelWindow {
     readonly property bool hasAnyOv: Object.keys(ov).length > 0
 
     function cur(k) { return ShellState.resolve(bid, mk, k) }
-    function parentVal(k) { return ShellState.barValue(bid, k) }
-    function parentTier(k) { const bp = ((ShellState.geometry.bars || {})[bid]) || {}; return bp[k] !== undefined ? "Bar" : "Global" }
+    // the shared value under this module's own override: section, bar or global (services/state/ModuleStyle.js)
+    function parentVal(k) { return MS.lookup(ShellState.geometry, null, bid, mk, k).value }
+    function parentTier(k) { const s = MS.lookup(ShellState.geometry, null, bid, mk, k).source; return s.charAt(0).toUpperCase() + s.slice(1) }
     function isOv(k) { return ShellState.sourceOf(bid, mk, k) === "module" }
     function shapeName(r, c) { return c > 0 && r > 0 ? "Fillet " + c + "/" + r : c > 0 ? "Chamfer " + c + "px" : r >= 99 ? "Pill" : r > 0 ? "Round " + r + "px" : "Square" }
     function title(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Inherit" }
