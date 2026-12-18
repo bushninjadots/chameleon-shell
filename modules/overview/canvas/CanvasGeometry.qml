@@ -1,45 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import qs.services
-import "CanvasMath.js" as CM
 
 // CanvasGeometry — screen/world rects for the CanvasOverview host (ceiling trim). ov is the CanvasOverview root.
 QtObject {
     id: geo
     required property var ov
-
-    function targetCardInfo(wsId, addr) {
-        const want = wsId > 0 ? wsId : geo.ov.activeId
-        let idx = -1
-        for (let i = 0; i < geo.ov.wsList.length; i++) {
-            if (geo.ov.wsList[i].id === want) { idx = i; break }
-        }
-        if (idx < 0) idx = 0
-        const fs = geo.ov.flankSlotsList[idx] || ({ x: 0, y: 0, w: geo.ov.flankCardW, h: geo.ov.flankCardH })
-        const es = geo.ov.editSlotsList[idx] || fs
-        const e = CM.smooth(0, 1, geo.ov.editP)
-        let cx = CM.lerp(fs.x + fs.w * 0.5, es.x + es.w * 0.5, e)
-        let cy = CM.lerp(fs.y + fs.h * 0.5, es.y + es.h * 0.5, e)
-        const cw = CM.lerp(fs.w, es.w, e)
-        const ch = CM.lerp(fs.h, es.h, e)
-        if (addr && geo.ov.clients) {
-            const srW = Math.max(1, Number(geo.ov.screenRect.w) || 1920)
-            const srH = Math.max(1, Number(geo.ov.screenRect.h) || 1080)
-            const srX = Number(geo.ov.screenRect.x) || 0
-            const srY = Number(geo.ov.screenRect.y) || 0
-            for (let i = 0; i < geo.ov.clients.length; i++) {
-                const c = geo.ov.clients[i]
-                if (!c || c.address !== addr || !c.at || !c.size) continue
-                const wx = CM.clamp((c.at[0] - srX + c.size[0] * 0.5) / srW, 0, 1)
-                const wy = CM.clamp((c.at[1] - srY + c.size[1] * 0.5) / srH, 0, 1)
-                cx += (wx - 0.5) * cw * 0.45
-                cy += (wy - 0.5) * ch * 0.45
-                break
-            }
-        }
-        const z = Math.max(1.2, Math.min(8.0, Math.max(320, geo.ov.width) / Math.max(1, cw * Math.max(0.1, geo.ov.fitZoom))))
-        return { x: cx, y: cy, z: z }
-    }
 
     function windowCount(wsId) {
         let n = 0
@@ -56,6 +21,23 @@ QtObject {
             return { x: p0.x, y: p0.y, w: Math.max(1, p1.x - p0.x), h: Math.max(1, p1.y - p0.y) }
         }
         return null
+    }
+
+    // every card's screen rect in one pass over the repeater ({ wsId: rect }) — for per-tick consumers
+    function cardScreenRects() {
+        const out = {}
+        for (let i = 0; i < geo.ov.cardRepRef.count; i++) {
+            const it = geo.ov.cardRepRef.itemAt(i)
+            if (!it) continue
+            const p0 = it.mapToItem(geo.ov, 0, 0), p1 = it.mapToItem(geo.ov, it.width, it.height)
+            out[it.wsId] = { x: p0.x, y: p0.y, w: Math.max(1, p1.x - p0.x), h: Math.max(1, p1.y - p0.y) }
+        }
+        return out
+    }
+
+    function spineNodePositions() {
+        return geo.ov.hudOpen ? geo.ov.hudSpineRef.nodeScreenPositions()
+            : (geo.ov.editMode ? geo.ov.editRailRef.nodeScreenPositions() : geo.ov.worldSpineRef.nodeScreenPositions())
     }
 
     function spineNodePos(wsId) {

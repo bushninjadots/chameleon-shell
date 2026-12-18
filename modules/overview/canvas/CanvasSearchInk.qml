@@ -53,6 +53,10 @@ Item {
 
     readonly property real _tendrilAlpha: tendrilFade ? Math.max(0.3, Math.min(1, 1 - (_tipY - orbCy - 140) / 520)) : 1
     readonly property bool liveMotion: visible && host.inkActive && !Theme.reducedMotion
+    // the frame clock runs only while something moves: typing strokes, a glyph morph, a burst, or the pointer over the ink
+    property real _awakeUntil: 0
+    property bool _awake: false
+    function _wake(ms) { _awakeUntil = Math.max(_awakeUntil, Date.now() + ms); _awake = true }
     readonly property bool hasIcon: _iconMask && _iconMask.length > 0
     readonly property string _fallbackCss: _rgba(Theme.prismPrimary, 1)
     readonly property var _inkRgb: [Math.round(Theme.text.r * 255), Math.round(Theme.text.g * 255), Math.round(Theme.text.b * 255)]
@@ -110,6 +114,7 @@ Item {
     }
     function _remorph() {
         _glyphStart = Date.now()
+        _wake(IE.GLYPH_MS + 40)
         const sz = root.orbR * 1.9
         IE.computeMorphTargets(root._particles, [], root._iconMask, { x: root.orbCx, y: root.orbCy, size: sz }, root.orbCx, root.orbCy, root.orbR, root._time)
         if (root.hasIcon) {
@@ -141,17 +146,20 @@ Item {
         const n = kind === "prism" ? 56 : 34, dots = []
         for (let i = 0; i < n; i++) dots.push({ a: (i / n) * Math.PI * 2 + (i % 3) * 0.11, v: 0.55 + ((i * 37) % 10) / 10 })
         _splash.push({ born: Date.now(), prism: kind === "prism", dots: dots })
+        _wake(720)
         fieldCanvas.requestPaint()
     }
     onNoMatchChanged: if (noMatch) burst("dim")
-    onQueryChanged: { _spawnDiff(_prevQuery, query); _prevQuery = query; fieldCanvas.requestPaint() }
+    onQueryChanged: { _spawnDiff(_prevQuery, query); _prevQuery = query; _wake(IE.STROKE_TIME + 40); fieldCanvas.requestPaint() }
+    onSelectedRowYChanged: fieldCanvas.requestPaint()
+    on_TipYChanged: fieldCanvas.requestPaint()
     onActiveMatchChanged: { _resolveMatchIcon(); _remorph() }
     onVisibleChanged: if (visible) { _resolveMatchIcon(); _remorph() } else { _forming = []; _splash = []; _mouseStrength = 0 }
 
     HoverHandler { id: ptrHover; enabled: root.liveMotion; blocking: false }
 
     FrameAnimation {
-        running: root.liveMotion
+        running: root.liveMotion && (root._awake || ptrHover.hovered)
         onTriggered: {
             root._time += Math.min(0.05, frameTime)
             if (ptrHover.hovered) {
@@ -160,23 +168,24 @@ Item {
                 root._mx = px; root._my = py; root._mouseStrength = Math.min(1, root._mouseStrength + 0.16)
             } else { root._mvx *= 0.7; root._mvy *= 0.7; root._mouseStrength = Math.max(0, root._mouseStrength - 0.08) }
             fieldCanvas.requestPaint()
+            if (ptrHover.hovered || root._mouseStrength > 0) root._wake(0)
+            else if (Date.now() > root._awakeUntil && !root._forming.length && !root._splash.length) root._awake = false
         }
     }
 
     WallpaperTex { id: wallTex }
 
-    ShaderEffect {
+    ArrivalRing {
         id: ringShader
+        noResults: root.noMatch
         x: Math.round(root.orbCx - 48); y: Math.round(root.orbCy - 48); width: 96; height: 96
         scale: root.orbR / 36.0
         visible: root.host.inkActive && root.visible && root.width > 0 && root.height > 0
-        fragmentShader: Qt.resolvedUrl("../../../components/shaders/inkform-ring.frag.qsb")
         readonly property vector2d res: Qt.vector2d(width, height)
-        readonly property vector2d ringCenter: Qt.vector2d(48, 48)
+        ringCenter: Qt.vector2d(48, 48)
         readonly property vector2d mouseVel: Qt.vector2d(root._mvx / Math.max(0.2, scale), root._mvy / Math.max(0.2, scale))
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
-        readonly property real ringRadius: 36.0
-        readonly property real time: root._time
+        ringRadius: 36.0
+        sourceTime: root._time
         readonly property real ringAlpha: root.hasIcon ? 0.56 : 0.95
         readonly property real mouseStrength: root._mouseStrength
         readonly property vector2d mousePos: Qt.vector2d(48 + (root._mx - root.orbCx) / Math.max(0.2, scale), 48 + (root._my - root.orbCy) / Math.max(0.2, scale))

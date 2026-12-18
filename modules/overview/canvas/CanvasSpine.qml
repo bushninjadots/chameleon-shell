@@ -40,6 +40,18 @@ Item {
         return null
     }
 
+    function nodeScreenPositions() {
+        const out = {}
+        const rep = editMode ? (horiz.visible ? horizNodeRep : null) : (vert.visible ? vertNodeRep : null)
+        if (!rep) return out
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i); if (!it || !it.modelData) continue
+            const p = it.mapToItem(spine.host, editMode ? (it.width * 0.5) : railBox.cx, editMode ? 27 : (it.height * 0.5))
+            out[it.modelData.id] = { x: p.x, y: p.y }
+        }
+        return out
+    }
+
     function spineSpanScreenRect() {
         if (!editMode && vert.visible) {
             const p0 = railBox.mapToItem(spine.host, railBox.cx, 0), p1 = railBox.mapToItem(spine.host, railBox.cx, railBox.height)
@@ -59,7 +71,7 @@ Item {
     SystemClock {
         id: clock
         precision: SystemClock.Seconds
-        enabled: !spine.editMode && spine.host.shown
+        enabled: !spine.editMode && spine.host.shown && spine.visible
     }
 
     // ── Vertical Spine (Canvas mode) ───────────────────────────────────────────
@@ -207,6 +219,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Workspace %1").arg(node.modelData.id)
+                        Accessible.onPressAction: spine.host.activateCard(node.modelData)
                         onClicked: spine.host.activateCard(node.modelData)
                     }
                 }
@@ -221,12 +234,15 @@ Item {
                 Repeater {
                     model: 8
                     Rectangle {
+                        id: specBar
                         required property int index
                         readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                             ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.round(6 + 28 * Math.max(0.12, amp))
+                        // fixed width scaled about its centre: a level change never re-lays-out the column
+                        width: 34
                         height: 1.5
+                        transform: Scale { origin.x: specBar.width / 2; xScale: (6 + 28 * Math.max(0.12, specBar.amp)) / specBar.width }
                         color: Theme.signal
                         opacity: index % 2 === 0 ? 0.85 : 0.45
                     }
@@ -311,20 +327,17 @@ Item {
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                     color: hNode.isAct || hNode.isOver ? Theme.signal : Theme.textSecondary
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: spine.host.activateCard(hNode.modelData) }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.Button
+                    Accessible.name: hNode.modelData.isNew ? qsTr("New workspace %1").arg(hNode.modelData.id)
+                                                           : qsTr("Workspace %1, %2 windows").arg(hNode.modelData.id).arg(hNode.wins)
+                    Accessible.onPressAction: spine.host.activateCard(hNode.modelData)
+                    onClicked: spine.host.activateCard(hNode.modelData)
+                }
             }
         }
 
-        Rectangle {
-            x: horiz.width - 84; y: 14; width: 70; height: 26
-            color: doneMa.containsMouse ? Theme.signal : Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.16)
-            border.width: spine.host.faultline ? 0 : 1; border.color: Theme.signal
-            Text {
-                anchors.centerIn: parent; text: qsTr("DONE")
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; font.letterSpacing: 1.5
-                color: doneMa.containsMouse ? Theme.base : Theme.signal
-            }
-            MouseArea { id: doneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: spine.host.toggleEdit() }
-        }
+        CanvasDoneButton { x: horiz.width - 84; y: 14; host: spine.host; focusable: spine.editMode }
     }
 }

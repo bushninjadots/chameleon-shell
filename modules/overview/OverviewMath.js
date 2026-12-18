@@ -1,7 +1,7 @@
 .pragma library
 
 // OverviewMath — pure layout for the workspace overview (port of the pen.dev sandbox switcher): which windows sit on a
-// workspace, their rectangles scaled into a miniature, stage/thumb sizes, the open/close stagger curve and slot names.
+// workspace, their rectangles scaled into a miniature, card metrics, the open/close stagger curve, which workspaces a monitor shows and their names.
 
 function clamp01(x) { return Math.max(0, Math.min(1, Number(x) || 0)) }
 function easeOut(x) { const t = clamp01(x); return 1 - Math.pow(1 - t, 3) }
@@ -84,32 +84,50 @@ function gridHeight(n, cols, screen, gap, cardWidth) {
     return rows > 0 ? rows * m.h + (rows - 1) * g : 0
 }
 
-// strip slots: the monitor's workspaces plus one fresh empty workspace to drop a window onto
-function slots(wsList) {
-    const list = (wsList || []).map(w => ({ id: w.id, name: String(w.name || ""), fresh: false }))
-    const max = list.reduce((m, w) => Math.max(m, w.id), 0)
-    if (list.length < 10) list.push({ id: max + 1, name: "", fresh: true })
-    return list
-}
-// bar overview: the same slots, but +NEW must always be reachable, even when the monitor already fills 10 workspaces
-function barSlots(wsList) {
-    const list = slots(wsList)
-    if (!list.some(w => w.fresh)) {
-        const max = list.reduce((m, w) => Math.max(m, w.id), 0)
-        list.push({ id: max + 1, name: "", fresh: true })
+// Hyprland.workspaces.values → [{ id, name, mon }] (mon: the monitor id, undefined when unknown)
+function wsEntries(values) {
+    const out = []
+    for (const w of values || []) {
+        if (!w || !(w.id > 0)) continue
+        const mon = w.monitor && typeof w.monitor === "object" ? w.monitor.id : w.monitor
+        out.push({ id: w.id, name: String(w.name || ""), mon: mon })
     }
-    return list
+    return out
+}
+// the n workspaces one monitor shows: its own (a window around the active one when it has more than n), padded with the
+// lowest ids no monitor uses, sorted by id. monId < 0 means "every monitor".
+function monitorSlots(entries, monId, activeId, n) {
+    const all = entries || [], used = ({})
+    for (const w of all) used[w.id] = true
+    const own = all.filter(w => monId < 0 || w.mon === undefined || w.mon === null || w.mon === monId)
+        .map(w => ({ id: w.id, name: w.name && w.name !== "" ? w.name : String(w.id) }))
+    if (activeId > 0 && !own.some(w => w.id === activeId)) { own.push({ id: activeId, name: String(activeId) }); used[activeId] = true }
+    own.sort((a, b) => a.id - b.id)
+    if (own.length > n) {
+        const at = Math.max(0, own.findIndex(w => w.id === activeId))
+        const start = Math.max(0, Math.min(own.length - n, at - Math.floor(n / 2)))
+        return own.slice(start, start + n)
+    }
+    for (let id = 1; own.length < n; id++) if (!used[id]) { own.push({ id: id, name: String(id) }); used[id] = true }
+    return own.sort((a, b) => a.id - b.id)
+}
+// a workspace id above every existing and shown one (the "+ NEW" target)
+function nextFreeId(entries, shown) {
+    let max = 0
+    for (const w of (entries || []).concat(shown || [])) if (w.id > max) max = w.id
+    return max + 1
 }
 function indexOfId(list, id) {
     for (let i = 0; i < (list || []).length; i++) if (list[i].id === id) return i
     return -1
 }
-// a named workspace keeps its name; otherwise the app that was focused there last, else "empty" / "new"
+// a named workspace keeps its name; otherwise the app that was focused there last, else "empty"
 function wsName(slot, clients) {
     if (!slot) return ""
     if (slot.name && slot.name !== String(slot.id)) return slot.name.toLowerCase()
     const wins = windowsOn(clients, slot.id)
     if (wins.length) return String(wins[wins.length - 1].class || "").split(".").pop().toLowerCase()
-    return slot.fresh ? "new" : "empty"
+    return "empty"
 }
-function metaText(n) { return n ? n + (n > 1 ? " windows" : " window") : "empty — drop a window here" }
+// a miniature rect's stable identity: the window address, else its position in the list
+function rectKey(r, i) { return r && r.addr ? r.addr : "#" + i }

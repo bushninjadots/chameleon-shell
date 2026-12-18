@@ -10,10 +10,25 @@ Module {
     id: root
     readonly property var monitor: bar ? Hyprland.monitorFor(bar.screen) : null
     readonly property int activeId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
-    readonly property int count: {
+    // 1..max(4, highest id ≤ 10), then every existing workspace above 10 (and the active one) so 11+ still shows
+    readonly property var ids: {
         let n = 4
-        for (const ws of Hyprland.workspaces.values) if (ws.id > n && ws.id <= 10) n = ws.id
-        return n
+        const extra = []
+        for (const ws of Hyprland.workspaces.values) {
+            if (ws.id > n && ws.id <= 10) n = ws.id
+            else if (ws.id > 10) extra.push(ws.id)
+        }
+        if (root.activeId > 10 && extra.indexOf(root.activeId) < 0) extra.push(root.activeId)
+        const out = []
+        for (let i = 1; i <= n; i++) out.push(i)
+        return out.concat(extra.sort((a, b) => a - b))
+    }
+    readonly property int count: root.ids.length
+    // occupied = has windows (an empty workspace shown on another monitor still exists, but is not occupied)
+    readonly property var busy: {
+        const m = ({})
+        for (const ws of Hyprland.workspaces.values) if (ws.toplevels && ws.toplevels.values.length > 0) m[ws.id] = true
+        return m
     }
     readonly property string wsStyle: ShellState.resolve(barId, moduleKey, "workspaceStyle") || ""
     readonly property bool frameless: root.bar?.shape === "frameless"
@@ -38,10 +53,7 @@ Module {
             root.bar.popouts.toggleNamed("overview", false)
         else Hypr.focusWorkspace(id)
     }
-    property bool _held: false
-    readonly property bool _want: root.sectors && root.bar !== null && root.visible
-    on_WantChanged: { if (_want !== _held) { Hypr.windowUsers += _want ? 1 : -1; _held = _want } }
-    Component.onDestruction: if (_held) { Hypr.windowUsers -= 1; _held = false }
+    WindowFeedHold { when: root.sectors && root.bar !== null && root.visible }
     implicitWidth: root.sectors ? sectorTabs.implicitWidth : row.implicitWidth + (root.vertical && !root.chevrons && !root.pillStyle ? 3 : 0)
     implicitHeight: root.sectors ? sectorTabs.implicitHeight : root.vertical ? row.implicitHeight : root.effH
     SectorTabs {
@@ -57,7 +69,7 @@ Module {
     // the leading edge arrives first, trailing edge catches up (no overshoot: DESIGN.md zero bounce). Translate + Scale only; still at rest.
     Item {
         id: snap
-        readonly property Item target: rep.count > 0 ? rep.itemAt(root.activeId - 1) : null
+        readonly property Item target: rep.count > 0 ? rep.itemAt(root.ids.indexOf(root.activeId)) : null
         readonly property real tL: target ? (root.vertical ? row.y + target.y : row.x + target.x) : 0
         readonly property real tR: target ? tL + (root.vertical ? target.height : target.width) : 0
         property real l: 0
@@ -130,9 +142,9 @@ Module {
             Item {
                 id: pill
                 required property int index
-                readonly property int wsId: index + 1
+                readonly property int wsId: root.ids[pill.index] || pill.index + 1
                 readonly property bool active: wsId === root.activeId
-                readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
+                readonly property bool occupied: root.busy[pill.wsId] === true
                 readonly property bool isEmptyDot: !root.chevrons && root.pillStyle && !active && !occupied
                 width: root.chevrons ? 24
                      : root.vertical ? (pill.isEmptyDot ? 8 : 22)

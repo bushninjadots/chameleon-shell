@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // bar-overview-check — offscreen smoke test for the horizontal bar workspace overview (modules/overview/GridOverview):
 // one row (never wraps), 12 workspaces overflow horizontally and the current card is scrolled into view, card→card drag
-// moves a window, click focuses, middle-click closes, a card click switches + asks to close, +NEW is always present.
+// moves a window, click focuses, middle-click closes, a card click switches + asks to close, Tab leaves the bay.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -41,10 +41,15 @@ if (!titleSrc.includes('toggleNamed("overview"') || !workspacesSrc.includes('tog
     const centre = B.centralNotch([{ edge: "bottom", pos: 0.2, width: 200 }, { edge: "bottom", pos: 0.5, width: 300 },
                                    { edge: "bottom", pos: 0.82, width: 260 }], 0, 1920)
     if (!centre || centre.cx !== 960 || centre.w !== 300) fail("overview joins the centre notch " + JSON.stringify(centre))
-    const many = ctx.barSlots(Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: String(i + 1) })))
-    if (many.length !== 13 || !many[12].fresh || many[12].id !== 13) fail("barSlots 12 + new " + JSON.stringify(many.slice(-2)))
-    const few = ctx.barSlots([{ id: 1 }, { id: 2 }])
-    if (few.length !== 3 || !few[2].fresh) fail("barSlots few")
+    // multi-monitor: each bar lists its own monitor's workspaces, padded with ids no monitor uses
+    const ents = [{ id: 1, mon: 0 }, { id: 2, mon: 0 }, { id: 3, mon: 1 }, { id: 4, mon: 1 }, { id: 7, mon: 1 }]
+    const m0 = ctx.monitorSlots(ents, 0, 2, 5).map(w => w.id), m1 = ctx.monitorSlots(ents, 1, 7, 5).map(w => w.id)
+    if (JSON.stringify(m0) !== "[1,2,5,6,8]") fail("monitorSlots monitor 0 " + JSON.stringify(m0))
+    if (JSON.stringify(m1) !== "[3,4,5,6,7]") fail("monitorSlots monitor 1 " + JSON.stringify(m1))
+    const big = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, mon: 0 }))
+    const mb = ctx.monitorSlots(big, 0, 9, 5).map(w => w.id)
+    if (JSON.stringify(mb) !== "[5,6,7,8,9]") fail("monitorSlots window around the active one " + JSON.stringify(mb))
+    if (ctx.nextFreeId(ents, [{ id: 8 }]) !== 9) fail("nextFreeId")
     if (!failed) console.log("PASS bar overview math")
 }
 
@@ -145,7 +150,8 @@ ShellRoot {
         interval: 1200; running: true
         onTriggered: {
             if (pinsBody.style !== "pins") { root.fail("body style override " + pinsBody.style); return }
-            if (pinsBody.panelW <= 0 || pinsBody.panelW > 1000 || pinsBody.slots.length !== 5) { root.fail("body island/slots " + pinsBody.panelW + "/" + pinsBody.slots.length); return }
+            if (pinsBody.panelW <= 0 || pinsBody.panelW > 1000 || pinsBody.wsList.length !== 5) { root.fail("body island/slots " + pinsBody.panelW + "/" + pinsBody.wsList.length); return }
+            if (pinsBody.meta !== "" || pinsBody.metaColor === undefined) { root.fail("body meta contract"); return }
             if (moduleLoader.status !== Loader.Ready) { root.fail("OverviewModule load " + moduleLoader.status); return }
             if (moduleLoader.item.overviewStyle !== "pins") { root.fail("OverviewModule default style " + moduleLoader.item.overviewStyle); return }
             if (moduleLoader.item.implicitWidth > 170 || moduleLoader.item.implicitHeight < 24) {
@@ -161,7 +167,7 @@ ShellRoot {
             if (!stage.open || stage.current !== "overview" || !stage.page) { root.fail("stage overview page " + stage.current); return }
             if (!stage.notchHosted || Math.abs(stage.notchCx - mockBar.width / 2) > 1) { root.fail("overview did not join the centre notch: " + stage.notchCx); return }
             if (stage.notchW !== 300) { root.fail("overview notch width " + stage.notchW); return }
-            if (ov.slotList.length !== 13) { root.fail("slots " + ov.slotList.length); return }
+            if (ov.slotList.length !== 12) { root.fail("slots " + ov.slotList.length); return }
             if (ov.cardH < 128 || ov.rowW <= ov.width) { root.fail("expected strip test row h=" + ov.cardH + " row=" + ov.rowW + " w=" + ov.width); return }
             const cur = ov.focusCard
             if (cur !== 8) { root.fail("open focus current index " + cur); return }
@@ -196,8 +202,8 @@ ShellRoot {
             if (root.went.indexOf("close:0xb") < 0) { root.fail("middle close"); return }
             ov.pick(0)
             if (root.went.indexOf(1) < 0 || root.closed !== 1) { root.fail("pick go/close " + JSON.stringify(root.went) + " closed=" + root.closed); return }
-            const fresh = ov.slotList[ov.slotList.length - 1]
-            if (!fresh.fresh) { root.fail("no +NEW card"); return }
+            if (ov.handleKey({ key: Qt.Key_Tab, modifiers: 0 }) || ov.handleKey({ key: Qt.Key_Backtab, modifiers: 0 })) { root.fail("Tab must leave the bay"); return }
+            if (!ov.handleKey({ key: Qt.Key_Right, modifiers: 0 })) { root.fail("arrows must move between cards"); return }
             const shot = "${process.env.BAR_OVERVIEW_SHOT || ""}"
             if (shot) { ov.grabToImage(r => r.saveToFile(shot.replace(/\\.png$/, "-strip.png"))); styleTimer.start() }
             else { ov.style = "pins"; pinsTimer.start() }
@@ -219,11 +225,11 @@ ShellRoot {
             const c5 = ov.cardItem(5)
             if (!c5) { root.fail("pins card 5 missing"); return }
             if (Math.round(c5.y) !== ov.cardH + ov.gap) { root.fail("pins row wrap y=" + c5.y + " expected=" + (ov.cardH + ov.gap)); return }
-            ov.focusCard = 12; ov.focusWin = -1
+            ov.focusCard = 11; ov.focusWin = -1
             ov.maxHeight = 300
             Qt.callLater(() => {
-                ov.ensureCard(12)
-                const c12 = ov.cardItem(12), p12 = c12.mapToItem(ov, 0, 0)
+                ov.ensureCard(11)
+                const c12 = ov.cardItem(11), p12 = c12.mapToItem(ov, 0, 0)
                 if (p12.y < 0 || p12.y + c12.height > ov.height + 0.5) { root.fail("pins last card not scrolled into view y=" + p12.y + " h=" + ov.height); return }
                 const a = ov.cardItem(0), b = ov.cardItem(1)
                 const start = a.mapToItem(ov, 40, 40), target = b.mapToItem(ov, b.width / 2, b.height / 2)
@@ -236,7 +242,8 @@ ShellRoot {
                 if (root.moved[root.moved.length - 1] !== "0xa>2") { root.fail("pins drop move " + JSON.stringify(root.moved)); return }
                 for (const p of ["modules/island/OverviewBody.qml", "modules/island/OverviewPopup.qml",
                                  "modules/bar/OverviewModule.qml", "modules/overview/GridOverview.qml", "modules/overview/GridCard.qml",
-                                 "modules/overview/OverviewWorkspaceStrip.qml"]) {
+                                 "modules/overview/WorkspaceMini.qml", "modules/overview/MiniWindow.qml", "modules/bar/WorkspacesModule.qml",
+                                 "modules/bento/cards/WorkspacesCard.qml", "components/WindowFeedHold.qml"]) {
                     const c = Qt.createComponent(Qt.resolvedUrl(p), Component.PreferSynchronous)
                     if (c.status === Component.Error) { root.fail("compile " + p + ": " + c.errorString()); return }
                 }

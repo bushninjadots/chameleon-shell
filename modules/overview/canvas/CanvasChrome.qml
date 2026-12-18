@@ -58,11 +58,14 @@ Item {
             Repeater {
                 model: 12
                 Rectangle {
+                    id: plateBar
                     required property int index
                     readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                         ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
+                    // fixed geometry scaled about its centre: a level change never re-lays-out the row
                     width: 2.5
-                    height: Math.round(5 + 22 * Math.max(0.14, amp))
+                    height: 27
+                    transform: Scale { origin.y: plateBar.height / 2; yScale: (5 + 22 * Math.max(0.14, plateBar.amp)) / plateBar.height }
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     color: Theme.prismPrimary
                     opacity: index % 3 === 0 ? 0.95 : 0.6

@@ -20,10 +20,12 @@ Item {
     readonly property string modeLabel: host.editMode ? qsTr("INKFORM // EDIT & LIVE TILING")
                                       : host.hudOpen ? qsTr("INKFORM // CONTROLS HUD")
                                       : qsTr("INKFORM // OVERVIEW")
-    function focusInput() { searchInput.forceActiveFocus() }
+    function focusInput() { searchInput.forceActiveFocus(); searchInput.cursorPosition = searchInput.text.length }
     function blurInput() { host.forceActiveFocus() }
 
-    width: Math.min(960, Math.max(580, parent ? parent.width - 48 : 960))
+    // up to 960 wide, never wider than the screen allows
+    width: Math.max(0, Math.min(960, parent ? parent.width - 48 : 960))
+    readonly property int windowCount: (host.clients || []).filter(c => c && c.mapped !== false && c.workspace && c.workspace.id > 0).length
     implicitHeight: mainCol.implicitHeight + 18
     height: implicitHeight
 
@@ -156,7 +158,15 @@ Item {
                 color: clrMa.containsMouse ? Theme.elevated : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
                 border.width: bar.host.faultline ? 0 : 1; border.color: Theme.hairline
                 Text { anchors.centerIn: parent; text: "×"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
-                MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { bar.host.query = ""; bar.focusInput() } }
+                MouseArea {
+                    id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    activeFocusOnTab: true
+                    function act() { bar.host.query = ""; bar.focusInput() }
+                    Keys.onPressed: e => { if (bar.host.controlKey(clrMa, e, () => clrMa.act(), null)) e.accepted = true }
+                    Accessible.role: Accessible.Button; Accessible.name: qsTr("Clear search"); Accessible.onPressAction: act()
+                    onClicked: act()
+                    CanvasFocusRing {}
+                }
             }
 
             // Compact filter tabs: ALL | WIN | APPS | CMD
@@ -178,6 +188,9 @@ Item {
                     }
                     MouseArea {
                         id: tabMa; anchors { fill: parent; topMargin: -2; bottomMargin: -2 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: true
+                        Keys.onPressed: e => { if (bar.host.controlKey(tabMa, e, () => bar.host.setSearchTab(tabBtn.modelData), null)) e.accepted = true }
+                        CanvasFocusRing {}
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Filter ") + tabBtn.modelData
                         Accessible.onPressAction: bar.host.setSearchTab(tabBtn.modelData)
                         onClicked: bar.host.setSearchTab(tabBtn.modelData)
@@ -210,6 +223,9 @@ Item {
                     }
                     MouseArea {
                         id: toolMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: true
+                        Keys.onPressed: e => { if (bar.host.controlKey(toolMa, e, () => bar.host.runCommand(toolBtn.modelData.id), null)) e.accepted = true }
+                        CanvasFocusRing {}
                         Accessible.role: Accessible.Button; Accessible.name: toolBtn.modelData.label
                         Accessible.onPressAction: bar.host.runCommand(toolBtn.modelData.id); onClicked: bar.host.runCommand(toolBtn.modelData.id)
                     }
@@ -245,7 +261,7 @@ Item {
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 12; rightMargin: 10 } spacing: 10
-                        Text { text: String(resRow.index + 1).padStart(2, "0"); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.muted }
+                        Text { text: String(resRow.index + 1).padStart(2, "0"); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: resRow.sel ? bar.accentTint : Theme.textSecondary }
                         Item {
                             Layout.preferredWidth: 18; Layout.preferredHeight: 18
                             Image { id: rImg; anchors.fill: parent; sourceSize: Qt.size(18, 18); asynchronous: true; fillMode: Image.PreserveAspectFit; source: resRow.iconUrl; visible: resRow.iconUrl.length > 0 && status === Image.Ready; smooth: true }
@@ -256,11 +272,14 @@ Item {
                             }
                         }
                         Text { Layout.fillWidth: true; text: resRow.modelData.primary; textFormat: Text.PlainText; elide: Text.ElideRight; font { family: Theme.font; pixelSize: Theme.sizeMd; weight: resRow.sel ? Font.DemiBold : Font.Normal } color: resRow.sel ? Theme.text : Theme.textSecondary }
-                        Text { text: resRow.modelData.secondary; textFormat: Text.PlainText; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.muted }
+                        Text { text: resRow.modelData.secondary; textFormat: Text.PlainText; elide: Text.ElideRight; font { family: Theme.fontMono; pixelSize: Theme.sizeRead } color: Theme.textSecondary }
                         Text { visible: resRow.sel; text: "↵"; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; weight: Font.Bold } color: bar.accentTint }
                     }
                     MouseArea {
                         id: resMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.Button
+                        Accessible.name: resRow.modelData.secondary ? qsTr("%1, %2").arg(resRow.modelData.primary).arg(resRow.modelData.secondary) : resRow.modelData.primary
+                        Accessible.onPressAction: { bar.host.selIdx = resRow.index; bar.host.activateMatch(resRow.modelData) }
                         onEntered: bar.host.selIdx = resRow.index
                         onClicked: { bar.host.selIdx = resRow.index; bar.host.activateMatch(resRow.modelData) }
                     }
@@ -271,10 +290,10 @@ Item {
         // Inkform Keybind Footer
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            Text { text: qsTr("%1 WINDOWS").arg(bar.host.clients ? bar.host.clients.length : 0); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1 } color: Theme.textSecondary }
+            Text { text: bar.host.hiddenWsCount > 0 ? qsTr("%1 WINDOWS · %2 MORE WORKSPACES NOT SHOWN").arg(bar.windowCount).arg(bar.host.hiddenWsCount) : qsTr("%1 WINDOWS").arg(bar.windowCount); font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 1 } color: Theme.textSecondary }
             Item { Layout.fillWidth: true }
             Repeater {
-                model: [{ k: "/", l: "SEARCH" }, { k: "1-9", l: "JUMP" }, { k: "E", l: "EDIT" }, { k: "H", l: "HUD" }, { k: "F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
+                model: [{ k: "TYPE", l: "SEARCH" }, { k: "CTRL+1-9", l: "JUMP" }, { k: "CTRL+E", l: "EDIT" }, { k: "CTRL+H", l: "HUD" }, { k: "CTRL+F", l: "FOLD" }, { k: "ESC", l: "CLOSE" }]
                 RowLayout { id: kh; required property var modelData; spacing: 4; Kbd { text: kh.modelData.k } Text { text: kh.modelData.l; font { family: Theme.fontMono; pixelSize: Theme.sizeRead; letterSpacing: 0.6 } color: Theme.textSecondary } }
             }
         }

@@ -12,30 +12,33 @@ import qs.modules.overview.canvas
 Scope {
     id: root
 
-    readonly property var screenNow: {
-        const m = Hyprland.focusedMonitor
-        return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
-    }
+    // the monitor the overview opened on: held until the next open so the canvas never jumps screens while it is up or fading
+    property string heldMonitor: ""
+    property bool shownOpen: false
+    readonly property var monitorNow: (Hyprland.monitors.values || []).find(m => m && m.name === root.heldMonitor) || Hyprland.focusedMonitor
+    readonly property var screenNow: Quickshell.screens.find(s => s.name === root.heldMonitor) || Quickshell.screens[0]
     readonly property int activeId: {
-        const m = Hyprland.focusedMonitor
+        const m = root.monitorNow
         if (m && m.activeWorkspace) return m.activeWorkspace.id
         return Hypr.activeWorkspace ? Hypr.activeWorkspace.id : -1
     }
+    readonly property var allWorkspaces: (Hyprland.workspaces.values || []).filter(w => w && w.id > 0)
+    // this monitor's workspaces; CanvasMath.workspaceList dedupes, sorts, adds the active one and the +NEW card
     readonly property var wsList: {
-        const all = (Hyprland.workspaces.values || []).filter(w => w && w.id > 0)
-        const mon = Hyprland.focusedMonitor
-        const mid = mon ? mon.id : -1
-        const onMon = mid < 0 ? all : all.filter(w => {
+        const mid = root.monitorNow ? root.monitorNow.id : -1
+        return root.allWorkspaces.filter(w => {
             const wid = w.monitor && typeof w.monitor === "object" ? w.monitor.id : w.monitor
-            return wid === undefined || wid === mid
-        })
-        const list = (onMon.length ? onMon : all).slice().sort((a, b) => a.id - b.id)
-        if (!list.length) return [1, 2, 3, 4].map(id => ({ id: id, name: String(id) }))
-        return list.slice(0, 12).map(w => ({ id: w.id, name: String(w.name || "") }))
+            return mid < 0 || wid === undefined || wid === mid
+        }).map(w => ({ id: w.id, name: String(w.name || "") }))
     }
+    readonly property var takenIds: root.allWorkspaces.map(w => w.id)
     readonly property var reserved: {
-        const o = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.lastIpcObject : null
+        const o = root.monitorNow ? root.monitorNow.lastIpcObject : null
         return o && Array.isArray(o.reserved) ? o.reserved : [0, 0, 0, 0]
+    }
+    function _syncOpen() {
+        if (Ui.workspaceOverviewOpen && Hyprland.focusedMonitor) root.heldMonitor = Hyprland.focusedMonitor.name
+        root.shownOpen = Ui.workspaceOverviewOpen
     }
 
     function focusWindow(addr) {
@@ -45,7 +48,7 @@ Scope {
         // focus the window's workspace then the window; move into Hypr.focusWindow() once that exists
         Hyprland.dispatch(Hypr.lua ? "hl.dsp.focus({ window = " + JSON.stringify(sel) + " })" : "focuswindow " + sel)
     }
-    Timer { id: refreshTimer; interval: 160; onTriggered: Hypr.refreshWindows() }
+    // no refresh timer after move/close: Hypr.qml re-queries on movewindowv2/closewindow and after a placement finishes
 
     // Feed sensors and Hypr.clients only while the canvas is open.
     property bool _held: false
@@ -79,37 +82,39 @@ Scope {
     Connections {
         target: Ui
         function onWorkspaceOverviewOpenChanged() {
+            root._syncOpen()
             root._hold(Ui.workspaceOverviewOpen)
             if (Ui.workspaceOverviewOpen) {
                 Hypr.refreshWindows()
-                if (Hyprland.focusedMonitor) Hyprland.refreshMonitors()
+                Hyprland.refreshMonitors()
             }
         }
     }
-    Component.onCompleted: _hold(Ui.workspaceOverviewOpen)
+    Component.onCompleted: { _syncOpen(); _hold(Ui.workspaceOverviewOpen) }
     Component.onDestruction: _hold(false)
 
     PanelWindow {
         id: win
-        visible: Ui.workspaceOverviewOpen || content.clock > 0
+        visible: root.shownOpen || content.clock > 0
         screen: root.screenNow
         anchors { top: true; bottom: true; left: true; right: true }
         exclusiveZone: 0
         color: "transparent"
-        mask: Ui.workspaceOverviewOpen ? null : noInput   // closing: let clicks through while it fades
+        mask: root.shownOpen ? null : noInput   // closing: let clicks through while it fades
         WlrLayershell.namespace: "chameleon-workspaces"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: Ui.workspaceOverviewOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.shownOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Region { id: noInput }
-        HyprlandFocusGrab { windows: [win]; active: Ui.workspaceOverviewOpen; onCleared: Ui.workspaceOverviewOpen = false }
+        HyprlandFocusGrab { windows: [win]; active: root.shownOpen; onCleared: Ui.workspaceOverviewOpen = false }
 
         CanvasOverview {
             id: content
             anchors.fill: parent
-            open: Ui.workspaceOverviewOpen
+            open: root.shownOpen
             live: win.visible
             workspaces: root.wsList
+            takenIds: root.takenIds
             clients: Hypr.clients || []
             activeId: root.activeId
             focusedAddress: Hypr.activeWindow && Hypr.activeWindow.address ? Hypr.activeWindow.address : ""
@@ -122,8 +127,8 @@ Scope {
             onCloseRequested: Ui.workspaceOverviewOpen = false
             onGoWorkspace: id => { Hypr.focusWorkspace(id); Ui.workspaceOverviewOpen = false }
             onFocusWindow: addr => root.focusWindow(addr)
-            onMoveWindow: (addr, ws, mode) => { Hypr.moveWindowWithLayout(addr, ws, mode); refreshTimer.restart() }
-            onCloseWindowRequested: addr => { Hypr.closeWindow(addr); refreshTimer.restart() }
+            onMoveWindow: (addr, ws, mode) => { Hypr.moveWindowWithLayout(addr, ws, mode) }
+            onCloseWindowRequested: addr => { Hypr.closeWindow(addr) }
             onLaunchApp: id => { Ui.workspaceOverviewOpen = false; AppCatalog.launch(id) }
             onRunCapture: kind => {
                 Ui.workspaceOverviewOpen = false
@@ -135,7 +140,7 @@ Scope {
         PointerInkLayer {
             anchors.fill: parent
             z: 55
-            active: Ui.workspaceOverviewOpen
+            active: root.shownOpen
         }
     }
 }

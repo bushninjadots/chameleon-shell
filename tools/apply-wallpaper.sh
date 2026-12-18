@@ -12,6 +12,8 @@ TDUR="${6:-0.7}"
 RESIZE="${7:-crop}"
 OUTPUT="${8:-}"
 SOURCE="${9:-native}"
+MODE="${10:-dark}"   # 10: theme mode for Matugen (light | dark)
+[[ "$MODE" =~ ^(light|dark)$ ]] || MODE=dark
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=wall-thumb-lib.sh
 source "$SCRIPT_DIR/wall-thumb-lib.sh"
@@ -95,7 +97,7 @@ META_SRC="${THUMB:-$IMG}"
 
 # Matugen only needs a small image sample: start it now, in parallel with the transition and metadata.
 if [[ "$RUN_MATUGEN" == "1" ]]; then
-  "$SCRIPT_DIR/wall-matugen.sh" "$ORIG_IMG" "$SCHEME" > "$mat_tmp" 2>/dev/null &
+  "$SCRIPT_DIR/wall-matugen.sh" "$ORIG_IMG" "$SCHEME" "$MODE" > "$mat_tmp" 2>/dev/null &
   mat_pid=$!
 fi
 

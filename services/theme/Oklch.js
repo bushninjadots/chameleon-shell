@@ -12,6 +12,7 @@ var MIN_GAP = 35          // degrees between prism hues
 var SEM_GAP = 40          // degrees between the signal and a semantic colour
 var BANDS = { nominal: [118, 178], warning: [62, 95] }   // OKLCH hue ranges that still read "healthy" (chartreuse → mint) / "fault" (amber)
 var LADDER = [0.17, 0.24, 0.31]   // wider steps: panels read as distinct planes instead of one near-black slab
+var LADDER_LIGHT = [0.925, 0.96, 0.99]   // light mode: grey bar, lighter panel, near-white card (raised = lighter in both)
 var LADDER_C = 0.012
 
 function _lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
@@ -67,22 +68,23 @@ function shift(c, hsl, accent) {
 }
 
 // the chassis ladder from the base token's hue: even perceptual steps whatever the wallpaper's hue
-function ladder(base) {
-    var h = toOklch(base).h, out = []
-    for (var i = 0; i < LADDER.length; i++) out.push(fromOklch({ l: LADDER[i], c: LADDER_C, h: h, a: 1 }))
+function ladder(base, light) {
+    var h = toOklch(base).h, out = [], steps = light ? LADDER_LIGHT : LADDER
+    for (var i = 0; i < steps.length; i++) out.push(fromOklch({ l: steps[i], c: light ? LADDER_C * 0.7 : LADDER_C, h: h, a: 1 }))
     return out
 }
 
 // t = { signal, primary, secondary?, tertiary? } (any may be null). Returns the same keys.
 // When signal and primary are one colour (Matugen writes both from primary) the signal becomes the vivid version
 // (mid lightness, high chroma) and the prism a softer one at its own lightness, so focus reads apart from decoration. Prism hues closer than MIN_GAP turn away.
-function accents(t) {
+function accents(t, light) {
     var out = { signal: t.signal, primary: t.primary, secondary: t.secondary, tertiary: t.tertiary }
     var sig = toOklch(t.signal), pri = toOklch(t.primary || t.signal)
     var same = !!t.primary && Math.abs(sig.l - pri.l) < 0.02 && Math.abs(sig.c - pri.c) < 0.02 && hueDist(sig.h, pri.h) < 4
     if (same) {
         // light pastels sit on the gamut edge (no room for chroma): the signal moves to mid lightness to get vivid
-        out.signal = fromOklch({ l: Math.max(0.66, Math.min(0.74, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })
+        out.signal = light ? fromOklch({ l: Math.max(0.46, Math.min(0.54, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })   // light chassis: a darker vivid
+                       : fromOklch({ l: Math.max(0.66, Math.min(0.74, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })
         pri = { l: pri.l, c: pri.c * 0.8, h: pri.h, a: 1 }
         out.primary = fromOklch(pri)
     }
@@ -101,6 +103,11 @@ function accents(t) {
         if (nearP || nearS) { te.h = (pri.h - dir * 2 * MIN_GAP + 360) % 360; te.c = Math.max(te.c * 0.7, 0.07) }
         out.tertiary = fromOklch(te)
     }
+    // light chassis: a prism hue brighter than L 0.58 (yellows, pastels) fades into it; darken to keep the rim visible
+    if (light) ["primary", "secondary", "tertiary"].forEach(function (k) {
+        if (!out[k]) return
+        var o = toOklch(out[k]); if (o.l > 0.58) { o.l = 0.58; out[k] = fromOklch(o) }
+    })
     return out
 }
 

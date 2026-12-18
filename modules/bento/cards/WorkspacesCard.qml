@@ -35,16 +35,7 @@ ColumnLayout {
     }
 
     // Hypr.clients is demand-driven; hold the window feed only while this card is on screen.
-    property bool _held: false
-    function _hold(on) {
-        if (on === _held) return
-        _held = on
-        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (on ? 1 : -1))
-        if (on) Hypr.refreshWindows()
-    }
-    onVisibleChanged: _hold(visible)
-    Component.onCompleted: _hold(visible)
-    Component.onDestruction: _hold(false)
+    WindowFeedHold { when: root.visible }
 
     // unique apps on one workspace: one icon per application, not one per window
     function appsOn(id) {
@@ -104,10 +95,15 @@ ColumnLayout {
                                        : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
                     border.width: 1
                     border.color: tile.active ? Theme.signal : Theme.hairline
+                    activeFocusOnTab: true
                     Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Workspace ") + tile.wsId + (tile.active ? qsTr(", active") : "")
-                                     + qsTr(", ") + tile.apps.length + qsTr(" apps")
+                    Accessible.name: qsTr("Workspace %1%2, %3 apps").arg(tile.wsId).arg(tile.active ? qsTr(", active") : "").arg(tile.apps.length)
                     Accessible.onPressAction: Hypr.focusWorkspace(tile.wsId)
+                    Keys.onReturnPressed: Hypr.focusWorkspace(tile.wsId)
+                    Keys.onEnterPressed: Hypr.focusWorkspace(tile.wsId)
+                    Keys.onSpacePressed: Hypr.focusWorkspace(tile.wsId)
+
+                    FocusRing { shown: tile.activeFocus; controlRadius: tile.radius; ringWidth: 1 }
 
                     ColumnLayout {
                         anchors.fill: parent

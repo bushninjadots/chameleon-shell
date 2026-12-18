@@ -80,13 +80,16 @@ Singleton {
         }
     }
     property bool hasMatugen: false
-    WallProbes { id: probes; toolDir: root.toolDir; current: root.current; activeScheme: root.activeScheme }
+    WallProbes { id: probes; toolDir: root.toolDir; current: root.current; activeScheme: root.activeScheme; activeMode: root.activeMode }
     property alias swatch: probes.swatch
     property alias swatchFor: probes.swatchFor
     property alias lastScheme: probes.lastScheme
+    property alias lastMode: probes.lastMode
+    // Matugen's -m: the shell's resolved light / dark (theme.mode, services/Theme.qml); the app templates follow it
+    readonly property string activeMode: Theme.isLight ? "light" : "dark"
     property alias bgLuminance: probes.bgLuminance
     property alias paletteError: probes.paletteError
-    function runMatugen(path, schemeOverride) { if (root.hasMatugen && path) probes.runMatugen(path, schemeOverride || root.activeScheme) }
+    function runMatugen(path, schemeOverride) { if (root.hasMatugen && path) probes.runMatugen(path, schemeOverride || root.activeScheme, root.activeMode) }
     function requestSwatch(path) { probes.requestSwatch(path) }
     function measureLuminance(path) { probes.measureLuminance(path) }
     readonly property string activeScheme: {
@@ -209,8 +212,10 @@ Singleton {
             }
         }
     }
-    onActiveSchemeChanged: {
-        if (hasMatugen && current && ShellState.theme.source === "matugen" && activeScheme !== lastScheme) {
+    onActiveModeChanged: paletteKeyChanged()
+    onActiveSchemeChanged: paletteKeyChanged()
+    function paletteKeyChanged() {
+        if (hasMatugen && current && ShellState.theme.source === "matugen" && (activeScheme !== lastScheme || activeMode !== lastMode)) {
             matugenTimer.restart()
         }
     }
@@ -218,7 +223,7 @@ Singleton {
         target: ShellState
         function onThemeChanged() {
             if (!root.hasMatugen || !root.current || ShellState.theme.source !== "matugen") return
-            if (!Theme.matugenData || root.activeScheme !== root.lastScheme) matugenTimer.restart()
+            if (!Theme.matugenData || root.activeScheme !== root.lastScheme || root.activeMode !== root.lastMode) matugenTimer.restart()
         }
     }
     // switch effect (layout.wallTransition): awww draws the native ones; a shader one is staged here for
@@ -250,7 +255,7 @@ Singleton {
     }
     function commit(path, type, pos, opts, source) {
         const owner = source || (root.skwdActive ? "skwd-apply" : "native")
-        backend.enqueue(path, activeScheme, hasMatugen, type, pos, WT.durationSec(transitionMs), opts || {}, owner)
+        backend.enqueue(path, activeScheme, hasMatugen, type, pos, WT.durationSec(transitionMs), opts || {}, owner, activeMode)
     }
     Process { id: previewProc }
     function _awwwPreview(path, opts, instant) {

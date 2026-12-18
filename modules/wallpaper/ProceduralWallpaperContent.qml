@@ -3,11 +3,17 @@ import QtQuick
 import qs.services
 import qs.components
 import "ProceduralCatalog.js" as Catalog
+import "koi"
+import "ascii"
 
 // ProceduralWallpaperContent — the procedural wallpapers as one full-size item: Faultline (port of the pen.dev sandbox
 // wallpaper.js, components/shaders/wall-faultline.frag.qsb) or Silk (components/SilkField.qml in your chosen colours).
 // Plain Item so it can be mounted offscreen (tools/pen-wall-check.mjs); ProceduralWallpaper.qml hosts it per screen.
-// Silk is live: drift advances at config.fps × silk.speed while live, the pointer parts the ribbons and pulse() kicks a
+// ASCII (ascii/AsciiField.qml) is live: its look time advances at config.fps × ascii.speed (ascii.idleFps under windows),
+// the pointer lens stirs the field and pulse() sweeps a bright front across it; not live, it holds one still frame.
+// Koi (koi/KoiPond.qml, a port of ascii-koi) is a live pond: koi swim at config.fps (koi.idleFps while windows cover
+// the screen), the pointer draws a curious koi, paw() / feed() are the host's clicks, pulse() startles them and notify()
+// drops food. Silk is live: drift advances at config.fps × silk.speed while live, the pointer parts the ribbons and pulse() kicks a
 // wave across them. Faultline is static: the picture is fixed by the seed and never drifts. Frames run only while something eases: the pointer lens
 // (pointer / pointerInside from the host's HoverHandler, 1 - exp(-9 dt) follow) or an event ripple (pulse(), 0.82 s).
 // Once both settle the timer stops, so an idle desktop costs no frames and no uniform writes. Gated on visible && active
@@ -19,13 +25,18 @@ Item {
     property var params: null           // layout.wallProceduralParams
     property bool active: true          // host: false while a fullscreen window covers the screen
     property Item imprintItem: null     // Faultline skin: window blocks (WallImprint), read as dot "pressure"
+    property bool idle: false           // host: windows cover this screen's workspace (Koi drops to its idleFps)
+    property string tag: "pond"         // host: the screen's name (Koi's glyph atlas file is per screen)
     readonly property var config: Catalog.resolve(root.choice, root.params)
     readonly property bool live: root.visible && root.active && !Theme.reducedMotion && !ContextProfile.lowMotion && root.config !== null && root.width > 0
     // status can sit at Uncompiled on a node that already draws (seen offscreen), so only Error counts as failure
     readonly property bool failed: fx.item !== null && fx.item.status === ShaderEffect.Error
-    readonly property string shaderLog: fx.item ? fx.item.log : ""
+    readonly property string shaderLog: fx.item && typeof fx.item.log === "string" ? fx.item.log : ""
     readonly property real time: 0              // Faultline's drift phase; frozen (static picture)
     readonly property bool silk: root.config !== null && root.config.style === "silk"
+    readonly property bool koi: root.config !== null && root.config.style === "koi"
+    readonly property bool ascii: root.config !== null && root.config.style === "ascii"
+    property real asciiTime: 40                 // ASCII's look time (s), advanced by asciiTick; a still frame shows t = 40
     property real drift: 0                      // Silk's shader time (s), advanced by silkTick
     // Silk colours: a PALETTES set or custom hues at fixed lightness, or Matugen's prism tokens; Theme.base underneath
     function _hsl(h, s, l) { return Qt.hsla(h / 360, s, l, 1) }
@@ -55,6 +66,7 @@ Item {
     readonly property real pulseStrength: root.interactive && root.pulsePhase < 1 ? Math.sin(root.pulsePhase * Math.PI) : 0
     function pulse(direction) {
         if (!root.interactive) return
+        if (root.koi) { if (fx.item) fx.item.ripple(direction === -1 ? -1 : 1); return }
         root.pulseDir = direction === -1 ? -1 : 1
         root.pulsePhase = 0
         root.easing = true
@@ -63,6 +75,13 @@ Item {
     // Silk: the whole field glides sideways with a workspace switch (direction = the switch's); no-op for Faultline
     function glide(direction) {
         if (root.interactive && root.silk && fx.item) fx.item.glide(direction === -1 ? -1 : 1)
+    }
+    // Koi: the host's clicks (pixels of this item) and a new notification; no-ops for the other styles
+    function paw(x, y) { if (root.interactive && root.koi && fx.item) fx.item.paw(x, y) }
+    function feed(x, y) { if (root.interactive && root.koi && fx.item) fx.item.feed(x, y) }
+    function notify() {
+        if (!root.interactive) return
+        if (root.koi) { if (fx.item) fx.item.drop() } else root.pulse(1)
     }
     // pointer lens + ripple easing, shared by both styles: 1 - exp(-9 dt) follow; clears easing once settled
     function ease(dt) {
@@ -107,7 +126,7 @@ Item {
         id: fx
         anchors.fill: parent
         active: root.config !== null
-        sourceComponent: root.silk ? silkComp : faultComp
+        sourceComponent: root.silk ? silkComp : root.koi ? koiComp : root.ascii ? asciiComp : faultComp
     }
 
     Component {
@@ -122,6 +141,29 @@ Item {
             mouseStrength: root.interactive ? root.lensStrength : 0
             mousePos: root.interactive && root.lensStrength > 0.01 ? Qt.vector2d(root.pointer.x * silkFx.width, root.pointer.y * silkFx.height) : Qt.vector2d(-999, -999)
             pulse: music.flare * 0.6
+        }
+    }
+
+    Component {
+        id: koiComp
+        KoiPond {
+            config: root.config.koi
+            fps: root.config.fps
+            live: root.live
+            idle: root.idle
+            tag: root.tag
+            pointer: root.pointer
+            pointerInside: root.pointerInside
+        }
+    }
+
+    Component {
+        id: asciiComp
+        AsciiField {
+            config: root.config.ascii
+            time: root.asciiTime
+            lens: Qt.vector4d(root.lensX, root.lensY, root.interactive ? root.lensStrength : 0, 0)
+            pulse: Qt.vector4d(root.pulseDir === -1 ? 1 - root.pulsePhase : root.pulsePhase, root.pulseStrength, 0, 0)
         }
     }
 
@@ -183,12 +225,29 @@ Item {
     Timer {
         interval: Math.max(16, Math.round(1000 / (root.config ? root.config.fps : 30)))
         repeat: true
-        running: root.animating && !root.silk
+        running: root.animating && !root.silk && !root.koi && !root.ascii
         onRunningChanged: root.lastTick = Date.now()
         onTriggered: {
             const now = Date.now();
             const dt = Math.min(0.25, Math.max(0, (now - root.lastTick) / 1000));
             root.lastTick = now;
+            root.ease(dt);
+        }
+    }
+
+    // ASCII: one tick per frame while live (config.fps on a bare desktop, ascii.idleFps under windows); advances the look
+    // time and eases the pointer lens / ripple. Not live: no ticks, the field holds its last (or first) frame.
+    Timer {
+        id: asciiTick
+        interval: Math.max(16, Math.round(1000 / (!root.ascii ? 30 : root.idle && !root.easing ? Math.min(root.config.fps, root.config.ascii.idleFps) : root.config.fps)))
+        repeat: true
+        running: root.live && root.ascii
+        onRunningChanged: root.lastTick = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            const dt = Math.min(0.25, Math.max(0, (now - root.lastTick) / 1000));
+            root.lastTick = now;
+            root.asciiTime += dt * root.config.ascii.speed;
             root.ease(dt);
         }
     }

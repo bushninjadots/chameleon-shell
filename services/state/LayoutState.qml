@@ -126,6 +126,8 @@ QtObject {
         inkBackdrop: "ribbons",
         pointerInk: "subtle",
         inkGlyph: "morph",
+        arrivalMode: "hybrid",
+        arrivalIntensity: 0.8,
         launcherSilk: "on",             // off | on | music: SilkField under the Inkform launcher (modules/launcher/InkformSilk.qml)
         wallpaperPicker: "chameleon",  // skwd | chameleon
         wallpaperStyle: "inkplate",     // classic | inkplate (Chameleon picker)
@@ -153,7 +155,7 @@ QtObject {
         appDock: { enabled: false, autoHide: true, iconSize: 38, magnification: true, showRunning: true },   // auto-hide bottom floating app dock
         deskHud: false,                 // Overcast Relay desktop widgets (dot-matrix clock, dial, readouts)
         reactor: { enabled: false, corner: "bottom-left", size: 150, barLength: 1400, fit: false, dial: "monolith", trigger: "click", visStyle: "dots", sections: ["meta", "transport", "vis", "tabs"] },   // Corner Reactor music dial: top-left | top-right | bottom-left | bottom-right; barLength: the tendril bar's cap (px)
-        wallProcedural: "",             // "" (image wallpaper) | faultline | silk (old names resolve to null)
+        wallProcedural: "",             // "" (image wallpaper) | faultline | silk | koi | ascii (old names resolve to null)
         cornerStyles: ({}),             // { tl: { style:"auto"|"chamfer"|"round"|"semicircle"|"concave", radius:28 } }
         clockFormat: "hh:mm AP",        // Qt date format for every bar clock (HH:mm = 24h, add :ss for seconds)
         clockTimezone: "",             // "" = local system time, or a zoneinfo name: "UTC", "Europe/Madrid"

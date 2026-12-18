@@ -3,30 +3,30 @@ import QtQuick
 import qs.services
 import "OverviewMath.js" as OM
 
-// GridCard — one workspace card in the bar overview's horizontal bay. Fixed height (cardMetrics), screen-proportioned
-// live miniature, header "NN NAME n WIN", current accent rule + CURRENT, a drop highlight while a window is carried
-// over it, and a dashed +NEW card in the same row. Interaction is delegated to GridOverview.
+// GridCard — one workspace card in the bar overview's bay. Fixed height (cardMetrics), screen-proportioned miniature
+// (live contents only on the current / hovered / keyboard-selected card, app icons elsewhere), header "NN NAME n WIN",
+// current accent rule + CURRENT, and a drop highlight while a window is carried over it. Interaction is delegated to
+// GridOverview.
 Item {
     id: card
-    required property var slot          // { id, name, fresh } from OverviewMath.slots()
+    required property var slot          // { id, name } from the host's workspace list
     required property int index
     required property var host          // GridOverview
 
     readonly property int wsId: card.slot.id
-    readonly property bool fresh: card.slot.fresh === true
-    readonly property bool current: !card.fresh && card.wsId === card.host.activeId
-    readonly property bool drop: !card.fresh && card.host.dropWs === card.wsId
+    readonly property bool current: card.wsId === card.host.activeId
+    readonly property bool drop: card.host.dropWs === card.wsId
     readonly property bool ring: card.host.focusCard === card.index
-    readonly property bool hovered: hit.containsMouse
+    readonly property bool hovered: cardHover.hovered
+    HoverHandler { id: cardHover }
     readonly property var metrics: card.host.metrics
     readonly property var wins: OM.windowsOn(card.host.clients, card.wsId)
     readonly property int count: card.wins.length
     readonly property real pad: card.metrics.pad || 8
     readonly property real headH: 14
     readonly property real footH: 14
-    readonly property var rects: OM.miniRects(card.host.clients, card.wsId, card.host.screenRect, card.metrics.miniW)
     readonly property var ringRect: card.ring && card.host.focusWin >= 0 && card.host.focusWin < card.wins.length
-        ? card.rects.find(r => r.addr === String(card.wins[card.host.focusWin].address || "")) : null
+        ? mini.rects.find(r => r.addr === String(card.wins[card.host.focusWin].address || "")) : null
     readonly property real reveal: card.host.revealFor(card.index)
 
     width: card.metrics.w
@@ -40,13 +40,10 @@ Item {
     CutShape {
         anchors.fill: parent
         tr: 8; bl: 4
-        dashed: card.fresh
-        fill: card.fresh ? Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
-            : card.drop ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.10)
+        fill: card.drop ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.10)
             : card.current ? Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.95)
             : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.82)
         stroke: card.drop || card.current ? Theme.signal
-            : card.fresh ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.30)
             : card.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.55)
             : Theme.hairline
         strokeWidth: card.drop ? 2 : 1
@@ -71,7 +68,7 @@ Item {
     // empty card: the workspace number is the watermark, with the instruction inside the miniature frame
     Item {
         anchors.fill: mini
-        visible: !card.fresh && card.count === 0
+        visible: card.count === 0
         z: 2
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -82,7 +79,7 @@ Item {
             opacity: card.current ? 0.20 : 0.12
             font.family: Theme.fontMono
             font.features: Theme.fontFeatures
-            font.pixelSize: Math.round(Theme.sizeXl * 1.7)
+            font.pixelSize: Theme.sizeXl
             font.weight: Font.DemiBold
         }
         Rectangle {
@@ -103,40 +100,8 @@ Item {
         }
     }
 
-    // +NEW: dashed bay, no miniature
-    Item {
-        visible: card.fresh
-        anchors.fill: parent
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -8
-            text: "+"
-            color: Theme.text
-            font.family: Theme.font
-            font.pixelSize: Math.round(Theme.sizeXl * 1.7)
-            font.weight: Font.Light
-        }
-        Text {
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: 14 }
-            text: qsTr("NEW WORKSPACE")
-            color: Theme.textSecondary
-            font.family: Theme.font
-            font.pixelSize: Theme.sizeXs
-            font.letterSpacing: 1
-        }
-        Text {
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: 28 }
-            text: qsTr("OPENS EMPTY")
-            color: Theme.muted
-            font.family: Theme.font
-            font.pixelSize: Theme.sizeXs
-        }
-    }
-
     Item {
         id: head
-        visible: !card.fresh
         x: card.pad; y: card.pad
         width: card.width - card.pad * 2
         height: card.headH
@@ -178,7 +143,6 @@ Item {
 
     WorkspaceMini {
         id: mini
-        visible: !card.fresh
         x: card.pad
         y: card.pad + card.headH + 4
         width: card.metrics.miniW
@@ -190,7 +154,7 @@ Item {
         focusedAddress: card.host.focusedAddress
         liftedAddress: card.host.dragAddr
         interactive: true
-        capture: card.host.live && card.host.shown ? ((card.current || card.hovered || card.ring) ? 2 : 1) : 0
+        capture: card.host.live && card.host.shown && (card.current || card.hovered || card.ring) ? 2 : 0
         space: card.host
         onGrabbed: (r, src, x, y) => card.host.grab(card, r, src, x, y)
         onDragged: (x, y) => card.host.dragTo(x, y)
@@ -200,9 +164,8 @@ Item {
     }
 
     Text {
-        visible: !card.fresh
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: card.pad; bottomMargin: 5 }
-        text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : card.count > 0 ? qsTr("CLICK TO FOCUS") : qsTr("CLICK TO SWITCH")
+        text: card.drop ? qsTr("DROP TO MOVE") : card.current ? qsTr("CURRENT") : qsTr("CLICK TO SWITCH")
         color: card.drop || card.current ? Theme.signal : Theme.muted
         font.family: Theme.font
         font.pixelSize: Theme.sizeXs
@@ -239,8 +202,7 @@ Item {
     }
 
     Accessible.role: Accessible.Button
-    Accessible.name: card.fresh ? qsTr("New workspace")
-        : qsTr("Workspace ") + card.wsId + ", " + OM.wsName(card.slot, card.host.clients) + ", " + card.count
-          + (card.count === 1 ? qsTr(" window") : qsTr(" windows")) + (card.current ? qsTr(", current") : "")
+    Accessible.name: qsTr("Workspace %1, %2, %3").arg(card.wsId).arg(OM.wsName(card.slot, card.host.clients))
+        .arg(card.count === 1 ? qsTr("1 window") : qsTr("%1 windows").arg(card.count)) + (card.current ? qsTr(", current") : "")
     Accessible.onPressAction: card.host.pick(card.index)
 }

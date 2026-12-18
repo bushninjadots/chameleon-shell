@@ -36,11 +36,11 @@ QtObject {
         }
     }
 
-    function enqueue(path, scheme, matugen, type, pos, duration, options, source) {
+    function enqueue(path, scheme, matugen, type, pos, duration, options, source, mode) {
         const output = (options.output && options.output !== "All outputs") ? String(options.output) : ""
         const args = [toolDir + "/apply-wallpaper.sh", path, scheme, matugen ? "1" : "0",
                       type || "none", pos || "center", duration, options.fit === "Fit" ? "fit" : "crop",
-                      output, source || "native"]
+                      output, source || "native", mode === "light" ? "light" : "dark"]
         const requestId = String(options.requestId || "")
         if (!requestId && worker.job?.args.join("\u0000") === args.join("\u0000") && !queue.length) return
         queue.filter(job => job.output === output).forEach(job =>

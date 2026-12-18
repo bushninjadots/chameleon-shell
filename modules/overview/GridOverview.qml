@@ -7,14 +7,14 @@ import "OverviewMath.js" as OM
 //   strip (default) — ONE horizontal row of shallow screen-proportioned bays, scrolling sideways when they overflow;
 //   pins            — a compact responsive grid of all workspace pins (5 across), current accent, live previews.
 // Live miniatures are grabbable card→card; a click focuses a window, a middle click closes it, an empty card switches
-// workspace and asks the host to close, +NEW opens one empty. It never calls Hypr itself: the host wires the signals.
+// workspace and asks the host to close. It never calls Hypr itself: the host wires the signals.
+// Keys: arrows pick a card / window, Return or Space activates, Tab leaves the bay for the host's own controls.
 Item {
     id: view
     // data from the host
     property bool open: false
     property bool live: true
     property string style: "strip"              // strip | pins, from the module's overviewStyle override
-    property bool showNewSlot: true
     property real maxHeight: 10000              // pins: the bay's room before it scrolls vertically
     property var workspaces: []                 // [{ id, name }] on this monitor
     property var clients: []                    // Hypr.clients
@@ -31,8 +31,7 @@ Item {
     signal closeRequested()
 
     // layout
-    readonly property var slotList: view.showNewSlot ? OM.barSlots(view.workspaces)
-        : (view.workspaces || []).map(w => ({ id: w.id, name: String(w.name || ""), fresh: false }))
+    readonly property var slotList: (view.workspaces || []).map(w => ({ id: w.id, name: String(w.name || "") }))
     readonly property bool pins: view.style === "pins"
     readonly property var metrics: OM.cardMetrics(view.screenRect, view.style,
         view.pins && view.pinCols > 0 ? Math.floor((view.width - view.gap * (view.pinCols - 1)) / view.pinCols) : 188)
@@ -56,8 +55,8 @@ Item {
     property bool dragActive: false
     readonly property bool dragging: view.dragActive
     property real clock: 0
-    readonly property int revealDur: 200
-    readonly property int stagger: 18
+    readonly property int revealDur: 145
+    readonly property int stagger: 7
     readonly property real clockEnd: view.revealDur + Math.min(8, Math.max(0, view.slotList.length - 1)) * view.stagger
     readonly property bool shown: view.open || view.clock > 0
 
@@ -66,7 +65,10 @@ Item {
     focus: true
     activeFocusOnTab: true
     Accessible.role: Accessible.Pane
-    Accessible.name: qsTr("Workspace overview, ") + view.slotList.length + qsTr(" workspaces")
+    readonly property var selectedSlot: view.slotList[view.focusCard] || null
+    Accessible.name: view.selectedSlot
+        ? qsTr("Workspace overview, %1 workspaces, workspace %2 selected").arg(view.slotList.length).arg(view.selectedSlot.id)
+        : qsTr("Workspace overview, %1 workspaces").arg(view.slotList.length)
 
     function revealFor(i) { return OM.phase(view.clock, Math.min(i, 8) * view.stagger, view.revealDur) }
 
@@ -129,7 +131,7 @@ Item {
     NumberAnimation { id: clockAnim; target: view; property: "clock" }
     function runClock(to) {
         clockAnim.stop()
-        const ms = Theme.animMs(Math.abs(to - view.clock))
+        const ms = Theme.animMs(Math.abs(to - view.clock) * (to === 0 ? 0.7 : 1))
         if (ms <= 0) { view.clock = to; return }
         clockAnim.to = to; clockAnim.duration = ms; clockAnim.start()
     }
@@ -181,7 +183,7 @@ Item {
         HoverHandler { id: topHover; blocking: false }
     }
 
-    // ---- grabbing / drag & drop (adapted from OverviewContent's stage logic, card targets only) ----
+    // ---- grabbing / drag & drop (card targets only) ----
     function inItem(it, x, y, pad) {
         const p = it.mapToItem(view, 0, 0), m = pad || 0
         return x >= p.x - m && x <= p.x + it.width + m && y >= p.y - m && y <= p.y + it.height + m
@@ -203,19 +205,20 @@ Item {
         if (k === Qt.Key_Down || k === Qt.Key_Up) { view.stepWindow(k === Qt.Key_Down ? 1 : -1); return true }
         if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) { view.activate(); return true }
         if (k === Qt.Key_Escape) { view.closeRequested(); return true }
-        if (k === Qt.Key_Tab) { view.moveCard(e.modifiers & Qt.ShiftModifier ? -1 : 1); return true }
-        if (k === Qt.Key_Backtab) { view.moveCard(-1); return true }
         if (k === Qt.Key_Home) { view.focusCard = 0; view.focusWin = -1; view.ensureCard(0); return true }
         if (k === Qt.Key_End) { view.focusCard = Math.max(0, view.slotList.length - 1); view.focusWin = -1; view.ensureCard(view.focusCard); return true }
         return false
     }
     Keys.onPressed: e => { if (view.handleKey(e)) e.accepted = true }
-    // when the host's panel owns focus (standalone popup), the shortcuts still drive the bay
-    Shortcut { enabled: view.open && !view.activeFocus; sequence: "Left"; onActivated: view.moveCard(-1) }
-    Shortcut { enabled: view.open && !view.activeFocus; sequence: "Right"; onActivated: view.moveCard(1) }
-    Shortcut { enabled: view.open && !view.activeFocus; sequence: "Up"; onActivated: view.stepWindow(-1) }
-    Shortcut { enabled: view.open && !view.activeFocus; sequence: "Down"; onActivated: view.stepWindow(1) }
-    Shortcut { enabled: view.open && !view.activeFocus; sequences: ["Return", "Enter", "Space"]; onActivated: view.activate() }
+    // when the host's panel itself owns focus (standalone popup), the shortcuts still drive the bay — but never while a
+    // tab-focusable control (a host button) has focus: its own Return / Space / arrows win
+    readonly property Item focusedItem: view.Window.activeFocusItem
+    readonly property bool bayKeys: view.open && !view.activeFocus && !(view.focusedItem && view.focusedItem.activeFocusOnTab)
+    Shortcut { enabled: view.bayKeys; sequence: "Left"; onActivated: view.moveCard(-1) }
+    Shortcut { enabled: view.bayKeys; sequence: "Right"; onActivated: view.moveCard(1) }
+    Shortcut { enabled: view.bayKeys; sequence: "Up"; onActivated: view.stepWindow(-1) }
+    Shortcut { enabled: view.bayKeys; sequence: "Down"; onActivated: view.stepWindow(1) }
+    Shortcut { enabled: view.bayKeys; sequences: ["Return", "Enter", "Space"]; onActivated: view.activate() }
     Shortcut { enabled: view.open && !view.activeFocus; sequence: "Escape"; onActivated: view.closeRequested() }
 
     // ---- scene: strip = one flickable row (never wrapped); pins = a flickable grid, all workspaces ----

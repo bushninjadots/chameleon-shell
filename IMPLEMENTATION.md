@@ -16,8 +16,8 @@ Two layouts share one data/drag/interaction implementation:
 | `pins` | no | compact responsive grid, up to 5 across, all workspaces shown, vertically scrolled only when it cannot fit | ~262 × 196 at 1920×1080 | ~1406 × 484 (two rows) |
 
 Both keep live previews (`ScreencopyView` via `WorkspaceMini`/`MiniWindow`, `capture: 2`), screen-proportioned
-previews, the current-workspace accent rule + `CURRENT`, `+ NEW` card, drag-a-window card→card with the shared
-`DragGhost`, click-to-focus, middle-click close, click-empty-card switch + close, Esc / pointer-leave close, reduced
+previews, the current-workspace accent rule + `CURRENT`, `+ NEW` (a card in the canvas, a button beside FULL VIEW in the
+bar overview), drag-a-window card→card, click-to-focus, middle-click close, click-empty-card switch + close, Esc / pointer-leave close, reduced
 motion (no stagger slide), and keyboard navigation (left/right cards, up/down windows, Enter/Space activate, Esc close).
 
 ## Files
@@ -52,7 +52,7 @@ Modified:
 
 - Workspace cards with live window previews at real positions → `WorkspaceMini` with `OverviewMath.miniRects`.
 - Current workspace marked → vermilion border/floor rule + `CURRENT`, plus the workspace number in vermilion.
-- Drag a window onto another card → `GridOverview.grab/dragTo/release` adapted from `OverviewContent`, drop resolved
+- Drag a window onto another card → `GridOverview.grab/dragTo/release` (windows keyed by address in `WorkspaceMini`, so a drag survives client refreshes), drop resolved
   by hit-testing the cards, dispatch through `Hypr.moveWindowToWorkspace`.
 - Click a window to focus → `Hyprland.dispatch` focus by address (same call as the big Super+Tab overview).
 - Middle-click closes → `Hypr.closeWindow`.

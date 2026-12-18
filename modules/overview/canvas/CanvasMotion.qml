@@ -32,32 +32,13 @@ Item {
     SequentialAnimation {
         id: openAnim
         ParallelAnimation {
-            NumberAnimation {
-                target: motion.ov; property: "backdrop"; to: 1
-                duration: Theme.animMs(180)
-                easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasizedDecel
-            }
-            NumberAnimation {
-                target: motion.ov; property: "prog"; to: 1
-                duration: Theme.animMs(260)
-                easing.type: Easing.Linear
-            }
-            SequentialAnimation {
-                PauseAnimation { duration: Theme.animMs(30) }
-                NumberAnimation {
-                    target: motion.ov; property: "spineIn"; to: 1
-                    duration: Theme.animMs(200)
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasizedDecel
-                }
-            }
-            SequentialAnimation {
-                PauseAnimation { duration: Theme.animMs(45) }
-                NumberAnimation {
-                    target: motion.ov; property: "unfold"; to: 1
-                    duration: Theme.animMs(200)
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasizedDecel
-                }
-            }
+            // Resume from the displayed pose if the user reopens during a close.
+            NumberAnimation { target: motion.ov; property: "closeP"; to: 0; duration: Theme.animMs(115); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "backdrop"; to: 1; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
+            // Card poses already apply their own easing and stagger.
+            NumberAnimation { target: motion.ov; property: "prog"; to: 1; duration: Theme.animMs(185); easing.type: Easing.Linear }
+            NumberAnimation { target: motion.ov; property: "spineIn"; to: 1; duration: Theme.animMs(155); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "unfold"; to: 1; duration: Theme.animMs(170); easing.type: Easing.OutCubic }
         }
         ScriptAction { script: { motion.ov.phase = "canvas"; motion.ov.tX = 0; motion.ov.tY = 0; motion.ov.tZ = 1 } }
     }
@@ -65,12 +46,12 @@ Item {
     SequentialAnimation {
         id: closeAnim
         ParallelAnimation {
-            NumberAnimation { target: motion.ov; property: "closeP"; to: 1; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "backdrop"; to: 0; duration: Theme.animMs(180); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "unfold"; to: 0; duration: Theme.animMs(120); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "spineIn"; to: 0; duration: Theme.animMs(120); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 0; duration: Theme.animMs(120); easing.type: Easing.OutCubic }
-            NumberAnimation { target: motion.ov; property: "hudP"; to: 0; duration: Theme.animMs(120); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "closeP"; to: 1; duration: Theme.animMs(135); easing.type: Easing.InOutQuad }
+            NumberAnimation { target: motion.ov; property: "backdrop"; to: 0; duration: Theme.animMs(135); easing.type: Easing.InOutQuad }
+            NumberAnimation { target: motion.ov; property: "unfold"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "spineIn"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
+            NumberAnimation { target: motion.ov; property: "hudP"; to: 0; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
         }
         ScriptAction { script: motion.finishClose() }
     }
@@ -78,33 +59,35 @@ Item {
     SequentialAnimation {
         id: reducedFadeAnim
         property bool closing: false
+        // a literal on purpose: Theme.animMs() returns 0 under reduced motion, and this fade is the reduced-motion path —
+        // a short opacity cross-fade (no movement) is the accessible replacement for the spatial open/close, not motion to remove
         NumberAnimation { id: reducedBackdropAnim; target: motion.ov; property: "backdrop"; duration: 140; easing.type: Easing.OutCubic }
         ScriptAction { script: if (reducedFadeAnim.closing) motion.finishClose() }
     }
 
     ParallelAnimation {
         id: toEditAnim
-        NumberAnimation { target: motion.ov; property: "editP"; to: 1; duration: Theme.animMs(360); easing.type: Easing.InOutCubic }
-        NumberAnimation { target: motion.ov; property: "camX"; to: 0; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
-        NumberAnimation { target: motion.ov; property: "camY"; to: 0; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
-        NumberAnimation { target: motion.ov; property: "camZ"; to: 1; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
+        NumberAnimation { target: motion.ov; property: "editP"; to: 1; duration: Theme.animMs(225); easing.type: Easing.InOutCubic }
+        NumberAnimation { target: motion.ov; property: "camX"; to: 0; duration: Theme.animMs(200); easing.type: Easing.OutCubic }
+        NumberAnimation { target: motion.ov; property: "camY"; to: 0; duration: Theme.animMs(200); easing.type: Easing.OutCubic }
+        NumberAnimation { target: motion.ov; property: "camZ"; to: 1; duration: Theme.animMs(200); easing.type: Easing.OutCubic }
         SequentialAnimation {
-            NumberAnimation { target: motion.ov; property: "spineIn"; to: 0; duration: Theme.animMs(150); easing.type: Easing.InCubic }
-            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 1; duration: Theme.animMs(210); easing.type: Easing.OutQuart }
+            NumberAnimation { target: motion.ov; property: "spineIn"; to: 0; duration: Theme.animMs(90); easing.type: Easing.InCubic }
+            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 1; duration: Theme.animMs(135); easing.type: Easing.OutQuart }
         }
     }
     ParallelAnimation {
         id: toCanvasAnim
-        NumberAnimation { target: motion.ov; property: "editP"; to: 0; duration: Theme.animMs(360); easing.type: Easing.InOutCubic }
-        NumberAnimation { target: motion.ov; property: "camX"; to: 0; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
-        NumberAnimation { target: motion.ov; property: "camY"; to: 0; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
-        NumberAnimation { target: motion.ov; property: "camZ"; to: 1; duration: Theme.animMs(320); easing.type: Easing.OutCubic }
+        NumberAnimation { target: motion.ov; property: "editP"; to: 0; duration: Theme.animMs(225); easing.type: Easing.InOutCubic }
+        NumberAnimation { target: motion.ov; property: "camX"; to: 0; duration: Theme.animMs(200); easing.type: Easing.OutCubic }
+        NumberAnimation { target: motion.ov; property: "camY"; to: 0; duration: Theme.animMs(200); easing.type: Easing.OutCubic }
+        NumberAnimation { target: motion.ov; property: "camZ"; to: 1; duration: Theme.animMs(200); easing.type: Easing.OutCubic }
         SequentialAnimation {
-            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 0; duration: Theme.animMs(150); easing.type: Easing.InCubic }
-            NumberAnimation { target: motion.ov; property: "spineIn"; to: 1; duration: Theme.animMs(210); easing.type: Easing.OutQuart }
+            NumberAnimation { target: motion.ov; property: "wsRailIn"; to: 0; duration: Theme.animMs(90); easing.type: Easing.InCubic }
+            NumberAnimation { target: motion.ov; property: "spineIn"; to: 1; duration: Theme.animMs(135); easing.type: Easing.OutQuart }
         }
     }
-    NumberAnimation { id: hudAnim; target: motion.ov; property: "hudP"; duration: Theme.animMs(320); easing.type: Easing.InOutCubic }
+    NumberAnimation { id: hudAnim; target: motion.ov; property: "hudP"; duration: Theme.animMs(200); easing.type: Easing.InOutCubic }
 
     Connections {
         target: motion.ov
@@ -134,10 +117,8 @@ Item {
                     reducedFadeAnim.start()
                 } else {
                     motion.ov.backdrop = wasClosing ? curBg : 0
-                    motion.ov.spineIn = 0; motion.ov.prog = 0; motion.ov.unfold = 0
-                    motion.ov.editP = 0; motion.ov.wsRailIn = 0; motion.ov.hudP = 0; motion.ov.closeP = 0
-                    motion.ov.camX = 0; motion.ov.camY = 0; motion.ov.camZ = 1; motion.ov.tX = 0; motion.ov.tY = 0; motion.ov.tZ = 1
-                    motion.ov.camMoving = false
+                    // finishClose clears the pose on a full exit. A reversal keeps it.
+                    motion.ov.editP = 0; motion.ov.wsRailIn = 0; motion.ov.hudP = 0
                     motion.ov.phase = "opening"
                     openAnim.start()
                 }
@@ -154,7 +135,6 @@ Item {
                     reducedBackdropAnim.easing.type = Easing.InCubic
                     reducedFadeAnim.start()
                 } else {
-                    motion.ov.closeP = 0
                     motion.ov.phase = "closing"
                     closeAnim.start()
                 }

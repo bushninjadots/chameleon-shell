@@ -51,61 +51,33 @@ Item {
                 color: Theme.textSecondary
             }
 
-            // Volume interactive slider
-            Column {
+            CanvasHudSlider {
+                host: hud.host
                 Layout.fillWidth: true
-                spacing: 6
-                RowLayout {
-                    width: parent.width
-                    Text { text: AudioService.muted ? qsTr("VOLUME · MUTED") : qsTr("VOLUME"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
-                    Item { Layout.fillWidth: true }
-                    Text { text: Math.round(AudioService.volume * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
-                }
-                Item {
-                    width: parent.width; height: 18
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; color: Theme.elevated }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(parent.width * AudioService.volume); height: 4; color: AudioService.muted ? Theme.muted : Theme.signal }
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        cursorShape: Qt.PointingHandCursor
-                        function setFromX(mx) { AudioService.setVolume(Math.max(0, Math.min(1, mx / width))) }
-                        onPressed: m => m.button === Qt.RightButton ? AudioService.toggleMute() : setFromX(m.x)
-                        onPositionChanged: m => { if (pressed && (m.buttons & Qt.LeftButton)) setFromX(m.x) }
-                    }
-                }
+                label: AudioService.muted ? qsTr("VOLUME · MUTED") : qsTr("VOLUME")
+                a11yName: qsTr("Volume")
+                level: AudioService.volume
+                dimmed: AudioService.muted
+                rightToggles: true
+                onSetLevel: v => AudioService.setVolume(v)
+                onToggled: AudioService.toggleMute()
             }
-
-            // Brightness interactive slider
-            Column {
+            CanvasHudSlider {
+                host: hud.host
                 visible: BrightnessService.available
                 Layout.fillWidth: true
-                spacing: 6
-                RowLayout {
-                    width: parent.width
-                    Text { text: qsTr("BRIGHTNESS"); font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4; color: Theme.textSecondary }
-                    Item { Layout.fillWidth: true }
-                    Text { text: Math.round(BrightnessService.brightness * 100) + "%"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: Theme.text }
-                }
-                Item {
-                    width: parent.width; height: 18
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; color: Theme.elevated }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(parent.width * BrightnessService.brightness); height: 4; color: Theme.signal }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        function setFromX(mx) { BrightnessService.set(Math.max(0.05, Math.min(1, mx / width))) }
-                        onPressed: m => setFromX(m.x)
-                        onPositionChanged: m => { if (pressed) setFromX(m.x) }
-                    }
-                }
+                label: qsTr("BRIGHTNESS")
+                a11yName: qsTr("Brightness")
+                level: BrightnessService.brightness
+                minLevel: 0.05
+                onSetLevel: v => BrightnessService.set(v)
             }
 
             // Toggle pills
             Repeater {
                 model: [
                     { id: "dnd", label: qsTr("DO NOT DISTURB"), val: NotificationService.dnd ? qsTr("ON") : qsTr("OFF"), on: NotificationService.dnd },
-                    { id: "mic", label: qsTr("MICROPHONE"), val: AudioService.micMuted ? qsTr("MUTED") : qsTr("LIVE"), on: AudioService.micMuted },
+                    { id: "mic", label: qsTr("MICROPHONE"), val: AudioService.micMuted ? qsTr("MUTED") : qsTr("LIVE"), on: !AudioService.micMuted },
                     { id: "edit", label: qsTr("EDIT & TILING"), val: hud.host.editMode ? qsTr("ACTIVE") : qsTr("CANVAS"), on: hud.host.editMode }
                 ]
                 Item {
@@ -124,7 +96,7 @@ Item {
                     Rectangle {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         width: 78; height: 22
-                        color: tRow.modelData.on ? Theme.signal : Theme.elevated
+                        color: tRow.modelData.on ? Theme.nominal : Theme.elevated
                         Text {
                             anchors.centerIn: parent
                             text: tRow.modelData.val
@@ -133,8 +105,12 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: tMa
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: true
+                        Keys.onPressed: e => { if (hud.host.controlKey(tMa, e, () => tMa.act(), null)) e.accepted = true }
+                        CanvasFocusRing {}
                         function act() {
                             if (tRow.modelData.id === "dnd") NotificationService.setDnd(!NotificationService.dnd)
                             else if (tRow.modelData.id === "mic") AudioService.toggleMicMute()
@@ -179,6 +155,9 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            activeFocusOnTab: true
+                            Keys.onPressed: e => { if (hud.host.controlKey(capMa, e, () => hud.host.runCapture(capBtn.modelData.id), null)) e.accepted = true }
+                            CanvasFocusRing {}
                             Accessible.role: Accessible.Button
                             Accessible.name: capBtn.modelData.label
                             Accessible.onPressAction: hud.host.runCapture(capBtn.modelData.id)
@@ -257,7 +236,7 @@ Item {
             Text {
                 text: qsTr("NOW PLAYING")
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 2
-                color: Theme.muted
+                color: Theme.textSecondary
             }
             Text {
                 Layout.fillWidth: true
@@ -303,6 +282,9 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            activeFocusOnTab: true
+                            Keys.onPressed: e => { if (hud.host.controlKey(mbMa, e, () => mbMa.act(), null)) e.accepted = true }
+                            CanvasFocusRing {}
                             function act() {
                                 if (mb.modelData.id === "prev") MprisService.previous()
                                 else if (mb.modelData.id === "toggle") MprisService.togglePlay()
@@ -324,14 +306,16 @@ Item {
                     Repeater {
                         model: 16
                         Rectangle {
+                            id: hudBar
                             required property int index
                             readonly property real amp: !Theme.reducedMotion && AudioService.spectrum && AudioService.spectrum.length
                                 ? Number(AudioService.spectrum[index % AudioService.spectrum.length]) || 0 : 0
+                            // fixed geometry, scaled from the base: a level change never re-lays-out the row
                             width: 3
-                            height: Math.round(4 + 20 * Math.max(0.12, amp))
-                            anchors.bottom: parent ? parent.bottom : undefined
+                            height: 24
                             color: Theme.prismPrimary
                             opacity: index % 3 === 0 ? 1 : 0.6
+                            transform: Scale { origin.y: hudBar.height; yScale: (4 + 20 * Math.max(0.12, hudBar.amp)) / hudBar.height }
                         }
                     }
                 }

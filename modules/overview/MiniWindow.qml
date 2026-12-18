@@ -24,11 +24,14 @@ Item {
     signal cancelled()
     signal middleClicked(string addr)
 
-    readonly property var entry: AppCatalog.entryForClass(mw.rect.cls)
+    readonly property string addr: String(mw.rect.addr || "")
+    readonly property string cls: String(mw.rect.cls || "")
+    readonly property var entry: AppCatalog.entryForClass(mw.cls)
     readonly property bool hot: mouse.containsMouse && mw.hoverLift
     // Hypr.clients addresses carry "0x"; HyprlandToplevel.address may not
-    readonly property var toplevel: mw.capture > 0 && mw.rect.addr
-        ? Hyprland.toplevels.values.find(t => t.address === mw.rect.addr || "0x" + t.address === mw.rect.addr) || null : null
+    // keyed on the address string (not the rect object), so a rect update never rescans the toplevel list
+    readonly property var toplevel: mw.capture > 0 && mw.addr
+        ? Hyprland.toplevels.values.find(t => t.address === mw.addr || "0x" + t.address === mw.addr) || null : null
     readonly property bool hasContent: Boolean(shot.item && shot.item.hasContent)
     x: mw.rect.x
     y: mw.rect.y
@@ -66,7 +69,7 @@ Item {
         visible: mw.height > 14 && !mw.hasContent
         anchors.centerIn: parent
         entry: mw.entry
-        appId: mw.entry ? mw.entry.id : mw.rect.cls
+        appId: mw.entry ? mw.entry.id : mw.cls
         size: Math.round(Math.max(9, Math.min(22, Math.min(mw.width, mw.height) * 0.3)))
         fallbackColor: mw.focused ? Theme.signal : Theme.muted
     }
@@ -106,8 +109,15 @@ Item {
         onPositionChanged: m => { if (pressed) { const p = at(m); mw.dragged(p.x, p.y) } }
         onReleased: m => { if (m.button === Qt.LeftButton) mw.dropped() }
         onCanceled: mw.cancelled()
-        onClicked: m => { if (m.button === Qt.MiddleButton) mw.middleClicked(mw.rect.addr) }
+        onClicked: m => { if (m.button === Qt.MiddleButton) mw.middleClicked(mw.addr) }
+    }
+    // keyboard / screen reader "press": the same grab + release a click makes, which the host reads as focus
+    function activate() {
+        const p = mw.space ? mw.mapToItem(mw.space, mw.width / 2, mw.height / 2) : Qt.point(mw.width / 2, mw.height / 2)
+        mw.grabbed(mw.rect, mw, p.x, p.y)
+        mw.dropped()
     }
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Window ") + mw.rect.title + (mw.focused ? qsTr(", focused") : "")
+    Accessible.name: qsTr("Window %1%2").arg(mw.rect.title).arg(mw.focused ? qsTr(", focused") : "")
+    Accessible.onPressAction: mw.activate()
 }

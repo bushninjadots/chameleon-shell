@@ -368,6 +368,11 @@ Singleton {
         if (lua) windowPlacement.submit(String(address), String(Number(wsId)), ["split", "stack", "float"].includes(mode) ? mode : "split")
         else moveWindowToWorkspace(address, wsId, false)
     }
+    function focusWindow(address) {
+        if (!/^0x[0-9a-f]+$/i.test(String(address || ""))) return
+        const sel = "address:" + address
+        Hyprland.dispatch(lua ? "hl.dsp.focus({ window = " + JSON.stringify(sel) + " })" : "focuswindow " + sel)
+    }
     function closeWindow(address) {
         if (!/^0x[0-9a-f]+$/i.test(String(address || ""))) return
         const sel = "address:" + address

@@ -25,6 +25,7 @@ Item {
     signal middleClicked(string addr)
 
     readonly property var rects: OM.miniRects(mini.clients, mini.wsId, mini.screenRect, mini.width)
+    property string heldAddr: ""        // the window under a press / drag: losing it from the model cancels the drag
     readonly property var zone: OM.zoneRect(mini.screenRect, mini.width, mini.reserved)
     implicitHeight: OM.miniHeight(mini.screenRect, mini.width)
     height: implicitHeight
@@ -48,22 +49,50 @@ Item {
         fill: "transparent"
         stroke: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09)
     }
+    // One stable delegate per window, keyed by address: a client-list publish (a title change re-queries every client)
+    // updates the rect fields in place instead of rebuilding every MiniWindow, so a press or drag in progress survives.
+    readonly property var rectFields: ["addr", "title", "cls", "x", "y", "w", "h", "z", "hidden", "floating", "tr", "bl"]
+    function syncWindows() {
+        const list = mini.rects || [], want = ({})
+        for (let i = 0; i < list.length; i++) want[OM.rectKey(list[i], i)] = list[i]
+        let lost = false
+        for (let i = winModel.count - 1; i >= 0; i--) {
+            const key = winModel.get(i).key, r = want[key]
+            if (r === undefined) {
+                if (key.charAt(0) !== "#" && (key === mini.heldAddr || key === mini.liftedAddress)) lost = true
+                winModel.remove(i)
+                continue
+            }
+            const cur = winModel.get(i)
+            for (const f of mini.rectFields) if (cur[f] !== r[f]) winModel.setProperty(i, f, r[f])
+            delete want[key]
+        }
+        for (const key in want) winModel.append(Object.assign({ key: key }, want[key]))
+        if (lost) { mini.heldAddr = ""; mini.cancelled() }
+    }
+    onRectsChanged: mini.syncWindows()
+    Component.onCompleted: mini.syncWindows()
+    ListModel { id: winModel }
+
     Repeater {
-        model: mini.rects
+        model: winModel
         MiniWindow {
-            required property var modelData
-            rect: modelData
-            focused: modelData.addr !== "" && modelData.addr === mini.focusedAddress
-            lifted: modelData.addr !== "" && modelData.addr === mini.liftedAddress
+            id: win
+            required property var model
+            rect: ({ addr: win.model.addr, title: win.model.title, cls: win.model.cls, x: win.model.x, y: win.model.y,
+                     w: win.model.w, h: win.model.h, z: win.model.z, hidden: win.model.hidden, floating: win.model.floating,
+                     tr: win.model.tr, bl: win.model.bl })
+            focused: win.rect.addr !== "" && win.rect.addr === mini.focusedAddress
+            lifted: win.rect.addr !== "" && win.rect.addr === mini.liftedAddress
             showTitle: mini.showTitles
             interactive: mini.interactive
             capture: mini.capture
             hoverLift: mini.showTitles
             space: mini.space
-            onGrabbed: (r, src, x, y) => mini.grabbed(r, src, x, y)
+            onGrabbed: (r, src, x, y) => { mini.heldAddr = String(r.addr || ""); mini.grabbed(r, src, x, y) }
             onDragged: (x, y) => mini.dragged(x, y)
-            onDropped: mini.dropped()
-            onCancelled: mini.cancelled()
+            onDropped: { mini.heldAddr = ""; mini.dropped() }
+            onCancelled: { mini.heldAddr = ""; mini.cancelled() }
             onMiddleClicked: a => mini.middleClicked(a)
         }
     }

@@ -41,10 +41,6 @@ Item {
     property real _mvy: 0
     property real mouseStrength: 0
     readonly property vector2d mousePos: Qt.vector2d(_mx, _my)
-    property real _fx: width * 0.5
-    property real _fy: height * 0.5
-    readonly property vector2d focusPos: Qt.vector2d(_fx, _fy)
-    readonly property real focusAlpha: host.inkActive ? (host.hudOpen ? 0.35 : 0.95) : 0.0
 
     property var _particles: OE.createParticles(host.overviewInkMode === "subtle" ? 230 : 460, 0x4F56494B)
     property var _spineSpan: null
@@ -165,7 +161,7 @@ Item {
             Qt.callLater(() => { root._syncHalo(false); root._syncMorph(false) })
         }
         function onPhaseChanged() {
-            if (host.phase === "opening") { root._fx = root.width * 0.5; root._fy = root.height * 0.5; Qt.callLater(() => { root._syncHalo(true); root._syncMorph(true) }) }
+            if (host.phase === "opening") { Qt.callLater(() => { root._syncHalo(true); root._syncMorph(true) }) }
             else if (host.phase === "canvas") Qt.callLater(() => { root._syncHalo(false); root._syncMorph(false) })
             else if (host.phase === "closing") {
                 root._closeRippleStart = Date.now()
@@ -209,25 +205,20 @@ Item {
             } else {
                 root._mvx *= 0.7; root._mvy *= 0.7; root.mouseStrength = Math.max(0, root.mouseStrength - 0.08)
             }
-            const haloRect = root.host.cardScreenRect(root.focusWsId)
-            const fcx = haloRect ? (haloRect.x + haloRect.w * 0.5) : (root.width * 0.5)
-            const fcy = haloRect ? (haloRect.y + haloRect.h * 0.5) : (root.height * 0.5)
-            if (root._fx <= 1 && root._fy <= 1) { root._fx = fcx; root._fy = fcy }
-            else { root._fx += (fcx - root._fx) * 0.18; root._fy += (fcy - root._fy) * 0.18 }
-
-            const rects = {}, nodes = {}, wl = root.host.wsList || []
-            for (let i = 0; i < wl.length; i++) {
-                const id = wl[i].id, cr = root.host.cardScreenRect(id), sp = root.host.spineNodePos(id)
-                if (cr) rects[id] = cr; if (sp) nodes[id] = sp
-            }
+            // one pass over the cards and one over the spine nodes per tick (was a scan + mapToItem per workspace)
+            const rects = root.host.cardScreenRects(), nodes = root.host.spineNodePositions()
+            const haloRect = rects[root.focusWsId] || null
+            let newId = -1
+            const wl = root.host.wsList || []
+            for (let i = 0; i < wl.length; i++) if (wl[i].isNew) newId = wl[i].id
             root._spineSpan = root.host.spineSpanScreenRect()
             root._tendrils = OE.spineTendrils(nodes, rects, root.focusWsId, root.host.activeId, root.inkTime)
             const peelCurves = []
             for (let i = 0; i < root._tendrils.length; i++) if (root._tendrils[i].focus) peelCurves.push(root._tendrils[i])
             root._tethers = root.dragMoving
                 ? OE.dragTetherCurves({ x: root.host.drag.x0, y: root.host.drag.y0 }, { x: root.host.dragX, y: root.host.dragY },
-                    root.host.dropWs > 0 ? root.host.cardScreenRect(root.host.dropWs) : null, root.inkTime) : []
-            const plusRect = root.morphMode === "plus" ? root.host.newCardScreenRect() : null
+                    root.host.dropWs > 0 ? (rects[root.host.dropWs] || null) : null, root.inkTime) : []
+            const plusRect = root.morphMode === "plus" ? (rects[newId] || null) : null
             const dropSlotRect = root.morphMode === "dropSlot" ? root.host.dropSlotScreenRect(root.host.dropWs) : null
 
             OE.stepParticles(root._particles, now, root.inkTime, {

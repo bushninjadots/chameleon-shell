@@ -191,7 +191,7 @@ Item {
         colorization: 0.46
         saturation: -0.28
         shadowEnabled: true
-        shadowColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)
+        shadowColor: Theme.isLight ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.82) : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.82)   // a shadow, not a glow, on light
         shadowOpacity: 0.28
         shadowBlur: 0.55
         shadowVerticalOffset: 6

@@ -14,7 +14,12 @@ ShellRoot {
     readonly property string user: Quickshell.env("USER") || ""
     // ── theme: Chameleon's tokens straight from state/theme.json (fallback = defaults) ──
     property bool reducedMotion: false
-    property var tok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
+    // theme.mode "light" swaps in the Matugen file's light block (or theme.lightTokens on the fixed palette); "auto" stays dark here
+    property string mode: "dark"; property var lightTok: null; property bool lockPalette: false; property var matTok: null; property var matLight: null
+    readonly property bool wantLight: mode === "light"
+    readonly property var tok: root.matugenPath && root.matTok ? Object.assign({}, root.baseTok, root.wantLight && root.matLight ? root.matLight : root.matTok)
+        : root.wantLight && !root.lockPalette && root.lightTok ? Object.assign({}, root.baseTok, root.lightTok) : root.baseTok
+    property var baseTok: ({ chassisBase: "#111214", chassisSurface: "#1C1E22", chassisElevated: "#25282E", strokeHairline: "#38E5E5E5",
                          textPrimary: "#F2F2F0", textMuted: "#7A7E85", accentSignal: "#FF4D29", accentNominal: "#B8FF2C", accentWarning: "#FFB800" })
     // state lives next to lock/ (shell root/state), wherever the shell is installed
     property string matugenPath: ""
@@ -24,7 +29,8 @@ ShellRoot {
         onLoaded: {
             try {
                 const j = JSON.parse(text())
-                if (j.tokens) root.tok = Object.assign({}, root.tok, j.tokens)
+                if (j.tokens) root.baseTok = Object.assign({}, root.baseTok, j.tokens)
+                root.mode = String(j.mode || "dark"); root.lightTok = j.lightTokens || null; root.lockPalette = Boolean(j.lockPalette)
                 root.reducedMotion = Boolean(j.reducedMotion)
                 root.hsl = j.hsl || {}
                 root.matugenPath = j.source === "matugen" ? String(j.matugenPath || "").replace(/^~/, Quickshell.env("HOME")) : ""
@@ -37,9 +43,9 @@ ShellRoot {
         printErrors: false
         onLoaded: {
             try {
-                const m = JSON.parse(text()), src = m.colors || m, over = {}
-                for (const k in root.tok) if (src[k] || m[k]) over[k] = m[k] || src[k]
-                root.tok = Object.assign({}, root.tok, over)
+                const m = JSON.parse(text()), src = m.colors || m, over = {}, lt = {}
+                for (const k in root.baseTok) { if (src[k] || m[k]) over[k] = m[k] || src[k]; if (m.light && m.light[k]) lt[k] = m.light[k] }
+                root.matTok = over; root.matLight = m.light ? Object.assign({}, over, lt) : null
             } catch (e) {}
         }
     }

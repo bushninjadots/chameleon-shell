@@ -16,6 +16,7 @@ Item {
     property bool open: false
     property bool live: true
     property var workspaces: []
+    property var takenIds: []                  // every workspace id on every monitor (for the +NEW id)
     property var clients: []
     property int activeId: -1
     property string focusedAddress: ""
@@ -97,7 +98,9 @@ Item {
     property real vY: 0
     property bool camMoving: false
 
-    readonly property var wsList: CM.workspaceList(workspaces, activeId)
+    readonly property int wsCap: 12
+    readonly property var wsList: CM.workspaceList(workspaces, activeId, takenIds, wsCap)
+    readonly property int hiddenWsCount: CM.workspaceOverflow(workspaces, activeId, wsCap)
     readonly property real aspect: (screenRect.h > 0 && screenRect.w > 0) ? (screenRect.h / screenRect.w) : 0.5625
     readonly property real baseCardW: editMode ? 240 : 320
     readonly property real baseCardH: Math.round(baseCardW * aspect)
@@ -120,10 +123,9 @@ Item {
     readonly property real editFitZoom: CM.fitZoom(CM.bounds(editSlotsList), Math.max(320, width), Math.max(240, height), 56, 210, 112)
     readonly property real fitZoom: CM.lerp(flankFitZoom, editFitZoom, editP)
     readonly property real effZoom: fitZoom * camZ
-    readonly property real fullStartZ: Math.max(1.2, Math.min(8.0, Math.max(320, width) / Math.max(1, flankCardW * Math.max(0.1, flankFitZoom))))
     readonly property real panBank: Theme.reducedMotion ? 0 : CM.clamp(-vX * 0.004, -5, 5)
 
-    readonly property var matches: CM.filterMatches(wsList, clients, appsList, query, searchTab)
+    readonly property var matches: searchActive ? CM.filterMatches(wsList, clients, appsList, query, searchTab) : []
     readonly property bool searchActive: query.trim().length > 0 || searchTab !== "ALL"
     readonly property var matchedWsMap: {
         const m = {}
@@ -139,10 +141,6 @@ Item {
         const item = matches[Math.min(selIdx, cap - 1)]
         return (item && item.kind === "win") ? item.wsId : -1
     }
-    readonly property string footerHint: {
-        const wc = clients ? clients.length : 0
-        return wc + (wc === 1 ? " WINDOW" : " WINDOWS") + " · / SEARCH · 1-9 JUMP · E EDIT · H HUD · F FOLD · ESC CLOSE"
-    }
 
     // ── Extracted collaborators (ceiling trim; each root takes this host as `ov`) ──
     readonly property var cardRepRef: cardRep
@@ -150,6 +148,8 @@ Item {
     readonly property var hudSpineRef: hudSpine
     readonly property var editRailRef: chrome.editRail
     readonly property var dragLayerRef: dragLayer
+    readonly property var hudRef: hud
+    readonly property var chromeRef: chrome
     readonly property var motionApi: motion
     readonly property bool panPressed: panMa.pressed
     CanvasGeometry { id: geometry; ov: root }
@@ -160,6 +160,8 @@ Item {
     function windowCount(wsId) { return geometry.windowCount(wsId) }
     function cardScreenRect(wsId) { return geometry.cardScreenRect(wsId) }
     function spineNodePos(wsId) { return geometry.spineNodePos(wsId) }
+    function cardScreenRects() { return geometry.cardScreenRects() }
+    function spineNodePositions() { return geometry.spineNodePositions() }
     function spineSpanScreenRect() { return geometry.spineSpanScreenRect() }
     function dropSlotScreenRect(wsId) { return geometry.dropSlotScreenRect(wsId) }
     function newCardScreenRect() { return geometry.newCardScreenRect() }
@@ -177,6 +179,7 @@ Item {
     function releaseDrag() { actions.releaseDrag() }
     function cancelDrag() { actions.cancelDrag() }
     function handleKey(e, fromSearch) { return keysApi.handleKey(e, fromSearch) }
+    function controlKey(item, e, act, step) { return keysApi.controlKey(item, e, act, step) }
     function focusSearch() { chrome.searchBar.focusInput() }
     function blurSearch() { chrome.searchBar.blurInput() }
     // ── Keyboard Handler ──────────────────────────────────────────────────────
@@ -205,44 +208,7 @@ Item {
     }
 
     // Background pan & zoom input (behind cards & HUD)
-    MouseArea {
-        id: panMa
-        anchors.fill: parent
-        enabled: root.shown
-        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
-        property real lx: 0
-        property real ly: 0
-        property real lt: 0
-        property bool moved: false
-        onPressed: m => {
-            lx = m.x; ly = m.y; lt = Date.now(); moved = false
-            root.vX = 0; root.vY = 0
-        }
-        onPositionChanged: m => {
-            if (!pressed) return
-            const dx = m.x - lx, dy = m.y - ly, now = Date.now(), dt = Math.max(1, now - lt) / 1000
-            if (Math.hypot(dx, dy) > 3) moved = true
-            if (moved) {
-                root.tX -= dx / Math.max(0.2, root.effZoom)
-                root.tY -= dy / Math.max(0.2, root.effZoom)
-                root.camX = root.tX; root.camY = root.tY
-                if (!Theme.reducedMotion) {
-                    root.vX = 0.6 * root.vX + 0.4 * dx / dt
-                    root.vY = 0.6 * root.vY + 0.4 * dy / dt
-                    root.camMoving = true
-                }
-            }
-            lx = m.x; ly = m.y; lt = now
-        }
-        onReleased: {
-            if (!moved) { root.targetId = root.activeId; root.targetAddr = ""; root.closeRequested() }
-        }
-        onWheel: w => {
-            // vertical only (a sideways swipe used to zoom out), scaled by delta so touchpad steps stay small
-            if (!w.angleDelta.y) return
-            motion.zoomBy(Math.pow(1.09, Math.max(-3, Math.min(3, w.angleDelta.y / 120))), w.x, w.y)
-        }
-    }
+    CanvasPanArea { id: panMa; ov: root; anchors.fill: parent }
 
     // Living-ink halo + spine tendrils behind spatial workspace world
     OverviewInkLayer {
@@ -321,6 +287,7 @@ Item {
         width: 156; height: 420; spineLength: 370
     }
     CanvasHud {
+        id: hud
         z: 26
         anchors.fill: parent
         host: root

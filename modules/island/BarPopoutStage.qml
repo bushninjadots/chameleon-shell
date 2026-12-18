@@ -40,10 +40,10 @@ Item {
         if (force) return M.centralNotch(bar.notchList, bx, bar.width - 2 * bx)
         return M.notchAt(bar.notchList, bx, bar.width - 2 * bx, item.mapToItem(root, item.width / 2, 0).x)
     }
-    // panel fill: the bar's finish with a legibility floor (window text must not read through the panel), and a
-    // near-opaque copy for the seam so the bar's lines under the mouth do not ghost through
+    // A transparent, borderless host has no visible edge to join.
+    readonly property bool detached: Boolean(bar && !bar.bezelMerged && !line.on && (barFill === "none" || bar.shape === "frameless"))
     function withAlpha(s, a) { const f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, a)); return { gradient: Boolean(s.gradient), start: f(s.start), end: f(s.end) } }
-    readonly property var panelSpec: fillSpec   // exactly the bar's finish
+    readonly property var panelSpec: detached ? withAlpha(fillSpec, 0.94) : fillSpec
     readonly property var seamSpec: withAlpha(fillSpec, 0.97)
     property string shownName: ""
     property bool instant: false
@@ -70,7 +70,7 @@ Item {
         const mode = barFill === "none" ? "solid" : barFill
         const op = Number(ShellState.barValue(bar ? bar.barId : "top", "opacity") ?? 0.92)
         const _legacy = typeof Theme.popupFill === "function" ? Theme.popupFill(mode, op) : Theme.fill(mode, op)
-        return fillSpec ? fillSpec.start : _legacy
+        return panelSpec ? panelSpec.start : _legacy
     }
     readonly property real panelW: panel.width
     readonly property var hostBounds: {
@@ -86,13 +86,13 @@ Item {
         }
         return { T: fallbackEdge, x1: 0, x2: root.width }
     }
-    readonly property real barEdge: hostBounds.T
+    readonly property real barEdge: hostBounds.T + (detached ? (isBottom ? -4 : 4) : 0)
     readonly property real strokeHalf: line.on ? line.width / 2 : 0
     readonly property real edgeLine: isBottom ? (barEdge + strokeHalf) : (barEdge - strokeHalf)
-    readonly property bool hostCoversPanel: continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2)
+    readonly property bool hostCoversPanel: !detached && (continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2))
     readonly property real effOverlap: hostCoversPanel ? overlap : 0
     readonly property real maxR: M.flareRadius(flare, panel.y, panel.height, corner, edgeLine, isBottom)
-    readonly property var flares: M.sideFlares(flare, panel.x, panel.width, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, maxR, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0)
+    readonly property var flares: detached ? ({ detached: true, left: 0, right: 0 }) : M.sideFlares(flare, panel.x, panel.width, hostBounds.x1 + (continuousBar ? 0 : strokeHalf), hostBounds.x2 - (continuousBar ? 0 : strokeHalf), continuousBar, maxR, hostBounds.item ? Math.max(hostBounds.item.effRadius || 0, hostBounds.item.effChamfer || 0) : 0)
     readonly property real clipReach: Math.max(effOverlap, M.shoulderRise(flares) > 0 ? M.shoulderRise(flares) + 1 : 0)
     readonly property real mouthX1: panel.x - Math.max(0, flares.left)
     readonly property real mouthX2: panel.x + panel.width + Math.max(0, flares.right)
@@ -151,26 +151,25 @@ Item {
         if (!open && reveal <= 0) return false
         if (px < panel.x || px > panel.x + panel.width) return false
         return isBottom
-            ? (py <= barEdge + 1 && py >= panel.y)
-            : (py >= barEdge - 1 && py <= panel.y + panel.height)
+            ? (py <= hostBounds.T + 1 && py >= panel.y)
+            : (py >= hostBounds.T - 1 && py <= panel.y + panel.height)
     }
-    // true while the pointer rests on a module that owns a popout here: hover-driven neighbours (notch morph, Herdr
-    // drawer) yield to it, so one hover surface answers at a time
     property bool pointerOnTrigger: false
     function trackPointer(hovered, pos) {
         lastPointer = hovered ? pos : null
         const raw = hovered && pos && !Ui.editMode ? triggerAt(pos.x, pos.y) : null
-        pointerOnTrigger = Boolean(raw); if (raw) { const warm = pages.pageFor(raw.name); if (warm) warm.prepared = true }   // hover warms the page (click-only too)
+        pointerOnTrigger = Boolean(raw); if (raw && raw.name !== current) { const warm = pages.pageFor(raw.name); if (warm) warm.prepared = true }   // hover warms the page (click-only too)
         if (!bar || bar.isRuler || Ui.editMode) return
         if (panelHover.hovered || (hovered && pos && inPanelZone(pos.x, pos.y))) { pending = null; return stay() }
         if (!hovered || !pos) { pending = null; return leave() }
-        const t = ((h) => h && M.hoverOpens(notchFor(h.item)) && !M.inPrism(h.item) ? h : null)(triggerAt(pos.x, pos.y))   // docked bay / prism: click only
+        const t = raw && raw.name !== "overview" && M.hoverOpens(notchFor(raw.item)) && !M.inPrism(raw.item) ? raw : null   // docked bay / prism / workspace overview: click only
         if (!t) {
             pending = null
             if (neutralGapContains(pos.x, pos.y)) return stay()
             return leave()
         }
         if (!open && (bar.bentoView !== "" || bar.herdrPinned)) return leave()   // what you opened on purpose beats a hover
+        if (open && t.name === current && t.item === currentItem) { pending = null; return stay() }
         if (!open || t.name === current) { pending = null; return show(t.name, t.item, t.host, false) }
         const cx = t.item.mapToItem(root, t.item.width / 2, 0).x
         if (M.isFarSwitch(open, pinned, t.name === current, cx, center, root.width)) { pending = null; return leave() }
@@ -205,6 +204,7 @@ Item {
     }
     function toggle(name, item, host, fromKeyboard) {
         if (!bar || Ui.editMode) return
+        pending = null; switchDelay.stop()
         if (open && current === name) {
             if (name === "overview" && !fromKeyboard) { close(); return }
             if (!pinned && !fromKeyboard) { pinned = true; keyboardOpened = false; return }
@@ -272,12 +272,12 @@ Item {
         revealAnim.go(open ? 1 : 0)   // a spring: turning round mid-way carries on from where and how fast it is
         if (open && pinned) Qt.callLater(root.focusPanel)
     }
-    Timer { id: switchDelay; interval: 140; onTriggered: if (root.pending) { const p = root.pending; root.pending = null; root.show(p.name, p.item, p.host, false) } }
+    Timer { id: switchDelay; interval: 75; onTriggered: if (root.pending) { const p = root.pending; root.pending = null; root.show(p.name, p.item, p.host, false) } }
     Timer { id: closeTimer; interval: M.closeDelayMs(root.current); onTriggered: if (!root.pinned && !root.busy && !panelHover.hovered) root.close() }
-    SpringTravel { id: revealAnim; target: root; property: "revealRaw"; velocityProperty: "revealV" }
+    SpringTravel { id: revealAnim; target: root; property: "revealRaw"; velocityProperty: "revealV"; speed: Theme.motionSpeed * 0.78 }
     Behavior on drawnCenter {
         enabled: root.reveal > 0 && !root.instant && !Theme.reducedMotion
-        NumberAnimation { duration: Theme.animPanel; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        NumberAnimation { duration: Theme.animMs(165); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
     }
     Item {
         id: revealClip

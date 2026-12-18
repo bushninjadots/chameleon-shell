@@ -10,5 +10,19 @@
   "accentWarning": "#FFB800",
   "prismPrimary": "{{colors.primary.dark.hex | set_lightness: 73.0}}",
   "prismTertiary": "{{colors.tertiary.dark.hex}}",
-  "prismSecondary": "{{colors.secondary.dark.hex | set_lightness: 57.0}}"
+  "prismSecondary": "{{colors.secondary.dark.hex | set_lightness: 57.0}}",
+  "light": {
+    "chassisBase": "{{colors.surface_container.light.hex | set_saturation: 12.0 | set_lightness: 91.0}}",
+    "chassisSurface": "{{colors.surface_container_low.light.hex | set_saturation: 12.0 | set_lightness: 95.0}}",
+    "chassisElevated": "{{colors.surface_container_lowest.light.hex | set_saturation: 12.0 | set_lightness: 98.5}}",
+    "strokeHairline": "#2E1A1C1E",
+    "textPrimary": "#1A1C1E",
+    "textMuted": "{{colors.on_surface_variant.light.hex | set_saturation: 12.0 | set_lightness: 36.0}}",
+    "accentSignal": "{{colors.primary.light.hex | set_lightness: 42.0}}",
+    "accentNominal": "#3F7F00",
+    "accentWarning": "#9A6700",
+    "prismPrimary": "{{colors.primary.light.hex | set_lightness: 45.0}}",
+    "prismTertiary": "{{colors.tertiary.light.hex | set_lightness: 42.0}}",
+    "prismSecondary": "{{colors.secondary.light.hex | set_lightness: 40.0}}"
+  }
 }

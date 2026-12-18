@@ -10,6 +10,7 @@ var motions = ["m3", "snappy", "fluid", "bouncy", "smooth", "fade", "pop", "zoom
 
 // numeric keys: [min, max] inclusive; NaN / Infinity / non-numbers are rejected
 var ranges = {
+    arrivalIntensity: [0, 1],
     cornerRadius: [0, 999], chamferSize: [0, 200], borderSize: [0, 16], borderWidth: [1, 4], opacity: [0, 1],
     chamferAngle: [15, 75], skewAngle: [-45, 45], height: [0, 2000], width: [0, 2000], gapsOut: [0, 200], islandGap: [0, 200],
     padX: [0, 200], dotIntensity: [0, 1], crt: [0, 1], wallTransitionMs: [200, 4000],
@@ -35,7 +36,8 @@ var enums = {
     launcherStyle: ["classic", "inkform"],
     inkBackdrop: ["ribbons", "sea", "threads", "aurora", "contours", "vortex", "off"],
     pointerInk: ["off", "subtle", "lively"],
-    inkGlyph: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"],
+    inkGlyph: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral", "fracture", "bloom", "vortex", "binary", "logogram", "nebula"],
+    arrivalMode: ["ambient", "reactive", "conscious", "hybrid"],
     launcherSilk: ["off", "on", "music"],
     wallpaperPicker: ["skwd", "chameleon"],
     wallpaperStyle: ["classic", "inkplate"],
@@ -45,7 +47,7 @@ var enums = {
     skin: ["none", "cyber", "relay", "daybreak", "faultline"],
     switcherStyle: ["overview", "index"],
     edge: ["top", "bottom", "left", "right"],   // layout.bars.<id>.edge, layout.penBar.edge
-    wallProcedural: ["", "contours", "planes", "field", "grid", "terrain", "faultline", "silk", "daybreak"]
+    wallProcedural: ["", "contours", "planes", "field", "grid", "terrain", "faultline", "silk", "koi", "ascii", "daybreak"]
 }
 
 function checkPath(file, path) {
@@ -62,6 +64,8 @@ function checkPath(file, path) {
 function checkKey(file, key, value, where) {
     if (file === "theme" && where === "motion" && value !== undefined && (value === null || motions.indexOf(value) < 0))
         return "ERR: theme.motion must be one of m3|snappy|fluid|bouncy|smooth|fade|pop|zoom, got " + JSON.stringify(value)
+    if (file === "theme" && where === "mode" && value !== undefined && ["dark", "light", "auto"].indexOf(value) < 0)
+        return "ERR: theme.mode must be one of dark|light|auto, got " + JSON.stringify(value)
     if (value === undefined || value === null) return ""   // unset / delete-override
     if (file === "geometry" && ["dotEnabled", "dotPointer", "dotFlip"].includes(key) && typeof value !== "boolean")
         return "ERR: " + where + " must be a boolean"

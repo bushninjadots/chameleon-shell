@@ -3,8 +3,10 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.island
+import "../overview/OverviewMath.js" as OM
 
-// Five compact workspace cells (with open app icons) or ten pins in the notch, plus an overview toggle.
+// Five compact workspace cells (this monitor's workspaces, padded with free ids; open app icons) or ten pins in the
+// notch, plus an overview toggle. The current workspace is always Theme.signal; the others keep a hue-stepped tint.
 Module {
     id: root
     readonly property var monitor: bar && bar.screen ? Hyprland.monitorFor(bar.screen) : null
@@ -15,22 +17,13 @@ Module {
     readonly property string notchStyle: root.ov.notchStyle === "pins" ? "pins" : "cells"
     readonly property bool pinsMode: root.notchStyle === "pins"
     readonly property bool open: popupHost.open
-    readonly property int firstWorkspaceId: Math.max(1, root.wsId - 2)
+    readonly property var cellSlots: OM.monitorSlots(OM.wsEntries(Hyprland.workspaces.values), root.monitor ? root.monitor.id : -1, root.wsId, 5)
     readonly property real effH: root.notchMaxH > 0 ? Math.max(14, Math.min(24, Math.floor(root.notchMaxH))) : 24
     readonly property real trimY: Math.max(2, Math.ceil((24 - root.effH) / 2))
     implicitWidth: strip.implicitWidth
     implicitHeight: root.notchMaxH > 0 ? root.effH : strip.implicitHeight
 
-    property bool _held: false
-    readonly property bool _want: root.bar !== null && root.visible && !root.pinsMode
-    function syncWindowUsers() {
-        if (_want === _held) return
-        _held = _want
-        Hypr.windowUsers = Math.max(0, Hypr.windowUsers + (_want ? 1 : -1))
-    }
-    on_WantChanged: syncWindowUsers()
-    Component.onCompleted: syncWindowUsers()
-    Component.onDestruction: if (_held) { Hypr.windowUsers = Math.max(0, Hypr.windowUsers - 1); _held = false }
+    WindowFeedHold { when: root.bar !== null && root.visible && !root.pinsMode }
 
     readonly property var wsAppMap: {
         const map = ({})
@@ -57,7 +50,7 @@ Module {
         const base = root.accentColor
         const h0 = base.hslHue >= 0 ? base.hslHue : 0.04
         const s0 = Math.max(0.30, Math.min(0.68, base.hslSaturation > 0.05 ? base.hslSaturation : 0.42))
-        const l0 = Math.max(0.56, Math.min(0.74, base.hslLightness))
+        const l0 = Theme.isLight ? Math.max(0.30, Math.min(0.42, base.hslLightness)) : Math.max(0.56, Math.min(0.74, base.hslLightness))   // dark ticks on a light bar
         const offsets = [0.0, 0.075, -0.075, 0.15, -0.15, 0.225, -0.225, 0.30, -0.30, 0.375]
         const step = offsets[(Math.max(1, id) - 1) % offsets.length]
         const h = ((h0 + step) % 1.0 + 1.0) % 1.0
@@ -102,10 +95,10 @@ Module {
                     delegate: Item {
                         id: workspaceCell
                         required property int index
-                        readonly property int workspaceId: root.firstWorkspaceId + workspaceCell.index
+                        readonly property int workspaceId: root.cellSlots[workspaceCell.index] ? root.cellSlots[workspaceCell.index].id : workspaceCell.index + 1
                         readonly property bool current: workspaceCell.workspaceId === root.wsId
                         readonly property bool occupied: root.wsOccupied(workspaceCell.workspaceId)
-                        readonly property color tint: root.wsTint(workspaceCell.workspaceId)
+                        readonly property color tint: workspaceCell.current ? Theme.signal : root.wsTint(workspaceCell.workspaceId)
                         readonly property string appId: root.wsAppMap[workspaceCell.workspaceId] || ""
                         readonly property var appEntry: workspaceCell.appId !== "" ? AppCatalog.entryFor(workspaceCell.appId) : null
                         readonly property bool hasAppIcon: AppCatalog.iconForEntry(workspaceCell.appEntry) !== ""
@@ -197,7 +190,7 @@ Module {
                         readonly property int workspaceId: pinCell.index + 1
                         readonly property bool current: pinCell.workspaceId === root.wsId
                         readonly property bool occupied: root.wsOccupied(pinCell.workspaceId)
-                        readonly property color tint: root.wsTint(pinCell.workspaceId)
+                        readonly property color tint: pinCell.current ? Theme.signal : root.wsTint(pinCell.workspaceId)
                         width: root.vertical ? 24 : 10
                         height: root.vertical ? 10 : 24
                         activeFocusOnTab: !Ui.editMode && root.pinsMode
@@ -224,7 +217,7 @@ Module {
                             height: root.vertical ? (pinCell.current ? 4 : 3) : Math.min(Math.max(6, root.effH - 4), pinCell.current ? 14 : pinCell.occupied ? 12 : 8)
                             radius: 1.5
                             color: pinCell.tint
-                            opacity: pinCell.current ? 1 : pinCell.occupied ? 0.72 : (pinMouse.containsMouse ? 0.58 : 0.26)
+                            opacity: pinCell.current ? 1 : pinCell.occupied ? 0.72 : (pinMouse.containsMouse ? 0.58 : Theme.isLight ? 0.45 : 0.26)
                             Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
                             Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
                         }
@@ -261,6 +254,7 @@ Module {
                 anchors.topMargin: root.trimY
                 anchors.bottomMargin: root.trimY
                 radius: Math.min(root.wellRadius, 5)
+                visible: !root.unframed
                 color: root.open
                     ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.18)
                     : (overviewMouse.containsMouse || overviewBtn.activeFocus) ? Theme.elevated : "transparent"

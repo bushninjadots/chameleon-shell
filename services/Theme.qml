@@ -14,14 +14,22 @@ import "theme/MatugenPalette.js" as MP
 Singleton {
     id: root
 
-    readonly property var t: ShellState.theme.tokens || {}
+    // theme.mode dark | light | auto (light on bright wallpapers, dead band 0.45–0.55). wantLight = Matugen's -m; isLight also
+    // needs a light palette: Matugen's "light" set or lightTokens (a look that locks its own palette stays dark)
+    readonly property string modePref: (ShellState.theme || {}).mode || "dark"
+    property bool _autoLight: false; onBgLumaChanged: _autoLight = bgLuma > 0.55 || (_autoLight && bgLuma > 0.45)
+    readonly property bool wantLight: modePref === "light" || (modePref === "auto" && _autoLight)
+    readonly property bool canLight: ShellState.theme.source === "matugen" ? !!(mat && mat.light) : !ShellState.theme.lockPalette && !!ShellState.theme.lightTokens
+    readonly property bool isLight: wantLight && canLight
+    readonly property var t: (isLight && ShellState.theme.source !== "matugen" && ShellState.theme.lightTokens) || ShellState.theme.tokens || {}
     readonly property var hsl: ShellState.theme.hsl || {}
     readonly property var mat: matugenData
 
     function pick(name) {
         if (ShellState.theme.source === "matugen" && mat) {
-            if (mat[name]) return mat[name]
-            if (mat.colors && mat.colors[name]) return mat.colors[name]
+            const m = isLight && mat.light ? mat.light : mat
+            if (m[name]) return m[name]
+            if (m.colors && m.colors[name]) return m.colors[name]
         }
         return t[name]
     }
@@ -41,13 +49,13 @@ Singleton {
         return okPalette ? q(OK.shift(c, hsl, accent === true)) : shift(c, accent === true)
     }
     // OKLCH: the Matugen chassis as even perceptual steps tinted toward the wallpaper; accents set apart (see header)
-    readonly property var _ladder: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214")) : null
+    readonly property var _ladder: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214"), isLight) : null
     function rung(i, name) { return _ladder ? q(OK.shift(_ladder[i], hsl, false)) : tok(name) }
     readonly property var _acc: okPalette ? OK.accents({
         signal: tok("accentSignal", true),
         primary: pick("prismPrimary") ? tok("prismPrimary", true) : null,
         secondary: pick("prismSecondary") ? tok("prismSecondary", true) : null,
-        tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }) : null
+        tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }, isLight) : null
 
     // surfaces
     readonly property color _base: rung(0, "chassisBase")
@@ -114,9 +122,9 @@ Singleton {
     property color prismTertiary: _prismTertiary
     property color prismSecondary: _prismSecondary
     // glass sheen: white highlight laid over "glass" fills by AdaptiveContainer, top of the body → fade-out edge
-    readonly property color glassSheenPeak: Qt.rgba(1, 1, 1, 0.15)
-    readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.09)
-    readonly property color glassSheenMid: Qt.rgba(1, 1, 1, 0.025)
+    readonly property color glassSheenPeak: isLight ? Qt.rgba(text.r, text.g, text.b, 0.06) : Qt.rgba(1, 1, 1, 0.15)   // white vanishes on light glass
+    readonly property color glassSheenTop: isLight ? Qt.rgba(text.r, text.g, text.b, 0.04) : Qt.rgba(1, 1, 1, 0.09)
+    readonly property color glassSheenMid: isLight ? Qt.rgba(text.r, text.g, text.b, 0.015) : Qt.rgba(1, 1, 1, 0.025)
     readonly property color glassSheenEdge: Qt.rgba(1, 1, 1, 0)
 
     // named token resolver for per-panel & per-module overrides
@@ -139,28 +147,30 @@ Singleton {
     }
 
     // Background-adaptive panel readability tokens ("auto" | "scrim" | "dark" | "light")
-    //   auto:  adds a dark translucent scrim automatically on bright wallpapers (bgLuma > 0.28)
+    //   auto:  a base-colour scrim when the wallpaper nears the text's lightness (inkLuma > 0.28; dark ones in light mode)
     //   scrim: always backs panels/transparent frames with a dark scrim
-    //   dark:  dark ink (Theme.base) directly on bright wallpapers (no scrim)
-    //   light: light ink (Theme.text) directly on dark wallpapers (no scrim)
+    //   dark / light: dark ink (_dk) on bright wallpapers / Theme.text on dark ones, no scrim
     readonly property string hudContrast: (ShellState.theme || {}).hudContrast || "auto"
     readonly property real bgLuma: WallpaperService.bgLuminance
     readonly property bool darkInk: hudContrast === "dark"
+    readonly property real inkLuma: isLight ? 1 - bgLuma : bgLuma
+    readonly property color _dk: isLight ? text : base   // the dark ink: the text colour in light mode
     readonly property real hudScrimAlpha: hudContrast === "scrim" ? 0.70
-                                        : hudContrast === "auto" ? Math.max(0, Math.min(0.68, (bgLuma - 0.28) * 1.45))
+                                        : hudContrast === "auto" ? Math.max(0, Math.min(0.68, (inkLuma - 0.28) * 1.45))
                                         : 0.0
     readonly property color hudScrim: Qt.rgba(base.r, base.g, base.b, hudScrimAlpha)
-    readonly property color scrim: Qt.rgba(base.r, base.g, base.b, 0.6)   // fixed dim behind a selection or modal (never background-adaptive)
+    readonly property color scrim: isLight ? Qt.rgba(text.r, text.g, text.b, 0.32) : Qt.rgba(base.r, base.g, base.b, 0.6)   // fixed dim behind a selection or modal (never background-adaptive)
     // legibility floor for translucent fills that carry text (glass, wireframe islands): same ramp as the HUD scrim,
     // so 0 on dark wallpapers (fills unchanged) and ~0.72 on near-white ones, keeping bar text >= 4.5:1
-    readonly property real glassFloor: Math.min(0.85, hudScrimAlpha * 1.06)
+    readonly property real glassFloor: isLight ? Math.min(0.92, hudScrimAlpha * 1.3) : Math.min(0.85, hudScrimAlpha * 1.06)   // light glass over dark walls needs more
     function zoneLuma(zone) { return WallZonesService.lumaFor(zone, bgLuma) }
-    function zoneScrimAlpha(zone) { return Contrast.zoneScrimAlpha(hudContrast, zoneLuma(zone)) }
-    function zoneGlassFloor(zone) { return Contrast.zoneGlassFloor(hudContrast, zoneLuma(zone)) }
-    readonly property color hudMuted: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.65)
+    function zoneInkLuma(zone) { const l = zoneLuma(zone); return isLight ? 1 - l : l }
+    function zoneScrimAlpha(zone) { return Contrast.zoneScrimAlpha(hudContrast, zoneInkLuma(zone)) }
+    function zoneGlassFloor(zone) { return Contrast.zoneGlassFloor(hudContrast, zoneInkLuma(zone)) }
+    readonly property color hudMuted: darkInk ? Qt.rgba(_dk.r, _dk.g, _dk.b, 0.65)
                                     : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.68)
                                     : muted
-    readonly property color hudHairline: darkInk ? Qt.rgba(base.r, base.g, base.b, 0.35)
+    readonly property color hudHairline: darkInk ? Qt.rgba(_dk.r, _dk.g, _dk.b, 0.35)
                                        : hudScrimAlpha > 0.2 ? Qt.rgba(text.r, text.g, text.b, 0.30)
                                        : hairline
 
@@ -267,7 +277,7 @@ Singleton {
     property var matugenData: null
     property string matugenError: ""
     function acceptMatugen(raw) {
-        const r = MP.clean(raw, Object.keys(t))
+        const r = MP.clean(raw, Object.keys(ShellState.theme.tokens || {}))
         if (r.data) { matugenData = r.data; matugenError = "" } else matugenError = r.error
         _matTried = true
     }
@@ -318,8 +328,7 @@ Singleton {
     readonly property string motionSpring: motionPreset.spring || motionStyle
     readonly property var emphasizedDecel: motionPreset.decel
     readonly property var emphasized: motionPreset.emphasized
-    // reserved: an overshooting curve for movement across the screen (overview camera, prism entrances). Nothing reads it
-    // yet; the prism rolls on its own physics (modules/bar/PrismMath.js). (emphasizedAccel was removed: never read.)
+    // reserved: an overshooting curve for cross-screen movement; nothing reads it yet (the prism has PrismMath.js physics)
     readonly property var spatial: motionPreset.spatial
     readonly property int animPanel: animMs(220)
     // one timing table for surfaces that grow out of the bar (Bento, Herdr drawer) and hover intent (Herdr; the stage keeps

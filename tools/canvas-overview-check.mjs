@@ -20,7 +20,7 @@ function ok(name, cond, detail) {
 const M = {}
 vm.runInNewContext(
     readFileSync(join(root, "modules/overview/canvas/CanvasMath.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(M, { clamp, lerp, smooth, backOut, easeOutQuart, easeOutQuint, cameraDive, orbitPose, openingPose, pad2, workspaceList, flankSlots, editRowSlots, directionalSlot, revealOffset, bounds, fitZoom, screenToWorld, worldToScreen, zoomAt, dropLayout, filterMatches })",
+    + "\n;Object.assign(M, { clamp, lerp, smooth, easeOutQuart, openingPose, pad2, workspaceList, workspaceOverflow, flankSlots, editRowSlots, directionalSlot, revealOffset, bounds, fitZoom, worldToScreen, zoomAt, dropLayout, filterMatches })",
     { M, Math, String, Number, Array, Object, isFinite }
 )
 
@@ -28,6 +28,13 @@ const wl = M.workspaceList([{ id: 3, name: "comms" }, { id: 1, name: "code" }], 
 ok("workspaceList sorts, injects active empty ws, appends +NEW",
     wl.length === 4 && wl[0].id === 1 && wl[1].id === 2 && wl[2].id === 3 && wl[3].id === 4 && wl[3].isNew === true, wl)
 
+const wlOther = M.workspaceList([{ id: 1 }, { id: 2 }], 1, [1, 2, 3, 5])
+ok("+NEW skips ids used on other monitors", wlOther[wlOther.length - 1].isNew && wlOther[wlOther.length - 1].id === 4, wlOther)
+const many = Array.from({ length: 14 }, (_, i) => ({ id: i + 1 }))
+const wlCap = M.workspaceList(many, 14, [], 12)
+ok("workspaceList caps real cards, keeps the active one, never names a hidden workspace NEW",
+    wlCap.length === 13 && wlCap.some(w => w.id === 14 && !w.isNew) && wlCap[12].isNew && wlCap[12].id === 15
+    && M.workspaceOverflow(many, 14, 12) === 2, wlCap)
 const fl = M.flankSlots(wl, 320, 180)
 ok("flankSlots places real cards left/right and +NEW in the free grid slot (odd count)",
     fl.length === 4 && fl[0].x < 0 && fl[1].x > 0 && fl[3].isNew === true && fl[3].x === fl[1].x && fl[3].y === fl[2].y && fl[3].w === 320, fl)
@@ -48,13 +55,6 @@ ok("camera reveal uses minimum movement and centers oversized cards",
     M.revealOffset(-20, 120, 24, 500) === -44 && M.revealOffset(400, 120, 24, 500) === 20
     && M.revealOffset(24, 100, 24, 500) === 0 && M.revealOffset(24, 500, 24, 500) === 12)
 
-ok("backOut settles cleanly at 0 and 1",
-    Math.abs(M.backOut(0, 1.15)) < 1e-6 && Math.abs(M.backOut(1, 1.15) - 1) < 1e-6 && M.backOut(0.7, 1.15) > 0.9)
-
-const pOrbit = M.orbitPose(0, 4, 0.25, 350, 0.65)
-ok("orbitPose computes bounded 3D depth, scale, and face angle",
-    pOrbit.scale >= 0.64 && pOrbit.scale <= 1.0 && pOrbit.depth >= -1 && pOrbit.depth <= 1 && isFinite(pOrbit.face), pOrbit)
-
 const opStartAct = M.openingPose(0, 4, 0, fl[0], true, 320, 180)
 const opStartInact = M.openingPose(1, 4, 0, fl[1], false, 320, 180)
 const opMid = M.openingPose(1, 4, 0.45, fl[1], false, 320, 180)
@@ -71,26 +71,14 @@ ok("openingPose reveals cleanly in-place with 0.95->1.0 scale, 10px lift, and 0 
     && Math.abs(opEnd.face) < 1e-6 && opEnd.opacity === 1,
     { opStartAct, opMid, opEnd })
 
+const screenToWorld = (cam, sx, sy, vw, vh) => ({ x: (sx - vw * 0.5) / cam.z + cam.x, y: (sy - vh * 0.5) / cam.z + cam.y })
 const cam0 = { x: 10, y: -20, z: 1.0 }
-const pBefore = M.screenToWorld(cam0, 960, 540, 1920, 1080)
+const pBefore = screenToWorld(cam0, 960, 540, 1920, 1080)
 const cam1 = M.zoomAt(cam0, 1.5, 960, 540, 1920, 1080)
-const pAfter = M.screenToWorld(cam1, 960, 540, 1920, 1080)
+const pAfter = screenToWorld(cam1, 960, 540, 1920, 1080)
 ok("zoomAt preserves world point under cursor",
     Math.abs(pBefore.x - pAfter.x) < 0.01 && Math.abs(pBefore.y - pAfter.y) < 0.01 && Math.abs(cam1.z - 1.5) < 0.01)
 
-const diveFrom = { x: 0, y: 0, z: 1 }
-const diveTo = { x: -240, y: 120, z: 4 }
-const diveStart = M.cameraDive(diveFrom, diveTo, 0)
-const diveMid = M.cameraDive(diveFrom, diveTo, 0.5)
-const diveEnd = M.cameraDive(diveFrom, diveTo, 1)
-const tgtScreenX = (diveTo.x - diveMid.x) * diveMid.z
-const tgtScreenY = (diveTo.y - diveMid.y) * diveMid.z
-const endScreenX = diveTo.x * diveFrom.z
-const endScreenY = diveTo.y * diveFrom.z
-ok("cameraDive scales exponentially and moves target straight toward screen center with zero sideways swerve",
-    Math.abs(diveStart.z - 1) < 1e-6 && Math.abs(diveEnd.z - 4) < 1e-6 && Math.abs(diveMid.z - 2) < 1e-6
-    && Math.abs(tgtScreenX - endScreenX * 0.5) < 1e-4 && Math.abs(tgtScreenY - endScreenY * 0.5) < 1e-4,
-    { diveStart, diveMid, diveEnd, tgtScreenX, tgtScreenY })
 
 const origWin = { x: 10, y: 10, w: 100, h: 80 }
 const area = { x: 0, y: 0, w: 300, h: 170 }
@@ -199,6 +187,7 @@ const shotPath = process.env.CANVAS_SHOT || ""
 const searchShotPath = process.env.CANVAS_SEARCH_SHOT || ""
 const selectedShotPath = process.env.CANVAS_SELECTED_SHOT || ""
 const faultShotPath = process.env.CANVAS_FAULTLINE_SHOT || ""
+const editShotPath = process.env.CANVAS_EDIT_SHOT || ""
 try {
     const shellDir = join(dir, "shell"), rt = join(dir, "rt"), st = join(dir, "st")
     for (const d of [shellDir, rt, st]) mkdirSync(d, { recursive: true })
@@ -221,6 +210,7 @@ ShellRoot {
             live: true
             activeId: 1
             focusedAddress: "0x1a"
+            takenIds: [1, 2, 3, 4, 5]
             screenRect: ({ x: 0, y: 0, w: 1920, h: 1080 })
             workspaces: [
                 { id: 1, name: "code" },
@@ -258,10 +248,30 @@ ShellRoot {
             }
         }
         Timer {
-            id: s1; interval: 800
+            id: reverseClose; interval: 45
+            onTriggered: {
+                const before = [ov.prog, ov.spineIn, ov.unfold, ov.closeP, ov.backdrop]
+                if (ov.phase !== "closing") { root.fail("expected closing before reversal"); return }
+                ov.open = true
+                const after = [ov.prog, ov.spineIn, ov.unfold, ov.closeP, ov.backdrop]
+                if (before.some((v, i) => Math.abs(v - after[i]) > 0.001)) {
+                    root.fail("reopening reset the pose: " + before + " -> " + after); return
+                }
+                s1.restart()
+            }
+        }
+        Timer {
+            id: s1; interval: 500
+            property bool reversed: false
             onTriggered: {
                 if (!ov.shown || ov.phase !== "canvas" || ov.prog < 0.99 || ov.unfold < 0.99 || !ov.inkActive) {
                     root.fail("did not settle cleanly: " + JSON.stringify({ phase: ov.phase, prog: ov.prog, unfold: ov.unfold, inkActive: ov.inkActive }))
+                    return
+                }
+                if (!reversed) {
+                    reversed = true
+                    ov.open = false
+                    reverseClose.start()
                     return
                 }
                 ShellState.set("layout", "overviewInk", "subtle")
@@ -271,6 +281,20 @@ ShellRoot {
                     root.fail("showMediaPlate should stay false when no MPRIS player is active")
                     return
                 }
+                const nw = ov.wsList[ov.wsList.length - 1]
+                if (!nw.isNew || nw.id !== 6) { root.fail("+NEW must skip workspace ids used on other monitors: " + JSON.stringify(nw)); return }
+                if (ov.matches.length !== 0) { root.fail("matches must stay empty while no search is active"); return }
+                if (testKeys.focusables(ov.chromeRef).length < 8) { root.fail("search-bar tabs and tools must be in the Tab chain"); return }
+                testKeys.handleKey({ key: Qt.Key_K, text: "k", modifiers: Qt.NoModifier }, false)
+                if (ov.query !== "k") { root.fail("a printable key must start the search: " + ov.query); return }
+                ov.query = ""; ov.forceActiveFocus()
+                const editBefore = ov.editMode
+                testKeys.handleKey({ key: Qt.Key_E, text: "e", modifiers: Qt.NoModifier }, false)
+                if (ov.query !== "e" || ov.editMode !== editBefore) { root.fail("bare E must type into the search, not toggle edit: " + ov.query); return }
+                ov.query = ""; ov.forceActiveFocus()
+                testKeys.handleKey({ key: Qt.Key_3, text: "3", modifiers: Qt.NoModifier }, false)
+                if (ov.query !== "3" || ov.activeId !== 1) { root.fail("a bare digit must type into the search, not jump: " + ov.query); return }
+                ov.query = ""; ov.forceActiveFocus()
                 const press = key => testKeys.handleKey({ key, modifiers: Qt.NoModifier }, false)
                 press(Qt.Key_Down)
                 if (ov.selectedId !== 3 || ov.activeId !== 1) { root.fail("Down must select the card below without switching workspaces"); return }
@@ -350,6 +374,15 @@ ShellRoot {
                     root.fail("edit choreography did not settle: " + JSON.stringify({ editP: ov.editP, wsRailIn: ov.wsRailIn }))
                     return
                 }
+                const c1 = ov.cardScreenRect(1)
+                if (!c1 || Math.abs(c1.w / c1.h - 1920 / 1080) > 0.05) { root.fail("edit-mode card rect lost its aspect: " + JSON.stringify(c1)); return }
+                if ("${editShotPath}") ov.grabToImage(r => { r.saveToFile("${editShotPath}"); sHud.start() })
+                else sHud.start()
+            }
+        }
+        Timer {
+            id: sHud; interval: 1
+            onTriggered: {
                 ov.toggleHud()
                 if (!ov.hudOpen || ov.editMode) { root.fail("hud mode failed"); return }
                 ov.query = "kit"
@@ -365,6 +398,7 @@ ShellRoot {
                     root.fail("faultline or hudP not settled: " + JSON.stringify({ faultline: ov.faultline, hudP: ov.hudP }))
                     return
                 }
+                if (testKeys.focusables(ov.hudRef).length < 9) { root.fail("HUD sliders, toggles, captures and transport must be in the Tab chain: " + testKeys.focusables(ov.hudRef).length); return }
                 ov.query = ""
                 if ("${faultShotPath}") {
                     ov.grabToImage(r => { r.saveToFile("${faultShotPath}"); ov.open = false; s3.start() })

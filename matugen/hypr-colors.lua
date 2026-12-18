@@ -1,3 +1,4 @@
+<* if {{ is_dark_mode }} *>
 -- Managed by Matugen for Chameleon Shell. Loaded after hyprland.lua; live-reloaded via post_hook.
 hl.config({
     general = {
@@ -27,3 +28,34 @@ hl.config({
         },
     },
 })
+<* else *>
+-- Managed by Matugen for Chameleon Shell (light mode). Loaded after hyprland.lua; live-reloaded via post_hook.
+hl.config({
+    general = {
+        col = {
+            active_border = "rgba({{colors.primary.light.hex_stripped}}ee)",
+            inactive_border = "rgba({{colors.outline.light.hex_stripped}}55)",
+        },
+    },
+    -- window groups (audit WF-14): theme roles instead of Hyprland's amber defaults, which read as the fault colour
+    group = {
+        col = {
+            border_active = "rgba({{colors.primary.light.hex_stripped}}ee)",
+            border_inactive = "rgba({{colors.outline.light.hex_stripped}}55)",
+            border_locked_active = "rgba({{colors.primary.light.hex_stripped}}ee)",
+            border_locked_inactive = "rgba({{colors.outline.light.hex_stripped}}55)",
+        },
+        groupbar = {
+            font_family = "JetBrains Mono",
+            text_color = "rgba(FFFFFFff)",
+            text_color_inactive = "rgba(1A1C1Eff)",
+            col = {
+                active = "rgba({{colors.primary.light.hex_stripped}}ff)",
+                inactive = "rgba({{colors.surface_container.light.hex | set_saturation: 12.0 | set_lightness: 90.0 | replace: "#", ""}}ff)",
+                locked_active = "rgba({{colors.primary.light.hex_stripped}}ff)",
+                locked_inactive = "rgba({{colors.surface_container.light.hex | set_saturation: 12.0 | set_lightness: 90.0 | replace: "#", ""}}ff)",
+            },
+        },
+    },
+})
+<* endif *>

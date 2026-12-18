@@ -8,7 +8,9 @@ import "../../wallpaper/ProceduralCatalog.js" as Catalog
 // PenWallCard — the procedural wallpapers, stored as layout.wallProcedural and layout.wallProceduralParams.
 // FAULTLINE DOTS: static dot field from a seed (seed, hue, spread, saturation, scale).
 // SILK WAVES: the live SilkField ribbons in a colour set you choose (Matugen, a preset palette, or three custom hues),
-// with vividness and drift speed. "IMAGE" keeps the picked file.
+// with vividness and drift speed. KOI POND: koi drawn in text characters (modules/wallpaper/koi), with how many, their
+// colours and their swim speed. ASCII: character-cell looks (modules/wallpaper/ascii) with their colours, characters, speed and
+// cell size. "IMAGE" keeps the picked file.
 CustomizerCard {
     id: card
     required property var ctx
@@ -21,6 +23,8 @@ CustomizerCard {
 
     // Silk: the resolved colour set; "theme" shows Matugen's prism hues on the sliders
     readonly property var silk: Catalog.silk(card.params)
+    readonly property var koi: Catalog.resolve("koi", card.params).koi
+    readonly property var ascii: Catalog.ascii(card.params)
     function themeHue(c, fb) { return c.hslHue >= 0 ? Math.round(c.hslHue * 360) : fb }
     readonly property var hues: card.silk.theme
         ? ({ crest: card.themeHue(Theme.prismPrimary, 32), body: card.themeHue(Theme.prismSecondary, 8), glow: card.themeHue(Theme.prismTertiary, 345),
@@ -36,13 +40,15 @@ CustomizerCard {
 
     title: "Procedural wallpaper"
     open: false
-    badge: card.style === "silk" ? "SILK · " + card.silk.look.toUpperCase() + " · " + card.silk.palette.toUpperCase()
+    badge: card.style === "ascii" ? "ASCII · " + card.ascii.look.toUpperCase() + " · " + card.ascii.palette.toUpperCase()
+         : card.style === "koi" ? "KOI · " + card.koi.count + " · " + card.koi.palette.toUpperCase()
+         : card.style === "silk" ? "SILK · " + card.silk.look.toUpperCase() + " · " + card.silk.palette.toUpperCase()
          : card.style ? card.style.toUpperCase() + " · SEED " + card.param("seed") : "IMAGE"
-    description: "Draw the desktop instead of using an image. Faultline is a still dot field from a seed. Silk is live: a particle sea, flowing threads or ribbons of dots drift slowly, part around the pointer, glide when you switch workspace and move with your music (Music 0 turns that off). It pauses under a fullscreen window and with reduced motion."
+    description: "Draw the desktop instead of using an image. Faultline is a still dot field from a seed. Koi is a live pond of text-drawn koi: they come to look at the pointer, a left click sends in a cat paw, a right click feeds them. ASCII draws a scene in text characters (aurora, night sea, rain, galaxy and more) that the pointer stirs. Silk is live: a particle sea, flowing threads or ribbons of dots drift slowly, part around the pointer, glide when you switch workspace and move with your music (Music 0 turns that off). It pauses under a fullscreen window and with reduced motion."
 
     CustomizerPicker {
         label: qsTr("Procedural wallpaper")
-        options: [ { v: "", t: "IMAGE" }, { v: "faultline", t: "FAULTLINE DOTS" }, { v: "silk", t: "SILK WAVES" } ]
+        options: [ { v: "", t: "IMAGE" }, { v: "faultline", t: "FAULTLINE DOTS" }, { v: "silk", t: "SILK WAVES" }, { v: "koi", t: "KOI POND" }, { v: "ascii", t: "ASCII" } ]
         current: card.style
         onChose: v => card.put(v ? "Wallpaper " + String(v).toUpperCase() : "Image wallpaper", "wallProcedural", v)
     }
@@ -93,7 +99,74 @@ CustomizerCard {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
-        visible: card.style !== "silk"
+        visible: card.style === "koi"
+        CustomizerPicker {
+            label: qsTr("Koi colours")
+            options: [ { v: "theme", t: "THEME", hint: "Markings in the Matugen colours" }, { v: "classic", t: "CLASSIC" }, { v: "ogon", t: "OGON" },
+                       { v: "sakura", t: "SAKURA" }, { v: "mono", t: "MONO" } ]
+            current: card.koi.palette
+            onChose: v => card.put("Koi colours " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { palette: v }))
+        }
+        CustomizerSlider { Layout.fillWidth: true; label: "Koi"; from: 1; to: 24; step: 1; unit: ""; displayScale: 1
+                           value: card.koi.count; onMoved: v => card.put("Koi count", "wallProceduralParams.count", Math.round(v)) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Swim speed"; from: 0.25; to: 3; step: 0.05; unit: "×"; displayScale: 1
+                           value: card.koi.speed; onMoved: v => card.put("Koi speed", "wallProceduralParams.speed", Math.round(v * 100) / 100) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Cell size"; from: 0.7; to: 1.6; step: 0.05; unit: "×"; displayScale: 1
+                           value: card.koi.cell; onMoved: v => card.put("Koi cell size", "wallProceduralParams.cell", Math.round(v * 100) / 100) }
+        // frames a second on a bare desktop (the GPU draws every cell; ~15% of a core at 30, ~25% at 60 for one 1080p screen)
+        CustomizerPicker {
+            label: qsTr("Koi frame rate")
+            options: [ { v: 30, t: "30 FPS" }, { v: 45, t: "45 FPS" }, { v: 60, t: "60 FPS", hint: "Smoothest, about twice the CPU" } ]
+            current: Catalog.resolve("koi", card.params).fps
+            onChose: v => card.put("Koi frame rate " + v, "wallProceduralParams.fps", Number(v))
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        visible: card.style === "ascii"
+        CustomizerFlowPicker {
+            label: qsTr("ASCII look")
+            options: Catalog.ASCII_LOOKS.map(l => ({ v: l.key, t: l.label, hint: l.hint }))
+            current: card.ascii.look
+            onChose: v => card.put("ASCII look " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { look: v }))
+        }
+        CustomizerFlowPicker {
+            label: qsTr("ASCII colours")
+            options: Catalog.ASCII_PALETTE_KEYS.map(k => ({ v: k, t: k === "look" ? "LOOK" : k === "theme" ? "THEME" : Catalog.ASCII_PALETTES[k].label,
+                                                            hint: k === "look" ? "The look's own colours" : k === "theme" ? "Follow the Matugen colours" : "" }))
+            current: card.ascii.palette
+            onChose: v => card.put("ASCII colours " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { palette: v }))
+        }
+        CustomizerPicker {
+            label: qsTr("ASCII characters")
+            options: Catalog.ASCII_CHARSET_KEYS.map(k => ({ v: k, t: k === "look" ? "LOOK" : Catalog.ASCII_CHARSETS[k].label }))
+            current: card.ascii.charset
+            onChose: v => card.put("ASCII characters " + String(v).toUpperCase(), "wallProceduralParams", Object.assign({}, card.params, { charset: v }))
+        }
+        CustomizerPicker {
+            label: qsTr("ASCII cell size")
+            options: [ { v: "sm", t: "S" }, { v: "md", t: "M" }, { v: "lg", t: "L" }, { v: "xl", t: "XL" } ]
+            current: card.ascii.cellSize
+            onChose: v => card.put("ASCII cell size " + String(v).toUpperCase(), "wallProceduralParams.cellSize", v)
+        }
+        CustomizerSlider { Layout.fillWidth: true; label: "Speed"; from: 0; to: 3; step: 0.05; unit: "×"; displayScale: 1
+                           value: card.ascii.speed; onMoved: v => card.put("ASCII speed", "wallProceduralParams.speed", Math.round(v * 100) / 100) }
+        CustomizerSlider { Layout.fillWidth: true; label: "Density"; from: 0.25; to: 2; step: 0.05; unit: "×"; displayScale: 1
+                           value: card.ascii.density; onMoved: v => card.put("ASCII density", "wallProceduralParams.density", Math.round(v * 100) / 100) }
+        CustomizerPicker {
+            label: qsTr("ASCII frame rate")
+            options: [ { v: 20, t: "20 FPS" }, { v: 30, t: "30 FPS" }, { v: 60, t: "60 FPS", hint: "Smoothest, about twice the CPU" } ]
+            current: Catalog.resolve("ascii", card.params).fps
+            onChose: v => card.put("ASCII frame rate " + v, "wallProceduralParams.fps", Number(v))
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        visible: card.style !== "silk" && card.style !== "koi" && card.style !== "ascii"
         enabled: card.style !== ""
         opacity: enabled ? 1 : 0.5
         CustomizerSlider { Layout.fillWidth: true; label: "Seed"; from: 1; to: 99; step: 1; unit: ""; displayScale: 1

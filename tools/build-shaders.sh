@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# build-shaders.sh — compile components/shaders/*.frag|*.vert to .qsb with Qt's qsb (not on PATH on Arch).
+# build-shaders.sh — compile components/shaders/*.frag|*.vert to .qsb with Qt's qsb (not on PATH on Arch), and the ASCII
+# wallpaper's modules/wallpaper/ascii/*.frag (GLSL 150+: their hash uses unsigned integers).
 #   tools/build-shaders.sh           rebuild every shader next to its source
 #   tools/build-shaders.sh --check   rebuild into a temp dir and fail (exit 2) if a committed .qsb is stale
 # Exit: 0 ok, 2 stale (--check), 3 qsb missing (package qt6-shadertools), other = compile failure.
@@ -20,18 +21,48 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 stale=0
 shopt -s nullglob
-for src in "$dir"/*.frag "$dir"/*.vert; do
-  name="$(basename "$src")"
+compile_shader() {
+  local src="$1" name="$2"
+  shift 2
   out="$tmp/$name.qsb"
-  "$qsb" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$out" "$src"
+  "$qsb" --glsl "100 es,120,150" --hlsl 50 --msl 12 "$@" -o "$out" "$src"
   if (( check )); then
-    if ! cmp -s "$out" "$src.qsb"; then
+    if ! cmp -s "$out" "$dir/$name.qsb"; then
       echo "[!] stale: components/shaders/$name.qsb (run tools/build-shaders.sh)" >&2
       stale=1
     fi
   else
-    cp "$out" "$src.qsb"
+    cp "$out" "$dir/$name.qsb"
     echo "built components/shaders/$name.qsb"
   fi
+}
+for src in "$dir"/*.frag "$dir"/*.vert; do
+  compile_shader "$src" "$(basename "$src")"
 done
+# The shared interactive rings add event uniforms. The standalone lock stays isolated.
+compile_shader "$dir/inkform-ring.frag" arrival-core.frag -D ARRIVAL_CORE
+ascii="$here/modules/wallpaper/ascii"
+for src in "$ascii"/*.frag; do
+  name="$(basename "$src")"
+  out="$tmp/ascii-$name.qsb"
+  "$qsb" --glsl "300 es,150,330" --hlsl 50 --msl 12 -o "$out" "$src"
+  if (( check )); then
+    if ! cmp -s "$out" "$ascii/$name.qsb"; then
+      echo "[!] stale: modules/wallpaper/ascii/$name.qsb (run tools/build-shaders.sh)" >&2
+      stale=1
+    fi
+  else
+    cp "$out" "$ascii/$name.qsb"
+    echo "built modules/wallpaper/ascii/$name.qsb"
+  fi
+done
+lock_ring="$here/lock/inkform-ring.frag.qsb"
+if (( check )); then
+  if ! cmp -s "$tmp/inkform-ring.frag.qsb" "$lock_ring"; then
+    echo "[!] stale: lock/inkform-ring.frag.qsb (run tools/build-shaders.sh)" >&2
+    stale=1
+  fi
+else
+  cp "$tmp/inkform-ring.frag.qsb" "$lock_ring"
+fi
 exit $(( stale ? 2 : 0 ))

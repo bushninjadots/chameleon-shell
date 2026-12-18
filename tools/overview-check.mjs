@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// overview-check — offscreen smoke test for the workspace overview port (modules/overview/): OverviewContent and
-// WorkspacePeek mount clean in a FloatingWindow with fake Hyprland clients, open, select, carry, drag a window from the
-// stage onto another thumbnail (moveWindow fires with the right address and workspace), close. Also checks the pure
-// OverviewMath.js layout through vm.
+// overview-check — the shared workspace-overview pieces (modules/overview/): OverviewMath.js through vm, then offscreen:
+// WorkspaceMini keeps one MiniWindow per window across client-list publishes (a title change must not rebuild them),
+// a press on a window that disappears cancels it, GridOverview keeps a drag alive across a publish and cancels it when
+// the carried window vanishes, Tab is left to the host, the selected card is announced, and WorkspacePeek mounts.
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync, mkdirSync, readFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
@@ -31,9 +31,14 @@ const fail = (m) => { failed++; console.log("FAIL " + m) }
     if (Math.abs(r[0].x - 1) > 1e-6 || Math.abs(r[0].w - 96) > 1e-6) fail("math: scale " + JSON.stringify(r[0]))
     const f = ctx.miniRects(clients, 3, scr, 192)[0]
     if (f.x !== 0 || f.w !== 192) fail("math: fullscreen fills " + JSON.stringify(f))
-    const s = ctx.slots([{ id: 1 }, { id: 2 }, { id: 5, name: "music" }])
-    if (s.length !== 4 || s[3].id !== 6 || !s[3].fresh) fail("math: fresh slot " + JSON.stringify(s))
-    if (ctx.wsName(s[2], clients) !== "music" || ctx.wsName(s[1], clients) !== "firefox" || ctx.wsName(s[3], []) !== "new") fail("math: names")
+    if (ctx.rectKey(r[0], 0) !== "0xa" || ctx.rectKey({ addr: "" }, 3) !== "#3") fail("math: rectKey")
+    const ents = ctx.wsEntries([{ id: 1, name: "1", monitor: { id: 0 } }, { id: -98, name: "special" }, { id: 5, name: "music", monitor: 1 }])
+    if (ents.length !== 2 || ents[0].mon !== 0 || ents[1].mon !== 1) fail("math: wsEntries " + JSON.stringify(ents))
+    const sl = ctx.monitorSlots(ents, 1, 5, 3)
+    if (JSON.stringify(sl.map(w => w.id)) !== "[2,3,5]" || sl[2].name !== "music") fail("math: monitorSlots " + JSON.stringify(sl))
+    if (ctx.monitorSlots(ents, -1, 1, 2).length !== 2) fail("math: monitorSlots all monitors")
+    if (ctx.wsName({ id: 5, name: "music" }, clients) !== "music" || ctx.wsName({ id: 2, name: "2" }, clients) !== "firefox"
+        || ctx.wsName({ id: 9, name: "" }, []) !== "empty") fail("math: names")
     if (ctx.wrap(-1, 4) !== 3 || ctx.phase(0, 0, 220) !== 0 || ctx.phase(220, 0, 220) !== 1) fail("math: wrap/phase")
     if (ctx.miniHeight(scr, 192) !== 108) fail("math: miniHeight")
     if (!failed) console.log("PASS overview math")
@@ -54,96 +59,75 @@ ShellRoot {
     id: root
     function fail(m) { console.log("CHECK_FAIL " + m); Qt.quit() }
     property var moved: []
-    property int went: -1
-    property bool closed: false
+    property int cancels: 0
+    property int gridCancels: 0
+    function win(addr, ws, title, x) {
+        return { address: addr, class: "kitty", title: title, workspace: { id: ws }, at: [x, 50], size: [900, 1000], focusHistoryID: x }
+    }
+    function wins(item) { return item.children.filter(c => c.rect !== undefined && c.toplevel !== undefined) }
+    function winFor(item, addr) { return root.wins(item).find(c => c.rect.addr === addr) || null }
     FloatingWindow {
-        implicitWidth: 1280; implicitHeight: 800; visible: true
-        OverviewContent {
-            id: ov
-            anchors.fill: parent
-            workspaces: [{ id: 1, name: "1" }, { id: 2, name: "2" }, { id: 4, name: "notes" }]
-            activeId: 2
-            focusedAddress: "0xb"
-            screenRect: ({ x: 0, y: 0, w: 1920, h: 1080 })
-            reserved: [0, 40, 0, 0]
-            clients: [
-                { address: "0xa", class: "kitty", title: "term", workspace: { id: 2 }, at: [10, 50], size: [940, 1020], focusHistoryID: 1 },
-                { address: "0xb", class: "firefox", title: "web", workspace: { id: 2 }, at: [960, 50], size: [950, 1020], focusHistoryID: 0 },
-                { address: "0xc", class: "mpv", title: "video", workspace: { id: 1 }, at: [300, 200], size: [800, 450], floating: true, focusHistoryID: 2 },
-                { address: "0xd", class: "code", title: "hidden", workspace: { id: 4 }, at: [0, 40], size: [1920, 1040], hidden: true, focusHistoryID: 3 }
-            ]
-            onMoveWindow: (a, w) => root.moved.push(a + ">" + w)
-            onGoWorkspace: id => root.went = id
-            onCloseRequested: root.closed = true
-        }
-        WorkspacePeek {
-            id: peek
-            clients: ov.clients
+        implicitWidth: 1400; implicitHeight: 700; visible: true
+        WorkspaceMini {
+            id: mini
+            width: 384
             wsId: 2
-            targetX: 40; targetY: 40
-            shown: true
+            interactive: true
+            clients: [root.win("0xa", 2, "term", 10), root.win("0xb", 2, "web", 960), root.win("0xc", 1, "other", 10)]
+            onCancelled: root.cancels++
         }
+        GridOverview {
+            id: ov
+            y: 260
+            width: parent.width
+            height: ov.implicitHeight
+            open: true
+            live: false
+            workspaces: [{ id: 1, name: "1" }, { id: 2, name: "2" }, { id: 3, name: "3" }]
+            activeId: 1
+            clients: [root.win("0xa", 1, "term", 10), root.win("0xb", 1, "web", 960)]
+            onMoveWindow: (a, w) => root.moved.push(a + ">" + w)
+        }
+        WorkspacePeek { id: peek; clients: ov.clients; wsId: 1; targetX: 40; targetY: 40; shown: true }
     }
     Timer {
-        interval: 300; running: true
+        interval: 600; running: true
         onTriggered: {
-            const p = "${process.env.OVERVIEW_PRESET || ""}"
-            if (p) ShellState.applyPreset(p)
-            ov.open = true; step2.start()
-        }
-    }
-    Timer {
-        id: step2; interval: 700
-        onTriggered: {
-            if (ov.selected !== 1) { root.fail("open selects active ws, got " + ov.selected); return }
-            if (ov.slotList.length !== 4) { root.fail("slots " + ov.slotList.length); return }
-            if (ov.clock !== ov.clockEnd) { root.fail("open clock " + ov.clock + "/" + ov.clockEnd); return }
-            ov.select(ov.selected + 1)
-            if (ov.selected !== 2) { root.fail("select +1"); return }
-            ov.select(-1)
-            if (ov.selected !== 3) { root.fail("wrap"); return }
-            ov.select(1, true)
-            ov.carry(1)
-            if (root.moved[0] !== "0xb>4" || ov.selected !== 2) { root.fail("carry " + JSON.stringify(root.moved)); return }
-            ov.select(1, true)
-            const shot = "${process.env.OVERVIEW_SHOT || ""}"
-            if (shot) ov.grabToImage(r => r.saveToFile(shot))
-            step3.start()
-        }
-    }
-    Timer {
-        id: step3; interval: 500
-        onTriggered: {
-            // grab the first window on the stage, carry it onto thumbnail 0 (workspace 1)
-            const stage = ov.children.find(c => c.dropHover !== undefined) || null
-            const t0 = ov.thumbAt(-1, -1)
+            if (root.wins(mini).length !== 2) { root.fail("mini windows " + root.wins(mini).length); return }
+            const a0 = root.winFor(mini, "0xa")
+            mini.clients = [root.win("0xa", 2, "term — renamed", 10), root.win("0xb", 2, "web", 960), root.win("0xc", 1, "other", 10)]
+            const a1 = root.winFor(mini, "0xa")
+            if (a1 !== a0) { root.fail("a title change rebuilt the window delegate"); return }
+            if (a1.rect.title !== "term — renamed") { root.fail("rect not updated in place: " + a1.rect.title); return }
+            a1.grabbed(a1.rect, a1, 5, 5)
+            if (mini.heldAddr !== "0xa") { root.fail("held address " + mini.heldAddr); return }
+            mini.clients = [root.win("0xb", 2, "web", 960)]
+            if (root.cancels !== 1 || mini.heldAddr !== "") { root.fail("a vanished pressed window must cancel: " + root.cancels); return }
+            if (root.winFor(mini, "0xb") === null || root.wins(mini).length !== 1) { root.fail("window removal"); return }
+
+            // grid: a drag survives a publish and is cancelled when the carried window disappears
+            const c0 = ov.cardItem(0), c1 = ov.cardItem(1)
+            const start = c0.mapToItem(ov, 40, 40), target = c1.mapToItem(ov, c1.width / 2, c1.height / 2)
             const rect = { addr: "0xa", title: "term", cls: "kitty", x: 0, y: 0, w: 100, h: 60, z: 0, hidden: false, floating: false, tr: 6, bl: 2 }
-            ov.grab(rect, ov, 200, 200)
-            ov.dragTo(260, 260)
-            if (ov.dragAddr !== "0xa") { root.fail("drag did not lift"); return }
-            let thumb = null
-            for (let y = 0; y < ov.height && !thumb; y += 10) for (let x = 0; x < ov.width && !thumb; x += 10) {
-                const t = ov.thumbAt(x, y); if (t && t.wsId === 1) thumb = { x: x + 5, y: y + 5 }
-            }
-            if (!thumb) { root.fail("no thumb for ws 1 found"); return }
-            ov.dragTo(thumb.x, thumb.y)
-            if (ov.dropWs !== 1) { root.fail("dropWs " + ov.dropWs); return }
+            ov.grab(c0, rect, c0, start.x, start.y)
+            ov.dragTo(start.x + 30, start.y + 30)
+            if (!ov.dragActive) { root.fail("grid drag did not lift"); return }
+            ov.clients = [root.win("0xa", 1, "term 2", 10), root.win("0xb", 1, "web", 960)]
+            if (!ov.dragActive || ov.dragAddr !== "0xa") { root.fail("a publish dropped the drag"); return }
+            ov.dragTo(target.x, target.y)
+            if (ov.dropWs !== 2) { root.fail("dropWs " + ov.dropWs); return }
+            ov.clients = [root.win("0xb", 1, "web", 960)]
+            if (ov.dragActive || ov.drag !== null || ov.dropWs !== -1) { root.fail("a vanished carried window must cancel the drag"); return }
             ov.release()
-            if (root.moved[1] !== "0xa>1") { root.fail("drop move " + JSON.stringify(root.moved)); return }
-            if (ov.dragAddr !== "" || ov.dropWs !== -1) { root.fail("drag state not cleared"); return }
-            ov.go(4)
-            if (root.went !== 4) { root.fail("go"); return }
-            ov.open = false
-            step4.start()
-        }
-    }
-    Timer {
-        id: step4; interval: 900
-        onTriggered: {
-            if (ov.clock !== 0) { root.fail("close clock " + ov.clock); return }
+            if (root.moved.length !== 0) { root.fail("cancelled drag still moved " + JSON.stringify(root.moved)); return }
+
+            if (ov.handleKey({ key: Qt.Key_Tab, modifiers: 0 })) { root.fail("Tab must be left to the host"); return }
+            ov.moveCard(1)
+            if (ov.Accessible.name.indexOf("workspace 2 selected") < 0) { root.fail("selected card not announced: " + ov.Accessible.name); return }
             if (peek.height <= 0) { root.fail("peek height"); return }
-            console.log("CHECK_OK overview")
-            Qt.quit()
+            const shot = "${process.env.OVERVIEW_SHOT || ""}"
+            if (shot) ov.grabToImage(r => { r.saveToFile(shot); console.log("CHECK_OK overview"); Qt.quit() })
+            else { console.log("CHECK_OK overview"); Qt.quit() }
         }
     }
 }

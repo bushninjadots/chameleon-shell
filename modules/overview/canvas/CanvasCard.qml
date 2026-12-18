@@ -26,10 +26,12 @@ Item {
     readonly property bool dropTarget: host.dropWs === wsId
     readonly property int winCount: host.windowCount(wsId)
     readonly property string wsName: (!isNew && slot.name && String(slot.name) !== String(wsId)) ? String(slot.name).toUpperCase() : ""
-    readonly property real frameMorph: 1.0
-    readonly property real pad: Math.round(8 * frameMorph)
+    readonly property real pad: 8
 
     readonly property real editE: CM.smooth(0, 1, host.editP)
+    // the card keeps its flank-slot size and scales toward the edit pose, so WorkspaceMini (and its thumbnails and
+    // ScreencopyViews) is never re-laid-out while the edit transition runs
+    readonly property real editK: CM.lerp(1, editSlot.w / Math.max(1, flankSlot.w), editE)
     readonly property bool isTarget: wsId === (host.targetId > 0 ? host.targetId : host.activeId)
     readonly property var openPose: (Theme.reducedMotion || host.prog >= 0.999)
         ? ({ x: flankSlot.x + flankSlot.w * 0.5, y: flankSlot.y + flankSlot.h * 0.5, scale: 1, depth: 0, face: 0, opacity: 1 })
@@ -65,12 +67,12 @@ Item {
         return { x: p0.x, y: p0.y, w: Math.max(4, p1.x - p0.x), h: Math.max(4, p1.y - p0.y) }
     }
 
-    width: CM.lerp(flankSlot.w, editSlot.w, editE)
-    height: CM.lerp(flankSlot.h, editSlot.h, editE)
+    width: flankSlot.w
+    height: flankSlot.h
     x: CM.lerp(openPose.x, editSlot.x + editSlot.w * 0.5, editE) - width * 0.5
     y: CM.lerp(openPose.y, editSlot.y + editSlot.h * 0.5, editE) - height * 0.5
     z: (isTarget && host.closeP > 0.01 ? 50 : 0) + (isHovered || searchSpotlit ? 20 : 0) + Math.round(openPose.depth * 10)
-    scale: openPose.scale * _hoverScale * (host.closeP > 0 ? (isTarget ? (1 + 0.015 * Math.sin(host.closeP * Math.PI)) : (1 - 0.03 * host.closeP)) : 1)
+    scale: editK * openPose.scale * _hoverScale * (host.closeP > 0 ? (isTarget ? (1 + 0.015 * Math.sin(host.closeP * Math.PI)) : (1 - 0.03 * host.closeP)) : 1)
     opacity: openPose.opacity * _foldAlpha * (1 - 0.78 * host.hudP) * (host.closeP > 0 ? (1 - CM.smooth(isTarget ? 0.15 : 0.0, isTarget ? 0.95 : 0.65, host.closeP)) : 1)
     transform: [
         Rotation {
@@ -89,7 +91,7 @@ Item {
 
     CanvasSurface {
         anchors.fill: parent
-        opacity: card.frameMorph * card._searchAlpha
+        opacity: card._searchAlpha
         active: card.keyboardTarget
         highlight: card.dropTarget || card.searchSpotlit
         showBrackets: card.keyboardTarget || card.dropTarget || card.searchSpotlit
@@ -136,6 +138,7 @@ Item {
         visible: !card.isNew && card.winCount === 0 && !card.dropTarget
         z: 3   // above the (blank) WorkspaceMini frame
         opacity: card.frontFacing * card._searchAlpha
+        scale: 1 / card.editK   // keep the label's type size while the card scales
         text: qsTr("EMPTY · DROP A WINDOW")
         font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.2
         color: Theme.textSecondary
@@ -190,10 +193,12 @@ Item {
         }
     }
 
-    // Unclipped legible pill-backed label footer under the card
+    // Unclipped legible pill-backed label footer under the card (counter-scaled: the type stays one size in edit mode)
     Rectangle {
-        x: 0; y: card.height + 9
-        width: Math.min(card.width, footerRow.implicitWidth + 14)
+        x: 0; y: card.height + 9 / card.editK
+        scale: 1 / card.editK
+        transformOrigin: Item.TopLeft
+        width: Math.min(card.width * card.editK, footerRow.implicitWidth + 14)
         height: 20; radius: 4
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.78)
         border.width: 1; border.color: (card.dropTarget || card.keyboardTarget || card.searchSpotlit) ? Theme.signal : Theme.hairline

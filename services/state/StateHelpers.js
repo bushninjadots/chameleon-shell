@@ -43,6 +43,7 @@ function mergePresetTheme(defaults, preset, current) {
     }
     theme.matugenPath = current.matugenPath ?? defaults.matugenPath
     theme.matugenScheme = current.matugenScheme ?? "auto"
+    theme.mode = current.mode ?? defaults.mode   // light / dark is a desktop preference too
     // Accessibility, colour fine-tuning and motion are desktop preferences, not preset looks.
     theme.reducedMotion = current.reducedMotion ?? defaults.reducedMotion
     theme.windowInk = current.windowInk ?? defaults.windowInk

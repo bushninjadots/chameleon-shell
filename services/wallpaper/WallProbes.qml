@@ -12,16 +12,19 @@ QtObject {
     required property string toolDir
     required property string current
     required property string activeScheme
+    required property string activeMode     // light | dark (Theme.isLight)
     property string lastScheme: ""
+    property string lastMode: ""
     property string paletteError: ""
     property var swatch: []
     property string swatchFor: ""
     property real bgLuminance: 0.15
 
     property var _palettePending: null
-    function runMatugen(path, scheme) {
-        if (matugenProc.running && matugenProc.job?.path === path && matugenProc.job?.scheme === scheme) return
-        _palettePending = { path: path, scheme: scheme }
+    function runMatugen(path, scheme, mode) {
+        const m = mode === "light" ? "light" : "dark"
+        if (matugenProc.running && matugenProc.job?.path === path && matugenProc.job?.scheme === scheme && matugenProc.job?.mode === m) return
+        _palettePending = { path: path, scheme: scheme, mode: m }
         _pumpPalette()
     }
     function _pumpPalette() {
@@ -30,7 +33,7 @@ QtObject {
         _palettePending = null
         if (job.path !== current || ShellState.theme.source !== "matugen") return
         matugenProc.job = job
-        matugenProc.command = ["bash", root.toolDir + "/matugen-refresh.sh", job.path, job.scheme]
+        matugenProc.command = ["bash", root.toolDir + "/matugen-refresh.sh", job.path, job.scheme, job.mode]
         matugenProc.running = true
     }
     property Process _matugenProcess: Process {
@@ -39,8 +42,8 @@ QtObject {
         onExited: code => {
             const finished = job
             job = null
-            if (finished && finished.path === root.current && finished.scheme === root.activeScheme) {
-                if (code === 0) { root.lastScheme = finished.scheme; root.paletteError = "" }
+            if (finished && finished.path === root.current && finished.scheme === root.activeScheme && finished.mode === root.activeMode) {
+                if (code === 0) { root.lastScheme = finished.scheme; root.lastMode = finished.mode; root.paletteError = "" }
                 else root.paletteError = qsTr("Palette generation failed or was superseded (%1)").arg(code)
             }
             Qt.callLater(root._pumpPalette)

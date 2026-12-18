@@ -23,15 +23,19 @@ QtObject {
         ov.camMoving = false
     }
 
+    // a mode change hides controls that may hold keyboard focus: hand it back to the overview (the search field keeps it)
+    function _refocus() { if (!ov.chromeRef.searchBar.inputFocused) ov.forceActiveFocus() }
+
     // mode toggles wait for the open choreography: openAnim also drives spineIn and resets the camera
     function toggleEdit() {
         if (ov.phase !== "canvas") return
         ov.motionApi.stopModeAnims()
         ov.editMode = !ov.editMode
+        _refocus()
         if (ov.editMode) {
             ov.hudOpen = false
             if (Theme.reducedMotion || Theme.animMs(100) <= 0) ov.hudP = 0
-            else ov.motionApi.hudTo(0, 240, Easing.InCubic)
+            else ov.motionApi.hudTo(0, 145, Easing.InCubic)
         }
         ov.tX = 0; ov.tY = 0; ov.tZ = 1; ov.camMoving = false; ov.vX = 0; ov.vY = 0
         if (Theme.reducedMotion || Theme.animMs(100) <= 0) {
@@ -49,6 +53,7 @@ QtObject {
         if (ov.phase !== "canvas") return
         ov.motionApi.stopModeAnims()
         ov.hudOpen = !ov.hudOpen
+        _refocus()
         if (ov.hudOpen) {
             ov.folded = false
             if (ov.editMode) {
@@ -64,16 +69,17 @@ QtObject {
         if (Theme.reducedMotion || Theme.animMs(100) <= 0) {
             ov.hudP = ov.hudOpen ? 1 : 0
         } else {
-            ov.motionApi.hudTo(ov.hudOpen ? 1 : 0, ov.hudOpen ? 260 : 180,
+            ov.motionApi.hudTo(ov.hudOpen ? 1 : 0, ov.hudOpen ? 175 : 135,
                                ov.hudOpen ? Easing.OutCubic : Easing.InCubic)
         }
     }
     function toggleFold() {
         ov.folded = !ov.folded
+        _refocus()
         if (ov.folded && ov.hudOpen) {
             ov.hudOpen = false
             if (Theme.reducedMotion || Theme.animMs(100) <= 0) ov.hudP = 0
-            else ov.motionApi.hudTo(0, 240, Easing.InCubic)
+            else ov.motionApi.hudTo(0, 145, Easing.InCubic)
         }
     }
     function setSearchTab(tab) {

@@ -29,7 +29,7 @@ Item {
     }
 
     function wallColor(key, fallbackKey) {
-        const m = Theme.matugenData || ({})
+        const m0 = Theme.matugenData || ({}), m = Theme.isLight && m0.light ? m0.light : m0   // light mode: the palette's light block
         let v = m[key] || (m.colors && m.colors[key])
         if (!v && fallbackKey) v = m[fallbackKey] || (m.colors && m.colors[fallbackKey])
         return v ? Qt.color(String(v)) : null
@@ -84,7 +84,7 @@ Item {
     }
 
     // Signature Inkform ambient GPU C-ring glowing cleanly across the Bento mosaic
-    ShaderEffect {
+    ArrivalRing {
         id: ambientOrb
         visible: root.shown && !Theme.reducedMotion && root.showAmbientOrb && width > 0 && height > 0
         x: Math.round(root.width * 0.36 - width / 2)
@@ -92,18 +92,16 @@ Item {
         width: 340
         height: 340
         opacity: Math.min(0.85, 0.42 + root.pulseVal * 0.38)
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-ring.frag.qsb")
         Accessible.ignored: true
 
         readonly property vector2d res: Qt.vector2d(width, height)
-        readonly property vector2d ringCenter: Qt.vector2d(width * 0.5, height * 0.5)
-        readonly property real ringRadius: 108.0 + root.pulseVal * 8.0
-        readonly property real time: silk.time
+        ringCenter: Qt.vector2d(width * 0.5, height * 0.5)
+        ringRadius: 108.0 + root.pulseVal * 8.0
+        sourceTime: silk.time
         readonly property real ringAlpha: 0.92
         readonly property real mouseStrength: root.activePointerStrength
         readonly property vector2d mousePos: Qt.vector2d(root.activePointerPos.x - x, root.activePointerPos.y - y)
         readonly property vector2d mouseVel: root._vel
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
         readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.08)
         readonly property color inkColor: Theme.text
         readonly property color primaryColor: Theme.prismPrimary

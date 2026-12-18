@@ -37,6 +37,20 @@ ColumnLayout {
         description: qsTr("Take colours from your wallpaper, or use a fixed set. The style below only applies while wallpaper colours are on.")
         badge: tab.locked ? qsTr("FROM LOOK") : tab.schemeLabel(WallpaperService.activeScheme)
         ColourSetPicker { onWallpaperChosen: tab.useSource("matugen") }
+        CustomizerLabel { text: qsTr("LIGHT OR DARK"); color: Theme.textSecondary; font.pixelSize: Theme.sizeRead }
+        CustomizerPicker {
+            label: qsTr("Light or dark")
+            options: [ { v: "dark", t: qsTr("DARK") }, { v: "light", t: qsTr("LIGHT") }, { v: "auto", t: qsTr("AUTO") } ]
+            current: (ShellState.theme || {}).mode || "dark"
+            onChose: v => ShellState.set("theme", "mode", v)
+        }
+        CustomizerLabel {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
+            color: Theme.textSecondary; font.pixelSize: Theme.sizeRead
+            text: Theme.wantLight && !Theme.canLight
+                ? (tab.locked ? qsTr("This look has no light version, so it stays dark.") : qsTr("Making the light palette…"))
+                : qsTr("AUTO goes light on bright wallpapers. Apps themed by the wallpaper (terminal, GTK, browser) follow.")
+        }
         CustomizerLabel {
             visible: tab.locked
             Layout.fillWidth: true; wrapMode: Text.WordWrap

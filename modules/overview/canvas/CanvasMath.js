@@ -11,52 +11,9 @@ function smooth(a, b, t) {
     return u * u * (3 - 2 * u)
 }
 
-function backOut(u, k) {
-    const c = k === undefined ? 1.15 : k
-    const x = clamp(u, 0, 1) - 1
-    return 1 + (c + 1) * x * x * x + c * x * x
-}
-
 function easeOutQuart(u) {
     const inv = 1 - clamp(u, 0, 1)
     return 1 - inv * inv * inv * inv
-}
-
-function easeOutQuint(u) {
-    const inv = 1 - clamp(u, 0, 1)
-    return 1 - inv * inv * inv * inv * inv
-}
-
-// Screen-linearized exponential camera zoom: keeps the target world point moving strictly
-// straight toward/from screen center with uniform perceived magnification (zero sideways swerve).
-function cameraDive(fromCam, toCam, u) {
-    const t = clamp(u, 0, 1)
-    const z0 = Math.max(0.05, Number(fromCam && fromCam.z) || 1)
-    const z1 = Math.max(0.05, Number(toCam && toCam.z) || 1)
-    const x0 = Number(fromCam && fromCam.x) || 0
-    const y0 = Number(fromCam && fromCam.y) || 0
-    const x1 = Number(toCam && toCam.x) || 0
-    const y1 = Number(toCam && toCam.y) || 0
-    const z = z0 * Math.pow(z1 / z0, t)
-    const k = (z0 / z) * (1 - t)
-    return {
-        x: x1 - (x1 - x0) * k,
-        y: y1 - (y1 - y0) * k,
-        z: z
-    }
-}
-
-function orbitPose(i, n, t, radius, turns) {
-    const tv = turns === undefined ? 0.65 : turns
-    const a = (i / Math.max(1, n)) * Math.PI * 2 + t * Math.PI * 2 * tv
-    const depth = Math.cos(a)
-    return {
-        x: radius * Math.sin(a),
-        y: radius * 0.16 * depth,
-        scale: 0.64 + 0.36 * (depth + 1) * 0.5,
-        depth: depth,
-        face: -a * 180 / Math.PI
-    }
 }
 
 function openingPose(i, n, t, slot, isActive, cw, ch) {
@@ -79,8 +36,10 @@ function openingPose(i, n, t, slot, isActive, cw, ch) {
 
 function pad2(n) { return String(n).padStart(2, "0") }
 
-// Build sorted real workspaces (id > 0), include activeId even if empty, plus trailing +NEW card.
-function workspaceList(workspaces, activeId) {
+// Build sorted real workspaces (id > 0, deduped), include activeId even if empty, plus a trailing +NEW card.
+// takenIds: every positive workspace id on every monitor, so +NEW never names a workspace that exists elsewhere.
+// cap: at most this many real cards (the active one always kept); the rest are reported by workspaceOverflow().
+function _realWorkspaces(workspaces, activeId) {
     const seen = {}
     const out = []
     const src = workspaces || []
@@ -90,19 +49,32 @@ function workspaceList(workspaces, activeId) {
         seen[ws.id] = true
         out.push({ id: ws.id, name: String(ws.name || ""), isNew: false })
     }
-    if (activeId > 0 && !seen[activeId]) {
-        seen[activeId] = true
-        out.push({ id: activeId, name: "", isNew: false })
-    }
-    if (out.length === 0) {
-        out.push({ id: 1, name: "", isNew: false })
-        seen[1] = true
-    }
+    if (activeId > 0 && !seen[activeId]) out.push({ id: activeId, name: "", isNew: false })
+    if (out.length === 0) out.push({ id: 1, name: "", isNew: false })
     out.sort(function (a, b) { return a.id - b.id })
+    return out
+}
+function workspaceList(workspaces, activeId, takenIds, cap) {
+    const all = _realWorkspaces(workspaces, activeId)
+    let out = all
+    if (cap > 0 && out.length > cap) {
+        const act = out.filter(w => w.id === activeId)
+        out = out.filter(w => w.id !== activeId).slice(0, cap - act.length).concat(act)
+        out.sort(function (a, b) { return a.id - b.id })
+    }
+    const taken = {}
+    all.forEach(w => { taken[w.id] = true })
+    const extra = takenIds || []
+    for (let i = 0; i < extra.length; i++) if (extra[i] > 0) taken[extra[i]] = true
     let free = 1
-    while (seen[free]) free++
+    while (taken[free]) free++
     out.push({ id: free, name: "", isNew: true })
     return out
+}
+// real workspaces left off the canvas by workspaceList's cap
+function workspaceOverflow(workspaces, activeId, cap) {
+    const n = _realWorkspaces(workspaces, activeId).length
+    return cap > 0 ? Math.max(0, n - cap) : 0
 }
 
 // World slots flanking the center vertical spine at (0, 0):
@@ -237,11 +209,6 @@ function fitZoom(b, vw, vh, mx, topClear, botClear) {
     const availH = Math.max(120, vh - tc - bc)
     if (!b || b.w <= 0 || b.h <= 0) return 1
     return clamp(Math.min(availW / b.w, availH / b.h), 0.15, 2.0)
-}
-
-function screenToWorld(cam, sx, sy, vw, vh) {
-    const z = Math.max(0.05, cam.z || 1)
-    return { x: (sx - vw * 0.5) / z + (cam.x || 0), y: (sy - vh * 0.5) / z + (cam.y || 0) }
 }
 
 function worldToScreen(cam, wx, wy, vw, vh) {

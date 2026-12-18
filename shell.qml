@@ -136,7 +136,8 @@ ShellRoot {
         function workspaces(): void { const b = shell.focusedBar(), t = shell._ov(b); if (Ui.workspaceOverviewOpen) Ui.workspaceOverviewOpen = false
             else if (t && !(b.popouts.open && b.popouts.current === "overview")) b.popouts.toggle("overview", t.item, t.host, true)
             else { if (t) b.popouts.close(); Ui.workspaceOverviewOpen = true } }
-        function overviewFull(): void { Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
+        function overviewFull(): void { const b = shell.focusedBar(); if (!Ui.workspaceOverviewOpen && b && b.popouts && b.popouts.open) b.popouts.close()   // no stale bar popout under the canvas
+            Ui.workspaceOverviewOpen = !Ui.workspaceOverviewOpen }
         function music(): void { Ui.musicOpen = !Ui.musicOpen }           // Inkform Music (modules/MusicSurface)
         function dnd(state: string): string { const p = V.parseDnd(state); if (p.error) return p.error; NotificationService.setDnd(p.value === "toggle" ? !NotificationService.dnd : p.value); return "OK" }
         function dndState(): string { return NotificationService.dnd ? "1" : "0" }

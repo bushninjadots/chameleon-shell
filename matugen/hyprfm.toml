@@ -1,3 +1,4 @@
+<* if {{ is_dark_mode }} *>
 # HyprFM theme generated from Matugen. Do not edit; Matugen rewrites it.
 [colors]
 base    = "{{colors.surface_container_lowest.dark.hex | set_saturation: 12.0 | set_lightness: 7.0}}"
@@ -48,3 +49,55 @@ palette = [
     "{{colors.primary.dark.hex | set_lightness: 58.0}}",
     "{{colors.tertiary.dark.hex | set_lightness: 58.0}}",
 ]
+<* else *>
+# HyprFM theme generated from Matugen. Do not edit; Matugen rewrites it. (light mode)
+[colors]
+base    = "{{colors.surface.light.hex | set_saturation: 12.0 | set_lightness: 97.0}}"
+mantle  = "{{colors.surface_container.light.hex | set_saturation: 12.0 | set_lightness: 93.0}}"
+crust   = "{{colors.surface_container_highest.light.hex | set_saturation: 12.0 | set_lightness: 89.0}}"
+surface = "{{colors.surface_container_low.light.hex | set_saturation: 12.0 | set_lightness: 99.0}}"
+overlay = "{{colors.outline.light.hex}}"
+text    = "#1A1C1E"
+subtext = "{{colors.on_surface_variant.light.hex | set_saturation: 12.0 | set_lightness: 35.0}}"
+muted   = "{{colors.on_surface_variant.light.hex | set_saturation: 12.0 | set_lightness: 35.0}}"
+accent  = "{{colors.primary.light.hex}}"
+success = "#3F7F00"
+warning = "#9A6700"
+error   = "{{colors.error.light.hex}}"
+folder    = "{{colors.tertiary.light.hex | set_lightness: 35.0}}"
+highlight = "{{colors.secondary.light.hex}}"
+
+[terminal]
+palette = [
+    "#2A2D33",
+    "#C0182E",
+    "#3F7F00",
+    "#9A6700",
+    "#1F5FCC",
+    "#9333C2",
+    "#007A85",
+    "#C9CDD4",
+    "#5E6470",
+    "#A8122A",
+    "#346A00",
+    "#7F5500",
+    "#1A4FA8",
+    "#7B27A6",
+    "#006670",
+    "#E8EAEE",
+]
+
+[labels]
+# Eight label / Boost swatch colours from the wallpaper (all Matugen roles,
+# so Boosted folders linked to them recolour with each wallpaper).
+palette = [
+    "{{colors.primary.light.hex}}",
+    "{{colors.tertiary.light.hex | set_lightness: 35.0}}",
+    "{{colors.secondary.light.hex}}",
+    "{{colors.nominal.light.hex}}",
+    "{{colors.warning.light.hex}}",
+    "{{colors.error.light.hex}}",
+    "{{colors.primary.light.hex | set_lightness: 45.0}}",
+    "{{colors.tertiary.light.hex | set_lightness: 40.0}}",
+]
+<* endif *>

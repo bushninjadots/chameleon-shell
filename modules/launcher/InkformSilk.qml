@@ -9,6 +9,7 @@ import qs.components
 // Calm by design: low chroma, the signal's hue avoided so focus colours stay the brightest thing on screen.
 SilkField {
     id: root
+    property bool advancing: true
     required property bool shown
     property string query: ""
     property real openT: 1
@@ -23,7 +24,7 @@ SilkField {
     // The ribbon is the wallpaper's own Matugen palette, read straight from the Matugen output: a look that locks the
     // shell's colours (source: static) no longer tints it with that look's palette. avoidHue is off because the old
     // guard faded any hue near the signal to 15% saturation, greying the whole ribbon on single-hue wallpapers.
-    readonly property var wall: Theme.matugenData || ({})
+    readonly property var wall: { const m = Theme.matugenData || ({}); return Theme.isLight && m.light ? m.light : m }   // light mode: the light block
     function wallColor(key, fallbackKey) {
         const m = root.wall
         let v = m[key] || (m.colors && m.colors[key])
@@ -64,7 +65,7 @@ SilkField {
 
     function _band(s, a, b) { let t = 0; for (let i = a; i < b; i++) t += Number(s[i]) || 0; return t / Math.max(1, b - a) }
     FrameAnimation {
-        running: root.visible
+        running: root.visible && (root.advancing || (root.listening && MprisService.playing))
         onTriggered: {
             const k = Math.min(3, frameTime * 60)
             root.time += frameTime
