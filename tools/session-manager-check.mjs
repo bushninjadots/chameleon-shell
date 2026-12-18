@@ -34,6 +34,26 @@ try {
     r = spawnSync("python3", [script, "save", "   "], { env, encoding: "utf8" })
     ok("empty session name rejected", r.status === 2 && JSON.parse(r.stdout).ok === false)
 
+    const log = join(dir, "calls")
+    writeFileSync(join(dir, "hyprctl"), '#!/bin/sh\nif [ "$1" = clients ]; then echo "[]"; exit 0; fi\necho "$@" >> "$LOG"\nexit "$RC"\n', { mode: 0o700 })
+    writeFileSync(join(dir, "sample"), "#!/bin/sh\nexit 1\n", { mode: 0o700 })
+    const app = { class: "sample", cmd: "sample" }
+    const restore = (groups, rc="0") => {
+        writeFileSync(join(dir, "sessions.json"), JSON.stringify({version:1, sessions:[null,{id:"test",groups}]}))
+        const result = spawnSync("python3", [script,"restore","test"],
+            {env:{...env, PATH:dir+":"+env.PATH, LOG:log, RC:rc}, encoding:"utf8"})
+        return JSON.parse(result.stdout)
+    }
+    ok("reject malformed session", !restore({}).ok)
+    const groups = [null, ...[0,-1,true,1.5,"2"].map(workspace => ({workspace,apps:[app]})),
+        {workspace:1,apps:{}}, {workspace:2,apps:[null, {...app,cmd:[]}, {...app,cmd:"sample --bad"},
+            {...app,cmd:"sample; exit"}, {class:"wrong",cmd:"sample"}, {class:"chameleon-test-absent-app",cmd:"chameleon-test-absent-app"}, app]}]
+    const restored = restore(groups)
+    assert.deepEqual(restored.launched, ["sample"])
+    assert.equal(restored.skipped.length, 13)
+    assert.equal(readFileSync(log,"utf8").trim(), "dispatch exec [workspace 2 silent] " + join(dir,"sample"))
+    ok("failed dispatch is skipped", restore([{workspace:1,apps:[app]}],"1").launched.length === 0)
+
     const svc = readFileSync(join(root, "services/SessionService.qml"), "utf8")
     ok("SessionService <= 350 lines & zero sh -c", svc.split("\n").length <= 350 && !/["']sh["']\s*,\s*["']-c["']/.test(svc))
 } finally {

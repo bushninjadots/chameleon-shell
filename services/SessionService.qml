@@ -66,7 +66,7 @@ Singleton {
                         root.refresh()
                     } else if (actProc.mode === "restore") {
                         const cnt = (r.launched || []).length
-                        root.status = qsTr("Restored (%1 launched)").arg(cnt)
+                        root.status = qsTr("Restored (%1 launched, %2 skipped)").arg(cnt).arg((r.skipped || []).length)
                         if (r.profile && ContextProfile.choices.includes(r.profile))
                             ShellState.set("layout", "contextProfile", r.profile)
                     } else if (actProc.mode === "delete") {

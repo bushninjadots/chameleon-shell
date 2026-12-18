@@ -118,30 +118,50 @@ def cmd_save(name, profile):
 
 
 def cmd_restore(sid):
-    items = load_sessions()
-    sess = next((s for s in items if s.get("id") == sid), None)
+    sess = next((s for s in load_sessions() if isinstance(s, dict) and s.get("id") == sid), None)
     if not sess:
         print(json.dumps({"ok": False, "error": "session not found"}))
         return 1
-    running = {str(c.get("class") or "").lower() for c in hypr_clients() if c.get("mapped") is not False}
+    groups = sess.get("groups")
+    profile = sess.get("profile", "")
+    if not isinstance(groups, list) or not isinstance(profile, str):
+        print(json.dumps({"ok": False, "error": "invalid session"}))
+        return 1
+    running = {str(c.get("class") or "").lower() for c in hypr_clients()
+               if isinstance(c, dict) and c.get("mapped") is not False}
     launched, skipped = [], []
-    has_hypr = bool(shutil.which("hyprctl"))
-    for g in sess.get("groups") or []:
-        ws = g.get("workspace", 1)
-        for app in g.get("apps") or []:
-            cls = str(app.get("class") or "").lower()
-            cmd = str(app.get("cmd") or "").strip()
-            if not cmd:
+    dispatcher = shutil.which("hyprctl")
+    for group in groups:
+        ws = group.get("workspace") if isinstance(group, dict) else None
+        if type(ws) is not int or ws <= 0 or not isinstance(group.get("apps"), list):
+            skipped.append("invalid workspace group")
+            continue
+        for app in group["apps"]:
+            if not isinstance(app, dict) or not isinstance(app.get("class"), str):
+                skipped.append("invalid app")
                 continue
-            if cls and cls in running:
+            cls = app["class"].strip().lower()
+            cmd = app.get("cmd")
+            # Saved sessions contain executable names only. Hyprland interprets exec as shell text.
+            if not cls or not isinstance(cmd, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", cmd) or cmd != cmd_for_client(app):
+                skipped.append("invalid app command")
+                continue
+            exe = shutil.which(cmd)
+            if cls in running or not dispatcher or not exe or not re.fullmatch(r"/[A-Za-z0-9_./+-]+", exe):
                 skipped.append(cmd)
                 continue
-            if has_hypr:
-                subprocess.run(["hyprctl", "dispatch", "exec", "[workspace %s silent] %s" % (ws, cmd)],
-                               capture_output=True, timeout=4)
-            running.add(cls or cmd)
+            try:
+                result = subprocess.run([dispatcher, "dispatch", "exec", f"[workspace {ws} silent] {exe}"],
+                                        capture_output=True, timeout=4)
+            except (OSError, subprocess.TimeoutExpired):
+                skipped.append(cmd)
+                continue
+            if result.returncode:
+                skipped.append(cmd)
+                continue
+            running.add(cls)
             launched.append(cmd)
-    print(json.dumps({"ok": True, "launched": launched, "skipped": skipped, "profile": sess.get("profile", "")}))
+    print(json.dumps({"ok": True, "launched": launched, "skipped": skipped, "profile": profile}))
     return 0
 
 
