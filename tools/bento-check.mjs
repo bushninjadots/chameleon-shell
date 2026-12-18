@@ -46,6 +46,10 @@ if (!(scrimAlpha >= 0.82)) { fails++; console.log("FAIL Bento right control fiel
 const slab = readFileSync(root + "modules/bento/BentoSlab.qml", "utf8")
 if (!/scrimAll:\s*!root\.monolithActive/.test(slab)) { fails++; console.log("FAIL Bento grid view does not scrim the ink backdrop") }
 if (!readFileSync(root + "modules/bento/BentoInkBackdrop.qml", "utf8").includes("property bool scrimAll")) { fails++; console.log("FAIL BentoInkBackdrop lacks scrimAll") }
+const pill = readFileSync(root + "modules/bento/BentoPillChip.qml", "utf8")
+if (!/anchors\.fill: parent\s*\n\s*anchors\.margins: -1/.test(pill) || !pill.includes("implicitHeight: root.compact ? 22 : 26")) {
+    fails++; console.log("FAIL BentoPillChip compact hit area must reach 24x24 without changing the 22 px visual")
+}
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)
