@@ -48,9 +48,12 @@ try {
     rmSync(dir, { recursive: true, force: true })
 }
 
+const lineCount = s => s ? s.split("\n").length - Number(s.endsWith("\n")) : 0
+ok("count physical lines", lineCount("") === 0 && lineCount("x\n") === 1 && lineCount("x") === 1 && lineCount("x\n\n") === 2)
+
 for (const [rel, max] of [["services/WallZonesService.qml", 350], ["services/Theme.qml", 350], ["components/AdaptiveContainer.qml", 250]]) {
     const src = readFileSync(join(root, rel), "utf8")
-    ok(`${rel} <= ${max} lines`, src.split("\n").length <= max, src.split("\n").length)
+    ok(`${rel} <= ${max} lines`, lineCount(src) <= max, lineCount(src))
 }
 
 console.log(`wall-zones-check: ${pass}/${pass} checks passed`)
