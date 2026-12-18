@@ -45,9 +45,30 @@ Item {
     function apply(rgb) {
         const c = rgb ? PC.readable(rgb, root.tertiary()) : root.tertiary()
         const old = root.pet.skinColor
-        root.pet.skinColor = Qt.rgba(c.r, c.g, c.b, 1)
+        const delta = Math.abs(old.r - c.r) + Math.abs(old.g - c.g) + Math.abs(old.b - c.b)
+        if (delta < 0.04) return                 // the same patch of wall: no glide (each one re-fills every body shape)
         // a big change (new wallpaper / theme): he sheds the old skin in patches (PetQuirks)
-        if (root.pet.quirks && Math.abs(old.r - c.r) + Math.abs(old.g - c.g) + Math.abs(old.b - c.b) > 0.35) root.pet.quirks.shed(old)
+        if (root.pet.quirks && delta > 0.35) root.pet.quirks.shed(old)
+        glide.from = old
+        glide.to = Qt.rgba(c.r, c.g, c.b, 1)
+        glide.step = 0
+        if (Theme.animMs(900) <= 0) { glide.stop(); root.pet.skinColor = glide.to } else glide.restart()
+    }
+    // the skin glides to a new sample at ~15 steps a second, not every frame: each step re-fills every ShapePath of
+    // every pet body, which at 60 fps cost 15-20% CPU for each settle (chameleon-sc38). Ease out cubic over 900 ms.
+    Timer {
+        id: glide
+        property color from
+        property color to
+        property int step: 0
+        readonly property int steps: Math.max(1, Math.round(Theme.animMs(900) / 66))
+        interval: 66; repeat: true
+        onTriggered: {
+            step++
+            const k = Math.min(1, step / steps), t = 1 - Math.pow(1 - k, 3)
+            root.pet.skinColor = Qt.rgba(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, 1)
+            if (k >= 1) stop()
+        }
     }
 
     onAwakeChanged: {

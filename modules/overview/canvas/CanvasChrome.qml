@@ -109,16 +109,21 @@ Item {
             spacing: 0
 
             Repeater {
-                model: [
-                    { k: qsTr("CPU"), v: Math.round((SystemStats.cpu || 0) * 100) + "%", hot: (SystemStats.cpu || 0) > 0.8 },
-                    { k: qsTr("MEM"), v: Math.round((SystemStats.mem || 0) * 100) + "%", hot: (SystemStats.mem || 0) > 0.85 },
-                    { k: qsTr("POWER"), v: BatteryWatch.present ? Math.round(Math.max(0, BatteryWatch.pct) * 100) + "%" : "AC", hot: false },
-                    { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
-                ]
+                // fixed keys: rows built once (an inline array of live values rebuilt them on every SystemStats tick,
+                // overview closed or not); values only while the overview shows
+                model: ["cpu", "mem", "power", "signal"]
                 Item {
                     id: sCell
-                    required property var modelData
+                    required property string modelData
                     required property int index
+                    readonly property var r: {
+                        if (!chrome.ov.shown) return { k: "", v: "", hot: false }
+                        const k = sCell.modelData
+                        if (k === "cpu") return { k: qsTr("CPU"), v: Math.round((SystemStats.cpu || 0) * 100) + "%", hot: (SystemStats.cpu || 0) > 0.8 }
+                        if (k === "mem") return { k: qsTr("MEM"), v: Math.round((SystemStats.mem || 0) * 100) + "%", hot: (SystemStats.mem || 0) > 0.85 }
+                        if (k === "power") return { k: qsTr("POWER"), v: BatteryWatch.present ? Math.round(Math.max(0, BatteryWatch.pct) * 100) + "%" : "AC", hot: false }
+                        return { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
+                    }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
@@ -126,12 +131,12 @@ Item {
                     Column {
                         anchors.centerIn: parent
                         spacing: 1
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.modelData.k; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.6; color: Theme.textSecondary }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.modelData.v; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: sCell.modelData.hot ? Theme.warning : Theme.text }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.r.k; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.6; color: Theme.textSecondary }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: sCell.r.v; font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold; color: sCell.r.hot ? Theme.warning : Theme.text }
                     }
                     // pressure is a fault: warning colour only with the [!] tag and stripes
-                    Text { visible: sCell.modelData.hot; anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 6 } text: "[!]"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: Theme.warning }
-                    HazardBar { visible: sCell.modelData.hot; variant: "warning"; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; bottomMargin: 4 } height: 3 }
+                    Text { visible: sCell.r.hot; anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 6 } text: "[!]"; font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.weight: Font.Bold; color: Theme.warning }
+                    HazardBar { visible: sCell.r.hot; variant: "warning"; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; bottomMargin: 4 } height: 3 }
                 }
             }
         }

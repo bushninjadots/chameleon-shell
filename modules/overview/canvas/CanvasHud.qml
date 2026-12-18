@@ -16,6 +16,17 @@ Item {
     readonly property int tempC: Math.round(SystemStats.cpuTemp || 0)
     readonly property int batPct: BatteryWatch.present ? Math.round(Math.max(0, BatteryWatch.pct) * 100) : -1
 
+    // telemetry rows: a fixed key list (rows built once; an inline array of live values rebuilt every row on each
+    // SystemStats tick, even with the overview closed), values only while the HUD shows
+    function row(k) {
+        if (!hud.visible) return { k: "", v: "", hot: false }
+        if (k === "cpu") return { k: qsTr("CPU"), v: hud.cpuPct + "%", hot: hud.cpuPct > 80 }
+        if (k === "mem") return { k: qsTr("MEMORY"), v: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + Math.round(SystemStats.memTotalGiB) + " GB" : (hud.memPct + "%"), hot: hud.memPct > 85 }
+        if (k === "temp") return { k: qsTr("TEMP"), v: hud.tempC > 0 ? hud.tempC + "°C" : "—", hot: hud.tempC > 85 }
+        if (k === "power") return { k: qsTr("POWER"), v: hud.batPct >= 0 ? (BatteryWatch.discharging ? hud.batPct + "%" : "AC · " + hud.batPct + "%") : "AC", hot: false }
+        return { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
+    }
+
     readonly property real p: host.hudP
     visible: p > 0.01
     enabled: p > 0.5
@@ -200,33 +211,28 @@ Item {
             }
 
             Repeater {
-                model: [
-                    { k: qsTr("CPU"), v: hud.cpuPct + "%", hot: hud.cpuPct > 80 },
-                    { k: qsTr("MEMORY"), v: SystemStats.memTotalGiB > 0 ? SystemStats.memUsedGiB.toFixed(1) + " / " + Math.round(SystemStats.memTotalGiB) + " GB" : (hud.memPct + "%"), hot: hud.memPct > 85 },
-                    { k: qsTr("TEMP"), v: hud.tempC > 0 ? hud.tempC + "°C" : "—", hot: hud.tempC > 85 },
-                    { k: qsTr("POWER"), v: hud.batPct >= 0 ? (BatteryWatch.discharging ? hud.batPct + "%" : "AC · " + hud.batPct + "%") : "AC", hot: false },
-                    { k: qsTr("SIGNAL"), v: NotificationService.unreadCount > 0 ? qsTr("%1 UNREAD").arg(NotificationService.unreadCount) : qsTr("QUIET"), hot: false }
-                ]
+                model: ["cpu", "mem", "temp", "power", "signal"]
                 Item {
                     id: mRow
-                    required property var modelData
+                    required property string modelData
+                    readonly property var r: hud.row(modelData)
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: mRow.modelData.k
+                        text: mRow.r.k
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeRead; font.letterSpacing: 1.4
                         color: Theme.textSecondary
                     }
                     Text {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        text: (mRow.modelData.hot ? "[!] " : "") + mRow.modelData.v
+                        text: (mRow.r.hot ? "[!] " : "") + mRow.r.v
                         font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
-                        color: mRow.modelData.hot ? Theme.warning : Theme.text
+                        color: mRow.r.hot ? Theme.warning : Theme.text
                     }
-                    Rectangle { visible: !mRow.modelData.hot; x: 0; y: parent.height - 1; width: parent.width; height: 1; color: Theme.hairline }
-                    HazardBar { visible: mRow.modelData.hot; variant: "warning"; x: 0; y: parent.height - 3; width: parent.width; height: 3 }
+                    Rectangle { visible: !mRow.r.hot; x: 0; y: parent.height - 1; width: parent.width; height: 1; color: Theme.hairline }
+                    HazardBar { visible: mRow.r.hot; variant: "warning"; x: 0; y: parent.height - 3; width: parent.width; height: 3 }
                 }
             }
 

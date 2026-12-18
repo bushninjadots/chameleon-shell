@@ -46,8 +46,12 @@ Item {
 
     readonly property real cx: 40
     readonly property real cy: 46
-    function mix(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
-    readonly property color skin: mix(mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), moodTint, moodAmount), Qt.tint(Theme.surface, Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)), camo * camoMix)   // asleep: pale, like a real one
+    function mix(a, b, t) { return t <= 0 ? a : Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
+    readonly property color _sleepSkin: Qt.tint(Theme.surface, Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18))   // asleep: pale, like a real one
+    // re-evaluated every frame of the 900 ms skin glide (DeskPet) on each of the five bodies: a hidden one (perch, peek)
+    // skips the maths and catches up when it shows
+    readonly property color skin: !body.visible ? skinColor
+        : mix(mix(mix(skinColor, Theme.prismPrimary, alert * 0.35), moodTint, moodAmount), _sleepSkin, camo * camoMix)
     readonly property color belly: mix(skin, Theme.text, 0.38)
     readonly property color scaleTint: mix(skin, Theme.base, 0.28)
     readonly property var dots: [[31, 33], [38, 31], [45, 33], [27, 39], [35, 37], [42, 37], [50, 38], [31, 43], [46, 43], [54, 44]]
@@ -55,7 +59,10 @@ Item {
     readonly property string outline: "M 17 46 A 23 21 0 1 1 63 46 A 23 21 0 1 1 17 46 Z"
     readonly property string crestPath: "M 33 28 Q 40 14 47 28 Z M 16 39 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 19 33 a 2.8 2.8 0 1 0 5.6 0 a 2.8 2.8 0 1 0 -5.6 0 M 24 28.5 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0"
     readonly property string skinPath: outline + " " + crestPath
-    function pc(c, a) { const k = Qt.color(c); return Qt.rgba(k.r, k.g, k.b, (a === undefined ? 1 : a) * body.patternMix * (1 - body.camo)) }
+    // the pattern layer's alpha in one property: 0 (unchanged, so no notifications) while there is no pattern, so the 16
+    // gradient stops below stop re-evaluating on every sleep/wake fade of camo (5 bodies: ~100 calls/s while idle)
+    readonly property real patternAlpha: body.patternMix * (1 - body.camo)
+    function pc(c, a) { const k = Qt.color(c); return Qt.rgba(k.r, k.g, k.b, (a === undefined ? 1 : a) * body.patternAlpha) }
     readonly property string tailPath: {
         let x = 18, y = 52, h = Math.PI
         let p = "M " + x + " " + y

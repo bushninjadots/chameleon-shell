@@ -256,7 +256,6 @@ PanelWindow {
         NumberAnimation { target: root; property: "tongue"; to: 1; duration: Theme.animMs(110); easing.type: Easing.OutCubic }
         NumberAnimation { target: root; property: "tongue"; to: 0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
     }
-    Behavior on skinColor { ColorAnimation { duration: Theme.animMs(900); easing.type: Easing.OutCubic } }
 
     PetSenses { id: senses; pet: root }
     PetVitalsHost { id: vitals; pet: root }
