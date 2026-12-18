@@ -186,6 +186,8 @@ Item {
     property real plumeSide: -1
     property real leanX: 0
     property real leanY: 0
+    property real leanTX: 0; property real leanTY: 0; property real plumeT: 0   // where lean / plume settle for the pointer
+    property bool pointerSettling: false   // the pointer moved: frames until it is still and lean / plume have caught up
     readonly property bool dialHover: root.pointerIn && Math.hypot(root.mouseX - root.cx, root.mouseY - root.cy) < root.r0 * 1.3
 
     // ── frame loop ──
@@ -201,9 +203,9 @@ Item {
     property real spinV: 0
     property real spinRate: 0                            // the record/dial turn: spins up on play, coasts down on pause
     readonly property bool settled: Math.abs(root.barV) < 0.001 && Math.abs(root.reachV) < 0.001 && Math.abs(root.pressV) < 0.01
-        && root.ringK < 0 && root.plumeA < 0.01 && Math.abs(root.spin - (root.want ? 1 : 0)) < 0.001
+        && root.ringK < 0 && Math.abs(root.plumeA - root.plumeT) < 0.01 && Math.abs(root.spin - (root.want ? 1 : 0)) < 0.001
         && Math.abs(root.c0 - root.c4) < 0.001 && (root.c4 < 0.001 || root.c4 > 0.999)
-        && Math.abs(root.leanX) < 0.05 && Math.abs(root.leanY) < 0.05 && Math.abs(root.shelfV) < 0.001
+        && Math.abs(root.leanX - root.leanTX) < 0.05 && Math.abs(root.leanY - root.leanTY) < 0.05 && Math.abs(root.shelfV) < 0.001
         && Math.abs(root.shelf - (root.shelfKind && root.bar > 0.9 ? 1 : 0)) < 0.002 && Math.abs(root.shelfH - root.shelfHWant) < 0.5
         && root.spinRate === 0
     function step(dt) {
@@ -240,11 +242,13 @@ Item {
         const nearBar = root.pointerIn && root.bar > 0.5 && Math.abs(root.mouseY - root.cy) < G.BAR_H / 2 + 36
             && (root.atLeft ? root.mouseX > root.bx && root.mouseX < root.bx + root.bw * root.bar : root.mouseX < root.bx + root.bw && root.mouseX > root.bx + root.bw * (1 - root.bar))
         if (nearBar) { root.plumeSide = root.mouseY < root.cy ? -1 : 1; root.plumeX = G.approach(root.plumeX, root.mouseX, 14, dt) }
-        root.plumeA = G.approach(root.plumeA, nearBar ? Math.min(1, 0.4 + Math.hypot(root.mouseVX, root.mouseVY) / 600) : 0, nearBar ? 10 : 4.5, dt)
-        if (root.plumeA < 0.002) root.plumeA = 0
-        root.leanX = G.approach(root.leanX, root.dialHover ? (root.mouseX - root.cx) * 0.03 : 0, 12, dt)
-        root.leanY = G.approach(root.leanY, root.dialHover ? (root.mouseY - root.cy) * 0.03 : 0, 12, dt)
+        root.plumeT = nearBar ? Math.min(1, 0.4 + Math.hypot(root.mouseVX, root.mouseVY) / 600) : 0
+        root.plumeA = G.approach(root.plumeA, root.plumeT, nearBar ? 10 : 4.5, dt)
+        if (Math.abs(root.plumeA - root.plumeT) < 0.002) root.plumeA = root.plumeT
+        root.leanTX = root.dialHover ? (root.mouseX - root.cx) * 0.03 : 0; root.leanTY = root.dialHover ? (root.mouseY - root.cy) * 0.03 : 0
+        root.leanX = G.approach(root.leanX, root.leanTX, 12, dt); root.leanY = G.approach(root.leanY, root.leanTY, 12, dt)
         root.mouseVX *= 0.85; root.mouseVY *= 0.85
+        if (root.pointerSettling && Math.hypot(root.mouseVX, root.mouseVY) < 2) root.pointerSettling = false
         // dial rings and the media clock
         const s = Spring.step(root.spin, root.spinV, want ? 1 : 0, 40, 11.4, ds)
         const still = Math.abs(s.x - (want ? 1 : 0)) < 0.001 && Math.abs(s.v) < 0.001
@@ -263,7 +267,7 @@ Item {
     }
     FrameAnimation {
         id: frames
-        running: root.animate && (MprisService.playing || root.pointerIn || !root.settled || root.spinRate > 0 || root.bar > 0.001 && root.tOpen < 1.5)
+        running: root.animate && (MprisService.playing || root.pointerSettling || !root.settled || root.spinRate > 0 || root.bar > 0.001 && root.tOpen < 1.5)   // a resting pointer is not motion
         onTriggered: root.step(Math.min(0.05, frameTime))
     }
 
@@ -272,11 +276,12 @@ Item {
     HoverHandler {
         id: hover
         enabled: root.hoverEnabled
-        onHoveredChanged: hoverTimer.restart()
+        onHoveredChanged: { root.pointerSettling = true; hoverTimer.restart() }
         onPointChanged: {
             const pt = hover.point.position, v = hover.point.velocity
             root.mouseX = pt.x; root.mouseY = pt.y
             root.mouseVX = v.x; root.mouseVY = v.y
+            root.pointerSettling = true
         }
     }
     Timer { id: hoverTimer; interval: hover.hovered ? 320 : 500; onTriggered: root.hovered = root.hoverEnabled && root.triggerMode === "hover+click" && hover.hovered && (root.dialHover || root.bar > 0.25) }
