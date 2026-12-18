@@ -77,6 +77,7 @@ Item {
             const it = item
             it.showAmbientOrb = false
             it.edgeMarks = Qt.binding(() => !root.popouts.detached)
+            it.openEdge = Qt.binding(() => root.popouts.detached ? "" : root.popouts.isBottom ? "bottom" : "top")
             it.silkOpacity = Qt.binding(() => root.popouts.detached ? 0.14 : 0.28)
             it.useExternalPointer = true
             it.shown = Qt.binding(() => root.popouts.open && root.popouts.reveal > 0.05)

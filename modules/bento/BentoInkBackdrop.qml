@@ -11,6 +11,7 @@ Item {
     required property bool shown
     property real cornerRadius: 8
     property bool edgeMarks: true
+    property string openEdge: ""   // "top" | "bottom": that edge opens into the bar, so it draws no hairline (it read as a seam)
     property bool showAmbientOrb: true
     property bool scrimAll: false   // cover the ink with the readable Theme.base scrim (dense card views)
     property real silkOpacity: 0.56
@@ -150,7 +151,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.edgeMarks
+        visible: root.edgeMarks && root.openEdge !== "top"
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {
@@ -162,7 +163,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.edgeMarks
+        visible: root.edgeMarks && root.openEdge !== "bottom"
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 2 }
         height: 1; opacity: 0.55
         gradient: Gradient {

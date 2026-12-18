@@ -190,9 +190,33 @@ function notchAt(list, bx, bw, x) {
         if (n.edge === "left" || n.edge === "right") continue
         const w = Number(n.width) || 0, pos = Number(n.pos)
         const cx = pos > 1 ? bx + pos : bx + (pos || 0.5) * bw
-        if (w > 0 && Math.abs(x - cx) <= w / 2) return { cx: cx, w: w, docked: Array.isArray(n.modules) && n.modules.length > 0 }
+        if (w > 0 && Math.abs(x - cx) <= w / 2) return notchInfo(n, cx, w)
     }
     return null
+}
+
+// a notch as the popout sees it: centre, width, live depth and slope, and the flat bottom between the slopes
+function notchInfo(n, cx, w) {
+    const slope = Math.max(0, Math.min(w / 2, Number(n.slope) || 12))
+    return { cx: cx, w: w, depth: Math.max(0, Number(n.depth) || 0), slope: slope,
+             flatX1: cx - w / 2 + slope, flatX2: cx + w / 2 - slope, docked: Array.isArray(n.modules) && n.modules.length > 0 }
+}
+
+// Does the panel take over the whole notch (hang centred on it, wide enough to swallow both slopes)? Only when it would
+// not fit on the notch's flat bottom beside its own flares, or the module sits on a slope. Otherwise it hangs from the
+// flat bottom under the module like any bar edge: a 360 px panel under a 980 px notch is not stretched to 1000 px.
+function notchSwallows(nf, moduleX, panelW, flare) {
+    if (!nf) return false
+    const f = Math.max(0, Number(flare) || 0), pw = Math.max(0, Number(panelW) || 0)
+    if (pw + 2 * f + 8 > nf.flatX2 - nf.flatX1) return true
+    return !(moduleX >= nf.flatX1 && moduleX <= nf.flatX2)
+}
+
+// the panel centre under a module on a notch's flat bottom, kept clear of both slopes (flares included)
+function centerOnNotchFlat(nf, moduleX, panelW, flare) {
+    const half = Math.max(0, Number(panelW) || 0) / 2 + Math.max(0, Number(flare) || 0) + 2
+    const lo = nf.flatX1 + half, hi = nf.flatX2 - half
+    return lo > hi ? nf.cx : Math.max(lo, Math.min(hi, Number(moduleX) || 0))
 }
 
 // Hover opens a module's popout, except over a notch bay that holds modules (a dock): the panel would grow out of
@@ -218,7 +242,7 @@ function centralNotch(list, bx, bw) {
         if (w <= 0) continue
         const pos = Number(n.pos), cx = pos > 1 ? bx + pos : bx + (pos || 0.5) * bw
         const d = Math.abs(cx - (bx + bw / 2))
-        if (d < bd) { bd = d; best = { cx: cx, w: w, docked: Array.isArray(n.modules) && n.modules.length > 0 } }
+        if (d < bd) { bd = d; best = notchInfo(n, cx, w) }
     }
     return best
 }

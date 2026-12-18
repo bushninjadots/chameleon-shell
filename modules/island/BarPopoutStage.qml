@@ -29,10 +29,8 @@ Item {
     readonly property real maxPanelH: Math.max(120, (isBottom ? barEdge : height - barEdge) - flare - 6)
     // the bar's double-bevel inner line inset (AdaptiveContainer.bevelInset); 0 when the bar draws no inner line
     readonly property real barBevel: line.on && line.doubleBevel ? Math.max(1, line.width) + ((bar ? bar.barH : 34) < 32 ? 1.5 : 3.5) : 0
-    // a module sitting inside a notch hangs its panel centred on the notch, wide enough to swallow it, so the notch's
-    // slopes and flat bottom stay inside the mouth (the seam repaints over them) instead of cutting the panel's top
-    property real notchCx: NaN
-    property real notchW: 0
+    // set only when the panel swallows a notch (M.notchSwallows): centred on it, wide enough that both slopes stay in the mouth
+    property real notchCx: NaN; property real notchW: 0
     readonly property bool notchHosted: isFinite(notchCx)
     function notchFor(item, force) {
         if (!bar || bar.shape !== "notch" || (!bar.single && !force) || !item) return null
@@ -180,10 +178,12 @@ Item {
         if (!name || !item || Ui.editMode) return
         if (bar.bentoView !== "" && !(bar.bentoPanel && bar.bentoPanel.closing)) bar.toggleBento(bar.bentoView)   // animated close, once (a 2nd toggle would cancel it)
         if (!forceSwitch && queued && queued.forceSwitch) return                     // a pending click wins over hover
-        const nf = notchFor(item, name === "overview")
+        const notch = notchFor(item, name === "overview")
+        const mx = item.mapToItem(root, item.width / 2, 0).x, pg = pages.pageFor(name), pw = pg ? pg.implicitWidth : 360
+        const nf = notch && (name === "overview" || M.notchSwallows(notch, mx, pw, flare)) ? notch : null   // else: hang from the flat bottom
         const x = (bar && bar.pillMode && bar.pillHost && bar.pillHost.visible)
             ? (bar.pillHost.x + bar.pillHost.width / 2)
-            : nf ? nf.cx : name === "overview" ? root.width / 2 : item.mapToItem(root, item.width / 2, 0).x
+            : nf ? nf.cx : notch ? M.centerOnNotchFlat(notch, mx, pw, flare) : name === "overview" ? root.width / 2 : mx
         if (M.shouldQueueShow(open, reveal, x, drawnCenter)) {
             queued = { name: name, item: item, host: host, forceSwitch: Boolean(forceSwitch) }
             return

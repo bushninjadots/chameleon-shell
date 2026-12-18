@@ -88,6 +88,19 @@ Item {
                     }
                 }
             }
+            // a notch bar's chassis is barH + its deepest notch tall (DynamicBar singleBox), so its bottom is the bar's edge
+            // only under a notch's flat bottom; elsewhere the panel hung one notch depth below the bar, wallpaper between
+            if (hostItem && hostItem === b.chassis && b.shape === "notch") {
+                const bx = (Number(b.inset) || 0) + (Number(b.floatRim) || 0), bw = b.width - 2 * bx, mx = p.x + mod.width / 2
+                let dip = 0
+                for (const n of (b.notchList || [])) {
+                    const w = Number(n.width) || 0, pos = Number(n.pos), s = Math.min(w / 2, Number(n.slope) || 12)
+                    const cx = pos > 1 ? bx + pos : bx + (pos || 0.5) * bw
+                    if (n.edge !== "left" && n.edge !== "right" && w > 0 && mx >= cx - w / 2 + s && mx <= cx + w / 2 - s) { dip = Number(n.depth) || 0; break }
+                }
+                const lift = Math.max(0, (Number(b.notchDepth) || 0) - dip)
+                T = b.isBottom ? T + lift : T - lift
+            }
             if (b.frameMode === "tabs") {
                 // CHAM-27: the island is a tab the bezel draws from the rim (6px wider than the island), or a float
                 // island hanging one gap below the rim; join the drawer to that bottom edge, not the rim
