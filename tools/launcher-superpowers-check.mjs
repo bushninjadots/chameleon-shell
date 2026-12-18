@@ -63,11 +63,14 @@ ok("extra keywords", E.rankEmoji("pink", extra)[0]?.payload.glyph === "🦩")
 ok("extra deduped", E.rankEmoji("rocket", extra).filter(r => r.payload.glyph === "🚀").length === 1)
 ok("curated before extra", E.rankEmoji("bird", [{ emoji: "🐦", name: "bird", keywords: [] }])[0].score <= 1000)
 
-// ── CommandPalette: prefixes + 80 actions ───────────────────────────────────────────────────────
+// ── CommandPalette: prefixes + 86 actions ───────────────────────────────────────────────────────
 const P = load("modules/launcher/CommandPalette.js", "parsePrefix, shellActions, rankActions")
 ok("= prefix", P.parsePrefix(" = 1+1").mode === "calc" && P.parsePrefix("=48px to rem").term === "48px to rem")
 ok(": prefix", P.parsePrefix(":fire").mode === "emoji" && P.parsePrefix(":").term === "")
-ok("80 unique actions", P.shellActions().length === 80 && new Set(P.shellActions().map(a => a.id)).size === 80)
+const actions = P.shellActions()
+ok("86 unique actions", actions.length === 86 && new Set(actions.map(a => a.id)).size === actions.length)
+for (const shape of ["fracture", "bloom", "vortex", "binary", "logogram", "nebula"])
+    ok("glyph " + shape, actions.some(a => a.id === "act-glyph-" + shape && a.arg === shape))
 const byId = Object.fromEntries(P.shellActions().map(a => [a.id, a]))
 ok("act-keybinds", byId["act-keybinds"]?.action === "keybinds" && byId["act-keybinds"].arg === "")
 ok("act-safeReset", byId["act-safeReset"]?.action === "safeReset" && byId["act-safeReset"].arg === "")
