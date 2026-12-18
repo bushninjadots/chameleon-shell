@@ -1,0 +1,5 @@
+module qs.services
+# a minimal stand-in for the shell's services, so components can load under qmltestrunner (tools/qmltest/*.qml)
+singleton Theme 1.0 Theme.qml
+singleton ShellState 1.0 ShellState.qml
+singleton ContextProfile 1.0 ContextProfile.qml
