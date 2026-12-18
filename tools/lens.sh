@@ -14,6 +14,13 @@
 # lens.google.com opens for a paste instead. Nothing is uploaded by `capture`, `crop`, `copy`, `edit`, `region`,
 # `file` or `web`.
 set -uo pipefail
+umask 077
+owned=""
+trap 'if [[ -n "$owned" ]]; then rm -f -- "$owned"; fi' EXIT
+allocate() {
+    owned="$(mktemp -t "$1.XXXXXX.png")" || exit 2
+    F="$owned"
+}
 
 crop_to() { # SRC X Y W H DST
     magick "$1" -crop "${4}x${5}+${2}+${3}" +repage "$6" 2>/dev/null
@@ -47,33 +54,33 @@ case "${1:-region}" in
     SRC="${2:-}"; X="${3:-0}"; Y="${4:-0}"; W="${5:-0}"; H="${6:-0}"
     [[ -f "$SRC" ]] || exit 2
     [[ "$W" =~ ^[0-9]+$ && "$H" =~ ^[0-9]+$ && "$W" -gt 0 && "$H" -gt 0 ]] || exit 2
-    F="$(mktemp -t chameleon-lens-crop.XXXXXX.png)"
-    crop_to "$SRC" "$X" "$Y" "$W" "$H" "$F" || { rm -f "$F"; exit 2; }
+    allocate chameleon-lens-crop
+    crop_to "$SRC" "$X" "$Y" "$W" "$H" "$F" || exit 2
     case "$1" in
-      crop) printf '%s\n' "$F" ;;
-      copy) wl-copy --type image/png <"$F"; rm -f "$F" ;;
-      edit) exec "$(dirname "$0")/edit-capture.sh" "$F" "${F%.png}-edit.png" ;;
+      crop) printf '%s\n' "$F" && owned="" ;;
+      copy) wl-copy --type image/png <"$F" ;;
+      edit) "$(dirname "$0")/edit-capture.sh" "$F" "${F%.png}-edit.png" ;;
       search) upload_and_open "$F" ;;
     esac ;;
   capture)
     # slurp waits for stdin EOF before mapping its overlay: never give it an open pipe
     G="$(slurp -b 11121499 -c ff4d29ff -w 1 </dev/null 2>/dev/null)"; [[ -z "$G" ]] && exit 1
-    F="$(mktemp -t chameleon-lens.XXXXXX.png)"
+    allocate chameleon-lens
     grim -g "$G" "$F" || exit 2
-    printf '%s\n' "$F" ;;
+    printf '%s\n' "$F" && owned="" ;;
   region|file)
     command -v zbarimg >/dev/null || { echo "Lens needs zbar (QR) — sudo pacman -S zbar" >&2; exit 3; }
     if [[ "$1" == file ]]; then F="${2:-}"; [[ -f "$F" ]] || exit 2
     else
       # slurp waits for stdin EOF before mapping its overlay: never give it an open pipe
       G="$(slurp -b 11121499 -c ff4d29ff -w 1 </dev/null 2>/dev/null)"; [[ -z "$G" ]] && exit 1
-      F="$(mktemp -t chameleon-lens.XXXXXX.png)"
+      allocate chameleon-lens
       grim -g "$G" "$F" || exit 2
     fi
     QR="$(timeout 5 zbarimg --raw -q "$F" 2>/dev/null)"
     OCR=""; WARN=""
     if tesseract --list-langs 2>/dev/null | grep -qx eng; then OCR="$(timeout 15 tesseract "$F" - 2>/dev/null)"
     else WARN="OCR needs English data: sudo pacman -S tesseract-data-eng"; fi
-    python3 -I -c 'import json,sys; f,q,o,w=sys.argv[1:5]; print(json.dumps({"file":f,"qr":[l for l in q.splitlines() if l.strip()],"ocr":[l.strip() for l in o.splitlines() if l.strip()][:40],"warn":w}))' "$F" "$QR" "$OCR" "$WARN" ;;
+    python3 -I -c 'import json,sys; f,q,o,w=sys.argv[1:5]; print(json.dumps({"file":f,"qr":[l for l in q.splitlines() if l.strip()],"ocr":[l.strip() for l in o.splitlines() if l.strip()][:40],"warn":w}))' "$F" "$QR" "$OCR" "$WARN" && owned="" ;;
   *) echo "usage: lens.sh capture | crop | copy | edit | search SRC X Y W H | google FILE | region | file PATH | web FILE" >&2; exit 2 ;;
 esac
