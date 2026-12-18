@@ -12,6 +12,7 @@ Item {
     property real cornerRadius: 8
     property bool edgeMarks: true
     property bool showAmbientOrb: true
+    property bool scrimAll: false   // cover the ink with the readable Theme.base scrim (dense card views)
     property real silkOpacity: 0.56
     property bool useExternalPointer: false
     property vector2d extMousePos: Qt.vector2d(-999, -999)
@@ -130,6 +131,14 @@ Item {
     }
 
     // Subtle Inkform fading edge hairlines & registration marks
+    Rectangle {
+        visible: root.scrimAll
+        anchors.fill: parent
+        radius: root.cornerRadius
+        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
+        Accessible.ignored: true
+    }
+
     Rectangle {
         visible: root.edgeMarks
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 2 }
