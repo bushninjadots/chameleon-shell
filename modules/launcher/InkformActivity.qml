@@ -8,7 +8,6 @@ Item {
     required property Item stage
     property bool advancing: false
     anchors.fill: parent
-    z: 1 // Observe motion above row mouse areas without taking their clicks.
     enabled: stage.shown && !stage.emptyMatches && Theme.motionSpeed > 0
     function wake() {
         if (!enabled) return
@@ -18,7 +17,12 @@ Item {
     onEnabledChanged: { if (enabled) wake(); else { settle.stop(); advancing = false } }
     Component.onCompleted: wake()
     Timer { id: settle; interval: Math.max(1050, Theme.animMs(560)); onTriggered: activity.advancing = false }
+    // On the stage itself, not on this covering item: on Qt 6.12 a HoverHandler on an item stacked above the canvas
+    // starves every hover handler below it (blocking: false or not), so the ink field never saw the pointer. An
+    // ancestor's handler sees the same motion (rows included) and leaves the canvas's own HoverHandler hovered.
     HoverHandler {
+        parent: activity.stage
+        enabled: activity.enabled
         blocking: false
         onHoveredChanged: activity.wake()
         // Qt can resend the same hover point when the scene redraws.

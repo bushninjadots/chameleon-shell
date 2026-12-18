@@ -109,6 +109,10 @@ for (const rel of ["modules/launcher/InkformCanvas.qml", "modules/launcher/Inkfo
     if (rel === "modules/launcher/InkformStage.qml") ok("InkformStage.qml has zero Theme.hudMuted", !/\bTheme\.hudMuted\b/.test(src))
 }
 
+const canvas = readFileSync(join(root, "modules/launcher/InkformCanvas.qml"), "utf8")
+ok("Arrival wheel previews wake the ink field", /wheelPreview: true\s+onPreviewChanged: root.motionRequested\(\)/.test(canvas))
+ok("Search has an Arrival fallback for software and shader errors", canvas.includes("GraphicsInfo.Software || ringShader.status === ShaderEffect.Error") && canvas.includes("fallbackOnly: true"))
+
 // 3. Offscreen InkformStage smoke + optional PNG renders
 const shotDir = process.env.INKFORM_SHOT_DIR || ""
 const dir = mkdtempSync(join(tmpdir(), "inkform-check-"))

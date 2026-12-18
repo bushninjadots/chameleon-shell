@@ -235,8 +235,20 @@ Item {
 
     WallpaperTex { id: wallTex }
 
+    Loader {
+        active: root.shown && (root.GraphicsInfo.api === GraphicsInfo.Software || ringShader.status === ShaderEffect.Error)
+        x: root.ringCx - root.ringR
+        y: root.ringCy - root.ringR
+        sourceComponent: InkformEmptyRing {
+            radius: root.ringR
+            fallbackOnly: true
+        }
+    }
+
     ArrivalRing {
         id: ringShader
+        wheelPreview: true
+        onPreviewChanged: root.motionRequested()
         noResults: root.query.trim().length > 0 && !root.activeItem
         property real ringAlpha: root.formed ? 0.56 : 1.0
         anchors.fill: parent

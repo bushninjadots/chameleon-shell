@@ -52,4 +52,12 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     check("pill size changes are applied after the event's handlers", /onTargetWChanged: Qt\.callLater\(root\.syncSize\)/.test(p))
 }
 
+// 5. Launcher activity gate must not starve the ink canvas of hover (Qt 6.12: a HoverHandler on an item stacked above
+//    the canvas blocks hover below it even with blocking: false; the handler lives on the stage, an ancestor)
+{
+    const s = read("modules/launcher/InkformActivity.qml")
+    check("InkformActivity hover handler is parented to the stage", /HoverHandler \{[^}]*parent: activity\.stage/.test(s))
+    check("InkformActivity is not stacked above the canvas", !/^\s*z:\s*[1-9]/m.test(s))
+}
+
 process.exit(fails ? 1 : 0)

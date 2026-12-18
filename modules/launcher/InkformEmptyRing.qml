@@ -7,13 +7,14 @@ import qs.modules.inkfx
 Item {
     id: ring
     required property real radius
+    property bool fallbackOnly: false
     width: radius * 2
     height: width
+    opacity: fallbackOnly ? 0.84 : 0.32
     Accessible.ignored: true
-    opacity: 0.32
 
     InkOrb {
-        visible: GraphicsInfo.api !== GraphicsInfo.Software
+        visible: !ring.fallbackOnly && GraphicsInfo.api !== GraphicsInfo.Software
         cx: ring.radius
         cy: ring.radius
         orbR: ring.radius * 0.88
@@ -23,7 +24,7 @@ Item {
         time: 2
     }
     Repeater {
-        model: ring.GraphicsInfo.api === GraphicsInfo.Software ? 7 : 0
+        model: ring.fallbackOnly || ring.GraphicsInfo.api === GraphicsInfo.Software ? 7 : 0
         Shape {
             id: segment
             required property int index
@@ -31,7 +32,7 @@ Item {
             readonly property real r: ring.radius * (index % 2 ? 0.83 : 0.90)
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: Theme.prismPrimary
+                strokeColor: ring.fallbackOnly && segment.index % 2 ? Theme.prismSecondary : Theme.prismPrimary
                 strokeWidth: 1.5
                 PathAngleArc {
                     centerX: ring.radius; centerY: ring.radius
