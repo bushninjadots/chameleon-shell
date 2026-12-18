@@ -287,7 +287,7 @@ function notchResizeHandles(it, gp) {
         { h: "depth",       hx: nr.x + nr.w / 2,                          hy: it.edge === "top" ? (nr.y + nr.h + 8) : (nr.y - 8), diamond: false, bar: true, primary: true },
         { h: "cornerStart", hx: nr.x,                                     hy: it.edge === "bottom" ? nr.y : nr.y + nr.h, diamond: false, bar: false, primary: false },
         { h: "cornerEnd",   hx: nr.x + nr.w,                              hy: it.edge === "top" ? nr.y + nr.h : nr.y, diamond: false, bar: false, primary: false },
-        { h: "slope",       hx: nr.x + slopeOff,                          hy: gp.y,            diamond: true,  bar: false, primary: false }
+        { h: "slope",       hx: nr.x + slopeOff,                          hy: nr.y + nr.h / 2, diamond: true,  bar: false, primary: false }
     ]
 }
 
@@ -320,14 +320,27 @@ function collectNotchItems(rects, drag, outputName) {
     return out
 }
 
+// The grip sits just outside the notch, past its depth: inside, it landed on the bar's own modules, which sit in
+// a wide notch even when the bay docks none (the centre row is seated into it).
 function notchGripPoint(it) {
     const r = it.rect
-    const hasMods = Boolean(it.notch && Array.isArray(it.notch.modules) && it.notch.modules.length > 0)
-    if (!hasMods) return { x: r.x + r.w / 2, y: r.y + r.h / 2 }
     if (it.vert) {
         return { x: it.edge === "left" ? (r.x + r.w + 22) : (r.x - 22), y: r.y + r.h / 2 }
     }
     return { x: r.x + r.w / 2, y: it.edge === "bottom" ? (r.y - 22) : (r.y + r.h + 22) }
+}
+
+// the notch's outline in its rect's own coordinates, open on the bar side: [Qt.point-like {x, y}]
+function notchOutline(it, w, h) {
+    if (!it || !(w > 0) || !(h > 0)) return []
+    const vert = Boolean(it.vert), len = vert ? h : w, deep = vert ? w : h
+    const s = Math.max(0, Math.min(len * 0.36, Number(it.notch && it.notch.slope) || 12))
+    const e = it.edge
+    // along: position on the notch's length; out: distance from the bar (0 = the bar's edge, 2 px inside the rect)
+    const pt = (along, out) => e === "top" ? { x: along, y: 2 + out } : e === "bottom" ? { x: along, y: h - 2 - out }
+        : e === "left" ? { x: 2 + out, y: along } : { x: w - 2 - out, y: along }
+    const d = Math.max(1, deep - 2.5)
+    return [pt(0, 0), pt(s, d), pt(len - s, d), pt(len, 0)]
 }
 
 function formatNotchHud(d) {

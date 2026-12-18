@@ -249,8 +249,20 @@ PanelWindow {
                     readonly property bool hot: nCtrl.sel || bayMa.containsMouse || gripMa.containsMouse
                     x: nCtrl.nr.x; y: nCtrl.nr.y; width: nCtrl.nr.w; height: nCtrl.nr.h
                     color: hot ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, nCtrl.sel ? 0.10 : 0.05) : "transparent"
-                    border.width: 1; border.color: nCtrl.sel ? Theme.signal : hot ? Theme.textSecondary : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.5)
                     NotchDragArea { id: bayMa; ctrl: nCtrl; enabled: nCtrl.bayEmpty }
+                    // the notch's own outline, open on the bar side: a closed box drew the bar's edge straight through
+                    // the modules seated in the notch
+                    Shape {
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        Accessible.ignored: true
+                        ShapePath {
+                            strokeWidth: 1
+                            strokeColor: nCtrl.sel ? Theme.signal : parent.parent.hot ? Theme.textSecondary : Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.5)
+                            fillColor: "transparent"
+                            PathPolyline { path: PDrag.notchOutline(nCtrl.it, nCtrl.nr.w, nCtrl.nr.h) }
+                        }
+                    }
                 }
                 Rectangle {
                     objectName: "notchGrip"

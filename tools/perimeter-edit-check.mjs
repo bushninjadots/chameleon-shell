@@ -30,7 +30,7 @@ const Catalog = vm.runInNewContext(catalogSrc + "\n;({ locate, locateAnywhere, p
 const pdragSrc = readFileSync(join(root, "modules/editor/PerimeterDrag.js"), "utf8")
     .replace(/^\.pragma library\s*$/m, "")
     .replace(/^\.import ".*ModuleCatalog\.js" as Catalog\s*$/m, "")
-const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog })
+const PDrag = vm.runInNewContext(pdragSrc + "\n;({ hitTarget, notchHandleUpdate, detectNotchTransferEdge, transferPos, applyNotchEdit, addNotchToBar, deleteNotchFromBar, computeInsertIndex, notchScreenRect, collectNotchItems, notchGripPoint, notchResizeHandles, notchOutline, formatNotchHud, makeNotchDrag, handleCursorKind, buildEditMaskRects })", { Math, Object, Number, Array, String, Catalog })
 
 const notchFitSrc = readFileSync(join(root, "modules/bar/NotchFit.js"), "utf8").replace(/^\.pragma library\s*$/m, "")
 const NotchFit = vm.runInNewContext(notchFitSrc + "\n;({ effectiveBay })", { Math, Object, Number, Array })
@@ -138,8 +138,11 @@ ok(collected.length === 1 && collected[0].barId === "top", "collectNotchItems co
 const gpTop = PDrag.notchGripPoint({ edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { modules: [] } })
 const gpBot = PDrag.notchGripPoint({ edge: "bottom", rect: { x: 810, y: 1036, w: 300, h: 14 }, notch: { modules: [] } })
 const gpPopTop = PDrag.notchGripPoint({ edge: "top", vert: false, rect: { x: 810, y: 30, w: 300, h: 32 }, notch: { modules: ["volume"] } })
-ok(gpTop.x === 960 && gpTop.y === 37 && gpBot.y === 1043,
-   "notchGripPoint centers move grip inside empty notch across top/bottom edges", { gpTop, gpBot })
+ok(gpTop.x === 960 && gpTop.y === 66 && gpBot.y === 1014,
+   "notchGripPoint keeps the grip outside even an empty notch (the bar's centre row sits in wide notches)", { gpTop, gpBot })
+const outline = PDrag.notchOutline({ edge: "top", vert: false, notch: { slope: 72 } }, 980, 14)
+ok(outline.length === 4 && outline[0].y === 2 && outline[3].y === 2 && outline[1].x === 72 && outline[2].x === 908 && outline[1].y > 12,
+   "notchOutline is the open trapezoid: no segment along the bar edge", outline)
 ok(gpPopTop.x === 960 && gpPopTop.y === 84,
    "notchGripPoint offsets grip outside bay when bay holds modules", gpPopTop)
 const topHandles = PDrag.notchResizeHandles({ vert: false, edge: "top", rect: { x: 810, y: 30, w: 300, h: 14 }, notch: { slope: 12 } }, gpTop)
