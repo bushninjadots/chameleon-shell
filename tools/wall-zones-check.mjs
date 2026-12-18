@@ -48,6 +48,9 @@ try {
     rmSync(dir, { recursive: true, force: true })
 }
 
+const pond = readFileSync(join(root, "modules/wallpaper/ProceduralWallpaper.qml"), "utf8")
+ok("koi actions have named accessible buttons", ["Accessible.role: Accessible.Button", "Accessible.name:", "Accessible.onPressAction:", "wall.paw(wall.width", "wall.feed(wall.width"].every(s => pond.includes(s)))
+
 const lineCount = s => s ? s.split("\n").length - Number(s.endsWith("\n")) : 0
 ok("count physical lines", lineCount("") === 0 && lineCount("x\n") === 1 && lineCount("x") === 1 && lineCount("x\n\n") === 2)
 

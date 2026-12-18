@@ -46,6 +46,23 @@ PanelWindow {
         pointer: Qt.point(hover.point.position.x / Math.max(1, wall.width), hover.point.position.y / Math.max(1, wall.height))
         pointerInside: hover.hovered
 
+        // A screen reader can trigger either action without a pointer position.
+        Repeater {
+            model: win.lensing && wall.koi ? 2 : 0
+            delegate: Item {
+                required property int index
+                width: wall.width / 2
+                height: wall.height
+                x: index * width
+                Accessible.role: Accessible.Button
+                Accessible.name: index === 0 ? qsTr("Make a paw splash") : qsTr("Feed the koi")
+                Accessible.onPressAction: {
+                    if (index === 0) wall.paw(wall.width / 2, wall.height / 2)
+                    else wall.feed(wall.width / 2, wall.height / 2)
+                }
+            }
+        }
+
         HoverHandler { id: hover; enabled: win.lensing; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad }
         TapHandler {
             enabled: win.lensing && wall.koi
