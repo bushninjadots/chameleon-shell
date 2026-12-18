@@ -44,4 +44,13 @@ check("parseFetch-states", () => {
     assert.deepEqual(j(plainOnly.plain), ["line one", "line two"])
 })
 
+check("lyrics-view-readability", () => {
+    const src = readFileSync(root + "modules/music/LyricsView.qml", "utf8")
+    const fadeBottom = Number((src.match(/FadeMask \{[^}]*fadeBottom: (0\.\d+)/) || [])[1])
+    assert.ok(fadeBottom > 0 && fadeBottom <= 0.15, "lyrics bottom fade ~0.12: " + fadeBottom)
+    const pastOpacity = Number((src.match(/opacity: line\.past \? (0\.\d+) : 1/) || [])[1])
+    assert.ok(pastOpacity >= 0.7, "past lyric opacity >= 0.7: " + pastOpacity)
+    assert.match(src, /color: line\.isCur \? Theme\.text : Theme\.textSecondary/, "current lyric keeps Theme.text on Theme.textSecondary")
+})
+
 console.log(passed + " checks passed")
