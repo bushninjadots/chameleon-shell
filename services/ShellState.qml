@@ -14,6 +14,7 @@ import "./settings/Touched.js" as Touched
 import "./state/StateDiff.js" as SD
 import "./state/PresetApply.js" as PA
 import "./state/LayoutEdits.js" as LE
+import "./state/ModuleStyle.js" as MS
 
 // ShellState — the single source of truth for every setting.
 // Composes focused state slices (ThemeState, GeometryState, LayoutState, HudState)
@@ -157,17 +158,16 @@ Singleton {
         return Math.max(penH, Math.round(inset + metrics.height + depth + floatRim("bottom")))
     }
     // ── public API ──────────────────────────────────────────────────────────────────────────────────
-    function resolve(barId, moduleKey, key) {
-        const mo = (layout.moduleOverrides || {})[moduleKey]
-        if (mo && mo[key] !== undefined) return mo[key]
-        return barValue(barId, key)
-    }
+    // module → section → bar → global (services/state/ModuleStyle.js)
+    function resolve(barId, moduleKey, key) { return MS.value(geometry, layout, barId, moduleKey, key) }
     function barValue(barId, key) { return geometrySlice.barValue(barId, key) }
-    function sourceOf(barId, moduleKey, key) {
-        const mo = (layout.moduleOverrides || {})[moduleKey]
-        if (mo && mo[key] !== undefined) return "module"
-        const bp = ((geometry.bars || {})[barId]) || {}
-        return bp[key] !== undefined ? "bar" : "global"
+    function sourceOf(barId, moduleKey, key) { return MS.source(geometry, layout, barId, moduleKey, key) }
+    // a Module style edit: fn(G, L) works on clones and returns { geometry, layout } (what changed); both are validated first
+    function editModuleStyle(fn) {
+        const next = { geometry: clone(geometry), layout: clone(layout) }, r = fn(next.geometry, next.layout) || {}
+        for (const k of ["geometry", "layout"]) if (r[k]) { const e = V.checkDocument(k, next[k], k === "geometry" ? defaultGeometry : defaultLayout); if (e) return e }
+        for (const k of ["geometry", "layout"]) if (r[k]) { root[k] = next[k]; scheduleSave(k) }
+        return ""
     }
     function bar(barId) { return layoutSlice.bar(barId) }
     function screenProfile(outputName) { return layoutSlice.screenProfile(outputName) }
