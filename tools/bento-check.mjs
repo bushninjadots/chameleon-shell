@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
 
-const src = readFileSync(fileURLToPath(new URL("../modules/bento/BentoLogic.js", import.meta.url)), "utf8")
+const root = fileURLToPath(new URL("..", import.meta.url))
+const src = readFileSync(root + "modules/bento/BentoLogic.js", "utf8")
 const L = {}
 vm.runInNewContext(src.replace(/^\.pragma library\s*$/m, "") +
     "\n;Object.assign(L, { normalizeView, toggleView, faultLine, keyAction, audioFault, wifiMeta })", { L, Math, Object, String })
@@ -37,6 +38,18 @@ eq(L.keyAction("A"), "view-audio"); eq(L.keyAction(" "), "play-pause"); eq(L.key
 eq(L.audioFault(true), "", "audio sink ok")
 eq(L.audioFault(false), "[!] AUDIO // NO PIPEWIRE OUTPUT SINK", "audio no sink")
 eq(L.wifiMeta(true, 3), "3 FOUND", "wifi meta on"); eq(L.wifiMeta(false, 3), "OFF", "wifi meta off")
+
+const monolith = readFileSync(root + "modules/bento/BentoMonolith.qml", "utf8")
+const rightField = monolith.slice(monolith.indexOf("id: rightField"), monolith.indexOf("id: lensBar"))
+const scrimAlpha = Number((rightField.match(/Qt\.rgba\(Theme\.base\.r, Theme\.base\.g, Theme\.base\.b, (0\.\d+)\)/) || [])[1])
+if (!(scrimAlpha >= 0.82)) { fails++; console.log("FAIL Bento right control field scrim alpha: " + scrimAlpha) }
+const slab = readFileSync(root + "modules/bento/BentoSlab.qml", "utf8")
+if (!/scrimAll:\s*!root\.monolithActive/.test(slab)) { fails++; console.log("FAIL Bento grid view does not scrim the ink backdrop") }
+if (!readFileSync(root + "modules/bento/BentoInkBackdrop.qml", "utf8").includes("property bool scrimAll")) { fails++; console.log("FAIL BentoInkBackdrop lacks scrimAll") }
+const pill = readFileSync(root + "modules/bento/BentoPillChip.qml", "utf8")
+if (!/anchors\.fill: parent\s*\n\s*anchors\.margins: -1/.test(pill) || !pill.includes("implicitHeight: root.compact ? 22 : 26")) {
+    fails++; console.log("FAIL BentoPillChip compact hit area must reach 24x24 without changing the 22 px visual")
+}
 
 console.log(fails ? fails + " failing" : "all cases pass")
 process.exit(fails ? 1 : 0)

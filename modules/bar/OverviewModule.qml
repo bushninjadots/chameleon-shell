@@ -6,7 +6,7 @@ import qs.modules.island
 import "../overview/OverviewMath.js" as OM
 
 // Five compact workspace cells (this monitor's workspaces, padded with free ids; open app icons) or ten pins in the
-// notch, plus an overview toggle. The current workspace is always Theme.signal; the others keep a hue-stepped tint.
+// notch, plus an overview toggle. The current workspace is solid Theme.signal; the others stay neutral.
 Module {
     id: root
     readonly property var monitor: bar && bar.screen ? Hyprland.monitorFor(bar.screen) : null
@@ -44,17 +44,6 @@ Module {
             }
         }
         return map
-    }
-
-    function wsTint(id) {
-        const base = root.accentColor
-        const h0 = base.hslHue >= 0 ? base.hslHue : 0.04
-        const s0 = Math.max(0.30, Math.min(0.68, base.hslSaturation > 0.05 ? base.hslSaturation : 0.42))
-        const l0 = Theme.isLight ? Math.max(0.30, Math.min(0.42, base.hslLightness)) : Math.max(0.56, Math.min(0.74, base.hslLightness))   // dark ticks on a light bar
-        const offsets = [0.0, 0.075, -0.075, 0.15, -0.15, 0.225, -0.225, 0.30, -0.30, 0.375]
-        const step = offsets[(Math.max(1, id) - 1) % offsets.length]
-        const h = ((h0 + step) % 1.0 + 1.0) % 1.0
-        return Qt.hsla(h, s0, l0, 1.0)
     }
 
     function wsOccupied(id) {
@@ -98,7 +87,6 @@ Module {
                         readonly property int workspaceId: root.cellSlots[workspaceCell.index] ? root.cellSlots[workspaceCell.index].id : workspaceCell.index + 1
                         readonly property bool current: workspaceCell.workspaceId === root.wsId
                         readonly property bool occupied: root.wsOccupied(workspaceCell.workspaceId)
-                        readonly property color tint: workspaceCell.current ? Theme.signal : root.wsTint(workspaceCell.workspaceId)
                         readonly property string appId: root.wsAppMap[workspaceCell.workspaceId] || ""
                         readonly property var appEntry: workspaceCell.appId !== "" ? AppCatalog.entryFor(workspaceCell.appId) : null
                         readonly property bool hasAppIcon: AppCatalog.iconForEntry(workspaceCell.appEntry) !== ""
@@ -118,18 +106,11 @@ Module {
                             anchors.topMargin: root.trimY
                             anchors.bottomMargin: root.trimY
                             radius: Math.min(root.wellRadius, 5)
-                            color: workspaceCell.current
-                                ? Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, cellMouse.containsMouse ? 0.24 : 0.16)
-                                : (cellMouse.containsMouse || workspaceCell.activeFocus)
-                                    ? Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, 0.12)
-                                : workspaceCell.occupied
-                                    ? Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, 0.07)
-                                    : Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, 0.03)
+                            color: workspaceCell.current ? Theme.signal
+                                : (cellMouse.containsMouse || workspaceCell.activeFocus) ? Theme.elevated : Theme.surface
                             border.width: 1
-                            border.color: (workspaceCell.current || workspaceCell.activeFocus) ? workspaceCell.tint
-                                : cellMouse.containsMouse ? Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, 0.65)
-                                : workspaceCell.occupied ? Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, 0.36)
-                                : Qt.rgba(workspaceCell.tint.r, workspaceCell.tint.g, workspaceCell.tint.b, 0.16)
+                            border.color: workspaceCell.current ? Theme.signal
+                                : (cellMouse.containsMouse || workspaceCell.activeFocus) ? Theme.textSecondary : Theme.hairline
                             Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
                             Behavior on border.color { ColorAnimation { duration: Theme.animMs(120) } }
                         }
@@ -147,7 +128,7 @@ Module {
                             anchors.centerIn: cellBg
                             anchors.verticalCenterOffset: root.effH >= 18 && (workspaceCell.current || workspaceCell.occupied) ? -1 : 0
                             text: workspaceCell.workspaceId
-                            color: workspaceCell.current ? workspaceCell.tint
+                            color: workspaceCell.current ? Theme.base
                                 : (cellMouse.containsMouse || workspaceCell.occupied) ? Theme.text : Theme.textSecondary
                             opacity: (workspaceCell.current || cellMouse.containsMouse) ? 1 : (workspaceCell.occupied ? 0.88 : 0.58)
                             font.family: Theme.fontMono
@@ -162,8 +143,8 @@ Module {
                             width: workspaceCell.current ? 12 : 6
                             height: root.effH < 18 ? 1.5 : 2
                             radius: 1
-                            color: workspaceCell.tint
-                            opacity: workspaceCell.current ? 1 : 0.72
+                            color: workspaceCell.current ? Theme.base : Theme.textSecondary
+                            opacity: workspaceCell.current ? 1 : 0.55
                         }
                         MouseArea {
                             id: cellMouse
@@ -190,7 +171,6 @@ Module {
                         readonly property int workspaceId: pinCell.index + 1
                         readonly property bool current: pinCell.workspaceId === root.wsId
                         readonly property bool occupied: root.wsOccupied(pinCell.workspaceId)
-                        readonly property color tint: pinCell.current ? Theme.signal : root.wsTint(pinCell.workspaceId)
                         width: root.vertical ? 24 : 10
                         height: root.vertical ? 10 : 24
                         activeFocusOnTab: !Ui.editMode && root.pinsMode
@@ -207,17 +187,17 @@ Module {
                             anchors.topMargin: root.trimY
                             anchors.bottomMargin: root.trimY
                             radius: 3
-                            color: Qt.rgba(pinCell.tint.r, pinCell.tint.g, pinCell.tint.b, 0.14)
+                            color: Theme.elevated
                             border.width: pinCell.activeFocus ? 1 : 0
-                            border.color: pinCell.tint
+                            border.color: Theme.textSecondary
                         }
                         Rectangle {
                             anchors.centerIn: parent
                             width: root.vertical ? (pinCell.current ? 14 : pinCell.occupied ? 12 : 8) : (pinCell.current ? 4 : 3)
                             height: root.vertical ? (pinCell.current ? 4 : 3) : Math.min(Math.max(6, root.effH - 4), pinCell.current ? 14 : pinCell.occupied ? 12 : 8)
                             radius: 1.5
-                            color: pinCell.tint
-                            opacity: pinCell.current ? 1 : pinCell.occupied ? 0.72 : (pinMouse.containsMouse ? 0.58 : Theme.isLight ? 0.45 : 0.26)
+                            color: pinCell.current ? Theme.signal : Theme.textSecondary
+                            opacity: pinCell.current ? 1 : pinCell.occupied ? 0.80 : (pinMouse.containsMouse ? 0.60 : 0.35)
                             Behavior on color { ColorAnimation { duration: Theme.animMs(120) } }
                             Behavior on opacity { NumberAnimation { duration: Theme.animMs(120) } }
                         }

@@ -37,10 +37,10 @@ Item {
         id: list
         anchors { left: parent.left; right: parent.right; top: hdr.bottom; topMargin: 14; bottom: parent.bottom }
         clip: true
-        // top 22 % and bottom 30 % fade out (plain lyrics: bottom only)
+        // top 22 % and bottom 12 % fade out (plain lyrics: bottom only)
         layer.enabled: lv.visible && lv.synced
         layer.effect: MultiEffect { maskEnabled: true; maskSource: lyrMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-        FadeMask { id: lyrMask; anchors.fill: parent; fadeTop: lv.synced ? 0.22 : 0; fadeBottom: 0.3 }
+        FadeMask { id: lyrMask; anchors.fill: parent; fadeTop: lv.synced ? 0.22 : 0; fadeBottom: 0.12 }
 
         Text {
             visible: !lv.lyr.loading && lv.lines.length === 0
@@ -87,7 +87,7 @@ Item {
                             text: line.modelData.text || "·"
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
-                            opacity: line.past ? 0.55 : 1
+                            opacity: line.past ? 0.72 : 1
                             color: line.isCur ? Theme.text : Theme.textSecondary
                             font { family: Theme.font; pixelSize: lv.host.tSub; weight: line.isCur ? Font.DemiBold : Font.Normal }
                             Behavior on color { ColorAnimation { duration: Theme.animMs(450) } }

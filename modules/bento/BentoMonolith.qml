@@ -102,8 +102,13 @@ Item {
     }
 
     // Right architectural field + anchored bottom Inkform Lens Strip
+    // Solid scrim keeps the ink ribbons/orb out of the control field, lens strip and status row.
     Item {
         id: rightField
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
+        }
         anchors {
             left: root.narrow ? parent.left : divider.right
             leftMargin: root.narrow ? 0 : 12

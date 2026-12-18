@@ -72,6 +72,7 @@ Rectangle {
     PanelAction {
         id: hit
         anchors.fill: parent
+        anchors.margins: -1   // compact visual stays 22 px; real hit target is 24x24
         hoverEnabled: true
         enabled: root.enabled && root.interactive
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor

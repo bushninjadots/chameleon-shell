@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // contrast-check — services/theme/Contrast.js, and every shipped palette (state/theme.json tokens, presets/*.json,
-// the Matugen output if present) through the same floor Theme.qml applies: text / textSecondary / muted reach
-// 4.5:1 on base, surface and elevated. Run: node tools/contrast-check.mjs
+// the Matugen output if present) through the same floor Theme.qml applies: text / textSecondary / muted and the
+// semantic accents (signal / nominal / warning) reach 4.5:1 on base, surface and elevated. Run: node tools/contrast-check.mjs
 import assert from "node:assert/strict"
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { homedir } from "node:os"
@@ -54,7 +54,13 @@ for (const f of readdirSync(root + "presets/colours").filter(f => f.endsWith(".j
     try { add("presets/colours/" + f, JSON.parse(readFileSync(root + "presets/colours/" + f, "utf8")).tokens) } catch (e) {}
 }
 const mat = homedir() + "/.cache/matugen/chameleon.json"
-if (existsSync(mat)) { try { add("matugen cache", JSON.parse(readFileSync(mat, "utf8"))) } catch (e) {} }
+if (existsSync(mat)) {
+    try {
+        const m = JSON.parse(readFileSync(mat, "utf8"))
+        add("matugen cache", m)
+        if (m.light) add("matugen cache light", m.light)
+    } catch (e) {}
+}
 
 check("every-palette-text-roles-pass-after-floor (" + palettes.length + ")", () => {
     for (const [name, t] of palettes) {
@@ -68,6 +74,39 @@ check("every-palette-text-roles-pass-after-floor (" + palettes.length + ")", () 
             assert.ok(C.ratio(C.blend(text, a, b), b) >= 4.5, name + " textSecondary")
         }
     }
+})
+
+const ACCENTS = ["accentSignal", "accentNominal", "accentWarning"]
+const chassisOf = t => [t.chassisBase, t.chassisSurface || t.chassisBase, t.chassisElevated || t.chassisBase].map(hex)
+
+check("every-palette-accent-text-pass-after-floor (" + palettes.length + ")", () => {
+    for (const [name, t] of palettes) {
+        const bgs = chassisOf(t)
+        for (const role of ACCENTS) {
+            if (!t[role]) continue
+            const f = C.floorColor(hex(t[role]), bgs, 4.5)
+            for (const b of bgs) assert.ok(C.ratio(f, b) >= 4.5, name + " " + role + " " + C.ratio(f, b).toFixed(2))
+        }
+    }
+})
+
+check("light-palette-accent-text-floor", () => {
+    // the Matugen light block (accentSignal #d6001d, accentNominal #3F7F00, accentWarning #9A6700):
+    // all three were used as small text while nominal/warning and signal (3.0 floor) could sit below 4.5:1
+    const t = { chassisBase: "#ebe6e5", chassisSurface: "#f4f1f1", chassisElevated: "#fcfbfb",
+        textPrimary: "#1A1C1E", textMuted: "#675251",
+        accentSignal: "#d6001d", accentNominal: "#3F7F00", accentWarning: "#9A6700" }
+    const bgs = chassisOf(t)
+    for (const role of ACCENTS) {
+        const raw = hex(t[role]), f = C.floorColor(raw, bgs, 4.5)
+        assert.ok(C.luminance(f) < C.luminance(raw), role + " darkens on a light chassis")
+        for (const b of bgs) assert.ok(C.ratio(f, b) >= 4.5, role + " light floor " + C.ratio(f, b).toFixed(2))
+    }
+    assert.ok(C.ratio(hex(t.accentNominal), bgs[0]) < 4.5, "fixture keeps the pre-fix failure")
+    const themeSrc = readFileSync(root + "services/Theme.qml", "utf8")
+    assert.match(themeSrc, /_signal:[^\n]*floorColor\(_acc\.signal, chassis, 4\.5\)/, "Theme floors signal to 4.5")
+    assert.match(themeSrc, /_nominal:[^\n]*contrastFloor\(/, "Theme floors nominal via contrastFloor")
+    assert.match(themeSrc, /_warning:[^\n]*contrastFloor\(/, "Theme floors warning via contrastFloor")
 })
 
 console.log(passed + " checks passed")

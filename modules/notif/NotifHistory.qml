@@ -20,6 +20,8 @@ PanelWindow {
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
+    // input only on the visible frame: the transparent area below a short drawer passes clicks through
+    mask: Region { item: drawerFrame }
     WlrLayershell.namespace: "chameleon-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand

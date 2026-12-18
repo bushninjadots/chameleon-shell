@@ -62,22 +62,22 @@ Singleton {
     readonly property color _surface: rung(1, "chassisSurface")
     readonly property color _elevated: rung(2, "chassisElevated")
     readonly property color _hairline: tok("strokeHairline")
-    // text — chameleon-4ss (3): a contrast floor keeps every text role >= 4.5:1 on base, surface AND elevated, whatever
-    // Matugen or a preset writes (nudged toward white / black, hue kept; warning and accents are exempt)
+    // text — chameleon-4ss (3): a contrast floor keeps every text and accent role >= 4.5:1 on base, surface AND elevated,
+    // whatever Matugen or a preset writes (nudged toward white / black, hue kept); accents are readable as text too
     readonly property var chassis: [_base, _surface, _elevated]   // the targets: floors never read a mid-glide colour
     function contrastFloor(c) { const f = Contrast.floorColor(c, chassis, 4.5); return Qt.rgba(f.r, f.g, f.b, c.a) }
     readonly property color _text: contrastFloor(tok("textPrimary"))
     readonly property real secondaryAlpha: Contrast.floorAlpha(_text, 0.65, chassis, 4.5)
     readonly property color _muted: contrastFloor(tok("textMuted"))
     // accents — semantic, never swap: signal = focus/selection, nominal = healthy/ON, warning = faults (+stripes +[!])
-    readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 3.0)) : tok("accentSignal", true)   // >= 3:1 on every chassis
+    readonly property color _signal: _acc ? q(Contrast.floorColor(_acc.signal, chassis, 4.5)) : contrastFloor(tok("accentSignal", true))   // >= 4.5:1 on every chassis
     // decoration ink (FR-05/06, V-10): corner caps, connectors, decorative stripes, meters, default accent/glow borders.
     // signal stays for focus and selection only. To bring the vermilion decoration back, set this to `signal`.
     readonly property color decor: textSecondary
     // oklch: nominal / warning stay in their meaning's hue band (chartreuse→mint / amber) but step away from the signal
     readonly property var _sem: okPalette ? OK.semantics({ signal: _signal, nominal: tok("accentNominal", true), warning: tok("accentWarning") }) : null
-    readonly property color _nominal: _sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true)
-    readonly property color _warning: _sem && _sem.warning ? q(_sem.warning) : tok("accentWarning")   // never hue-shifted by the sliders: warnings stay amber
+    readonly property color _nominal: contrastFloor(_sem && _sem.nominal ? q(_sem.nominal) : tok("accentNominal", true))
+    readonly property color _warning: contrastFloor(_sem && _sem.warning ? q(_sem.warning) : tok("accentWarning"))   // never hue-shifted by the sliders: warnings stay amber
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
     // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
     readonly property color _prismPrimary: !pick("prismPrimary") ? _signal : _acc && _acc.primary ? q(_acc.primary) : tok("prismPrimary", true)

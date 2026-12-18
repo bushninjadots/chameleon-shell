@@ -43,6 +43,7 @@ assert.equal((hypr.match(/notes\(-capture\)\?/g) || []).length, 3, "blur regex: 
 assert.ok(!hypr.includes("-side)?"), "the opaque side panel is not blurred")
 assert.match(win, /active: Ui\.notesSideOpen && win\.keyFocus !== WlrKeyboardFocus\.None && win\.grabOn/, "the grab can be re-armed")
 assert.match(win, /else if \(Ui\.notesSideOpen\) \{ win\.grabOn = false; Qt\.callLater\(\(\) => win\.grabOn = true\) \}/, "a grab cleared in the first 250 ms is re-armed")
+assert.match(read("modules/notes/NotesSide.qml"), /visible: scratch\.text\.trim\(\)\.length === 0; text: qsTr\("Scratch — always here"\)/, "scratch placeholder also shows when the pad holds only whitespace/newlines")
 assert.match(win, /if \(Ui\.notesSideOpen\) \{ win\.openedAt = Date\.now\(\); win\.screenName = Hyprland\.focusedMonitor/, "a reopen takes the focused screen again")
 assert.ok(!hypr.includes("-margin)?"), "old blur regex left behind")
 for (const f of ["NotesMarginWindow", "NotesMargin", "MarginList", "MarginWeek"]) assert.ok(!existsSync(join(root, "modules/notes", f + ".qml")), f + ".qml still there")

@@ -208,7 +208,7 @@ FocusScope {
                         if (side.sideKey(e)) e.accepted = true
                         else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) { side.focusField(); e.accepted = true }
                     }
-                    Text { visible: scratch.text.length === 0; text: qsTr("Scratch — always here"); color: Theme.textSecondary; font: scratch.font; Accessible.ignored: true }
+                    Text { visible: scratch.text.trim().length === 0; text: qsTr("Scratch — always here"); color: Theme.textSecondary; font: scratch.font; Accessible.ignored: true }
                 }
             }
             MouseArea { anchors.fill: parent; z: -1; onClicked: { side.focusScratch(); scratch.cursorPosition = scratch.length } }
