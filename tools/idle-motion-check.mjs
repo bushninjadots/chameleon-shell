@@ -28,4 +28,13 @@ const check = (name, ok) => { if (ok) console.log("ok   " + name); else { fails+
     check("ReactorContent stays within 350 lines", s.split("\n").length - (s.endsWith("\n") ? 1 : 0) <= 350)
 }
 
+// 3. Lofi chip: no forever poll; stat only while its bar is on screen and the state file is absent
+{
+    const s = read("modules/bar/LofiModule.qml")
+    const run = (s.match(/Timer \{[\s\S]*?running: ([^\n]*)/) || [])[1] || ""
+    check("LofiModule poll is not always running", run.length > 0 && run.trim() !== "true")
+    check("LofiModule polls only on screen and while the file is absent", /root\.onScreen/.test(run) && /root\.state === null/.test(run))
+    check("LofiModule re-reads when it comes back on screen", /onOnScreenChanged: if \(onScreen\) stateFile\.reload\(\)/.test(s))
+}
+
 process.exit(fails ? 1 : 0)
