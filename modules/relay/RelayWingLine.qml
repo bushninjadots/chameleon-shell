@@ -25,9 +25,9 @@ Item {
         loops: Animation.Infinite
         onRunningChanged: if (!running) root.pulse = 1
         PropertyAction { target: root; property: "pulse"; value: 0.35 }
-        PauseAnimation { duration: 600 }
+        PauseAnimation { duration: Theme.animMs(600) || 600 }   // `|| 600`: never a zero-length infinite loop
         PropertyAction { target: root; property: "pulse"; value: 1 }
-        PauseAnimation { duration: 600 }
+        PauseAnimation { duration: Theme.animMs(600) || 600 }
     }
 
     Shape {

@@ -31,14 +31,16 @@ Item {
     }
 
     // Subtle bass pulse halo
-    Rectangle {
+    Rectangle {     // drawn at its largest; the bass drives scale (no resize per audio frame)
+        readonly property real full: face.innerR * 2.15 + face.maxLen * 1.4
         x: face.cx - width / 2; y: face.cy - height / 2
-        width: face.innerR * 2.15 + face.bass * face.maxLen * 1.4
+        width: full
         height: width; radius: width / 2
         color: face.mixColor(0.35, face.isLive ? 0.10 + face.bass * 0.14 : 0.03)
         border.width: 1
         border.color: face.mixColor(0.5, face.isLive ? 0.35 : 0.14)
-        Behavior on width { enabled: Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+        scale: (face.innerR * 2.15 + face.bass * face.maxLen * 1.4) / Math.max(1, full)
+        Behavior on scale { enabled: Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
     }
 
     // Precision outer hairline + rotating active arc
@@ -84,14 +86,17 @@ Item {
             x: face.cx; y: face.cy; width: 0; height: 0
             rotation: spoke.angleDeg
 
-            Rectangle {
+            Rectangle {     // full length once; the level drives an xScale from the ring outward
                 x: face.innerR + 4
                 y: -1.5
-                width: spoke.len
+                width: Math.max(3, face.maxLen)
                 height: 3
                 radius: 1.5
                 color: face.mixColor(spoke.mixT, face.isLive ? 0.68 + spoke.v * 0.32 : 0.25)
-                Behavior on width { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                transform: Scale {
+                    xScale: spoke.len / Math.max(3, face.maxLen)
+                    Behavior on xScale { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                }
             }
         }
     }

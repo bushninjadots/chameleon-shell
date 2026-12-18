@@ -39,7 +39,7 @@ Rectangle {
     SequentialAnimation {
         id: flashAnim
         PropertyAction { target: card; property: "flashAmount"; value: 1 }
-        PauseAnimation { duration: 1200 }
+        PauseAnimation { duration: Theme.animMs(1200) || 1200 }   // a reading hold: kept under reduced motion
         NumberAnimation { target: card; property: "flashAmount"; to: 0; duration: Theme.animMs(700); easing.type: Easing.OutCubic }
     }
 

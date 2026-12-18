@@ -59,9 +59,9 @@ Item {
     SequentialAnimation {
         id: reducedFadeAnim
         property bool closing: false
-        // a literal on purpose: Theme.animMs() returns 0 under reduced motion, and this fade is the reduced-motion path —
-        // a short opacity cross-fade (no movement) is the accessible replacement for the spatial open/close, not motion to remove
-        NumberAnimation { id: reducedBackdropAnim; target: motion.ov; property: "backdrop"; duration: 140; easing.type: Easing.OutCubic }
+        // Theme.animMs() returns 0 under reduced motion, and this fade is the reduced-motion path: a short opacity cross-fade
+        // (no movement) is the accessible replacement for the spatial open/close, not motion to remove, so it keeps 140 ms
+        NumberAnimation { id: reducedBackdropAnim; target: motion.ov; property: "backdrop"; duration: Theme.animMs(140) || 140; easing.type: Easing.OutCubic }
         ScriptAction { script: if (reducedFadeAnim.closing) motion.finishClose() }
     }
 

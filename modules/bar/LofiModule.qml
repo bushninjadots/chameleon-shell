@@ -72,11 +72,15 @@ Module {
         onLoadFailed: root.state = null
     }
 
-    // FileView may not watch a path that did not exist when it started: a slow stat covers the create/delete case
+    // FileView cannot watch a path that does not exist yet, so a slow stat looks for lofi starting. Only while the file is
+    // absent (once loaded, watchChanges reports the delete) and while this chip's bar is on screen: no wakeups for a
+    // hidden bar or while lofi runs. Coming back on screen re-reads it at once.
+    readonly property bool onScreen: root.bar !== null && !!Window.window && Window.window.visible
+    onOnScreenChanged: if (onScreen) stateFile.reload()
     Timer {
         interval: 3000
         repeat: true
-        running: true
+        running: root.onScreen && root.state === null
         onTriggered: stateFile.reload()
     }
 }

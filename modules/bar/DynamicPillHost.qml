@@ -51,15 +51,30 @@ FocusScope {
     property real leanY: allowLean ? AL.clamp((pillHover.point.position.y - height * 0.5) * 0.08 * (bar && bar.isBottom ? -1 : 1), -2, 2) : 0
 
     focus: root.expanded
-    width: targetW
-    height: targetH
     x: Math.round((((bar ? bar.width : 0) - width) / 2) + leanX)
     y: (bar && bar.isBottom)
         ? Math.round(bar.height - height - (bar.attach === "flush" ? 0 : bar.inset) - (bar.isCutout ? Math.round((bar.barH - Math.min(height, bar.barH)) / 2) : 4) + leanY)
         : Math.round(((bar && bar.attach === "flush") ? 0 : (bar ? bar.inset : 10)) + ((bar && bar.isCutout) ? Math.round((bar.barH - Math.min(height, bar.barH)) / 2) : 4) + leanY)
 
-    Behavior on width { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
-    Behavior on height { NumberAnimation { duration: Theme.animMs(240); easing.type: Easing.OutCubic } }
+    // Size: animated only across a state change (mode / expand / popout: the activity morph). Content-driven size changes
+    // (clock text, lyric length, a centre module resizing) snap, so the island does not relayout for 240 ms on every
+    // update. Imperative so the check runs after this event's handlers (a Behavior could see the size before "morphing").
+    property bool morphing: false
+    function beginMorph() { root.morphing = true; morphEnd.restart() }
+    function syncSize() {
+        if (root.morphing && Theme.animMs(240) > 0) {
+            if (root.width !== root.targetW) { wAnim.to = root.targetW; wAnim.restart() }
+            if (root.height !== root.targetH) { hAnim.to = root.targetH; hAnim.restart() }
+        } else { wAnim.stop(); hAnim.stop(); root.width = root.targetW; root.height = root.targetH }
+    }
+    onTargetWChanged: Qt.callLater(root.syncSize)
+    onTargetHChanged: Qt.callLater(root.syncSize)
+    onModeChanged: beginMorph()
+    onExpandedChanged: beginMorph()
+    Component.onCompleted: syncSize()
+    Timer { id: morphEnd; interval: Theme.animMs(240) + 60; onTriggered: root.morphing = false }
+    NumberAnimation { id: wAnim; target: root; property: "width"; duration: Theme.animMs(240); easing.type: Easing.OutCubic }
+    NumberAnimation { id: hAnim; target: root; property: "height"; duration: Theme.animMs(240); easing.type: Easing.OutCubic }
     Behavior on leanX { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
     Behavior on leanY { NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutCubic } }
 
@@ -70,7 +85,7 @@ FocusScope {
     UsersDemand { service: MprisService; active: root.active && ActivityService.hasEvent("music") && (root.mode === "media" || root.expanded) }
     UsersDemand { service: LyricsService; active: root.active && ActivityService.lyricsEnabled && MprisService.hasPlayer && MprisService.playing }
 
-    onPopoutOpenChanged: if (popoutOpen && expanded) expanded = false
+    onPopoutOpenChanged: { beginMorph(); if (popoutOpen && expanded) expanded = false }
     Keys.onEscapePressed: event => { if (root.expanded) { root.expanded = false; event.accepted = true } }
 
     function toggleExpanded() {
