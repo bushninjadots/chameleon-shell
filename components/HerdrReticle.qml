@@ -4,7 +4,9 @@ import qs.services
 
 // Concentric orbital reticle (Figma Herdr/Reticle): segmented tick ring, 3 index pips, crosshair.
 // mode: "idle" (muted, static) | "working" (nominal, slow breath) | "needs" (signal, quicker breath) | "fault" (warning, static).
-// The breath runs on the render thread and only while visible; reduced motion keeps it static.
+// The breath runs on the render thread and only while visible; reduced motion keeps it static. It is a finite cue, not a
+// loop (DESIGN.md: zero continuous animation at rest): 3 breaths when work starts, ~9 s of quicker breaths when an agent
+// needs you, then the glyph holds still. Agents often work for hours; a forever breath kept the bar rendering every frame.
 Item {
     id: root
 
@@ -16,6 +18,7 @@ Item {
     readonly property color pipInk: mode === "working" ? Theme.text : ink
     readonly property bool breathing: (mode === "working" || mode === "needs") && root.visible && !!Window.window && Window.window.visible && !Theme.reducedMotion
     readonly property int halfBreathMs: Theme.animMs(mode === "needs" ? 900 : 1600)
+    readonly property int breaths: mode === "needs" ? 5 : 3
 
     implicitWidth: size
     implicitHeight: size
@@ -24,7 +27,11 @@ Item {
                    : mode === "fault" ? qsTr("Herdr fault")
                    : mode === "working" ? qsTr("Agents working") : qsTr("Agents idle")
 
-    onBreathingChanged: if (!breathing) glyph.opacity = 1
+    // (re)start on a new mode or when the reticle comes back on screen; stop and hold otherwise
+    function cue() { if (breathing) breath.restart(); else { breath.stop(); glyph.opacity = 1 } }
+    onBreathingChanged: cue()
+    onModeChanged: cue()
+    Component.onCompleted: cue()
 
     Item {
         id: glyph
@@ -72,10 +79,10 @@ Item {
         }
     }
 
-    // calm breath: 1.0 ↔ 0.45, continuous only while there is live agent work to signal
+    // calm breath: 1.0 ↔ 0.45, a few times, ending at full opacity
     SequentialAnimation {
-        running: root.breathing
-        loops: Animation.Infinite
+        id: breath
+        loops: root.breaths
         OpacityAnimator { target: glyph; from: 1.0; to: 0.45; duration: root.halfBreathMs; easing.type: Easing.InOutSine }
         OpacityAnimator { target: glyph; from: 0.45; to: 1.0; duration: root.halfBreathMs; easing.type: Easing.InOutSine }
     }
