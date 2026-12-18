@@ -48,14 +48,18 @@ Item {
             readonly property real botSpan: Math.max(8, height - midY - 6)
 
             // Ambient center aura responding to bass
-            Rectangle {
+            Rectangle {     // full width once; the bass drives a Scale (render-thread transform, no relayout per audio frame)
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: stage.midY - height * 0.65
-                width: Math.min(stage.width, stage.width * (0.42 + face.bass * 0.45))
+                width: stage.width * 0.87
                 height: Math.max(6, face.bass * stage.topSpan * 0.9)
                 radius: height / 2
                 color: Qt.rgba(face.colA.r, face.colA.g, face.colA.b, face.isLive ? 0.14 : 0.02)
-                Behavior on width { enabled: Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+                transform: Scale {
+                    origin.x: stage.width * 0.435
+                    xScale: Math.min(1 / 0.87, (0.42 + face.bass * 0.45) / 0.87)   // the old width clamp (stage.width)
+                    Behavior on xScale { enabled: Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+                }
             }
 
             // Razor-sharp horizon line
@@ -91,30 +95,36 @@ Item {
                             Behavior on y { enabled: Theme.animMs(160) > 0; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutQuad } }
                         }
 
-                        // Skyward prism column
+                        // Skyward prism column: full span, scaled up from the horizon (a transform, not a height)
                         Rectangle {
-                            x: 0; y: stage.midY - col.upH
-                            width: col.width; height: col.upH
+                            x: 0; y: stage.midY - stage.topSpan
+                            width: col.width; height: stage.topSpan
                             radius: Math.min(3, col.width / 2)
                             gradient: Gradient {
                                 GradientStop { position: 0.0; color: face.colB }
                                 GradientStop { position: 1.0; color: face.colA }
                             }
                             opacity: face.isLive ? 0.88 : 0.25
-                            Behavior on height { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
-                            Behavior on y { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                            transform: Scale {
+                                origin.y: stage.topSpan
+                                yScale: col.upH / Math.max(1, stage.topSpan)
+                                Behavior on yScale { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                            }
                         }
 
                         // Mirrored reflection fading into glass
                         Rectangle {
                             x: 0; y: stage.midY + 2
-                            width: col.width; height: col.dnH
+                            width: col.width; height: stage.botSpan * 0.72
                             radius: Math.min(2, col.width / 2)
                             gradient: Gradient {
                                 GradientStop { position: 0.0; color: Qt.rgba(face.colA.r, face.colA.g, face.colA.b, face.isLive ? 0.45 : 0.10) }
                                 GradientStop { position: 1.0; color: Qt.rgba(face.colB.r, face.colB.g, face.colB.b, 0.02) }
                             }
-                            Behavior on height { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                            transform: Scale {
+                                yScale: col.dnH / Math.max(1, stage.botSpan * 0.72)
+                                Behavior on yScale { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                            }
                         }
                     }
                 }
