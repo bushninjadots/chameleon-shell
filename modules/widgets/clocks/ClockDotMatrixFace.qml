@@ -7,6 +7,7 @@ import "../../../components"
 // ClockDotMatrixFace — Glowing 5x7 dot-matrix clock & Matugen day-progress meter.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property color p1: face.host ? face.host.accentPrimary : Theme.prismPrimary
@@ -28,13 +29,13 @@ Item {
             round: true
             onColor: face.p1
             sepColor: face.p2
-            offColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+            offColor: Qt.rgba(face.widgetInk.text.r, face.widgetInk.text.g, face.widgetInk.text.b, 0.08)
         }
 
         Rectangle {
             Layout.fillWidth: true
             height: 4; radius: 2
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+            color: Qt.rgba(face.widgetInk.text.r, face.widgetInk.text.g, face.widgetInk.text.b, 0.1)
             Rectangle {
                 width: Math.round(parent.width * (face.host ? face.host.dayProgress : 0.5))
                 height: parent.height; radius: 2
@@ -50,13 +51,13 @@ Item {
             Layout.fillWidth: true
             Text {
                 text: face.host ? (face.host.dateStr + (face.host.ampmStr ? " · " + face.host.ampmStr : "")) : ""
-                color: Theme.text
+                color: face.widgetInk.text
                 font { family: Theme.fontMono; pixelSize: Theme.sizeXs; weight: Font.Bold; features: Theme.fontFeatures }
             }
             Item { Layout.fillWidth: true }
             Text {
                 text: face.host ? face.host.battText : ""
-                color: Theme.muted
+                color: face.widgetInk.muted
                 font { family: Theme.fontMono; pixelSize: Theme.sizeXs; features: Theme.fontFeatures }
             }
         }

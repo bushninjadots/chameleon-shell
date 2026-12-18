@@ -8,6 +8,7 @@ import qs.components
 // GitHubActivityWidget — Matugen-adaptive GitHub contribution heatmap, weekly skyline & compact card.
 Item {
     id: root
+    property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
@@ -42,8 +43,8 @@ Item {
 
     function levelColor(lvl) {
         const l = Number(lvl) || 0
-        if (l <= 0) return Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-        if (l === 1) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.34)
+        if (l <= 0) return Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.16)
+        if (l === 1) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.44)
         if (l === 2) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.66)
         if (l === 3) return Qt.rgba((accentPrimary.r + accentSecondary.r) * 0.5, (accentPrimary.g + accentSecondary.g) * 0.5, (accentPrimary.b + accentSecondary.b) * 0.5, 0.88)
         return accentSecondary
@@ -58,11 +59,11 @@ Item {
             spacing: 6
             Rectangle {
                 width: 6; height: 6; radius: 3
-                color: GitActivityService.ghError && !GitActivityService.ghOk ? Theme.warning : (GitActivityService.ghBusy ? root.accentSecondary : root.accentPrimary)
+                color: GitActivityService.ghError && !GitActivityService.ghOk ? root.widgetInk.warning : (GitActivityService.ghBusy ? root.accentSecondary : root.accentPrimary)
             }
             Text {
                 text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin.toUpperCase()) : "GITHUB"
-                color: ghUserMa.containsMouse ? root.accentPrimary : Theme.text
+                color: ghUserMa.containsMouse ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                 MouseArea {
                     id: ghUserMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -96,16 +97,16 @@ Item {
                     : root.hoveredWeek
                         ? ("WK " + root.hoveredWeek.start + " · " + root.hoveredWeek.total)
                         : (GitActivityService.ghOk ? (GitActivityService.ghTotal + " / YR") : (GitActivityService.ghBusy ? "SYNC..." : "OFFLINE"))
-                color: (root.hoveredDay || root.hoveredWeek) ? root.accentSecondary : Theme.textSecondary
+                color: (root.hoveredDay || root.hoveredWeek) ? root.accentSecondary : root.widgetInk.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Rectangle {
                 width: 18; height: 18; radius: 4
-                color: refMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent"
+                color: refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
                 Text {
                     anchors.centerIn: parent
                     text: GitActivityService.ghBusy ? "…" : "↻"
-                    color: refMa.containsMouse ? root.accentPrimary : Theme.textSecondary
+                    color: refMa.containsMouse ? root.accentPrimary : root.widgetInk.textSecondary
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                 }
                 MouseArea {
@@ -145,7 +146,7 @@ Item {
                         radius: Math.max(2, Math.round(stage.cellSize * 0.24))
                         color: root.levelColor(dayCell.modelData?.level)
                         border.width: root.hoveredIdx === dayCell.index ? 1 : 0
-                        border.color: Theme.text
+                        border.color: root.widgetInk.text
                         HoverHandler {
                             enabled: root.visible
                             onHoveredChanged: if (hovered) root.hoveredIdx = dayCell.index; else if (root.hoveredIdx === dayCell.index) root.hoveredIdx = -1
@@ -176,7 +177,7 @@ Item {
                             width: parent.width; height: wkCol.barH
                             radius: Math.min(3, Math.round(width / 2))
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: root.hoveredIdx === wkCol.index ? Theme.text : root.accentSecondary }
+                                GradientStop { position: 0.0; color: root.hoveredIdx === wkCol.index ? root.widgetInk.text : root.accentSecondary }
                                 GradientStop { position: 1.0; color: root.accentPrimary }
                             }
                             opacity: wkCol.tot > 0 ? 0.92 : 0.16
@@ -194,7 +195,7 @@ Item {
                 anchors.centerIn: parent
                 visible: (root.style === "skyline" ? root.weeksList.length : root.cellDays.length) === 0
                 text: GitActivityService.ghBusy ? qsTr("LOADING GITHUB...") : (GitActivityService.ghError || qsTr("NO GITHUB DATA"))
-                color: Theme.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
             }
         }
 
@@ -203,12 +204,12 @@ Item {
             spacing: 8
             Text {
                 text: "TODAY " + GitActivityService.ghToday + " · 7D " + GitActivityService.ghWeek
-                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
             }
             Text {
                 Layout.fillWidth: true
                 text: "STREAK " + GitActivityService.ghStreak + "D (BEST " + GitActivityService.ghBestStreak + "D)"
-                color: GitActivityService.ghStreak > 0 ? root.accentPrimary : Theme.muted
+                color: GitActivityService.ghStreak > 0 ? root.accentPrimary : root.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
                 elide: Text.ElideRight
             }

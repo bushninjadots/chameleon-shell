@@ -7,6 +7,7 @@ import qs.components
 // SystemActivityWidget — Matugen-adaptive local machine + coding profile heatmap & 24h rhythm.
 Item {
     id: root
+    property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
@@ -38,12 +39,12 @@ Item {
         const p = SystemActivityService.todayProfiles || ({})
         const defs = [
             { k: "coding", l: "CODE", c: root.accentSecondary },
-            { k: "focus", l: "FOCUS", c: Theme.nominal },
+            { k: "focus", l: "FOCUS", c: root.widgetInk.nominal },
             { k: "music", l: "MUSIC", c: root.accentPrimary },
-            { k: "normal", l: "NORM", c: Theme.textSecondary },
-            { k: "gaming", l: "GAME", c: Theme.muted },
-            { k: "battery", l: "BATT", c: Theme.muted },
-            { k: "presentation", l: "PRES", c: Theme.muted }
+            { k: "normal", l: "NORM", c: root.widgetInk.textSecondary },
+            { k: "gaming", l: "GAME", c: root.widgetInk.muted },
+            { k: "battery", l: "BATT", c: root.widgetInk.muted },
+            { k: "presentation", l: "PRES", c: root.widgetInk.muted }
         ]
         const out = []
         let total = 0
@@ -57,8 +58,8 @@ Item {
 
     function levelColor(lvl) {
         const l = Number(lvl) || 0
-        if (l <= 0) return Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-        if (l === 1) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.32)
+        if (l <= 0) return Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.16)
+        if (l === 1) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.44)
         if (l === 2) return Qt.rgba(accentPrimary.r, accentPrimary.g, accentPrimary.b, 0.62)
         if (l === 3) return Qt.rgba((accentPrimary.r + accentSecondary.r) * 0.5, (accentPrimary.g + accentSecondary.g) * 0.5, (accentPrimary.b + accentSecondary.b) * 0.5, 0.86)
         return accentSecondary
@@ -77,7 +78,7 @@ Item {
             }
             Text {
                 text: root.style === "coding" ? "CODING // MAP" : (root.style === "rhythm" ? "SYSTEM // RHYTHM" : "SYSTEM // MAP")
-                color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
+                color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             Text {
                 Layout.fillWidth: true
@@ -88,7 +89,7 @@ Item {
                         + SystemActivityService.formatMinutes(root.style === "coding" ? root.hoveredDay.codingMin : root.hoveredDay.activeMin)
                         + (root.hoveredDay.commits > 0 ? (" · " + root.hoveredDay.commits + " GIT") : ""))
                     : ("PROFILE · " + ContextProfile.current.toUpperCase())
-                color: root.hoveredDay ? root.accentSecondary : Theme.textSecondary
+                color: root.hoveredDay ? root.accentSecondary : root.widgetInk.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
         }
@@ -122,7 +123,7 @@ Item {
                         radius: Math.max(2, Math.round(stage.cellSize * 0.24))
                         color: root.levelColor(sysCell.modelData?.level)
                         border.width: root.hoveredIdx === sysCell.index ? 1 : 0
-                        border.color: Theme.text
+                        border.color: root.widgetInk.text
                         HoverHandler {
                             enabled: root.visible
                             onHoveredChanged: if (hovered) root.hoveredIdx = sysCell.index; else if (root.hoveredIdx === sysCell.index) root.hoveredIdx = -1
@@ -155,7 +156,7 @@ Item {
                             Rectangle {
                                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                                 width: parent.width; height: hCol.barH; radius: 2
-                                color: hCol.index === root.currentHour ? root.accentSecondary : (hCol.mins > 0 ? root.accentPrimary : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10))
+                                color: hCol.index === root.currentHour ? root.accentSecondary : (hCol.mins > 0 ? root.accentPrimary : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10))
                                 opacity: hCol.mins > 0 || hCol.index === root.currentHour ? 0.92 : 0.45
                             }
                         }
@@ -166,7 +167,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 6
                     radius: 3
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                    color: Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.08)
                     clip: true
                     Row {
                         anchors.fill: parent
@@ -191,11 +192,11 @@ Item {
                             required property var modelData
                             Layout.preferredWidth: appTxt.implicitWidth + 10
                             Layout.preferredHeight: 16; radius: 4
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                            color: Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.08)
                             Text {
                                 id: appTxt; anchors.centerIn: parent
                                 text: String(modelData.name || "app").toUpperCase() + " " + SystemActivityService.formatMinutes(modelData.minutes)
-                                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                                color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                             }
                         }
                     }
@@ -210,7 +211,7 @@ Item {
             Text {
                 text: "ACTIVE " + SystemActivityService.formatMinutes(SystemActivityService.todayActiveMin)
                     + " · CODE " + SystemActivityService.formatMinutes(SystemActivityService.todayCodingMin)
-                color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
             }
             Text {
                 Layout.fillWidth: true

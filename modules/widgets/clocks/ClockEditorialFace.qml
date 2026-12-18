@@ -3,27 +3,16 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// ClockEditorialFace — Giant wallpaper-poster typography with Matugen duotone gradient & legibility pill.
+// ClockEditorialFace — Giant wallpaper-poster typography with Matugen duotone gradient.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property bool stacked: height >= width * 0.48
     readonly property color p1: face.host ? face.host.accentPrimary : Theme.prismPrimary
     readonly property color p2: face.host ? face.host.accentSecondary : Theme.prismSecondary
     readonly property int bigPx: Math.round(Theme.sizeXl * Math.max(1.5, Math.min(4.6, (stacked ? height * 0.34 : height * 0.52) / Math.max(12, Theme.sizeXl))))
-
-    Rectangle {
-        visible: face.host ? face.host.isFrameless : false
-        anchors.fill: parent
-        anchors.margins: -4
-        radius: 12
-        gradient: Gradient {
-            orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.38) }
-            GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.62) }
-        }
-    }
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -42,7 +31,7 @@ Item {
                     id: hhT
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: face.host ? face.host.hoursStr : "00"
-                    color: Theme.text
+                    color: face.widgetInk.text
                     font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures; letterSpacing: -1.5 }
                 }
                 Text {
@@ -59,7 +48,7 @@ Item {
                 visible: !face.stacked
                 anchors.centerIn: parent
                 spacing: 4
-                Text { text: face.host ? face.host.hoursStr : "00"; color: Theme.text; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures } }
+                Text { text: face.host ? face.host.hoursStr : "00"; color: face.widgetInk.text; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures } }
                 Text { text: ":"; color: face.p2; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Bold } }
                 Text { text: face.host ? face.host.minsStr : "00"; color: face.p1; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures } }
             }
@@ -83,7 +72,7 @@ Item {
             spacing: 8
             Text {
                 text: face.host ? face.host.dateStr : ""
-                color: Theme.text
+                color: face.widgetInk.text
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSm; weight: Font.Bold; features: Theme.fontFeatures; letterSpacing: 1.0 }
             }
             Text {

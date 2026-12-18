@@ -6,6 +6,7 @@ import qs.services
 // ClockAnalogFace — Precision GPU CurveRenderer orbital analog dial colored by Matugen tokens.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property real dialSize: Math.max(72, Math.min(width, height) - 8)
@@ -68,7 +69,7 @@ Item {
                     width: (index % 3 === 0) ? 2.5 : 1.4
                     height: (index % 3 === 0) ? 8 : 5
                     radius: 1
-                    color: (index % 3 === 0) ? face.p1 : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.45)
+                    color: (index % 3 === 0) ? face.p1 : Qt.rgba(face.widgetInk.text.r, face.widgetInk.text.g, face.widgetInk.text.b, 0.45)
                 }
             }
         }
@@ -91,7 +92,7 @@ Item {
             Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
                 width: 3.5; height: parent.height * 0.48; radius: 1.75
-                color: Theme.text
+                color: face.widgetInk.text
             }
         }
 

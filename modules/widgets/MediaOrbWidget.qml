@@ -10,6 +10,7 @@ import "../inkfx"
 // MediaOrbWidget — Arrival Monolith circular album orb + morphing InkOrb halo + radial scrub + transport.
 Item {
     id: root
+    property QtObject widgetInk: Theme
     UsersDemand { service: MprisService; active: root.visible }
 
     readonly property bool loaded: MprisService.hasPlayer
@@ -156,13 +157,13 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: root.loaded ? (MprisService.title || qsTr("Unknown Track")) : qsTr("No Active Player")
-                color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold
+                color: root.widgetInk.text; font.family: Theme.fontDisplay; font.pixelSize: Theme.sizeMd; font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             Text {
                 Layout.fillWidth: true
                 text: root.loaded ? (MprisService.artist || qsTr("Unknown Artist")) : qsTr("MEDIA // IDLE")
-                color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
+                color: root.widgetInk.textSecondary; font.family: Theme.font; font.pixelSize: Theme.sizeSm
                 elide: Text.ElideRight
             }
             Item { Layout.preferredHeight: 2 }

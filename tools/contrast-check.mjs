@@ -11,10 +11,43 @@ import vm from "node:vm"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const C = {}
 vm.runInNewContext(readFileSync(root + "services/theme/Contrast.js", "utf8").replace(/^\.pragma library\s*$/m, "")
-    + "\n;Object.assign(C, { luminance, ratio, blend, floorColor, floorAlpha })", { C, Math, Infinity })
+    + "\n;Object.assign(C, { luminance, ratio, blend, floorColor, floorAlpha, widgetInk, widgetBackground, framelessPlan })", { C, Math, Infinity })
 const hex = h => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 })
 let passed = 0
 const check = (name, fn) => { fn(); passed++; console.log("PASS " + name) }
+
+check("widget ink on transparent and translucent backgrounds", () => {
+    for (const a of [0, 0.12, 0.5, 0.88, 1]) for (const luma of [0.01, 0.15, 0.178, 0.18, 0.6, 1]) {
+        const fill = { ...hex("#141010"), a }
+        const bg = C.widgetBackground(luma, fill)
+        if (!a) assert.ok(Math.abs(C.luminance(bg) - luma) < 0.00001)
+        for (const role of ["#db000d", "#f2f2f0", "#b5a2a1", "#222222"]) {
+            const ink = C.widgetInk({ ...hex(role), a: 0.65 }, bg)
+            assert.ok(C.ratio(C.blend(ink, ink.a, bg), bg) >= 4.5)
+        }
+        assert.equal(fill.a, a)
+    }
+})
+
+check("frameless plan: no veil on calm walls, a readable worst patch on busy ones", () => {
+    const text = hex("#f2f2f0"), base = hex("#141010")
+    // calm dark wall: the theme's own ink, no veil
+    let p = C.framelessPlan({ mean: 0.02, lo: 0.01, hi: 0.04 }, text, base)
+    assert.equal(p.inverse, false); assert.equal(p.alpha, 0)
+    // calm bright wall: inverse ink (dark), no veil
+    p = C.framelessPlan({ mean: 0.85, lo: 0.8, hi: 0.9 }, text, base)
+    assert.equal(p.inverse, true); assert.equal(p.alpha, 0)
+    // busy walls: whichever pairing, its ink reaches 4.5 on the worst patch under the veil
+    // the wide ones cannot pass bare: they need a veil
+    assert.ok(C.framelessPlan({ lo: 0.003, hi: 0.85 }, text, base).alpha > 0)
+    assert.ok(C.framelessPlan({ lo: 0, hi: 1 }, text, base).alpha > 0)
+    for (const [lo, hi] of [[0.003, 0.85], [0.05, 0.6], [0.18, 0.22], [0.3, 1], [0, 1]]) {
+        p = C.framelessPlan({ mean: (lo + hi) / 2, lo, hi }, text, base)
+        const ink = p.inverse ? base : text
+        assert.ok(p.alpha <= 0.82, "veil " + p.alpha)
+        assert.ok(C.ratio(ink, p.background) >= 4.5, lo + ".." + hi + ": " + C.ratio(ink, p.background))
+    }
+})
 
 check("ratio-basics", () => {
     assert.ok(Math.abs(C.ratio(hex("#FFFFFF"), hex("#000000")) - 21) < 1e-9)

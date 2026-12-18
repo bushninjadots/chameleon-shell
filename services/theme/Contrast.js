@@ -54,3 +54,51 @@ function zoneScrimAlpha(mode, luma) {
 }
 
 function zoneGlassFloor(mode, luma) { return Math.min(0.85, zoneScrimAlpha(mode, luma) * 1.06) }
+
+// Estimate the background behind a desktop widget from the zone's linear luminance.
+// Composite in sRGB, matching the shell. Never change the user's fill or opacity.
+function widgetBackground(luma, fill) {
+    var v = luma <= 0.0031308 ? 12.92 * luma : 1.055 * Math.pow(luma, 1 / 2.4) - 0.055
+    return blend(fill, fill.a, { r: v, g: v, b: v })
+}
+
+function widgetInk(fg, bg) {
+    // Tiny labels need extra headroom on mid-tone walls where even black barely passes.
+    var y = luminance(bg) + 0.05
+    var target = Math.min(5.5, Math.max(y / 0.05, 1.05 / y) - 0.001)
+    var c = floorColor(fg, [bg], target)
+    c.a = fg.a < 1 ? floorAlpha(c, fg.a, [bg], target) : 1
+    return c
+}
+
+function _gray(l) {
+    var v = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055
+    v = Math.max(0, Math.min(1, v))
+    return { r: v, g: v, b: v }
+}
+
+// A frameless widget sits straight on the wallpaper. stats: { mean, lo, hi } linear luminance under the widget
+// (WallZonesService.rectStats). Two pairings are tried: the theme's own (ink over a base-tinted veil) and its inverse
+// (base-coloured ink over a text-tinted veil); each takes the smallest veil alpha at which its ink reaches target on
+// both the darkest and the brightest wallpaper patch under the widget. The lighter-handed one wins (the theme's on a
+// tie), so a calm wallpaper gets no veil at all. -> { inverse, veil, alpha, background } where background is the
+// worst patch under the veil, the one to floor the ink roles against (widgetInk).
+function framelessPlan(stats, text, base, target, maxAlpha) {
+    var t = target || 4.5, cap = maxAlpha === undefined ? 0.82 : maxAlpha
+    var lo = _gray(Math.min(stats.lo, stats.hi)), hi = _gray(Math.max(stats.lo, stats.hi))
+    function need(ink, veil) {
+        for (var a = 0; a <= cap + 0.0001; a += 0.02) {
+            var b1 = blend(veil, a, lo), b2 = blend(veil, a, hi)
+            if (ratio(ink, b1) >= t && ratio(ink, b2) >= t) return a
+        }
+        return Infinity
+    }
+    function plan(ink, veil, inverse) {
+        var a = need(ink, veil), al = isFinite(a) ? a : cap
+        var b1 = blend(veil, al, lo), b2 = blend(veil, al, hi)
+        return { inverse: inverse, veil: veil, alpha: al, ok: isFinite(a), background: ratio(ink, b1) < ratio(ink, b2) ? b1 : b2 }
+    }
+    var own = plan(text, base, false), inv = plan(base, text, true)
+    if (own.ok !== inv.ok) return own.ok ? own : inv
+    return inv.alpha + 0.06 < own.alpha ? inv : own
+}

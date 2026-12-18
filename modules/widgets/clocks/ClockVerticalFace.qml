@@ -6,6 +6,7 @@ import qs.services
 // ClockVerticalFace — Tall side-edge pillar with stacked HH / MM and a vertical Matugen day-progress bar.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property color p1: face.host ? face.host.accentPrimary : Theme.prismPrimary
@@ -20,7 +21,7 @@ Item {
             Layout.preferredWidth: 4
             Layout.fillHeight: true
             radius: 2
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+            color: Qt.rgba(face.widgetInk.text.r, face.widgetInk.text.g, face.widgetInk.text.b, 0.1)
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                 height: Math.round(parent.height * (face.host ? face.host.dayProgress : 0.5))
@@ -46,7 +47,7 @@ Item {
             Item { Layout.fillHeight: true }
             Text {
                 text: face.host ? face.host.hoursStr : "00"
-                color: Theme.text
+                color: face.widgetInk.text
                 font { family: Theme.fontDisplay; pixelSize: face.numPx; weight: Font.Black; features: Theme.fontFeatures }
             }
             Rectangle {
@@ -63,12 +64,12 @@ Item {
             Text {
                 visible: face.host && face.host.ampmStr !== ""
                 text: face.host ? face.host.ampmStr : ""
-                color: Theme.textSecondary
+                color: face.widgetInk.textSecondary
                 font { family: Theme.fontDisplay; pixelSize: Theme.sizeXs; weight: Font.Bold }
             }
             Text {
                 text: face.host ? face.host.dateNum : ""
-                color: Theme.textSecondary
+                color: face.widgetInk.textSecondary
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSm; weight: Font.Bold; features: Theme.fontFeatures }
             }
         }

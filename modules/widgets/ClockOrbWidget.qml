@@ -7,6 +7,7 @@ import qs.services
 // ClockOrbWidget — Router & clockwork host for all 6 Matugen-adaptive desktop clock faces.
 Item {
     id: root
+    property QtObject widgetInk: Theme
     property bool active: true
     property HoverHandler framePointer: null
     property var widgetData: ({})

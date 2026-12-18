@@ -6,6 +6,7 @@ import qs.services
 // ClockSplitFace — Twin chamfered split-flap mechanical clock tiles colored by Matugen tokens.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property color p1: face.host ? face.host.accentPrimary : Theme.prismPrimary
@@ -65,7 +66,7 @@ Item {
             spacing: 8
             Text {
                 text: face.host ? face.host.dateStr : ""
-                color: Theme.text
+                color: face.widgetInk.text
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSm; weight: Font.Bold; features: Theme.fontFeatures }
             }
             Text {
@@ -77,7 +78,7 @@ Item {
             Item { Layout.fillWidth: true }
             Text {
                 text: face.host ? face.host.battText : ""
-                color: Theme.muted
+                color: face.widgetInk.muted
                 font { family: Theme.fontMono; pixelSize: Theme.sizeXs; features: Theme.fontFeatures }
             }
         }

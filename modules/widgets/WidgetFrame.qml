@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import QtQuick.Layouts
+import QtQuick.Effects
 import qs.services
 import qs.components
 import "../bento"
+import "../../services/theme/Contrast.js" as Contrast
 import "../../services/widgets/WidgetLayoutMath.js" as WM
 
 // WidgetFrame — interactive desktop widget host with drag, grid/sibling snap, resize handle, and Bento card loader.
@@ -43,8 +45,31 @@ Item {
     readonly property string fillType: root.widgetData.fill || "tinted"
     readonly property string toneType: root.widgetData.tone || "prism"
     readonly property bool isFrameless: fillType === "frameless"
-    readonly property color accentPrimary: toneType === "signal" ? Theme.signal : (toneType === "mono" ? Theme.text : Theme.prismPrimary)
-    readonly property color accentSecondary: toneType === "signal" ? Theme.textSecondary : (toneType === "mono" ? Theme.textSecondary : Theme.prismSecondary)
+    readonly property color accentPrimary: toneType === "signal" ? ink.signal : toneType === "mono" ? ink.text : ink.adapt(Theme.prismPrimary)
+    readonly property color accentSecondary: toneType === "prism" ? ink.adapt(Theme.prismSecondary) : ink.textSecondary
+
+    // the wallpaper right under this widget (not the zone's average: a busy wall has bright and dark patches in one zone)
+    readonly property real _sw: root.parent && root.parent.width > 0 ? root.parent.width : 1920
+    readonly property real _sh: root.parent && root.parent.height > 0 ? root.parent.height : 1080
+    readonly property var wallStats: WallZonesService.rectStats(root.x / _sw, root.y / _sh, root.width / _sw, root.height / _sh,
+        Theme.zoneLuma(frame.contrastZone))
+    // frameless: ink and, only where the wall needs it, a feathered veil so the worst patch still reads (Contrast.framelessPlan)
+    readonly property var plan: root.isFrameless ? Contrast.framelessPlan(root.wallStats, Theme.text, Theme.base) : null
+
+    QtObject {
+        id: ink
+        readonly property var background: root.plan ? root.plan.background : Contrast.widgetBackground(root.wallStats.mean, frame.fillColor)
+        function adapt(c) {
+            const v = Contrast.widgetInk(c, background)
+            return Qt.rgba(v.r, v.g, v.b, v.a)
+        }
+        readonly property color text: adapt(Theme.text)
+        readonly property color textSecondary: adapt(Theme.textSecondary)
+        readonly property color muted: adapt(Theme.muted)
+        readonly property color signal: adapt(Theme.signal)
+        readonly property color nominal: adapt(Theme.nominal)
+        readonly property color warning: adapt(Theme.warning)
+    }
     readonly property string monolithSource: root.widgetData.type === "clock" ? Qt.resolvedUrl("ClockOrbWidget.qml")
         : root.widgetData.type === "media" ? Qt.resolvedUrl("MediaOrbWidget.qml")
         : root.widgetData.type === "telemetry" ? Qt.resolvedUrl("VitalsArcWidget.qml")
@@ -61,8 +86,20 @@ Item {
     HoverHandler { id: frameHover; enabled: root.visible; blocking: false }
 
     AdaptiveContainer {
+        id: frame
+        // Glass widgets follow the user's opacity even when the global HUD uses a scrim.
+        Binding on fillColor {
+            when: root.fillType === "glass"
+            value: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, frame.panelOpacity)
+        }
         anchors.fill: parent
-        contrastZone: "center"
+        contrastZone: {
+            const cx = (root.x + root.width / 2 - root.bounds.x) / root.bounds.w
+            const cy = (root.y + root.height / 2 - root.bounds.y) / root.bounds.h
+            if (cy < 1 / 3) return cx < 1 / 3 ? "tl" : cx > 2 / 3 ? "tr" : "top"
+            if (cy > 2 / 3) return cx < 1 / 3 ? "bl" : cx > 2 / 3 ? "br" : "bottom"
+            return cx < 1 / 3 ? "left" : cx > 2 / 3 ? "right" : "center"
+        }
         chassisProfile: "panel"
         fillMode: root.isFrameless ? "none" : root.fillType
         accentName: root.toneType === "mono" ? "text" : root.toneType
@@ -70,6 +107,19 @@ Item {
         panelOpacity: Number(root.widgetData.opacity ?? 0.88)
         borderMode: root.selected ? "accent" : (root.isFrameless ? "none" : (root.fillType === "tinted" ? "accent" : "hairline"))
         selected: root.selected
+
+        RectangularShadow {
+            id: veil
+            readonly property real alpha: root.plan ? root.plan.alpha : 0
+            visible: root.isFrameless && alpha > 0.01
+            anchors.fill: parent
+            anchors.margins: 4
+            radius: 18; blur: 26; spread: 2
+            cached: true
+            color: root.plan ? Qt.rgba(root.plan.veil.r, root.plan.veil.g, root.plan.veil.b, alpha) : "transparent"
+            Behavior on color { ColorAnimation { duration: Theme.animMs(420); easing.type: Easing.OutCubic } }
+            Accessible.ignored: true
+        }
 
         Rectangle {
             visible: !root.isFrameless
@@ -80,6 +130,7 @@ Item {
         }
 
         BentoInkBackdrop {
+            visible: !root.isFrameless
             anchors.fill: parent
             anchors.margins: 2
             clip: true
@@ -108,6 +159,7 @@ Item {
                 source: root.monolithSource
                 onLoaded: {
                     if (!item) return
+                    if (item.hasOwnProperty("widgetInk")) item.widgetInk = ink
                     if (item.hasOwnProperty("framePointer")) item.framePointer = frameHover
                     if (item.hasOwnProperty("widgetData")) item.widgetData = Qt.binding(() => root.widgetData)
                     if (item.hasOwnProperty("accentPrimary")) item.accentPrimary = Qt.binding(() => root.accentPrimary)

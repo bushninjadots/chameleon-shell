@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Chameleon · tools/wall-zones.py — sample per-zone wallpaper WCAG luminance with caching."""
+"""Chameleon · tools/wall-zones.py — sample per-zone wallpaper WCAG luminance with caching.
+
+wall-zones.py IMAGE [--screen WxH] [--cache PATH]
+zones: nine coarse zones + global (HUD scrims). grid: GW x GH linear luminance cells over the image as the screen shows
+it (cropped to fill WxH, centred, like the wallpaper daemon), so a desktop widget can read what is behind it."""
 import json, os, re, shutil, subprocess, sys
 
 ZONES_FALLBACK = {k: 0.15 for k in ("top", "bottom", "left", "right", "center", "tl", "tr", "bl", "br", "global")}
@@ -33,22 +37,36 @@ def save_cache(path, cache):
     os.replace(tmp, path)
 
 
-def compute_zones(img_path):
+GW, GH = 48, 27
+VERSION = 2
+
+
+def compute_zones(img_path, screen):
+    """-> (zones, grid). grid is a flat row-major list of GW*GH luminances, or None."""
     if not shutil.which("magick") or not os.path.isfile(img_path):
-        return dict(ZONES_FALLBACK)
+        return dict(ZONES_FALLBACK), None
+    sw, sh = screen
+    # fill-crop to the screen's aspect at grid resolution (cells stay square-ish for 16:9)
+    gw, gh = GW, max(1, round(GW * sh / sw))
     res = subprocess.run(
-        ["magick", img_path, "-delete", "1--1", "-resize", "12x8!", "-colorspace", "sRGB", "-depth", "8", "txt:-"],
+        ["magick", img_path, "-delete", "1--1", "-resize", f"{gw}x{gh}^", "-gravity", "center", "-extent", f"{gw}x{gh}",
+         "-colorspace", "sRGB", "-depth", "8", "txt:-"],
         capture_output=True, text=True, timeout=8
     )
     if res.returncode != 0:
-        return dict(ZONES_FALLBACK)
+        return dict(ZONES_FALLBACK), None
+    grid = [0.0] * (gw * gh)
     buckets = {k: [] for k in ZONES_FALLBACK}
     for line in res.stdout.splitlines():
         m = re.match(r"^\s*(\d+),(\d+):\s*\((\d+),(\d+),(\d+)", line)
         if not m:
             continue
-        x, y = int(m.group(1)), int(m.group(2))
+        gx, gy = int(m.group(1)), int(m.group(2))
+        if gx >= gw or gy >= gh:
+            continue
         lum = luma(int(m.group(3)), int(m.group(4)), int(m.group(5)))
+        grid[gy * gw + gx] = round(lum, 4)
+        x, y = gx * 12 // gw, gy * 8 // gh   # the coarse 12x8 zone layout
         buckets["global"].append(lum)
         if y <= 1:
             buckets["top"].append(lum)
@@ -68,7 +86,8 @@ def compute_zones(img_path):
             buckets["bl"].append(lum)
         if x >= 8 and y >= 5:
             buckets["br"].append(lum)
-    return {k: round(sum(v) / len(v), 4) if v else 0.15 for k, v in buckets.items()}
+    zones = {k: round(sum(v) / len(v), 4) if v else 0.15 for k, v in buckets.items()}
+    return zones, {"w": gw, "h": gh, "cells": grid}
 
 
 def main():
@@ -77,6 +96,12 @@ def main():
         print(json.dumps({"ok": False, "zones": ZONES_FALLBACK}))
         return 2
     img = os.path.realpath(args[0])
+    screen = (1920, 1080)
+    if "--screen" in args:
+        m = re.match(r"^(\d{2,5})x(\d{2,5})$", args[args.index("--screen") + 1] if args.index("--screen") + 1 < len(args) else "")
+        if m and int(m.group(1)) > 0 and int(m.group(2)) > 0:
+            screen = (int(m.group(1)), int(m.group(2)))
+    key = f"{screen[0]}x{screen[1]}"
     cache_path = args[args.index("--cache") + 1] if "--cache" in args else os.path.join(
         os.path.expanduser("~"), ".cache", "chameleon", "wall-zones.json"
     )
@@ -86,17 +111,20 @@ def main():
         print(json.dumps({"ok": True, "cached": False, "zones": ZONES_FALLBACK}))
         return 0
     cache = load_cache(cache_path)
-    hit = cache.get(img)
-    if isinstance(hit, dict) and hit.get("mtime") == mtime and isinstance(hit.get("zones"), dict):
-        print(json.dumps({"ok": True, "cached": True, "zones": hit["zones"]}))
+    ckey = img + "@" + key   # one entry per image per screen size: two monitors see different crops
+    hit = cache.get(ckey)
+    if (isinstance(hit, dict) and hit.get("mtime") == mtime and hit.get("v") == VERSION
+            and isinstance(hit.get("zones"), dict)):
+        print(json.dumps({"ok": True, "cached": True, "zones": hit["zones"], "grid": hit.get("grid")}))
         return 0
-    zones = compute_zones(img)
-    cache[img] = {"mtime": mtime, "zones": zones}
+    zones, grid = compute_zones(img, screen)
+    cache.pop(img, None)   # the v1 entry (no grid)
+    cache[ckey] = {"mtime": mtime, "v": VERSION, "zones": zones, "grid": grid}
     try:
         save_cache(cache_path, cache)
     except OSError:
         pass
-    print(json.dumps({"ok": True, "cached": False, "zones": zones}))
+    print(json.dumps({"ok": True, "cached": False, "zones": zones, "grid": grid}))
     return 0
 
 

@@ -7,6 +7,7 @@ import "../../inkfx"
 // ClockOrbFace — Arrival Monolith C-ring clock wired to live Matugen wallpaper pigment.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
     readonly property real orbSize: Math.max(38, Math.min(68, height - 16))
 
@@ -102,14 +103,14 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: face.host ? face.host.timeStr : ""
-                color: Theme.text
+                color: face.widgetInk.text
                 font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl; weight: Font.DemiBold; features: Theme.fontFeatures }
                 elide: Text.ElideRight
             }
             Text {
                 Layout.fillWidth: true
                 text: face.host ? face.host.dateStr : ""
-                color: face.host ? face.host.accentPrimary : Theme.textSecondary
+                color: face.host ? face.host.accentPrimary : face.widgetInk.textSecondary
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSm; features: Theme.fontFeatures; weight: Font.Bold }
                 elide: Text.ElideRight
             }
@@ -117,7 +118,7 @@ Item {
                 Layout.fillWidth: true
                 visible: face.height >= 92
                 text: face.host ? face.host.battText : ""
-                color: Theme.muted
+                color: face.widgetInk.muted
                 font { family: Theme.fontMono; pixelSize: Theme.sizeXs; features: Theme.fontFeatures }
                 elide: Text.ElideRight
             }

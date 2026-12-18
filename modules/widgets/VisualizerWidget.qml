@@ -7,6 +7,7 @@ import qs.components
 // VisualizerWidget — Host & Matugen-adaptive router for the 10 desktop audio visualiser styles.
 Item {
     id: root
+    property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
@@ -24,10 +25,10 @@ Item {
     }
     readonly property string tone: String((widgetData && widgetData.tone) || "prism")
     readonly property var customInks: tone === "mono"
-        ? [String(Theme.text), String(Theme.textSecondary), String(Theme.text)]
+        ? [String(root.widgetInk.text), String(root.widgetInk.textSecondary), String(root.widgetInk.text)]
         : tone === "signal"
-            ? [String(Theme.signal), String(Theme.nominal), String(Theme.text)]
-            : [String(root.accentPrimary), String(root.accentSecondary), String(Theme.text)]
+            ? [String(root.widgetInk.signal), String(root.widgetInk.nominal), String(root.widgetInk.text)]
+            : [String(root.accentPrimary), String(root.accentSecondary), String(root.widgetInk.text)]
 
     UsersDemand { service: MprisService; active: root.visible && root.active }
 
@@ -86,13 +87,13 @@ Item {
             spacing: 6
             Rectangle {
                 width: 6; height: 6; radius: 3
-                color: root.isLive ? root.accentPrimary : Theme.muted
+                color: root.isLive ? root.accentPrimary : root.widgetInk.muted
                 Behavior on color { enabled: Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
             }
             Text {
                 Layout.fillWidth: true
                 text: root.trackLabel.toUpperCase()
-                color: Theme.textSecondary; elide: Text.ElideRight
+                color: root.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Text {
@@ -120,7 +121,7 @@ Item {
                 anchors.centerIn: parent
                 visible: !root.isLive
                 text: MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE"
-                color: Theme.muted
+                color: root.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
         }

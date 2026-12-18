@@ -6,6 +6,7 @@ import qs.services
 // VisRadialFace — Orbital Halo circular desktop visualiser driven by Matugen prism inks.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property var lv: host ? host.spectrum : []
@@ -50,7 +51,7 @@ Item {
 
         ShapePath {
             fillColor: "transparent"
-            strokeColor: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            strokeColor: Qt.rgba(face.widgetInk.text.r, face.widgetInk.text.g, face.widgetInk.text.b, 0.12)
             strokeWidth: 1
             PathAngleArc {
                 centerX: face.cx; centerY: face.cy
@@ -114,13 +115,13 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: face.isLive ? Math.round((face.host ? face.host.energy : 0) * 100) + "%" : "HALO"
-                color: face.isLive ? Theme.text : Theme.textSecondary
+                color: face.isLive ? face.widgetInk.text : face.widgetInk.textSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: face.isLive ? "LIVE" : "IDLE"
-                color: face.isLive ? face.colB : Theme.muted
+                color: face.isLive ? face.colB : face.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
         }

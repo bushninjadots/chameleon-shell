@@ -31,17 +31,29 @@ try {
     const mj = JSON.parse(missing.stdout)
     ok("wall-zones.py degrades gracefully for missing image", missing.status === 0 && mj.ok && mj.zones.top === 0.15)
 
-    // Create a 12x8 PPM (white top 2 rows, black bottom 6 rows) if magick is available
+    // a 3:2 PPM: white top quarter, black below
     const ppm = join(dir, "split.ppm")
     let px = ""
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) px += y < 2 ? "255 255 255 " : "0 0 0 "
-    writeFileSync(ppm, "P3\n12 8\n255\n" + px + "\n")
+    // 96x64 (larger than the 48-cell grid: real wallpapers are always scaled down)
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 96; x++) px += y < 16 ? "255 255 255 " : "0 0 0 "
+    writeFileSync(ppm, "P3\n96 64\n255\n" + px + "\n")
 
-    const r1 = spawnSync("python3", [join(root, "tools/wall-zones.py"), ppm, "--cache", cache], { encoding: "utf8" })
+    // a 3:2 screen sees the whole 3:2 image (no crop)
+    const r1 = spawnSync("python3", [join(root, "tools/wall-zones.py"), ppm, "--screen", "1200x800", "--cache", cache], { encoding: "utf8" })
     const j1 = JSON.parse(r1.stdout)
-    ok("wall-zones.py measures bright top vs dark bottom", r1.status === 0 && j1.zones.top > 0.9 && j1.zones.bottom < 0.05)
+    ok("wall-zones.py measures bright top vs dark bottom", r1.status === 0 && j1.zones.top > 0.9 && j1.zones.bottom < 0.05, j1.zones)
+    ok("wall-zones.py grid: 48 cells wide at the screen's aspect, white top row, black bottom row",
+        j1.grid && j1.grid.w === 48 && j1.grid.h === 32 && j1.grid.cells.length === 48 * 32
+        && j1.grid.cells[0] > 0.9 && j1.grid.cells[48 * 31] < 0.05, j1.grid && [j1.grid.w, j1.grid.h])
 
-    const r2 = spawnSync("python3", [join(root, "tools/wall-zones.py"), ppm, "--cache", cache], { encoding: "utf8" })
+    // a 16:9 screen crops the 3:2 image top and bottom (fill, centred), like the wallpaper daemon: less of the white band
+    const r16 = spawnSync("python3", [join(root, "tools/wall-zones.py"), ppm, "--screen", "1920x1080", "--cache", cache], { encoding: "utf8" })
+    const j16 = JSON.parse(r16.stdout)
+    const whiteRows = g => { let n = 0; for (let y = 0; y < g.h; y++) if (g.cells[y * g.w] > 0.5) n++; return n / g.h }
+    ok("wall-zones.py crops to the screen's aspect", j16.grid && j16.grid.h === 27 && whiteRows(j16.grid) < whiteRows(j1.grid) && j16.cached === false,
+        j16.grid && [whiteRows(j16.grid), whiteRows(j1.grid)])
+
+    const r2 = spawnSync("python3", [join(root, "tools/wall-zones.py"), ppm, "--screen", "1200x800", "--cache", cache], { encoding: "utf8" })
     const j2 = JSON.parse(r2.stdout)
     ok("wall-zones.py hits cache on second run", r2.status === 0 && j2.cached === true && j2.zones.top === j1.zones.top)
 } finally {

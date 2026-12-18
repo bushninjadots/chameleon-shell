@@ -6,6 +6,7 @@ import qs.components
 
 ColumnLayout {
     id: root
+    property QtObject widgetInk: Theme
     spacing: 5
 
     UsersDemand { service: HerdrService; active: root.visible }
@@ -25,14 +26,14 @@ ColumnLayout {
         Layout.fillWidth: true
         Text {
             text: qsTr("AGENTS · %1").arg(root.rows.length)
-            color: Theme.text
+            color: root.widgetInk.text
             font { family: Theme.fontMono; pixelSize: Theme.sizeSm; weight: Font.Bold }
         }
         Item { Layout.fillWidth: true }
         Text {
             visible: root.rows.length > 0
             text: qsTr("%1 WORKING · %2 DONE").arg(HerdrService.workingCount).arg(HerdrService.doneCount)
-            color: Theme.textSecondary
+            color: root.widgetInk.textSecondary
             font { family: Theme.fontMono; pixelSize: Theme.sizeXs }
         }
     }
@@ -51,7 +52,7 @@ ColumnLayout {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         text: HerdrService.available ? qsTr("No live agents") : qsTr("Herdr offline · Start herdr-app")
-        color: Theme.textSecondary
+        color: root.widgetInk.textSecondary
         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
     }
 
@@ -72,8 +73,8 @@ ColumnLayout {
             readonly property string label: status === "fault" ? qsTr("[!] ERROR")
                 : status === "needs" ? qsTr("WAITING") : status === "working" ? qsTr("WORKING")
                 : status === "done" ? qsTr("DONE") : qsTr("IDLE")
-            readonly property color ink: status === "fault" ? Theme.warning
-                : status === "working" ? Theme.nominal : status === "needs" ? Theme.signal : Theme.textSecondary
+            readonly property color ink: status === "fault" ? root.widgetInk.warning
+                : status === "working" ? root.widgetInk.nominal : status === "needs" ? root.widgetInk.signal : root.widgetInk.textSecondary
             width: listView.width
             height: 30
 
@@ -87,14 +88,14 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: row.agent.appName || ""
-                        color: Theme.text
+                        color: root.widgetInk.text
                         elide: Text.ElideRight
                         font { family: Theme.fontMono; pixelSize: Theme.sizeMd; weight: Font.DemiBold }
                     }
                     Text {
                         Layout.fillWidth: true
                         text: (row.agent.address || "") + " · " + (row.agent.spaceName || "")
-                        color: Theme.textSecondary
+                        color: root.widgetInk.textSecondary
                         elide: Text.ElideMiddle
                         font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
                     }
@@ -114,7 +115,7 @@ ColumnLayout {
                     Layout.minimumWidth: 28
                     horizontalAlignment: Text.AlignRight
                     text: row.agent.sinceMs > 0 ? HerdrService.fmtWait(row.agent.waitS) : "—"
-                    color: Theme.textSecondary
+                    color: root.widgetInk.textSecondary
                     font { family: Theme.fontMono; pixelSize: Theme.sizeSm }
                 }
             }

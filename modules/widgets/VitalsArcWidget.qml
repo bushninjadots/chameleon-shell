@@ -7,6 +7,8 @@ import "../bento"
 // VitalsArcWidget — Monolith frameless desktop vitals widget with demand-gated SystemStats telemetry.
 ColumnLayout {
     id: root
+    property QtObject widgetInk: Theme
+    property color accentPrimary: Theme.contrastFloor(Theme.prismPrimary)
     spacing: 8
 
     readonly property bool statsLive: root.visible
@@ -33,27 +35,27 @@ ColumnLayout {
         spacing: 3
         RowLayout {
             Layout.fillWidth: true
-            Text { text: (gRow.warn ? "[!] " : "") + gRow.label; color: gRow.warn ? Theme.warning : Theme.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+            Text { text: (gRow.warn ? "[!] " : "") + gRow.label; color: gRow.warn ? root.widgetInk.warning : root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
             Item { Layout.fillWidth: true }
-            Text { text: gRow.readout; color: gRow.warn ? Theme.warning : Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
+            Text { text: gRow.readout; color: gRow.warn ? root.widgetInk.warning : root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.DemiBold; font.features: Theme.fontFeatures }
         }
         Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 3; radius: 1.5; color: Qt.rgba(Theme.hairline.r, Theme.hairline.g, Theme.hairline.b, 0.55)
             Rectangle {
                 width: Math.round(parent.width * Math.max(0, Math.min(1, gRow.frac)))
                 height: parent.height; radius: 1.5
-                color: gRow.warn ? Theme.warning : Theme.prismPrimary
+                color: gRow.warn ? root.widgetInk.warning : root.accentPrimary
             }
         }
     }
 
     RowLayout {
         Layout.fillWidth: true
-        Text { text: qsTr("VITALS // LIVE"); color: Theme.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
+        Text { text: qsTr("VITALS // LIVE"); color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold }
         Item { Layout.fillWidth: true }
         Text {
             text: ContextProfile.current.toUpperCase()
-            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+            color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
         }
     }
 
@@ -80,6 +82,6 @@ ColumnLayout {
         Layout.minimumHeight: 24
         values: SystemStats.cpuHist
         max: 1; floor: 1
-        color: root.hot ? Theme.warning : Theme.prismPrimary
+        color: root.hot ? root.widgetInk.warning : root.accentPrimary
     }
 }

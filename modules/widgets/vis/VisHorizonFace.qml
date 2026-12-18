@@ -6,6 +6,7 @@ import qs.services
 // VisHorizonFace — Mirrored Skyline desktop visualiser with wet-glass reflection in Matugen inks.
 Item {
     id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
 
     readonly property var lv: host ? host.spectrum : []
@@ -23,18 +24,18 @@ Item {
             spacing: 6
             Rectangle {
                 width: 6; height: 6; radius: 3
-                color: face.isLive ? face.colA : Theme.muted
+                color: face.isLive ? face.colA : face.widgetInk.muted
                 Behavior on color { enabled: Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
             }
             Text {
                 Layout.fillWidth: true
                 text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // HORIZON"
-                color: Theme.textSecondary; elide: Text.ElideRight
+                color: face.widgetInk.textSecondary; elide: Text.ElideRight
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Text {
                 text: face.isLive ? "HORIZON" : "IDLE"
-                color: face.isLive ? face.colB : Theme.muted
+                color: face.isLive ? face.colB : face.widgetInk.muted
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
             }
         }

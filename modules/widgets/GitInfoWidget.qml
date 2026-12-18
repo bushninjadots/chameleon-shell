@@ -8,6 +8,7 @@ import qs.components
 // GitInfoWidget — Matugen-adaptive local repository telemetry (Focus hero & Multi-repo Radar).
 Item {
     id: root
+    property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
@@ -30,10 +31,10 @@ Item {
         required property string aName
         signal pressed()
         width: 18; height: 18; radius: 4
-        color: nbMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : "transparent"
+        color: nbMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.12) : "transparent"
         Text {
             anchors.centerIn: parent; text: nb.glyph
-            color: nbMa.containsMouse ? root.accentPrimary : Theme.textSecondary
+            color: nbMa.containsMouse ? root.accentPrimary : root.widgetInk.textSecondary
             font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
         }
         MouseArea {
@@ -52,14 +53,14 @@ Item {
             spacing: 6
             Rectangle {
                 width: 6; height: 6; radius: 3
-                color: root.repo ? (root.repo.dirty ? root.accentSecondary : Theme.nominal) : Theme.muted
+                color: root.repo ? (root.repo.dirty ? root.accentSecondary : root.widgetInk.nominal) : root.widgetInk.muted
             }
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: root.style === "radar"
                     ? ("GIT // " + root.repos.length + " REPOS")
                     : (root.repo ? root.repo.name.toUpperCase() : "GIT // REPOS")
-                color: repoTitleMa.containsMouse && root.style === "focus" && !!root.repo ? root.accentPrimary : Theme.text
+                color: repoTitleMa.containsMouse && root.style === "focus" && !!root.repo ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                 MouseArea {
                     id: repoTitleMa; anchors.fill: parent; hoverEnabled: true
@@ -129,7 +130,7 @@ Item {
                 Text {
                     visible: root.repo && !root.repo.dirty
                     text: root.repo && root.repo.stashes > 0 ? ("CLEAN · ⚑" + root.repo.stashes) : "CLEAN"
-                    color: Theme.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                    color: root.widgetInk.nominal; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
             }
 
@@ -152,11 +153,11 @@ Item {
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight
                             text: String(modelData.subject || "")
-                            color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                            color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                         Text {
                             text: String(modelData.age || "")
-                            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                            color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                     }
                 }
@@ -178,27 +179,27 @@ Item {
                     required property int index
                     readonly property bool cur: rRow.index === GitActivityService.selectedRepoIndex
                     Layout.fillWidth: true; Layout.preferredHeight: 26; radius: 5
-                    color: rRow.cur ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14) : (rMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06) : "transparent")
+                    color: rRow.cur ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14) : (rMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.06) : "transparent")
                     border.width: rRow.cur ? 1 : 0; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         spacing: 6
-                        Rectangle { width: 5; height: 5; radius: 2.5; color: rRow.modelData.dirty ? root.accentSecondary : Theme.nominal }
+                        Rectangle { width: 5; height: 5; radius: 2.5; color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal }
                         Text {
                             text: String(rRow.modelData.name || "")
-                            color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                            color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                         }
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideMiddle
                             text: String(rRow.modelData.branch || "")
-                            color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+                            color: root.widgetInk.textSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                         Text {
                             text: rRow.modelData.dirty
                                 ? ("+" + rRow.modelData.staged + " ~" + rRow.modelData.modified + " ?" + rRow.modelData.untracked)
                                 : "CLEAN"
-                            color: rRow.modelData.dirty ? root.accentSecondary : Theme.nominal
+                            color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal
                             font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                     }
@@ -217,7 +218,7 @@ Item {
             Layout.fillWidth: true; Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             text: GitActivityService.reposBusy ? qsTr("SCANNING REPOSITORIES...") : qsTr("NO GIT REPOS FOUND")
-            color: Theme.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
+            color: root.widgetInk.muted; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
         }
     }
 }
