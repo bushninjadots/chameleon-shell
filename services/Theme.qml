@@ -24,7 +24,6 @@ Singleton {
     readonly property var t: (isLight && ShellState.theme.source !== "matugen" && ShellState.theme.lightTokens) || ShellState.theme.tokens || {}
     readonly property var hsl: ShellState.theme.hsl || {}
     readonly property var mat: matugenData
-
     function pick(name) {
         if (ShellState.theme.source === "matugen" && mat) {
             const m = isLight && mat.light ? mat.light : mat
@@ -52,11 +51,12 @@ Singleton {
     readonly property var _ladder: okPalette && fromMatugen ? OK.ladder(Qt.color(pick("chassisBase") || "#111214"), isLight) : null
     function rung(i, name) { return _ladder ? q(OK.shift(_ladder[i], hsl, false)) : tok(name) }
     readonly property var _acc: okPalette ? OK.accents({
-        signal: tok("accentSignal", true),
+        seed: fromMatugen && mat.wallpaperSeed && ["scheme-fidelity", "scheme-content"].includes(ShellState.theme.matugenScheme)
+              ? Qt.color(mat.wallpaperSeed) : null,
+        adjustments: hsl, signal: tok("accentSignal", true),
         primary: pick("prismPrimary") ? tok("prismPrimary", true) : null,
         secondary: pick("prismSecondary") ? tok("prismSecondary", true) : null,
         tertiary: pick("prismTertiary") ? tok("prismTertiary", true) : null }, isLight) : null
-
     // surfaces
     readonly property color _base: rung(0, "chassisBase")
     readonly property color _surface: rung(1, "chassisSurface")
@@ -80,7 +80,7 @@ Singleton {
     readonly property color _warning: contrastFloor(_sem && _sem.warning ? q(_sem.warning) : tok("accentWarning"))   // never hue-shifted by the sliders: warnings stay amber
     // Prismatic rim (design/master-spec.md §2.2): Matugen primary → tertiary → secondary. Decorative only, never a
     // state colour. Presets/state without these tokens fall back to existing accents (no magenta for missing keys).
-    readonly property color _prismPrimary: !pick("prismPrimary") ? _signal : _acc && _acc.primary ? q(_acc.primary) : tok("prismPrimary", true)
+    readonly property color _prismPrimary: _acc && _acc.primary ? q(_acc.primary) : pick("prismPrimary") ? tok("prismPrimary", true) : _signal
     readonly property color _prismTertiary: !pick("prismTertiary") ? _nominal : _acc && _acc.tertiary ? q(_acc.tertiary) : tok("prismTertiary", true)
     readonly property color _prismSecondary: !pick("prismSecondary") ? _muted : _acc && _acc.secondary ? q(_acc.secondary) : tok("prismSecondary", true)   // (the Matugen file can land between bindings)
     // Glide: the tokens the shell draws follow the targets above through OKLab over ~0.5 s (wallpaper, preset, slider
@@ -277,7 +277,7 @@ Singleton {
     property var matugenData: null
     property string matugenError: ""
     function acceptMatugen(raw) {
-        const r = MP.clean(raw, Object.keys(ShellState.theme.tokens || {}))
+        const r = MP.clean(raw, Object.keys(ShellState.theme.tokens || {}).concat(["wallpaperSeed"]))
         if (r.data) { matugenData = r.data; matugenError = "" } else matugenError = r.error
         _matTried = true
     }

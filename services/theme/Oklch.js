@@ -81,7 +81,19 @@ function accents(t, light) {
     var out = { signal: t.signal, primary: t.primary, secondary: t.secondary, tertiary: t.tertiary }
     var sig = toOklch(t.signal), pri = toOklch(t.primary || t.signal)
     var same = !!t.primary && Math.abs(sig.l - pri.l) < 0.02 && Math.abs(sig.c - pri.c) < 0.02 && hueDist(sig.h, pri.h) < 4
-    if (same) {
+    if (t.seed && !light) {
+        // Lift dark wallpaper colours before gamut mapping. Keep naturally light pastels light.
+        var seed = toOklch(t.seed)
+        var vivid = _clamp01((seed.c - 0.06) / 0.12)
+        seed.c *= Math.max(0, 1 + (t.adjustments.saturation || 0))
+        seed.h += t.adjustments.hue || 0
+        seed.l = _clamp01(0.55 + (seed.l - 0.55) * (1 + (t.adjustments.contrast || 0)))
+        seed.l = Math.max(0.56, Math.min(seed.l, 0.88 - vivid * 0.25))
+        out.primary = fromOklch(seed)
+        pri = toOklch(out.primary)
+        seed.l = Math.max(0.64, seed.l + 0.04)
+        out.signal = fromOklch(seed)
+    } else if (same) {
         // light pastels sit on the gamut edge (no room for chroma): the signal moves to mid lightness to get vivid
         out.signal = light ? fromOklch({ l: Math.max(0.46, Math.min(0.54, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })   // light chassis: a darker vivid
                        : fromOklch({ l: Math.max(0.66, Math.min(0.74, pri.l)), c: Math.max(pri.c * 1.3, 0.15), h: pri.h, a: 1 })

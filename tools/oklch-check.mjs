@@ -22,6 +22,15 @@ for (const h of ["#2A1412", "#101830", "#202008"]) {
   ok(lad[0].l < lad[1].l && lad[1].l < lad[2].l, "ladder rises " + h)
 }
 
+// Match / Image use the original seed even when the palette has no prism tokens.
+const seeded = seed => K.accents({ signal: hex("#ff8575"), seed: hex(seed),
+  adjustments: { saturation: 0.55, contrast: 0.18 } }, false)
+const red = seeded("#a80e0f"), blue = seeded("#0033ff"), pastel = seeded("#ffb4ab")
+ok(near(red.primary, hex("#db000d"), 0.015), "deep red rim stays red")
+ok(red.signal.r > 0.95 && red.signal.g < 0.3 && red.signal.b < 0.3, "red selection before contrast floor")
+ok(blue.primary.b > 0.95 && blue.primary.r < 0.25, "blue rim stays saturated")
+ok(pastel.primary.g > 0.6 && pastel.primary.b > 0.6, "pastel rim stays light")
+
 // Matugen-like salmon palette: signal == primary, secondary / tertiary within a few degrees
 const pri = hex("#FFB4AB"), sec = hex("#E7BDB7"), ter = hex("#E0C38C")
 const r = K.accents({ signal: pri, primary: pri, secondary: sec, tertiary: ter })
