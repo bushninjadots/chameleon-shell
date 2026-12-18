@@ -102,12 +102,20 @@ Item {
     }
 
     // Right architectural field + anchored bottom Inkform Lens Strip
-    // Solid scrim keeps the ink ribbons/orb out of the control field, lens strip and status row.
+    // A scrim keeps the ink ribbons/orb out of the control field, lens strip and status row. It fades in from the
+    // divider and rounds its corners like the slab, so it reads as a quieter zone, not a black box pasted on the ink.
     Item {
         id: rightField
         Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86)
+            anchors { fill: parent; leftMargin: root.narrow ? 0 : -12 }
+            radius: 8
+            Accessible.ignored: true
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0) }
+                GradientStop { position: Math.min(0.5, 72 / Math.max(1, rightField.width + 12)); color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86) }
+                GradientStop { position: 1.0; color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.86) }
+            }
         }
         anchors {
             left: root.narrow ? parent.left : divider.right
