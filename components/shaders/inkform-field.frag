@@ -3,6 +3,7 @@
 layout(location = 0) in vec4 vColor;
 layout(location = 1) in float vCol;
 layout(location = 2) in vec2 vAA;
+layout(location = 3) in vec4 vShape;
 layout(location = 0) out vec4 fragColor;
 
 layout(std140, binding = 0) uniform buf {
@@ -40,7 +41,11 @@ layout(std140, binding = 0) uniform buf {
 
 void main() {
     if (mod(vCol, 2.0) > 1.001 || vColor.a <= 0.003) discard;   // a connector, or a hidden quad
-    float cover = clamp(vAA.y + 0.5 - abs(vAA.x), 0.0, 1.0);    // a line's coverage across its width
+    float cover;
+    if (vShape.z > 0.0) {                                         // a grain: distance to its ellipse, 1 px soft edge
+        float d = (length(vShape.xy / vShape.zw) - 1.0) * min(vShape.z, vShape.w);
+        cover = clamp(0.5 - d, 0.0, 1.0);
+    } else cover = clamp(vAA.y + 0.5 - abs(vAA.x), 0.0, 1.0);    // a line's coverage across its width
     float a = clamp(vColor.a, 0.0, 1.0) * cover * qt_Opacity;
     fragColor = vec4(vColor.rgb * a, a);
 }

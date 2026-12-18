@@ -11,7 +11,8 @@ layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_MultiTexCoord0;
 layout(location = 0) out vec4 vColor;     // rgb + straight alpha
 layout(location = 1) out float vCol;      // column, for the connector discard
-layout(location = 2) out vec2 vAA;        // lines: px across the line, half its width (dots: 0, wide)
+layout(location = 2) out vec2 vAA;        // lines: px across the line, half its width
+layout(location = 3) out vec4 vShape;     // grains: px along / across the grain, its half-axes (lines: 0)
 
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
@@ -135,6 +136,23 @@ bool curve(float c, out vec2 p0, out vec2 p1, out vec2 p2, out vec2 p3, out bool
     flatIdx = (row <= sel ? row * 3.0 : sel * 3.0 + 8.0 + (row - sel - 1.0) * 3.0) + lj;   // its index in the drawn list
     return true;
 }
+// a grain's silhouette from its seeds: most are round dots, some oval ink grains, a few short dashes (raw ink, not
+// uniform pixels); motion and the pointer then stretch and turn it
+void grainShape(P p, out vec2 dir, out float stretch, out float thin) {
+    float k = fract(p.a * 7.31 + p.s * 3.17), ang = fract(p.a * 5.0 + p.lane * 0.37) * PI;
+    dir = vec2(cos(ang), sin(ang));
+    stretch = k < 0.55 ? 1.0 : (k < 0.86 ? 1.6 : 2.6);
+    thin = k < 0.55 ? 1.0 : (k < 0.86 ? 0.72 : 0.5);
+}
+// grains near a moving pointer comb around it (tangent to the push), longer the harder they are pushed; a resting
+// pointer still parts them (the push) but leaves them round, so a shape it rests on stays readable
+void comb(vec2 r, inout vec2 dir, inout float stretch, inout float thin) {
+    float rl = length(r), mf = clamp(length(mvel) / 5.0, 0.0, 1.0);
+    if (rl < 1.5 || mf < 0.05) return;
+    dir = normalize(mix(dir, vec2(-r.y, r.x) / rl, mf));
+    stretch = max(stretch, 1.0 + min(rl / 10.0, 2.2) * mf);
+    thin = min(thin, mix(1.0, 0.62, mf));
+}
 vec2 bez(vec2 a, vec2 b, vec2 c, vec2 d, float u) {
     float m = 1.0 - u;
     return m * m * m * a + 3.0 * m * m * u * b + 3.0 * m * u * u * c + u * u * u * d;
@@ -146,6 +164,8 @@ void main() {
     vec2 corner = vec2(mod(col, 2.0), qt_MultiTexCoord0.y);
     vCol = col;
     vAA = vec2(0.0, 100.0);
+    vShape = vec4(0.0);
+    vec2 sdir = vec2(1.0, 0.0); float stretch = 1.0, thin = 1.0;
     vec4 c = vec4(0.0);
     vec2 at = vec2(-100.0);
     bool line = false; vec2 la = vec2(0.0), lb = vec2(0.0); float lw = 1.0;
@@ -188,7 +208,11 @@ void main() {
                     rgb = mix(b, textCol.rgb, l < 0.196 ? 0.48 : (l < 0.431 ? 0.26 : 0.14)); ca = 1.0;
                 } else if (p.o > 0.72) { rgb = primary.rgb; ca = 1.0; }
                 c = vec4(rgb, fade * (0.42 + 0.42 * p.o) * ca);
-                sz = 0.95 + p.s * 1.10; pos = d.xy + repel(d.xy, p.a);
+                vec2 r = repel(d.xy, p.a), mv = d.xy - d.zw; float ml = length(mv);
+                grainShape(p, sdir, stretch, thin);
+                if (ml > 0.3) { sdir = mv / ml; stretch = max(stretch, 1.0 + min(ml * 0.2, 1.2)); }
+                comb(r, sdir, stretch, thin);
+                sz = 0.95 + p.s * 1.10; pos = d.xy + r;
             }
         } else {                                               // ring / word / icon grains
             bool icon = hasIcon > 0.5 && p.o < 0.48;
@@ -206,7 +230,18 @@ void main() {
                 float dist = min(ringR, length(tg - org)), bend = sin(PI * u) * (p.a - 0.5) * dist * 0.24;
                 vec2 xy = org + (tg - org) * ease + vec2(bend, -bend * 0.6);
                 if (!(fm && !icon && p.o <= 0.93 && u >= 0.95)) {
-                    pos = xy + repel(xy, p.a);
+                    vec2 r = repel(xy, p.a);
+                    pos = xy + r;
+                    grainShape(p, sdir, stretch, thin);
+                    if (icon || fm) { stretch = mix(stretch, 1.0, 0.6); thin = mix(thin, 1.0, 0.6); }   // shapes read crisper
+                    // in flight: a motion streak along the morph, px per 60 Hz frame from the ease's slope
+                    float fl = length(tg - org), v = fl * 3.0 * (1.0 - u) * (1.0 - u) / ((fm && !icon) ? 180.0 : 280.0) * 16.7;
+                    if (reduced < 0.5 && fl > 1.0 && v > 0.4) {
+                        float k = min(v * 0.22, 2.4);
+                        sdir = normalize(mix(sdir, (tg - org) / fl, min(1.0, v * 0.5)));
+                        stretch = max(stretch, 1.0 + k); thin = min(thin, mix(1.0, 0.55, min(1.0, k)));
+                    }
+                    comb(r, sdir, stretch, thin);
                     c = icon ? vec4(tx(i, 4.0).rgb, 1.0)
                       : fm ? vec4(textCol.rgb, 0.22 + 0.34 * p.o)
                       : (p.o > 0.84 ? vec4(primary.rgb, 0.35 + 0.35 * p.o) : vec4(textCol.rgb, 0.18 + 0.38 * p.o));
@@ -240,9 +275,13 @@ void main() {
         float w = max(lw, 1.0) + 2.0;                         // the canvas drew sub-pixel strokes as 1 px hairlines
         vAA = vec2((corner.y - 0.5) * w, max(lw, 1.0) * 0.5);
         at = mix(la, lb, corner.x) + n * (corner.y - 0.5) * w;
+    } else if (sz > 0.0) {                                     // a grain: an oriented ellipse in a quad 1 px wider each side
+        float hx = max(0.55, sz * 0.56 * stretch), hy = max(0.5, sz * 0.56 * thin);   // fragment: analytic coverage (AA)
+        vec2 n = vec2(-sdir.y, sdir.x), local = (corner * 2.0 - 1.0) * vec2(hx + 1.0, hy + 1.0);
+        at = pos + sz * 0.5 + sdir * local.x + n * local.y;  // pos is the old fillRect's top-left corner
+        vShape = vec4(local, hx, hy);
     } else {
-        at = pos + corner * sz;                                // canvas fillRect: anchored at its top-left corner
-        if (sz <= 0.0) c.a = 0.0;
+        at = pos; c.a = 0.0;
     }
     vColor = c;
     gl_Position = qt_Matrix * vec4(at, 0.0, 1.0);

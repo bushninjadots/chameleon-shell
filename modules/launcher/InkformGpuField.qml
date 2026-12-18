@@ -3,7 +3,8 @@ import qs.services
 import "./InkformGpu.js" as IG
 
 // InkformGpuField — the Inkform launcher's field drawn on the GPU in one ShaderEffect (shaders/inkform-field.vert):
-// arcs, tendrils, dust, morphing grains and their pointer push. Per frame the CPU only sets uniforms; per morph it
+// arcs, tendrils, dust, morphing grains (anti-aliased ellipses of seeded shape, streaked by their motion and combed
+// around the pointer) and their pointer push. Per frame the CPU only sets uniforms; per morph it
 // writes a 160×46 data texture (InkformGpu.write). The morph's uniforms switch only once that texture is painted,
 // so a frame never mixes new flags with old data. Seeds are quantised to bytes (InkformGpu.quantize).
 ShaderEffect {
@@ -23,8 +24,9 @@ ShaderEffect {
     readonly property real cols: 2 * 3845 - 1   // 1024 arc + 960 tendril + 48 dot + 1450 particle + 363 trail quads
     mesh: GridMesh { resolution: Qt.size(field.cols, 1) }
     blending: true
-    vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-field.vert.qsb")
-    fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-field.frag.qsb")
+    // ?v=: Qt caches a shader by URL for the life of the process, so bump it with the shader or a hot reload keeps the old one
+    vertexShader: Qt.resolvedUrl("../../components/shaders/inkform-field.vert.qsb") + "?v=4"
+    fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-field.frag.qsb") + "?v=4"
     Accessible.ignored: true
 
     readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
