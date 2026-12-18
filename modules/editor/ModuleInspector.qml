@@ -74,7 +74,7 @@ PanelWindow {
             onWantChanged: want ? setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false }) : setSource("")
             Component.onCompleted: if (want) setSource(Qt.resolvedUrl("../bento/BentoInkBackdrop.qml"), { shown: false })
             onLoaded: {
-                item.showAmbientOrb = false; item.silkOpacity = 0.14; item.useExternalPointer = true
+                item.showAmbientOrb = false; item.silkOpacity = 0.14; item.settleWhenIdle = true; item.useExternalPointer = true
                 item.shown = Qt.binding(() => insp.visible)
                 item.extMousePos = Qt.binding(() => inspInk.pointerPos)
                 item.extMouseStrength = Qt.binding(() => inspInk.pointerStrength)

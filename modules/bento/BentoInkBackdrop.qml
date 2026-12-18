@@ -17,6 +17,10 @@ Item {
     property bool useExternalPointer: false
     property vector2d extMousePos: Qt.vector2d(-999, -999)
     property real extMouseStrength: 0
+    // Operate surfaces (SYS.CFG, the module inspector): the silk moves only while the pointer does, plus a short settle,
+    // then holds its last frame, so an open settings panel costs nothing at rest (DESIGN.md: no idle animation)
+    property bool settleWhenIdle: false
+    readonly property bool awake: !root.settleWhenIdle || settle.running
     readonly property string inkLook: (ShellState.layout || {}).inkBackdrop || "ribbons"
     readonly property bool livelyMode: ((ShellState.layout || {}).pointerInk || "subtle") === "lively"
     readonly property alias time: silk.time
@@ -24,8 +28,13 @@ Item {
 
     property real pulseVal: 0
 
+    function wake() { if (root.settleWhenIdle && root.shown) settle.restart() }
+    Timer { id: settle; interval: 1500 }
+    onActivePointerPosChanged: root.wake()
+
     function kick(dir) {
         if (!silk.visible) return
+        root.wake()
         silk.kick(dir || 1)
         pulseAnim.restart()
     }
@@ -57,7 +66,8 @@ Item {
     property real _intMouseStrength: 0
     property vector2d _vel: Qt.vector2d(0, 0)
     property vector2d _lastPtr: Qt.vector2d(-999, -999)
-    onShownChanged: if (!shown) { _vel = Qt.vector2d(0, 0); _lastPtr = Qt.vector2d(-999, -999) }
+    onShownChanged: if (!shown) { _vel = Qt.vector2d(0, 0); _lastPtr = Qt.vector2d(-999, -999); settle.stop() } else root.wake()
+    Component.onCompleted: root.wake()
     readonly property vector2d activePointerPos: root.useExternalPointer ? root.extMousePos : Qt.vector2d(hover.point.position.x, hover.point.position.y)
     readonly property real activePointerStrength: Math.min(1, (root.useExternalPointer ? root.extMouseStrength : root._intMouseStrength) * (root.livelyMode ? 1.25 : 1.0))
 
@@ -114,7 +124,7 @@ Item {
     }
 
     FrameAnimation {
-        running: silk.visible || ambientOrb.visible
+        running: (silk.visible || ambientOrb.visible) && root.awake
         onTriggered: {
             const k = Math.min(3, frameTime * 60)
             silk.time += frameTime

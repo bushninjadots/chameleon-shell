@@ -131,7 +131,7 @@ PanelWindow {
 
         BentoInkBackdrop {
             anchors.fill: parent; anchors.margins: 2; z: -1
-            shown: panel.visible; showAmbientOrb: false; cornerRadius: chassis.radius; silkOpacity: 0.22
+            shown: panel.visible; showAmbientOrb: false; cornerRadius: chassis.radius; silkOpacity: 0.22; settleWhenIdle: true
             useExternalPointer: true; extMousePos: cfgPtrInk.pointerPos; extMouseStrength: cfgPtrInk.pointerStrength
         }
         PointerInkLayer { id: cfgPtrInk; anchors.fill: parent; z: 60; active: panel.visible }
