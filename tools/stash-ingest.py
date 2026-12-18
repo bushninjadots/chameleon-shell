@@ -5,7 +5,11 @@ localgo appends a history line only after a transfer finishes. Reading that hist
 avoids importing a file while it is still being written; the old mtime heuristic
 could copy a partial large file and then delete the source.
 """
+import fcntl
+import filecmp
+import hashlib
 import json
+from urllib.parse import unquote, urlsplit
 import os
 import re
 import subprocess
@@ -57,22 +61,49 @@ def add(items):
     payload = json.loads(result.stdout)
     if payload.get("errors"):
         raise RuntimeError("; ".join(payload["errors"]))
-    return payload
+    saved = payload.get("saved", [])
+    if len(saved) != 1:
+        raise RuntimeError("no unique stash receipt")
+    return saved[0]
 
 
-def copied_size(payload):
-    items = payload.get("items") or []
-    value = items[0].get("value", "") if items else ""
-    if not value.startswith("file://"):
-        return None
-    try:
-        return Path(value[7:]).stat().st_size
-    except OSError:
-        return None
+def import_claim(path, status, entry):
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError("invalid claimed source")
+    before = path.stat()
+    if status == "clipboard":
+        text = path.read_bytes().decode()
+        kind = "url" if re.match(r"^(https?://|mailto:)\S+$", text, re.I) else "text"
+        if not text.strip() or add([{"kind": kind, "value": text}]).get("value") != text:
+            raise RuntimeError("clipboard copy not verified")
+    else:
+        expected = entry.get("file_size")
+        if expected is not None and int(expected) != before.st_size:
+            raise RuntimeError("unexpected source size")
+        saved = add([{"kind": "url", "value": path.as_uri()}])
+        url = urlsplit(saved.get("value", ""))
+        copy = Path(unquote(url.path))
+        if (url.scheme != "file" or not copy.is_file() or path.samefile(copy)
+                or not filecmp.cmp(path, copy, shallow=False)):
+            raise RuntimeError("stash copy not verified")
+    after = path.lstat()
+    if not os.path.samestat(before, after) or before.st_ctime_ns != after.st_ctime_ns:
+        raise RuntimeError("claimed source changed")
 
 
 def main():
     staging = Path(sys.argv[1] if len(sys.argv) > 1 else DATA / "chameleon/stash-incoming").expanduser().resolve()
+    if not staging.is_dir():
+        return
+    fd = os.open(staging, os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        ingest(staging)
+    finally:
+        os.close(fd)
+
+
+def ingest(staging):
     state = load_state()
     if not HISTORY.is_file():
         return
@@ -82,11 +113,15 @@ def main():
             entry = json.loads(line)
         except ValueError:
             continue
+        if not isinstance(entry, dict) or not isinstance(entry.get("file_path"), str):
+            continue
         status = entry.get("status")
         if status not in ("received", "clipboard"):
             continue
         path = Path(entry.get("file_path") or "").expanduser()
         try:
+            if path.is_symlink():
+                continue
             path = path.resolve()
         except OSError:
             continue
@@ -95,36 +130,25 @@ def main():
         key = f"{entry.get('timestamp', '')}|{path}"
         if state.get(key):
             continue
-        if not path.is_file():
-            state[key] = True
-            changed = True
-            continue
+        # Keep the original basename. A crash or failed verification leaves a
+        # retryable private claim, never a reason to unlink a new arrival.
+        folder = staging / (".claim-" + hashlib.sha256(key.encode()).hexdigest())
+        claimed = folder / path.name
         try:
-            if status == "clipboard":
-                text = path.read_text(errors="replace")
-                if not text.strip():
-                    path.unlink()
-                    state[key] = True
-                    changed = True
+            if folder.is_symlink() or any(part.startswith(".claim-") for part in path.relative_to(staging).parts):
+                continue
+            if not claimed.exists():
+                if not path.is_file():
                     continue
-                kind = "url" if re.match(r"^(https?://|mailto:)\S+$", text.strip(), re.I) else "text"
-                items = [{"kind": kind, "value": text}]
-            else:
-                items = [{"kind": "url", "value": path.as_uri()}]
-            payload = add(items)
-            if status == "received":
-                expected = int(entry.get("file_size") or -1)
-                actual = copied_size(payload)
-                if expected >= 0 and actual is not None and actual != expected:
-                    raise RuntimeError(f"size mismatch ({actual} != {expected})")
+                folder.mkdir(mode=0o700, exist_ok=True)
+                path.rename(claimed)
+            import_claim(claimed, status, entry)
+            claimed.unlink()
             state[key] = True
             changed = True
-            try:
-                path.unlink()
-            except OSError as error:
-                print(f"stash-ingest: unlink {path}: {error}", file=sys.stderr)
-        except (OSError, ValueError, RuntimeError) as error:
-            print(f"stash-ingest: {path}: {error}", file=sys.stderr)
+            folder.rmdir()
+        except (OSError, ValueError, TypeError, RuntimeError) as error:
+            print(f"stash-ingest: {claimed}: {error}", file=sys.stderr)
     if changed:
         save_state(state)
 
