@@ -69,7 +69,7 @@ ColumnLayout {
                     PathAngleArc { centerX: art.width / 2; centerY: art.height / 2; radiusX: art.width * 0.15; radiusY: art.width * 0.15; startAngle: 0; sweepAngle: 360 }
                 }
                 RotationAnimator on rotation {
-                    from: 0; to: 360; duration: 8000; loops: Animation.Infinite
+                    from: 0; to: 360; duration: Theme.animMs(8000) || 8000; loops: Animation.Infinite
                     running: !art.hasArt && root.playing && root.visible && !Theme.reducedMotion
                     onRunningChanged: if (!running) disc.rotation = 0
                 }

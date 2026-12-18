@@ -292,7 +292,7 @@ PanelWindow {
                         NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(140); easing.type: Easing.OutCubic }
                         NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.58; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
                         NumberAnimation { target: searchHighlight; property: "opacity"; to: 1.0; duration: Theme.animMs(260); easing.type: Easing.InOutSine }
-                        PauseAnimation { duration: 1800 }
+                        PauseAnimation { duration: Theme.animMs(1800) || 1800 }   // a reading hold: kept under reduced motion
                         NumberAnimation { target: searchHighlight; property: "opacity"; to: 0.0; duration: Theme.animMs(650); easing.type: Easing.OutCubic }
                         ScriptAction { script: searchHighlight.targetItem = null }
                     }
