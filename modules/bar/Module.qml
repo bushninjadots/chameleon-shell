@@ -16,6 +16,9 @@ Item {
     property real padXOverride: -1         // -1 = keep the module's own padX
     property real notchMaxH: 0             // >0 inside a notch bay: max vertical height budget (px)
     readonly property color accentColor: Theme.namedColor(accentName, Theme.signal)
+    // A notch or full bar can be made just as bare as the frameless preset.
+    readonly property bool unframed: Boolean(bar && !bar.bezelMerged && (bar.shape === "frameless"
+        || (ShellState.resolve(barId, moduleKey, "fill") === "none" && ShellState.resolve(barId, moduleKey, "border") === "none")))
     readonly property real barCr: Number(ShellState.resolve(barId, moduleKey, "cornerRadius")) || 0
     readonly property real barCh: Number(ShellState.resolve(barId, moduleKey, "chamferSize")) || 0
     readonly property real wellRadius: barCh > 0 ? 0 : barCr >= 99 ? 12 : Math.min(Math.round(barCr * 0.6), 6)
@@ -60,7 +63,7 @@ Item {
             // frameless bars: the module's own pill well is the island; grow out of its edge, not the bar's
             x1 = p.x; x2 = p.x + mod.width
             // overlap the pill's rounded lower edge so its curve sits inside the panel (no wallpaper wedges at the join)
-            const tuck = Math.min(6, mod.height / 4)
+            const tuck = b.popouts?.detached ? 0 : Math.min(6, mod.height / 4)
             T = b.isBottom ? p.y + tuck : p.y + mod.height - tuck
         } else if (kind === "island") {
             x1 = p.x - 10; x2 = p.x + mod.width + 10

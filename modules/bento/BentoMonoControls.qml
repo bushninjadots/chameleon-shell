@@ -44,7 +44,7 @@ ColumnLayout {
     readonly property string wakeMode: (ShellState.layout || {}).pointerInk || "subtle"
     readonly property var wakeModes: (["off", "subtle", "lively"])
     function cycleWake() { ShellState.set("layout", "pointerInk", wakeModes[(wakeModes.indexOf(wakeMode) + 1) % wakeModes.length]) }
-    readonly property var glyphModes: ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"]
+    readonly property var glyphModes: ContextProfile.inkGlyphs
     readonly property string glyphMode: (ShellState.layout || {}).inkGlyph || "morph"
     function cycleGlyph() {
         const i = glyphModes.indexOf(glyphMode)

@@ -13,6 +13,8 @@ import "./InkformGpu.js" as IG
 // painted while one is in flight. This item owns the state: sampling words / icons / wallpaper, morph targets, the pointer.
 Item {
     id: root
+    property bool advancing: true
+    signal motionRequested()
     property string query: ""
     property int editCursor: 0
     property var activeItem: null
@@ -137,7 +139,8 @@ Item {
     // the next morph starts where every grain is drawn now (the shader's formula, InkformGpu.posAt)
     function _remorph() {
         if (!root._alive || !gpu) return
-        const now = Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart }
+        if (root.liveMotion) root.motionRequested()
+        const now = root._now || Date.now(), st = { formed: gpu.formed > 0.5, hasIcon: gpu.hasIcon > 0.5, start: gpu.glyphStart }
         for (const p of root._particles) {
             if (p.airborne) continue
             const at = IG.posAt(p, st, now, root._time, root.ringCx, root.ringCy, root.ringR)
@@ -146,7 +149,7 @@ Item {
         _glyphStart = now
         const center = { x: root.iconX, y: root.iconY, size: root.iconSize }
         root.formed = IE.computeMorphTargets(root._particles, root._wordPoints, root._iconMask, center, root.ringCx, root.ringCy, root.ringR, root._time)
-        gpu.commit(root._particles, root.formed, root._iconMask.length > 0, now)
+        gpu.commit(root._particles, root.formed, root._iconMask.length > 0, Date.now())
     }
 
     function syncAll() {
@@ -195,7 +198,7 @@ Item {
 
     // every frame: the field is uniforms on the GPU; the pointer, its wake and the focus row move here, scaled by dt
     FrameAnimation {
-        running: root.liveMotion
+        running: root.liveMotion && root.advancing
         onTriggered: {
             const dt = Math.min(0.05, frameTime), k = dt * 60
             root._time += dt
@@ -232,18 +235,17 @@ Item {
 
     WallpaperTex { id: wallTex }
 
-    ShaderEffect {
+    ArrivalRing {
         id: ringShader
+        noResults: root.query.trim().length > 0 && !root.activeItem
         property real ringAlpha: root.formed ? 0.56 : 1.0
         anchors.fill: parent
         visible: root.visible && width > 0 && height > 0
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-ring.frag.qsb")
         readonly property vector2d res: Qt.vector2d(Math.max(1, width), Math.max(1, height))
-        readonly property vector2d ringCenter: Qt.vector2d(root.ringCx, root.ringCy)
+        ringCenter: Qt.vector2d(root.ringCx, root.ringCy)
         readonly property vector2d mouseVel: Qt.vector2d(root._mvx, root._mvy)
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
-        readonly property real ringRadius: root.ringR
-        readonly property real time: root._time
+        ringRadius: root.ringR
+        sourceTime: root._time
         readonly property real mouseStrength: root._mouseStrength
         readonly property vector2d mousePos: Qt.vector2d(root._mx, root._my)
         readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, Math.max(0.22, Math.min(0.46, Theme.glassFloor * 0.55)))

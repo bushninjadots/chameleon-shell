@@ -46,6 +46,7 @@ Item {
     property real openT: 0
     onShownChanged: openT = shown ? 1 : 0
     Component.onCompleted: openT = shown ? 1 : 0
+    InkformActivity { id: activity; stage: parent }
     Behavior on openT { NumberAnimation { duration: Theme.animMs(220); easing.type: Easing.OutCubic } }
     Accessible.role: Accessible.Dialog; Accessible.name: qsTr("Inkform application launcher")
     Rectangle {
@@ -54,7 +55,7 @@ Item {
         color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, stage.backdropAlpha)   // smoked dark glass regardless of hudContrast
         TapHandler { onTapped: stage.dismissRequested() }
     }
-    InkformSilk { anchors.fill: parent; shown: stage.shown && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
+    InkformSilk { advancing: activity.advancing; anchors.fill: parent; shown: stage.shown && !stage.emptyMatches && !stage.imprinting; openT: stage.openT; query: stage.launcher.query }
     Item {
         id: card
         width: Math.min(1160, Math.max(680, parent.width - 72))
@@ -81,6 +82,7 @@ Item {
             Text { x: -4; y: parent.height - 9; text: "+"; color: stage.fgDim; opacity: 0.55; font { family: Theme.fontMono; pixelSize: Theme.sizeMd } }
             InkformCanvas {
                 id: inkCanvas
+                advancing: activity.advancing
                 anchors.fill: parent
                 visible: !stage.emptyMatches
                 opacity: 1 - stage.imprintT
@@ -89,6 +91,7 @@ Item {
                 scrollOffset: Math.max(0, queryMeasure.advanceWidth - searchInput.width + 6)
                 editCursor: searchInput.cursorPosition
                 activeItem: stage.activeItem
+                onMotionRequested: activity.wake()
                 clipMode: stage.launcher.clipMode
                 ringCx: stageBox.width * 0.285
                 ringCy: stageBox.height * 0.50
@@ -203,6 +206,7 @@ Item {
             }
             InkformResultsFx {
                 id: resultsFx
+                advancing: activity.advancing
                 visible: !stage.emptyMatches && !stage.imprinting
                 anchors { fill: resultsCol; margins: -12 }
                 z: -1
@@ -210,29 +214,25 @@ Item {
                 activeRowY: (stage.visRowYs.length > stage.visSelIdx ? (stage.visRowYs[stage.visSelIdx] - (resultsCol.y - 12)) : 48)
                 accentColor: stage.accentTint
                 pulseKey: stage.launcher.query + "|" + stage.res.length
+                onPulseKeyChanged: activity.wake()
             }
             ColumnLayout {
                 id: resultsCol
                 opacity: 1 - stage.imprintT
                 x: Math.round(stageBox.width * 0.56); width: Math.round(stageBox.width * 0.41)
                 anchors.verticalCenter: parent.verticalCenter; spacing: 8
-
                 RowLayout {
                     Layout.fillWidth: true
                     LauncherLabel { text: stage.sectionTitle; color: Theme.text; font.pixelSize: Theme.sizeRead; font.weight: Font.Medium }
                     Item { Layout.fillWidth: true }
                     LauncherLabel { text: stage.emptyMatches ? (stage.res[0]?.web ? qsTr("No matches") : "") : String(stage.res.length).padStart(2, "0") + " " + qsTr("FOUND"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
                 }
-
                 LauncherLensPreview { Layout.fillWidth: true; visible: !stage.launcher.clipMode && CaptureService.rows.length > 0 && CaptureService.lensFile.length > 0 }
-
                 Item {
                     id: listHost
                     Layout.fillWidth: true; clip: true
                     Layout.preferredHeight: stage.res.length > 0 ? Math.min(276, stage.res.length * 46) : 52
-
                     LauncherLabel { visible: stage.res.length === 0; anchors.centerIn: parent; text: stage.launcher.clipMode ? qsTr("CLIPBOARD HISTORY EMPTY") : qsTr("No matches"); color: stage.fgSub; font.pixelSize: Theme.sizeRead }
-
                     Rectangle {
                         visible: stage.activeRowInView
                         x: 0; width: listHost.width; height: 46; z: 0

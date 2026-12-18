@@ -106,20 +106,19 @@ Item {
                 ? Math.min(1.0, root.slab.ptrInk.pointerStrength * (((ShellState.layout || {}).pointerInk || "subtle") === "lively" ? 1.25 : 1.0))
                 : 0.0)
 
-            ShaderEffect {
+            ArrivalRing {
+                coveredCenter: true
                 id: ringShader; anchors.fill: parent
                 visible: root.visible && root.panel.visible !== false && !Theme.reducedMotion
-                fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-ring.frag.qsb")
                 Accessible.ignored: true
                 readonly property vector2d res: Qt.vector2d(width, height)
-                readonly property vector2d ringCenter: Qt.vector2d(width * 0.5, height * 0.5)
-                readonly property real ringRadius: 82.0 + (root.showingMedia && root.playing ? 2.5 : 0.0)
-                readonly property real time: root.slab ? root.slab.inkTime : 0
+                ringCenter: Qt.vector2d(width * 0.5, height * 0.5)
+                ringRadius: 82.0 + (root.showingMedia && root.playing ? 2.5 : 0.0)
+                sourceTime: root.slab ? root.slab.inkTime : 0
                 readonly property real ringAlpha: 0.96
                 readonly property real mouseStrength: orbStage._orbMouseStr
                 readonly property vector2d mousePos: orbHover.hovered ? Qt.vector2d(orbHover.point.position.x, orbHover.point.position.y) : Qt.vector2d(orbStage._slabPtr.x, orbStage._slabPtr.y)
                 readonly property vector2d mouseVel: root.slab && root.slab.ptrInk ? root.slab.ptrInk.pointerVel : Qt.vector2d(0, 0)
-                readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
                 readonly property color baseColor: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.0)
                 readonly property color inkColor: Theme.text; readonly property color primaryColor: Theme.prismPrimary
                 readonly property color secondaryColor: Theme.prismSecondary; readonly property color tertiaryColor: Theme.prismTertiary

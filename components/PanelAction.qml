@@ -14,10 +14,8 @@ MouseArea {
     Keys.onSpacePressed: activated()
     Keys.onReturnPressed: activated()
     Keys.onEnterPressed: activated()
-    onClicked: {
-        forceActiveFocus(Qt.MouseFocusReason)
-        activated()
-    }
+    // Pointer activation must not leave the keyboard focus treatment behind.
+    onClicked: activated()
 
     Rectangle {
         x: (action.width - width) / 2

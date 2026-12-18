@@ -32,7 +32,8 @@ PopupWindow {
     readonly property bool inTabs: (pop.bar.frameMode || "") === "tabs"
     readonly property bool centerAnchored: !pop.opensUp && !isRail && !isCorner && !pop.inTabs && pop.cockpit && Math.abs(pop.bar.bentoAnchorX - pop.bar.width / 2) < 140
     readonly property var host: pop.bar.bentoHost || null
-    readonly property bool morph: !pop.opensUp && !isRail && !isCorner && pop.host !== null
+    readonly property bool detached: Boolean(!isRail && !isCorner && pop.bar.popouts?.detached)
+    readonly property bool morph: !pop.detached && !pop.opensUp && !isRail && !isCorner && pop.host !== null
     readonly property bool continuousHost: Boolean(pop.morph && !pop.inTabs && pop.host.kind !== "notch" && pop.host.kind !== "frameless"
         && (pop.bar.shape === "full" || pop.bar.shape === "notch" || pop.bar.shape === "pill" || pop.bar.bezelMerged))
     readonly property real contPad: (pop.bar.bezelMerged || pop.bar.attach === "flush") ? 0 : pop.bar.inset
@@ -43,7 +44,7 @@ PopupWindow {
     readonly property real growYScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.90 + 0.10 * pop.openT) : M.revealScale(pop.openT, Theme.motionStyle, Theme.reducedMotion)
     readonly property real growXScale: !pop.morph ? (Theme.reducedMotion ? 1 : 0.96 + 0.04 * pop.openT) : pop.growYScale
     readonly property real revealAlpha: pop.morph ? M.revealOpacity(pop.openT, Theme.motionStyle, Theme.reducedMotion) : pop.openT
-    readonly property real gap: pop.morph || pop.centerAnchored ? 0 : 6
+    readonly property real gap: pop.detached ? 4 : pop.morph || pop.centerAnchored ? 0 : 6
     readonly property bool roundContinuous: Boolean(pop.morph && (pop.host.chamfer || 0) <= 0 && (pop.continuousHost || pop.centerAnchored))
     readonly property var st: !pop.morph ? ({ s: 0, sh: "square", br: 0, bst: "square", hr: 0 })
         : pop.roundContinuous ? ({ s: 14, sh: "round", br: Math.min(18, Math.max(4, Math.round(pop.host.radius || 8) + 4)), bst: "round", hr: 0 })
@@ -135,6 +136,7 @@ PopupWindow {
             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
         rect.y: pop.morph ? Math.round(pop.opensUp ? pop.host.T - pop.implicitHeight + pop.topPad : pop.host.T - pop.topPad)
               : pop.isRail ? Math.round(Math.max(8, ((pop.bar.height || 600) - pop.implicitHeight) / 2))
+              : pop.detached && pop.host ? Math.round(pop.host.T - (pop.opensUp ? pop.implicitHeight : 0))
               : pop.opensUp ? -pop.implicitHeight + 2
               : pop.isCorner ? pop.bar.height - 2
               : (pop.bar.barSurfaceH !== undefined ? pop.bar.barSurfaceH : pop.bar.implicitHeight) - (pop.centerAnchored ? 1 : 2)
@@ -311,9 +313,9 @@ PopupWindow {
                 x: pop.morph ? pop.margin : 0
                 y: pop.morph ? (pop.opensUp ? pop.implicitHeight - pop.topPad - slab.height : pop.topPad) : pop.opensUp ? 0 : pop.gap
                 useBezelFinish: !pop.morph && Boolean(pop.bar && pop.bar.bezelMerged)
-                fillMode: pop.morph ? "none" : slab._bezelOn ? ShellState.bezelFinish.fill : slab.inh("fill", "solid")      // morph: the outline above is the chassis
-                borderMode: pop.morph ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
-                textFloor: pop.morph ? 0 : 0.86
+                fillMode: pop.morph || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.fill : slab.inh("fill", "solid")      // morph: the outline above is the chassis
+                borderMode: pop.morph || pop.detached ? "none" : slab._bezelOn ? ShellState.bezelFinish.border : slab.inh("border", "hairline")
+                textFloor: pop.morph ? 0 : pop.detached ? 0.94 : 0.86
                 opacity: pop.revealAlpha
                 transform: [
                     Translate { y: pop.morph ? 0 : (pop.opensUp ? 8 : -8) * (1 - pop.openT) },

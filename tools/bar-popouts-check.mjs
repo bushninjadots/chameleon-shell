@@ -65,6 +65,12 @@ ok("flush rounded island corners extend vertically by hostCorner and clear left/
     && flshSvg.stroke.startsWith("M100.00,33.00 L100.00,40.00") && flshSvg.fill.includes(",33.00 Z"), flshSvg.stroke)
 const topSvg = M.panelSvg(200, 40, 360, 280, 40, 6, 14, 14, 12, false)
 const botSvg = M.panelSvg(200, 120, 360, 280, 400, 6, 14, 14, 12, true)
+for (const bottom of [false, true]) {
+    const path = M.panelSvg(100, 44, 300, 180, bottom ? 224 : 44, 0, 0, 0, 8, bottom, {detached:true}, true)
+    const near = bottom ? "224.00" : "44.00"
+    ok("borderless island closes both near corners without flares " + bottom,
+        path.fill.startsWith("M108.00," + near) && path.fill.endsWith("L392.00," + near + " Z"), path.fill)
+}
 ok("top SVG has 6px overlap under bar and Z-closed fill", topSvg.fill.includes(",34.00") && topSvg.fill.endsWith(" Z") && !topSvg.stroke.endsWith("Z"))
 ok("bottom SVG mirrors overlap below bar edge", botSvg.fill.includes(",406.00") && botSvg.fill.endsWith(" Z") && !botSvg.stroke.endsWith("Z"))
 
@@ -149,18 +155,28 @@ ShellRoot {
         if (!stage.page || stage.page.implicitWidth !== 380) fail("volume page failed to size: " + (stage.page ? stage.page.implicitWidth : "null"))
         if (Services.Ui.islandPopup !== hVol.popupId) fail("Ui.islandPopup did not sync for OSD suppression")
 
-        // Hover near-side net -> waits 140ms switchDelay, then switches after timer fires
+        const original = Services.ShellState.geometry
+        Services.ShellState.geometry = Object.assign({}, original, { bars: { top: { fill: "none", border: "none" } } })
+        if (!stage.detached || stage.barEdge !== 42 || stage.hostCoversPanel || stage.panelSpec.start.a < 0.93) fail("borderless bar must open a detached legible panel")
+        if (!stage.inPanelZone(1190, 40)) fail("crossing the detached gap must retain the panel")
+        Services.ShellState.geometry = original
+
+        const revision = stage._hostRev
+        stage.trackPointer(true, Qt.point(1191, 15))
+        if (stage._hostRev !== revision) fail("moving inside one trigger refreshed panel geometry")
+
+        // Hover near-side net -> waits 75ms switchDelay, then switches after timer fires
         stage.trackPointer(true, Qt.point(1110, 15))
-        if (stage.current !== "volume" || !stage.pending || stage.pending.name !== "net") fail("same-side switch should wait for 140ms switchDelay")
+        if (stage.current !== "volume" || !stage.pending || stage.pending.name !== "net") fail("same-side switch should wait for 75ms switchDelay")
         switchWait.start()
     }
     Timer {
         id: switchWait
-        interval: 170
+        interval: 120
         onTriggered: root.step2()
     }
     function step2() {
-        if (stage.current !== "net" || stage.pending !== null) fail("140ms switchDelay failed to switch to net: " + stage.current)
+        if (stage.current !== "net" || stage.pending !== null) fail("75ms switchDelay failed to switch to net: " + stage.current)
 
         // Slider busy hold prevents leave timer from closing
         stage.trackPointer(true, Qt.point(1190, 15))
@@ -176,7 +192,10 @@ ShellRoot {
         if (stage.pending !== null) fail("far-side hover must not queue immediate switch")
 
         // Click-to-pin + keyboard toggle + Escape close
+        stage.trackPointer(true, Qt.point(1110, 15))
+        if (!stage.pending) fail("expected pending hover before click")
         hTime.toggle()
+        if (stage.pending) fail("click must cancel pending hover")
         if (stage.current !== "time" || !stage.pinned) fail("toggle failed to open & pin time")
         stage.close()
         if (stage.open || stage.pinned || Services.Ui.islandPopup !== "") fail("close failed to reset state")

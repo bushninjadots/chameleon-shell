@@ -143,7 +143,8 @@ Item {
         readonly property real hasBgTex: 0
         readonly property var bgTex: noTex
         readonly property vector2d mouseVel: orb._mv
-        readonly property real glyphMode: 0.0
+        // Standalone lock: only local authentication state can change the seal.
+        readonly property real glyphMode: orb.phase === "bad" ? 6 : orb.phase === "ok" ? 7 : orb.busy ? 3 : 1
     }
     Shape {   // software renderer: a clean C arc, open on the right like the shader's
         visible: !orb.gpu

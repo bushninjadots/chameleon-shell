@@ -54,7 +54,7 @@ Flow {
             text: modelData.t
             hint: modelData.hint || ""
             // chips are width-less by design (they stretch in a RowLayout); in a Flow each needs its own width
-            width: Math.max(44, text.length * 6 + 16)
+            width: Math.max(44, captionWidth + 16)
             active: pk.current === modelData.v
             onPicked: pk.emitChose(modelData.v)
         }

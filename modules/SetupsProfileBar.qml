@@ -73,7 +73,7 @@ Item {
             visible: bar.customizable && ContextProfile.adaptVisuals
             label: qsTr("GLYPH · %1").arg(bar.effGlyph.toUpperCase())
             a11y: qsTr("Cycle %1 profile glyph").arg(bar.profileId)
-            onHit: bar.cycleKey("inkGlyph", ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"], bar.effGlyph)
+            onHit: bar.cycleKey("inkGlyph", ContextProfile.inkGlyphs, bar.effGlyph)
         }
         Pill {
             visible: bar.customizable && ContextProfile.adaptVisuals

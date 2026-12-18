@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.components
 
 // InkOrb — the search's living C-ring (inkform-ring shader) at (cx, cy), radius orbR × orbScale. Used by InkFx effects.
 // Natively mouse-reactive with zero idle frames: HoverHandler + FrameAnimation run only while hovered or easing out.
@@ -11,6 +12,10 @@ Item {
     property real orbScale: 1
     property real time: 0
     property var wallTex: null                     // a WallpaperTex, shared by all orbs of one layer
+    property bool coveredCenter: false
+    property int fixedGlyph: -1
+    property bool listening: true
+    property bool wheelPreview: false
     property bool interactive: true
     property bool useExternalPointer: false
     property vector2d extMousePos: Qt.vector2d(-999, -999)
@@ -55,13 +60,17 @@ Item {
         }
     }
 
-    ShaderEffect {
+    ArrivalRing {
+        wheelPreview: orb.wheelPreview
+        coveredCenter: orb.coveredCenter
+        fixedGlyph: orb.fixedGlyph
+        compact: orb.orbR * orb.orbScale < 20
+        listening: orb.listening
         anchors.fill: parent
-        fragmentShader: Qt.resolvedUrl("../../components/shaders/inkform-ring.frag.qsb")
         readonly property vector2d res: Qt.vector2d(width, height)
-        readonly property vector2d ringCenter: Qt.vector2d(48, 48)
-        readonly property real ringRadius: 36.0
-        readonly property real time: orb.time + orb._hoverTime
+        ringCenter: Qt.vector2d(48, 48)
+        ringRadius: 36.0
+        sourceTime: orb.time + orb._hoverTime
         readonly property real ringAlpha: 0.95
         readonly property real mouseStrength: orb.useExternalPointer ? orb.extMouseStrength : orb._ms
         readonly property vector2d mousePos: orb.useExternalPointer ? orb.extMousePos : orb._mp
@@ -73,6 +82,5 @@ Item {
         readonly property real hasBgTex: orb.wallTex && orb.wallTex.ready ? 1.0 : 0.0
         readonly property var bgTex: orb.wallTex
         readonly property vector2d mouseVel: orb.useExternalPointer ? orb.extMouseVel : orb._mv
-        readonly property real glyphMode: Math.max(0, ["morph", "crescent", "halo", "eclipse", "trilobe", "spiral"].indexOf(ContextProfile.effectiveInkGlyph))
     }
 }

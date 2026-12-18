@@ -23,7 +23,7 @@ Singleton {
 
     readonly property bool safeMode: Quickshell.env("CHAMELEON_SAFE_MODE") === "1"
     readonly property string dir: Quickshell.shellDir + "/state"
-    readonly property int saveDebounceMs: 200
+    readonly property int saveDebounceMs: store.saveDebounceMs
     readonly property int schemaVersion: 1
 
     ThemeState    { id: themeSlice }
@@ -308,132 +308,26 @@ Singleton {
         editSession.external = true
         try { root[file] = value; editGeneration++ } finally { editSession.external = externalBefore }
     }
-    function restoreDomains(doc, expectedGeneration) {
-        if (safeMode) return "ERR: recovery startup does not import or restore saved state"
-        if (!allDomainsReady || pendingWrites || editGeneration !== expectedGeneration) return "ERR: settings changed or writes are pending"
-        const defs = { theme: defaultTheme, geometry: defaultGeometry, layout: defaultLayout, hud: defaultHud, hypr: defaultHypr }
-        const next = {}
-        for (const k of Object.keys(defs)) {
-            if (!doc || !doc[k]) return "ERR: missing snapshot domain " + k
-            const structural = V.checkDocument(k, doc[k], defs[k]); if (structural) return structural
-            const raw = clone(doc[k]); const version = raw.version; delete raw.version
-            if (version !== undefined && (!Number.isInteger(version) || version < 0 || version > schemaVersion)) return "ERR: unsupported snapshot version"
-            const err = V.checkDocument(k, raw, defs[k]); if (err) return err
-            next[k] = merge(defs[k], raw)
-        }
-        H.normalizeLayout(next.layout); H.stripRetiredGeometry(next.geometry)
-        for (const k of Object.keys(defs)) { const err = V.checkDocument(k, next[k], defs[k]); if (err) return err }
-        const fatal = Inv.fatal(Inv.check(next)); if (fatal.length) return "ERR: " + fatal.map(Inv.line).join("; ")
-        for (const k of Object.keys(defs)) { root[k] = next[k]; scheduleSave(k) }
-        return ""
-    }
+    function restoreDomains(doc, expectedGeneration) { return setupTransfer.restoreDomains(doc, expectedGeneration) }
 
-    property var dirty: ({})
-    property var saving: ({})
-    property var saveErrors: ({})
-    property var saveAttempts: ({})
-    readonly property bool pendingWrites: Object.keys(dirty).length > 0 || Object.keys(saving).length > 0
-    readonly property bool writing: Object.keys(saving).length > 0
+    // disk side (state/StateStore.qml): five FileViews, 200ms debounced atomic writes, retries
+    StateStore { id: store; host: root }
     property int editGeneration: 0
-    readonly property bool allDomainsReady: themeLoaded && loaded && _geometryReady && _hyprReady && hudFile.ready
-
-    function scheduleSave(file) {
-        if (V.files.indexOf(file) < 0) return
-        if (safeMode) { editGeneration++; return }
-        editGeneration++
-        const d = Object.assign({}, dirty); d[file] = true; dirty = d
-        const a = Object.assign({}, saveAttempts); delete a[file]; saveAttempts = a
-        saveTimer.restart()
-    }
-    function retryFailedSaves() {
-        saveAttempts = ({})
-        saveTimer.restart()
-    }
-    function _finishSave(file, error) {
-        const s = Object.assign({}, saving); delete s[file]; saving = s
-        const errors = Object.assign({}, saveErrors), attempts = Object.assign({}, saveAttempts)
-        if (error) {
-            errors[file] = String(error)
-            attempts[file] = (attempts[file] || 0) + 1
-            const d = Object.assign({}, dirty); d[file] = true; dirty = d
-            if (attempts[file] < 3) retryTimer.restart()
-        } else {
-            delete errors[file]; delete attempts[file]
-            if (dirty[file]) saveTimer.restart()
-        }
-        saveErrors = errors; saveAttempts = attempts
-        if (!error && !dirty[file]) Qt.callLater(() => { if (!root.dirty[file] && !root.saving[file]) root._reloadDomain(file) })
-    }
-    function _reloadDomain(file) {
-        const view = ({ theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile })[file]
-        if (view && !dirty[file] && !saving[file] && view.externalPending) { view.externalPending = false; view.reload() }
-    }
-    function _flushPending() {
-        const files = { theme: themeFile, geometry: geometryFile, layout: layoutFile, hud: hudFile, hypr: hyprFile }
-        for (const f of Object.keys(dirty)) {
-            if (!files[f] || saving[f] || (saveAttempts[f] || 0) >= 3) continue
-            const d = Object.assign({}, dirty); delete d[f]; dirty = d
-            const s = Object.assign({}, saving); s[f] = true; saving = s
-            try {
-                files[f].setText(JSON.stringify(Object.assign({ version: schemaVersion }, root[f]), null, 2) + "\n")
-            } catch (e) { _finishSave(f, String(e)) }
-        }
-    }
-    Timer { id: saveTimer; interval: root.saveDebounceMs; onTriggered: root._flushPending() }
-    Timer { id: retryTimer; interval: 1500; onTriggered: root._flushPending() }
-
-    component StateFile: FileView {
-        required property string name
-        property bool ready: false
-        property bool externalPending: false
-        readonly property bool canPublish: !root.safeMode && !root.dirty[name] && !root.saving[name]
-        path: root.safeMode ? "" : root.dir + "/" + name + ".json"
-        watchChanges: !root.safeMode; printErrors: false; atomicWrites: true
-        // Never replace live unsaved changes with a stale disk copy.
-        onFileChanged: {
-            if (canPublish) reload()
-            else externalPending = true
-        }
-        onSaved: root._finishSave(name, "")
-        onSaveFailed: (error) => {
-            console.warn("chameleon: failed to save", path, "error", error)
-            root._finishSave(name, String(error) || "unknown write error")
-        }
-    }
-    StateFile { id: themeFile;    name: "theme";    onLoaded: { ready = true; if (canPublish) root.publishLoaded("theme", root.parse(this, root.defaultTheme)); root.themeLoaded = true } onLoadFailed: { ready = true; root.themeLoaded = true } }
-    StateFile { id: geometryFile; name: "geometry"; onLoaded: { ready = true; if (canPublish) { const g = root.parse(this, root.defaultGeometry); const migrated = H.stripRetiredGeometry(g); root.publishLoaded("geometry", g); if (migrated) root.scheduleSave("geometry") } root._geometryReady = true } onLoadFailed: { ready = true; root._geometryReady = true } }
-    StateFile { id: hudFile;      name: "hud";      onLoaded: { ready = true; if (canPublish) root.publishLoaded("hud", root.parse(this, root.defaultHud)) } onLoadFailed: ready = true }
-    StateFile { id: hyprFile;     name: "hypr";     onLoaded: { ready = true; if (canPublish) root.publishLoaded("hypr", root.parse(this, root.defaultHypr)); root._hyprReady = true } onLoadFailed: { ready = true; root._hyprReady = true } }
-    StateFile { id: layoutFile;   name: "layout";   onLoaded: { ready = true; if (canPublish) { const next = root.parse(this, root.defaultLayout); const migrated = H.normalizeLayout(next); root.publishLoaded("layout", next); if (migrated) root.scheduleSave("layout") } root.loaded = true } onLoadFailed: { ready = true; root.loaded = true } }
+    readonly property var saveErrors: store.saveErrors
+    readonly property bool pendingWrites: store.pendingWrites
+    readonly property bool writing: store.writing
+    readonly property bool allDomainsReady: themeLoaded && loaded && _geometryReady && _hyprReady && store.hudReady
+    function scheduleSave(file) { store.scheduleSave(file) }
+    function retryFailedSaves() { store.retryFailedSaves() }
 
     Component.onCompleted: if (safeMode) {
         theme = clone(defaultTheme); geometry = clone(defaultGeometry); layout = clone(defaultLayout); hud = clone(defaultHud); hypr = clone(defaultHypr)
         theme.reducedMotion = true
         theme = clone(theme)
         layout = merge(layout, { activityTracking: false, appImageAutoRegister: false })
-        loaded = true; themeLoaded = true; _geometryReady = true; _hyprReady = true; hudFile.ready = true
+        loaded = true; themeLoaded = true; _geometryReady = true; _hyprReady = true; store.hudFile.ready = true
     }
-    // Configuration transfer is deliberately limited to the five settings domains.
-    IpcHandler {
-        target: "chameleon-setup"
-        function exportJson(): string {
-            if (root.safeMode || !root.allDomainsReady) return "ERR: settings not ready"
-            return JSON.stringify({ format: "chameleon-setup", version: 1, schemaVersion: root.schemaVersion,
-                domains: { theme: root.theme, geometry: root.geometry, layout: root.layout, hud: root.hud, hypr: root.hypr } })
-        }
-        function importB64(encoded: string): string {
-            if (root.safeMode || !root.allDomainsReady || root.pendingWrites) return "ERR: settings not ready or writes pending"
-            if (encoded.length > 120000) return "ERR: setup exceeds IPC size limit"
-            const parsed = V.parseB64Arg(encoded)
-            if (parsed.error) return parsed.error
-            const bundle = parsed.value
-            if (!bundle || bundle.format !== "chameleon-setup" || bundle.version !== 1 || bundle.schemaVersion !== root.schemaVersion)
-                return "ERR: unsupported setup version"
-            const error = root.restoreDomains(bundle.domains, root.editGeneration)
-            return error || "OK: setup applied; settings queued for saving"
-        }
-    }
-
+    SetupTransfer { id: setupTransfer; host: root }   // IPC chameleon-setup (export / import)
     PresetLoader { id: presetFile }
 
 }

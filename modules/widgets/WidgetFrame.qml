@@ -57,6 +57,7 @@ Item {
         : root.widgetData.type === "weather" ? Qt.resolvedUrl("WeatherWidget.qml") : ""
 
     WallpaperTex { id: wallTex; visible: false }
+    // The clock face tracks the same pointer for its ring, including the frame padding.
     HoverHandler { id: frameHover; enabled: root.visible; blocking: false }
 
     AdaptiveContainer {
@@ -107,6 +108,7 @@ Item {
                 source: root.monolithSource
                 onLoaded: {
                     if (!item) return
+                    if (item.hasOwnProperty("framePointer")) item.framePointer = frameHover
                     if (item.hasOwnProperty("widgetData")) item.widgetData = Qt.binding(() => root.widgetData)
                     if (item.hasOwnProperty("accentPrimary")) item.accentPrimary = Qt.binding(() => root.accentPrimary)
                     if (item.hasOwnProperty("accentSecondary")) item.accentSecondary = Qt.binding(() => root.accentSecondary)

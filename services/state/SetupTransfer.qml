@@ -1,0 +1,53 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "./Invariants.js" as Inv
+import "./StateHelpers.js" as H
+import "./StateValidator.js" as V
+
+// SetupTransfer — whole-setup export/import (IPC target chameleon-setup) and restoreDomains(), which StateDoctor uses
+// for snapshots too. Limited to the five settings domains; every domain is checked before any is applied.
+QtObject {
+    id: xfer
+    required property var host
+
+    function restoreDomains(doc, expectedGeneration) {
+        if (host.safeMode) return "ERR: recovery startup does not import or restore saved state"
+        if (!host.allDomainsReady || host.pendingWrites || host.editGeneration !== expectedGeneration) return "ERR: settings changed or writes are pending"
+        const defs = { theme: host.defaultTheme, geometry: host.defaultGeometry, layout: host.defaultLayout, hud: host.defaultHud, hypr: host.defaultHypr }
+        const next = {}
+        for (const k of Object.keys(defs)) {
+            if (!doc || !doc[k]) return "ERR: missing snapshot domain " + k
+            const structural = V.checkDocument(k, doc[k], defs[k]); if (structural) return structural
+            const raw = H.clone(doc[k]); const version = raw.version; delete raw.version
+            if (version !== undefined && (!Number.isInteger(version) || version < 0 || version > host.schemaVersion)) return "ERR: unsupported snapshot version"
+            const err = V.checkDocument(k, raw, defs[k]); if (err) return err
+            next[k] = H.merge(defs[k], raw)
+        }
+        H.normalizeLayout(next.layout); H.stripRetiredGeometry(next.geometry)
+        for (const k of Object.keys(defs)) { const err = V.checkDocument(k, next[k], defs[k]); if (err) return err }
+        const fatal = Inv.fatal(Inv.check(next)); if (fatal.length) return "ERR: " + fatal.map(Inv.line).join("; ")
+        for (const k of Object.keys(defs)) { host[k] = next[k]; host.scheduleSave(k) }
+        return ""
+    }
+
+    property IpcHandler ipc: IpcHandler {
+    target: "chameleon-setup"
+    function exportJson(): string {
+        if (host.safeMode || !host.allDomainsReady) return "ERR: settings not ready"
+        return JSON.stringify({ format: "chameleon-setup", version: 1, schemaVersion: host.schemaVersion,
+            domains: { theme: host.theme, geometry: host.geometry, layout: host.layout, hud: host.hud, hypr: host.hypr } })
+    }
+    function importB64(encoded: string): string {
+        if (host.safeMode || !host.allDomainsReady || host.pendingWrites) return "ERR: settings not ready or writes pending"
+        if (encoded.length > 120000) return "ERR: setup exceeds IPC size limit"
+        const parsed = V.parseB64Arg(encoded)
+        if (parsed.error) return parsed.error
+        const bundle = parsed.value
+        if (!bundle || bundle.format !== "chameleon-setup" || bundle.version !== 1 || bundle.schemaVersion !== host.schemaVersion)
+            return "ERR: unsupported setup version"
+        const error = xfer.restoreDomains(bundle.domains, host.editGeneration)
+        return error || "OK: setup applied; settings queued for saving"
+    }
+    }
+}

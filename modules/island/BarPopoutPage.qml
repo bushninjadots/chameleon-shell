@@ -39,11 +39,11 @@ Item {
     enabled: here
 
     transform: Translate {
-        y: page.here ? 0 : (page.popouts.isBottom ? -8 : 8)     // enter away from the bar edge so the header never sits outside the panel clip
+        y: page.popouts.shownName === page.name ? 0 : (page.popouts.isBottom ? -4 : 4)     // enter away from the bar edge so the header never sits outside the panel clip
         Behavior on y {
             enabled: page.popouts.open && !page.popouts.instant && !Theme.reducedMotion
             NumberAnimation {
-                duration: Theme.animPanel
+                duration: Theme.animMs(150)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.emphasizedDecel
             }
@@ -52,7 +52,7 @@ Item {
     Behavior on opacity {
         enabled: !page.popouts.instant && !Theme.reducedMotion
         NumberAnimation {
-            duration: Theme.animMs(300)
+            duration: Theme.animMs(page.here ? 145 : 85)
             easing.type: Easing.OutCubic
         }
     }

@@ -35,9 +35,9 @@ AdaptiveContainer {
     height: root.slabHeight
     radius: Math.min(inh("cornerRadius", 8), 8)
     chamfer: Math.min(inh("chamferSize", 0), 18)
-    corners: root.panel.centerAnchored && root.panel.cockpit ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
-    prismRim: Boolean(root.panel.bar.prismRimOn && !root.panel.morph)
-    prismBevel: Boolean(root.panel.bar.prismRimOn && !root.panel.morph)
+    corners: !root.panel.detached && root.panel.centerAnchored && root.panel.cockpit ? ({ tl: { radius: 0, chamfer: 0 }, tr: { radius: 0, chamfer: 0 } }) : null
+    prismRim: Boolean(root.panel.bar.prismRimOn && !root.panel.morph && !root.panel.detached)
+    prismBevel: Boolean(root.panel.bar.prismRimOn && !root.panel.morph && !root.panel.detached)
     glassRefract: Boolean(root.panel.bar.prismRimOn && !root.panel.morph && fillMode === "glass")
     refractScreen: root.panel.bar.screen
     prismGlint: root.panel.glintValue

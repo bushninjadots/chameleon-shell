@@ -22,7 +22,8 @@ PopupWindow {
     readonly property var host: module.hostInfo() || ({ kind: "island", x1: 0, x2: 420, T: 36, mid: 210, bottom: false, winW: 420, inset: 0, radius: 8, chamfer: 0, bezelChamfer: 17 })
     readonly property string kind: host.kind
     readonly property bool flip: host.bottom
-    readonly property bool frameless: kind === "frameless"
+    readonly property bool detached: Boolean(bar.popouts?.detached)
+    readonly property bool frameless: detached || kind === "frameless"
     readonly property string layoutName: module.drawerLayout
     property int tab: 0
     readonly property string zoom: HerdrService.traceZoom
@@ -40,7 +41,7 @@ PopupWindow {
         else if (!frameless && Math.abs(a + dw - host.x2) < 24) a = host.x2 - dw
         return Math.round(a)
     }
-    readonly property real gapY: frameless ? 8 : 0
+    readonly property real gapY: detached ? 4 : frameless ? 8 : 0
     readonly property real margin: st.s + line.bleed
     readonly property real topPad: st.s + st.hr + 3
     readonly property real x0: dx1 - margin
@@ -75,7 +76,7 @@ PopupWindow {
     readonly property real sideR: st.bst === "round" ? Math.min(st.br, 12) : 0
     readonly property real sideC: st.bst === "chamfer" ? Math.min(st.br, 8) : 0
 
-    readonly property var fillSpec: Theme.barPopoutFill(bar, host.T, module)
+    readonly property var fillSpec: detached ? bar.popouts.panelSpec : Theme.barPopoutFill(bar, host.T, module)
     readonly property var line: Theme.barPopoutStroke(bar, module)
     readonly property color fillColor: fillSpec.start
     // dividers from the ink, not the surface ramp: crisp on light and dark schemes over any wallpaper
@@ -161,7 +162,7 @@ PopupWindow {
                                        (pop.bar.windowOrigin !== undefined ? pop.bar.windowOrigin.y : 0) + pop.anchor.rect.y + pop.oy)
             }
             Rectangle {
-                visible: pop.frameless
+                visible: pop.frameless && !pop.detached
                 x: Math.round(pop.host.mid - pop.x0 - 1); width: 2; height: 12
                 y: pop.flip ? pop.ph - pop.topPad - 12 + 4 : pop.topPad - 4
                 color: Theme.decor   // structural connector (signal is focus only; matches Bento's)

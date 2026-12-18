@@ -40,6 +40,9 @@ Singleton {
     readonly property bool suspendInkBackdrop: Boolean(fx.suspendInkBackdrop)
     readonly property string pointerInkOverride: fx.pointerInkOverride || ""
     readonly property string effectiveInkBackdrop: fx.inkBackdropOverride || (ShellState.layout || {}).inkBackdrop || "ribbons"
+    // Enum order matches the compiled ring shader. Index zero selects Morph.
+    readonly property var inkGlyphs: Validator.enums.inkGlyph
+    readonly property int inkGlyphIndex: Math.max(0, inkGlyphs.indexOf(effectiveInkGlyph))
     readonly property string effectiveInkGlyph: fx.inkGlyphOverride || (ShellState.layout || {}).inkGlyph || "morph"
     readonly property bool barQuiet: Boolean(fx.barQuiet)
     readonly property real pollScale: fx.pollScale

@@ -555,7 +555,7 @@ PanelWindow {
         Rectangle {
             id: groupPlate
             parent: singleBody; z: -1     // reparenting can order it after the sections; keep it behind them
-            visible: singleBox.groupCenter && secC.visible && secC.shown > 0 && !win.isCutout
+            visible: singleBox.groupCenter && !barPopouts.detached && secC.visible && secC.shown > 0 && !win.isCutout
             x: secC.x; y: secC.y + Math.round((secC.height - height) / 2)
             width: secC.width; height: 24
             opacity: secC.opacity

@@ -88,6 +88,13 @@ function panelSvg(panelX, panelY, panelW, panelH, barEdge, overlap, rL, rR, corn
     // round corners: a continuous (squircle) corner between the arc's end points (components/ContinuousCorner.js)
     const A = (r, s, x, y) => { const p0 = pen; pen = [x, y]; return CC.arc(p0[0], fy(p0[1]), x, fy(y), sweep(s), f) }
     const J = (r, s, x, y) => chamfered ? " L" + P(x, y) : A(r, s, x, y)   // shoulders: straight diagonals on chamfered bars
+    if (shoulders && shoulders.detached) {
+        const path = "M" + P(x0 + c, near) + J(c, 0, x0, near + c)
+            + " L" + P(x0, far - c) + J(c, 0, x0 + c, far)
+            + " L" + P(x1 - c, far) + J(c, 0, x1, far - c)
+            + " L" + P(x1, near + c) + J(c, 0, x1 - c, near) + " Z"
+        return { fill: path, stroke: path }
+    }
     const ls = shoulders && shoulders.leftShoulder, rs = shoulders && shoulders.rightShoulder
     const lFlush = !ls && shoulders && shoulders.leftFlush > 0 ? shoulders.leftFlush : 0
     const rFlush = !rs && shoulders && shoulders.rightFlush > 0 ? shoulders.rightFlush : 0

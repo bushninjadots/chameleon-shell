@@ -131,6 +131,7 @@ ColumnLayout {
             }
         }
         CustomizerCard {
+            // Backdrop and resting glyph are independent of Arrival reactions.
             title: "Flowy ink backdrop"
             badge: String((ShellState.layout || {}).inkBackdrop || "ribbons").toUpperCase()
             description: "GPU living-ink shader behind Control Center, Notes, Search, Setups, and Overview."
@@ -162,22 +163,29 @@ ColumnLayout {
                 current: (ShellState.layout || {}).pointerInk || "subtle"
                 onChose: v => ShellState.set("layout", "pointerInk", v)
             }
-            CustomizerPicker {
+            CustomizerFlowPicker {
                 label: qsTr("Living glyph shape")
                 settingFile: "layout"
                 settingPath: "inkGlyph"
                 options: [
-                    { v: "morph",    t: "MORPH",    hint: "Continuously morphs across all Arrival forms" },
-                    { v: "crescent", t: "CRESCENT", hint: "Classic open Arrival C-arc" },
-                    { v: "halo",     t: "HALO",     hint: "Closed Ouroboros living-ink ring" },
-                    { v: "eclipse",  t: "ECLIPSE",  hint: "Twin counter-rotating arcs" },
-                    { v: "trilobe",  t: "TRILOBE",  hint: "Three-fold organic logogram contour" },
-                    { v: "spiral",   t: "SPIRAL",   hint: "Coiled calligraphic brushstroke" }
+                    { v: "morph", t: "MORPH", hint: "Blend between all eleven forms" },
+                    { v: "crescent", t: "CRESCENT", hint: "Wide open crescent with fine tips" },
+                    { v: "halo", t: "HALO", hint: "Closed ink ring" },
+                    { v: "eclipse", t: "ECLIPSE", hint: "Opposing arcs on offset orbits" },
+                    { v: "trilobe", t: "TRILOBE", hint: "Three rounded lobes" },
+                    { v: "spiral", t: "SPIRAL", hint: "Two-turn brush spiral" },
+                    { v: "fracture", t: "FRACTURE", hint: "Seven broken ink arcs" },
+                    { v: "bloom", t: "BLOOM", hint: "Nine swept petals" },
+                    { v: "vortex", t: "VORTEX", hint: "Three curling blades" },
+                    { v: "binary", t: "BINARY", hint: "Interlocked elliptical rings" },
+                    { v: "logogram", t: "LOGOGRAM", hint: "Forked brush mark inside a broken seal" },
+                    { v: "nebula", t: "NEBULA", hint: "Broken belt of drifting ink grains" }
                 ]
                 current: (ShellState.layout || {}).inkGlyph || "morph"
                 onChose: v => ShellState.set("layout", "inkGlyph", v)
             }
         }
+        ArrivalCard {}
         CustomizerCard {
             title: "Control center"
             badge: ControlCenterService.style.toUpperCase()

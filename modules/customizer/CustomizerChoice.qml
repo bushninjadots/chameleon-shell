@@ -6,6 +6,7 @@ import qs.components
 Rectangle {
     id: ch
     property string text: ""
+    readonly property real captionWidth: Math.ceil(caption.implicitWidth)
     property bool active: false
     property string hint: ""
     property bool segmented: false

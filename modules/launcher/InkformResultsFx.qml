@@ -13,6 +13,7 @@ Item {
     property color accentColor: Theme.prismPrimary
     property string pulseKey: ""
 
+    property bool advancing: true
     property real _time: 0
     property real _rippleStart: 0
     property real _paintAcc: 0
@@ -87,7 +88,7 @@ Item {
     }
 
     FrameAnimation {
-        running: root.liveMotion
+        running: root.liveMotion && root.advancing
         onTriggered: {   // JS-drawn shimmer: at most ~60 paints/s whatever the panel refresh
             const dt = Math.min(0.05, frameTime)
             root._time += dt; root._paintAcc += dt

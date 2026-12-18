@@ -246,7 +246,7 @@ Module {
 
     Rectangle {
         anchors.fill: parent; anchors.margins: -2; radius: root.wellRadius
-        color: modHover.hovered ? Theme.elevated : "transparent"
+        color: !root.unframed && modHover.hovered ? Theme.elevated : "transparent"
         border.width: root.activeFocus ? 1 : 0; border.color: root.accentName ? root.accentColor : Theme.signal
         Behavior on color { ColorAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
     }

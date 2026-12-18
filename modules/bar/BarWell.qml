@@ -18,7 +18,7 @@ Rectangle {
     property alias underlay: bgSlot.data
 
     readonly property bool vertical: root.mod ? root.mod.vertical : false
-    readonly property bool frameless: root.mod?.bar?.shape === "frameless"
+    readonly property bool frameless: root.mod?.unframed === true
     readonly property bool bare: root.mod ? root.mod.surfaceOwned === true : false
     readonly property real effectivePadX: root.mod && root.mod.surfaceOwned && !root.mod.splitIsland ? 0
         : root.mod && !root.mod.splitIsland && root.mod.padXOverride >= 0 ? root.mod.padXOverride : root.padX
@@ -56,6 +56,7 @@ Rectangle {
 
     Item {
         id: bgSlot
+        visible: !root.frameless
         anchors.fill: parent
         z: 0
         clip: true

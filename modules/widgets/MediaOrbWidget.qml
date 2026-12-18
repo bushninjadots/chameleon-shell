@@ -59,6 +59,7 @@ Item {
             HoverHandler { id: orbHover; enabled: root.visible && !Theme.reducedMotion; blocking: false }
 
             InkOrb {
+                coveredCenter: true
                 cx: root.orbPx / 2
                 cy: root.orbPx / 2
                 orbR: root.orbPx * 0.44
@@ -128,7 +129,7 @@ Item {
             Item {
                 id: maskHolder
                 anchors.centerIn: parent
-                width: root.orbPx - 12; height: root.orbPx - 12
+                width: Math.round(root.orbPx * 0.64); height: width
                 Rectangle {
                     id: orbMask; anchors.fill: parent; radius: width / 2; visible: false
                     layer.enabled: true

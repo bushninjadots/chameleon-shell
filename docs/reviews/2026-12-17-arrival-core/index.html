@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arrival Core · Visual and performance audit</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1160px;padding:32px 24px 70px;background:#111416;color:#eef1ed;font:16px/1.55 system-ui,sans-serif}
+header,section,footer{border-top:1px solid #475056;padding:20px 0}header{border-top:3px solid #b5e9d2}h1,h2,h3{line-height:1.15;letter-spacing:-.03em}h1{font-size:clamp(34px,5vw,60px);margin:18px 0}h2{font-size:27px;margin:6px 0 16px}
+small,code,button,th,.eyebrow{font:13px/1.5 "JetBrains Mono",monospace}small,p{color:#c3ccce}p{max-width:88ch}a,code,.eyebrow{color:#b5e9d2}a{overflow-wrap:anywhere}button{background:#1b2226;border:1px solid #435058;color:inherit;padding:8px 11px;cursor:pointer;border-radius:4px}button:hover,button[aria-pressed=true]{background:#b5e9d2;color:#111416}button:focus-visible{outline:2px solid #ffbd82;outline-offset:2px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0}figure{margin:0}img{display:block;width:100%;height:auto;background:black}figcaption{padding:14px;background:#1a2226;min-height:84px}strong{color:#fff}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:11px 8px;border-bottom:1px solid #364046;vertical-align:top}th{color:#b5e9d2}td:nth-child(n+2){font-variant-numeric:tabular-nums}tr:nth-child(3){background:#23362e}code{overflow-wrap:anywhere}article{display:grid;grid-template-columns:1fr 2fr;gap:20px;border-top:1px solid #333b40;padding:15px 0}article p,article h3{margin:4px 0}summary{cursor:pointer;color:#b5e9d2}details{margin:16px 0} @media(max-width:680px){body{padding:15px 12px}article{grid-template-columns:1fr;gap:5px}td,th{padding:7px 3px;font-size:12px}}
+</style>
+<header><div class="eyebrow">CHAMELEON / 17 DEC 2026 / HYBRID · 80% · MORPH</div>
+<h1>Arrival Core audit</h1>
+<p>Keep the current ring design. The biggest performance gain is letting search settle after input stops. The most visible improvement is reserving space for ink around album art and away from clock text.</p>
+<a href="#states">Compare 13 captures</a> &nbsp; <a href="#perf">Frame measurements</a> &nbsp; <a href="#findings">Priorities</a></header>
+<section id="states"><h2>Compare states</h2>
+<p>Captures use real QML components arranged on a test board. The left column shows the clock, media widget and Monolith dial. The center shows Bento, overview search and three sample ring sizes. Settings and a standalone lock preview are on the right. The launcher occupies a separate full view.</p>
+<nav id="buttons" aria-label="Capture selection"></nav>
+<figure><a id="zoom" href="rest.png" title="Open at native size"><img id="shot" width="1100" height="640" src="rest.png" alt="Resting clock, dial, Bento and settings"></a>
+<figcaption id="caption" aria-live="polite">Resting rings</figcaption></figure>
+<small>Click a capture for its original size. The lock preview has independent time and authentication inputs. Desktop event data never enters the lock.</small>
+</section>
+<section id="perf"><h2>What keeps search drawing?</h2>
+<p>One fixed query, one synthetic result, no typing or pointer movement. The test pauses animation sources in a copy of the shell. These short intervals exclude the first sample after each switch.</p>
+<table><thead><tr><th>Search condition</th><th>Window swaps</th><th>Elapsed</th><th>Process CPU time</th></tr></thead>
+<tbody><tr><td>Normal, settled query</td><td>40</td><td>1.976 s</td><td>7.03 s</td></tr>
+<tr><td>Backdrop and canvas clocks paused</td><td>38</td><td>1.978 s</td><td>6.98 s</td></tr>
+<tr><td>Results shimmer and rim also paused</td><td>0</td><td>2.000 s</td><td>0.00 s*</td></tr>
+<tr><td>Normal animation restored</td><td>40</td><td>1.980 s</td><td>7.07 s</td></tr></tbody></table>
+<p><small>* The renderer was Mesa software OpenGL under Xvfb with four rendering threads. CPU time sums process threads and can exceed elapsed time. Zero indicates no measurable CPU ticks in this interval. These figures do not predict laptop GPU frame rate, battery life or desktop CPU percentage.</small></p>
+<p>The eight-ring board recorded <strong>zero swaps over 1.997 seconds</strong> at rest. After the surfaces were hidden the shared listener count fell to zero. A static no-match launcher held zero Arrival consumers. Audio and agent inputs were simulated. Service subprocess cost and compositor occlusion were outside the test.</p>
+<details><summary>Attribution and limits</summary><p>Counts came from Window.frameSwapped and process ticks from /proc. In a separate pass, removing only the search ring increased throughput from 39 swaps in 2.035 seconds to 67 in 2.011 seconds under continuous redraw. That suggests substantial shader cost on this renderer, though it does not isolate a hardware GPU cost. Pausing only the results shimmer after the two clocks gave a mixed window with additional time-uniform updates, so the rim’s independent cost remains unknown. The last table condition with effects paused is a diagnostic upper bound. An implementation should keep a static rim visible.</p></details>
+</section>
+<section id="findings"><h2>Recommended order</h2>
+<article><div><small>01 / PERFORMANCE / n01o</small><h3>Give search an idle state</h3></div><div><p>Wake the canvas, backdrop and result highlights together on open, edits, selection, cursor movement and relevant audio. Stop their clocks once motion settles. Keep the final artwork and text visible. Verify that typing wakes the next frame and the selected row stays aligned.</p><code>modules/launcher/InkformCanvas.qml:198 · InkformSilk.qml:67 · InkformResultsFx.qml:72,90</code></div></article>
+<article><div><small>02 / VISIBILITY / 5dp1</small><h3>Protect the center</h3></div><div><p>At the media widget’s 92 px cap, the cover radius is 40 px and the nominal ink radius is 40.48 px. Most inward strokes disappear under the disc. Reserve an outer band scaled to the cover, and keep the progress track separate. Use the same rule to keep bright Binary and Vortex strokes away from Bento’s digits. The larger Reactor dial has more breathing room.</p><code>modules/widgets/MediaOrbWidget.qml:24,64,131 · components/shaders/inkform-ring.frag:237 · modules/bento/BentoOrbHero.qml:109</code></div></article>
+<article><div><small>03 / CONSISTENCY / nla1</small><h3>Make small cues legible</h3></div><div><p>At header scale, eight agent segments merge. Use one clear attention gap or dot under 40 px diameter, with individual strands kept on large rings. Make the empty search state a static Fracture if parity with overview matters. Keep the existing empty state’s low cost.</p><code>services/ArrivalLogic.js:6 · modules/launcher/InkformStage.qml:34,85,108 · modules/overview/canvas/CanvasSearchInk.qml:180</code></div></article>
+<article><div><small>04 / MOTION / nla1</small><h3>Test rapid reversals</h3></div><div><p>Single transitions read clearly. During a rapid second change the shader selects the nearer endpoint and restarts the mix. It can discard up to half of the previous blend. This is a code-level risk. Test a new notification during Bloom and an agent request during a transfer before changing the interpolation.</p><code>components/ArrivalRing.qml:46–59 · services/ArrivalLogic.js:22–32</code></div></article>
+</section>
+<footer><strong>Scope</strong><p>Copied Quickshell sources and local settings, isolated display, 1100 × 640 test board, simulated agent, audio, transfer and notification inputs. The artwork and wallpaper behind your live windows may differ. The image series samples states rather than measuring frame pacing. No actual login, live media session, full Notes menu, or every wallpaper and profile combination was tested. No production changes were applied.</p></footer>
+<script>
+const frames=[
+["rest","Rest","Morph keeps a recognizable silhouette at clock scale. The media widget shows only a few flecks around the fallback disc. All four mode labels fit."],
+["transition","Mid-change","The clock and dial still show traces of the earlier outline as the new agent arcs appear. The separate lock preview shows local error feedback."],
+["waiting","Waiting","Eclipse makes the interruption visible on the clock and the Monolith dial. Individual agent states are harder to separate on small rings."],
+["eight","Eight agents","Eight sectors are visible around the large dial. The compact clock and header examples compress them into a fine, noisy inner edge."],
+["done","Completion","Bloom reads clearly on the clock. The same petals are clipped to points on the desktop media widget. The lock preview separately shows success."],
+["music","Music pulse","A fixed 82% bass sample drives Vortex. Look at the dial and the narrow gap between the Bento digits and the ink. The fallback media disc is intentional in this fixture."],
+["satellite","Notification","Binary and its satellite are recognizable on the dial. In Bento the two loops cross the clock and compete with the white numbers."],
+["progress","Transfer 46%","The sweep is easy to follow at panel scale. On the music dial it appears next to another progress track, which makes the meaning ambiguous."],
+["reduced","Reduced motion","The Bento clock switches to a clean outline. Other rings keep still silhouettes. The settings labels fit at this width."],
+["search","Search result","The query and selected result remain readable against the ink. The backdrop and results effects keep animating during a static query."],
+["frozen","Paused experiment","All tested search clocks paused and rim disabled in the copy. The composition still reads clearly. Morph was captured at a different phase."],
+["empty","No results","InkformStage hides the entire canvas and substitutes a plain arc. The reactive Fracture branch cannot appear here."],
+["overview","Overview detail","The isolated overview search component uses Fracture for a no-match query. The surrounding overview menu is deliberately absent."]];
+const nav=document.getElementById("buttons"),shot=document.getElementById("shot"),cap=document.getElementById("caption"),zoom=document.getElementById("zoom");
+function choose(i){const [file,title,note]=frames[i];shot.src=zoom.href=file+".png";shot.alt=title+". "+note;cap.textContent=note;Array.from(nav.children).forEach((el,k)=>el.setAttribute("aria-pressed",k===i));}
+frames.forEach((f,i)=>{const b=document.createElement("button");b.textContent=f[1];b.onclick=()=>choose(i);nav.append(b)});choose(0)
+</script></html>

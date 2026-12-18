@@ -8,6 +8,7 @@ import qs.services
 Item {
     id: root
     property bool active: true
+    property HoverHandler framePointer: null
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
     property color accentSecondary: Theme.prismSecondary

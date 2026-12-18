@@ -2,28 +2,44 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import qs.services
+import qs.modules.inkfx
 
-Shape {
+Item {
     id: ring
     required property real radius
-    readonly property real radius2: Math.max(1, radius - 5)
     width: radius * 2
     height: width
-    preferredRendererType: Shape.CurveRenderer
     Accessible.ignored: true
+    opacity: 0.32
 
-    ShapePath {
-        fillColor: "transparent"
-        strokeColor: Qt.rgba(Theme.prismPrimary.r, Theme.prismPrimary.g, Theme.prismPrimary.b, 0.32)
-        strokeWidth: 1.5
-        capStyle: ShapePath.RoundCap
-        PathAngleArc { centerX: ring.radius; centerY: ring.radius; radiusX: ring.radius2; radiusY: ring.radius2; startAngle: 28; sweepAngle: 232 }
+    InkOrb {
+        visible: GraphicsInfo.api !== GraphicsInfo.Software
+        cx: ring.radius
+        cy: ring.radius
+        orbR: ring.radius * 0.88
+        interactive: false
+        listening: false
+        fixedGlyph: ContextProfile.inkGlyphs.indexOf("fracture")
+        time: 2
     }
-    ShapePath {
-        fillColor: "transparent"
-        strokeColor: Theme.hairline
-        strokeWidth: 1
-        capStyle: ShapePath.RoundCap
-        PathAngleArc { centerX: ring.radius; centerY: ring.radius; radiusX: ring.radius2; radiusY: ring.radius2; startAngle: 274; sweepAngle: 44 }
+    Repeater {
+        model: ring.GraphicsInfo.api === GraphicsInfo.Software ? 7 : 0
+        Shape {
+            id: segment
+            required property int index
+            anchors.fill: parent
+            readonly property real r: ring.radius * (index % 2 ? 0.83 : 0.90)
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: Theme.prismPrimary
+                strokeWidth: 1.5
+                PathAngleArc {
+                    centerX: ring.radius; centerY: ring.radius
+                    radiusX: segment.r; radiusY: segment.r
+                    startAngle: segment.index * 360 / 7
+                    sweepAngle: segment.index % 2 ? 31 : 42
+                }
+            }
+        }
     }
 }

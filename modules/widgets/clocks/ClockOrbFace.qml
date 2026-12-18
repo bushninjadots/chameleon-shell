@@ -10,21 +10,76 @@ Item {
     property var host: null
     readonly property real orbSize: Math.max(38, Math.min(68, height - 16))
 
+    readonly property bool reactive: visible && !!host && host.active && Theme.motionSpeed > 0
+    property vector2d cursor: Qt.vector2d(48, 48)
+    property vector2d velocity: Qt.vector2d(0, 0)
+    property real strength: 0
+
+    // The ink overlay can take hover delivery from a sibling. The frame
+    // remains an ancestor of both layers and tracks the entire padded area.
+    readonly property HoverHandler pointer: host ? host.framePointer : null
+    readonly property bool tracking: reactive && !!pointer && pointer.hovered
+
+    // Follow the pointer in the shader's 96px coordinate space. Beyond the rim,
+    // compress distance so the time and date still pull on the nearest arc.
+    readonly property vector2d targetPos: {
+        if (!face.tracking) return Qt.vector2d(48, 48)
+        const pos = pointer.point.position
+        const p = face.mapFromItem(pointer.parent, pos.x, pos.y)
+        const dx = (p.x - dial.x - dial.width / 2) / ring.scale
+        const dy = (p.y - dial.y - dial.height / 2) / ring.scale
+        const r = Math.hypot(dx, dy)
+        const k = r > 36 ? (36 + 16 * (1 - 36 / r)) / r : 1
+        return Qt.vector2d(48 + dx * k, 48 + dy * k)
+    }
+    readonly property real targetStrength: face.tracking
+        ? 1 - 0.62 * Math.max(0, (Math.hypot(targetPos.x - 48, targetPos.y - 48) - 36) / 16) : 0
+    onReactiveChanged: if (!reactive) {
+        strength = 0
+        velocity = Qt.vector2d(0, 0)
+        cursor = Qt.vector2d(48, 48)
+    }
+
+    FrameAnimation {
+        running: face.reactive && (Math.abs(face.targetStrength - face.strength) > 0.001
+            || face.cursor.minus(face.targetPos).length() > 0.05 || face.velocity.length() > 0.05)
+        onTriggered: {
+            const dt = Math.min(0.05, Math.max(0.001, frameTime))
+            const step = 1 - Math.exp(-dt * (face.tracking ? 28 : 18) / Theme.motionSpeed)
+            const delta = face.targetPos.minus(face.cursor)
+            const move = delta.length() < 0.1 ? delta : delta.times(step)
+            face.cursor = face.cursor.plus(move)
+            face.velocity = move.times(Math.min(1 / (60 * dt), 12 / Math.max(0.01, move.length())))
+            const diff = face.targetStrength - face.strength
+            face.strength = Math.abs(diff) < 0.002 ? face.targetStrength : face.strength + diff * step
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: Math.max(8, Math.round(face.width * 0.04))
 
         Item {
+            id: dial
             Layout.preferredWidth: face.orbSize
             Layout.preferredHeight: face.orbSize
             Layout.alignment: Qt.AlignVCenter
+            transform: Translate {
+                x: (face.cursor.x - 48) * face.strength * 0.16
+                y: (face.cursor.y - 48) * face.strength * 0.16
+            }
             InkOrb {
+                id: ring
+                wheelPreview: true
                 cx: face.orbSize / 2
                 cy: face.orbSize / 2
                 orbR: face.orbSize * 0.38
-                time: 2.0
+                time: 2.0 + face.strength * 0.45
                 wallTex: face.host ? face.host.wallTex : null
-                interactive: true
+                useExternalPointer: true
+                extMousePos: face.cursor
+                extMouseVel: face.velocity.times(face.strength)
+                extMouseStrength: face.strength
                 visible: GraphicsInfo.api !== GraphicsInfo.Software
             }
             Rectangle {
@@ -32,6 +87,7 @@ Item {
                 width: Math.round(face.orbSize * 0.72)
                 height: width
                 radius: width / 2
+                scale: 1 + face.strength * 0.08
                 color: "transparent"
                 border.width: 2
                 border.color: face.host ? face.host.accentPrimary : Theme.prismPrimary
