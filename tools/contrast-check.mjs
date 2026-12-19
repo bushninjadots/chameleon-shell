@@ -47,6 +47,11 @@ check("frameless plan: no veil on calm walls, a readable worst patch on busy one
         assert.ok(p.alpha <= 0.82, "veil " + p.alpha)
         assert.ok(C.ratio(ink, p.background) >= 4.5, lo + ".." + hi + ": " + C.ratio(ink, p.background))
     }
+    // ownOnly (bar ink): never inverts; a bright wall gets a veil instead, dark walls none
+    p = C.framelessPlan({ mean: 0.85, lo: 0.8, hi: 0.9 }, text, base, 4.5, 0.82, true)
+    assert.equal(p.inverse, false); assert.ok(p.alpha > 0.3)
+    assert.ok(C.ratio(text, p.background) >= 4.5)
+    assert.equal(C.framelessPlan({ mean: 0.02, lo: 0.01, hi: 0.04 }, text, base, 4.5, 0.82, true).alpha, 0)
 })
 
 check("ratio-basics", () => {

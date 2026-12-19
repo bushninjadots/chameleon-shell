@@ -83,7 +83,8 @@ function _gray(l) {
 // both the darkest and the brightest wallpaper patch under the widget. The lighter-handed one wins (the theme's on a
 // tie), so a calm wallpaper gets no veil at all. -> { inverse, veil, alpha, background } where background is the
 // worst patch under the veil, the one to floor the ink roles against (widgetInk).
-function framelessPlan(stats, text, base, target, maxAlpha) {
+// ownOnly: keep the given ink (callers that cannot re-ink their content, like bar modules on Theme.text)
+function framelessPlan(stats, text, base, target, maxAlpha, ownOnly) {
     var t = target || 4.5, cap = maxAlpha === undefined ? 0.82 : maxAlpha
     var lo = _gray(Math.min(stats.lo, stats.hi)), hi = _gray(Math.max(stats.lo, stats.hi))
     function need(ink, veil) {
@@ -98,7 +99,10 @@ function framelessPlan(stats, text, base, target, maxAlpha) {
         var b1 = blend(veil, al, lo), b2 = blend(veil, al, hi)
         return { inverse: inverse, veil: veil, alpha: al, ok: isFinite(a), background: ratio(ink, b1) < ratio(ink, b2) ? b1 : b2 }
     }
-    var own = plan(text, base, false), inv = plan(base, text, true)
+    var own = plan(text, base, false)
+    if (ownOnly) return own
+    var inv = plan(base, text, true)
     if (own.ok !== inv.ok) return own.ok ? own : inv
     return inv.alpha + 0.06 < own.alpha ? inv : own
 }
+

@@ -178,8 +178,14 @@ Item {
                 prismGlint: win.glintValue
                 prismWindowOrigin: win.windowOrigin
                 surfaceEffect: win.dotListening && cl.visible && strip.visible ? islandDots : null
-                surfaceUnder: win.dayRibbonOn && !cl.chassisless ? islandRibbon : null
+                // fill-less (frameless bar or fill "none"), not a frame tab or the bezel: labels sit on the wallpaper
+                readonly property bool bareInk: cl.fillMode === "none" && !cl.isTab && !(win.bezelMerged && placement.effective !== "float")
+                surfaceUnder: win.dayRibbonOn && !cl.chassisless ? islandRibbon : cl.bareInk ? islandVeil : null
                 Component { id: islandRibbon; DayRibbon { bar: cl.win; chassis: cl } }
+                Component {
+                    id: islandVeil
+                    BarInkVeil { bar: cl.win; chassis: cl; sceneX: strip.x + clusterRow.x + cl.x; sceneY: strip.y + cl.y }
+                }
                 Component {
                     id: islandDots
                     BarDotVisualizer {
