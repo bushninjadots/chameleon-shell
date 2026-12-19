@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "plan": "docs/superpowers/plans/2026-12-19-widget-visuals.md",
+  "baselineLayoutCount": 53,
+  "baselineCombinationCount": 6996,
+  "retainedLayouts": {
+    "clock": [
+      "orb",
+      "editorial",
+      "analog",
+      "split",
+      "dotmatrix",
+      "vertical",
+      "liquid"
+    ],
+    "github": [
+      "heatmap",
+      "skyline",
+      "compact",
+      "constellation",
+      "fingerprint",
+      "circular"
+    ],
+    "sysactivity": [
+      "heatmap",
+      "coding",
+      "rhythm",
+      "contours",
+      "radial",
+      "landscape"
+    ],
+    "gitinfo": [
+      "focus",
+      "radar"
+    ],
+    "weather": [
+      "forecast",
+      "compact",
+      "illustration",
+      "atmosphere",
+      "orbit"
+    ],
+    "visualizer": [
+      "radial",
+      "horizon",
+      "strands",
+      "waves",
+      "bars",
+      "mirror",
+      "led",
+      "spikes",
+      "dots",
+      "scope",
+      "liquid"
+    ],
+    "media": [
+      "orb",
+      "vinyl",
+      "tape",
+      "spectrum",
+      "liquid"
+    ],
+    "notes": [
+      "list",
+      "floating",
+      "handwritten",
+      "terminal"
+    ],
+    "telemetry": [
+      "arc",
+      "gauges",
+      "helix",
+      "rings"
+    ],
+    "calendar": [
+      ""
+    ],
+    "workspaces": [
+      ""
+    ],
+    "herdr": [
+      ""
+    ]
+  },
+  "visuals": [
+    "original",
+    "inkform",
+    "stencil",
+    "technical",
+    "halftone",
+    "holographic",
+    "editorial",
+    "wireframe",
+    "liquid-chrome",
+    "brutalist",
+    "particle"
+  ],
+  "tones": [
+    "prism",
+    "signal",
+    "mono"
+  ],
+  "fills": [
+    "glass",
+    "tinted",
+    "solid",
+    "frameless"
+  ],
+  "controlDefaults": {
+    "visual": "original",
+    "typeScale": "inherit",
+    "motion": "inherit",
+    "detail": "auto"
+  },
+  "controlValues": {
+    "typeScale": [
+      "inherit",
+      "compact",
+      "standard",
+      "prominent"
+    ],
+    "motion": [
+      "inherit",
+      "off",
+      "subtle",
+      "full"
+    ],
+    "detail": [
+      "auto",
+      "low",
+      "high"
+    ]
+  },
+  "unknown": {
+    "visual": "plasma",
+    "typeScale": "giant",
+    "motion": "frantic",
+    "detail": "ultra"
+  },
+  "legacyEmptyStyles": [
+    "media",
+    "notes",
+    "telemetry"
+  ]
+}

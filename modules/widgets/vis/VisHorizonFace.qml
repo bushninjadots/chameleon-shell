@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import "../content"
 
 // VisHorizonFace — Mirrored Skyline desktop visualiser with wet-glass reflection in Matugen inks.
 Item {
@@ -22,21 +23,20 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Rectangle {
-                width: 6; height: 6; radius: 3
+            VisualMark { visualCtx: face.host?.widgetVisual ?? null; width: 9; height: 9
                 color: face.isLive ? face.colA : face.widgetInk.muted
-                Behavior on color { enabled: Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
             }
             Text {
                 Layout.fillWidth: true
                 text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // HORIZON"
                 color: face.widgetInk.textSecondary; elide: Text.ElideRight
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
             Text {
                 text: face.isLive ? "HORIZON" : "IDLE"
                 color: face.isLive ? face.colB : face.widgetInk.muted
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
             }
         }
 
@@ -59,7 +59,7 @@ Item {
                 transform: Scale {
                     origin.x: stage.width * 0.435
                     xScale: Math.min(1 / 0.87, (0.42 + face.bass * 0.45) / 0.87)   // the old width clamp (stage.width)
-                    Behavior on xScale { enabled: Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+                    Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
                 }
             }
 
@@ -93,7 +93,7 @@ Item {
                             x: 0; y: Math.max(1, stage.midY - col.upH - 4)
                             width: col.width; height: 2; radius: 1
                             color: face.colB
-                            Behavior on y { enabled: Theme.animMs(160) > 0; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutQuad } }
+                            Behavior on y { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(160) > 0; NumberAnimation { duration: Theme.animMs(160); easing.type: Easing.OutQuad } }
                         }
 
                         // Skyward prism column: full span, scaled up from the horizon (a transform, not a height)
@@ -109,7 +109,7 @@ Item {
                             transform: Scale {
                                 origin.y: stage.topSpan
                                 yScale: col.upH / Math.max(1, stage.topSpan)
-                                Behavior on yScale { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
                             }
                         }
 
@@ -124,7 +124,7 @@ Item {
                             }
                             transform: Scale {
                                 yScale: col.dnH / Math.max(1, stage.botSpan * 0.72)
-                                Behavior on yScale { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                                Behavior on yScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
                             }
                         }
                     }

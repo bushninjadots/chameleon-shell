@@ -21,6 +21,7 @@ Item {
     property vector2d extMousePos: Qt.vector2d(-999, -999)
     property vector2d extMouseVel: Qt.vector2d(0, 0)
     property real extMouseStrength: 0
+    property real haloFloor: 0.16                  // 0: no halo behind the ring (desktop widgets keep zero backing)
 
     property real _ms: 0
     property real _hoverTime: 0
@@ -63,6 +64,7 @@ Item {
     ArrivalRing {
         wheelPreview: orb.wheelPreview
         coveredCenter: orb.coveredCenter
+        haloFloor: orb.haloFloor
         fixedGlyph: orb.fixedGlyph
         compact: orb.orbR * orb.orbScale < 20
         listening: orb.listening

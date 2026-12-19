@@ -56,6 +56,7 @@ check("rate-and-gib", () => {
 
 check("spark-right-aligned-and-scaled", () => {
     assert.deepEqual(j(S.spark([0.5], 100, 10, 1)), [])
+    assert.deepEqual(j(S.spark([0, 1], 59, 10, 1, 1, true)), [{ x: 0, y: 10 }, { x: 59, y: 0 }])
     const pts = S.spark([0, 1], 59, 10, 1)
     assert.deepEqual(j(pts), [{ x: 58, y: 10 }, { x: 59, y: 0 }])
     const auto = S.spark([2, 4], 59, 10, 0, 1)

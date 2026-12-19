@@ -27,6 +27,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 evolution; // previous glyph, blend, compression, burst progress
     vec4 echoData;  // memory, bass, transfer (-1 if absent), intensity
     vec4 strands;   // count, two bits per terminal, phase, notification
+    float haloFloor; // least halo opacity behind the ring: 0 for desktop widgets (no backing), 0.16 elsewhere
 #endif
 };
 layout(binding = 1) uniform sampler2D bgTex;
@@ -302,7 +303,12 @@ void main() {
     vec3 bg = mix(baseColor.rgb, haloColor, clamp(focusGlow * 0.14 * edgeFade, 0.0, 0.20));
     float inkMask = clamp(ringInk * edgeFade, 0.0, 0.96);
     vec3 col = mix(bg, ringTone, inkMask);
-    float haloA = halo * clamp(baseColor.a * 1.25, 0.16, 0.56);
+#ifdef ARRIVAL_CORE
+#define HALO_FLOOR haloFloor
+#else
+#define HALO_FLOOR 0.16
+#endif
+    float haloA = halo * clamp(baseColor.a * 1.25, HALO_FLOOR, 0.56);
     float outAlpha = clamp(max(haloA, inkMask * 0.95), 0.0, 1.0) * qt_Opacity;
     fragColor = vec4(col * outAlpha, outAlpha);
 }

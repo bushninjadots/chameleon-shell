@@ -3,12 +3,17 @@
 // WidgetLayoutMath — pure catalog, clock styles, Matugen tone/fill modes, snapping & clamping for Desktop Widgets.
 
 var GRID = 16
-var GH_STYLES = ["heatmap", "skyline", "compact"]
-var SYS_ACT_STYLES = ["heatmap", "coding", "rhythm"]
+// Layouts (saved as "style"). Append only: saved ids never change. The first entry is the default an empty or unknown
+// saved style resolves to, so the look a type had before it had layouts ("arc", "list", "orb") stays first.
+var GH_STYLES = ["heatmap", "skyline", "compact", "constellation", "fingerprint", "circular"]
+var SYS_ACT_STYLES = ["heatmap", "coding", "rhythm", "contours", "radial", "landscape"]
 var GIT_STYLES = ["focus", "radar"]
-var WEATHER_STYLES = ["forecast", "compact"]
-var CLOCK_STYLES = ["orb", "editorial", "analog", "split", "dotmatrix", "vertical"]
-var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "led", "spikes", "dots", "scope"]
+var WEATHER_STYLES = ["forecast", "compact", "illustration", "atmosphere", "orbit"]
+var CLOCK_STYLES = ["orb", "editorial", "analog", "split", "dotmatrix", "vertical", "liquid"]
+var VIS_STYLES = ["radial", "horizon", "strands", "waves", "bars", "mirror", "led", "spikes", "dots", "scope", "liquid"]
+var TELEMETRY_STYLES = ["arc", "gauges", "helix", "rings"]
+var NOTES_STYLES = ["list", "floating", "handwritten", "terminal"]
+var MEDIA_STYLES = ["orb", "vinyl", "tape", "spectrum", "liquid"]
 var TONES = ["prism", "signal", "mono"]
 var FILLS = ["glass", "tinted", "solid", "frameless"]
 
@@ -38,6 +43,7 @@ function suggestedSizeForClock(style) {
     if (s === "split") return { w: 304, h: 144 }
     if (s === "dotmatrix") return { w: 320, h: 128 }
     if (s === "vertical") return { w: 144, h: 288 }
+    if (s === "liquid") return { w: 320, h: 160 }
     return { w: 256, h: 116 }
 }
 
@@ -56,12 +62,26 @@ function stylesFor(type) {
     case "sysactivity": return SYS_ACT_STYLES
     case "gitinfo": return GIT_STYLES
     case "weather": return WEATHER_STYLES
+    case "telemetry": return TELEMETRY_STYLES
+    case "notes": return NOTES_STYLES
+    case "media": return MEDIA_STYLES
     default: return []
     }
 }
 
+// Types that had no layouts before 2026-12-19 keep "" as their stored default (the widget falls back to its first
+// layout): existing and new widgets keep the same saved data, nothing is rewritten.
+var EMPTY_DEFAULT_TYPES = ["telemetry", "notes", "media"]
+
 function defaultStyle(type) {
+    if (EMPTY_DEFAULT_TYPES.indexOf(type) >= 0) return ""
     return type === "visualizer" ? "horizon" : stylesFor(type)[0] || ""
+}
+
+// Resolve the displayed layout without migrating legacy empty settings.
+function displayStyle(type, saved) {
+    var styles = stylesFor(type)
+    return styles.indexOf(saved) >= 0 ? saved : (defaultStyle(type) || styles[0] || "")
 }
 
 function suggestedSizeFor(type, style) {
@@ -70,6 +90,10 @@ function suggestedSizeFor(type, style) {
     if (type === "github" && style === "compact") return { w: 288, h: 144 }
     if (type === "sysactivity" && style === "rhythm") return { w: 384, h: 176 }
     if (type === "weather" && style === "compact") return { w: 256, h: 128 }
+    if ((type === "github" || type === "sysactivity") && (style === "circular" || style === "radial")) return { w: 256, h: 256 }
+    if (type === "telemetry" && style === "rings") return { w: 240, h: 240 }
+    if (type === "weather" && style === "orbit") return { w: 320, h: 208 }
+    if (type === "media" && (style === "vinyl" || style === "tape")) return { w: 320, h: 176 }
     var spec = specFor(type)
     return { w: spec.w, h: spec.h }
 }
@@ -139,6 +163,9 @@ function addWidget(list, type, bounds, id, extra) {
         fill: (extra && extra.fill) || "tinted",
         opacity: Number((extra && extra.opacity) ?? 0.88)
     })
+    for (var field of ["visual", "typeScale", "motion", "detail"]) {
+        if (extra && typeof extra[field] === "string") arr[arr.length - 1][field] = extra[field]
+    }
     return arr
 }
 
@@ -147,6 +174,7 @@ function updateWidget(list, id, patch, bounds) {
     return arr.map(function (item) {
         if (!item || item.id !== id) return item
         var merged = Object.assign({}, item, patch || {})
+        if (!["x", "y", "w", "h"].some(function(k) { return patch && patch[k] !== undefined })) return merged
         var rect = clampRect(merged, bounds, specFor(merged.type))
         return Object.assign({}, merged, rect)
     })

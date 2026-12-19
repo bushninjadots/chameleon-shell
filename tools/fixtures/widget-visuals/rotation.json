@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "sizes": ["min", "default", "max"],
+  "palettes": ["dark", "light"],
+  "wallpapers": ["black", "white", "red", "split", "detailed"],
+  "opacityEndpoints": [0, 1],
+  "motions": ["inherit", "off", "subtle", "full"],
+  "reducedMotion": [false, true],
+  "renderers": ["hardware", "software"],
+  "displayScales": [1, 1.25, 1.5, 2],
+  "details": ["auto", "low", "high"],
+  "typeScales": ["inherit", "compact", "standard", "prominent"],
+  "targetedCases": [
+    { "id": "long-labels", "widget": "notes", "note": "long labels must not clip or drop primary data" },
+    { "id": "empty-data", "widget": "github", "note": "empty contribution data keeps visual form and empty state" },
+    { "id": "disconnected-device", "widget": "media", "note": "no spectrum data labels progress and falls back cleanly" },
+    { "id": "duplicate-widgets", "widget": "clock", "note": "same layout on two widgets keeps independent visual and fill" },
+    { "id": "monitor-removal", "widget": "workspaces", "note": "refit or removal never mutates another output's widgets" },
+    { "id": "profile-change", "widget": "herdr", "note": "desktopWidgets and codingWidgets stay separate on profile switch" },
+    { "id": "unavailable-telemetry", "widget": "telemetry", "note": "unavailable states stay readable and honest" },
+    { "id": "warning-present", "widget": "weather", "note": "warning keeps amber, stripes and [!] under every visual" },
+    { "id": "stopped-visualizer", "widget": "visualizer", "note": "stopped audio keeps channel order and stopped state" },
+    { "id": "empty-calendar", "widget": "calendar", "note": "calendar keeps navigation and today action without events" },
+    { "id": "dirty-repo", "widget": "gitinfo", "note": "dirty state and repository actions preserved" },
+    { "id": "zero-clients", "widget": "sysactivity", "note": "no daily data renders zero levels without synthetic readings" }
+  ],
+  "representativeContent": {
+    "clock": { "time": "23:59", "date": "Sat 19 Dec", "battery": 0.62, "pointer": [0.4, 0.6] },
+    "github": { "levels": [0, 1, 2, 3, 4, 0, 1, 2, 4, 0, 0, 1], "days": 365, "selectedDay": "2026-12-19" },
+    "sysactivity": { "samples": [0, 0.25, 0.5, 0.85, 0.2, 0], "totals": [12, 48, 7] },
+    "gitinfo": { "branch": "main", "dirty": true, "changes": 4, "repos": ["chameleon", "dotfiles"] },
+    "weather": { "condition": "partly-cloudy", "tempC": 14, "unit": "C", "sunValid": true, "warnings": [] },
+    "visualizer": { "channels": 16, "spectrum": [0.1, 0.2, 0.4, 0.7, 0.5, 0.3], "stopped": false },
+    "media": { "title": "Track", "artist": "Artist", "playing": false, "spectrum": null, "progress": 0.42 },
+    "notes": { "text": "Long note copy that still wraps and stays selectable.", "pinned": true, "done": false },
+    "telemetry": { "cpu": 0.32, "mem": 0.58, "up": 1200, "down": 8400, "tempC": 51, "battery": 0.62, "series": ["a", "b"], "unavailable": false },
+    "herdr": { "agents": [{ "id": "a1", "status": "working", "urgent": false }, { "id": "a2", "status": "idle", "urgent": true }] },
+    "calendar": { "month": "2026-12", "selected": "2026-12-19", "events": ["2026-12-19", "2026-12-24"] },
+    "workspaces": { "monitor": "DP-1", "active": 2, "occupied": [1, 2, 4], "count": 5 }
+  }
+}

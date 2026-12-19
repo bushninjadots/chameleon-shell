@@ -8,6 +8,7 @@ import qs.services
 Item {
     id: root
     property QtObject widgetInk: Theme
+    property QtObject widgetVisual: null      // WidgetVisualContext (null: Original)
     property bool active: true
     property HoverHandler framePointer: null
     property var widgetData: ({})
@@ -18,7 +19,7 @@ Item {
 
     readonly property string style: {
         const s = String((widgetData && widgetData.style) || "orb")
-        return ["orb", "editorial", "analog", "split", "dotmatrix", "vertical"].indexOf(s) >= 0 ? s : "orb"
+        return ["orb", "editorial", "analog", "split", "dotmatrix", "vertical", "liquid"].indexOf(s) >= 0 ? s : "orb"
     }
 
     readonly property var batt: UPower.displayDevice
@@ -27,7 +28,7 @@ Item {
     readonly property bool charging: !!root.batt && root.batt.state === UPowerDeviceState.Charging
     readonly property string battText: (battPct >= 0 ? (charging ? "CHG " : "BAT ") + battPct + "%" : "AC") + " · " + ContextProfile.current.toUpperCase()
 
-    readonly property bool needSeconds: (style === "analog" || style === "split") && !Theme.reducedMotion
+    readonly property bool needSeconds: (style === "analog" || style === "split") && (widgetVisual?.motionOn ?? !Theme.reducedMotion)
     SystemClock {
         id: wClock
         precision: root.needSeconds ? SystemClock.Seconds : SystemClock.Minutes
@@ -55,7 +56,8 @@ Item {
         analog: "clocks/ClockAnalogFace.qml",
         split: "clocks/ClockSplitFace.qml",
         dotmatrix: "clocks/ClockDotMatrixFace.qml",
-        vertical: "clocks/ClockVerticalFace.qml"
+        vertical: "clocks/ClockVerticalFace.qml",
+        liquid: "clocks/ClockLiquidFace.qml"
     })
 
     Loader {

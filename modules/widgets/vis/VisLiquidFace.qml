@@ -1,0 +1,45 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import qs.services
+import "../content"
+import qs.components
+
+// VisLiquidFace — liquid waveform visualiser: the spectrum as one smooth pooled surface (shared LiquidWave, same drawing
+// as the Media liquid layout). Channel order is the spectrum order, low to high. Stopped: a flat still pool, labelled.
+Item {
+    id: face
+    readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
+    property var host: null
+    readonly property bool isLive: host ? host.isLive : false
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 6
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            VisualMark { visualCtx: face.host?.widgetVisual ?? null; width: 9; height: 9; color: face.isLive ? (face.host ? face.host.accentPrimary : Theme.prismPrimary) : face.widgetInk.muted }
+            Text {
+                Layout.fillWidth: true
+                text: face.host ? face.host.trackLabel.toUpperCase() : "AUDIO // LIQUID"
+                color: face.widgetInk.textSecondary; elide: Text.ElideRight
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
+            }
+            Text {
+                text: face.isLive ? "LIQUID" : (MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE")
+                color: face.isLive ? (face.host ? face.host.accentSecondary : Theme.prismSecondary) : face.widgetInk.muted
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
+            }
+        }
+        LiquidWave {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            levels: face.host ? face.host.spectrum : []
+            fallbackLevel: 0.06
+            color: face.host ? face.host.accentPrimary : Theme.prismPrimary
+            fillAlpha: 0.4
+            gain: 1.15
+        }
+    }
+}

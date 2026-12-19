@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import qs.services
+import qs.components
 
 // VisRadialFace — Orbital Halo circular desktop visualiser driven by Matugen prism inks.
 Item {
@@ -41,7 +42,7 @@ Item {
         border.width: 1
         border.color: face.mixColor(0.5, face.isLive ? 0.35 : 0.14)
         scale: (face.innerR * 2.15 + face.bass * face.maxLen * 1.4) / Math.max(1, full)
-        Behavior on scale { enabled: Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(90) > 0; NumberAnimation { duration: Theme.animMs(90); easing.type: Easing.OutCubic } }
     }
 
     // Precision outer hairline + rotating active arc
@@ -96,7 +97,7 @@ Item {
                 color: face.mixColor(spoke.mixT, face.isLive ? 0.68 + spoke.v * 0.32 : 0.25)
                 transform: Scale {
                     xScale: spoke.len / Math.max(3, face.maxLen)
-                    Behavior on xScale { enabled: Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
+                    Behavior on xScale { enabled: (face.host?.widgetVisual?.motionOn ?? true) && Theme.animMs(70) > 0; NumberAnimation { duration: Theme.animMs(70); easing.type: Easing.OutCubic } }
                 }
             }
         }
@@ -106,23 +107,24 @@ Item {
     Rectangle {
         x: face.cx - width / 2; y: face.cy - height / 2
         width: face.innerR * 1.48; height: width; radius: width / 2
-        color: Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)
+        color: face.host && face.host.isFrameless ? "transparent" : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.55)   // frameless: no plate
         border.width: 1; border.color: face.mixColor(0.25, 0.28)
 
         Column {
             anchors.centerIn: parent
             spacing: 2
-            Text {
+            WidgetGlyph {
+                visualCtx: face.host?.widgetVisual ?? null
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: face.isLive ? Math.round((face.host ? face.host.energy : 0) * 100) + "%" : "HALO"
                 color: face.isLive ? face.widgetInk.text : face.widgetInk.textSecondary
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeMd; font.weight: Font.Bold
+                family: Theme.fontMono; pixelSize: Math.round(Theme.sizeMd * (face.host?.widgetVisual?.typeScale || 1)); weight: Font.Bold
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: face.isLive ? "LIVE" : "IDLE"
                 color: face.isLive ? face.colB : face.widgetInk.muted
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (face.host?.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
         }
     }

@@ -38,6 +38,8 @@ ShaderEffect {
         compact ? (ArrivalCore.team.waiting ? -1 : 0) : ArrivalCore.team.count, compact ? 0 : ArrivalCore.team.bits,
         ArrivalCore.phase, ArrivalCore.satellite) : Qt.vector4d(0, 0, 0, 0)
     readonly property real rimBias: coveredCenter ? 1 : 0
+    // least halo opacity behind the ring (shader uniform): 0 draws nothing outside the ink, for frameless desktop widgets
+    property real haloFloor: 0.16
 
     function settle() {
         morph.stop()

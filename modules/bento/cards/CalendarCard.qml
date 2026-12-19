@@ -5,12 +5,28 @@ import qs.services
 import qs.components
 import qs.modules.bento
 import "../ControlCenterLayout.js" as LayoutMath
+import "../../widgets/content"
 
 // CalendarCard — live tabular clock + Monday-first interactive month calendar. Clicking a day points the Notes card at
 // it (Ui.noteDay: notes typed there save to that day); a dot marks days that hold notes. AGENDA › opens the chosen day.
 ColumnLayout {
     id: root
     required property var panel
+    // set by a desktop WidgetFrame (foreground ink for the wall under it, and the chosen Visual); Control Center keeps
+    // the defaults, so the card there is unchanged
+    property QtObject widgetInk: Theme
+    property QtObject widgetVisual: null
+    property bool isFrameless: false
+    readonly property string vis: widgetVisual ? widgetVisual.visual : "original"
+    readonly property real ts: widgetVisual ? widgetVisual.typeScale : 1
+    readonly property bool squared: root.vis === "stencil" || root.vis === "brutalist"
+        || root.vis === "technical" || root.vis === "wireframe"
+    readonly property int dayRadius: root.vis === "halftone" ? 10 : root.squared ? 0 : root.vis === "inkform" ? 7 : 5
+    readonly property bool outlineToday: root.vis === "technical" || root.vis === "wireframe" || root.vis === "editorial"
+    readonly property int dayWeight: root.vis === "editorial" ? Font.Light
+        : root.vis === "stencil" || root.vis === "brutalist" ? Font.DemiBold : Font.Medium
+    // BentoLabel keeps 0.5 tracking for Original; the Visuals vary it
+    readonly property real dayTracking: root.vis === "brutalist" ? -0.2 : root.vis === "editorial" ? 0.8 : 0.5
 
     property date now: new Date()
     property int viewYear: root.zonedNow.getFullYear()
@@ -23,7 +39,7 @@ ColumnLayout {
     readonly property var noteDays: NotesService.days   // TimeService.noteDays + notes.json items with a day
     readonly property string monthLabel: Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMM yyyy").toUpperCase()
 
-    spacing: 5
+    spacing: root.widgetVisual && height < 211 ? 2 : 5
 
     function stepMonth(delta) {
         const d = new Date(root.viewYear, root.viewMonth + delta, 1)
@@ -40,18 +56,19 @@ ColumnLayout {
     RowLayout {
         spacing: 6
         Layout.fillWidth: true
-        BentoLabel {
+        WidgetGlyph {
+            visualCtx: root.widgetVisual?.visual === "stencil" ? null : root.widgetVisual
             text: Qt.formatDateTime(root.zonedNow, root.clockFmt)
-            font.family: Theme.fontDisplay
-            font.pixelSize: Theme.sizeXl
-            font.weight: Font.Bold
-            color: Theme.text
+            pixelSize: Math.round(Theme.sizeXl * root.ts)
+            weight: Font.Bold
+            letterSpacing: 0.5
+            color: root.widgetInk.text
         }
         Item { Layout.fillWidth: true }
         BentoLabel {
             text: Qt.formatDate(root.zonedNow, "ddd dd MMM").toUpperCase()
-            font.pixelSize: Theme.sizeXs
-            color: Theme.textSecondary
+            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+            color: root.widgetInk.textSecondary
         }
         BentoPillChip {
             id: agendaAction
@@ -63,38 +80,52 @@ ColumnLayout {
         }
     }
 
-    Rectangle { implicitHeight: 1; color: Theme.hairline; opacity: 0.65; Layout.fillWidth: true }
+    VisualDivider {
+        visualCtx: root.widgetVisual
+        Layout.fillWidth: true
+        Layout.preferredHeight: root.vis === "original" ? 1 : 7
+        color: root.widgetVisual
+            ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.14) : Theme.hairline
+        accent: root.widgetVisual ? root.widgetInk.text : Theme.prismPrimary
+        tertiary: root.widgetVisual ? root.widgetInk.signal : Theme.prismTertiary
+        opacity: 0.65
+    }
 
     RowLayout {
         spacing: 4
         Layout.fillWidth: true
         BentoLabel {
             text: root.monthLabel
-            font.pixelSize: Theme.sizeXs
-            font.weight: Font.DemiBold
-            color: Theme.textSecondary
+            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+            font.weight: root.vis === "editorial" ? Font.Light : root.vis === "stencil" || root.vis === "brutalist" ? Font.Bold : Font.DemiBold
+            font.letterSpacing: root.vis === "brutalist" ? 0
+                : root.vis === "editorial" ? 0.8 : 0.5
+            color: root.widgetInk.textSecondary
             Layout.fillWidth: true
             PanelAction { anchors.fill: parent; label: qsTr("Jump to current month"); cursorShape: Qt.PointingHandCursor; onActivated: root.jumpToday() }
         }
         Rectangle {
-            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: 5
-            color: prevBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
-            border.width: 1; border.color: prevBtn.activeFocus ? Theme.signal : Theme.hairline
-            BentoLabel { anchors.centerIn: parent; text: "‹"; font.pixelSize: Theme.sizeMd; color: prevBtn.containsMouse ? Theme.text : Theme.textSecondary }
+            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : 5
+            color: root.isFrameless ? "transparent" : prevBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
+            border.width: root.isFrameless ? (prevBtn.activeFocus ? 1 : 0) : 1
+            border.color: prevBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "‹"; font.pixelSize: Theme.sizeMd; color: prevBtn.containsMouse ? root.widgetInk.text : root.widgetInk.textSecondary }
             PanelAction { id: prevBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Previous month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(-1) }
         }
         Rectangle {
-            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: 5
-            color: nextBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
-            border.width: 1; border.color: nextBtn.activeFocus ? Theme.signal : Theme.hairline
-            BentoLabel { anchors.centerIn: parent; text: "›"; font.pixelSize: Theme.sizeMd; color: nextBtn.containsMouse ? Theme.text : Theme.textSecondary }
+            Layout.preferredWidth: 22; Layout.preferredHeight: 20; radius: root.squared ? 0 : 5
+            color: root.isFrameless ? "transparent" : nextBtn.containsMouse ? Theme.elevated : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.6)
+            border.width: root.isFrameless ? (nextBtn.activeFocus ? 1 : 0) : 1
+            border.color: nextBtn.activeFocus ? root.widgetInk.signal : root.isFrameless ? "transparent" : Theme.hairline
+            BentoLabel { anchors.centerIn: parent; text: "›"; font.pixelSize: Theme.sizeMd; color: nextBtn.containsMouse ? root.widgetInk.text : root.widgetInk.textSecondary }
             PanelAction { id: nextBtn; anchors.fill: parent; hoverEnabled: true; label: qsTr("Next month"); cursorShape: Qt.PointingHandCursor; onActivated: root.stepMonth(1) }
         }
     }
 
     GridLayout {
         columns: 7
-        rowSpacing: 3
+        rowSpacing: root.widgetVisual && root.height < 211 ? 1 : 3
+        Layout.fillHeight: !!root.widgetVisual
         columnSpacing: 3
         Layout.fillWidth: true
 
@@ -104,8 +135,9 @@ ColumnLayout {
                 required property string modelData
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
-                font.pixelSize: Theme.sizeXs
-                color: Theme.muted
+                font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+                font.letterSpacing: root.vis === "technical" ? 0.8 : root.vis === "brutalist" ? 0 : 0.5
+                color: root.widgetInk.muted
                 Layout.fillWidth: true
             }
         }
@@ -117,35 +149,70 @@ ColumnLayout {
                 required property var modelData
                 readonly property string key: TimeService.dayKey(dayBox.modelData.date)
                 readonly property bool chosen: dayBox.key === Ui.noteDay
-                implicitHeight: 20
+                readonly property bool isToday: dayBox.modelData.isToday === true
+                // Frameless never paints a filled plate behind the date: today becomes a foreground rule.
+                readonly property bool todayFilled: dayBox.isToday && !root.isFrameless && !root.outlineToday
+                readonly property bool todayOutlined: dayBox.isToday && !root.isFrameless && root.outlineToday
+                implicitHeight: root.widgetVisual ? 12 : 20
+                Layout.fillHeight: !!root.widgetVisual
                 Layout.fillWidth: true
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 5
-                    color: dayBox.modelData.isToday ? Theme.signal
-                         : dayHit.containsMouse ? Theme.elevated : "transparent"
+                Rectangle {   // today: visual-specific mark (tile, dot, outline, square, rule below)
+                    anchors.centerIn: parent
+                    width: root.vis === "halftone" && dayBox.isToday ? parent.height : parent.width
+                    height: parent.height
+                    radius: root.vis === "halftone" && dayBox.isToday ? height / 2 : root.dayRadius
+                    color: dayBox.isToday
+                        ? (dayBox.todayFilled ? root.widgetInk.signal : "transparent")
+                        : (dayHit.containsMouse && !root.isFrameless ? Theme.elevated : "transparent")
+                    border.width: dayBox.isToday && root.vis !== "editorial"
+                        ? (dayBox.todayOutlined || (dayBox.todayFilled && (root.vis === "holographic" || root.vis === "liquid-chrome")) ? 1 : 0) : 0
+                    border.color: root.vis === "holographic"
+                        ? (root.widgetVisual ? root.widgetInk.nominal : Theme.prismSecondary)
+                        : root.vis === "liquid-chrome"
+                            ? (root.widgetVisual ? root.widgetInk.text : Theme.prismTertiary) : root.widgetInk.signal
+                }
+                Rectangle {   // editorial / frameless today: a compact signal rule under the date
+                    visible: dayBox.isToday && (root.vis === "editorial" || root.isFrameless) && !dayBox.chosen
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 2 }
+                    height: 2; color: root.widgetInk.signal
                 }
                 BentoLabel {
                     anchors.centerIn: parent
                     text: String(dayBox.modelData.day)
-                    color: dayBox.modelData.isToday ? Theme.base
-                        : dayBox.modelData.inMonth ? Theme.text : Theme.muted
-                    font { pixelSize: Theme.sizeXs; weight: dayBox.modelData.isToday || dayBox.chosen ? Font.Bold : Font.Medium; underline: dayBox.chosen }
+                    color: dayBox.isToday
+                        ? (dayBox.todayFilled ? Theme.base : dayBox.todayOutlined ? root.widgetInk.signal : root.widgetInk.text)
+                        : dayBox.modelData.inMonth ? root.widgetInk.text : root.widgetInk.muted
+                    font {
+                        pixelSize: Math.round(Theme.sizeXs * root.ts)
+                        weight: dayBox.isToday || dayBox.chosen ? Font.Bold : root.dayWeight
+                        letterSpacing: root.dayTracking
+                        underline: dayBox.chosen && root.vis === "original"
+                    }
                 }
-                Rectangle {   // chosen for notes
+                VisualSelection {
                     anchors.fill: parent
                     visible: dayBox.chosen
-                    radius: 5
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Theme.signal
+                    visualCtx: root.widgetVisual
+                    color: root.widgetInk.signal
+                    secondary: root.widgetVisual ? root.widgetInk.nominal : Theme.prismSecondary
+                    tertiary: root.widgetVisual ? root.widgetInk.text : Theme.prismTertiary
+                    bare: root.isFrameless
+                    cornerRadius: root.dayRadius
                 }
-                Rectangle {   // has notes
+                VisualMark {   // has notes
                     visible: root.noteDays[dayBox.key] === true
                     anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 2
-                    width: 4; height: 4; radius: 2
-                    color: dayBox.modelData.isToday ? Theme.base : Theme.prismPrimary
+                    width: root.vis === "original" ? 4 : 6; height: width
+                    visualCtx: root.widgetVisual
+                    secondary: root.widgetVisual ? root.widgetInk.nominal : Theme.prismSecondary
+                    tertiary: root.widgetVisual ? root.widgetInk.signal : Theme.prismTertiary
+                    shape: "dot"
+                    color: dayBox.isToday
+                        ? (dayBox.todayFilled ? Theme.base : dayBox.todayOutlined ? root.widgetInk.signal
+                            : root.widgetVisual ? root.widgetInk.nominal : Theme.prismPrimary)
+                        : (root.widgetVisual ? root.widgetInk.nominal : Theme.prismPrimary)
+                    active: true
                 }
                 PanelAction {
                     id: dayHit

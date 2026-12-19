@@ -11,6 +11,15 @@ PanelWindow {
     id: win
     readonly property string outputName: screen ? screen.name : ""
     readonly property var items: WidgetLayoutService.widgetsFor(outputName)
+    // A replacement JS array would rebuild every Loader on each edit. Keep the delegate
+    // model stable while the widget identities and their order are unchanged.
+    property var widgetIds: []
+    function syncIds() {
+        const ids = items.map(w => w.id)
+        if (ids.length !== widgetIds.length || ids.some((id, i) => id !== widgetIds[i])) widgetIds = ids
+    }
+    onItemsChanged: syncIds()
+    Component.onCompleted: syncIds()
     readonly property bool editing: WidgetLayoutService.editMode
     readonly property var bounds: ({
         x: ShellState.bezelWidth + 12,
@@ -27,7 +36,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "chameleon-widgets"
     WlrLayershell.layer: editing ? WlrLayer.Top : WlrLayer.Bottom
-    WlrLayershell.keyboardFocus: editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     mask: editing ? null : widgetRegion
 
     Region {
@@ -63,10 +72,10 @@ PanelWindow {
         }
 
         Repeater {
-            model: win.items
+            model: win.widgetIds
             delegate: WidgetFrame {
                 required property var modelData
-                widgetData: modelData
+                widgetData: win.items.find(w => w.id === modelData) || ({ id: modelData, x: 0, y: 0, w: 0, h: 0 })
                 outputName: win.outputName
                 bounds: win.bounds
                 siblings: win.items

@@ -3,11 +3,14 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "content"
+import "../../services/widgets/WidgetLayoutMath.js" as WM
 
 // VisualizerWidget — Host & Matugen-adaptive router for the 10 desktop audio visualiser styles.
 Item {
     id: root
     property QtObject widgetInk: Theme
+    property QtObject widgetVisual: null      // WidgetVisualContext (null: Original)
     property bool active: true
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
@@ -17,13 +20,13 @@ Item {
 
     readonly property var validStyles: [
         "radial", "horizon", "strands", "waves", "bars",
-        "mirror", "led", "spikes", "dots", "scope"
+        "mirror", "led", "spikes", "dots", "scope", "liquid"
     ]
     readonly property string style: {
         const s = String((widgetData && widgetData.style) || "horizon")
         return validStyles.indexOf(s) >= 0 ? s : "horizon"
     }
-    readonly property string tone: String((widgetData && widgetData.tone) || "prism")
+    readonly property string tone: WM.TONES.includes(widgetData?.tone) ? widgetData.tone : "prism"
     readonly property var customInks: tone === "mono"
         ? [String(root.widgetInk.text), String(root.widgetInk.textSecondary), String(root.widgetInk.text)]
         : tone === "signal"
@@ -67,13 +70,14 @@ Item {
         return hi > a ? sum / (hi - a) : 0
     }
 
-    readonly property bool isHeroFace: style === "radial" || style === "horizon"
+    readonly property bool isHeroFace: style === "radial" || style === "horizon" || style === "liquid"
 
     Loader {
         id: heroLoader
         anchors.fill: parent
         active: root.visible && root.isHeroFace
-        source: root.style === "radial" ? Qt.resolvedUrl("vis/VisRadialFace.qml") : Qt.resolvedUrl("vis/VisHorizonFace.qml")
+        source: root.style === "radial" ? Qt.resolvedUrl("vis/VisRadialFace.qml")
+              : root.style === "liquid" ? Qt.resolvedUrl("vis/VisLiquidFace.qml") : Qt.resolvedUrl("vis/VisHorizonFace.qml")
         onLoaded: if (item) item.host = root
     }
 
@@ -85,21 +89,22 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Rectangle {
-                width: 6; height: 6; radius: 3
+            VisualMark {
+                visualCtx: root.widgetVisual
+                width: 9; height: 9
                 color: root.isLive ? root.accentPrimary : root.widgetInk.muted
-                Behavior on color { enabled: Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
+                Behavior on color { enabled: (root.widgetVisual?.motionOn ?? true) && Theme.animMs(120) > 0; ColorAnimation { duration: Theme.animMs(120) } }
             }
             Text {
                 Layout.fillWidth: true
                 text: root.trackLabel.toUpperCase()
                 color: root.widgetInk.textSecondary; elide: Text.ElideRight
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
             Text {
                 text: root.style.toUpperCase()
                 color: root.accentPrimary
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
             }
         }
 
@@ -122,7 +127,7 @@ Item {
                 visible: !root.isLive
                 text: MprisService.hasPlayer && MprisService.title ? "PAUSED" : "IDLE"
                 color: root.widgetInk.muted
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeXs * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Medium
             }
         }
     }

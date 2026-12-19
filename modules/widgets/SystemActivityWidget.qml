@@ -7,6 +7,7 @@ import qs.components
 // SystemActivityWidget — Matugen-adaptive local machine + coding profile heatmap & 24h rhythm.
 Item {
     id: root
+    property QtObject widgetVisual: null
     property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
@@ -19,10 +20,13 @@ Item {
 
     readonly property string style: {
         const s = String((widgetData && widgetData.style) || "heatmap")
-        return ["heatmap", "coding", "rhythm"].indexOf(s) >= 0 ? s : "heatmap"
+        return ["heatmap", "coding", "rhythm", "contours", "radial", "landscape"].indexOf(s) >= 0 ? s : "heatmap"
     }
     readonly property var cellDays: (style === "coding" ? SystemActivityService.codingDays : SystemActivityService.days) || []
     readonly property var hoursList: SystemActivityService.todayHours || []
+    readonly property bool hasSamples: style === "rhythm" ? hoursList.length > 0 : cellDays.length > 0
+    readonly property bool hasActivity: style === "rhythm" ? hoursList.some(v => Number(v) > 0)
+        : cellDays.some(d => Number(d?.level) > 0 || Number(style === "coding" ? d?.codingMin : d?.activeMin) > 0)
     readonly property int maxHourVal: {
         let m = 5
         for (let i = 0; i < hoursList.length; i++) {
@@ -33,6 +37,8 @@ Item {
     }
     readonly property int currentHour: (new Date()).getHours()
     property int hoveredIdx: -1
+    onStyleChanged: hoveredIdx = -1
+    readonly property bool plotted: ["contours", "radial", "landscape"].includes(style)
     readonly property var hoveredDay: hoveredIdx >= 0 && hoveredIdx < cellDays.length ? cellDays[hoveredIdx] : null
 
     readonly property var profileSegments: {
@@ -74,10 +80,10 @@ Item {
             spacing: 6
             Rectangle {
                 width: 6; height: 6; radius: 3
-                color: ContextProfile.current === "coding" ? root.accentSecondary : root.accentPrimary
+                color: !root.hasActivity ? root.widgetInk.muted : ContextProfile.current === "coding" ? root.accentSecondary : root.accentPrimary
             }
             Text {
-                text: root.style === "coding" ? "CODING // MAP" : (root.style === "rhythm" ? "SYSTEM // RHYTHM" : "SYSTEM // MAP")
+                text: root.plotted ? root.style.toUpperCase() : root.style === "coding" ? "CODING // MAP" : (root.style === "rhythm" ? "SYSTEM // RHYTHM" : "SYSTEM // MAP")
                 color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             Text {
@@ -104,8 +110,16 @@ Item {
                 (height - 6 * gap) / 7
             ))))
 
+            Text {
+                anchors.centerIn: parent
+                visible: !root.hasActivity
+                text: !root.hasSamples ? qsTr("Activity unavailable") : qsTr("No activity recorded")
+                font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
+                color: root.widgetInk.muted
+            }
+            ActivityPlot { anchors.fill: parent; host: root; visible: root.hasActivity && root.plotted }
             Grid {
-                visible: root.style !== "rhythm" && root.cellDays.length > 0
+                visible: root.hasActivity && !root.plotted && root.style !== "rhythm" && root.cellDays.length > 0
                 anchors.centerIn: parent
                 flow: Grid.TopToBottom
                 rows: 7
@@ -114,16 +128,17 @@ Item {
                 columnSpacing: stage.gap
 
                 Repeater {
-                    model: root.cellDays
-                    delegate: Rectangle {
+                    model: root.plotted || !root.hasActivity || root.style === "rhythm" ? [] : root.cellDays
+                    delegate: WidgetLevelCell {
                         id: sysCell
                         required property var modelData
                         required property int index
                         width: stage.cellSize; height: stage.cellSize
-                        radius: Math.max(2, Math.round(stage.cellSize * 0.24))
+                        visualCtx: root.widgetVisual
+                        level: Number(sysCell.modelData?.level || 0)
                         color: root.levelColor(sysCell.modelData?.level)
-                        border.width: root.hoveredIdx === sysCell.index ? 1 : 0
-                        border.color: root.widgetInk.text
+                        hovered: root.hoveredIdx === sysCell.index
+                        ringColor: root.widgetInk.text
                         HoverHandler {
                             enabled: root.visible
                             onHoveredChanged: if (hovered) root.hoveredIdx = sysCell.index; else if (root.hoveredIdx === sysCell.index) root.hoveredIdx = -1
@@ -133,7 +148,7 @@ Item {
             }
 
             ColumnLayout {
-                visible: root.style === "rhythm"
+                visible: root.hasActivity && root.style === "rhythm"
                 anchors.fill: parent
                 spacing: 6
 
@@ -192,7 +207,7 @@ Item {
                             required property var modelData
                             Layout.preferredWidth: appTxt.implicitWidth + 10
                             Layout.preferredHeight: 16; radius: 4
-                            color: Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.08)
+                            color: root.isFrameless ? "transparent" : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.08)
                             Text {
                                 id: appTxt; anchors.centerIn: parent
                                 text: String(modelData.name || "app").toUpperCase() + " " + SystemActivityService.formatMinutes(modelData.minutes)
@@ -225,9 +240,11 @@ Item {
                 spacing: 2
                 Repeater {
                     model: 5
-                    delegate: Rectangle {
+                    delegate: WidgetLevelCell {
                         required property int index
-                        width: 7; height: 7; radius: 2
+                        visualCtx: root.widgetVisual
+                        level: index
+                        width: 7; height: 7
                         color: root.levelColor(index)
                     }
                 }

@@ -4,10 +4,12 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.components
+import "content"
 
 // GitInfoWidget — Matugen-adaptive local repository telemetry (Focus hero & Multi-repo Radar).
 Item {
     id: root
+    property QtObject widgetVisual: null
     property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
@@ -31,16 +33,17 @@ Item {
         required property string aName
         signal pressed()
         width: 18; height: 18; radius: 4
-        color: nbMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.12) : "transparent"
+        color: root.isFrameless ? "transparent" : nbMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.12) : "transparent"
         Text {
             anchors.centerIn: parent; text: nb.glyph
             color: nbMa.containsMouse ? root.accentPrimary : root.widgetInk.textSecondary
             font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
         }
-        MouseArea {
+        WidgetAction {
+            focusInk: root.widgetInk.signal
             id: nbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             Accessible.role: Accessible.Button; Accessible.name: nb.aName
-            onClicked: nb.pressed()
+            onInvoked: nb.pressed()
         }
     }
 
@@ -51,8 +54,10 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Rectangle {
-                width: 6; height: 6; radius: 3
+            WidgetLevelCell {
+                visualCtx: root.widgetVisual
+                level: root.repo?.dirty ? 4 : 2
+                width: 8; height: 8
                 color: root.repo ? (root.repo.dirty ? root.accentSecondary : root.widgetInk.nominal) : root.widgetInk.muted
             }
             Text {
@@ -61,11 +66,14 @@ Item {
                     ? ("GIT // " + root.repos.length + " REPOS")
                     : (root.repo ? root.repo.name.toUpperCase() : "GIT // REPOS")
                 color: repoTitleMa.containsMouse && root.style === "focus" && !!root.repo ? root.accentPrimary : root.widgetInk.text
-                font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
-                MouseArea {
+                font.family: Theme.fontMono; font.pixelSize: Math.round(Theme.sizeSm * (root.widgetVisual?.typeScale || 1)); font.weight: Font.Bold
+                WidgetAction {
+                    focusInk: root.widgetInk.signal
                     id: repoTitleMa; anchors.fill: parent; hoverEnabled: true
+                    enabled: root.style === "focus" && !!root.repo?.path
+                    Accessible.name: qsTr("Open repository terminal")
                     cursorShape: root.style === "focus" && !!root.repo ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: if (root.style === "focus" && root.repo && root.repo.path) Quickshell.execDetached(["kitty", "--directory", root.repo.path])
+                    onInvoked: if (root.style === "focus" && root.repo && root.repo.path) Quickshell.execDetached(["kitty", "--directory", root.repo.path])
                 }
             }
             NavBtn {
@@ -102,8 +110,8 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: Math.min(140, brLbl.implicitWidth + 12)
                     Layout.preferredHeight: 18; radius: 4
-                    color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
-                    border.width: 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
+                    color: root.isFrameless ? "transparent" : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
+                    border.width: root.isFrameless ? 0 : 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
                     Text {
                         id: brLbl; anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
@@ -139,9 +147,14 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                id: commits
+                Layout.minimumHeight: 0
+                Layout.preferredHeight: 0
                 spacing: 4
+                FontMetrics { id: metrics; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs }
+                readonly property int capacity: Math.max(0, Math.min(3, Math.floor((height + spacing) / (Math.ceil(metrics.height) + spacing))))
                 Repeater {
-                    model: root.repo ? (root.repo.commits || []).slice(0, 3) : []
+                    model: root.repo ? (root.repo.commits || []).slice(0, commits.capacity) : []
                     delegate: RowLayout {
                         required property var modelData
                         Layout.fillWidth: true
@@ -179,13 +192,13 @@ Item {
                     required property int index
                     readonly property bool cur: rRow.index === GitActivityService.selectedRepoIndex
                     Layout.fillWidth: true; Layout.preferredHeight: 26; radius: 5
-                    color: rRow.cur ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14) : (rMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.06) : "transparent")
-                    border.width: rRow.cur ? 1 : 0; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
+                    color: root.isFrameless ? "transparent" : rRow.cur ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14) : (rMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.06) : "transparent")
+                    border.width: !root.isFrameless && rRow.cur ? 1 : 0; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                         spacing: 6
-                        Rectangle { width: 5; height: 5; radius: 2.5; color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal }
+                        WidgetLevelCell { visualCtx: root.widgetVisual; level: rRow.modelData.dirty ? 4 : 2; width: 7; height: 7; color: rRow.modelData.dirty ? root.accentSecondary : root.widgetInk.nominal }
                         Text {
                             text: String(rRow.modelData.name || "")
                             color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
@@ -203,10 +216,11 @@ Item {
                             font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs
                         }
                     }
-                    MouseArea {
+                    WidgetAction {
+                        focusInk: root.widgetInk.signal
                         id: rMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Select repository %1").arg(rRow.modelData.name || "")
-                        onClicked: GitActivityService.selectRepo(rRow.index)
+                        onInvoked: GitActivityService.selectRepo(rRow.index)
                     }
                 }
             }

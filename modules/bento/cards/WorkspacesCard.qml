@@ -5,12 +5,22 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 import qs.modules.bento
+import "../../widgets/content"
 
 // WorkspacesCard — focused-monitor workspace overview: one tile per workspace, the apps on it drawn with the
 // same real .desktop icons as the pinned bar module. Click a tile to switch workspace.
 ColumnLayout {
     id: root
     required property var panel
+    // set by a desktop WidgetFrame (foreground ink, chosen Visual and frameless fill); Control Center keeps the
+    // defaults, so the card there is unchanged
+    property QtObject widgetInk: Theme
+    property QtObject widgetVisual: null
+    property bool isFrameless: false
+    readonly property string vis: widgetVisual ? widgetVisual.visual : "original"
+    readonly property real ts: widgetVisual ? widgetVisual.typeScale : 1
+    readonly property bool squared: root.vis === "stencil" || root.vis === "brutalist"
+        || root.vis === "technical" || root.vis === "wireframe"
 
     spacing: 5
 
@@ -56,12 +66,12 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        BentoLabel { text: qsTr("WORKSPACES"); font.pixelSize: Theme.sizeXs; color: Theme.textSecondary }
+        BentoLabel { text: qsTr("WORKSPACES"); font.pixelSize: Math.round(Theme.sizeXs * root.ts); color: root.widgetInk.textSecondary }
         Item { Layout.fillWidth: true }
         BentoLabel {
             text: root.wsList.length + " · " + (root.monitor ? String(root.monitor.name || "") : "—")
-            font.pixelSize: Theme.sizeXs
-            color: Theme.muted
+            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+            color: root.widgetInk.muted
         }
     }
 
@@ -90,11 +100,13 @@ ColumnLayout {
 
                     width: 72
                     height: 52
-                    radius: 3
-                    color: tile.active ? Qt.rgba(Theme.signal.r, Theme.signal.g, Theme.signal.b, 0.12)
-                                       : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
-                    border.width: 1
-                    border.color: tile.active ? Theme.signal : Theme.hairline
+                    radius: root.vis === "halftone" ? 12 : root.squared ? 0 : 3
+                    // frameless: no plate or resting border, only the foreground active mark
+                    color: root.isFrameless ? "transparent"
+                         : tile.active ? Qt.rgba(root.widgetInk.signal.r, root.widgetInk.signal.g, root.widgetInk.signal.b, 0.12)
+                         : Qt.rgba(Theme.base.r, Theme.base.g, Theme.base.b, 0.35)
+                    border.width: !root.isFrameless && !tile.active ? 1 : 0
+                    border.color: root.isFrameless ? "transparent" : Theme.hairline
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Workspace %1%2, %3 apps").arg(tile.wsId).arg(tile.active ? qsTr(", active") : "").arg(tile.apps.length)
@@ -113,17 +125,23 @@ ColumnLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 3
-                            BentoLabel {
+                            WidgetGlyph {
+                                visualCtx: root.widgetVisual
                                 text: String(tile.wsId).padStart(2, "0")
-                                font.pixelSize: Theme.sizeMd
-                                color: tile.active ? Theme.signal : Theme.text
+                                family: Theme.font
+                                pixelSize: Math.round(Theme.sizeMd * root.ts)
+                                weight: Font.Bold
+                                color: tile.active ? root.widgetInk.signal : root.widgetInk.text
                             }
                             Item { Layout.fillWidth: true }
-                            BentoLabel {
+                            WidgetGlyph {
                                 visible: tile.apps.length > 0
-                                text: tile.apps.length
-                                font.pixelSize: Theme.sizeXs
-                                color: Theme.textSecondary
+                                visualCtx: root.widgetVisual
+                                text: String(tile.apps.length)
+                                family: Theme.font
+                                pixelSize: Math.round(Theme.sizeXs * root.ts)
+                                weight: Font.Bold
+                                color: root.widgetInk.textSecondary
                             }
                         }
 
@@ -141,17 +159,28 @@ ColumnLayout {
                             BentoLabel {
                                 visible: tile.apps.length > 4
                                 text: "+" + (tile.apps.length - 4)
-                                font.pixelSize: Theme.sizeXs
-                                color: Theme.textSecondary
+                                font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+                                color: root.widgetInk.textSecondary
                             }
                         }
 
                         BentoLabel {
                             visible: tile.apps.length === 0
                             text: qsTr("EMPTY")
-                            font.pixelSize: Theme.sizeXs
-                            color: Theme.muted
+                            font.pixelSize: Math.round(Theme.sizeXs * root.ts)
+                            color: root.widgetInk.muted
                         }
+                    }
+
+                    VisualSelection {
+                        anchors.fill: parent
+                        visible: tile.active
+                        visualCtx: root.widgetVisual
+                        color: root.widgetInk.signal
+                        secondary: root.widgetVisual ? root.widgetInk.nominal : Theme.prismSecondary
+                        tertiary: root.widgetVisual ? root.widgetInk.text : Theme.prismTertiary
+                        bare: root.isFrameless
+                        cornerRadius: tile.radius
                     }
 
                     MouseArea {

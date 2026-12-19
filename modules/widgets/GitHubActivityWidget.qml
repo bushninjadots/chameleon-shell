@@ -4,11 +4,13 @@ import QtQuick.Layouts
 import Quickshell
 import qs.services
 import qs.components
+import "content"
 
 // GitHubActivityWidget — Matugen-adaptive GitHub contribution heatmap, weekly skyline & compact card.
 Item {
     id: root
     property QtObject widgetInk: Theme
+    property QtObject widgetVisual: null      // WidgetVisualContext (null: Original)
     property bool active: true
     property var widgetData: ({})
     property color accentPrimary: Theme.prismPrimary
@@ -20,7 +22,7 @@ Item {
 
     readonly property string style: {
         const s = String((widgetData && widgetData.style) || "heatmap")
-        return ["heatmap", "skyline", "compact"].indexOf(s) >= 0 ? s : "heatmap"
+        return ["heatmap", "skyline", "compact", "constellation", "fingerprint", "circular"].indexOf(s) >= 0 ? s : "heatmap"
     }
     readonly property int cols: style === "compact" ? 12 : 20
     readonly property var cellDays: {
@@ -38,7 +40,9 @@ Item {
         return m
     }
     property int hoveredIdx: -1
-    readonly property var hoveredDay: hoveredIdx >= 0 && hoveredIdx < cellDays.length ? cellDays[hoveredIdx] : null
+    onStyleChanged: hoveredIdx = -1
+    readonly property bool plotted: ["constellation", "fingerprint", "circular"].includes(style)
+    readonly property var hoveredDay: style !== "skyline" && hoveredIdx >= 0 && hoveredIdx < cellDays.length ? cellDays[hoveredIdx] : null
     readonly property var hoveredWeek: style === "skyline" && hoveredIdx >= 0 && hoveredIdx < weeksList.length ? weeksList[hoveredIdx] : null
 
     function levelColor(lvl) {
@@ -65,27 +69,29 @@ Item {
                 text: GitActivityService.ghLogin ? ("@" + GitActivityService.ghLogin.toUpperCase()) : "GITHUB"
                 color: ghUserMa.containsMouse ? root.accentPrimary : root.widgetInk.text
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
-                MouseArea {
+                WidgetAction {
+                    focusInk: root.widgetInk.signal
                     id: ghUserMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open GitHub profile")
-                    onClicked: if (GitActivityService.ghLogin) Quickshell.execDetached(["xdg-open", "https://github.com/" + GitActivityService.ghLogin])
+                    onInvoked: if (GitActivityService.ghLogin) Quickshell.execDetached(["xdg-open", "https://github.com/" + GitActivityService.ghLogin])
                 }
             }
             Rectangle {
                 visible: GitActivityService.ghOpenPrs > 0
                 Layout.preferredWidth: prTxt.implicitWidth + 10; Layout.preferredHeight: 16; radius: 4
-                color: prMa.containsMouse ? Qt.rgba(root.accentSecondary.r, root.accentSecondary.g, root.accentSecondary.b, 0.28)
+                color: root.isFrameless ? "transparent" : prMa.containsMouse ? Qt.rgba(root.accentSecondary.r, root.accentSecondary.g, root.accentSecondary.b, 0.28)
                     : Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.16)
-                border.width: 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
+                border.width: root.isFrameless ? 0 : 1; border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
                 Text {
                     id: prTxt; anchors.centerIn: parent
                     text: "PR " + GitActivityService.ghOpenPrs
                     color: root.accentSecondary; font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Bold
                 }
-                MouseArea {
+                WidgetAction {
+                    focusInk: root.widgetInk.signal
                     id: prMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open GitHub pull requests")
-                    onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/pulls"])
+                    onInvoked: Quickshell.execDetached(["xdg-open", "https://github.com/pulls"])
                 }
             }
             Text {
@@ -102,17 +108,18 @@ Item {
             }
             Rectangle {
                 width: 18; height: 18; radius: 4
-                color: refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
+                color: root.isFrameless ? "transparent" : refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
                 Text {
                     anchors.centerIn: parent
                     text: GitActivityService.ghBusy ? "…" : "↻"
                     color: refMa.containsMouse ? root.accentPrimary : root.widgetInk.textSecondary
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                 }
-                MouseArea {
+                WidgetAction {
+                    focusInk: root.widgetInk.signal
                     id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Refresh GitHub activity")
-                    onClicked: GitActivityService.refresh(true)
+                    onInvoked: GitActivityService.refresh(true)
                 }
             }
         }
@@ -127,8 +134,9 @@ Item {
                 (height - 6 * gap) / 7
             ))))
 
+            ActivityPlot { anchors.fill: parent; host: root; visible: root.plotted }
             Grid {
-                visible: root.style !== "skyline" && root.cellDays.length > 0
+                visible: !root.plotted && root.style !== "skyline" && root.cellDays.length > 0
                 anchors.centerIn: parent
                 flow: Grid.TopToBottom
                 rows: 7
@@ -137,16 +145,17 @@ Item {
                 columnSpacing: stage.gap
 
                 Repeater {
-                    model: root.cellDays
-                    delegate: Rectangle {
+                    model: root.plotted ? [] : root.cellDays
+                    delegate: WidgetLevelCell {
                         id: dayCell
                         required property var modelData
                         required property int index
                         width: stage.cellSize; height: stage.cellSize
-                        radius: Math.max(2, Math.round(stage.cellSize * 0.24))
+                        visualCtx: root.widgetVisual
+                        level: Number(dayCell.modelData?.level || 0)
                         color: root.levelColor(dayCell.modelData?.level)
-                        border.width: root.hoveredIdx === dayCell.index ? 1 : 0
-                        border.color: root.widgetInk.text
+                        hovered: root.hoveredIdx === dayCell.index
+                        ringColor: root.widgetInk.text
                         HoverHandler {
                             enabled: root.visible
                             onHoveredChanged: if (hovered) root.hoveredIdx = dayCell.index; else if (root.hoveredIdx === dayCell.index) root.hoveredIdx = -1
@@ -181,7 +190,7 @@ Item {
                                 GradientStop { position: 1.0; color: root.accentPrimary }
                             }
                             opacity: wkCol.tot > 0 ? 0.92 : 0.16
-                            Behavior on height { enabled: Theme.animMs(120) > 0; NumberAnimation { duration: Theme.animMs(120); easing.type: Easing.OutCubic } }
+
                         }
                         HoverHandler {
                             enabled: root.visible
@@ -218,9 +227,11 @@ Item {
                 spacing: 2
                 Repeater {
                     model: 5
-                    delegate: Rectangle {
+                    delegate: WidgetLevelCell {
                         required property int index
-                        width: 7; height: 7; radius: 2
+                        width: 7; height: 7
+                        visualCtx: root.widgetVisual
+                        level: index
                         color: root.levelColor(index)
                     }
                 }

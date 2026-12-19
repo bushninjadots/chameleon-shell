@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "./widgets/WidgetLayoutMath.js" as WM
+import "./widgets/WidgetVisuals.js" as WV
 
 // WidgetLayoutService — manages per-monitor desktop widget placement, edit mode, and HudState persistence.
 Singleton {
@@ -36,6 +37,12 @@ Singleton {
         return Array.isArray(list) ? fitVisible(list, out) : []
     }
 
+    // Styling must not persist display-specific clamping after a resolution change.
+    function savedWidgets(output) {
+        const saved = (codingProfileActive ? codingByOutput : allByOutput)[output]
+        return Array.isArray(saved) ? saved : widgetsFor(output)
+    }
+
     // Refit on reconnect/rescale without overwriting the saved arrangement.
     function fitVisible(list, output) {
         const m = Quickshell.screens.find(s => s.name === output)
@@ -59,7 +66,7 @@ Singleton {
     }
 
     function update(output, id, patch, bounds) {
-        _write(output, WM.updateWidget(widgetsFor(output), id, patch, bounds))
+        _write(output, WM.updateWidget(savedWidgets(output), id, patch, bounds))
     }
 
     function remove(output, id) {
@@ -93,12 +100,11 @@ Singleton {
         const styles = WM.stylesFor(type)
         if (!output || !styles.length) return false
         const st = styles.includes(style) ? style : WM.defaultStyle(type)
-        const sz = WM.suggestedSizeFor(type, st)
         const area = bounds || _boundsForName(output)
-        const list = widgetsFor(output)
+        const list = savedWidgets(output)
         const next = list.some(it => it && it.type === type)
             ? list.map(it => it && it.type === type
-                ? Object.assign({}, it, { style: st }, WM.clampRect({ x: it.x, y: it.y, w: sz.w, h: sz.h }, area, WM.specFor(type))) : it)
+                ? Object.assign({}, it, { style: st }) : it)
             : WM.addWidget(list, type, area, "", { style: st })
         _write(output, next)
         if (!selectedId) selectedId = next.find(it => it && it.type === type).id
@@ -116,20 +122,42 @@ Singleton {
 
     function setAllFill(output, fill, bounds) {
         const fl = WM.FILLS.indexOf(fill) >= 0 ? fill : "tinted"
-        const list = widgetsFor(output)
+        const list = savedWidgets(output)
         if (!list.length) { _write(output, WM.addWidget([], "clock", bounds, "", { style: "editorial", fill: fl, tone: "prism" })); return }
         _write(output, list.map(it => it ? Object.assign({}, it, { fill: fl }) : it))
     }
 
     function setAllTone(output, tone, bounds) {
         const tn = WM.TONES.indexOf(tone) >= 0 ? tone : "prism"
-        const list = widgetsFor(output)
+        const list = savedWidgets(output)
         if (!list.length) { _write(output, WM.addWidget([], "clock", bounds, "", { style: "editorial", fill: "tinted", tone: tn })); return }
         _write(output, list.map(it => it ? Object.assign({}, it, { tone: tn }) : it))
     }
 
+    // Visual axis (WidgetVisuals.js): one validated field on one widget, or the visual of every widget on one output
+    function setVisualField(output, id, field, value, bounds) {
+        const p = WV.patch(field, value)
+        if (!p || !widgetsFor(output).some(it => it && it.id === id)) return false
+        update(output, id, p, bounds || _boundsForName(output))
+        return true
+    }
+    function applyVisualToOutput(output, field, value) {
+        const next = WV.applyToAll(savedWidgets(output), field, value)
+        if (!next) return false
+        if (next.length) _write(output, next)
+        return true
+    }
+
     IpcHandler {
         target: "widgets"
+        function visual(v: string): string {
+            if (!root.focusedOutput) return "ERR: no monitor"
+            return root.applyVisualToOutput(root.focusedOutput, "visual", v) ? "OK" : "ERR: unknown visual '" + v + "'"
+        }
+        function widgetVisual(id: string, field: string, value: string): string {
+            if (!root.focusedOutput) return "ERR: no monitor"
+            return root.setVisualField(root.focusedOutput, id, field, value) ? "OK" : "ERR: unknown widget, field or value"
+        }
         function codingAuto(on: bool): void { ShellState.set("hud", "codingWidgetsAuto", on) }
         function style(type: string, st: string): string {
             if (!root.focusedOutput) return "ERR: no monitor"

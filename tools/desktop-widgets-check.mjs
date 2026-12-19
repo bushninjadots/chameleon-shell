@@ -27,7 +27,7 @@ for (const st of WM.CLOCK_STYLES) {
     const sz = WM.suggestedSizeForClock(st)
     ok("suggestedSizeForClock(" + st + ") has positive w/h", sz.w >= 130 && sz.h >= 80)
 }
-ok("VIS_STYLES has all 10 visualiser styles", Array.isArray(WM.VIS_STYLES) && WM.VIS_STYLES.length === 10)
+ok("VIS_STYLES keeps the 10 original visualiser styles first", Array.isArray(WM.VIS_STYLES) && WM.VIS_STYLES.slice(0, 10).join() === "radial,horizon,strands,waves,bars,mirror,led,spikes,dots,scope")
 for (const st of WM.VIS_STYLES) {
     const sz = WM.suggestedSizeForVis(st)
     ok("suggestedSizeForVis(" + st + ") has positive w/h", sz.w >= 192 && sz.h >= 112)
@@ -49,16 +49,19 @@ for (const [type, label, styles, names, w, h] of [
 ]) {
     const spec = WM.CATALOG[type]
     ok(type + " catalog", spec.label === label && spec.w === w && spec.h === h && spec.card === "")
-    ok(type + " styles", WM.stylesFor(type) === styles && styles.join() === names)
+    ok(type + " styles", WM.stylesFor(type) === styles && styles.slice(0, names.split(",").length).join() === names)   // saved ids first, new layouts appended
     const item = WM.addWidget([], type, bounds)[0]
     ok(type + " defaults", item.style === styles[0] && item.w === w && item.h === h)
     for (const style of styles) {
         const size = WM.suggestedSizeFor(type, style)
-        ok(type + " " + style, size.w === (style === "compact" ? 288 : style === "rhythm" ? 384 : w)
-            && size.h === (style === "compact" ? 144 : h))
+        const round = style === "circular" || style === "radial"
+        ok(type + " " + style, size.w === (style === "compact" ? 288 : style === "rhythm" ? 384 : round ? 256 : w)
+            && size.h === (style === "compact" ? 144 : round ? 256 : h))
     }
 }
-ok("style dispatch", WM.stylesFor("clock") === WM.CLOCK_STYLES && WM.stylesFor("visualizer") === WM.VIS_STYLES && WM.stylesFor("weather") === WM.WEATHER_STYLES && !WM.stylesFor("notes").length)
+ok("style dispatch", WM.stylesFor("clock") === WM.CLOCK_STYLES && WM.stylesFor("visualizer") === WM.VIS_STYLES && WM.stylesFor("weather") === WM.WEATHER_STYLES
+    && WM.stylesFor("notes")[0] === "list" && WM.stylesFor("telemetry")[0] === "arc" && WM.stylesFor("media")[0] === "orb"
+    && !WM.stylesFor("calendar").length && !WM.stylesFor("workspaces").length && !WM.stylesFor("herdr").length)
 const wSpec = WM.CATALOG.weather
 const wDef = WM.addWidget([], "weather", bounds)[0]
 ok("weather catalog & styles", wSpec.label === "Weather" && wDef.style === "forecast" && wDef.w === 368 && wDef.h === 176

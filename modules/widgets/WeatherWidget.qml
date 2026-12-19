@@ -3,10 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.components
+import "content"
 
 // WeatherWidget — Matugen-adaptive desktop weather card (Forecast hero & Compact pill).
 Item {
     id: root
+    property QtObject widgetVisual: null
     property QtObject widgetInk: Theme
     property bool active: true
     property var widgetData: ({})
@@ -19,8 +21,11 @@ Item {
 
     readonly property string style: {
         const s = String((widgetData && widgetData.style) || "forecast")
-        return ["forecast", "compact"].indexOf(s) >= 0 ? s : "forecast"
+        return ["forecast", "compact", "illustration", "atmosphere", "orbit"].indexOf(s) >= 0 ? s : "forecast"
     }
+    readonly property bool fault: WeatherService.severe || (!WeatherService.ok && !!WeatherService.error)
+    readonly property bool hasHours: WeatherService.ok && hoursList.length > 0
+    readonly property bool traceMode: hasHours && !["forecast", "compact"].includes(style)
     readonly property var hoursList: (WeatherService.hourly || []).slice(0, style === "compact" ? 3 : 6)
 
     ColumnLayout {
@@ -30,8 +35,15 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Rectangle {
-                width: 6; height: 6; radius: 3
+            HazardBar {
+                visible: root.fault
+                implicitWidth: 18; implicitHeight: 6
+                variant: "warning"; stripeColor: root.widgetInk.warning; intensity: 1
+            }
+            VisualMark {
+                visible: !root.fault
+                visualCtx: root.widgetVisual
+                width: 8; height: 8
                 color: WeatherService.severe ? root.widgetInk.warning : (WeatherService.ok ? root.accentPrimary : root.widgetInk.muted)
             }
             Text {
@@ -40,22 +52,25 @@ Item {
                 color: root.widgetInk.text; font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
             }
             Text {
-                text: WeatherService.ok ? WeatherService.condition.toUpperCase() : (WeatherService.loading ? "SYNC..." : "OFFLINE")
-                color: WeatherService.severe ? root.widgetInk.warning : root.accentSecondary
+                Layout.maximumWidth: root.width * 0.53
+                elide: Text.ElideRight
+                text: (root.fault ? "[!] " : "") + (WeatherService.ok ? WeatherService.condition.toUpperCase() : (WeatherService.loading ? "SYNC..." : "OFFLINE"))
+                color: root.fault ? root.widgetInk.warning : root.accentSecondary
                 font.family: Theme.fontMono; font.pixelSize: Theme.sizeXs; font.weight: Font.Medium
             }
             Rectangle {
                 width: 18; height: 18; radius: 4
-                color: refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
+                color: root.isFrameless ? "transparent" : refMa.containsMouse ? Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.10) : "transparent"
                 Text {
                     anchors.centerIn: parent; text: WeatherService.loading ? "…" : "↻"
                     color: refMa.containsMouse ? root.accentPrimary : root.widgetInk.textSecondary
                     font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm; font.weight: Font.Bold
                 }
-                MouseArea {
+                WidgetAction {
+                    focusInk: root.widgetInk.signal
                     id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Refresh weather forecast")
-                    onClicked: WeatherService.refresh()
+                    onInvoked: WeatherService.refresh()
                 }
             }
         }
@@ -72,12 +87,13 @@ Item {
                     name: WeatherService.icon || "cloud"
                     color: WeatherService.severe ? root.widgetInk.warning : root.accentPrimary
                 }
-                Text {
+                WidgetGlyph {
+                    visualCtx: root.widgetVisual
                     text: WeatherService.tempText
                     color: root.widgetInk.text
-                    font.family: Theme.fontMono
-                    font.pixelSize: Math.round(Theme.sizeXl * (root.style === "compact" ? 1.35 : 1.75))
-                    font.weight: Font.Bold
+                    family: Theme.fontMono
+                    pixelSize: Math.round(Theme.sizeXl * (root.width < 260 || root.style === "compact" ? 1.35 : 1.75) * (root.widgetVisual?.typeScale || 1))
+                    weight: Font.Bold
                 }
             }
 
@@ -108,7 +124,24 @@ Item {
             }
         }
 
+        Text {
+            visible: !root.hasHours
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            verticalAlignment: Text.AlignVCenter
+            text: WeatherService.loading ? qsTr("Loading hourly forecast…") : qsTr("Hourly forecast unavailable")
+            color: root.widgetInk.muted
+            font.family: Theme.fontMono; font.pixelSize: Theme.sizeSm
+        }
+        Loader {
+            active: root.traceMode
+            visible: active
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            sourceComponent: WeatherTrace { host: root }
+        }
         RowLayout {
+            visible: root.hasHours && !root.traceMode
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 4
@@ -119,10 +152,10 @@ Item {
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 38; radius: 6
-                    color: hrBox.index === 0
+                    color: root.isFrameless ? "transparent" : hrBox.index === 0
                         ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.14)
                         : Qt.rgba(root.widgetInk.text.r, root.widgetInk.text.g, root.widgetInk.text.b, 0.05)
-                    border.width: hrBox.index === 0 ? 1 : 0
+                    border.width: !root.isFrameless && hrBox.index === 0 ? 1 : 0
                     border.color: Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.40)
 
                     Column {

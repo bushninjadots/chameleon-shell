@@ -2,17 +2,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 
 // ClockEditorialFace — Giant wallpaper-poster typography with Matugen duotone gradient.
 Item {
     id: face
     readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
+    readonly property QtObject vis: host ? host.widgetVisual : null
 
-    readonly property bool stacked: height >= width * 0.48
+    readonly property bool stacked: height >= 100 && height >= width * 0.48
     readonly property color p1: face.host ? face.host.accentPrimary : Theme.prismPrimary
     readonly property color p2: face.host ? face.host.accentSecondary : Theme.prismSecondary
-    readonly property int bigPx: Math.round(Theme.sizeXl * Math.max(1.5, Math.min(4.6, (stacked ? height * 0.34 : height * 0.52) / Math.max(12, Theme.sizeXl))))
+    readonly property real ts: vis ? vis.typeScale : 1   // typeScale; the caps below keep scaled numerals inside the face
+    readonly property int bigPx: Math.max(Theme.sizeMd, Math.floor(Math.min(
+        Theme.sizeXl * 4.6, (height - 28) / (stacked ? 2.6 : 1.4),
+        (width - 18) / (stacked ? 1.4 : 3.2), height * (stacked ? 0.34 : 0.52) * ts)))
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -27,19 +32,21 @@ Item {
                 visible: face.stacked
                 anchors.centerIn: parent
                 spacing: -8
-                Text {
+                WidgetGlyph {
                     id: hhT
                     anchors.horizontalCenter: parent.horizontalCenter
+                    visualCtx: face.vis
                     text: face.host ? face.host.hoursStr : "00"
                     color: face.widgetInk.text
-                    font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures; letterSpacing: -1.5 }
+                    pixelSize: face.bigPx; letterSpacing: -1.5
                 }
-                Text {
+                WidgetGlyph {
                     id: mmT
                     anchors.horizontalCenter: parent.horizontalCenter
+                    visualCtx: face.vis
                     text: face.host ? face.host.minsStr : "00"
                     color: face.p1
-                    font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures; letterSpacing: -1.5 }
+                    pixelSize: face.bigPx; letterSpacing: -1.5
                 }
             }
 
@@ -48,9 +55,9 @@ Item {
                 visible: !face.stacked
                 anchors.centerIn: parent
                 spacing: 4
-                Text { text: face.host ? face.host.hoursStr : "00"; color: face.widgetInk.text; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures } }
-                Text { text: ":"; color: face.p2; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Bold } }
-                Text { text: face.host ? face.host.minsStr : "00"; color: face.p1; font { family: Theme.fontDisplay; pixelSize: face.bigPx; weight: Font.Black; features: Theme.fontFeatures } }
+                WidgetGlyph { visualCtx: face.vis; text: face.host ? face.host.hoursStr : "00"; color: face.widgetInk.text; pixelSize: face.bigPx }
+                WidgetGlyph { visualCtx: face.vis; text: ":"; color: face.p2; pixelSize: face.bigPx; weight: Font.Bold }
+                WidgetGlyph { visualCtx: face.vis; text: face.host ? face.host.minsStr : "00"; color: face.p1; pixelSize: face.bigPx }
             }
         }
 

@@ -172,6 +172,7 @@ Scope {
             else if (act === "appDock") ShellState.set("layout", "appDock.enabled", !((ShellState.layout.appDock || {}).enabled === true))
             else if (act === "clockStyle") WidgetLayoutService.setFocusedClockStyle(arg || "orb")
             else if (act === "visStyle") WidgetLayoutService.setFocusedVisStyle(arg || "horizon")
+            else if (act === "widgetVisual") WidgetLayoutService.applyVisualToOutput(WidgetLayoutService.focusedOutput, "visual", arg || "original")
             else if (act === "keybinds") Ui.keybindsOpen = true
             else if (act === "safeReset") {
                 ShellState.set("layout", "bars.top.enabled", true)

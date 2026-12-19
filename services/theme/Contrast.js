@@ -106,3 +106,30 @@ function framelessPlan(stats, text, base, target, maxAlpha, ownOnly) {
     return inv.alpha + 0.06 < own.alpha ? inv : own
 }
 
+// Frameless and translucent widgets add NO backing (no veil, scrim or raised opacity): only the foreground adapts.
+// stats: { mean, lo, hi } linear luminance of the wall under the widget; fill: the user's real fill { r, g, b, a }
+// (a = 0 when frameless). Tries the theme's ink and its inverse against the darkest and brightest patch seen through
+// the fill and keeps the one whose worst ratio is higher (the theme's on a tie). -> { inverse, ink, ratio, contour,
+// background }: background is the patch to floor ink roles against (widgetInk), kept on the ink's side of mid-grey so
+// flooring pushes toward the right pole; contour is true when no single ink reaches target on every patch (a mixed
+// wall): faces then outline glyphs thinly in the opposite ink. Never promises one colour passes on arbitrary pixels.
+function foregroundPlan(stats, text, base, fill, target) {
+    var t = target || 4.5
+    var s = stats || {}
+    var f = fill || { r: 0, g: 0, b: 0, a: 0 }
+    var fa = Math.max(0, Math.min(1, Number(f.a) || 0))
+    var lo = Number(s.lo), hi = Number(s.hi), m = Number(s.mean)
+    if (!isFinite(lo)) lo = isFinite(m) ? m : 0.15
+    if (!isFinite(hi)) hi = isFinite(m) ? m : 0.15
+    var bLo = blend(f, fa, _gray(Math.min(lo, hi))), bHi = blend(f, fa, _gray(Math.max(lo, hi)))
+    var own = Math.min(ratio(text, bLo), ratio(text, bHi))
+    var inv = Math.min(ratio(base, bLo), ratio(base, bHi))
+    var inverse = inv > own + 0.05
+    var ink = inverse ? base : text
+    var r = inverse ? inv : own
+    var light = luminance(ink) > 0.18
+    var worstBg = ratio(ink, bLo) < ratio(ink, bHi) ? bLo : bHi
+    var wl = luminance(worstBg)
+    var background = light ? (wl < 0.17 ? worstBg : _gray(0.17)) : (wl > 0.19 ? worstBg : _gray(0.19))
+    return { inverse: inverse, ink: ink, ratio: r, contour: r < t, background: background }
+}

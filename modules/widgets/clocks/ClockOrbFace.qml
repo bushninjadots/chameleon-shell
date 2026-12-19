@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.components
 import "../../inkfx"
 
 // ClockOrbFace — Arrival Monolith C-ring clock wired to live Matugen wallpaper pigment.
@@ -9,9 +10,10 @@ Item {
     id: face
     readonly property QtObject widgetInk: host && host.widgetInk ? host.widgetInk : Theme
     property var host: null
-    readonly property real orbSize: Math.max(38, Math.min(68, height - 16))
+    readonly property QtObject vis: host ? host.widgetVisual : null
+    readonly property real orbSize: Math.max(24, Math.min(68, width * 0.26, height - 16))
 
-    readonly property bool reactive: visible && !!host && host.active && Theme.motionSpeed > 0
+    readonly property bool reactive: visible && !!host && host.active && (vis?.motionOn ?? !Theme.reducedMotion) && Theme.motionSpeed > 0
     property vector2d cursor: Qt.vector2d(48, 48)
     property vector2d velocity: Qt.vector2d(0, 0)
     property real strength: 0
@@ -71,6 +73,7 @@ Item {
             }
             InkOrb {
                 id: ring
+                haloFloor: 0                       // desktop widget: no halo square behind the ring (zero backing)
                 wheelPreview: true
                 cx: face.orbSize / 2
                 cy: face.orbSize / 2
@@ -100,12 +103,13 @@ Item {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             spacing: 2
-            Text {
-                Layout.fillWidth: true
+            WidgetGlyph {
+                Layout.alignment: Qt.AlignLeft
+                Layout.maximumWidth: parent.width
+                visualCtx: face.vis
                 text: face.host ? face.host.timeStr : ""
                 color: face.widgetInk.text
-                font { family: Theme.fontDisplay; pixelSize: Theme.sizeXl; weight: Font.DemiBold; features: Theme.fontFeatures }
-                elide: Text.ElideRight
+                pixelSize: Math.min(Math.round(Theme.sizeXl * (face.vis ? face.vis.typeScale : 1)), Math.max(Theme.sizeXs, Math.floor((face.width - face.orbSize - 10) / Math.max(1, text.length * 0.66)))); weight: Font.DemiBold
             }
             Text {
                 Layout.fillWidth: true

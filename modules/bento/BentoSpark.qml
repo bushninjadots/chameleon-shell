@@ -8,10 +8,11 @@ import "../../services/stats/StatsParse.js" as P
 Item {
     id: spark
     property var values: []
+    property bool fitHistory: false
     property real max: 1
     property real floor: 1
     property color color: Theme.text
-    readonly property var pts: P.spark(spark.values, spark.width, spark.height, spark.max, spark.floor).map(p => Qt.point(p.x, p.y))
+    readonly property var pts: P.spark(spark.values, spark.width, spark.height, spark.max, spark.floor, spark.fitHistory).map(p => Qt.point(p.x, p.y))
     implicitHeight: 24
     Accessible.ignored: true
 

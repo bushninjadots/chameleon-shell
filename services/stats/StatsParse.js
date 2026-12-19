@@ -66,11 +66,11 @@ function rate(b) {
 function gib(b) { return ((Number(b) || 0) / 1073741824).toFixed(1) }
 
 // history -> polyline points across w x h; max <= 0 scales to the history's own peak (at least floor)
-function spark(values, w, h, max, floor) {
+function spark(values, w, h, max, floor, fitHistory) {
     var vals = values || []
     if (vals.length < 2) return []
     var top = max > 0 ? max : Math.max(floor || 1e-9, Math.max.apply(null, vals))
-    var step = w / (HISTORY - 1)
+    var step = w / ((fitHistory ? vals.length : HISTORY) - 1)
     var x0 = w - step * (vals.length - 1)
     return vals.map(function (v, i) {
         return { x: x0 + step * i, y: h - Math.max(0, Math.min(1, v / top)) * h }

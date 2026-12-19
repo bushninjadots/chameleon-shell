@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "baseWidget": {
+    "id": "w_clock_1",
+    "type": "clock",
+    "style": "editorial",
+    "tone": "prism",
+    "fill": "tinted",
+    "opacity": 0.88,
+    "x": 160,
+    "y": 208,
+    "w": 368,
+    "h": 208
+  },
+  "sibling": {
+    "id": "w_notes_1",
+    "type": "notes",
+    "style": "",
+    "tone": "signal",
+    "fill": "glass",
+    "opacity": 0.42,
+    "x": 560,
+    "y": 208,
+    "w": 280,
+    "h": 190
+  },
+  "opacityValues": [
+    0,
+    0.35,
+    0.88,
+    1
+  ],
+  "opacityTransitions": [
+    {
+      "from": "glass",
+      "to": "tinted",
+      "opacity": 0
+    },
+    {
+      "from": "tinted",
+      "to": "solid",
+      "opacity": 0.35
+    },
+    {
+      "from": "solid",
+      "to": "frameless",
+      "opacity": 0.42
+    },
+    {
+      "from": "frameless",
+      "to": "glass",
+      "opacity": 1
+    }
+  ],
+  "duplicateWidgets": [
+    {
+      "id": "w_clock_a",
+      "type": "clock",
+      "style": "editorial",
+      "visual": "stencil",
+      "tone": "prism",
+      "fill": "tinted",
+      "opacity": 0.88,
+      "x": 160,
+      "y": 208,
+      "w": 368,
+      "h": 208
+    },
+    {
+      "id": "w_clock_b",
+      "type": "clock",
+      "style": "editorial",
+      "visual": "halftone",
+      "tone": "mono",
+      "fill": "frameless",
+      "opacity": 0.25,
+      "x": 160,
+      "y": 480,
+      "w": 368,
+      "h": 208
+    }
+  ],
+  "fallback": {
+    "unknownType": "not-a-widget",
+    "unknownPreset": "not-a-preset",
+    "unknownId": "w_missing",
+    "emptyStyleLayout": "media",
+    "failedVisual": "holographic"
+  },
+  "transparency": {
+    "framelessFill": {
+      "r": 0.067,
+      "g": 0.071,
+      "b": 0.078,
+      "a": 0
+    },
+    "themeColors": {
+      "text": "#F2F2F0",
+      "base": "#111214",
+      "signal": "#FF4D29",
+      "nominal": "#B8FF2C",
+      "warning": "#FFB800"
+    },
+    "minTextRatio": 4.5,
+    "minGraphicRatio": 3,
+    "wallpapers": [
+      {
+        "name": "black",
+        "mean": 0.006,
+        "lo": 0.001,
+        "hi": 0.02,
+        "framelessContour": false
+      },
+      {
+        "name": "white",
+        "mean": 0.85,
+        "lo": 0.72,
+        "hi": 0.98,
+        "framelessContour": false
+      },
+      {
+        "name": "red",
+        "mean": 0.213,
+        "lo": 0.12,
+        "hi": 0.32,
+        "framelessContour": true
+      },
+      {
+        "name": "split",
+        "mean": 0.32,
+        "lo": 0.015,
+        "hi": 0.88,
+        "framelessContour": true
+      },
+      {
+        "name": "detailed",
+        "mean": 0.24,
+        "lo": 0.03,
+        "hi": 0.78,
+        "framelessContour": true
+      }
+    ]
+  }
+}
