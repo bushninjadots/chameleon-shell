@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import qs.services
 import "./NotchFit.js" as NotchFit
+import "../island/BarPopoutMath.js" as PM
 
 // NotchMotionHost — independent per-notch expand/auto-hide animation controller, hover sensors,
 // condition listeners (music, volume, notifications, workspaces, Herdr agents), and tactile lip indicators.
@@ -82,7 +83,30 @@ Item {
 
     // one-line notification / song note in bay 0 (DynamicBar feeds tick into NotchFit.effectiveBay)
     NotchTicker { id: ticker; bar: host.bar; hostBox: host.hostBox }
-    readonly property var tick: ticker.tick
+    // A popout (BarPopoutStage's module islands, Bento) whose mouth touches a notch hangs from that notch's floor
+    // (BarPopoutMath.notchJoin*); here the notch widens with the panel until the whole mouth sits on its floor, any
+    // notch, either side, scaled by the panel's open progress so both open and close together.
+    readonly property var reaches: {
+        const b = host.bar, hb = host.hostBox, out = []
+        if (!b || !hb || b.shape !== "notch") return out
+        const add = (j, p) => {
+            const r = p > 0.001 ? PM.notchReach(j, hb.x + 2, hb.x + hb.width - 2) : null
+            if (!r) return
+            const o = out[r.i]
+            const run = Math.min(o && o.run !== undefined ? o.run : Infinity, r.run !== undefined ? r.run : Infinity)
+            out[r.i] = { p: Math.max(o ? o.p : 0, p), boxW: hb.width, run: isFinite(run) ? run : undefined,
+                         x0: Math.min(o ? o.x0 : Infinity, r.x0 - hb.x), x1: Math.max(o ? o.x1 : -Infinity, r.x1 - hb.x) }
+        }
+        const pn = b.bentoPanel, st = b.popouts
+        if (pn && pn.notchJoin && (b.bentoView !== "" || pn.closing)) add(pn.notchJoin, pn.openT)
+        if (st && st.notchJoin) add(st.notchJoin, st.reveal)
+        return out
+    }
+    function tickFor(i) {
+        const rc = host.reaches[i] || null, tk = i === 0 ? ticker.tick : null
+        return rc ? Object.assign({}, tk || {}, { reach: rc }) : tk
+    }
+    readonly property bool reshaping: ticker.tick !== null || host.reaches.length > 0
     readonly property bool tickerArmed: ticker.armed
     readonly property real tickerDepth: ticker.maxExtraDepth
 
@@ -216,7 +240,7 @@ Item {
                     host.bar ? host.bar.nmBehavior : "static",
                     host.bar ? host.bar.nmExtDepth : 22,
                     host.bar ? host.bar.nmExtWidth : 140,
-                    host.contentWidthOf(index), index === 0 ? host.tick : null), host.hostBox.width)
+                    host.contentWidthOf(index), host.tickFor(index)), host.hostBox.width)
                 : restBay
 
             anchors.fill: parent

@@ -30,7 +30,7 @@ Item {
     readonly property var cutValue: {
         if (!seam.visible || !seam.cutOpen) return null
         const cx = seam.hostOff.x, cy = seam.hostOff.y
-        const T = Math.round(seam.pop.host ? seam.pop.host.T : 0) - cy
+        const T = Math.round(seam.pop.host ? seam.pop.hostT : 0) - cy
         const x0 = seam.winX + seam.pop.margin - cx, x1 = x0 + seam.pop.panelW, s = seam.pop.st.s, i = seam.bevel
         if (seam.islandMode) {
             const top = Math.ceil(T - seam.pop.strokeHalf - seam.rise)
@@ -63,7 +63,7 @@ Item {
     readonly property real bandLift: islandMode ? Math.max(lift, rise + 2) : lift
     readonly property real dip: Math.max(0, Number(pop.bar ? pop.bar.notchDepth : 0) || 0)
     readonly property real winX: Math.round(pop.x0)
-    readonly property real winY: Math.round(pop.host ? pop.host.T : 0) - bandLift
+    readonly property real winY: Math.round(pop.host ? pop.hostT : 0) - bandLift
     readonly property var seamSpec: { const s = pop.fillSpec, f = c => Qt.rgba(c.r, c.g, c.b, Math.max(c.a, 0.97)); return s ? { gradient: s.gradient, start: f(s.start), end: f(s.end) } : null }
     x: winX - hostOff.x; y: winY - hostOff.y
     width: pop.implicitWidth; height: seam.cutOpen ? (bandLift + 1) : (bandLift + Math.max(dip, 2)); clip: true; opacity: pop.revealAlpha

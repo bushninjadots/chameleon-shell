@@ -216,14 +216,14 @@ PanelWindow {
 
     // effective bays without ticker growth keep docked notch modules anchored above/clear of NotchTicker
     readonly property var motionNotchList: baseNotches.length === 0 ? []
-        : (dragTargetsHere ? baseNotches : baseNotches.map((n, i) =>
+        : (dragTargetsHere || Ui.editMode ? baseNotches : baseNotches.map((n, i) =>
             NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i), null)))
-    // effective (animated) bays come from NotchFit.effectiveBay so each notch can auto-hide or expand independently.
-    readonly property var notchList: baseNotches.length === 0 ? []
-        : (dragTargetsHere ? baseNotches : baseNotches.map((n, i) =>
-            NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i), i === 0 ? notchMotionHost.tick : null)))
+    // effective (animated) bays come from NotchFit.effectiveBay so each notch can auto-hide or expand independently; edit mode
+    readonly property var notchList: baseNotches.length === 0 ? []   // draws the saved size: the editor's handles edit it 1:1
+        : (dragTargetsHere || Ui.editMode ? baseNotches : baseNotches.map((n, i) =>
+            NotchFit.effectiveBay(n, notchMotionHost.progressOf(i), nmBehavior, nmExtDepth, nmExtWidth, notchMotionHost.contentWidthOf(i), notchMotionHost.tickFor(i))))
     // FR-07: fused plate cuts the same bays the bar draws, but only while per-bay motion or edit drag changes their shape.
-    readonly property var plateBays: (frameMode === "fused" && (notchMotionHost.anyDynamic || dragTargetsHere || notchMotionHost.tick !== null))
+    readonly property var plateBays: (frameMode === "fused" && (notchMotionHost.anyDynamic || dragTargetsHere || notchMotionHost.reshaping))
         ? NotchFit.plateBays(notchList, isBottom ? "" : "bottom") : []
     readonly property real notchDepth: notchList.reduce((m, n) => Math.max(m, Number(n.depth) || 0), 0)
     readonly property real maxNotchDepth: baseNotches.reduce((m, n, i) => {

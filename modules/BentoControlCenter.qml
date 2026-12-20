@@ -62,12 +62,11 @@ PopupWindow {
         const left = Math.max(pop.margin, pop.edgeMin)
         return Math.round(Math.max(left, Math.min(pop.bar.width - pop.margin - pop.panelW, a)))
     }
-    readonly property real x0: pop.dx1 - pop.margin
-    readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
+    readonly property real x0: pop.dx1 - pop.margin; readonly property real strokeHalf: pop.line.on ? pop.line.width / 2 : 0
     readonly property var outline: pop.morph ? Geom.paths({ hx1: pop.hostX1 + (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, hx2: pop.hostX2 - (pop.continuousHost ? 0 : pop.strokeHalf) - pop.x0, dx1: pop.margin, dx2: pop.margin + pop.panelW, T: pop.topPad - pop.strokeHalf, d: slab.height + pop.strokeHalf, s: pop.st.s, sh: pop.st.sh, hr: pop.st.hr, br: pop.st.br, bst: pop.st.bst }) : null
     readonly property var fillSpec: pop.bar.chassis && pop.bar.chassis.fillMode !== "gradient" && pop.bar.chassis.fillMode !== "none"
         ? ({ gradient: false, start: pop.bar.chassis.fillColor, end: pop.bar.chassis.fillColor })
-        : Theme.barPopoutFill(pop.bar, pop.host ? pop.host.T : 36, pop.bar.bentoOpener || pop.host)
+        : Theme.barPopoutFill(pop.bar, pop.host ? pop.hostT : 36, pop.bar.bentoOpener || pop.host)
     // measured: this popup surface composites with alpha ≈ sqrt(a) (0.80 → 0.905, 0.95 → 0.975) while the bar's layer
     // surface blends as written, so the slab read darker than the bar it grows out of. Its own fill is drawn at a² so
     // the two meet at the same tone (BentoSeam, in the bar window, keeps the plain spec).
@@ -81,11 +80,12 @@ PopupWindow {
     readonly property point dotPointer: bentoHover.hovered ? bentoHover.point.position : Qt.point(-1, -1)
     readonly property real mouthX1: pop.morph ? (pop.dx1 - pop.st.s) : pop.anchor.rect.x
     readonly property real mouthX2: pop.morph ? (pop.dx1 + pop.panelW + pop.st.s) : (pop.anchor.rect.x + pop.panelW)
+    // the module islands' notch rule (M.notchJoinFor): a mouth touching a notch hangs from its floor (NotchMotionHost widens it)
+    readonly property var notchJoin: pop.morph ? M.notchJoinFor(pop.bar, pop.mouthX1, pop.mouthX2) : null; readonly property real hostT: pop.notchJoin ? pop.notchJoin.T : pop.host ? pop.host.T : 0
 
     property string pwTargetSsid: ""
     property date agendaDate: ChronoService.zoned(new Date())
-    property string prevView: ""
-    property string _lastView: ""
+    property string prevView: ""; property string _lastView: ""
     property real slideT: 1
     property int slideDir: 1
     readonly property bool sliding: slideAnim.running
@@ -134,7 +134,7 @@ PopupWindow {
             : pop.isCorner ? (pop.bar.isRight ? pop.bar.width - pop.panelW : 0)
             : pop.centerAnchored ? Math.round((pop.bar.width - pop.panelW) / 2)
             : Math.round(Math.max(12, Math.min(pop.bar.width - pop.panelW - 12, pop.bar.bentoAnchorX - pop.panelW / 2)))
-        rect.y: pop.morph ? Math.round(pop.opensUp ? pop.host.T - pop.implicitHeight + pop.topPad : pop.host.T - pop.topPad)
+        rect.y: pop.morph ? Math.round(pop.opensUp ? pop.hostT - pop.implicitHeight + pop.topPad : pop.hostT - pop.topPad)
               : pop.isRail ? Math.round(Math.max(8, ((pop.bar.height || 600) - pop.implicitHeight) / 2))
               : pop.detached && pop.host ? Math.round(pop.host.T - (pop.opensUp ? pop.implicitHeight : 0))
               : pop.opensUp ? -pop.implicitHeight + 2

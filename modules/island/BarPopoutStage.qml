@@ -18,8 +18,7 @@ Item {
     // mask the panel's resting rect (hitArea, untransformed): a Region on the sliding panel froze mid-reveal and cut off its lower half
     readonly property Item hitbox: reveal > 0 ? hitArea : null
     readonly property int flare: chamfered ? Math.max(6, corner) : 14
-    readonly property int overlap: 2
-    readonly property bool isBottom: Boolean(bar && bar.isBottom)
+    readonly property int overlap: 2; readonly property bool isBottom: Boolean(bar && bar.isBottom)
     readonly property bool continuousBar: bar ? (bar.shape === "full" || bar.shape === "notch" || bar.shape === "pill" || bar.bezelMerged) : false
     readonly property bool chamfered: Boolean(bar && bar.shape !== "pill" && Number(ShellState.barValue(bar.barId, "chamferSize")) > 0)
     readonly property int corner: !bar ? 12 : chamfered ? Math.min(18, Math.max(4, Number(ShellState.barValue(bar.barId, "chamferSize"))))
@@ -29,14 +28,15 @@ Item {
     readonly property real maxPanelH: Math.max(120, (isBottom ? barEdge : height - barEdge) - flare - 6)
     // the bar's double-bevel inner line inset (AdaptiveContainer.bevelInset); 0 when the bar draws no inner line
     readonly property real barBevel: line.on && line.doubleBevel ? Math.max(1, line.width) + ((bar ? bar.barH : 34) < 32 ? 1.5 : 3.5) : 0
-    // set only when the panel swallows a notch (M.notchSwallows): centred on it, wide enough that both slopes stay in the mouth
-    property real notchCx: NaN; property real notchW: 0
-    readonly property bool notchHosted: isFinite(notchCx)
+    // set only when the panel swallows a notch (M.notchSwallows): centred on it, at least as wide as its flat floor
+    property real notchCx: NaN; property real notchW: 0; readonly property bool notchHosted: isFinite(notchCx)
+    // one notch rule with Bento (M.notchJoinFor): a mouth touching a notch hangs from its floor; NotchMotionHost widens the notch to hold it
+    readonly property var notchJoin: !detached && (open || reveal > 0) && panel.width > 0 ? M.notchJoinFor(bar, panel.x - flare, panel.x + panel.width + flare) : null
     function notchFor(item, force) {
         if (!bar || bar.shape !== "notch" || (!bar.single && !force) || !item) return null
         const bx = (Number(bar.inset) || 0) + (Number(bar.floatRim) || 0)
-        if (force) return M.centralNotch(bar.notchList, bx, bar.width - 2 * bx)
-        return M.notchAt(bar.notchList, bx, bar.width - 2 * bx, item.mapToItem(root, item.width / 2, 0).x)
+        const l = bar.motionNotchList || bar.notchList   // resting bays: the popout's own widening must not move its anchor
+        return force ? M.centralNotch(l, bx, bar.width - 2 * bx) : M.notchAt(l, bx, bar.width - 2 * bx, item.mapToItem(root, item.width / 2, 0).x)
     }
     // A transparent, borderless host has no visible edge to join.
     readonly property bool detached: Boolean(bar && !bar.bezelMerged && !line.on && (barFill === "none" || bar.shape === "frameless"))
@@ -84,7 +84,7 @@ Item {
         }
         return { T: fallbackEdge, x1: 0, x2: root.width }
     }
-    readonly property real barEdge: hostBounds.T + (detached ? (isBottom ? -4 : 4) : 0)
+    readonly property real barEdge: (notchJoin ? notchJoin.T : hostBounds.T) + (detached ? (isBottom ? -4 : 4) : 0)
     readonly property real strokeHalf: line.on ? line.width / 2 : 0
     readonly property real edgeLine: isBottom ? (barEdge + strokeHalf) : (barEdge - strokeHalf)
     readonly property bool hostCoversPanel: !detached && (continuousBar || (hostBounds.x1 <= panel.x + 2 && hostBounds.x2 >= panel.x + panel.width - 2))
@@ -194,7 +194,7 @@ Item {
         instant = !open
         center = x
         notchCx = nf ? nf.cx : NaN
-        notchW = nf ? nf.w : 0
+        notchW = nf ? Math.max(0, nf.flatX2 - nf.flatX1 - 2 * flare - 8) : 0
         currentItem = item; _hostRev++
         currentHost = host
         shownName = name
@@ -317,7 +317,7 @@ Item {
             FocusScope {
                 id: panel
                 focus: root.open && root.pinned
-                width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW + 2 * root.flare : 0) : 0
+                width: root.page ? Math.max(root.page.implicitWidth, root.notchHosted ? root.notchW : 0) : 0
                 height: root.page ? root.page.implicitHeight : 0
                 x: M.clampedCenterX(root.drawnCenter, width, root.width, root.flare, 18 + root.barBevel)   // clear the bar's chamfered end and its inner line
                 y: root.isBottom ? root.barEdge - height : root.barEdge

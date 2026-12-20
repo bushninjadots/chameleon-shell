@@ -246,3 +246,59 @@ function centralNotch(list, bx, bw) {
     }
     return best
 }
+
+// One rule for every panel that opens from a notched bar edge (BarPopoutStage's module islands and Bento): a panel
+// whose mouth (body + flares) touches a notch hangs from that notch's floor, and the notch widens with the panel
+// (notchReach, applied by NotchMotionHost) until the whole mouth sits on its flat floor. A mouth clear of every notch
+// hangs from the bar's flat edge. Bays come from the bar's motion list (no popout growth), so the rule never feeds
+// back into itself.
+function notchRun(n, w, depth) {   // how far a side of the floor is from the notch's end: slope, or the concave curve's run
+    const s = Math.max(0, Math.min(w * 0.45, Number(n.slope !== undefined ? n.slope : depth) || 0))
+    if (n.curve !== "concave") return s
+    return Math.max(s, Math.min(Math.max(0, Number(n.radius) || 0), depth * 2.2, w * 0.45))
+}
+
+// the notch (bar frame) whose span the mouth [m1, m2] overlaps most: { i, x0, x1, cx, depth, run, reachRun, m1, m2 } or null
+function notchJoin(list, bx, bw, m1, m2) {
+    const l = list || []
+    let best = null, bestOv = 0
+    for (let i = 0; i < l.length; i++) {
+        const n = l[i]
+        if (!n || n.edge === "left" || n.edge === "right") continue
+        const w = Number(n.width) || 0, d = Math.max(0, Number(n.depth) || 0)
+        if (w <= 0 || d <= 0) continue
+        const pos = Number(n.pos), cx = bx + (pos > 1 ? pos : (isFinite(pos) ? pos : 0.5) * bw)
+        const x0 = Math.max(bx, cx - w / 2), x1 = Math.min(bx + bw, cx + w / 2)
+        const ov = Math.min(m2, x1) - Math.max(m1, x0)
+        if (ov <= 0 || ov <= bestOv) continue
+        bestOv = ov
+        // once widened the 0.45-width clamp no longer bites, so reach with the notch's own slope / curve run
+        best = { i: i, x0: x0, x1: x1, cx: cx, depth: d, run: notchRun(n, x1 - x0, d), reachRun: notchRun(n, 1e6, d), m1: m1, m2: m2 }
+    }
+    return best
+}
+
+// notchJoin on a live bar, with T: the notch floor's distance in bar coordinates (top bars: from the top)
+function notchJoinFor(bar, m1, m2) {
+    if (!bar || bar.shape !== "notch" || bar.pillMode || !bar.chassis || !(m2 > m1)) return null
+    const c = bar.chassis, j = notchJoin(bar.motionNotchList || bar.notchList, c.x, c.width, m1, m2)
+    if (!j) return null
+    const gap = ((bar.isRuler || bar.attach === "flush") ? 0 : (Number(bar.inset) || 0)) + (Number(bar.floatRimY) || 0)
+    const edge = gap + (Number(bar.barH) || 0) + j.depth
+    j.T = bar.isBottom ? bar.height - edge : edge
+    return j
+}
+
+// the span (bar frame) notch j must widen to so its mouth sits on the flat floor, kept inside [lo, hi]; null: it already does
+function notchReach(j, lo, hi, pad) {
+    if (!j) return null
+    const p = pad === undefined ? 4 : pad
+    const x0 = Math.max(lo, Math.min(j.x0, j.m1 - j.reachRun - p)), x1 = Math.min(hi, Math.max(j.x1, j.m2 + j.reachRun + p))
+    // a bar end in the way: no room for the full slope / curve, so it tightens to what fits while the panel is open
+    let room = Infinity
+    if (x0 <= lo + 0.01 && j.m1 - j.reachRun - p < lo) room = Math.min(room, j.m1 - lo)
+    if (x1 >= hi - 0.01 && j.m2 + j.reachRun + p > hi) room = Math.min(room, hi - j.m2)
+    const out = { i: j.i, x0: x0, x1: x1 }
+    if (room < j.reachRun) out.run = Math.max(0, room)
+    return x0 < j.x0 - 0.5 || x1 > j.x1 + 0.5 || out.run !== undefined ? out : null
+}

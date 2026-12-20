@@ -17,7 +17,7 @@ Item {
     readonly property var p: popouts
     readonly property real bw: p.line.on ? Math.max(1, p.line.width) : 0
     readonly property real lift: (hostChassis ? Math.max(bw, p.barBevel) : bw) + 1.5   // how far above the bar edge the band reaches
-    readonly property real dip: p.notchHosted ? Math.max(0, Number(p.bar ? p.bar.notchDepth : 0) || 0) : 0
+    readonly property real dip: p.notchJoin ? p.notchJoin.depth : 0
 
     // Unified host chassis (single bar OR floating island) stacked under modules at z: 0.5.
     readonly property Item hostChassis: p.detached ? null : p.bar && p.bar.chassis ? p.bar.chassis : (p.hostBounds && p.hostBounds.item ? p.hostBounds.item : null)

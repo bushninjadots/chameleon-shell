@@ -49,7 +49,25 @@ function effective(base, progress, behavior, extDepth, extWidth) {
 
 // Notch ticker (NotchTicker.qml): grow toward base depth + tick.depth and at least tick.width, scaled by tick.p.
 // Only ever grows, so an already opened bay keeps its size and a folded one comes back just enough for one line.
+// tick.reach { p, x0, x1, boxW } (box frame): a popout's mouth the notch must hold on its floor (BarPopoutMath.notchReach);
+// the notch's ends travel out to that span, one side or both, scaled by the popout's open progress
+function withReach(r, reach) {
+    const p = reach ? clamp(Number(reach.p) || 0, 0, 1) : 0, W = reach ? Number(reach.boxW) || 0 : 0
+    if (p <= 0.001 || W <= 0) return r
+    const pos = Number(r.pos), cx = pos > 1 ? pos : (isFinite(pos) ? pos : 0.5) * W
+    const a0 = cx - r.width / 2, a1 = cx + r.width / 2
+    const n0 = a0 + (Math.min(a0, Number(reach.x0)) - a0) * p, n1 = a1 + (Math.max(a1, Number(reach.x1)) - a1) * p
+    const out = { pos: pos > 1 ? (n0 + n1) / 2 : (n0 + n1) / 2 / W, width: n1 - n0 }
+    if (reach.run !== undefined) {   // a bar end left no room: slope and curve tighten to fit beside the mouth
+        const run = Math.max(0, Number(reach.run) || 0), s = Number(r.slope) || 0, rd = Number(r.radius) || 0
+        out.slope = s + (Math.min(s, run) - s) * p
+        out.radius = rd + (Math.min(rd, run) - rd) * p
+    }
+    return Object.assign({}, r, out)
+}
+
 function withTick(r, n, tick) {
+    if (tick && tick.reach) return withReach(withTick(r, n, Object.assign({}, tick, { reach: null })), tick.reach)
     const p = tick ? clamp(Number(tick.p) || 0, 0, 1) : 0
     if (p <= 0.001) return r
     const baseD = Number(n.depth) || 0
