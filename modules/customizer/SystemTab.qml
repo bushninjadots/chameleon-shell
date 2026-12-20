@@ -5,7 +5,7 @@ import Quickshell
 import qs.services
 import qs.modules.customizer.pen
 
-// SystemTab — SYS.CFG › SYSTEM: RESET (each domain, then everything, all behind the 10 s undo) · TOOLS (test events,
+// SystemTab — SYS.CFG › SYSTEM: SCREEN (idle dim / lock / screen off / suspend, keep awake) · RESET (each domain, then everything, all behind the 10 s undo) · TOOLS (test events,
 // tokens JSON, window actions, the state folder) · ABOUT (shortcuts, where state lives, the first-run tips).
 ColumnLayout {
     id: sysTab
@@ -24,7 +24,12 @@ ColumnLayout {
         id: chips
         ctx: sysTab.ctx
         tabId: "system"
-        options: [ { v: "reset", t: "RESET" }, { v: "tools", t: "TOOLS" }, { v: "about", t: "ABOUT" } ]
+        options: [ { v: "screen", t: "SCREEN" }, { v: "reset", t: "RESET" }, { v: "tools", t: "TOOLS" }, { v: "about", t: "ABOUT" } ]
+    }
+
+    SettingsSection {
+        ctx: sysTab.ctx; tabId: "system"; settingsSection: "screen"; chips: chips
+        IdleLockCard {}
     }
 
     SettingsSection {

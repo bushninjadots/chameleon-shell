@@ -35,7 +35,7 @@ Rectangle {
         }
         if (tabId === "look")    return [ { v: "colour", t: "COLOUR" }, { v: "shape", t: "SHAPE" }, { v: "motion", t: "MOTION" }, { v: "desktop", t: "DESKTOP" } ]
         if (tabId === "windows") return [ { v: "frame", t: "FRAME" },   { v: "layout", t: "LAYOUT" }, { v: "effects", t: "EFFECTS" } ]
-        if (tabId === "system")  return [ { v: "reset", t: "RESET" },   { v: "tools", t: "TOOLS" },  { v: "about", t: "ABOUT" } ]
+        if (tabId === "system")  return [ { v: "screen", t: "SCREEN" }, { v: "reset", t: "RESET" },   { v: "tools", t: "TOOLS" },  { v: "about", t: "ABOUT" } ]
         return []
     }
 

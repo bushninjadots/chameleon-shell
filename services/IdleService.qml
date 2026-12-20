@@ -1,0 +1,64 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// IdleService — the idle timeouts hypridle runs (dim, lock, screen off, suspend), read from ~/.config/hypr/settings.json
+// and changed through tools/idle-settings.sh (writes the file, regenerates hypridle.conf, restarts hypridle).
+// Missing keys read as what hypridle runs today; suspend reads "never" (it was turned off by hand on 2026-12-13).
+Singleton {
+    id: root
+    property int dim: 270
+    property int lock: 300
+    property int screenOff: 600
+    property int suspend: 0
+    property bool suspendOnAc: false
+    property string error: ""
+    readonly property bool busy: writer.running || root._queue.length > 0
+    property var _queue: []
+
+    function _read(t) {
+        let idle = {}
+        try { idle = (JSON.parse(t || "{}") || {}).idle || {} } catch (e) { return }
+        const n = (v, d) => (v === undefined || v === null || !isFinite(Number(v))) ? d : Math.max(0, Math.round(Number(v)))
+        root.dim = n(idle.dim, 270); root.lock = n(idle.lock, 300); root.screenOff = n(idle.screen_off, 600)
+        root.suspend = n(idle.suspend, 0); root.suspendOnAc = idle.suspend_on_ac === true
+    }
+    // key: dim | lock | screen_off | suspend (seconds, 0 = never) or suspend_on_ac (bool); shown at once, saved in order
+    function set(key, value) {
+        if (key === "dim") root.dim = value
+        else if (key === "lock") root.lock = value
+        else if (key === "screen_off") root.screenOff = value
+        else if (key === "suspend") root.suspend = value
+        else if (key === "suspend_on_ac") root.suspendOnAc = value
+        else return
+        root._queue = root._queue.filter(q => q[0] !== key).concat([[key, String(value)]])
+        root._next()
+    }
+    function _next() {
+        if (writer.running || root._queue.length === 0) return
+        const q = root._queue[0]
+        root._queue = root._queue.slice(1)
+        root.error = ""
+        writer.command = [Quickshell.shellDir + "/tools/idle-settings.sh", "set", q[0], q[1]]
+        writer.running = true
+    }
+
+    FileView {
+        id: file
+        path: Quickshell.env("HOME") + "/.config/hypr/settings.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root._read(text())
+    }
+    Process {
+        id: writer
+        stderr: StdioCollector { id: err }
+        onExited: code => {
+            if (code !== 0) root.error = err.text.trim() || qsTr("[!] Could not save the idle settings (exit %1)").arg(code)
+            if (root._queue.length > 0) root._next()
+            else file.reload()
+        }
+    }
+}
