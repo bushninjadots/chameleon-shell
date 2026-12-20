@@ -38,8 +38,8 @@ PanelWindow {
         height: Math.min(parent.height, Math.max(180, drawerCol.implicitHeight + 24))
         barId: "top"
         radius: 10
-        panelOpacity: Hypr.blurEnabled ? 0.90 : 0.96
-        fillMode: Hypr.blurEnabled ? "glass" : "solid"
+        panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.82 : 0.92)
+        fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
         focus: true
         Keys.onEscapePressed: Ui.notificationsOpen = false
 

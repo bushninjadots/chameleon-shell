@@ -90,8 +90,8 @@ PanelWindow {
             width: dock.implicitWidth + 28
             height: dock.implicitHeight + 20
             radius: 10
-            fillMode: "glass"
-            panelOpacity: Math.max(0.92, Theme.glassFloor)
+            fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
+            panelOpacity: inh("opacity", 0.86)
             borderMode: "hairline"
             z: 30
 

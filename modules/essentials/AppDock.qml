@@ -138,7 +138,7 @@ PanelWindow {
             fillMode: "glass"
             radius: Math.min(14, Math.max(8, inh("cornerRadius", 12)))
             chamfer: Math.min(inh("chamferSize", 0), 8)
-            panelOpacity: Math.max(0.92, Theme.glassFloor)
+            panelOpacity: inh("opacity", 0.84)
             borderMode: "hairline"
             opacity: win.revealT
             visible: win.revealT > 0.02

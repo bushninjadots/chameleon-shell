@@ -77,8 +77,8 @@ PanelWindow {
     AdaptiveContainer {
         anchors.fill: parent
         radius: 10
-        fillMode: "glass"
-        panelOpacity: Math.max(0.92, Theme.glassFloor)
+        fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
+        panelOpacity: inh("opacity", 0.86)
         borderMode: "hairline"
         Keys.onEscapePressed: Ui.keybindsOpen = false
         ColumnLayout {

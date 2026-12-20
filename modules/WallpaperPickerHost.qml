@@ -133,8 +133,8 @@ PanelWindow {
         chassisProfile: "panel"
         height: root.barHeight - 12
         barId: "top"
-        fillMode: "solid"
-        panelOpacity: 0.94
+        fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
+        panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.84 : 0.94)
         radius: Math.min(inh("cornerRadius", 0), 16)
         chamfer: Math.min(inh("chamferSize", 0), 14)
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }

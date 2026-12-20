@@ -94,7 +94,7 @@ Scope {
             fillMode: "glass"
             radius: 10
             chamfer: 0
-            panelOpacity: Math.max(0.92, Theme.glassFloor)
+            panelOpacity: inh("opacity", 0.86)
             borderMode: root.kind === "error" ? "accent" : "hairline"
 
             readonly property color accentTone: root.kind === "error" ? Theme.warning : root.kind === "song" ? Theme.signal : Theme.nominal

@@ -136,8 +136,8 @@ PanelWindow {
                 AdaptiveContainer {
                     id: cardFrame
                     anchors.fill: parent
-                    barId: "top"; edge: "none"; fillMode: "glass"
-                    panelOpacity: Math.max(0.90, Theme.glassFloor)
+                    barId: "top"; edge: "none"; fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
+                    panelOpacity: inh("opacity", 0.86)
                     radius: 10; chamfer: 0; borderMode: "hairline"
                     strokeColor: toastCard.isCritical ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.58)
                                                       : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)

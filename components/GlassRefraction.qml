@@ -122,7 +122,7 @@ Item {
         readonly property real radius: Math.max(0, root.radius)
         readonly property real chamfer: Math.max(0, root.chamfer)
         readonly property real liquid: root.liquid ? 1 : 0
-        readonly property real rim: Math.min(root.liquid ? 14 : 9, Math.min(width, height) * 0.4)   // master-spec §2.3: a 6–10 px edge band
+        readonly property real rim: Math.min(root.liquid ? 16 : 9, Math.min(width, height) * 0.4)   // wider curved meniscus for liquid glass
         readonly property real strength: root.effStrength
         readonly property real rimOnly: root.liquid ? 1 : 0
     }

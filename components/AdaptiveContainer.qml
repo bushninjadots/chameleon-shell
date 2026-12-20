@@ -69,7 +69,7 @@ Item {
     property color fillColor: fillMode === "none" && textFloor > 0 ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(textFloor, _glassFloor))
         : fillMode === "tinted"
         ? Qt.rgba(_fillBase.r * 0.86 + resolvedAccent.r * 0.14, _fillBase.g * 0.86 + resolvedAccent.g * 0.14, _fillBase.b * 0.86 + resolvedAccent.b * 0.14, panelOpacity)
-        : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, Math.max(Math.min(panelOpacity, 0.92), _glassFloor))
+        : fillMode === "glass" ? Qt.rgba(_fillBase.r, _fillBase.g, _fillBase.b, panelOpacity)
         : Theme.fill(fillMode, panelOpacity, _fillBase)
     property color strokeColor: borderColorName ? Theme.namedColor(borderColorName, Theme.rimLine) : Theme.rimLine
     property bool selected: false
@@ -121,19 +121,6 @@ Item {
     })
     function pathFor(inset) { return G.path(bodyWidth, bodyHeight, Object.assign({ inset: inset }, shapeOpts)) }
 
-    Loader {
-        x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
-        // theme.glassOptics "bevel": the specular bevel alone, no backdrop sampling (Settings → Glass & blur)
-        active: (root.glassRefract || root.liquid || root.optics === "refract") && root.hasSheen && root.optics !== "bevel"
-            && root.bodyWidth > 0 && root.bodyHeight > 0 && root.effectiveScreen !== null
-            && !root.cut && !root.cutout && !root.effSkew && !root.notches.length
-            && root.GraphicsInfo.api !== GraphicsInfo.Software
-        sourceComponent: GlassRefraction {
-            target: root; screen: root.effectiveScreen; liquid: root.liquid
-            windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.liquid ? 0.96 : root.refractStrength
-            follow: Qt.point(root.x + (root.parent ? root.parent.x : 0), root.y + (root.parent ? root.parent.y : 0))
-        }
-    }
     // the drawn surface, with an optional opening cut out of it for a popout's mouth (top-edge bars). cut (container
     // coordinates): { x1, x2, fillTop, edgeTop, ix1, ix2, lineTop }: no fill across [x1, x2] below fillTop, no lines
     // across [ix1, ix2] below lineTop (the double-bevel inner line) or across [x1, x2] below edgeTop (the edge line)
@@ -159,6 +146,19 @@ Item {
             required property var modelData
             x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h; clip: root.cut !== null
             ChassisShape { box: root; part: "fill"; x: -parent.x; y: -parent.y; width: root.width; height: root.height }
+        }
+    }
+    Loader {
+        x: root.leftDepth; y: root.topDepth; width: root.bodyWidth; height: root.bodyHeight
+        // theme.glassOptics "bevel": the specular bevel alone, no backdrop sampling (Settings → Glass & blur)
+        active: (root.glassRefract || root.liquid || root.optics === "refract") && root.hasSheen && root.optics !== "bevel"
+            && root.bodyWidth > 0 && root.bodyHeight > 0 && root.effectiveScreen !== null
+            && !root.cut && !root.cutout && !root.effSkew && !root.notches.length
+            && root.GraphicsInfo.api !== GraphicsInfo.Software
+        sourceComponent: GlassRefraction {
+            target: root; screen: root.effectiveScreen; liquid: root.liquid
+            windowOrigin: root.prismWindowOrigin; radius: root.effRadius; chamfer: root.effChamfer; strength: root.liquid ? 0.96 : root.refractStrength
+            follow: Qt.point(root.x + (root.parent ? root.parent.x : 0), root.y + (root.parent ? root.parent.y : 0))
         }
     }
     Repeater {

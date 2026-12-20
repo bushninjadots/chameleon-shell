@@ -97,8 +97,8 @@ PanelWindow {
             anchors.fill: parent
             barId: "top"
             radius: Math.max(8, inh("cornerRadius", 8))
-            fillMode: "solid"
-            panelOpacity: 0.96
+            fillMode: inh("fill", Hypr.blurEnabled ? "glass" : "solid") === "none" ? "glass" : inh("fill", Hypr.blurEnabled ? "glass" : "solid")
+            panelOpacity: inh("opacity", Hypr.blurEnabled ? 0.84 : 0.94)
             Row {
                 id: osdRow
                 x: win.pad; anchors.verticalCenter: parent.verticalCenter

@@ -80,8 +80,8 @@ PanelWindow {
     AdaptiveContainer {
         barId: "top"
         anchors.fill: parent
-        panelOpacity: Math.max(0.92, Theme.glassFloor)
-        fillMode: "glass"
+        panelOpacity: inh("opacity", 0.84)
+        fillMode: inh("fill", "glass") === "none" ? "glass" : inh("fill", "glass")
         radius: 10
         chamfer: Math.min(inh("chamferSize", 0), 8)
         focus: cb.visible

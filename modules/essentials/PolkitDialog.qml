@@ -65,7 +65,7 @@ PanelWindow {
             fillMode: "glass"
             radius: 10
             chamfer: Math.min(inh("chamferSize", 0), 8)
-            panelOpacity: Math.max(0.95, Theme.glassFloor)
+            panelOpacity: inh("opacity", 0.88)
             borderMode: (win.flow && win.flow.supplementaryIsError) ? "accent" : "hairline"
 
             Loader {

@@ -65,7 +65,7 @@ void main() {
             at = px + n * (-d + 2.0 + bend * bw * 1.3 * strength);
         }
     }
-    vec2 ca = n * bend * (liquid > 0.5 ? 1.6 : 2.8) * strength;
+    vec2 ca = n * bend * (liquid > 0.5 ? 3.2 : 2.0) * strength;
     vec2 uvBase = clamp((itemPos + at) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
     vec2 uvRed = clamp((itemPos + at + ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
     vec2 uvBlue = clamp((itemPos + at - ca) / max(screenSize, vec2(1.0)), vec2(0.0), vec2(1.0));
@@ -78,8 +78,8 @@ void main() {
     float a = (base + (rimOnly > 0.5 ? 0.82 : 0.76) * bend) * clamp(strength, 0.0, 1.0) * clamp(0.5 - d, 0.0, 1.0);
     if (liquid > 0.5) {
         float light = max(0.0, dot(n, vec2(-0.6, -0.8)));
-        col = mix(col, vec3(1.0), 0.26 * light * bend);
-        a *= smoothstep(0.0, 0.42, t);
+        col = mix(col, vec3(1.0), 0.42 * light * bend);
+        a *= smoothstep(0.0, 0.35, t);
     }
     fragColor = vec4(col * a, a) * qt_Opacity;
 }
